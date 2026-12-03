@@ -450,6 +450,31 @@ describe('public endpoints', () => {
 		expect(loadShard.status).toBe(200)
 		expect(await loadShard.json()).toEqual({ shard: 'acc-4242', roomInstanceId: 0 })
 
+		// A stale per-launch session row pointing at an OLD dorm with a higher instance id
+		// must not outrank the room the player matchmade into last — that ranking put every
+		// player alone in their own old dorm's shard ("every room is private").
+		await env.DB.prepare('INSERT OR REPLACE INTO presence (data) VALUES (?1)')
+			.bind(
+				JSON.stringify({
+					accountId: 4246,
+					roomInstance: { roomInstanceId: 40 },
+					loginLock: 'now',
+					loginSessions: {
+						old: { roomInstance: { roomInstanceId: 9000 } },
+						now: { roomInstance: { roomInstanceId: 40 } },
+					},
+					statusVisibility: 0,
+					deviceClass: 0,
+					vrMovementMode: 1,
+					platform: 0,
+					appVersion: GAME_VERSION,
+					expiresAt: Math.floor(Date.now() / 1000) + 900,
+				})
+			)
+			.run()
+		const staleShard = await exports.default.fetch(shardUrl(4246))
+		expect(await staleShard.json()).toEqual({ shard: 'i40', roomInstanceId: 40 })
+
 		// An expired row is not presence, so its player is in nothing.
 		await env.DB.prepare('INSERT OR REPLACE INTO presence (data) VALUES (?1)')
 			.bind(
