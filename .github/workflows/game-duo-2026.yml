@@ -56,7 +56,6 @@ jobs:
     env:
       LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.0.98' }}
       DUO_USER: ${{ matrix.username }}
-      DUO_PASS: ${{ inputs.password || 'TestPass1234' }}
       MY_ID: ${{ matrix.account_id }}
       OTHER_ID: ${{ matrix.other_id }}
       PLAYER: ${{ matrix.player }}
@@ -69,7 +68,11 @@ jobs:
       - name: Prep
         shell: pwsh
         run: |
-          Write-Host "::add-mask::$env:DUO_PASS"
+          # Password comes from the workflow default/input; masked before it
+          # is exported so it never shows up in any step's env dump.
+          $pw = '${{ inputs.password || 'TestPass1234' }}'
+          Write-Host "::add-mask::$pw"
+          "DUO_PASS=$pw" | Out-File $env:GITHUB_ENV -Append
           New-Item -ItemType Directory "$env:OUT\shots" -Force | Out-Null
           New-Item -ItemType Directory "$env:OUT\logs" -Force | Out-Null
           # The launcher's one-time "link your Flux account?" message box would
@@ -77,6 +80,31 @@ jobs:
           $fr = Join-Path $env:LOCALAPPDATA 'FluxRec'
           New-Item -ItemType Directory $fr -Force | Out-Null
           Set-Content -Path (Join-Path $fr 'flux_link.txt') -Value 'dismissed' -NoNewline
+          # Try to raise the runner's 1024x768 virtual display so the 1280x720
+          # game window fits on screen (fail-soft).
+          Add-Type @"
+            using System; using System.Runtime.InteropServices;
+            public class DSP {
+              [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Ansi)]
+              public struct DEVMODE {
+                [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmDeviceName;
+                public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra; public int dmFields;
+                public int dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+                public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+                [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmFormName;
+                public short dmLogPixels; public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+                public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
+              }
+              [DllImport("user32.dll")] public static extern bool EnumDisplaySettings(string d, int m, ref DEVMODE dm);
+              [DllImport("user32.dll")] public static extern int ChangeDisplaySettings(ref DEVMODE dm, int f);
+            }
+          "@
+          try {
+            $dm = New-Object DSP+DEVMODE; $dm.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($dm)
+            [DSP]::EnumDisplaySettings($null, -1, [ref]$dm) | Out-Null
+            $dm.dmPelsWidth = 1920; $dm.dmPelsHeight = 1080; $dm.dmFields = 0x80000 -bor 0x100000
+            Write-Host "ChangeDisplaySettings -> $([DSP]::ChangeDisplaySettings([ref]$dm, 0))"
+          } catch { Write-Host "resolution change failed: $_" }
           Add-Type -AssemblyName System.Windows.Forms
           Write-Host "screen:" ([System.Windows.Forms.SystemInformation]::VirtualScreen)
           Write-Host "RAM GB:" ([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1))
@@ -94,7 +122,7 @@ jobs:
           $base = "https://github.com/riporipoteam-ctrl/rrflux/releases/download/$env:LAUNCHER_TAG"
           Invoke-WebRequest "$base/FluxRec-Setup.exe" -OutFile D:\FluxRec-Setup.exe
           Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile D:\SHA256SUMS.txt
-          $want = ((Get-Content D:\SHA256SUMS.txt | Where-Object { $_ -match 'FluxRec-Setup.exe' }) -split '\s+')[0].ToLower()
+          $want = ([regex]::Match((Get-Content D:\SHA256SUMS.txt -Raw), '[0-9a-fA-F]{64}')).Value.ToLower()
           $got = (Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower()
           Write-Host "sha256 want=$want got=$got"
           if ($want -and $want -ne $got) { throw "FluxRec-Setup.exe hash mismatch" }
