@@ -38,7 +38,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Fetch the exact client archive the launcher installs (same URL and size
+  # the launcher pins: CLIENT_ZIP_MIRRORS / CLIENT_ZIP_SIZE in
+  # game/installer/src/main.rs) ONCE into the Actions cache, so the two
+  # player jobs don't each hit the rate-limited third-party archive with
+  # 8-way range requests. The installer finds it in its own download cache
+  # path, re-verifies the size and installs normally from it.
+  fetch-client:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - name: Check cache
+        id: c
+        uses: actions/cache/restore@v4
+        with:
+          path: C:\zipcache
+          key: client-zip-20260323.14
+          lookup-only: true
+      - name: Download client archive (single stream, resumable)
+        if: steps.c.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory C:\zipcache -Force | Out-Null
+          $out = 'C:\zipcache\client-20260323.14.zip'
+          $url = 'https://archive.recagain.site/download/manifest/8867414017562658247'
+          for ($i = 1; $i -le 4; $i++) {
+            & curl.exe -sS -L --retry 3 --retry-delay 20 -C - -o $out $url
+            $len = (Get-Item $out -ErrorAction SilentlyContinue).Length
+            Write-Host "attempt ${i}: $len bytes"
+            if ($len -eq 4543084133) { break }
+            Start-Sleep -Seconds 30
+          }
+          if ((Get-Item $out).Length -ne 4543084133) { throw "client archive size mismatch" }
+      - name: Save cache
+        if: steps.c.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: C:\zipcache
+          key: client-zip-20260323.14
+
   player:
+    needs: fetch-client
     runs-on: windows-2022
     timeout-minutes: 100
     strategy:
@@ -127,14 +167,34 @@ jobs:
           Write-Host "sha256 want=$want got=$got"
           if ($want -and $want -ne $got) { throw "FluxRec-Setup.exe hash mismatch" }
 
+      # The 4.5 GB client archive from the HF mirror is the slow part. Cache the
+      # exact archive the installer downloads (same path, same verification:
+      # the installer re-checks size before using it, so a bad cache just
+      # re-downloads).
+      - name: Restore client archive cache
+        id: zipcache
+        uses: actions/cache/restore@v4
+        with:
+          path: C:\zipcache
+          key: client-zip-20260323.14
+
+      - name: Seed installer download cache
+        shell: pwsh
+        run: |
+          if ('${{ steps.zipcache.outputs.cache-hit }}' -ne 'true') { Write-Host "::warning::client archive cache miss - installer will download it itself"; exit 0 }
+          $d = Join-Path $env:LOCALAPPDATA 'FluxRec\downloads'
+          New-Item -ItemType Directory $d -Force | Out-Null
+          Move-Item C:\zipcache\client-20260323.14.zip (Join-Path $d 'client-20260323.14.zip') -Force
+          Get-ChildItem $d | Format-Table Name, Length | Out-String | Write-Host
+
       - name: Install via launcher (silent, real install path)
         shell: pwsh
-        timeout-minutes: 45
+        timeout-minutes: 33
         run: |
           $sw = [Diagnostics.Stopwatch]::StartNew()
           $p = Start-Process D:\FluxRec-Setup.exe -ArgumentList "--dir","$env:GAME_DIR","--silent" -PassThru `
                  -RedirectStandardOutput "$env:OUT\logs\setup.stdout.txt" -RedirectStandardError "$env:OUT\logs\setup.stderr.txt"
-          $deadline = (Get-Date).AddMinutes(42)
+          $deadline = (Get-Date).AddMinutes(30)
           while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
             Start-Sleep -Seconds 30
             $sz = (Get-ChildItem $env:GAME_DIR -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
