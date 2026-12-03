@@ -1241,35 +1241,37 @@ function anotherDeviceSessionActive(
 	return false
 }
 
-/** Primary plus per-`LoginLock` session rows — every live matchmake target. */
-function presenceRoomInstances(presence: Presence | null | undefined): RoomInstance[] {
-	if (!presence) return []
-	const out: RoomInstance[] = []
-	if (presence.roomInstance) out.push(presence.roomInstance)
-	for (const row of Object.values(presence.loginSessions ?? {})) {
-		if (row?.roomInstance) out.push(row.roomInstance)
-	}
-	return out
-}
-
 /**
  * Voice/roster shard for the shared public Tachyon host. Players in the same
  * `roomInstanceId` must land in the same relay namespace so dorm invites and public
  * rooms see each other. While loading (no instance yet), isolate per account so two
  * half-loaded sessions do not cross-talk on the legacy `default` port.
+ *
+ * The shard is the instance of the player's LATEST matchmake — `presence.roomInstance`,
+ * which `enterRoom` overwrites on every matchmake. It used to be the HIGHEST instance id
+ * across every `loginSessions` row, but those rows are never pruned: a row left by an
+ * earlier launch (a new LoginLock each time) kept pointing at an old dorm, and since
+ * instance ids only grow, that stale dorm outranked the Rec Center instance the player
+ * was actually in. Every player then sat alone in a shard of their own old dorm — the
+ * "every room is a private session" bug. A per-session row is only consulted when the
+ * primary names no real instance.
  */
 function tachyonVoiceShard(
 	accountId: number,
 	presence: Presence | null | undefined
 ): { shard: string; roomInstanceId: number } {
-	let bestId = NO_INSTANCE
-	for (const room of presenceRoomInstances(presence)) {
-		const id = room.roomInstanceId
-		if (id == null || id === NO_INSTANCE || id === ORIENTATION_INSTANCE_ID) continue
-		if (id > bestId) bestId = id
+	const isReal = (id: number | null | undefined): id is number =>
+		id != null && id !== NO_INSTANCE && id !== ORIENTATION_INSTANCE_ID
+	const primary = presence?.roomInstance?.roomInstanceId
+	if (isReal(primary)) {
+		return { shard: `i${primary}`, roomInstanceId: primary }
 	}
-	if (bestId !== NO_INSTANCE) {
-		return { shard: `i${bestId}`, roomInstanceId: bestId }
+	const sessionIds = Object.values(presence?.loginSessions ?? {})
+		.map((row) => row?.roomInstance?.roomInstanceId)
+		.filter(isReal)
+	if (sessionIds.length === 1) {
+		const only = sessionIds[0]!
+		return { shard: `i${only}`, roomInstanceId: only }
 	}
 	return { shard: `acc-${accountId}`, roomInstanceId: NO_INSTANCE }
 }

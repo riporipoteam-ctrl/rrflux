@@ -64,8 +64,29 @@ internal static class Program
         if (ReferenceEquals(a, b)) return true;
         if (a.JoinedPlayerData == null || b.JoinedPlayerData == null) return false;
         if (!string.Equals(a.AccountId, b.AccountId, StringComparison.Ordinal))
-            return a.RoomSceneReady && b.RoomSceneReady;
+            return IsSceneReady(a) && IsSceneReady(b);
         return true;
+    }
+
+    /// <summary>
+    /// How long after RR_JoinRequest a peer counts as scene-ready even if none of the
+    /// end-of-load marker events (23/29/31, big payload) was seen. The markers are a
+    /// heuristic from solo-dorm captures; when a room never emits one, the old gate kept
+    /// two players in the same instance from ever exchanging room data, so each saw an
+    /// empty room. Loads that stall at ~25% happen in the first seconds, well inside this.
+    /// </summary>
+    private static readonly TimeSpan SceneReadyFallback = TimeSpan.FromSeconds(20);
+
+    private static bool IsSceneReady(VoiceSession s)
+    {
+        if (s.RoomSceneReady) return true;
+        if (s.JoinRequestUtc != DateTime.MinValue && DateTime.UtcNow - s.JoinRequestUtc >= SceneReadyFallback)
+        {
+            s.RoomSceneReady = true;
+            Log($"[room] scene-ready (timeout fallback) account={s.AccountId} client={s.ClientId}");
+            return true;
+        }
+        return false;
     }
 
     /// <summary>Proxied room events observed at end-of-load in live captures (solo dorm).</summary>
@@ -95,6 +116,8 @@ internal static class Program
         public byte[] JoinedPlayerData;
         /// <summary>True after this client finished loading the room scene (not just RR_Join).</summary>
         public bool RoomSceneReady;
+        /// <summary>When this client last sent RR_JoinRequest (room entry), UTC.</summary>
+        public DateTime JoinRequestUtc = DateTime.MinValue;
         public List<MessageVersionData> Versions;
         public int NamedMessageIndex = -1;
         public int TimeSyncIndex = -1;
@@ -818,8 +841,22 @@ internal static class Program
                     player.AddRange(rest.Skip(1).Take(platformOffset - 1));
                     player.AddRange(BitConverter.GetBytes(int.TryParse(session.AccountId, out int accountId) ? accountId : 0));
                     player.AddRange(rest.Skip(platformOffset));
+                    // Re-resolve the shard at every room entry. It used to be fixed at
+                    // handshake, so a connection that outlived a room change (or that
+                    // handshook before matchmaking had written presence) stayed in the
+                    // namespace it started in — acc-{id} or an old dorm — and the player
+                    // was alone in every room after it.
+                    string resolved = PresenceShard.Resolve(session.AccountId ?? "?", Log);
+                    if (!string.IsNullOrWhiteSpace(resolved) &&
+                        !string.Equals(resolved, "default", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(resolved, session.InstanceId, StringComparison.Ordinal))
+                    {
+                        Log($"[presence] account {session.AccountId} moved shard '{session.InstanceId}' -> '{resolved}' at RR_JoinRequest");
+                        session.InstanceId = resolved;
+                    }
                     session.JoinedPlayerData = player.ToArray();
                     session.RoomSceneReady = false;
+                    session.JoinRequestUtc = DateTime.UtcNow;
 
                     var members = Sessions.Values
                         .Where(s => s.Approved && s.InstanceId == session.InstanceId && s.JoinedPlayerData != null)
