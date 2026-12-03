@@ -14,6 +14,13 @@ shot:account_card
 click:1308,621
 wait:30
 shot:load_30
+# Terms of Service dialog -> I ACCEPT
+click:1360,748
+wait:8
+shot:tos_accepted
+click:1360,748
+wait:15
+shot:after_tos
 wait:30
 shot:load_60
 wait:30
