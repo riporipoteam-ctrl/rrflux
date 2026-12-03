@@ -1,0 +1,252 @@
+name: Game duo test 2026 (two players, same public session)
+
+# Two March-2026 clients, each on its own windows-2022 runner (matrix), both
+# installed and launched through the real Ripo Team launcher release
+# (FluxRec-Setup.exe --silent install, then RipoTeamLauncher.exe --launch-game,
+# exactly what players run: 2026patch + Steam/Referee bypass + auto-update).
+# Each job logs its test account in with a UI script, then polls the live
+# match API  GET /tachyon/shard?id=<accountId>  for BOTH accounts. The API
+# is the rendezvous: the jobs run concurrently and the poll shows whether
+# both players resolve to the same i<N> shard (same roomInstanceId).
+#
+# UI scripts live in .github/duo-2026/*.txt so iterating on click
+# coordinates is a commit to the ci/duo-2026 branch (push triggers this
+# workflow there; workflow_dispatch works once the file is on main).
+on:
+  push:
+    branches: [ci/duo-2026]
+    paths:
+      - '.github/workflows/game-duo-2026.yml'
+      - '.github/duo-2026/**'
+  workflow_dispatch:
+    inputs:
+      launcher_tag:
+        description: 'Ripo Team launcher release tag (FluxRec-Setup.exe)'
+        required: true
+        default: 'ripo-team-launcher-v1.0.98'
+      password:
+        description: 'Password for both test accounts'
+        required: true
+        default: 'TestPass1234'
+      poll_minutes:
+        description: 'Max minutes to poll the shard API while in game'
+        required: false
+        default: ''
+
+concurrency:
+  group: game-duo-2026
+  cancel-in-progress: true
+
+jobs:
+  player:
+    runs-on: windows-2022
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - player: 1
+            username: FluxTester42
+            account_id: 21
+            other_id: 24
+          - player: 2
+            username: FluxTester44
+            account_id: 24
+            other_id: 21
+    env:
+      LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.0.98' }}
+      DUO_USER: ${{ matrix.username }}
+      DUO_PASS: ${{ inputs.password || 'TestPass1234' }}
+      MY_ID: ${{ matrix.account_id }}
+      OTHER_ID: ${{ matrix.other_id }}
+      PLAYER: ${{ matrix.player }}
+      MATCH_API: https://match.ripo-ripoteam.workers.dev
+      GAME_DIR: D:\FluxRec
+      OUT: D:\out
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prep
+        shell: pwsh
+        run: |
+          Write-Host "::add-mask::$env:DUO_PASS"
+          New-Item -ItemType Directory "$env:OUT\shots" -Force | Out-Null
+          New-Item -ItemType Directory "$env:OUT\logs" -Force | Out-Null
+          # The launcher's one-time "link your Flux account?" message box would
+          # block --launch-game on a headless runner: pre-answer it.
+          $fr = Join-Path $env:LOCALAPPDATA 'FluxRec'
+          New-Item -ItemType Directory $fr -Force | Out-Null
+          Set-Content -Path (Join-Path $fr 'flux_link.txt') -Value 'dismissed' -NoNewline
+          Add-Type -AssemblyName System.Windows.Forms
+          Write-Host "screen:" ([System.Windows.Forms.SystemInformation]::VirtualScreen)
+          Write-Host "RAM GB:" ([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1))
+          $cfg = Get-Content .github\duo-2026\config.env -ErrorAction SilentlyContinue
+          foreach ($l in $cfg) { if ($l -match '^\s*([A-Z_]+)\s*=\s*(.*)$') { "$($matches[1])=$($matches[2])" | Out-File $env:GITHUB_ENV -Append; Write-Host "cfg $($matches[1])=$($matches[2])" } }
+          if ("${{ inputs.poll_minutes }}") { "POLL_MINUTES=${{ inputs.poll_minutes }}" | Out-File $env:GITHUB_ENV -Append }
+          # Baseline shard for both accounts before anything boots.
+          foreach ($id in @($env:MY_ID, $env:OTHER_ID)) {
+            try { $r = Invoke-RestMethod "$env:MATCH_API/tachyon/shard?id=$id" -TimeoutSec 20; Write-Host "baseline shard $id -> $($r | ConvertTo-Json -Compress)" } catch { Write-Host "baseline shard $id failed: $_" }
+          }
+
+      - name: Download launcher release
+        shell: pwsh
+        run: |
+          $base = "https://github.com/riporipoteam-ctrl/rrflux/releases/download/$env:LAUNCHER_TAG"
+          Invoke-WebRequest "$base/FluxRec-Setup.exe" -OutFile D:\FluxRec-Setup.exe
+          Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile D:\SHA256SUMS.txt
+          $want = ((Get-Content D:\SHA256SUMS.txt | Where-Object { $_ -match 'FluxRec-Setup.exe' }) -split '\s+')[0].ToLower()
+          $got = (Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          Write-Host "sha256 want=$want got=$got"
+          if ($want -and $want -ne $got) { throw "FluxRec-Setup.exe hash mismatch" }
+
+      - name: Install via launcher (silent, real install path)
+        shell: pwsh
+        timeout-minutes: 45
+        run: |
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process D:\FluxRec-Setup.exe -ArgumentList "--dir","$env:GAME_DIR","--silent" -PassThru `
+                 -RedirectStandardOutput "$env:OUT\logs\setup.stdout.txt" -RedirectStandardError "$env:OUT\logs\setup.stderr.txt"
+          $deadline = (Get-Date).AddMinutes(42)
+          while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
+            Start-Sleep -Seconds 30
+            $sz = (Get-ChildItem $env:GAME_DIR -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+            Write-Host ("[{0:mm\:ss}] installing... game dir {1:N0} MB" -f $sw.Elapsed, ($sz/1MB))
+          }
+          if (-not $p.HasExited) { & "$env:GITHUB_WORKSPACE\.github\duo-2026\runscript.ps1" -ProcId 0 -Script "shot:install_timeout"; $p.Kill(); throw "install timed out" }
+          Write-Host "installer exit code: $($p.ExitCode) after $($sw.Elapsed)"
+          Get-Content "$env:OUT\logs\setup.stdout.txt" -Tail 40 -ErrorAction SilentlyContinue
+          Get-Content "$env:OUT\logs\setup.stderr.txt" -Tail 40 -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "installer failed" }
+
+      - name: Verify install
+        shell: pwsh
+        run: |
+          Get-ChildItem $env:GAME_DIR | Select-Object Name, Length | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+          foreach ($f in 'RecRoom.exe','Injector.exe','2026patch.dll','2026patch.ini','RipoTeamLauncher.exe') {
+            Write-Host ("{0,-22} {1}" -f $f, (Test-Path (Join-Path $env:GAME_DIR $f)))
+          }
+          # Show config minus the (public) voice key line.
+          Get-Content (Join-Path $env:GAME_DIR '2026patch.ini') | Where-Object { $_ -notmatch '^VoiceKeyXml' } | Write-Host
+          sc.exe query RefereeClientApp | Write-Host
+          Get-Content "$env:WINDIR\System32\drivers\etc\hosts" | Select-String -NotMatch '^\s*#' | Write-Host
+
+      - name: Launch via RipoTeamLauncher --launch-game
+        shell: pwsh
+        run: |
+          $launcher = Join-Path $env:GAME_DIR 'RipoTeamLauncher.exe'
+          if (-not (Test-Path $launcher)) { $launcher = 'D:\FluxRec-Setup.exe' }
+          Write-Host "launching: $launcher --launch-game"
+          $l = Start-Process $launcher -ArgumentList "--launch-game","--dir","$env:GAME_DIR" -PassThru `
+                 -RedirectStandardOutput "$env:OUT\logs\launcher.stdout.txt" -RedirectStandardError "$env:OUT\logs\launcher.stderr.txt"
+          $deadline = (Get-Date).AddMinutes(15); $game = $null; $n = 0
+          while ((Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 10; $n++
+            $game = Get-Process RecRoom -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+            if ($game) { break }
+            if ($n % 6 -eq 0) {
+              & "$env:GITHUB_WORKSPACE\.github\duo-2026\runscript.ps1" -ProcId 0 -Script "shot:launching_$n"
+              Get-Process RecRoom, Injector, RipoTeamLauncher, FluxRec-Setup -ErrorAction SilentlyContinue | Select-Object Id, ProcessName | Format-Table | Out-String | Write-Host
+            }
+          }
+          Get-Content "$env:OUT\logs\launcher.stdout.txt" -Tail 30 -ErrorAction SilentlyContinue
+          if (-not $game) { throw "RecRoom.exe never showed a window" }
+          Write-Host "game pid $($game.Id) window up: '$($game.MainWindowTitle)'"
+          $game.Id | Set-Content D:\game.pid
+          "BOOT_EPOCH=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" | Out-File $env:GITHUB_ENV -Append
+
+      - name: Login + go to room (UI script)
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $procId = [int](Get-Content D:\game.pid)
+          $f = ".github\duo-2026\p$env:PLAYER.txt"
+          if (-not (Test-Path $f)) { $f = ".github\duo-2026\login.txt" }
+          Write-Host "script file: $f"
+          & .github\duo-2026\runscript.ps1 -ProcId $procId -Script (Get-Content $f -Raw)
+          if (-not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { Write-Host "::warning::game process exited during login script" }
+
+      - name: Poll shard API for both accounts (rendezvous)
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          $procId = [int](Get-Content D:\game.pid)
+          $mins = if ($env:POLL_MINUTES) { [int]$env:POLL_MINUTES } else { 15 }
+          $log = "$env:OUT\shard-poll.jsonl"
+          $deadline = (Get-Date).AddMinutes($mins); $i = 0; $together = 0; $done = $false
+          while ((Get-Date) -lt $deadline) {
+            $i++
+            $row = [ordered]@{ t = (Get-Date).ToUniversalTime().ToString('o'); player = $env:PLAYER }
+            foreach ($id in @($env:MY_ID, $env:OTHER_ID)) {
+              try { $r = Invoke-RestMethod "$env:MATCH_API/tachyon/shard?id=$id" -TimeoutSec 20; $row["s$id"] = $r.shard; $row["i$id"] = $r.roomInstanceId }
+              catch { $row["s$id"] = "ERR: $($_.Exception.Message)" }
+            }
+            $row.alive = [bool](Get-Process -Id $procId -ErrorAction SilentlyContinue)
+            ($row | ConvertTo-Json -Compress) | Tee-Object -FilePath $log -Append | Write-Host
+            $a = $row["s$env:MY_ID"]; $b = $row["s$env:OTHER_ID"]
+            if ($a -like 'i*' -and $a -eq $b) { $together++ } else { $together = 0 }
+            if ($i % 4 -eq 1 -or $together -eq 1) {
+              & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:poll_$i" | Out-Null
+            }
+            if ($together -ge 4 -and -not $done) {
+              Write-Host "SAME SHARD for 4 consecutive polls: $a"
+              $after = ".github\duo-2026\after_p$env:PLAYER.txt"
+              if (Test-Path $after) { & .github\duo-2026\runscript.ps1 -ProcId $procId -Script (Get-Content $after -Raw) }
+              & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:together_a; wait:5; hold:A,1; shot:together_b; wait:5; hold:D,2; shot:together_c"
+              $done = $true
+              # keep polling a little longer so the other job sees us too
+              $deadline = (Get-Date).AddMinutes(3)
+            }
+            # light anti-idle so neither client is kicked while waiting
+            if ($i % 6 -eq 0) { & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "hold:A,0.3; hold:D,0.3" | Out-Null }
+            Start-Sleep -Seconds 15
+          }
+          $rows = Get-Content $log | ForEach-Object { $_ | ConvertFrom-Json }
+          $same = $rows | Where-Object { $_."s$env:MY_ID" -like 'i*' -and $_."s$env:MY_ID" -eq $_."s$env:OTHER_ID" }
+          $summary = "player $env:PLAYER ($env:DUO_USER, id $env:MY_ID): $($rows.Count) polls, $(@($same).Count) with both accounts in the same i<N> shard"
+          Write-Host $summary
+          "### $summary" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          Get-Content $log | Select-Object -Last 25 | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Collect logs
+        if: always()
+        shell: pwsh
+        run: |
+          $procId = [int](Get-Content D:\game.pid -ErrorAction SilentlyContinue)
+          if ($procId) { & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:final" | Out-Null }
+          $dst = "$env:OUT\logs"
+          $cands = @(
+            "$env:GAME_DIR\Diagnostics\Player.log",
+            "$env:GAME_DIR\Diagnostics\Player-prev.log",
+            "$env:LOCALAPPDATA\FluxRec\Diagnostics\Player.log",
+            "$env:USERPROFILE\AppData\LocalLow\Against Gravity\Rec Room\Player.log",
+            "$env:USERPROFILE\AppData\LocalLow\Against Gravity\Rec Room\Player-prev.log",
+            "$env:GAME_DIR\2026patch.log",
+            "$env:GAME_DIR\tachyon-server\tachyon.log",
+            "$env:GAME_DIR\Referee.Launcher.log"
+          )
+          foreach ($c in $cands) {
+            if (Test-Path $c) {
+              $name = ($c.Substring(3) -replace '[\\: ]', '_')
+              Copy-Item $c (Join-Path $dst $name) -Force
+              Write-Host "collected $c"
+            } else { Write-Host "missing  $c" }
+          }
+          Get-ChildItem $env:GAME_DIR -Filter *.log -Recurse -Depth 2 -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $dst ("gamedir_" + $_.Name)) -Force -ErrorAction SilentlyContinue }
+          Get-ChildItem "$env:LOCALAPPDATA\FluxRec" -Filter *.log -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $dst ("localappdata_" + $_.Name)) -Force -ErrorAction SilentlyContinue }
+          # Never ship the password inside an artifact.
+          Get-ChildItem $dst -File | ForEach-Object {
+            $t = Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue
+            if ($t -and $env:DUO_PASS -and $t.Contains($env:DUO_PASS)) { $t.Replace($env:DUO_PASS, '***') | Set-Content $_.FullName -NoNewline; Write-Host "redacted $($_.Name)" }
+          }
+          $pl = Join-Path $dst 'FluxRec_Diagnostics_Player.log'
+          if (Test-Path $pl) { Select-String -Path $pl -Pattern 'tachyon|shard|matchmak|RoomInstance|Join|Photon|error|exception' -SimpleMatch:$false | Select-Object -Last 60 | ForEach-Object { $_.Line } | Write-Host }
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: duo2026-p${{ matrix.player }}
+          path: D:\out
+          retention-days: 7
