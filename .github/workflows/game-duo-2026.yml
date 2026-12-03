@@ -37,6 +37,9 @@ concurrency:
   group: game-duo-2026
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   # Fetch the exact client archive the launcher installs (same URL and size
   # the launcher pins: CLIENT_ZIP_MIRRORS / CLIENT_ZIP_SIZE in
@@ -338,3 +341,17 @@ jobs:
           name: duo2026-p${{ matrix.player }}
           path: D:\out
           retention-days: 7
+
+      - name: Publish shots + logs to branch (readable without artifact download)
+        if: always()
+        shell: pwsh
+        run: |
+          $b = "ci/duo-2026-out-p${{ matrix.player }}"
+          $w = "D:\pub"; New-Item -ItemType Directory $w -Force | Out-Null
+          Copy-Item "$env:OUT\*" $w -Recurse -Force
+          Get-ChildItem $w -Recurse -File | Where-Object { $_.Length -gt 40MB } | Remove-Item -Force
+          Set-Location $w
+          git init -q -b $b
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "duo2026 p${{ matrix.player }} run ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/$b"

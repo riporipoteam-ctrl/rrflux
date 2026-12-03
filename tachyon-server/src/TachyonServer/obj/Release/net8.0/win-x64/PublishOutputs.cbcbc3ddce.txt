@@ -1,0 +1,3 @@
+/workspace/work/dist/win-x64/TachyonServer.pdb
+/workspace/work/dist/win-x64/TachyonWire.pdb
+/workspace/work/dist/win-x64/TachyonServer.exe

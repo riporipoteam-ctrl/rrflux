@@ -1,0 +1,168 @@
+{
+  "format": 1,
+  "restore": {
+    "/workspace/work/rrflux/tachyon-server/src/TachyonServer/TachyonServer.csproj": {}
+  },
+  "projects": {
+    "/workspace/work/rrflux/tachyon-server/src/TachyonServer/TachyonServer.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "/workspace/work/rrflux/tachyon-server/src/TachyonServer/TachyonServer.csproj",
+        "projectName": "TachyonServer",
+        "projectPath": "/workspace/work/rrflux/tachyon-server/src/TachyonServer/TachyonServer.csproj",
+        "packagesPath": "/home/sandbox/.nuget/packages/",
+        "outputPath": "/workspace/work/rrflux/tachyon-server/src/TachyonServer/obj/",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "/home/sandbox/.nuget/NuGet/NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net8.0"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net8.0": {
+            "targetAlias": "net8.0",
+            "projectReferences": {
+              "/workspace/work/rrflux/tachyon-server/src/TachyonWire/TachyonWire.csproj": {
+                "projectPath": "/workspace/work/rrflux/tachyon-server/src/TachyonWire/TachyonWire.csproj"
+              }
+            }
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        }
+      },
+      "frameworks": {
+        "net8.0": {
+          "targetAlias": "net8.0",
+          "dependencies": {
+            "Microsoft.NET.ILLink.Tasks": {
+              "suppressParent": "All",
+              "target": "Package",
+              "version": "[8.0.34, )",
+              "autoReferenced": true
+            }
+          },
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "downloadDependencies": [
+            {
+              "name": "Microsoft.NETCore.App.Host.win-x64",
+              "version": "[8.0.34, 8.0.34]"
+            }
+          ],
+          "frameworkReferences": {
+            "Microsoft.NETCore.App": {
+              "privateAssets": "all"
+            }
+          },
+          "runtimeIdentifierGraphPath": "/home/sandbox/.dotnet/sdk/8.0.428/PortableRuntimeIdentifierGraph.json"
+        }
+      },
+      "runtimes": {
+        "win-x64": {
+          "#import": []
+        }
+      }
+    },
+    "/workspace/work/rrflux/tachyon-server/src/TachyonWire/TachyonWire.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "/workspace/work/rrflux/tachyon-server/src/TachyonWire/TachyonWire.csproj",
+        "projectName": "TachyonWire",
+        "projectPath": "/workspace/work/rrflux/tachyon-server/src/TachyonWire/TachyonWire.csproj",
+        "packagesPath": "/home/sandbox/.nuget/packages/",
+        "outputPath": "/workspace/work/rrflux/tachyon-server/src/TachyonWire/obj/",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "/home/sandbox/.nuget/NuGet/NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net8.0"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net8.0": {
+            "targetAlias": "net8.0",
+            "projectReferences": {}
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        }
+      },
+      "frameworks": {
+        "net8.0": {
+          "targetAlias": "net8.0",
+          "dependencies": {
+            "LiteNetLib": {
+              "target": "Package",
+              "version": "[1.3.1, )"
+            },
+            "Microsoft.NET.ILLink.Tasks": {
+              "suppressParent": "All",
+              "target": "Package",
+              "version": "[8.0.34, )",
+              "autoReferenced": true
+            },
+            "System.IO.Hashing": {
+              "target": "Package",
+              "version": "[8.0.0, )"
+            }
+          },
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "frameworkReferences": {
+            "Microsoft.NETCore.App": {
+              "privateAssets": "all"
+            }
+          },
+          "runtimeIdentifierGraphPath": "/home/sandbox/.dotnet/sdk/8.0.428/PortableRuntimeIdentifierGraph.json"
+        }
+      },
+      "runtimes": {
+        "win-x64": {
+          "#import": []
+        }
+      }
+    }
+  }
+}
