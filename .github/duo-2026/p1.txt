@@ -1,4 +1,4 @@
-# login: Switch account (+) -> Login dialog (coords in 1920x1080 client)
+# login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
 click:1618,235
@@ -8,25 +8,27 @@ type:{USER}
 click:1320,447
 type:{PASS}
 wait:1
-shot:login_filled
 click:1371,885
 wait:20
-shot:after_play_20
-wait:20
-shot:after_play_40
+shot:account_card
+click:1308,621
 wait:30
-shot:after_play_70
+shot:load_30
 wait:30
-shot:after_play_100
-# explore the in-game menu
+shot:load_60
+wait:30
+shot:load_90
+wait:45
+shot:load_135
+wait:45
+shot:load_180
+# explore the in-game menu (screen mode)
 key:{ESC}
-wait:4
+wait:5
 shot:menu_esc
 key:{ESC}
 wait:3
-key:{TAB}
-wait:4
-shot:menu_tab
-key:{TAB}
-wait:3
-shot:menu_closed
+shot:menu_esc_closed
+hold:W,1.5
+wait:2
+shot:walked
