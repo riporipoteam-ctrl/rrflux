@@ -1,0 +1,35 @@
+# login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
+wait:30
+shot:pick
+click:1618,235
+wait:6
+click:1320,321
+type:{USER}
+click:1320,447
+type:{PASS}
+wait:1
+click:1371,885
+wait:20
+shot:account_card
+click:1308,621
+wait:30
+shot:load_30
+# Terms of Service dialog -> I ACCEPT
+click:1360,748
+wait:8
+shot:tos_accepted
+click:1360,748
+wait:15
+shot:after_tos
+wait:30
+shot:load_60
+wait:30
+shot:load_90
+wait:45
+shot:load_135
+wait:45
+shot:load_180
+# Watch menu (stay in the dorm); the Store is driven from ci/store-ctl
+tap:TAB
+wait:15
+shot:watch_menu
