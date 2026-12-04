@@ -39,6 +39,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   # Fetch the exact client archive the launcher installs (same URL and size
