@@ -151,3 +151,19 @@ jobs:
             fi
           done
 
+      # Roomie AI (chat, hearing, voice, vision) runs inside the ai worker (roomie-builtin.ts).
+      # Chat/STT/vision need the Hugging Face token; TTS uses the Workers AI binding.
+      - name: Push Roomie secrets to the ai worker
+        if: contains(steps.selected-workers.outputs.workers, 'ai')
+        working-directory: server/apps/ai
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${HF_TOKEN:-}" ]; then
+            printf '%s' "$HF_TOKEN" | pnpm exec wrangler secret put HF_TOKEN --name ai
+            echo "set ai secret HF_TOKEN"
+          else
+            echo "::warning::repo secret HF_TOKEN not set; Roomie chat/hearing/vision stay off"
+          fi
+

@@ -40,6 +40,25 @@ export function createRoomieProviders(options: {
 				return null
 			}
 		},
+		async describe(imageUrl, prompt) {
+			if (!options.serviceToken) return null
+			try {
+				const endpoint = new URL(options.voiceUrl.replace(/\/tts\/?$/, '/vision'))
+				if (endpoint.protocol !== 'https:') return null
+				const response = await fetcher(endpoint, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json', 'x-roomie-token': options.serviceToken },
+					body: JSON.stringify({ image: imageUrl, prompt }),
+					redirect: 'error',
+					signal: AbortSignal.timeout(60_000),
+				})
+				if (!response.ok) return null
+				const data = await response.json() as { description?: unknown }
+				return typeof data.description === 'string' ? data.description.trim().slice(0, 1200) || null : null
+			} catch {
+				return null
+			}
+		},
 		synthesize(text) {
 			return synthesizeRoomiePcm(text, options.serviceToken, options.voiceUrl, fetcher)
 		},

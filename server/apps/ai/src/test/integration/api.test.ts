@@ -260,14 +260,14 @@ describe('GET /makerai/user/balances', () => {
 describe('POST /realtime-session/create', () => {
 	// The one call whose real answer is a working credential, so the one that can't be
 	// served statically. Note `error_id` is an empty string, not a code, and `value` null.
-	it('requires the private RipoBot chat and voice services before issuing a client credential', async () => {
+	it('issues a client credential once HF_TOKEN wires the built-in Roomie backend', async () => {
 		const res = await SELF.fetch(`${ORIGIN}/realtime-session/create`, {
 			method: 'POST',
 			headers: { ...(await bearer()), 'Content-Type': 'application/json' },
 			body: JSON.stringify({ AIType: 'Roomie' }),
 		})
-		expect(res.status).toBe(503)
-		expect(await res.json()).toMatchObject({ Success: false, error_id: 'AI.RoomieUnavailable', Value: null })
+		expect(res.status).toBe(200)
+		expect(await res.json()).toMatchObject({ Success: true, Value: { SessionId: expect.any(String) } })
 	})
 
 	it.each([
@@ -282,10 +282,9 @@ describe('POST /realtime-session/create', () => {
 			headers: { ...(await bearer()), 'Content-Type': 'application/json' },
 			body,
 		})
-		// The integration environment intentionally omits the model token; reaching
-		// 503 proves the client body was normalized instead of rejected with 400.
-		expect(res.status).toBe(503)
-		expect(await res.json()).toMatchObject({ Success: false, error_id: 'AI.RoomieUnavailable', Value: null })
+		// A 200 (not 400) proves the client body was normalized instead of rejected.
+		expect(res.status).toBe(200)
+		expect(await res.json()).toMatchObject({ Success: true })
 	})
 
 	it('401s without a bearer token', async () => {
@@ -308,14 +307,14 @@ describe('GET /roomieai/realtime-dev', () => {
 })
 
 describe('POST /roomieai/speak PCM output', () => {
-	it('refuses PCM output when the private voice service is not configured', async () => {
+	it('reports PCM voice unavailable when no TTS backend answers (no Workers AI in tests)', async () => {
 		const response = await SELF.fetch(`${ORIGIN}/roomieai/speak`, {
 			method: 'POST',
 			headers: { ...(await bearer()), 'Content-Type': 'application/json' },
 			body: JSON.stringify({ format: 'pcm16', text: 'Hello' }),
 		})
 		expect(response.status).toBe(503)
-		expect(await response.json()).toMatchObject({ error: 'pcm_voice_not_configured' })
+		expect(await response.json()).toMatchObject({ error: 'pcm_voice_unavailable' })
 	})
 })
 

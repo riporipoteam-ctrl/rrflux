@@ -43,15 +43,38 @@ async function fetchCanonicalImage(c: Context<App>, key: string): Promise<Respon
 	url.protocol = 'https:'
 	url.host = new URL(CANONICAL_IMAGE_ORIGIN).host
 
+	// Edge cache: thumbnails used to be re-fetched upstream on EVERY request (store grids,
+	// backpack, profile photos fire dozens in parallel), which is why photos/thumbnails
+	// loaded slowly. Cache hits and remember misses for an hour.
+	url.search = ''
+	const cache = (caches as unknown as { default: Cache }).default
+	const hitKey = new Request(url.toString(), { method: 'GET' })
+	const missKey = new Request(`${url.toString()}?__miss=1`, { method: 'GET' })
+	try {
+		const hit = await cache.match(hitKey)
+		if (hit && hit.ok) return hit
+		if (await cache.match(missKey)) return null
+	} catch {
+		// cache unavailable (tests / local)
+	}
+	const remember = (key: Request, res: Response) => {
+		try {
+			c.executionCtx.waitUntil(cache.put(key, res))
+		} catch {
+			// no execution context (tests)
+		}
+	}
 	try {
 		const headers = new Headers(c.req.raw.headers)
 		headers.delete('host')
 		headers.delete('content-length')
+		headers.delete('range')
+		headers.delete('if-none-match')
 		const response = await fetch(
 			new Request(url, {
-				method: c.req.method,
+				method: 'GET',
 				headers,
-				signal: AbortSignal.timeout(1_000),
+				signal: AbortSignal.timeout(5_000),
 			})
 		)
 		const contentType = response.headers.get('content-type') ?? ''
@@ -68,7 +91,13 @@ async function fetchCanonicalImage(c: Context<App>, key: string): Promise<Respon
 			contentLength !== '67' &&
 			matchesPngKey
 		) {
-			return response
+			const body = await response.arrayBuffer()
+			const out = new Headers({ 'content-type': contentType, 'cache-control': CACHE_CONTROL })
+			remember(hitKey, new Response(body, { headers: out }))
+			return new Response(body, { headers: out })
+		}
+		if (response.status === 404 || contentLength === '67' || !matchesPngKey) {
+			remember(missKey, new Response('miss', { headers: { 'cache-control': 'public, max-age=3600' } }))
 		}
 	} catch {
 		// A canonical-host outage should fall through to local storage/fallback.

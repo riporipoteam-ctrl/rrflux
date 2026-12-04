@@ -20,7 +20,7 @@ public sealed class MessageVersionData
 public static class NgoMessages
 {
     /// <summary>Server build version. Used in the startup self-identification line.</summary>
-    public const string ServerBuildVersion = "v20";
+    public const string ServerBuildVersion = "v21";
 
     /// <summary>Sentinel named type for the stock-NGO u64-header fallback path (v6).</summary>
     public const ushort NamedStockU64Unknown = 0xFFFF;
@@ -712,6 +712,52 @@ public static class NgoMessages
             rooms = new List<string>(count);
             for (int i = 0; i < count; i++)
                 rooms.Add(r.ReadString());
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// v21: parse a stock Dissonance ServerRelayReliable (7) / ServerRelayUnreliable (8)
+    /// packet. These are CLIENT -> SERVER: in client/server mode (no P2P) every
+    /// Dissonance client wraps its VoiceData/TextData in a relay packet naming the
+    /// destination player ids, and the server must unwrap it and forward the inner
+    /// packet to each destination (stock BaseServer ProcessPacket / PacketReader.ReadRelay).
+    /// Layout (big-endian, PacketWriter.WriteRelay):
+    ///   [8B C7][type 7|8][u32 session][u8 count][count x u16 playerId][u16 len][len bytes inner]
+    /// The inner packet is itself a full Dissonance packet (magic 0x8BC7, usually VoiceData 2).
+    /// </summary>
+    public static bool TryParseServerRelay(byte[] packet, out uint sessionId, out List<ushort> destinations,
+        out byte[] inner, out bool reliable)
+    {
+        sessionId = 0; destinations = null; inner = null; reliable = false;
+        if (!TryGetDissonanceType(packet, out byte type) || (type != 7 && type != 8)) return false;
+        reliable = type == 7;
+        try
+        {
+            var r = new BeReader(packet, 3);
+            sessionId = r.ReadU32BE();
+            int count = r.ReadByteE();
+            destinations = new List<ushort>(count);
+            for (int i = 0; i < count; i++) destinations.Add(r.ReadU16BE());
+            int start = r.Pos;
+            int len = -1;
+            if (r.Remaining >= 2)
+            {
+                int l = (packet[start] << 8) | packet[start + 1];
+                if (l == r.Remaining - 2) { len = l; start += 2; }
+            }
+            if (len < 0)
+            {
+                // Some generations write the segment without a length: take the rest.
+                len = packet.Length - start;
+            }
+            if (len <= 0) return false;
+            inner = new byte[len];
+            Buffer.BlockCopy(packet, start, inner, 0, len);
             return true;
         }
         catch (FormatException)

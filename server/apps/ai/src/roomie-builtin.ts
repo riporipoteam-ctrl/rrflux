@@ -1,0 +1,147 @@
+/**
+ * Built-in Roomie backend (2026-12-04). Hugging Face no longer allows new Docker Spaces on
+ * the free tier, so Roomie's brain, ears, voice and eyes run from this worker instead of a
+ * separate Space:
+ *   chat   -> Hugging Face router (HF_TOKEN, HF_MODEL)          — same model as RipoBot
+ *   stt    -> Hugging Face Whisper, falls back to Workers AI Whisper
+ *   tts    -> Workers AI Deepgram Aura (male "angus" voice), raw PCM16 24 kHz mono
+ *   vision -> Hugging Face router vision model (ROOMIE_VLM, default Qwen2.5-VL 7B)
+ *
+ * The existing provider code talks HTTP to `ROOMIE_VOICE_URL` (+ /chat, /stt, /vision). When
+ * that URL is the built-in origin below, a fetch wrapper answers those calls in-process, so
+ * every Roomie path (HTTP /roomieai/*, realtime WebSocket, SFU voice bridge) is wired with no
+ * extra hosting. Point ROOMIE_VOICE_URL at a real Space later and this stays out of the way.
+ */
+import { replyFromRipoBot } from './ripobot'
+
+export const ROOMIE_BUILTIN_ORIGIN = 'https://roomie.builtin'
+export const ROOMIE_BUILTIN_TTS_URL = `${ROOMIE_BUILTIN_ORIGIN}/roomie/tts`
+
+type AiBinding = { run(model: string, input: unknown, options?: unknown): Promise<unknown> }
+export type RoomieBuiltinEnv = {
+	HF_TOKEN?: string
+	HF_MODEL?: string
+	ROOMIE_VLM?: string
+	ROOMIE_TTS_SPEAKER?: string
+	AI?: AiBinding
+}
+
+const VLMS = ['Qwen/Qwen2.5-VL-7B-Instruct', 'google/gemma-3-27b-it']
+const STT_URL = 'https://router.huggingface.co/hf-inference/models/openai/whisper-large-v3-turbo'
+
+let originalFetch: typeof fetch | null = null
+let currentEnv: RoomieBuiltinEnv = {}
+
+/** Install (once per isolate) the fetch wrapper that serves the built-in origin. */
+export function installRoomieBuiltin(env: RoomieBuiltinEnv): void {
+	currentEnv = env
+	if (originalFetch) return
+	originalFetch = globalThis.fetch.bind(globalThis)
+	const wrapped = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+		const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+		if (url.startsWith(ROOMIE_BUILTIN_ORIGIN + '/')) {
+			const req = input instanceof Request ? input : new Request(url, init)
+			return handleBuiltin(currentEnv, new URL(url).pathname, req).catch(
+				(e) => new Response(JSON.stringify({ error: String(e).slice(0, 200) }), { status: 500 })
+			)
+		}
+		return originalFetch!(input, init)
+	}
+	globalThis.fetch = wrapped as typeof fetch
+}
+
+function json(data: unknown, status = 200): Response {
+	return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } })
+}
+
+function b64(bytes: Uint8Array): string {
+	let s = ''
+	for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+	return btoa(s)
+}
+
+async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request): Promise<Response> {
+	const upstream = originalFetch ?? fetch
+	const token = env.HF_TOKEN || ''
+	if (path.endsWith('/chat')) {
+		const body = (await req.json()) as { messages?: Array<{ role: string; content: string }> }
+		if (!token || !Array.isArray(body.messages)) return json({ error: 'not configured' }, 503)
+		const reply = await replyFromRipoBot(token, body.messages, upstream, env.HF_MODEL)
+		return reply ? json({ reply }) : json({ error: 'model unavailable' }, 503)
+	}
+	if (path.endsWith('/stt')) {
+		const audio = new Uint8Array(await req.arrayBuffer())
+		if (token) {
+			try {
+				const r = await upstream(STT_URL, {
+					method: 'POST',
+					headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'audio/wav' },
+					body: audio,
+					signal: AbortSignal.timeout(60_000),
+				})
+				if (r.ok) {
+					const d = (await r.json()) as { text?: string }
+					if (typeof d.text === 'string') return json({ text: d.text.trim() })
+				}
+			} catch {
+				// fall through to Workers AI
+			}
+		}
+		if (env.AI) {
+			const d = (await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b64(audio) })) as { text?: string }
+			if (typeof d?.text === 'string') return json({ text: d.text.trim() })
+		}
+		return json({ error: 'stt unavailable' }, 503)
+	}
+	if (path.endsWith('/tts')) {
+		const { text } = (await req.json()) as { text?: string }
+		if (!text || !env.AI) return json({ error: 'tts unavailable' }, 503)
+		const out = await env.AI.run(
+			'@cf/deepgram/aura-1',
+			{ text: text.slice(0, 500), speaker: env.ROOMIE_TTS_SPEAKER || 'angus', encoding: 'linear16', container: 'none', sample_rate: 24000 },
+			{ returnRawResponse: true }
+		)
+		let pcm: Uint8Array
+		if (out instanceof Response) pcm = new Uint8Array(await out.arrayBuffer())
+		else if (out instanceof ReadableStream) pcm = new Uint8Array(await new Response(out).arrayBuffer())
+		else if (out && typeof (out as { audio?: unknown }).audio === 'string') {
+			const bin = atob((out as { audio: string }).audio)
+			pcm = Uint8Array.from(bin, (ch) => ch.charCodeAt(0))
+		} else return json({ error: 'tts unavailable' }, 503)
+		// A WAV container slipped through: strip the 44-byte RIFF header.
+		if (pcm.length > 44 && pcm[0] === 0x52 && pcm[1] === 0x49 && pcm[2] === 0x46 && pcm[3] === 0x46) pcm = pcm.subarray(44)
+		if (pcm.length % 2) pcm = pcm.subarray(0, pcm.length - 1)
+		return new Response(pcm, {
+			headers: { 'x-audio-format': 'pcm16le', 'x-audio-sample-rate': '24000', 'x-audio-channels': '1' },
+		})
+	}
+	if (path.endsWith('/vision')) {
+		const { image, prompt } = (await req.json()) as { image?: string; prompt?: string }
+		if (!token || typeof image !== 'string') return json({ error: 'not configured' }, 503)
+		const messages = [{
+			role: 'user',
+			content: [
+				{ type: 'text', text: `You are Roomie's eyes in a colorful game world. In 1-2 short sentences describe what is in this view (people, objects, place). Player asked: ${(prompt || 'what do you see?').slice(0, 300)}` },
+				{ type: 'image_url', image_url: { url: image } },
+			],
+		}]
+		for (const model of [env.ROOMIE_VLM, ...VLMS].filter(Boolean) as string[]) {
+			try {
+				const r = await upstream('https://router.huggingface.co/v1/chat/completions', {
+					method: 'POST',
+					headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+					body: JSON.stringify({ model, messages, max_tokens: 160 }),
+					signal: AbortSignal.timeout(45_000),
+				})
+				if (!r.ok) continue
+				const d = (await r.json()) as { choices?: Array<{ message?: { content?: string } }> }
+				const text = d.choices?.[0]?.message?.content?.trim()
+				if (text) return json({ description: text })
+			} catch {
+				continue
+			}
+		}
+		return json({ error: 'vision unavailable' }, 503)
+	}
+	return json({ error: 'unknown' }, 404)
+}

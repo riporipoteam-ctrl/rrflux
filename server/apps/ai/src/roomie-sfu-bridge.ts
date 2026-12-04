@@ -1,3 +1,4 @@
+import { installRoomieBuiltin, ROOMIE_BUILTIN_TTS_URL } from './roomie-builtin'
 import { processSfuVoiceTurn, sfuPacketPayload } from './roomie-sfu-audio'
 import type { Env } from './context'
 import type { RoomieMessage } from './roomie-realtime'
@@ -15,7 +16,9 @@ export class RoomieSfuBridge {
 	private history: RoomieMessage[] = []
 	private sessionId: string | null = null
 	private setup: Promise<unknown> | null = null
-	constructor(private readonly state: DurableObjectState, private readonly env: Env) {}
+	constructor(private readonly state: DurableObjectState, private readonly env: Env) {
+		installRoomieBuiltin(env)
+	}
 
 	async fetch(request: Request): Promise<Response> {
 		const path = new URL(request.url).pathname
@@ -105,8 +108,8 @@ export class RoomieSfuBridge {
 		for (const frame of this.frames) { pcm.set(frame, offset); offset += frame.length }
 		this.frames = []; this.bytes = 0; this.silenceBytes = 0; this.speaking = false
 		try {
-			const token = this.env.ROOMIE_VOICE_TOKEN
-			const voiceUrl = this.env.ROOMIE_VOICE_URL
+			const token = this.env.ROOMIE_VOICE_TOKEN || this.env.HF_TOKEN
+			const voiceUrl = this.env.ROOMIE_VOICE_URL || ROOMIE_BUILTIN_TTS_URL
 			if (!token || !voiceUrl || !this.output) return
 			const result = await processSfuVoiceTurn(pcm, {
 				serviceToken: token, voiceUrl,

@@ -29,7 +29,9 @@ backend that replaces the official web APIs.
 Never commit tokens. The Hugging Face token lives in the GitHub repo secret **`HF_TOKEN`**
 (used by the deploy workflows). Set/rotate it in GitHub → Settings → Secrets → Actions.
 
-## Status (2026-12-04 15:20 CET) — START HERE
+## Status (2026-12-04 16:30 CET) — START HERE
+- **2026-12-04 Hark session (branch `fix/voice-roomie-ui-v21`, draft PR):** voice fix (Tachyon v21), profile Subscribe, invention liking, item/thumbnail loading + caching, Roomie AI wired (built into `ai` worker), launcher 1.1.0 icon set + new app icon. NOT merged/deployed yet — needs the user's OK (merge triggers deploy-workers; deploy-tachyon-cloud kicks players). See Log.
+
 - **Live:** Tachyon **v20** (PR #141, main `70fd593`), deployed via `deploy-tachyon-cloud`. Relay Space + Workers deployed. `HF_TOKEN` secret works.
 - **Works (proven on real clients in CI):** two players in the public Rec Center see each other (since v18);
   when a player leaves, the other client removes their avatar at once (v20, op 105 `[105][u64 clientId][mask 0]`, duo run 47333003573). Ghost-avatar bug FIXED.
@@ -38,7 +40,7 @@ Never commit tokens. The Hugging Face token lives in the GitHub repo secret **`H
 - All merged PRs: #140, #141, #142. Old PRs #11, #90 still open and unreviewed.
 
 ## Open work (in priority order)
-1. **Voice chat broken (user report).** Players can't hear each other. Known facts:
+1. **Voice chat broken (user report)** — FIX WRITTEN in v21 (ServerRelay 7/8 were being consumed instead of relayed; see STATUS.md v21). Deploy and test with two real players. Older notes:
    - Voice = Dissonance over Tachyon, handled in `tachyon-server/src/TachyonServer/Program.cs`
      (`HandleNamedMessage`, `[voice]` log lines: ClientState is relayed verbatim, VoiceData type 2 / TextData 3 relayed, server-directed control packets consumed).
    - Duo CI runs show both clients join the same Dissonance session id, but **audio can't be verified in CI** (runners have no mic: "No microphone detected; disabling voice capture").
@@ -53,6 +55,10 @@ Never commit tokens. The Hugging Face token lives in the GitHub repo secret **`H
 6. Pinggy free tunnels expire; rolling overlap in place, sessions past several hours untested.
 7. Old PRs #11 and #90 — review or close. Branch `ui-shot/before` can be deleted.
 8. Launcher: Settings and Welcome pages only got new colours, not new layouts; light theme and auto-update window not screenshotted.
+
+9. **RR Originals:** MakeItToMidnight (20930) loads the MakerRoom scene + its save blob (`cdn/static/room-bundles/2026-10-13/132f000a...`, hash verified OK) but the client crashes/returns to dorm — need the user's `Player.log` from a failed load to see why (suspect missing referenced inventions / UnityAssetId `22555d14-...`). Showdown (23495 seed, 52815862) and MyLittleMonsters (52815871) exist only as metadata (migration 0022 un-hides them if the rows exist in prod D1) — check prod D1 has the rows. RunTheBlock: no room data anywhere in the repo or mirrors; needs its save blob from an archive.
+10. **Roomie:** realtime/chat/speak/listen now default to the built-in backend; needs repo secret `HF_TOKEN` pushed to the ai worker (deploy-workers step added) and Workers AI enabled on the account (wrangler `ai` binding added). Vision = `input_image` parts in `conversation.item.create` -> HF Qwen2.5-VL description folded into the turn. Whether the 2026 client sends `input_image` at all is unverified.
+11. Gift "failed to load item": cdn avatar bundles now fetched whole, 20 s timeout, edge-cached (was 1 s, uncached). If some still fail, the item's bundle is missing upstream too — log the 404 keys.
 
 ## How to work here (rules from the user)
 - Update this file (Status, Open work, Log) and `tachyon-server/STATUS.md` after every step, then push.
@@ -70,3 +76,11 @@ Never commit tokens. The Hugging Face token lives in the GitHub repo secret **`H
 - 2026-12-04 13:50 CET — v20 merged (#141) + deployed; leave test passed (run 47333003573): P2 quits → P1's copy of P2 disappears. Ghost-avatar bug FIXED. Open: 'Expect all keys to be strings, Byte 252' error on leave; voice audio untested (CI has no mic).
 - 2026-12-04 14:00 CET (Hark) — Launcher UI redesign shipped as **1.0.99** (PR #142, release `ripo-team-launcher-v1.0.99`). Dark night palette + Ripo sky-blue accent, GDI+ anti-aliased cards/buttons/scrims (`src/gui_aa.rs`, GDI fallback), full-height nav rail with status card, full-bleed Store/Library hero with big Play button, new progress view; setup/update windows dark too. Visual-only: flags, updater, install/launch logic untouched. Screenshot workflow `launcher-ui-screenshots.yml` added. Local Windows type-check trick: `cargo check --target x86_64-pc-windows-gnu` with zig as C compiler/linker.
 - 2026-12-04 15:20 CET (Hark) — Handoff refresh for the next AI (user switching accounts). User reports **voice chat does not work**; made it Open work #1 with leads. Everything else above is merged and deployed.
+- 2026-12-04 16:30 CET (Hark) — Branch `fix/voice-roomie-ui-v21`:
+  - **Tachyon v21 voice fix**: relay Dissonance ServerRelayReliable/Unreliable (types 7/8) to their destinations (were consumed → total silence). STATUS.md v21.
+  - **clubs**: real `POST/DELETE /subscription/:id` (profile Subscribe button), `/subscription/my/subscriptions|subscribers`, `/subscription/top/creators(+/count)`, real subscriber counts — shares `player_subscription` with api.
+  - **api**: `/api/inventions/v1/cheer` accepts JSON or form bodies and string/number Cheer (strict JSON-bool 400'd in-game likes).
+  - **cdn**: canonical avatar bundles fetched whole with 20 s timeout + edge cache, ranges answered locally (was 1 s timeout → "failed to load item", missing backpack items). **img**: canonical thumbnails edge-cached + 1 h miss cache, 5 s timeout (slow photos/thumbnails).
+  - **ai (Roomie)**: `roomie-builtin.ts` serves chat (HF router), STT (HF Whisper → Workers AI fallback), TTS (Workers AI Deepgram Aura "angus", PCM16 24 kHz), vision (HF Qwen2.5-VL) in-process; token falls back to HF_TOKEN. HF Docker Space was refused (402: PRO required); Space code kept in `huggingface-space/roomie-ai` as optional.
+  - **launcher 1.1.0**: new anti-aliased filled nav icon set, new app icon (`assets/ripo-team.ico`, logo png), build.rs icon path fixed (exe was shipping without an icon).
+  - Tests: ai 64/64, clubs 33/33, cdn 33/33, img 39/39, api 346/349 (3 failures pre-existing on main).

@@ -4,6 +4,7 @@
 	"main": "src/ai.app.ts",
 	"compatibility_date": "2026-06-16",
 	"compatibility_flags": ["nodejs_compat"],
+	"ai": { "binding": "AI" },
 	"durable_objects": { "bindings": [{ "name": "ROOMIE_SFU_BRIDGE", "class_name": "RoomieSfuBridge" }] },
 	"migrations": [{ "tag": "roomie-sfu-v1", "new_sqlite_classes": ["RoomieSfuBridge"] }],
 	// Shared Secrets Store holding the HS256 JWT signing key. Every worker binds the

@@ -1,3 +1,4 @@
+import { installRoomieBuiltin, ROOMIE_BUILTIN_TTS_URL } from './roomie-builtin'
 import { Hono } from 'hono'
 import { describeRoute, openAPIRouteHandler } from 'hono-openapi'
 import { useWorkersLogger } from 'workers-tagged-logger'
@@ -52,11 +53,15 @@ import type { App } from './context'
  * - Maker AI meters model usage in dollars. Nothing here bills, so every figure is zero.
  */
 
+/** v2026-12-04: Roomie's chat/STT/TTS/vision backend. Built in (roomie-builtin.ts) unless ROOMIE_VOICE_URL names a Space. Token defaults to HF_TOKEN. */
+const ROOMIE_DEFAULT_VOICE_URL = ROOMIE_BUILTIN_TTS_URL
+
 /**
  * `int.MaxValue` — the client's energy fields are signed 32-bit ints, so this is the
  * largest budget it can hold. Anything larger (an int64 max, say) overflows on the way in
  * and lands as a negative number, i.e. no energy at all.
  */
+
 const INT32_MAX = 2_147_483_647
 
 /**
@@ -129,6 +134,10 @@ function roomieSessionOptions(input: unknown): { Model?: string; Instructions?: 
 }
 
 const app = new Hono<App>()
+	.use('*', async (c, next) => {
+		installRoomieBuiltin(c.env)
+		await next()
+	})
 	.use(
 		'*',
 		// middleware
@@ -395,8 +404,8 @@ const app = new Hono<App>()
 				return c.json({ success: false, error: 'empty_text' }, 400)
 			}
 			if (body.format === 'pcm16') {
-				const token = c.env.ROOMIE_VOICE_TOKEN
-				const voiceUrl = c.env.ROOMIE_VOICE_URL || 'https://echoxr-ripobot.hf.space/roomie/tts'
+				const token = (c.env.ROOMIE_VOICE_TOKEN || c.env.HF_TOKEN)
+				const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
 				if (!token || !voiceUrl) return c.json({ success: false, error: 'pcm_voice_not_configured' }, 503)
 				const audio = await synthesizeRoomiePcm(text, token, voiceUrl)
 				if (!audio) return c.json({ success: false, error: 'pcm_voice_unavailable' }, 503)
@@ -465,8 +474,8 @@ const app = new Hono<App>()
 				}
 			}
 
-			const token = c.env.ROOMIE_VOICE_TOKEN
-			const voiceUrl = c.env.ROOMIE_VOICE_URL || 'https://echoxr-ripobot.hf.space/roomie/tts'
+			const token = (c.env.ROOMIE_VOICE_TOKEN || c.env.HF_TOKEN)
+			const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
 			const sttUrl = c.env.ROOMIE_STT_URL || voiceUrl.replace(/\/tts\/?$/, '/stt')
 			if (!token || !sttUrl) return c.json({ success: false, error: 'stt_not_configured' }, 503)
 			if (audio.byteLength > 1_500_000) return c.json({ success: false, error: 'audio_too_large' }, 413)
@@ -599,10 +608,10 @@ const app = new Hono<App>()
 				body = {}
 			}
 			const options = roomieSessionOptions(body)
-			if (!c.env.ROOMIE_VOICE_TOKEN) {
+			if (!(c.env.ROOMIE_VOICE_TOKEN || c.env.HF_TOKEN)) {
 				return c.json({ Success: false, Error: 'Roomie service is not configured', error_id: 'AI.RoomieUnavailable', Value: null }, 503)
 			}
-			const voiceUrl = c.env.ROOMIE_VOICE_URL || 'https://echoxr-ripobot.hf.space/roomie/tts'
+			const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
 			const chatUrl = c.env.ROOMIE_CHAT_URL || voiceUrl.replace(/\/tts\/?$/, '/chat')
 			const sttUrl = c.env.ROOMIE_STT_URL || voiceUrl.replace(/\/tts\/?$/, '/stt')
 			if (!chatUrl || !sttUrl) {
@@ -695,8 +704,8 @@ app.get('/v1/realtime', async (c) => {
 	if (!match) return c.body(null, 401)
 	const claims = await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), match[1])
 	if (!claims) return c.body(null, 401)
-	const serviceToken = c.env.ROOMIE_VOICE_TOKEN
-	const voiceUrl = c.env.ROOMIE_VOICE_URL || 'https://echoxr-ripobot.hf.space/roomie/tts'
+	const serviceToken = (c.env.ROOMIE_VOICE_TOKEN || c.env.HF_TOKEN)
+	const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
 	const chatUrl = c.env.ROOMIE_CHAT_URL || voiceUrl.replace(/\/tts\/?$/, '/chat')
 	const sttUrl = c.env.ROOMIE_STT_URL || voiceUrl.replace(/\/tts\/?$/, '/stt')
 	if (!serviceToken) return c.body(null, 503)

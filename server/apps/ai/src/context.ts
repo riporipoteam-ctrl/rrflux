@@ -18,6 +18,10 @@ export type Env = SharedHonoEnv & {
 	ROOMIE_SFU_APP_SECRET?: string
 	ROOMIE_SFU_SOCKET_ORIGIN?: string
 	ROOMIE_SFU_BRIDGE?: DurableObjectNamespace
+	/** Workers AI (Roomie TTS + STT fallback in roomie-builtin.ts). */
+	AI?: { run(model: string, input: unknown, options?: unknown): Promise<unknown> }
+	ROOMIE_VLM?: string
+	ROOMIE_TTS_SPEAKER?: string
 	/** Base domain supplied by the shared Worker deploy script (workers.dev or custom domain). */
 	DOMAIN?: string
 }
