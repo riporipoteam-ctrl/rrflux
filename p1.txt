@@ -1,23 +1,14 @@
-# set 4 (p1 joins ~100 s after p2): TAB -> HOME -> "Rec Center ->", then stay >= 6 min
-wait:100
-shot:pre4
-tap:TAB
-wait:15
-shot:menu4
-click:381,1020
-wait:6
-click:1542,332
-wait:30
-shot:rc_30
-wait:60
-shot:rc_90
-wait:60
-shot:rc_150
-wait:60
-shot:rc_210
-wait:60
-shot:rc_270
-wait:60
-shot:rc_330
-wait:60
-shot:rc_390
+# set 5: p1 looks around for p2 (still in Rec Center, ~14 min after joining)
+shot:look0
+look:600,0
+wait:2
+shot:look1
+look:600,0
+wait:2
+shot:look2
+look:600,0
+wait:2
+shot:look3
+look:600,0
+wait:2
+shot:look4
