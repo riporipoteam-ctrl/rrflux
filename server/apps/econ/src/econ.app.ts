@@ -3612,6 +3612,21 @@ async function settleInventionPurchase(
 	return { invention, balance }
 }
 
+/** One `false` per account id in a form or JSON body (`accountIds=1&accountIds=2`). */
+async function falsePerAccount(req: Request): Promise<boolean[]> {
+	const raw = await req.clone().text().catch(() => '')
+	let ids: unknown[] = []
+	try {
+		const parsed = JSON.parse(raw) as Record<string, unknown> | unknown[]
+		ids = Array.isArray(parsed) ? parsed : ((parsed.accountIds ?? parsed.AccountIds ?? []) as unknown[])
+	} catch {
+		const form = new URLSearchParams(raw)
+		ids = form.getAll('accountIds').concat(form.getAll('accountIds[]'))
+		if (ids.length === 1 && String(ids[0]).includes(',')) ids = String(ids[0]).split(',')
+	}
+	return Array.isArray(ids) ? ids.map(() => false) : []
+}
+
 // strict: false so trailing-slash routes (e.g. `/gifts/consume/`, which the client
 // posts with a trailing slash) match either form. Mirrors the `api` worker.
 const app = new Hono<App>({ strict: false })
@@ -3627,6 +3642,33 @@ const app = new Hono<App>({ strict: false })
 
 	.onError(withOnError())
 	.notFound(withNotFound())
+
+	// ---- 2026-client gaps ------------------------------------------------------------
+	// Calls the May 2026 client makes on the Econ host that had no route, so they got the
+	// JSON 404 envelope and the client logged "Malformed Response" (empty panels, dead
+	// buttons). Each answers the type the client's RecNet wrapper deserializes.
+	.get('/api/avatar/v1/lockeditems', (c) => c.json([]))
+	.get('/api/CampusCard/PS5RecRoomPlusEnabledForAllPlayers', (c) => c.json(false))
+	.get('/api/timeLimitedEvents', (c) => c.json([]))
+	.get('/api/timeLimitedEvents/:id/myTeam', (c) => c.json([]))
+	.get('/api/roomkeys/v1/owns', (c) => c.json(false))
+	.post('/api/roomkeys/v1/owns/bulk', (c) => c.json([]))
+	.get('/api/roomkeys/v1/purchased/:id', (c) => c.json(false))
+	.get('/api/roomconsumables/v1/roomConsumable/:id/isOwned', (c) => c.json(false))
+	.get('/api/roomcurrencies/v1/getBalance', (c) =>
+		c.json({
+			AccountId: Number(c.req.query('accountId') ?? 0) || 0,
+			CurrencyId: c.req.query('currencyId') ?? '00000000-0000-0000-0000-000000000000',
+			Balance: 0,
+			ModifiedAt: new Date().toISOString(),
+		})
+	)
+	// Gift / profile ownership checks: "does each of these players own item X". Answer one
+	// bool per account asked about (all false: we don't expose other players' inventories).
+	.post('/api/playeritems/v1/isavataritemowned/bulk', async (c) => c.json(await falsePerAccount(c.req.raw)))
+	.post('/api/playeritems/v1/isequipmentitemowned/bulk', async (c) => c.json(await falsePerAccount(c.req.raw)))
+	.get('/api/playeritems/v1/isavataritemowned/:a/:b', (c) => c.json(false))
+	.get('/api/playeritems/v1/isequipmentitemowned/:a/:b', (c) => c.json(false))
 
 	// Public consumable definitions used by the 2025 client to resolve backpack item
 	// thumbnails and Unity models. Keep the serialized ConfigurationData intact: it carries

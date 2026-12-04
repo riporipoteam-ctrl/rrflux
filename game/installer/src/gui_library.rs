@@ -1956,6 +1956,19 @@ mod imp {
         Ok(())
     }
 
+    /// Card header used by the Settings page: a thin accent strip along the card's top
+    /// edge, a rounded icon badge (the nav icon set, tinted) and the bold title beside it.
+    unsafe fn draw_card_header(hdc: HDC, card: &RECT, title: &str, icon: &str, p: &Palette) -> Silent {
+        let strip = RECT { left: card.left + 18, top: card.top, right: card.right - 18, bottom: card.top + 3 };
+        fill_gradient(hdc, &strip, p.accent, p.game_accent)?;
+        let badge = RECT { left: card.left + 20, top: card.top + 14, right: card.left + 50, bottom: card.top + 44 };
+        if !crate::gui_aa::round_fill(hdc, &badge, 9, p.accent_soft, 255) {
+            round_rect_path(hdc, &badge, 9, p.accent_soft)?;
+        }
+        draw_nav_icon(hdc, icon, badge.left + 5, badge.top + 5, p.accent)?;
+        draw_text(hdc, title, card.left + 60, card.top + 18, (card.right - card.left - 80).max(120), 24, p.text, 17, true, false)
+    }
+
     unsafe fn draw_surface(hdc: HDC, r: &RECT, p: &Palette, radius: i32) -> Silent {
         // Soft two-step shadow, then the card and a hairline border.
         let shadow = RECT { left: r.left, top: r.top + 3, right: r.right, bottom: r.bottom + 3 };
@@ -3446,7 +3459,7 @@ mod imp {
             bottom: TITLE_H + 258,
         };
         draw_surface(hdc, &theme_card, p, 18)?;
-        draw_text(hdc, "Appearance", left + 22, theme_card.top + 18, 300, 24, p.text, 17, true, false)?;
+        draw_card_header(hdc, &theme_card, "Appearance", "Settings", p)?;
         draw_text(
             hdc,
             "Choose a color theme for this launcher.",
@@ -3513,7 +3526,7 @@ mod imp {
             bottom: TITLE_H + 258,
         };
         draw_surface(hdc, &install_card, p, 18)?;
-        draw_text(hdc, "Flux Rec install", install_card.left + 22, install_card.top + 18, 320, 24, p.text, 17, true, false)?;
+        draw_card_header(hdc, &install_card, "Flux Rec install", "Library", p)?;
         draw_text_ellipsis(
             hdc,
             &st.install_dir,
@@ -3579,7 +3592,7 @@ mod imp {
             bottom: tools_bottom,
         };
         draw_surface(hdc, &tools_card, p, 18)?;
-        draw_text(hdc, "Game files & updates", left + 22, tools_card.top + 17, 360, 24, p.text, 17, true, false)?;
+        draw_card_header(hdc, &tools_card, "Game files & updates", "Downloads", p)?;
         for (r, label, hot, primary) in [
             (
                 &rects.check_updates,
