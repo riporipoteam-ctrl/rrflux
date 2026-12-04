@@ -1107,3 +1107,5 @@ project is missing) — it cannot validate v9+.
 **To verify:** rerun `game-duo-2026` on main, push `p2.txt` = `wait:60; quit:` and `p1.txt` before/after shots to `ci/duo-ctl`; P1's log must have no PlayerLeftData exception and the `after*` shots no P2 avatar. If it throws again, the stack shows which field is next.
 
 **Voice:** CI runners have no microphone ("No microphone detected; disabling voice capture"), so audio cannot be verified in CI. Dissonance does join the same session and creates client info for the other player.
+
+**v20 VERIFIED (duo run 47333003573, 2026-12-04 13:44 CET):** both players in ^RecCenter (P2 playerCount 2); P2 game killed; P1 log has no PlayerLeftData exception and P1's `after3` shot (same spot as `before0`) no longer shows P2's avatar → ghost-avatar bug fixed. Side notes in P1 log at leave time: `Expect all keys to be strings, but have System.Byte: 252` (one error line, origin unknown, worth a look) and the usual `PlayerWorldUIModel.OnDestroy` NRE (also seen on every normal room change, harmless).
