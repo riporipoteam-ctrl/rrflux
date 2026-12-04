@@ -1,0 +1,17 @@
+/tmp/tc/TachyonTestClient
+/tmp/tc/TachyonTestClient.deps.json
+/tmp/tc/TachyonTestClient.runtimeconfig.json
+/tmp/tc/TachyonTestClient.dll
+/tmp/tc/TachyonTestClient.pdb
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/TachyonTestClient.csproj.AssemblyReference.cache
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/TachyonTestClient.GeneratedMSBuildEditorConfig.editorconfig
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/TachyonTestClient.AssemblyInfoInputs.cache
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/TachyonTestClient.AssemblyInfo.cs
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/TachyonTestClient.csproj.CoreCompileInputs.cache
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/TachyonTestClient.sourcelink.json
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/TachyonT.C0B09402.Up2Date
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/TachyonTestClient.dll
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/refint/TachyonTestClient.dll
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/TachyonTestClient.pdb
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/TachyonTestClient.genruntimeconfig.cache
+/workspace/work/rrflux/tachyon-server/selftest/TachyonTestClient/obj/Release/net8.0/ref/TachyonTestClient.dll

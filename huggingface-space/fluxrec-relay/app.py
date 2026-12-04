@@ -94,12 +94,11 @@ def start_tachyon() -> None:
     env["TACHYON_PRESENCE_BASE"] = os.environ.get("TACHYON_PRESENCE_BASE", MATCH_BASE)
     env["TACHYON_CONSOLE_ONLY"] = "1"
     env["DOTNET_BUNDLE_EXTRACT_BASE_DIR"] = str(STATE / "dotnet-extract")
-    out = open(STATE / "tachyon.log", "ab")
+    # Tachyon's log goes to the container log (HF "Logs" tab / logs API) so relay
+    # problems can be diagnosed without shell access to the Space.
     _tachyon = subprocess.Popen(
         [str(ROOT / "TachyonServer"), "--key-dir", str(STATE), "--port", str(TACHYON_PORT)],
         env=env,
-        stdout=out,
-        stderr=subprocess.STDOUT,
     )
     log(f"TachyonServer started (pid {_tachyon.pid}) on udp {TACHYON_PORT}")
 
