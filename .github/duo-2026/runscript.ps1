@@ -108,6 +108,7 @@ foreach ($action in ($Script -split "[;`n]")) {
     'move'   { $xy = $arg -split ','; $o = Client-Origin; Focus-Game; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(($o.X + [int]$xy[0]), ($o.Y + [int]$xy[1])); Start-Sleep -Milliseconds 500 }
     'lclick' { Focus-Game; [WX]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 120; [WX]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Seconds 2 }
     'tap'    { Hold-Key $arg.Trim() 0.15; Start-Sleep -Seconds 1 }
+    'quit'   { Write-Host "killing game pid $ProcId (simulated player leave)"; Stop-Process -Id $ProcId -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2 }
     default  { Write-Host "unknown verb: $verb" }
   }
 }
