@@ -219,6 +219,7 @@ beforeAll(async () => {
 	// The test operator's Flux Rec+ token price. There is no default: with this
 	// unset Plus has no token price (TokenPrice answers null, purchase 400s).
 	env.PLUS_PRICE_TOKENS = '10000'
+	env.PLUS_WEEKLY_DISCOUNT = '0'
 	for (const stmt of SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	for (const stmt of BALANCE_SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	for (const stmt of OUTFIT_SCHEMA_DDL) await env.DB.prepare(stmt).run()
@@ -6430,7 +6431,7 @@ describe('econ endpoints', () => {
 		// an array here caused a hard Store-page crash (0x80000003).
 		expect(Array.isArray(body)).toBe(false)
 		expect(body.SeasonId).toBe(1)
-		expect(body.Name).toBe('Flux Rec+')
+		expect(body.Name).toBe('Flux Rec Plus')
 		expect(typeof body.TokenPrice).toBe('number')
 	})
 

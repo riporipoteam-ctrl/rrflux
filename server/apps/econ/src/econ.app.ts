@@ -789,13 +789,13 @@ const SUBSCRIPTION_LEVEL_GOLD = 0
  */
 function plusPriceTokens(env: Record<string, unknown>): number | null {
 	const raw = env.PLUS_PRICE_TOKENS
-	// Default 1000 tokens for 30 days of Flux Rec+. This is Flux Rec's own pricing
-	// (Rec Room never sold Plus for tokens — this is a Flux Rec-specific feature
-	// the operator requested). Override with PLUS_PRICE_TOKENS env var; set to 0
-	// to disable token purchases.
-	if (raw === undefined || raw === null) return 1000
-	const n = intVar(raw, -1)
-	return n >= 0 ? n : null
+	// Flux Rec Plus costs 10,000 tokens for 30 days, with a weekly discount to 6,500
+	// every Saturday (UTC) — the price the in-game buy dialog shows. PLUS_PRICE_TOKENS
+	// overrides the regular price (0 disables token purchases); the discount scales with it.
+	const regular = raw === undefined || raw === null ? 10000 : intVar(raw, -1)
+	if (regular < 0) return null
+	if (env.PLUS_WEEKLY_DISCOUNT === '0') return regular
+	return new Date().getUTCDay() === 6 ? Math.round((regular * 0.65) / 100) * 100 : regular
 }
 
 /** `SubscriptionPeriod.Month`. 1 is Year, 2 ThreeMonth, 3 SixMonth. */
@@ -7462,7 +7462,7 @@ app
 			end.setUTCDate(end.getUTCDate() + 30)
 			return c.json({
 				SeasonId: 1,
-				Name: 'Flux Rec+',
+				Name: 'Flux Rec Plus',
 				StartDate: start.toISOString(),
 				EndDate: end.toISOString(),
 				IsActive: true,
@@ -7501,7 +7501,7 @@ app
 								{
 									DurationMonths: 1,
 									TokenPrice: price,
-									Name: 'Flux Rec+ 1 Month',
+									Name: 'Flux Rec Plus 1 Month',
 								},
 							],
 			})

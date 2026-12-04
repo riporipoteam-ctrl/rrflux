@@ -14,7 +14,7 @@ namespace RecNetPlugin.Patches;
 // Why this exists: FluxPlusPatch intercepts BuyRRPlusMembership() to block
 // the Steam store. Firing the token purchase immediately with no
 // confirmation is bad UX — the player should see the price and confirm
-// first. This dialog shows the price (10,000 tokens, 3,500 on Saturdays
+// first. This dialog shows the price (10,000 tokens, 6,500 on Saturdays
 // UTC), the player's token balance, and Buy/Cancel buttons.
 //
 // How it works:
@@ -92,10 +92,10 @@ public static class PlusBuyDialog
     }
 
     // Token price, mirroring the backend's currentPlusPrice()
-    // (10,000 tokens, 3,500 on Saturdays UTC).
+    // (10,000 tokens, 6,500 on Saturdays UTC).
     internal static int CurrentPrice()
     {
-        try { return DateTime.UtcNow.DayOfWeek == DayOfWeek.Saturday ? 3500 : 10000; }
+        try { return DateTime.UtcNow.DayOfWeek == DayOfWeek.Saturday ? 6500 : 10000; }
         catch { return 10000; }
     }
 
@@ -199,7 +199,7 @@ public static class PlusBuyDialog
         try
         {
             int price = CurrentPrice();
-            string title = "Flux Rec +";
+            string title = "Flux Rec Plus";
             string message = $"Buy Flux Rec+ for {price:N0} Flux Rec Tokens?\n30 days of membership.\n{balanceText}";
 
             var watch = GetWatchUI();

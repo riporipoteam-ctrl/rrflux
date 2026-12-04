@@ -18,7 +18,7 @@ namespace RecNetPlugin.Patches;
 // to render the membership price. A Harmony prefix skips the original (which
 // fails against the platform store with the Goldberg emulator / no Steam
 // client, producing the red error bar) and returns the Flux Rec+ token price
-// directly: "10,000 Flux Rec Tokens" ("3,500 Flux Rec Tokens" on Saturdays
+// directly: "10,000 Flux Rec Tokens" ("6,500 Flux Rec Tokens" on Saturdays
 // UTC). The error string itself is backend-sourced, not present in the client,
 // so overriding the price at this point prevents the error from appearing.
 //
@@ -46,7 +46,7 @@ namespace RecNetPlugin.Patches;
 //    behavior-preserving and safe.)
 // 2. The token price comes from GET /api/subscriptionseasons/v1/seasons/current
 //    (the TokenPrice field, which already accounts for the Saturday discount).
-//    Falls back to local Saturday logic (3,500 on Saturday UTC, 10,000 otherwise)
+//    Falls back to local Saturday logic (6,500 on Saturday UTC, 10,000 otherwise)
 //    if the backend is unreachable.
 // 3. A page watcher (GameObject.SetActive hook, the PlusInspectorPatch pattern)
 //    detects when the Plus page opens and re-scans for the error text for ~15s,
@@ -79,7 +79,7 @@ internal static class PlusPricePatch
 {
     private const int MaxAttempts = 10;
     private const int FallbackPrice = 10000;
-    private const int FallbackSaturdayPrice = 3500;
+    private const int FallbackSaturdayPrice = 6500;
     private const string PriceEndpoint = "/api/subscriptionseasons/v1/seasons/current";
     private const float RescanWindowSeconds = 15f;
 
@@ -339,7 +339,7 @@ internal static class PlusPricePatch
     // prevents the error from ever appearing.
     //
     // This Harmony prefix skips the original platform-store query entirely and
-    // returns the Flux Rec+ token price directly (10,000 tokens, 3,500 on
+    // returns the Flux Rec+ token price directly (10,000 tokens, 6,500 on
     // Saturdays UTC — matching the backend's currentPlusPrice() and the token
     // purchase flow) — but ONLY when the instance is positively identified as
     // the RR+ membership SKU (see IsRRPlusMembershipSku). Other SKUs pass
@@ -712,7 +712,7 @@ internal static class PlusPricePatch
     }
 
     // The Flux Rec+ token price string for the membership SKU intercept:
-    // "10,000 Flux Rec Tokens" normally, "3,500 Flux Rec Tokens" on Saturdays
+    // "10,000 Flux Rec Tokens" normally, "6,500 Flux Rec Tokens" on Saturdays
     // UTC — matching backend pricing. Prefers the backend-fetched price (GET
     // /api/subscriptionseasons/v1/seasons/current, whose TokenPrice already
     // accounts for the Saturday discount); falls back to local Saturday logic
@@ -727,7 +727,7 @@ internal static class PlusPricePatch
                     return string.Format("{0:N0} Flux Rec Tokens", _cachedPrice);
             }
             return DateTime.UtcNow.DayOfWeek == DayOfWeek.Saturday
-                ? "3,500 Flux Rec Tokens"
+                ? "6,500 Flux Rec Tokens"
                 : "10,000 Flux Rec Tokens";
         }
         catch
