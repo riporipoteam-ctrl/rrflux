@@ -45,3 +45,26 @@ wait:60
 shot:rc_120
 wait:60
 shot:rc_180
+# 2026-12-04 Hark: Maker Pen + endpoint inventory capture (set 8 inlined; ctl loop never ran it)
+wait:20
+shot:m0_room
+key:{ESC}
+wait:4
+shot:m1_watch
+key:{ESC}
+wait:3
+tap:e
+wait:3
+shot:m2_tool
+key:1
+wait:3
+shot:m3_key1
+key:{TAB}
+wait:3
+shot:m4_tab
+lclick
+wait:3
+shot:m5_click
+rclick:640,360
+wait:3
+shot:m6_rclick
