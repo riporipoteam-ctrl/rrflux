@@ -927,7 +927,7 @@ mod imp {
             right: x + w,
             bottom: y + h,
         };
-        let fmt = DT_WORDBREAK | if center { DT_CENTER } else { DT_LEFT };
+        let fmt = DT_WORDBREAK | DT_NOPREFIX | if center { DT_CENTER } else { DT_LEFT };
         DrawTextW(hdc, &mut wide, &mut r, fmt);
         SelectObject(hdc, old);
         Ok(())
@@ -961,7 +961,7 @@ mod imp {
             hdc,
             &mut wide,
             &mut r,
-            DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_LEFT,
+            DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_LEFT | DT_NOPREFIX,
         );
         SelectObject(hdc, old);
         Ok(())
@@ -1917,7 +1917,7 @@ mod imp {
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, color);
         let mut rc = *r;
-        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_END_ELLIPSIS);
+        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
         SelectObject(hdc, old);
         Ok(())
     }
@@ -1954,7 +1954,7 @@ mod imp {
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, COLORREF(0x00FFFFFF));
         let mut rc = text_r;
-        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_END_ELLIPSIS);
+        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_END_ELLIPSIS | DT_NOPREFIX);
         SelectObject(hdc, old);
         Ok(())
     }
@@ -2017,7 +2017,7 @@ mod imp {
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, COLORREF(0x00FFFFFF));
         let mut rc = text_r;
-        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_LEFT);
+        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
         SelectObject(hdc, old);
         Ok(())
     }
@@ -2227,8 +2227,8 @@ mod imp {
         if st.onboarding_pending {
             draw_text(hdc, "‹  Back to welcome", rects.account_back.left + 6, rects.account_back.top + 6, 150, 22, p.text_dim, 11, true, false)?;
         } else {
-            draw_text(hdc, "ACCOUNT", left, TITLE_H + 12, 260, 18, p.accent, 10, true, false)?;
-            draw_text(hdc, "Flux account", left, TITLE_H + 33, 380, 34, p.text, 26, true, false)?;
+            draw_text(hdc, "Account", content_left(st.win_w) + 2, 18, 360, 40, p.text, 30, true, false)?;
+            draw_text(hdc, "Sign in, create a Flux account or link your game profile.", left, TITLE_H + 26, right - left, 22, p.text_dim, 14, false, false)?;
         }
 
         let account_card = RECT { left, top, right: middle - 12, bottom: st.win_h - 34 };
@@ -2331,7 +2331,7 @@ mod imp {
             ("Ready to play", p.success)
         };
         let meta_y = logo_y + 108;
-        let status_w = text_px_width(hdc, status, 12, true) + 44;
+        let status_w = text_px_width(hdc, status, 12, true) + 64;
         let status_chip = RECT { left: x, top: meta_y, right: x + status_w, bottom: meta_y + 30 };
         draw_glass_pill(hdc, &status_chip, status, dot)?;
         let players = match (st.players, st.player_count_pending) {
@@ -2339,7 +2339,7 @@ mod imp {
             (None, true) => "Checking who is online".to_string(),
             (None, false) => "Online count unavailable".to_string(),
         };
-        let players_w = text_px_width(hdc, &players, 12, true) + 44;
+        let players_w = text_px_width(hdc, &players, 12, true) + 64;
         let players_chip = RECT { left: status_chip.right + 10, top: meta_y, right: status_chip.right + 10 + players_w, bottom: meta_y + 30 };
         draw_glass_pill(hdc, &players_chip, &players, p.success)?;
 
@@ -2852,7 +2852,7 @@ mod imp {
             ("Ready to play", p.success)
         };
         let meta_y = identity_y + 108;
-        let state_w = text_px_width(hdc, state, 12, true) + 44;
+        let state_w = text_px_width(hdc, state, 12, true) + 64;
         let state_chip = RECT { left: x, top: meta_y, right: x + state_w, bottom: meta_y + 30 };
         draw_glass_pill(hdc, &state_chip, state, dot)?;
         let players = match (st.players, st.player_count_pending) {
@@ -2860,7 +2860,7 @@ mod imp {
             (None, true) => "Checking online".to_string(),
             (None, false) => "Online count unavailable".to_string(),
         };
-        let players_w = text_px_width(hdc, &players, 12, true) + 44;
+        let players_w = text_px_width(hdc, &players, 12, true) + 64;
         draw_glass_pill(hdc, &RECT { left: state_chip.right + 10, top: meta_y, right: state_chip.right + 10 + players_w, bottom: meta_y + 30 }, &players, p.success)?;
 
         let play_label = if st.install_required { "Install" } else if st.update_available { "Update & Play" } else { "Play" };
@@ -3362,17 +3362,16 @@ mod imp {
         let left = content_left(st.win_w);
         let right = st.win_w - 36;
         let middle = left + (right - left) * 49 / 100;
-        draw_text(hdc, "PREFERENCES", left, TITLE_H + 8, 260, 17, p.game_accent, 10, true, false)?;
-        draw_text(hdc, "Settings", left, TITLE_H + 27, 340, 38, p.text, 29, true, false)?;
+        draw_text(hdc, "Settings", left + 2, 18, 360, 40, p.text, 30, true, false)?;
         draw_text_ellipsis(
             hdc,
             "Manage Flux Rec installation, repairs and launcher appearance.",
-            left + 338,
-            TITLE_H + 42,
-            right - left - 338,
+            left,
+            TITLE_H + 30,
+            right - left,
             22,
             p.text_dim,
-            11,
+            14,
         )?;
 
         let theme_card = RECT {
@@ -3590,9 +3589,8 @@ mod imp {
 
     unsafe fn draw_downloads_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
         let card = &rects.downloads_card;
-        draw_text(hdc, "DOWNLOAD MANAGER", card.left, TITLE_H + 13, 300, 18, p.game_accent, 10, true, false)?;
-        draw_text(hdc, "Install activity", card.left, TITLE_H + 34, 360, 36, p.text, 27, true, false)?;
-        draw_text(hdc, "One place for Flux Rec setup and updates", card.right - 320, TITLE_H + 47, 320, 22, p.text_dim, 11, false, false)?;
+        draw_text(hdc, "Downloads", card.left, 18, 360, 40, p.text, 30, true, false)?;
+        draw_text(hdc, "Install activity · one place for Flux Rec setup and updates", card.left, TITLE_H + 38, card.right - card.left, 22, p.text_dim, 14, false, false)?;
 
         round_rect_path(hdc, card, 16, p.bg_card)?;
         round_rect_outline(hdc, card, 16, p.border)?;
