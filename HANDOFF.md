@@ -19,7 +19,8 @@ backend that replaces the official web APIs.
 | `server/` | Cloudflare Workers monorepo (pnpm/turbo). `apps/match` = matchmaking + `/relay/tachyon` (where clients are told which Tachyon address to use). See `server/CLAUDE.md` |
 | `huggingface-space/fluxrec-relay/` | HF Space `riponoob/fluxrec-relay`: runs Tachyon behind rolling Pinggy UDP tunnels and registers the live address with match |
 | `relay-cloud/` | Docker/Fly alternative relay host |
-| `game/installer/` | Rust launcher (`setup.exe`), syncs binaries from the HF mirror |
+| `game/installer/` | Rust launcher (`setup.exe`), syncs binaries from the HF mirror. UI = raw Win32/GDI: `src/gui_library.rs` (library/store window), `src/gui.rs` (setup + auto-update windows), `src/gui_aa.rs` (GDI+ anti-aliasing helpers). Bump `Cargo.toml` version → push to main publishes `ripo-team-launcher-v<ver>` for the auto-updater |
+| `.github/workflows/launcher-ui-screenshots.yml` | visual QA: builds the launcher on Windows and screenshots every page (runs on pushes to `feat/launcher-redesign` / `ui-shot/**`, or dispatch); never publishes |
 | `.github/workflows/deploy-tachyon-cloud.yml` | builds linux Tachyon → HF dataset `riponoob/fluxrec-tachyon-linux` → restarts the Space. **Restart kicks everyone out of rooms.** Rollback: dispatch with `rollback=true` |
 | `.github/workflows/game-duo-2026.yml` + `.github/duo-2026/` | real two-client test on Windows runners; remote-controlled via branch `ci/duo-ctl` (`p1.txt`/`p2.txt`); output on `ci/duo-2026-out-p1/p2` |
 | `.github/workflows/deploy-relay-space.yml` | uploads the Space folder |
@@ -48,3 +49,5 @@ Never commit tokens. The Hugging Face token lives in the GitHub repo secret **`H
   STATUS.md v19 section, this HANDOFF.md. Pushed to PR #140 branch.
 
 - 2026-12-04 13:20 CET — PR #140 merged (0d0bc65) and deployed (v19 live). Duo test 47327435409: both players in ^RecCenter 1000013; P2 killed → P1 threw in PlayerLeftData (op 105 proven = PlayerLeft, body too short), ghost stayed. v20 adds the mask byte (branch fix/v20-playerleft-mask). Added `quit` verb to .github/duo-2026/runscript.ps1. Next: merge+deploy v20, rerun leave test. Voice audio untestable in CI (no mic).
+
+- 2026-12-04 14:00 CET (Hark) — Launcher UI redesign shipped as **1.0.99** (PR #142, release `ripo-team-launcher-v1.0.99`). Dark night palette + Ripo sky-blue accent, GDI+ anti-aliased cards/buttons/scrims (`src/gui_aa.rs`, GDI fallback), full-height nav rail with status card, full-bleed Store/Library hero with big Play button, new progress view; setup/update windows dark too. Visual-only: flags, updater, install/launch logic untouched. Screenshot workflow `launcher-ui-screenshots.yml` added. Local Windows type-check trick: `cargo check --target x86_64-pc-windows-gnu` with zig as C compiler/linker.
