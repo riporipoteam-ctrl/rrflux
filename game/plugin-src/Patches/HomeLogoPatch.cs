@@ -115,11 +115,8 @@ internal static class HomeLogoPatch
         var logo = BuildLogo();
         logo.transform.SetParent(root.transform, false);
 
-        // Directly above the tab row when we found it, else first child.
-        int index = 0;
-        if (tabRow != null)
-            index = Math.Max(0, tabRow.transform.GetSiblingIndex());
-        logo.transform.SetSiblingIndex(index);
+        // Drawn last so it sits on top; it floats (ignoreLayout) at top-middle.
+        logo.transform.SetAsLastSibling();
 
         IsSettled = true;
         Plugin.Log.LogInfo("[HOME] Logo replaced");
@@ -141,18 +138,16 @@ internal static class HomeLogoPatch
         img.preserveAspect = true;
         img.raycastTarget = false;
 
-        // Top-stretched anchor for plain canvases; the LayoutElement covers
-        // parents driven by a VerticalLayoutGroup (anchoredPosition is then
-        // ignored and height comes from preferredHeight).
-        rt.anchorMin = new Vector2(0f, 1f);
-        rt.anchorMax = new Vector2(1f, 1f);
+        // Top-middle of the home screen, between the profile card and the
+        // currency badges, floating over the layout (doesn't push content).
+        rt.anchorMin = new Vector2(0.5f, 1f);
+        rt.anchorMax = new Vector2(0.5f, 1f);
         rt.pivot = new Vector2(0.5f, 1f);
-        rt.sizeDelta = new Vector2(0f, 110f);
-        rt.anchoredPosition = new Vector2(0f, -10f);
+        rt.sizeDelta = new Vector2(150f, 90f);
+        rt.anchoredPosition = new Vector2(0f, -8f);
 
         var le = go.AddComponent<LayoutElement>();
-        le.preferredHeight = 110f;
-        le.flexibleWidth = 1f;
+        le.ignoreLayout = true;
 
         return go;
     }
@@ -289,6 +284,33 @@ internal static class HomeLogoPatch
 
     private static Texture2D BuildLogoTexture()
     {
+        // The real transparent Flux Rec logo, embedded as raw RGBA
+        // (2-byte width, 2-byte height, then bottom-up pixels).
+        try
+        {
+            using var s = typeof(HomeLogoPatch).Assembly.GetManifestResourceStream("fluxrec-logo.rgba");
+            if (s != null)
+            {
+                var bytes = new byte[s.Length];
+                int read = 0;
+                while (read < bytes.Length) { int n = s.Read(bytes, read, bytes.Length - read); if (n <= 0) break; read += n; }
+                int w = bytes[0] | (bytes[1] << 8), h = bytes[2] | (bytes[3] << 8);
+                var logo = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                logo.filterMode = FilterMode.Bilinear;
+                var px = new Color32[w * h];
+                for (int i = 0, o = 4; i < px.Length; i++, o += 4)
+                    px[i] = new Color32(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+                logo.SetPixels32(px);
+                logo.Apply();
+                Plugin.Log.LogInfo($"[HOME] using embedded Flux Rec logo {w}x{h}");
+                return logo;
+            }
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.LogWarning($"[HOME] embedded logo failed, using wordmark: {e.Message}");
+        }
+
         var tex = new Texture2D(TexW, TexH);
         tex.filterMode = FilterMode.Point; // crisp pixel edges
 

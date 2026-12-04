@@ -169,7 +169,7 @@ internal static class FluxPlusPatch
                     var val = field.GetValue(null) as string;
                     if (!string.IsNullOrEmpty(val) && val.Contains("Rec Room Plus"))
                     {
-                        field.SetValue(null, val.Replace("Rec Room Plus", "Flux Rec +"));
+                        field.SetValue(null, val.Replace("Rec Room Plus", "Flux Rec Plus"));
                         Plugin.Log.LogInfo($"[PLUS] rebranded field {field.Name}");
                     }
                 }

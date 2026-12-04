@@ -71,9 +71,12 @@ internal static class DeveloperPatch
         }
     }
 
+    // Dev Only (and every other developer-gated UI) is for the owner accounts
+    // only: @Ripo6000 and @FluxRec. The server decides who that is
+    // (OwnerTools asks /api/admin/v1/whoami); everyone else reads false.
     private static bool ForceTrue(ref bool __result)
     {
-        __result = true;
+        __result = OwnerTools.IsOwner;
         return false; // skip original
     }
 }

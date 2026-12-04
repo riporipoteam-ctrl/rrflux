@@ -65,9 +65,30 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 	const token = env.HF_TOKEN || ''
 	if (path.endsWith('/chat')) {
 		const body = (await req.json()) as { messages?: Array<{ role: string; content: string }> }
-		if (!token || !Array.isArray(body.messages)) return json({ error: 'not configured' }, 503)
-		const reply = await replyFromRipoBot(token, body.messages, upstream, env.HF_MODEL)
-		return reply ? json({ reply }) : json({ error: 'model unavailable' }, 503)
+		if (!Array.isArray(body.messages)) return json({ error: 'bad request' }, 400)
+		const reply = token
+			? await replyFromRipoBot(token, body.messages, upstream, env.HF_MODEL).catch(() => null)
+			: null
+		if (reply) return json({ reply })
+		// Fallback: Workers AI, so Roomie still answers when Hugging Face is down or unset.
+		if (env.AI) {
+			try {
+				const d = (await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+					messages: [
+						{
+							role: 'system',
+							content:
+								'You are Roomie, the friendly Flux Rec companion robot. Answer in one or two short, upbeat sentences.',
+						},
+						...body.messages.slice(-12),
+					],
+				} as never)) as { response?: string }
+				if (typeof d.response === 'string' && d.response.trim()) return json({ reply: d.response.trim() })
+			} catch {
+				// both models down
+			}
+		}
+		return json({ error: 'model unavailable' }, 503)
 	}
 	if (path.endsWith('/stt')) {
 		const audio = new Uint8Array(await req.arrayBuffer())

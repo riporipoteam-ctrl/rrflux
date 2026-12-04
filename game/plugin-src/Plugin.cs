@@ -31,6 +31,7 @@ public class Plugin : BasePlugin
     public static ConfigEntry<string> AppIdVoice { get; private set; }
     public static ConfigEntry<string> AppIdChat { get; private set; }
     public static ConfigEntry<string> ServerHostname { get; private set; }
+    public static ConfigEntry<string> FluxTheme { get; private set; }
     public static ConfigEntry<bool> EnableAdvancedSettings { get; private set; }
     public static ConfigEntry<string> PhotonHostname { get; private set; }
     public static ConfigEntry<int> PhotonPort { get; private set; }
@@ -110,6 +111,8 @@ public class Plugin : BasePlugin
         ModeratorAccountIds = Config.Bind("Badges", "Moderator Account IDs", "", "Comma-separated list of account IDs or usernames that should show the MOD badge. Fallback used when the client's own IsModerator flag is unavailable. Empty = rely on the client flag only.");
 
         EnableFluxHomeBranding = Config.Bind("Home", "Enable Flux Home Branding", true, "Show the \"FLUX REC\" logo above the tab row on the home screen and ensure the tab icon labels (\"Rooms\" labels) are visible (ON by default). Covers HomeLogoPatch + HomeLabelsPatch; coexists with the Play button and the Flux Connect button. Set false to keep the stock home screen.");
+        FluxTheme = Config.Bind("Themes", "Theme", "Default", "Colour theme for the Watch, Maker Pen and world UI: Default, Light, Dark, Flux Rec, Animated, Purple, Green or Pink. Pick it in Settings > Visuals > Themes; it is also saved to your account.");
+        Patches.FluxThemes.Init();
         HomeTabLabels = Config.Bind("Home", "Home Tab Labels", "Rec Center;Dorm Room;Club;This Room;Events", "Semicolon-separated labels applied left-to-right to the home screen tab buttons (\"Rooms\" labels). The patch logs each tab's ORIGINAL label at Info on first run so you can verify the order and names against your client build — adjust this list if they don't match. Labels are only applied when the count matches the tab count; empty = leave label text unchanged.");
 
         EnablePlayButton = Config.Bind("Home", "Enable Play Button", true, "Add a \"Play\" tab to the home screen tab row (Rooms/Clubs/Items/Inventions/Creators). The tab is a same-style clone of the Rooms tab, relabeled \"Play\", with its click handler replaced by the game's own Play navigation (WatchUI.ShowScreenAndGoToPlay). Set false to skip it.");

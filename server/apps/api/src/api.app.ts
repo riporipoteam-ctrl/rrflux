@@ -7,6 +7,7 @@ import { withCleanSpec, withDefaultCors, withNotFound, withOnError } from '@repo
 import { accountRoutes } from './routes/account'
 import { adminRoutes } from './routes/admin'
 import { avatarRoutes } from './routes/avatar'
+import { clientGapRoutes } from './routes/client-gaps'
 import { configRoutes } from './routes/config'
 import { eventRoutes } from './routes/events'
 import { gameplayRoutes } from './routes/gameplay'
@@ -75,6 +76,7 @@ const app = new Hono<App>({ strict: false })
 	.route('/', imageRoutes)
 	.route('/', accountRoutes)
 	.route('/', adminRoutes)
+	.route('/', clientGapRoutes)
 
 // ---- ns-host service proxies ----------------------------------------------
 // Older client configs send service calls to this worker; these proxies call the owning

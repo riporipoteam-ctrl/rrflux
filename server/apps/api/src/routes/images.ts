@@ -590,6 +590,24 @@ export const imageRoutes = new Hono<App>({ strict: false })
 		}
 	)
 
+	// The 2026 client asks for one image's metadata by numeric id in the path
+	// (`/api/images/v6/12345`) rather than by name — same projection as the by-name route.
+	.get(
+		'/api/images/v6/:imageId',
+		describeRoute({
+			tags: ['Images'],
+			summary: 'Image metadata by id',
+			description: 'The by-name `v6` projection, looked up by numeric image id. 404 when unknown.',
+			responses: { 200: json(ImageMetadataDto, 'The image’s metadata'), 404: { description: 'No such image' } },
+		}),
+		async (c) => {
+			const id = Number(c.req.param('imageId'))
+			if (!Number.isInteger(id) || id <= 0) return c.notFound()
+			const [image] = await getImagesByIds(c.env.DB, [id])
+			return image ? c.json(toImageMetadata(image)) : c.notFound()
+		}
+	)
+
 	// Cheer / un-cheer a saved image ({ SavedImageId, Cheer }). Auth-gated. Persists the
 	// caller's cheer to `image_interaction` and resyncs the image's CheerCount.
 	.post(

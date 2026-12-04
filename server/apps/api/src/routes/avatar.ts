@@ -54,6 +54,7 @@ import {
 	getInventionVersion,
 	getMyInventions,
 	getTopInventions,
+	INVENTION_ACCESSIBILITY,
 	INVENTION_TAG_RESULT,
 	inventionDeleteResult,
 	inventionSaveV9Failure,
@@ -98,6 +99,7 @@ import {
 	InventionVersionDto,
 	json,
 	JsonArray,
+	JsonObject,
 	jsonBody,
 	LegacyAvatarItemSaves,
 	OPTIONAL_AUTHED,
@@ -252,6 +254,23 @@ async function bulkUnityAssetTarget(c: Context<App>): Promise<string | undefined
 	const posted = key === undefined ? undefined : body[key]
 	const value = Array.isArray(posted) ? posted[0] : posted
 	return typeof value === 'string' ? value : undefined
+}
+
+/**
+ * Read a request body the way the game sends it — JSON, a form, or query params — and
+ * hand back a lookup that tolerates PascalCase, camelCase and lowercase keys.
+ */
+async function lenientBody(c: Context<App>): Promise<(key: string) => unknown> {
+	const raw = await c.req.raw.clone().text().catch(() => '')
+	let body: Record<string, unknown> = {}
+	try {
+		const parsed = raw ? JSON.parse(raw) : {}
+		body = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
+	} catch {
+		body = Object.fromEntries(new URLSearchParams(raw))
+	}
+	return (k: string) =>
+		body[k] ?? body[k.toLowerCase()] ?? body[k[0].toLowerCase() + k.slice(1)] ?? c.req.query(k)
 }
 
 /**
@@ -2575,6 +2594,131 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 			}
 			await setInventionCheer(c.env.DB, playerId, inventionId, cheer)
 			return c.json({ success: true, error: '' })
+		}
+	)
+	// The 2026 client's invention writes: v2/cheer (the like button on an invention page),
+	// v2/unpublish, v2/accessibility and v2/updateprice. Each answers the same
+	// RecNetResultObject<InventionResponse> envelope as the v9 save (`{ Value, Success, Error }`)
+	// — the v1 `{ success, error }` body is "Malformed Response" to this client, which is why
+	// liking an invention never stuck. Bodies are read leniently (JSON or form, any casing).
+	.post(
+		'/api/inventions/v2/cheer',
+		describeRoute({
+			tags: ['Inventions'],
+			summary: 'Cheer or un-cheer an invention (2026 client)',
+			description: 'Same write as `v1/cheer`, answered as `RecNetResultObject<InventionResponse>`.',
+			security: AUTHED,
+			responses: { 200: json(InventionSaveV9Result, 'The envelope'), 401: UNAUTHORIZED_RESPONSE },
+		}),
+		async (c) => {
+			const playerId = await authedId(c)
+			if (playerId === null) return c.json(inventionSaveV9Failure('Unauthorized'), 401)
+			const pick = await lenientBody(c)
+			const inventionId = Number(pick('InventionId'))
+			const cheerText = String(pick('Cheer') ?? 'true').toLowerCase()
+			if (!Number.isInteger(inventionId) || inventionId <= 0) {
+				return c.json(inventionSaveV9Failure('InventionId is required'))
+			}
+			if ((await getInventionById(c.env.DB, inventionId)) === null) {
+				return c.json(inventionSaveV9Failure('No such invention'))
+			}
+			await setInventionCheer(c.env.DB, playerId, inventionId, cheerText === 'true' || cheerText === '1')
+			const fresh = await getInventionById(c.env.DB, inventionId)
+			return c.json(fresh ? toSaveResultV9(fresh, fresh.Tags ?? []) : inventionSaveV9Failure('No such invention'))
+		}
+	)
+	.post(
+		'/api/inventions/v2/unpublish',
+		describeRoute({
+			tags: ['Inventions'],
+			summary: 'Unpublish an invention (2026 client)',
+			description: 'Sets the creator’s invention back to private. Creator only.',
+			security: AUTHED,
+			responses: { 200: json(InventionSaveV9Result, 'The envelope'), 401: UNAUTHORIZED_RESPONSE },
+		}),
+		async (c) => {
+			const pick = await lenientBody(c)
+			const gate = await creatorsInventionResult(c, Number(pick('InventionId')))
+			if ('rejection' in gate) return c.json(inventionSaveV9Failure(gate.rejection), gate.status === 401 ? 401 : 200)
+			const updated = await publishInvention(c.env.DB, gate.invention.InventionId, {
+				accessibility: INVENTION_ACCESSIBILITY.private,
+			})
+			return c.json(updated ? toSaveResultV9(updated, updated.Tags ?? []) : inventionSaveV9Failure('No such invention'))
+		}
+	)
+	.put(
+		'/api/inventions/v2/accessibility',
+		describeRoute({
+			tags: ['Inventions'],
+			summary: 'Set an invention’s accessibility (2026 client)',
+			description: '`{ InventionId, VersionNumber, NewAccessibility }`. Creator only.',
+			security: AUTHED,
+			responses: { 200: json(InventionSaveV9Result, 'The envelope'), 401: UNAUTHORIZED_RESPONSE },
+		}),
+		async (c) => {
+			const pick = await lenientBody(c)
+			const gate = await creatorsInventionResult(c, Number(pick('InventionId')))
+			if ('rejection' in gate) return c.json(inventionSaveV9Failure(gate.rejection), gate.status === 401 ? 401 : 200)
+			const level = Number(pick('NewAccessibility'))
+			if (!Number.isInteger(level) || level < 0 || level > 2) {
+				return c.json(inventionSaveV9Failure('NewAccessibility must be 0, 1 or 2'))
+			}
+			const updated = await publishInvention(c.env.DB, gate.invention.InventionId, { accessibility: level })
+			return c.json(updated ? toSaveResultV9(updated, updated.Tags ?? []) : inventionSaveV9Failure('No such invention'))
+		}
+	)
+	.post(
+		'/api/inventions/v2/updateprice',
+		describeRoute({
+			tags: ['Inventions'],
+			summary: 'Set an invention’s price (2026 client)',
+			description: '`{ InventionId, Price }`. Creator only; negative prices are refused.',
+			security: AUTHED,
+			responses: { 200: json(InventionSaveV9Result, 'The envelope'), 401: UNAUTHORIZED_RESPONSE },
+		}),
+		async (c) => {
+			const pick = await lenientBody(c)
+			const gate = await creatorsInventionResult(c, Number(pick('InventionId')))
+			if ('rejection' in gate) return c.json(inventionSaveV9Failure(gate.rejection), gate.status === 401 ? 401 : 200)
+			const price = Number(pick('Price'))
+			if (!Number.isInteger(price) || price < 0) return c.json(inventionSaveV9Failure('Price must be 0 or more'))
+			const updated = await setInventionPrice(c.env.DB, gate.invention.InventionId, price)
+			return c.json(updated ? toSaveResultV9(updated, updated.Tags ?? []) : inventionSaveV9Failure('No such invention'))
+		}
+	)
+	// The invention page's tag picker: which tags are automatic and which only AG may set.
+	.get(
+		'/api/inventions/v1/specialTags',
+		describeRoute({
+			tags: ['Inventions'],
+			summary: 'Special invention tags',
+			description: '`SpecialTags { AutoTags, AGOnlyTags }`. None on this server.',
+			responses: { 200: json(JsonObject, '`{ AutoTags: [], AGOnlyTags: [] }`') },
+		}),
+		(c) => c.json({ AutoTags: [], AGOnlyTags: [] })
+	)
+	// Version history for one or more inventions (`?inventionId=1&inventionId=2`). One
+	// save is one version here, so each invention answers its current version.
+	.get(
+		'/api/inventions/v1/versions',
+		describeRoute({
+			tags: ['Inventions'],
+			summary: 'Invention versions',
+			description: '`List<InventionVersion>`: the current version of each invention asked for.',
+			responses: { 200: json(JsonArray, 'The versions') },
+		}),
+		async (c) => {
+			const ids = c.req
+				.queries('inventionId')
+				?.concat(c.req.queries('inventionIds') ?? [])
+				.map(Number)
+				.filter((n) => Number.isInteger(n) && n > 0) ?? []
+			const out: unknown[] = []
+			for (const id of ids.slice(0, 50)) {
+				const inv = await getInventionById(c.env.DB, id)
+				if (inv) out.push(toSaveResultV9(inv, []).Value?.InventionVersion)
+			}
+			return c.json(out)
 		}
 	)
 	// Report an invention. Stored in the `report` table the player and event reports use —

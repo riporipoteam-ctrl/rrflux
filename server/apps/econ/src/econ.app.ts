@@ -789,13 +789,13 @@ const SUBSCRIPTION_LEVEL_GOLD = 0
  */
 function plusPriceTokens(env: Record<string, unknown>): number | null {
 	const raw = env.PLUS_PRICE_TOKENS
-	// Default 1000 tokens for 30 days of Flux Rec+. This is Flux Rec's own pricing
-	// (Rec Room never sold Plus for tokens — this is a Flux Rec-specific feature
-	// the operator requested). Override with PLUS_PRICE_TOKENS env var; set to 0
-	// to disable token purchases.
-	if (raw === undefined || raw === null) return 1000
-	const n = intVar(raw, -1)
-	return n >= 0 ? n : null
+	// Flux Rec Plus costs 10,000 tokens for 30 days, with a weekly discount to 6,500
+	// every Saturday (UTC) — the price the in-game buy dialog shows. PLUS_PRICE_TOKENS
+	// overrides the regular price (0 disables token purchases); the discount scales with it.
+	const regular = raw === undefined || raw === null ? 10000 : intVar(raw, -1)
+	if (regular < 0) return null
+	if (env.PLUS_WEEKLY_DISCOUNT === '0') return regular
+	return new Date().getUTCDay() === 6 ? Math.round((regular * 0.65) / 100) * 100 : regular
 }
 
 /** `SubscriptionPeriod.Month`. 1 is Year, 2 ThreeMonth, 3 SixMonth. */
@@ -3612,6 +3612,21 @@ async function settleInventionPurchase(
 	return { invention, balance }
 }
 
+/** One `false` per account id in a form or JSON body (`accountIds=1&accountIds=2`). */
+async function falsePerAccount(req: Request): Promise<boolean[]> {
+	const raw = await req.clone().text().catch(() => '')
+	let ids: unknown[] = []
+	try {
+		const parsed = JSON.parse(raw) as Record<string, unknown> | unknown[]
+		ids = Array.isArray(parsed) ? parsed : ((parsed.accountIds ?? parsed.AccountIds ?? []) as unknown[])
+	} catch {
+		const form = new URLSearchParams(raw)
+		ids = form.getAll('accountIds').concat(form.getAll('accountIds[]'))
+		if (ids.length === 1 && String(ids[0]).includes(',')) ids = String(ids[0]).split(',')
+	}
+	return Array.isArray(ids) ? ids.map(() => false) : []
+}
+
 // strict: false so trailing-slash routes (e.g. `/gifts/consume/`, which the client
 // posts with a trailing slash) match either form. Mirrors the `api` worker.
 const app = new Hono<App>({ strict: false })
@@ -3627,6 +3642,33 @@ const app = new Hono<App>({ strict: false })
 
 	.onError(withOnError())
 	.notFound(withNotFound())
+
+	// ---- 2026-client gaps ------------------------------------------------------------
+	// Calls the May 2026 client makes on the Econ host that had no route, so they got the
+	// JSON 404 envelope and the client logged "Malformed Response" (empty panels, dead
+	// buttons). Each answers the type the client's RecNet wrapper deserializes.
+	.get('/api/avatar/v1/lockeditems', (c) => c.json([]))
+	.get('/api/CampusCard/PS5RecRoomPlusEnabledForAllPlayers', (c) => c.json(false))
+	.get('/api/timeLimitedEvents', (c) => c.json([]))
+	.get('/api/timeLimitedEvents/:id/myTeam', (c) => c.json([]))
+	.get('/api/roomkeys/v1/owns', (c) => c.json(false))
+	.post('/api/roomkeys/v1/owns/bulk', (c) => c.json([]))
+	.get('/api/roomkeys/v1/purchased/:id', (c) => c.json(false))
+	.get('/api/roomconsumables/v1/roomConsumable/:id/isOwned', (c) => c.json(false))
+	.get('/api/roomcurrencies/v1/getBalance', (c) =>
+		c.json({
+			AccountId: Number(c.req.query('accountId') ?? 0) || 0,
+			CurrencyId: c.req.query('currencyId') ?? '00000000-0000-0000-0000-000000000000',
+			Balance: 0,
+			ModifiedAt: new Date().toISOString(),
+		})
+	)
+	// Gift / profile ownership checks: "does each of these players own item X". Answer one
+	// bool per account asked about (all false: we don't expose other players' inventories).
+	.post('/api/playeritems/v1/isavataritemowned/bulk', async (c) => c.json(await falsePerAccount(c.req.raw)))
+	.post('/api/playeritems/v1/isequipmentitemowned/bulk', async (c) => c.json(await falsePerAccount(c.req.raw)))
+	.get('/api/playeritems/v1/isavataritemowned/:a/:b', (c) => c.json(false))
+	.get('/api/playeritems/v1/isequipmentitemowned/:a/:b', (c) => c.json(false))
 
 	// Public consumable definitions used by the 2025 client to resolve backpack item
 	// thumbnails and Unity models. Keep the serialized ConfigurationData intact: it carries
@@ -7420,7 +7462,7 @@ app
 			end.setUTCDate(end.getUTCDate() + 30)
 			return c.json({
 				SeasonId: 1,
-				Name: 'Flux Rec+',
+				Name: 'Flux Rec Plus',
 				StartDate: start.toISOString(),
 				EndDate: end.toISOString(),
 				IsActive: true,
@@ -7459,7 +7501,7 @@ app
 								{
 									DurationMonths: 1,
 									TokenPrice: price,
-									Name: 'Flux Rec+ 1 Month',
+									Name: 'Flux Rec Plus 1 Month',
 								},
 							],
 			})

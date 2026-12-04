@@ -13,7 +13,7 @@ namespace RecNetPlugin.Patches;
 // Shows the player's token balance next to the Buy button on the Flux Rec+
 // membership page: "Balance: 12,345 tokens".
 //
-// Why this exists: the buy flow costs 10,000 tokens (3,500 on Saturdays),
+// Why this exists: the buy flow costs 10,000 tokens (6,500 on Saturdays),
 // but the stock page never shows the player's balance — they have to guess
 // whether they can afford it.
 //

@@ -388,6 +388,20 @@ const app = new Hono<App>()
 		async (c) => (await serveConfig(c, c.req.param('name'))) ?? c.notFound()
 	)
 
+	// The 2026 client asks for configs under an environment folder
+	// (`/config/Prod/AvatarEffectConfig_v3.json`). There is one environment here, so the
+	// folder is ignored and the file is served by name, exactly like `/config/:name`.
+	.get(
+		'/config/:env/:name',
+		describeRoute({
+			tags: ['Config'],
+			summary: 'Serve a config file from an environment folder',
+			description: 'Same as `/config/{name}`; the `{env}` segment (`Prod`, …) is ignored.',
+			responses: { 200: { description: 'The config file, as stored' }, 404: { description: 'Not published' } },
+		}),
+		async (c) => (await serveConfig(c, c.req.param('name'))) ?? c.notFound()
+	)
+
 	// Signature blobs by name. Streamed from the blob store under the `sigs/` key prefix;
 	// 404 when missing.
 	.get(
