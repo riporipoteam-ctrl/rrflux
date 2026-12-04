@@ -31,6 +31,20 @@ public static class MD {
           for (int i = 0; i + 8 <= (int)r; i += 4) { if (buf[i]==0xAF && buf[i+1]==0x1B && buf[i+2]==0xB1 && buf[i+3]==0xFA) { int v = BitConverter.ToInt32(buf, i+4); if (v >= 24 && v <= 40) res.Add(p + i); } } } }
       a = (long)m.Base + sz; }
     return res; }
+  // Metadata header magic is obfuscated on this build: find the allocation that holds the
+  // metadata string table instead (image names are stored as plain NUL-terminated strings).
+  public static List<long[]> FindAllocWith(byte[] pat){
+    var res = new List<long[]>(); long a = 0x10000; MBI m;
+    while (a < 0x7FFFFFFFFFFF && VirtualQueryEx(H, (IntPtr)a, out m, (IntPtr)Marshal.SizeOf(typeof(MBI))) != IntPtr.Zero) {
+      long sz = (long)m.Size;
+      if (m.State == 0x1000 && (m.Protect & 0x101) == 0 && sz >= 0x10000) {
+        for (long p = (long)m.Base; p < (long)m.Base + sz; p += 0x1000000) { int n = (int)Math.Min(0x1000000, (long)m.Base + sz - p); var buf = new byte[n]; IntPtr r; if (!ReadProcessMemory(H, (IntPtr)p, buf, (IntPtr)n, out r)) continue;
+          for (int i = 0; i + pat.Length <= (int)r; i++) { int k = 0; while (k < pat.Length && buf[i+k] == pat[k]) k++; if (k == pat.Length) { res.Add(new long[]{ p + i, (long)m.AllocBase, (long)m.Base, sz, m.Type }); i += pat.Length; } } } }
+      a = (long)m.Base + sz; }
+    return res; }
+  public static long AllocSize(long allocBase){ long a = allocBase, tot = 0; MBI m;
+    while (VirtualQueryEx(H, (IntPtr)a, out m, (IntPtr)Marshal.SizeOf(typeof(MBI))) != IntPtr.Zero && (long)m.AllocBase == allocBase) { tot += (long)m.Size; a = (long)m.Base + (long)m.Size; }
+    return tot; }
 }
 "@
 [MD]::Open($ProcId)
@@ -61,4 +75,21 @@ if ($best -and $best.tot -gt 0x100000) {
     Select-String -Path "$dst\il2cpp\dump.cs" -Pattern 'class Graphic |class TMP_Text |class Selectable ' | Select-Object -First 10 | ForEach-Object { $_.Line }
   }
 } else { Write-Host "::warning::no decrypted metadata found in process memory" }
-Remove-Item "$dst\GameAssembly.mem.dll" -ErrorAction SilentlyContinue   # 290 MB; RVAs come from dump.cs/script.json
+# Fallback / evidence: allocations holding the metadata string table.
+$pat = [Text.Encoding]::ASCII.GetBytes("UnityEngine.UI.dll`0")
+$hits = [MD]::FindAllocWith($pat)
+Write-Host "UnityEngine.UI.dll string hits: $($hits.Count)"
+$seen = @{}
+foreach ($h in $hits) {
+  $ab = $h[1]; $asz = [MD]::AllocSize($ab)
+  Write-Host ("  hit 0x{0:X} alloc 0x{1:X} allocSize 0x{2:X} regionType 0x{3:X}" -f $h[0], $ab, $asz, $h[4])
+  if (-not $seen[$ab] -and $asz -ge 0x1000000 -and $asz -le 0x8000000 -and $ab -ne $base) {
+    $seen[$ab] = 1
+    [MD]::DumpRange($ab, $asz, ("$dst\alloc_{0:X}.bin" -f $ab))
+    $hd = [MD]::Read($ab, 0x40); Write-Host ("    head: " + (($hd | ForEach-Object { $_.ToString('X2') }) -join ' '))
+    ("{0:X} hit {1:X}" -f $ab, $h[0]) | Add-Content "$dst\allocs.txt"
+  }
+}
+Compress-Archive -Path "$dst\GameAssembly.mem.dll" -DestinationPath "$dst\GameAssembly.mem.zip" -CompressionLevel Fastest
+Remove-Item "$dst\GameAssembly.mem.dll" -ErrorAction SilentlyContinue
+("base {0:X}" -f $base) | Set-Content "$dst\gameassembly-base.txt"
