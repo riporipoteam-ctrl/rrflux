@@ -1,0 +1,49 @@
+name: Dump 2026 client (Il2CppDumper, RVAs for native UI port)
+# Restores the cached 20260323.14 client archive (saved by game-duo-2026 fetch-client),
+# extracts GameAssembly.dll + global-metadata.dat and runs Il2CppDumper.
+# Output artifact: dump-20260323.14 (dump.cs, script.json, il2cpp.h). Never publishes.
+on:
+  push:
+    branches: [ci/dump-2026]
+    paths: ['.github/workflows/dump-2026-client.yml']
+  workflow_dispatch:
+jobs:
+  dump:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/cache/restore@v4
+        id: c
+        with:
+          path: C:\zipcache
+          key: client-zip-20260323.14
+      - name: Fail if no cached client
+        if: steps.c.outputs.cache-hit != 'true'
+        run: throw "client-zip-20260323.14 cache miss"
+        shell: pwsh
+      - name: Extract binaries
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory C:\cl -Force | Out-Null
+          7z l C:\zipcache\client-20260323.14.zip | Select-String 'GameAssembly.dll|global-metadata.dat' | ForEach-Object { $_.Line }
+          7z e C:\zipcache\client-20260323.14.zip -oC:\cl GameAssembly.dll global-metadata.dat -r -y | Out-Null
+          Get-ChildItem C:\cl | Format-Table Name,Length
+          $m = [IO.File]::ReadAllBytes('C:\cl\global-metadata.dat')[0..7]
+          Write-Host ("metadata magic: " + (($m | ForEach-Object { $_.ToString('X2') }) -join ' '))
+      - name: Il2CppDumper
+        shell: pwsh
+        run: |
+          curl.exe -sSL -o C:\d.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-win-v6.7.46.zip
+          7z x C:\d.zip -oC:\dumper -y | Out-Null
+          New-Item -ItemType Directory C:\out -Force | Out-Null
+          "`n" | & C:\dumper\Il2CppDumper.exe C:\cl\GameAssembly.dll C:\cl\global-metadata.dat C:\out 2>&1 | Tee-Object C:\out\dumper.txt
+          Get-ChildItem C:\out | Format-Table Name,Length
+          if (Test-Path C:\out\dump.cs) {
+            Select-String -Path C:\out\dump.cs -Pattern 'class Graphic |class TMP_Text |public virtual void set_color|public override void set_color|class Image |class Selectable ' | Select-Object -First 40 | ForEach-Object { $_.Line }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dump-20260323.14
+          path: C:\out
+          retention-days: 14
