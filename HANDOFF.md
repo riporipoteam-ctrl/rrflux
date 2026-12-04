@@ -68,6 +68,39 @@ Never commit tokens. The Hugging Face token lives in the GitHub repo secret **`H
   Match tests: `cd server && pnpm install --frozen-lockfile && cd apps/match && npx vitest run`.
 - Real two-client test: dispatch `game-duo-2026.yml`, drive via branch `ci/duo-ctl` (`p1.txt`/`p2.txt`, verbs incl. `quit:`), read `ci/duo-2026-out-p1/p2` + `ctl-status.txt`.
 
+## UI port plan (2026 client) — written 2026-12-04 19:55 CET by Hark
+
+### Key fact
+Players run ONLY the 2026 client (build 20260323.14). The launcher never starts the 2023/BepInEx client (launcher.rs, since v0.3.1). In-game client changes therefore go in submodule `game/patch-2026` (native C++, MinHook on hand-found RVAs in `2026Patch/src/RR/Methods.h`, field offsets in `RR/Offsets.h`, hooks in `RR/Patching/Patches.cpp`). Its build ships inside the launcher (`build-recflare-installer.yml` builds `2026patch.dll` and embeds it). `game/plugin-src` (BepInEx) is dead for players.
+
+### Done on 2026-12-04 (all merged in #147, 20352de; Deploy Workers 47400351170)
+- Server: clubs `/subscription/details/:accountId` returns clubId=accountId + isSubscribed; `/subscription/mine/member` lists `{AccountId,ClubId,SubscriberCount}` per creator the caller subscribes to (drives Subscribe/Unsubscribe state). Verify in game.
+- CDN: `server/apps/cdn/static/config/AvatarEffectConfig_v3.json` (empty lists). Log proved the client 404'd on `/config/Prod/AvatarEffectConfig_v3.json` (AvatarEffectConfigService); suspected cause of empty Maker Pen/effects panels. Verify in game.
+- AI: Roomie chat falls back to Workers AI `@cf/meta/llama-3.1-8b-instruct` when HF fails/unset.
+- Econ: Flux Rec Plus rename, price 10,000 tokens, 6,500 on UTC Saturdays (`PLUS_WEEKLY_DISCOUNT=0` disables).
+- patch-2026 branch `endpoint-inventory` (72e63ad, submodule pointer on main): logs `[Endpoint] <status> <host/path>` once per distinct call (digits masked) to `FluxRec_2026patch.log`. Use it to name the unidentified failures: last duo run (47388731832) had 5x `Malformed Response '{}'`, 2x `'[]'`, 6x HTTP 404 with no URL in Player.log. NOTE: merge that branch into patch-2026 `main` too.
+- Plugin (2023 only, no player effect): FluxThemes.cs, OwnerTools.cs, FluxUi.cs, HomeLogoPatch fix, UiDiscoveryRetry 6-slot fix. Useful only as a design reference for the native port.
+
+### Still open (user's asks)
+1. Maker Pen UI: config/palette panels empty, other Maker Pen UI bugs. First re-run duo after deploy and read `[Endpoint]` lines for maker pen / circuits / palette / config calls returning 404 or `{}`/`[]`; add server stubs with the correct DTO shape (DTO shapes: github.com/VT-0xFF/RecRoomApiInfo `ApiOut/2026-05-12_18-46-14/dtos.cs`).
+2. Quit Game button does nothing. Unknown cause. Check `FluxRec_2026patch.log` for `[Exit]` lines after pressing Quit; `Session::FatalQuit` hook (0x2056EE0) only logs. Check match `/player/logout` answers fast.
+3. Subscribe: verify flips to Unsubscribe + subscriber count after deploy.
+4. Themes (Settings > Visuals > Themes: Default, Light, Dark, Flux Rec blue, Animated, + more; recolor Watch UI, background, text, icons, Maker Pen UI, in-world buttons; keep text readable; no lag; saved to account via `PUT /playersettings` key `FluxTheme`). Native port needed.
+5. Dev Only tab tools only for @Ripo6000 and @FluxRec (fly, troll menu, give tokens/boosts, user list with search + actions). Server side is DONE (`/api/admin/v1/whoami`, `/api/admin/v1/boosts/grant`, admin routes accept owner player tokens). Client UI needs native port.
+6. Flux Rec transparent logo top-middle on Home (asset `game/installer/assets/fluxrec-logo-transparent-v2.png`). Native port.
+7. Flux Rec Plus Watch page redesign + Buy button paid in tokens only (econ side done; audit `econ`/`commerce` for any real-money path).
+8. Restore RR Originals after UI work: revert `rooms/0026_hide_broken_rro.sql` (MakeItToMidnight 20930, Showdown 52815862, MyLittleMonsters 52815871) if their builds are found.
+
+### How to do the native UI port
+- Needs RVAs for UI classes/methods in 20260323.14 (obfuscated names). The patch author keeps a "saved supported-client runtime dump" (AGENTS.md mentions it) — it is NOT in this repo. Get it, or produce one with Il2CppDumper/Cpp2IL against `GameAssembly.dll` + `global-metadata.dat` from the installed client (CI cache in game-duo-2026 `fetch-client` job has the client archive).
+- Find: TMPro.TMP_Text.set_text / set_color, UnityEngine.UI.Graphic.set_color, Settings tab/card builder (the "Graphics Quality" card), Watch home screen controller (for the logo), RecNet player-settings calls. Add RVAs to Methods.h, hook in Patches.cpp (pattern: `Hook(rva, callback, &original, name)`), allocate managed strings with existing `stringNew`/`objectNew`.
+- Simplest first win: theme by hooking `Graphic.set_color` / TMP color setter and remapping the default orange to the theme palette (cheap, global, no layout work). Persist via playersettings `FluxTheme`.
+- Build/test: push patch-2026 branch, bump submodule on an rrflux branch, run `build-recflare-installer.yml`, then `game-duo-2026.yml` with `launcher_tag` = the new release; steer with `ci/duo-ctl` `p1.txt` (verbs: shot, key, tap, click x,y, look, wait, quit). Results: run artifacts `duo2026-p1/p2` (shots/, logs/FluxRec_Diagnostics_Player.log, logs/FluxRec_2026patch.log). The ci/duo-2026-out-* branches were NOT updated by the workflow_dispatch run; use artifacts.
+- The set-8 control script (Maker Pen shots) did not execute in run 47388731832 (only rc_* shots); check how runscript picks up `p1.txt` (set number / ctl-status.txt) before relying on it.
+
+### Rules from the user
+No subagents/background tasks, no polling, conserve usage, be brief. Ask before merging to main or running `deploy-tachyon-cloud`. Never commit or use the HF token pasted in chat (repo secret `HF_TOKEN` exists; user should rotate it). Update this file + `tachyon-server/STATUS.md` after each step, absolute dates.
+
 ## Log
 - 2026-12-04 19:42 CET (Hark) — PR #147 merged to main (20352de) with the user's go; Deploy Workers 47400351170 + launcher build 47400351609 started (launcher includes patch-2026 endpoint logging). Next: native UI port (themes, Dev Only, logo, Plus page) in patch-2026 needs RVAs for UI classes from a 20260323.14 GameAssembly dump; not started.
 - 2026-12-04 19:35 CET (Hark) — duo run 47388731832 (artifacts, not the out branch): confirmed `AvatarEffectConfigService Failed to load from CDN /config/Prod/AvatarEffectConfig_v3.json` 404 (stub added on this branch, live after deploy) + 5 unnamed `Malformed Response '{}'`, 2x `'[]'`, 6x 404. The set-8 ctl script (Maker Pen shots m0..m6) did NOT run. patch-2026 branch `endpoint-inventory` (72e63ad) logs each distinct `[Endpoint] status host/path` once (digits masked) so the next run names every failing call; submodule bumped here, needs an installer build to test.
