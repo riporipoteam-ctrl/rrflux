@@ -1,7 +1,8 @@
-name: HF token check (read-only)
+name: HF token check + relay logs (read-only)
 
-# Verifies the HF_TOKEN repo secret without changing anything: whoami + the relay Space's
-# runtime stage (the same call the match cron makes before deciding to restart it).
+# Verifies the HF_TOKEN repo secret without changing anything: whoami, the relay Space's
+# runtime stage (the same call the match cron makes before deciding to restart it), and a
+# dump of the Space's recent container log (Tachyon's [room]/[voice] lines) as an artifact.
 on:
   workflow_dispatch:
   push:
@@ -13,12 +14,29 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      SPACE: riponoob/fluxrec-relay
     steps:
-      - run: |
+      - name: whoami + runtime
+        run: |
           [ -n "$HF_TOKEN" ] || { echo "::error::HF_TOKEN not set"; exit 1; }
           echo "whoami:"
           curl -s -H "Authorization: Bearer $HF_TOKEN" https://huggingface.co/api/whoami-v2 \
             | jq '{name, type, orgs: [.orgs[]?.name], tokenRole: .auth.accessToken.role, fineGrained: (.auth.accessToken.fineGrained != null)}'
           echo "space runtime:"
           curl -s -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $HF_TOKEN" \
-            https://huggingface.co/api/spaces/riponoob/fluxrec-relay/runtime | head -c 600
+            "https://huggingface.co/api/spaces/$SPACE/runtime" | head -c 600
+      - name: Dump the Space's container log (Tachyon)
+        run: |
+          mkdir -p out
+          # The run-log endpoint is a server-sent-event stream: read ~40 s of it (it replays
+          # the retained history first), strip the SSE framing, keep the text.
+          timeout 40 curl -sN -H "Authorization: Bearer $HF_TOKEN" \
+            "https://huggingface.co/api/spaces/$SPACE/logs/run" > out/run.sse || true
+          sed -n 's/^data: //p' out/run.sse | jq -r '.data // .' 2>/dev/null > out/run.log || cp out/run.sse out/run.log
+          wc -l out/run.sse out/run.log
+          echo "=== last [room]/[presence]/[voice] roster lines ==="
+          grep -E "\[room\]|\[presence\]|RR_Join|scene-ready|APPROVED|disconnect" out/run.log | tail -150 | cut -c1-400
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relay-space-log
+          path: out/
