@@ -1,0 +1,108 @@
+# Builds the Ripo Team Launcher and screenshots its windows on a Windows
+# runner (Welcome, Store, Library, Downloads, Account, Settings, Setup).
+# Visual QA only: never publishes anything. Runs on pushes to UI branches.
+name: Launcher UI screenshots
+
+on:
+  push:
+    branches: ["feat/launcher-redesign", "ui-shot/**"]
+    paths:
+      - "game/installer/src/gui*.rs"
+      - ".github/workflows/launcher-ui-screenshots.yml"
+  workflow_dispatch:
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build launcher
+        working-directory: game/installer
+        run: cargo build --release
+      - name: Screenshots
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $sig = @'
+          [DllImport("user32.dll")] public static extern System.IntPtr FindWindow(string c, string t);
+          [DllImport("user32.dll")] public static extern bool GetWindowRect(System.IntPtr h, out RECT r);
+          [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
+          [DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);
+          [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+          public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+          '@
+          $W = Add-Type -MemberDefinition $sig -Name U32 -Namespace Shot -PassThru
+          New-Item -ItemType Directory D:\shots -Force | Out-Null
+          $exe = (Resolve-Path game\installer\target\release\FluxRec-Setup.exe).Path
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "screen: $($b.Width)x$($b.Height)"
+          function Shot($name) {
+            $bmp = New-Object System.Drawing.Bitmap($b.Width, $b.Height)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen([System.Drawing.Point]::new(0,0), [System.Drawing.Point]::Empty, $bmp.Size)
+            $bmp.Save("D:\shots\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose(); Write-Host "saved $name.png"
+          }
+          function WinRect($cls) {
+            for ($i=0; $i -lt 40; $i++) {
+              $h = $W::FindWindow($cls, $null)
+              if ($h -ne [IntPtr]::Zero) { $r = New-Object Shot.U32+RECT; [void]$W::GetWindowRect($h, [ref]$r); [void]$W::SetForegroundWindow($h); return $r }
+              Start-Sleep -Milliseconds 500
+            }
+            return $null
+          }
+          function Click($x, $y) {
+            [void]$W::SetCursorPos($x, $y); Start-Sleep -Milliseconds 300
+            $W::mouse_event(0x02,0,0,0,0); Start-Sleep -Milliseconds 80; $W::mouse_event(0x04,0,0,0,0)
+            Start-Sleep -Milliseconds 300
+            [void]$W::SetCursorPos(2, 2); Start-Sleep -Milliseconds 1500
+          }
+          $state = Join-Path $env:LOCALAPPDATA 'RipoTeamLauncher'
+          Remove-Item $state -Recurse -Force -ErrorAction SilentlyContinue
+          # 1. Fresh launcher: welcome / onboarding.
+          $p = Start-Process $exe -ArgumentList '--play','--dir','C:\RTL' -PassThru
+          $r = WinRect 'RipoTeamLauncherLib'
+          Start-Sleep -Seconds 8
+          Shot '01-welcome'
+          if ($r) { Write-Host "window: $($r.Left),$($r.Top) - $($r.Right),$($r.Bottom)" }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-Process FluxRec-Setup -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          # 2. Returning player: store + each nav page.
+          New-Item -ItemType Directory $state -Force | Out-Null
+          Set-Content -Path (Join-Path $state 'onboarding.txt') -Value 'launcher-onboarding-v1' -NoNewline
+          $p = Start-Process $exe -ArgumentList '--play','--dir','C:\RTL' -PassThru
+          $r = WinRect 'RipoTeamLauncherLib'
+          Start-Sleep -Seconds 8
+          Shot '02-store'
+          if ($r) {
+            $navX = $r.Left + [int]$env:NAV_X
+            $navY0 = $r.Top + [int]$env:NAV_Y0
+            $step = [int]$env:NAV_STEP
+            $names = @('03-library','04-downloads','05-account','06-settings')
+            for ($i=0; $i -lt 4; $i++) { Click $navX ($navY0 + ($i+1)*$step); Shot $names[$i] }
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-Process FluxRec-Setup -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          # 3. Setup / install window (killed after a few seconds).
+          $p = Start-Process $exe -ArgumentList '--dir','C:\RTL2','--silent' -PassThru
+          [void](WinRect 'FluxRecSetupGui')
+          Start-Sleep -Seconds 12
+          Shot '07-setup'
+          Start-Sleep -Seconds 15
+          Shot '08-setup-later'
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-Process FluxRec-Setup -ErrorAction SilentlyContinue | Stop-Process -Force
+        env:
+          NAV_X: "124"
+          NAV_Y0: "186"
+          NAV_STEP: "48"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launcher-ui-screenshots
+          path: D:\shots
