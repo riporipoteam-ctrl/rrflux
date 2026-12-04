@@ -1,0 +1,24 @@
+name: HF token check (read-only)
+
+# Verifies the HF_TOKEN repo secret without changing anything: whoami + the relay Space's
+# runtime stage (the same call the match cron makes before deciding to restart it).
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/rec-center-duo-relay-fallback]
+    paths: ['.github/workflows/hf-token-check.yml']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - run: |
+          [ -n "$HF_TOKEN" ] || { echo "::error::HF_TOKEN not set"; exit 1; }
+          echo "whoami:"
+          curl -s -H "Authorization: Bearer $HF_TOKEN" https://huggingface.co/api/whoami-v2 \
+            | jq '{name, type, orgs: [.orgs[]?.name], tokenRole: .auth.accessToken.role, fineGrained: (.auth.accessToken.fineGrained != null)}'
+          echo "space runtime:"
+          curl -s -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $HF_TOKEN" \
+            https://huggingface.co/api/spaces/riponoob/fluxrec-relay/runtime | head -c 600
