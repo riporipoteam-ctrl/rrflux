@@ -1,0 +1,99 @@
+name: Deploy Tachyon to the cloud relay (linux build + Space)
+
+# Builds the linux-x64 TachyonServer from this checkout, publishes it to the HF dataset the
+# relay Space downloads at boot (riponoob/fluxrec-tachyon-linux, file TachyonServer), keeping
+# the previous binary as TachyonServer.prev for rollback, then uploads the Space files
+# (huggingface-space/fluxrec-relay) and factory-restarts the Space so it boots the new build.
+# Restarting drops everyone in a room on the relay. Needs the HF_TOKEN repo secret.
+#
+# Trigger: workflow_dispatch (once this file is on main), or on a branch by changing
+# .github/tachyon-deploy/request.txt (an explicit "deploy this" commit, never a side effect).
+# Rollback: dispatch with rollback=true (copies TachyonServer.prev back over TachyonServer).
+on:
+  workflow_dispatch:
+    inputs:
+      rollback:
+        description: 'Restore TachyonServer.prev instead of building'
+        type: boolean
+        default: false
+  push:
+    paths: ['.github/tachyon-deploy/request.txt']
+
+concurrency:
+  group: deploy-tachyon-cloud
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      DATASET: riponoob/fluxrec-tachyon-linux
+      SPACE: riponoob/fluxrec-relay
+      ROLLBACK: ${{ inputs.rollback && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        if: env.ROLLBACK != 'true'
+        with: { dotnet-version: '8.0.x' }
+      - name: Publish linux-x64 single file
+        if: env.ROLLBACK != 'true'
+        run: |
+          dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true \
+            -o dist/linux tachyon-server/src/TachyonServer/TachyonServer.csproj
+          ls -la dist/linux
+          sha256sum dist/linux/TachyonServer
+          # Self-identification check: the startup line must name this build.
+          mkdir -p /tmp/k && TACHYON_AUTOSTOP_SECONDS=3 TACHYON_CONSOLE_ONLY=1 \
+            dist/linux/TachyonServer --key-dir /tmp/k --port 17777 > /tmp/start.log 2>&1 || true
+          grep -m1 "build=" /tmp/start.log
+      - name: Upload binary (keep previous as TachyonServer.prev) or roll back
+        run: |
+          pip install -q "huggingface_hub>=0.25"
+          python - <<'EOF'
+          import os, shutil
+          from huggingface_hub import HfApi, hf_hub_download
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          ds = os.environ["DATASET"]
+          cur = hf_hub_download(ds, "TachyonServer", repo_type="dataset", token=os.environ["HF_TOKEN"])
+          if os.environ["ROLLBACK"] == "true":
+              prev = hf_hub_download(ds, "TachyonServer.prev", repo_type="dataset", token=os.environ["HF_TOKEN"])
+              api.upload_file(path_or_fileobj=prev, path_in_repo="TachyonServer", repo_id=ds, repo_type="dataset",
+                              commit_message="rollback TachyonServer to TachyonServer.prev")
+              print("rolled back")
+          else:
+              api.upload_file(path_or_fileobj=cur, path_in_repo="TachyonServer.prev", repo_id=ds, repo_type="dataset",
+                              commit_message="keep previous TachyonServer for rollback")
+              api.upload_file(path_or_fileobj="dist/linux/TachyonServer", path_in_repo="TachyonServer", repo_id=ds,
+                              repo_type="dataset", commit_message=f"TachyonServer from rrflux {os.environ['GITHUB_SHA'][:7]}")
+              print("uploaded new TachyonServer")
+          EOF
+      - name: Upload Space files + factory restart
+        run: |
+          python - <<'EOF'
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          sp = os.environ["SPACE"]
+          info = api.upload_folder(repo_id=sp, repo_type="space", folder_path="huggingface-space/fluxrec-relay",
+                                   allow_patterns=["app.py", "README.md", "requirements.txt"],
+                                   commit_message=f"deploy from rrflux {os.environ['GITHUB_SHA'][:7]}")
+          print("space upload:", info)
+          # A factory reboot guarantees a fresh container (re-downloads TachyonServer).
+          print(api.restart_space(sp, factory_reboot=True))
+          EOF
+      - name: Wait for the relay to come back and show its build line
+        run: |
+          start=$(date +%s)
+          for i in $(seq 1 45); do
+            sleep 20
+            s=$(curl -s https://match.ripo-ripoteam.workers.dev/relay/tachyon || true)
+            echo "$(date -u +%T) $s"
+            if echo "$s" | jq -e --argjson age "$(( $(date +%s) - start ))" '.live == true and .registeredAgeSeconds <= $age' >/dev/null 2>&1; then
+              echo "relay re-registered after restart"; break
+            fi
+          done
+          timeout 30 curl -sN -H "Authorization: Bearer $HF_TOKEN" \
+            "https://huggingface.co/api/spaces/$SPACE/logs/run" > run.sse || true
+          sed -n 's/^data: //p' run.sse | jq -r '.data // .' 2>/dev/null | grep -E "build=|registered|tunnel up|supervisor|error" | tail -20

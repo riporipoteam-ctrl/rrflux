@@ -1000,3 +1000,37 @@ the launcher, rrflux, and matchmaking were not touched.
   (ownerClientId, 0) are chosen to be safe under the likeliest readings.
 - Everything listed under v7's unproven section (second-client relay
   delivery, fork TimeSync deviation, tick rate, 0x2A cipher) is unchanged.
+
+## v17 — room event cache + room properties for late joiners (2026-12-04)
+
+**Evidence.** First real two-player run in one public Rec Center instance (duo-2026 CI,
+cloud relay v16, instance `i1000003`): player 1 (master) loaded fine; player 2 got
+`RR_JoinResponse members=2`, Dissonance showed both players in the voice session, the
+scene loaded — then the client logged `[BufferedEventHelper] Waiting to receive buffered
+message` for the RoomLoad slice and sat at **25% "Preparing"** indefinitely. The relay log
+shows why: the master's RRBufferedRoomEvent (proxied event 22) slices were echoed to the
+master only (v13+ load barrier), nothing was cached, and the master's RR_RoomUpdate room
+properties had been broadcast before player 2 existed. Photon used to deliver both to late
+joiners (event cache + room properties); our server did neither.
+
+**Header byte 2 is Photon EventCaching.** Across ~650 captured client->server proxied events
+the third header byte takes exactly EventCaching values: 0 (30 Hz streams), 4/5
+(AddToRoomCache/Global: slice barriers, scene state), 6 (RemoveFromRoomCache: "cleared
+slice" notifications) and 3 (RemoveCache).
+
+**v17 (`RoomCache.cs`, hooks in `Program.cs`):**
+- caching 4/5 events are stored per instance in their server->client proxied form (4 owned
+  by the sender, dropped when it leaves; 5 kept); 6/3 remove cached events of that code whose
+  payload contains the filter (entry bytes, or the slice GUIDs it names);
+- every authoritative RR_RoomUpdate body is stored per instance;
+- a joiner into an instance that already has members gets, right after RR_JoinResponse, all
+  stored property updates and then all cached events, in order (`[cache] replayed ...`);
+- cached events that the scene-ready gate would have dropped for a still-loading peer are
+  held and delivered once it is scene-ready;
+- an instance with no members forgets its cache, so the first player into any room
+  (solo dorm) sees exactly v16's behaviour. Live delivery is unchanged (event 22 still
+  echoes to the sender only).
+
+Hypothesis status: fitted to the captured logs; proven only by a real two-client run.
+Deployed to the cloud relay with `.github/workflows/deploy-tachyon-cloud.yml` (previous
+binary kept as `TachyonServer.prev` in the dataset; rollback = dispatch with rollback=true).

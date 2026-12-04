@@ -42,6 +42,8 @@ internal static class Program
     // (uint)random.Next();`). Carried by every post-handshake packet.
     private static uint _dissonanceSessionId;
     private static readonly ConcurrentDictionary<NetPeer, VoiceSession> Sessions = new();
+    /// <summary>v17: room event cache + room properties for late joiners (see RoomCache.cs).</summary>
+    private static readonly RoomCache Cache = new(m => Log(m));
 
     // v7 server tick clock. Stock NGO's NetworkTickSystem starts at tick 0
     // when the server starts and advances at the configured TickRate
@@ -118,6 +120,9 @@ internal static class Program
         public bool RoomSceneReady;
         /// <summary>When this client last sent RR_JoinRequest (room entry), UTC.</summary>
         public DateTime JoinRequestUtc = DateTime.MinValue;
+        /// <summary>v17: cached (Photon 4/5) proxied events held back by the load gate,
+        /// delivered in order once this peer is scene-ready instead of being dropped.</summary>
+        public List<byte[]> PendingCached = new();
         public List<MessageVersionData> Versions;
         public int NamedMessageIndex = -1;
         public int TimeSyncIndex = -1;
@@ -290,6 +295,7 @@ internal static class Program
                         sent++;
                     }
                     Log($"[voice] broadcast Dissonance RemoveClient for playerId {session.DissonancePlayerId} (account {session.AccountId}) to {sent} remaining client(s) — stale-playback cleanup per docs");
+                    ForgetOrTrimInstance(session.InstanceId, session.ClientId, "member left");
                     LogRoster();
                 }
                 else
@@ -355,6 +361,14 @@ internal static class Program
                 {
                     Log($"[ngo] EXCEPTION in TimeSync pump (continuing): {e}");
                 }
+            }
+            try
+            {
+                FlushPendingCached();
+            }
+            catch (Exception e)
+            {
+                Log($"[cache] EXCEPTION flushing held cached events (continuing): {e}");
             }
             if (DateTime.UtcNow - lastHeartbeat >= TimeSpan.FromSeconds(60))
             {
@@ -794,7 +808,29 @@ internal static class Program
                 byte[] fwdBody = NgoMessages.BuildRawNamedMessageBody(
                     NgoMessages.NamedRRServerToClientProxied, fwd.ToArray());
                 TryMarkRoomSceneReady(session, eventByte, rest.Length);
+                // v17: Photon EventCaching byte (header byte 2) — keep what a late joiner needs.
+                byte caching = rest.Length >= 3 ? rest[2] : (byte)0;
+                bool cached = caching is 4 or 5;
+                if (cached)
+                {
+                    Cache.AddEvent(session.InstanceId, new RoomCache.Entry
+                    {
+                        SenderClientId = session.ClientId,
+                        EventCode = eventByte,
+                        Global = caching == 5,
+                        Payload = rest.Length > 5 ? rest[5..] : Array.Empty<byte>(),
+                        ServerToClientBody = fwdBody,
+                    });
+                }
+                else if (caching is 6 or 3)
+                {
+                    int removed = Cache.Remove(session.InstanceId, eventByte, session.ClientId,
+                        rest.Length > 5 ? rest[5..] : Array.Empty<byte>());
+                    var (ce, cp) = Cache.Count(session.InstanceId);
+                    Log($"[cache] remove (caching={caching}) event={eventByte} from client {session.ClientId}: {removed} cached event(s) removed; instance '{session.InstanceId}' now {ce} event(s), {cp} property update(s)");
+                }
                 int proxiedSent = 0;
+                int proxiedHeld = 0;
                 // RRBufferedRoomEvent (22) is a loopback barrier — sender only, never cross-peer.
                 foreach (var other in Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId).ToList())
                 {
@@ -803,14 +839,20 @@ internal static class Program
                     {
                         if (!toSelf) continue;
                     }
-                    else if (toSelf || !RoomPeersMayExchange(session, other))
+                    else if (toSelf)
                     {
+                        continue;
+                    }
+                    else if (!RoomPeersMayExchange(session, other))
+                    {
+                        // A joiner still loading: hold cached state for it rather than lose it.
+                        if (cached && other.JoinedPlayerData != null) { other.PendingCached.Add(fwdBody); proxiedHeld++; }
                         continue;
                     }
                     SendMessage(other, fwdBody);
                     proxiedSent++;
                 }
-                Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} cacheIndex={cacheIndex} payload {rest.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s) in instance '{session.InstanceId}'");
+                Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} cacheIndex={cacheIndex} caching={caching} payload {rest.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s){(proxiedHeld > 0 ? $", held for {proxiedHeld} loading peer(s)" : "")} in instance '{session.InstanceId}'");
                 break;
             }
             case NgoMessages.NamedRRClientToServer:
@@ -846,6 +888,7 @@ internal static class Program
                     // handshook before matchmaking had written presence) stayed in the
                     // namespace it started in — acc-{id} or an old dorm — and the player
                     // was alone in every room after it.
+                    string previousInstance = session.InstanceId;
                     string resolved = PresenceShard.Resolve(session.AccountId ?? "?", Log);
                     if (!string.IsNullOrWhiteSpace(resolved) &&
                         !string.Equals(resolved, "default", StringComparison.OrdinalIgnoreCase) &&
@@ -857,11 +900,16 @@ internal static class Program
                     session.JoinedPlayerData = player.ToArray();
                     session.RoomSceneReady = false;
                     session.JoinRequestUtc = DateTime.UtcNow;
+                    session.PendingCached.Clear();
+                    if (!string.Equals(previousInstance, session.InstanceId, StringComparison.Ordinal))
+                        ForgetOrTrimInstance(previousInstance, session.ClientId, "member moved to another instance");
 
                     var members = Sessions.Values
                         .Where(s => s.Approved && s.InstanceId == session.InstanceId && s.JoinedPlayerData != null)
                         .OrderBy(s => s.ClientId).ToList();
                     ulong masterId = members[0].ClientId;
+                    // The first member in starts from a clean slate (v16 behaviour for solo rooms).
+                    if (members.Count == 1) Cache.Forget(session.InstanceId, "first member joined");
                     var response = new List<byte> { 101, 1, 7 }; // accepted; RoomDataFields.All
                     response.AddRange(BitConverter.GetBytes(masterId));
                     response.AddRange(BitConverter.GetBytes(members.Count));
@@ -883,6 +931,7 @@ internal static class Program
                         SendMessage(member, NgoMessages.BuildRawNamedMessageBody(
                             NgoMessages.NamedRRServerToClient, joined));
                     Log($"[room] RR_JoinResponse account={session.AccountId} members={members.Count} master={masterId} full player/room fields");
+                    if (members.Count > 1) ReplayRoomStateToJoiner(session);
                     return;
                 }
 
@@ -921,6 +970,7 @@ internal static class Program
                     byte[] body = NgoMessages.BuildRawNamedMessageBody(
                         NgoMessages.NamedRRServerToClient, rest);
                     foreach (var member in members) SendMessage(member, body);
+                    Cache.AddPropertyUpdate(session.InstanceId, body); // v17: late joiners get these
                     Log($"[room] authoritative RR_RoomUpdate mask={rest[1]} from master {session.ClientId} -> {members.Count} client(s), including sender");
                     return;
                 }
@@ -1001,6 +1051,48 @@ internal static class Program
             SendMessage(session, NgoMessages.BuildNamedMessageBody(NgoMessages.NamedDissonanceToClient, state));
         }
         Log($"[voice] sent {members.Count} Dissonance ClientState packet(s) to account {session.AccountId} (stock on-join state burst: one per handshaken member incl. self, joiner only)");
+    }
+
+    /// <summary>
+    /// v17: a late joiner gets the instance's stored room-property updates and then its
+    /// cached events (Photon's join-time cache delivery), right after RR_JoinResponse.
+    /// </summary>
+    private static void ReplayRoomStateToJoiner(VoiceSession joiner)
+    {
+        var props = Cache.PropertyUpdates(joiner.InstanceId);
+        var events = Cache.Events(joiner.InstanceId);
+        foreach (var body in props) SendMessage(joiner, body);
+        long bytes = 0;
+        foreach (var e in events)
+        {
+            SendMessage(joiner, e.ServerToClientBody);
+            bytes += e.ServerToClientBody.Length;
+        }
+        var byCode = string.Join(",", events.GroupBy(e => e.EventCode).OrderBy(g => g.Key).Select(g => $"{g.Key}x{g.Count()}"));
+        Log($"[cache] replayed to joiner account={joiner.AccountId} client={joiner.ClientId} in '{joiner.InstanceId}': {props.Count} property update(s), {events.Count} cached event(s) ({bytes}B; by event: {byCode})");
+    }
+
+    /// <summary>Deliver cached events held back while a joiner was loading.</summary>
+    private static void FlushPendingCached()
+    {
+        foreach (var s in Sessions.Values)
+        {
+            if (s.PendingCached.Count == 0 || !s.Approved || !IsSceneReady(s)) continue;
+            var held = s.PendingCached.ToList();
+            s.PendingCached.Clear();
+            foreach (var body in held) SendMessage(s, body);
+            Log($"[cache] delivered {held.Count} held cached event(s) to account={s.AccountId} client={s.ClientId} (now scene-ready)");
+        }
+    }
+
+    /// <summary>A member left an instance: drop its owned cache entries, or everything when empty.</summary>
+    private static void ForgetOrTrimInstance(string instance, ulong leavingClientId, string why)
+    {
+        if (string.IsNullOrEmpty(instance)) return;
+        bool anyoneLeft = Sessions.Values.Any(s => s.Approved && s.ClientId != leavingClientId && s.InstanceId == instance);
+        if (!anyoneLeft) { Cache.Forget(instance, why + ", instance empty"); return; }
+        int removed = Cache.RemoveSender(instance, leavingClientId);
+        if (removed > 0) Log($"[cache] {why}: dropped {removed} non-global cached event(s) of client {leavingClientId} in '{instance}'");
     }
 
     /// <summary>Send a NamedMessage body to a session, framed the way that peer frames.</summary>
