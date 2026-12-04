@@ -77,7 +77,7 @@ internal static class Program
     /// two players in the same instance from ever exchanging room data, so each saw an
     /// empty room. Loads that stall at ~25% happen in the first seconds, well inside this.
     /// </summary>
-    private static readonly TimeSpan SceneReadyFallback = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan SceneReadyFallback = TimeSpan.FromSeconds(10);
 
     private static bool IsSceneReady(VoiceSession s)
     {
@@ -910,14 +910,21 @@ internal static class Program
                     }
                     else if (!RoomPeersMayExchange(session, other))
                     {
-                        // A joiner still loading: hold cached state for it rather than lose it.
-                        if (cached && other.JoinedPlayerData != null) { other.PendingCached.Add(fwdBody); proxiedHeld++; }
+                        // v22: a joiner still loading gets CACHED state NOW, exactly like the
+                        // join-time cache replay (the client queues it while its networking is
+                        // paused for load). v17-v21 held it until the joiner was scene-ready, but
+                        // in a fresh instance the master's room state (event 31/27/24, caching=5)
+                        // is produced AFTER the joiner arrives, and the joiner cannot finish
+                        // loading without it: a deadlock that left the second player stuck on the
+                        // loading screen in every room except the dorm/RecCenter (live log
+                        // 2026-12-04 15:38, accounts 121+28, i1000010).
+                        if (cached && other.JoinedPlayerData != null) { SendMessage(other, fwdBody); proxiedSent++; proxiedHeld++; }
                         continue;
                     }
                     SendMessage(other, fwdBody);
                     proxiedSent++;
                 }
-                Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} cacheIndex={cacheIndex} caching={caching} payload {norm.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s){(proxiedHeld > 0 ? $", held for {proxiedHeld} loading peer(s)" : "")} in instance '{session.InstanceId}'");
+                Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} cacheIndex={cacheIndex} caching={caching} payload {norm.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s){(proxiedHeld > 0 ? $", incl. {proxiedHeld} still-loading peer(s) (cached, sent now)" : "")} in instance '{session.InstanceId}'");
                 break;
             }
             case NgoMessages.NamedRRClientToServer:
