@@ -6,8 +6,8 @@ name: Deploy Tachyon to the cloud relay (linux build + Space)
 # (huggingface-space/fluxrec-relay) and factory-restarts the Space so it boots the new build.
 # Restarting drops everyone in a room on the relay. Needs the HF_TOKEN repo secret.
 #
-# Trigger: workflow_dispatch (once this file is on main), or on a branch by changing
-# .github/tachyon-deploy/request.txt (an explicit "deploy this" commit, never a side effect).
+# Trigger: workflow_dispatch, or a push to main that changes .github/tachyon-deploy/request.txt
+# (an explicit "deploy this" commit, never a side effect; feature branches never deploy).
 # Rollback: dispatch with rollback=true (copies TachyonServer.prev back over TachyonServer).
 on:
   workflow_dispatch:
@@ -17,6 +17,7 @@ on:
         type: boolean
         default: false
   push:
+    branches: [main]
     paths: ['.github/tachyon-deploy/request.txt']
 
 concurrency:

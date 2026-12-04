@@ -1034,3 +1034,38 @@ slice" notifications) and 3 (RemoveCache).
 Hypothesis status: fitted to the captured logs; proven only by a real two-client run.
 Deployed to the cloud relay with `.github/workflows/deploy-tachyon-cloud.yml` (previous
 binary kept as `TachyonServer.prev` in the dataset; rollback = dispatch with rollback=true).
+
+## v18 — targeted proxied events routed to their targets (2026-12-04)
+
+**Evidence (v17, duo run 47314048925, instance `i1000006`).** The late joiner loaded the Rec
+Center (cache replay worked), then logged `FailedToSpawnPlayerException: Timed out attempting
+to spawn player` from `SceneSpawnManager.RequestSpawnFromMasterClient` (~150 s), reported
+`FailedToSpawnPlayer (8713)` and called `TachyonClient.Disconnect` -> back to its dorm. The relay
+log shows the joiner sending its spawn request as proxied event 36 every 5 s, and the master
+never answering. Two server faults:
+- The client->server proxied header is `[event][b1][caching][hasTargets][b4]`; with
+  `hasTargets=1` an i32 count + count i32 actor ids sit between `hasTargets` and `b4` (Photon
+  `RaiseEventOptions.TargetActors`). v17 forwarded that list verbatim, but the server->client
+  reader takes `[i32 sender][event][4 header bytes][payload]`, so the master got the request
+  with 8 bytes of target list in front of the payload and could not use it.
+- The scene-ready gate dropped the first requests and the master's targeted join-time state
+  (event 36 to the joiner, 862 B "Rec Center" etc.) because the joiner was "still loading".
+
+**v18 (`Program.cs`):**
+- targeted proxied events are delivered to exactly their target actors, with the target list
+  stripped (forwarded in the proven untargeted shape, `hasTargets=0`), immediately — not gated;
+- room-data (kind 5->6) messages blocked by the gate are held per recipient and delivered once
+  sender and recipient are scene-ready (v17 dropped them; the joiner's first player update never
+  reached the master);
+- RR_PlayerUpdate (op 103) bodies are kept per player and replayed to later joiners;
+- RR_Leave (op 106) is consumed (it is client->server only; relaying it made the remaining
+  player log `Received unknown server message code RR_Leave`).
+
+**Proven on two real clients** (same duo run, relay restarted onto v18 at 10:47 UTC, both
+re-sent to the Rec Center through the remote-control branch): FluxTester44 entered
+`^RecCenter` as master (`i1000009`, 10:52:53); FluxTester42 joined at 10:54:50
+(`members=2`), its spawn request (targeted event 36 -> master) was answered within 1.5 s,
+its client logged `Player joined ^RecCenter ... playerCount 2` and finished the initial load;
+both streamed avatar updates (event 28) to each other, the master's screenshot shows the other
+player's avatar, and the relay roster held both in `i1000009` with no disconnect for 13+ min
+(`HEARTBEAT peers=2` through 11:08 UTC). Solo dorm/Rec Center loads on v18 unchanged.
