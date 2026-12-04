@@ -25,6 +25,17 @@ namespace TachyonTestClient;
 /// </summary>
 internal static class Program
 {
+    private static bool ServerRelayMode;
+    private static byte[] BuildServerRelayProbe()
+    {
+        var inner = new List<byte> { 0x8B, 0xC7, 0x02 };
+        inner.AddRange(Encoding.UTF8.GetBytes("selftest-relay-probe"));
+        // [magic][type 8][u32BE session][u8 count][u16BE dest...][u16BE len][inner]
+        var p = new List<byte> { 0x8B, 0xC7, 0x08, 0, 0, 0, 0, 1, 0xFF, 0xFE };
+        p.Add((byte)(inner.Count >> 8)); p.Add((byte)inner.Count);
+        p.AddRange(inner);
+        return p.ToArray();
+    }
     private static int Main(string[] args)
     {
         string host = GetArg(args, "--host") ?? "127.0.0.1";
@@ -37,6 +48,10 @@ internal static class Program
         // v4: the wire framing is [index][size][body] (MessageHeader). The
         // --legacy-framing flag exercises the server's v1–v3 receive fallback.
         bool legacyFraming = args.Contains("--legacy-framing");
+        // v21: --server-relay sends the voice probe the way the real 2026 client does in
+        // client/server mode (Dissonance ServerRelayUnreliable, type 8, wrapping a VoiceData
+        // packet), re-sent every second while holding, so a second client can assert delivery.
+        ServerRelayMode = args.Contains("--server-relay");
 
         try
         {
@@ -136,6 +151,7 @@ internal static class Program
         bool approved = false;
         bool failed = false;
         bool probeSent = false;
+        DateTime lastRelayProbe = DateTime.MinValue;
         bool timeSyncSent = false;
         bool stockU64Sent = false;
         bool clientStateSent = false;
@@ -236,6 +252,12 @@ internal static class Program
                     Console.WriteLine($"[client] named message received: type={nType} rest={rest.Length}B packet={packet.Length}B lengthPrefix={hadPrefix} containsProbe={text.Contains("selftest-voice-probe")}");
                     if (nType == NgoMessages.NamedDissonanceToClient && text.Contains("selftest-voice-probe"))
                         relayReceived = true;
+                    if (nType == NgoMessages.NamedDissonanceToClient && text.Contains("selftest-relay-probe"))
+                    {
+                        bool unwrapped = packet.Length >= 3 && packet[2] == 0x02;
+                        Console.WriteLine(unwrapped ? "SERVER_RELAY_DELIVERED=PASS (inner VoiceData unwrapped)" : "SERVER_RELAY_DELIVERED=WRAPPED type=" + (packet.Length >= 3 ? packet[2] : -1));
+                        if (unwrapped) relayReceived = true;
+                    }
                     if (nType == NgoMessages.NamedDissonanceToClient &&
                         NgoMessages.TryGetDissonanceType(packet, out byte dType))
                     {
@@ -341,6 +363,13 @@ internal static class Program
                 byte[] Frame(int idx, byte[] msgBody) => legacyFraming
                     ? NgoMessages.WithIndex(idx, msgBody)
                     : NgoMessages.FrameMessage(idx, msgBody);
+                if (ServerRelayMode && sinceApprovalMs > 900 && (DateTime.UtcNow - lastRelayProbe).TotalMilliseconds > 1000)
+                {
+                    lastRelayProbe = DateTime.UtcNow;
+                    SendBatch(peer, Frame(3, NgoMessages.BuildNamedMessageBody(NgoMessages.NamedDissonanceToServer, BuildServerRelayProbe())));
+                    Console.WriteLine("[client] ServerRelayUnreliable voice probe sent");
+                }
+                if (!probeSent && sinceApprovalMs > 250 && ServerRelayMode) probeSent = true;
                 if (!probeSent && sinceApprovalMs > 250)
                 {
                     // Voice DATA probe: stock Dissonance packet, magic 0x8BC7 + type 2 (VoiceData).
