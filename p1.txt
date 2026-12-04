@@ -1,1 +1,7 @@
-# idle
+# set 1: watch menu -> home, then PLAY tab
+tap:TAB
+wait:20
+shot:home
+click:525,1020
+wait:15
+shot:play
