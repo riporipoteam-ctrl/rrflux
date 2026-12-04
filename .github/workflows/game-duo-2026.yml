@@ -274,9 +274,11 @@ jobs:
           $log = "$env:OUT\shard-poll.jsonl"
           $ctlUrl = "https://api.github.com/repos/${{ github.repository }}/contents/p$env:PLAYER.txt?ref=ci/duo-ctl"
           $hdr = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github.raw'; 'User-Agent' = 'duo-ctl' }
-          function Get-Ctl { try { return [string](Invoke-WebRequest $ctlUrl -Headers $hdr -TimeoutSec 20 -UseBasicParsing).Content } catch { return '' } }
-          function H($t) { if (-not $t) { return '' }; $b = [Text.Encoding]::UTF8.GetBytes($t); return ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b))) }
-          $last = H (Get-Ctl)
+          # The raw media type comes back as bytes in pwsh 7, so decode explicitly. (Don't name a
+          # function 'H' — that's the Get-History alias.)
+          function Get-Ctl { try { $r = Invoke-WebRequest $ctlUrl -Headers $hdr -TimeoutSec 20 -UseBasicParsing; return [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) } catch { return '' } }
+          function Get-TextHash([string]$t) { if (-not $t) { return '' }; $b = [Text.Encoding]::UTF8.GetBytes($t); return ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b))) }
+          $last = Get-TextHash (Get-Ctl)
           Write-Host "ctl baseline hash: $last"
           "ready run=${{ github.run_id }} player=$env:PLAYER t=$((Get-Date).ToUniversalTime().ToString('o'))" | Set-Content "$env:OUT\ctl-status.txt"
           & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:ctl_ready" | Out-Null
@@ -295,7 +297,7 @@ jobs:
             $a = $row["s$env:MY_ID"]; $b = $row["s$env:OTHER_ID"]
             if ($a -like 'i*' -and $a -eq $b) { $together++ } else { $together = 0 }
             if ($together -eq 2) { & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:together_$i" | Out-Null; & .github\duo-2026\collect.ps1; & .github\duo-2026\publish.ps1 }
-            $cmd = Get-Ctl; $h = H $cmd
+            $cmd = Get-Ctl; $h = Get-TextHash $cmd
             if ($cmd -and $h -ne $last) {
               $last = $h; $n++
               Write-Host "=== ctl command set $n ==="; Write-Host $cmd
