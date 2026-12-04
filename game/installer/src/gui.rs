@@ -94,21 +94,22 @@ mod imp {
     // changed, which wasted CPU on slower PCs.
     const TIMER_MS: u32 = 100;
 
-    // Palette (COLORREF = 0x00BBGGRR), shared with the light launcher shell.
-    const BG: COLORREF = COLORREF(0x00F8F6F3); // cool paper
-    const BG_TITLE: COLORREF = COLORREF(0x00FFFFFF);
-    const BG_SIDE: COLORREF = COLORREF(0x00FFFFFF);
-    const BG_CARD: COLORREF = COLORREF(0x00FFFFFF);
-    const BLUE: COLORREF = COLORREF(0x00FF9B2E); // Ripo blue, shared with the launcher shell
-    const BLUE_LIGHT: COLORREF = COLORREF(0x00FFB869);
-    const BLUE_DIM: COLORREF = COLORREF(0x00FFEEDC);
-    const GAME_ORANGE: COLORREF = COLORREF(0x003986F2); // Flux Rec game accent
-    const WHITE: COLORREF = COLORREF(0x002D241E); // primary text
-    const GRAY: COLORREF = COLORREF(0x00675A50); // secondary text
-    const DIM: COLORREF = COLORREF(0x00978A7E); // muted text
-    const TRACK: COLORREF = COLORREF(0x00EAE4DE);
-    const BORDER: COLORREF = COLORREF(0x00DFD8D1);
-    const GREEN: COLORREF = COLORREF(0x005A8C2D);
+    // Palette (COLORREF = 0x00BBGGRR) — v1.0.99 dark redesign, shared with
+    // the Ripo Team Launcher shell: neutral night base + Ripo sky blue.
+    const BG: COLORREF = COLORREF(0x0018120F); // #0F1218
+    const BG_TITLE: COLORREF = COLORREF(0x00120D0A); // #0A0D12
+    const BG_SIDE: COLORREF = COLORREF(0x002E251E); // #1E252E inset boxes
+    const BG_CARD: COLORREF = COLORREF(0x00241C17); // #171C24
+    const BLUE: COLORREF = COLORREF(0x00F2A11D); // Ripo sky blue #1DA1F2
+    const BLUE_LIGHT: COLORREF = COLORREF(0x00F9C063);
+    const BLUE_DIM: COLORREF = COLORREF(0x004A3113);
+    const GAME_ORANGE: COLORREF = COLORREF(0x00F2A11D); // chips use the brand accent
+    const WHITE: COLORREF = COLORREF(0x00F9F5F2); // primary text
+    const GRAY: COLORREF = COLORREF(0x00AA9B90); // secondary text
+    const DIM: COLORREF = COLORREF(0x00857A70); // muted text
+    const TRACK: COLORREF = COLORREF(0x003A2F27);
+    const BORDER: COLORREF = COLORREF(0x00372C25);
+    const GREEN: COLORREF = COLORREF(0x0099D334);
     const PURE_WHITE: COLORREF = COLORREF(0x00FFFFFF); // actual white (on colored bg)
 
     // Setup sidebar steps: (title, subtitle).
@@ -711,6 +712,10 @@ mod imp {
         if w <= 0 || h <= 0 {
             return;
         }
+        // v1.0.99: anti-aliased corners via GDI+, plain GDI as the fallback.
+        if crate::gui_aa::round_fill(hdc, &RECT { left: x, top: y, right: x + w, bottom: y + h }, rad, color, 255) {
+            return;
+        }
         let brush = CreateSolidBrush(color);
         if brush.is_invalid() {
             return;
@@ -733,6 +738,9 @@ mod imp {
 
     unsafe fn rr_outline(hdc: HDC, x: i32, y: i32, w: i32, h: i32, rad: i32, color: COLORREF) {
         if w <= 0 || h <= 0 {
+            return;
+        }
+        if crate::gui_aa::round_outline(hdc, &RECT { left: x, top: y, right: x + w, bottom: y + h }, rad, color, 255) {
             return;
         }
         let pen = CreatePen(PS_SOLID, 1, color);
@@ -941,7 +949,7 @@ mod imp {
             let bg = if is_close {
                 COLORREF(0x001C2BC4) // soft red
             } else {
-                COLORREF(0x00EBE6E0) // light hover
+                COLORREF(0x003A2F27) // hover
             };
             rr_fill(hdc, rc.left, rc.top, w, h, 12, bg);
         }
@@ -1365,7 +1373,9 @@ mod imp {
         draw_game_art(hdc, s, margin, top, art_w, panel_h);
         rr_fill(hdc, margin + 24, top + 22, 112, 30, 15, GAME_ORANGE);
         text_center(hdc, s.f_tiny, PURE_WHITE, "FLUX REC", margin + 80, top + 27, 100, 20);
-        rr_fill(hdc, margin, bottom - 176, art_w, 176, 0, COLORREF(0x00241A13));
+        if !crate::gui_aa::gradient_v(hdc, &RECT { left: margin, top: bottom - 240, right: margin + art_w, bottom }, COLORREF(0x000E0A07), 0, COLORREF(0x000E0A07), 225) {
+            rr_fill(hdc, margin, bottom - 176, art_w, 176, 0, COLORREF(0x00241A13));
+        }
         draw_logo(hdc, s, margin + 28, bottom - 130, 66);
         text_at(hdc, s.f_title, PURE_WHITE, "Flux Rec", margin + 108, bottom - 132);
         text_at(hdc, s.f_small, COLORREF(0x00F1E5D8), "Explore. Play. Create together.", margin + 110, bottom - 94);
@@ -1393,6 +1403,7 @@ mod imp {
                 bottom: bottom - 12,
             },
         );
+        let _ = crate::gui_aa::round_corners_mask(hdc, &RECT { left: margin, top, right: margin + art_w, bottom: top + panel_h }, 18, BG);
         rr_outline(hdc, margin, top, art_w, panel_h, 18, BORDER);
 
         // Installation panel: current phase first, then measurable progress,
@@ -1406,7 +1417,7 @@ mod imp {
         text_at(hdc, s.f_tiny, BLUE, "GAME SETUP", inner_x, top + 34);
         let install_badge_w = 112;
         let install_badge_x = panel_x + panel_w - pad - install_badge_w;
-        let badge_bg = if s.finished { COLORREF(0x00E7F2E8) } else { BLUE_DIM };
+        let badge_bg = if s.finished { COLORREF(0x00284A1A) } else { BLUE_DIM };
         let badge_fg = if s.finished { GREEN } else { BLUE };
         rr_fill(hdc, install_badge_x, top + 26, install_badge_w, 28, 14, badge_bg);
         text_center(
@@ -1714,7 +1725,9 @@ mod imp {
         draw_game_art(hdc, s, margin, top, art_w, panel_h);
         rr_fill(hdc, margin + 22, top + 20, 112, 30, 15, GAME_ORANGE);
         text_center(hdc, s.f_tiny, PURE_WHITE, "FLUX REC", margin + 78, top + 25, 100, 20);
-        rr_fill(hdc, margin, bottom - 150, art_w, 150, 0, COLORREF(0x00241A13));
+        if !crate::gui_aa::gradient_v(hdc, &RECT { left: margin, top: bottom - 210, right: margin + art_w, bottom }, COLORREF(0x000E0A07), 0, COLORREF(0x000E0A07), 225) {
+            rr_fill(hdc, margin, bottom - 150, art_w, 150, 0, COLORREF(0x00241A13));
+        }
         draw_logo(hdc, s, margin + 24, bottom - 116, 58);
         text_at(hdc, s.f_h2, PURE_WHITE, "Flux Rec", margin + 94, bottom - 114);
         text_at(hdc, s.f_tiny, COLORREF(0x00F1E5D8), "Explore. Play. Create together.", margin + 96, bottom - 82);
@@ -1722,6 +1735,7 @@ mod imp {
         draw_team_logo(hdc, s, team_x, bottom - 112, 42);
         text_center(hdc, s.f_tiny, COLORREF(0x00F1E5D8), "RIPO TEAM", team_x + 21, bottom - 64, 76, 18);
         text_at(hdc, s.f_tiny, COLORREF(0x00F1E5D8), "Automatic update check before launch", margin + 24, bottom - 30);
+        let _ = crate::gui_aa::round_corners_mask(hdc, &RECT { left: margin, top, right: margin + art_w, bottom: top + panel_h }, 18, BG);
         rr_outline(hdc, margin, top, art_w, panel_h, 18, BORDER);
 
         rr_fill(hdc, panel_x, top, panel_w, panel_h, 18, BG_CARD);
@@ -1741,7 +1755,7 @@ mod imp {
             update_badge_w,
             28,
             14,
-            if update_ready { COLORREF(0x00E7F2E8) } else { BLUE_DIM },
+            if update_ready { COLORREF(0x00284A1A) } else { BLUE_DIM },
         );
         text_center(
             hdc,
