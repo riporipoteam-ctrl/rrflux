@@ -1,14 +1,22 @@
-# set 5: p1 looks around for p2 (still in Rec Center, ~14 min after joining)
-shot:look0
+# set 6 (v19 leave test): p1 looks for p2 now, then again after p2's game is killed (~90 s)
+shot:before0
 look:600,0
 wait:2
-shot:look1
+shot:before1
 look:600,0
 wait:2
-shot:look2
+shot:before2
 look:600,0
 wait:2
-shot:look3
+shot:before3
+wait:150
+shot:after0
 look:600,0
 wait:2
-shot:look4
+shot:after1
+look:600,0
+wait:2
+shot:after2
+look:600,0
+wait:2
+shot:after3
