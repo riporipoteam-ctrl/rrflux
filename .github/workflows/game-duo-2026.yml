@@ -154,6 +154,7 @@ jobs:
           $cfg = Get-Content .github\duo-2026\config.env -ErrorAction SilentlyContinue
           foreach ($l in $cfg) { if ($l -match '^\s*([A-Z_]+)\s*=\s*(.*)$') { "$($matches[1])=$($matches[2])" | Out-File $env:GITHUB_ENV -Append; Write-Host "cfg $($matches[1])=$($matches[2])" } }
           if ("${{ inputs.poll_minutes }}") { "POLL_MINUTES=${{ inputs.poll_minutes }}" | Out-File $env:GITHUB_ENV -Append }
+          try { Write-Host "relay status: $((Invoke-RestMethod "$env:MATCH_API/relay/tachyon" -TimeoutSec 20) | ConvertTo-Json -Compress)" } catch { Write-Host "relay status failed: $_" }
           # Baseline shard for both accounts before anything boots.
           foreach ($id in @($env:MY_ID, $env:OTHER_ID)) {
             try { $r = Invoke-RestMethod "$env:MATCH_API/tachyon/shard?id=$id" -TimeoutSec 20; Write-Host "baseline shard $id -> $($r | ConvertTo-Json -Compress)" } catch { Write-Host "baseline shard $id failed: $_" }
@@ -271,6 +272,7 @@ jobs:
               try { $r = Invoke-RestMethod "$env:MATCH_API/tachyon/shard?id=$id" -TimeoutSec 20; $row["s$id"] = $r.shard; $row["i$id"] = $r.roomInstanceId }
               catch { $row["s$id"] = "ERR: $($_.Exception.Message)" }
             }
+            try { $rl = Invoke-RestMethod "$env:MATCH_API/relay/tachyon" -TimeoutSec 20; $row.relay = $rl.hostPort; $row.relayLive = $rl.live } catch { $row.relay = "ERR" }
             $row.alive = [bool](Get-Process -Id $procId -ErrorAction SilentlyContinue)
             ($row | ConvertTo-Json -Compress) | Tee-Object -FilePath $log -Append | Write-Host
             $a = $row["s$env:MY_ID"]; $b = $row["s$env:OTHER_ID"]

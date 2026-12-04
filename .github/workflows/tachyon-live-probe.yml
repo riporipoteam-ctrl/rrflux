@@ -4,6 +4,11 @@ on:
     branches: [ci/duo-2026]
     paths: ['.github/workflows/tachyon-live-probe.yml']
   workflow_dispatch:
+    inputs:
+      host_port:
+        description: 'ip:port to probe (default: the live address match hands out)'
+        required: false
+        default: ''
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -13,20 +18,19 @@ jobs:
         with: { dotnet-version: '8.0.x' }
       - name: Build test client
         run: dotnet build -c Release tachyon-server/selftest/TachyonTestClient -o tc
-      - name: Probe public endpoint 147.185.221.214:17346 (what the game uses)
-        continue-on-error: true
-        run: timeout 60 dotnet tc/TachyonTestClient.dll --host 147.185.221.214 --port 17346 --account 21 --key-xml tachyon-server/voice-key-public.xml 2>&1 | tail -40
-      - name: Does the published HF linux binary start?
-        continue-on-error: true
+      - name: Resolve the live relay address from match
+        id: addr
         run: |
-          curl -sL -o TS https://huggingface.co/datasets/riponoob/fluxrec-tachyon-linux/resolve/main/TachyonServer && chmod +x TS
-          mkdir st && openssl version
-          dotnet tc/TachyonTestClient.dll --help 2>&1 | head -5 || true
-          python3 - <<'PY'
-          from cryptography.hazmat.primitives.asymmetric import rsa
-          import base64
-          k=rsa.generate_private_key(public_exponent=65537,key_size=2048);n=k.private_numbers();p=n.public_numbers
-          b=lambda i:base64.b64encode(i.to_bytes((i.bit_length()+7)//8,'big')).decode()
-          open('st/server-key.xml','w').write(f"<RSAKeyValue><Modulus>{b(p.n)}</Modulus><Exponent>{b(p.e)}</Exponent><P>{b(n.p)}</P><Q>{b(n.q)}</Q><DP>{b(n.dmp1)}</DP><DQ>{b(n.dmq1)}</DQ><InverseQ>{b(n.iqmp)}</InverseQ><D>{b(n.d)}</D></RSAKeyValue>")
-          PY
-          TACHYON_CONSOLE_ONLY=1 TACHYON_PRESENCE_BASE=https://match.ripo-ripoteam.workers.dev timeout 15 ./TS --key-dir st 2>&1 | tail -30; echo "exit $?"
+          status=$(curl -s https://match.ripo-ripoteam.workers.dev/relay/tachyon)
+          echo "relay status: $status"
+          hp="${{ inputs.host_port }}"
+          if [ -z "$hp" ]; then hp=$(echo "$status" | jq -r '.hostPort'); fi
+          echo "host=${hp%:*}" >> "$GITHUB_OUTPUT"; echo "port=${hp##*:}" >> "$GITHUB_OUTPUT"
+          echo "probing $hp"
+      - name: Full Tachyon handshake through the public tunnel (two accounts)
+        run: |
+          set -o pipefail
+          for acct in 21 24; do
+            echo "=== account $acct ==="
+            timeout 90 dotnet tc/TachyonTestClient.dll --host ${{ steps.addr.outputs.host }} --port ${{ steps.addr.outputs.port }} --account $acct --key-xml tachyon-server/voice-key-public.xml 2>&1 | tail -40
+          done
