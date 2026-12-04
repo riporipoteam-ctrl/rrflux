@@ -1069,3 +1069,30 @@ its client logged `Player joined ^RecCenter ... playerCount 2` and finished the 
 both streamed avatar updates (event 28) to each other, the master's screenshot shows the other
 player's avatar, and the relay roster held both in `i1000009` with no disconnect for 13+ min
 (`HEARTBEAT peers=2` through 11:08 UTC). Solo dorm/Rec Center loads on v18 unchanged.
+
+## v19 — leave notification ("ghost avatar" fix) (2026-12-04)
+
+**Problem.** After v18, when a player left a shared room the remaining player kept seeing the
+leaver's avatar until LiteNetLib's 30 s DisconnectTimeout fired — and even then the server only
+sent a Dissonance RemoveClient (voice), never a room-level "player left". v18 also *consumed*
+RR_Leave (op 106) without doing anything, and a player switching rooms on the same connection
+(re-sent RR_JoinRequest) was never announced as gone to its old room.
+
+**v19 (`Program.cs`, `NotifyRoomMemberLeft`):**
+- On RR_Leave, on disconnect, and on a re-join into another room, every remaining member of the
+  old instance gets `[105][u64 clientId]` on the RRServerToClient lane (kind 6).
+- If the leaver was master (lowest clientId), the new master is announced with
+  `[102][mask 1][u64 clientId]` (the same message RR_JoinResponse already sends).
+- The leaver's room data (JoinedPlayerData, PlayerUpdates, held messages) is cleared so the
+  notice is sent once; cached events it owned are trimmed (`ForgetOrTrimInstance`).
+- DisconnectTimeout 30 s -> 15 s (crashed clients vanish faster).
+- Kill switch: env `TACHYON_LEAVE_NOTIFY=off` keeps the v18 behaviour.
+
+**HYPOTHESIS:** op 105 = PlayerLeft is inferred from the observed op table (100 JoinRequest,
+101 JoinResponse, 102 RoomUpdate, 103 PlayerUpdate, 104 PlayerJoined `[104][u64 id]...`,
+106 Leave). Not decompiled. Proof = a duo run where P2 leaves and P1's avatar view drops P2
+immediately; failure looks like P1 logging `Received unknown server message code` for 105 —
+then set `TACHYON_LEAVE_NOTIFY=off` and find the real code.
+Build: `dotnet build -c Release` 0 warnings / 0 errors. Not deployed yet.
+Note: `selftest/run-selftest.sh` is stale (it still greps `build=v8` and its test client
+project is missing) — it cannot validate v9+.

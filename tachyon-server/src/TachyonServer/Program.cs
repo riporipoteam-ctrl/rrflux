@@ -252,7 +252,7 @@ internal static class Program
         var net = new NetManager(listener, layer)
         {
             PingInterval = 1000,
-            DisconnectTimeout = 30000,
+            DisconnectTimeout = 15000, // v19: was 30000 — a crashed client's avatar lingered 30 s
             // Start(port) binds IPv4 — VoiceConnectionInfo endpoints are IPv4 literals.
         };
 
@@ -302,6 +302,7 @@ internal static class Program
                         sent++;
                     }
                     Log($"[voice] broadcast Dissonance RemoveClient for playerId {session.DissonancePlayerId} (account {session.AccountId}) to {sent} remaining client(s) — stale-playback cleanup per docs");
+                    NotifyRoomMemberLeft(session, session.InstanceId, "disconnect: " + info.Reason);
                     ForgetOrTrimInstance(session.InstanceId, session.ClientId, "member left");
                     LogRoster();
                 }
@@ -944,6 +945,10 @@ internal static class Program
                     // namespace it started in — acc-{id} or an old dorm — and the player
                     // was alone in every room after it.
                     string previousInstance = session.InstanceId;
+                    // v19: re-joining (room change on the same connection) means this player
+                    // left whatever room it was in; tell that room's members now.
+                    if (session.JoinedPlayerData != null)
+                        NotifyRoomMemberLeft(session, previousInstance, "re-join / room change");
                     string resolved = PresenceShard.Resolve(session.AccountId ?? "?", Log);
                     if (!string.IsNullOrWhiteSpace(resolved) &&
                         !string.Equals(resolved, "default", StringComparison.OrdinalIgnoreCase) &&
@@ -1049,6 +1054,10 @@ internal static class Program
                 if (rest.Length > 0 && rest[0] == 106)
                 {
                     Log($"[room] RR_Leave from account {session.AccountId} (client {session.ClientId}) — consumed (client->server only)");
+                    // v19: remove the avatar for everyone else NOW instead of after the
+                    // transport timeout (that delay was the "ghost avatar" after a leave).
+                    NotifyRoomMemberLeft(session, session.InstanceId, "RR_Leave");
+                    ForgetOrTrimInstance(session.InstanceId, session.ClientId, "member sent RR_Leave");
                     return;
                 }
                 if (rest.Length > 0)
@@ -1184,6 +1193,54 @@ internal static class Program
     }
 
     /// <summary>A member left an instance: drop its owned cache entries, or everything when empty.</summary>
+    /// <summary>v19 leave notification (TACHYON_LEAVE_NOTIFY=off disables it).
+    /// Server->client RR ops seen so far: 101 JoinResponse, 102 RoomUpdate (mask 1 = master id
+    /// u64, mask 4 = properties), 103 PlayerUpdate, 104 PlayerJoined ([104][player data], data
+    /// starts with the u64 clientId); 106 is the client's RR_Leave. 105 is therefore taken to be
+    /// the PlayerLeft counterpart of 104, carrying the u64 clientId. HYPOTHESIS until a real
+    /// client run shows the remaining player's avatar disappear (or logs "unknown server
+    /// message code" for 105). If the master left, the new master is announced with 102 mask 1.
+    /// Idempotent: clears the leaver's room data so a later disconnect does not re-send.</summary>
+    private static readonly bool LeaveNotifyEnabled =
+        !string.Equals(Environment.GetEnvironmentVariable("TACHYON_LEAVE_NOTIFY"), "off", StringComparison.OrdinalIgnoreCase);
+
+    private static void NotifyRoomMemberLeft(VoiceSession leaver, string instance, string why)
+    {
+        if (leaver.JoinedPlayerData == null || string.IsNullOrEmpty(instance)) return;
+        var before = Sessions.Values
+            .Where(s => s.Approved && s.InstanceId == instance && s.JoinedPlayerData != null)
+            .Append(leaver).Distinct()
+            .OrderBy(s => s.ClientId).ToList();
+        bool wasMaster = before.Count > 0 && ReferenceEquals(before[0], leaver);
+        var remaining = before.Where(s => !ReferenceEquals(s, leaver)).ToList();
+        leaver.JoinedPlayerData = null;
+        leaver.PlayerUpdates.Clear();
+        leaver.PendingCached.Clear();
+        leaver.PendingRoomData.Clear();
+        foreach (var s in remaining) s.PendingRoomData.RemoveAll(p => ReferenceEquals(p.From, leaver));
+        if (remaining.Count == 0 || !LeaveNotifyEnabled)
+        {
+            Log($"[room] member left account={leaver.AccountId} client={leaver.ClientId} instance='{instance}' ({why}) — {remaining.Count} remaining, notify {(LeaveNotifyEnabled ? "not needed" : "DISABLED")}");
+            return;
+        }
+        var left = new List<byte> { 105 };
+        left.AddRange(BitConverter.GetBytes(leaver.ClientId));
+        byte[] leftBody = NgoMessages.BuildRawNamedMessageBody(NgoMessages.NamedRRServerToClient, left.ToArray());
+        byte[] masterBody = null;
+        if (wasMaster)
+        {
+            var mu = new List<byte> { 102, 1 };
+            mu.AddRange(BitConverter.GetBytes(remaining[0].ClientId));
+            masterBody = NgoMessages.BuildRawNamedMessageBody(NgoMessages.NamedRRServerToClient, mu.ToArray());
+        }
+        foreach (var s in remaining)
+        {
+            SendMessage(s, leftBody);
+            if (masterBody != null) SendMessage(s, masterBody);
+        }
+        Log($"[room] member left account={leaver.AccountId} client={leaver.ClientId} instance='{instance}' ({why}) — RR_PlayerLeft(105) sent to {remaining.Count} remaining{(wasMaster ? $", new master {remaining[0].ClientId} announced (102 mask 1)" : "")}");
+    }
+
     private static void ForgetOrTrimInstance(string instance, ulong leavingClientId, string why)
     {
         if (string.IsNullOrEmpty(instance)) return;
