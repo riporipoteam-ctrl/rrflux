@@ -6069,8 +6069,9 @@ app.post(
 		const itemsByPurchasableId = new Map<number, StoreItem>()
 		const itemsByGiftDropId = new Map<number, StoreItem>()
 		for (const item of catalog.StoreItems) {
+			if (!item || typeof item !== 'object') continue
 			itemsByPurchasableId.set(item.PurchasableItemId, item)
-			if (typeof item.GiftDrop.GiftDropId === 'number') {
+			if (typeof item.GiftDrop?.GiftDropId === 'number') {
 				itemsByGiftDropId.set(item.GiftDrop.GiftDropId, item)
 			}
 		}
@@ -6081,12 +6082,13 @@ app.post(
 		if (requestedIds.some(id => !lookup.has(id))) {
 			const roomCatalogs = await Promise.all(
 				[2, 100, 101, 102, 103, 300, 400, 401, 402, 403, 404, 405, 406, 500, 600, 2000, 2001, 2002, 2003, 2004]
-					.map(id => loadStorefront(c, id))
+					.map(id => loadStorefront(c, id).catch(() => null))
 			)
 			for (const roomCatalog of roomCatalogs) {
-				for (const item of roomCatalog?.StoreItems ?? []) {
+				for (const item of Array.isArray(roomCatalog?.StoreItems) ? roomCatalog.StoreItems : []) {
+					if (!item || typeof item !== 'object') continue
 					if (!itemsByPurchasableId.has(item.PurchasableItemId)) itemsByPurchasableId.set(item.PurchasableItemId, item)
-					const giftId = item.GiftDrop.GiftDropId
+					const giftId = item.GiftDrop?.GiftDropId
 					if (typeof giftId === 'number' && !itemsByGiftDropId.has(giftId)) itemsByGiftDropId.set(giftId, item)
 				}
 			}
