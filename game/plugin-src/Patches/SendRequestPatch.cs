@@ -57,6 +57,7 @@ public class SendRequestPatch
                 var auth = request.GetFirstHeaderValue("Authorization");
                 if (!string.IsNullOrEmpty(auth))
                     LastAuthHeader = auth;
+                FluxHttp.Capture(request.Uri);
             }
             catch { }
 

@@ -104,12 +104,12 @@ internal static class UiDiscoveryRetry
         private static readonly TimeSpan StatusLogInterval = TimeSpan.FromSeconds(60);
 
         private static readonly string[] PatchNames =
-            { "Play", "FluxConnect", "Ultra", "HomeLogo", "HomeLabels" };
+            { "Play", "FluxConnect", "Ultra", "HomeLogo", "HomeLabels", "LowEnd" };
 
         private float _nextRun;
         private float _nextStatusLog;
         private bool _firstTick = true;
-        private readonly bool[] _settled = new bool[5];
+        private readonly bool[] _settled = new bool[6];
 
         private void Awake()
         {
@@ -132,6 +132,9 @@ internal static class UiDiscoveryRetry
 
         private void Update()
         {
+            // Themes + owner tools run their own light schedules every frame.
+            try { FluxThemes.Tick(); } catch (Exception e) { Plugin.Log.LogDebug($"[THEME] tick failed: {e.Message}"); }
+            try { OwnerTools.Tick(); } catch (Exception e) { Plugin.Log.LogDebug($"[OWNER] tick failed: {e.Message}"); }
             try
             {
                 if (Time.realtimeSinceStartup < _nextRun)

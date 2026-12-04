@@ -32,6 +32,7 @@ import {
 	CurrencyType,
 	DEFAULT_STARTING_TOKENS,
 } from '../../../econ/src/balance-db'
+import { grantConsumable, ROOM_BOOST_DESC } from '../../../econ/src/consumables-db'
 import { json, jsonBody } from '../openapi'
 import {
 	ADMIN_BAN_DETAILS_PREFIX,
@@ -44,6 +45,7 @@ import {
 
 import type { Context } from 'hono'
 import type { App } from '../context'
+import { authedId } from '../http'
 
 /**
  * Operator admin API for the RipoBot Discord bot (Owner / Co-Owner commands).
@@ -77,14 +79,22 @@ function timingSafeEqual(a: string, b: string): boolean {
  * Returns null when the request is authorized, otherwise the 401 response to
  * send. Never says WHY it failed.
  */
-function requireAdminKey(c: Context<App>): Response | null {
+async function requireAdminKey(c: Context<App>): Promise<Response | null> {
 	const configured = c.env.ADMIN_API_KEY
 	const presented = c.req.header('X-Admin-Key') ?? ''
-	if (!configured || !timingSafeEqual(presented, configured)) {
-		return c.json({ success: false, error: 'unauthorized' }, 401)
+	if (configured && presented && timingSafeEqual(presented, configured)) return null
+	// The in-game Dev Only tools call these with the player's own token. Only the
+	// owner accounts are let through, matched by username on the live account row.
+	const id = await authedId(c).catch(() => null)
+	if (id !== null) {
+		const [account] = await getAccountsByIds(c.env.DB, [id]).catch(() => [])
+		if (account && OWNER_USERNAMES.has(account.username.toLowerCase())) return null
 	}
-	return null
+	return c.json({ success: false, error: 'unauthorized' }, 401)
 }
+
+/** Accounts allowed to use the admin tools from inside the game. */
+const OWNER_USERNAMES = new Set(['ripo6000', 'fluxrec'])
 
 // ---------------------------------------------------------------------------
 // Shared shapes
@@ -216,7 +226,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const username = typeof body.username === 'string' ? body.username.trim() : ''
@@ -286,7 +296,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const username = typeof body.username === 'string' ? body.username.trim() : ''
@@ -365,7 +375,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const username = typeof body.username === 'string' ? body.username.trim() : ''
@@ -398,7 +408,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 
 	// ---- Global room loading screen ---------------------------------------
 	.post('/api/admin/v1/loading-screen/set', async (c) => {
-		const denied = requireAdminKey(c)
+		const denied = await requireAdminKey(c)
 		if (denied) return denied
 
 		let form: FormData
@@ -489,7 +499,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		return c.json({ success: true as const, imageName, title, subtitle, updatedAt })
 	})
 	.post('/api/admin/v1/loading-screen/clear', async (c) => {
-		const denied = requireAdminKey(c)
+		const denied = await requireAdminKey(c)
 		if (denied) return denied
 
 		const previous = await c.env.DB.prepare(
@@ -554,7 +564,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const username = typeof body.username === 'string' ? body.username.trim() : ''
@@ -670,7 +680,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const username = typeof body.username === 'string' ? body.username.trim() : ''
@@ -785,7 +795,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const username = typeof body.username === 'string' ? body.username.trim() : ''
@@ -868,7 +878,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const amount = body.amount
@@ -985,7 +995,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const now = Math.floor(Date.now() / 1000)
 			const { results } = await c.env.DB.prepare(
@@ -1063,7 +1073,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const bans = await getBansInForce(c.env.DB)
 			const accountIds = [...new Set(bans.map((b) => b.reported_player_id))]
@@ -1133,7 +1143,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const username = typeof body.username === 'string' ? body.username.trim() : ''
@@ -1245,7 +1255,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const q = (c.req.query('q') ?? '').trim()
 			if (q === '') {
@@ -1273,6 +1283,56 @@ export const adminRoutes = new Hono<App>({ strict: false })
 	// enforcement check lifts on expiry, -1 removes the voice ban. The ban
 	// endpoints' `voice_ban` flag is the bundled variant; this is the surgical one.
 	// Admin-key only.
+	// ---- Who am I ------------------------------------------------------------------
+	// The in-game owner tools use this to unlock themselves and to know the owner's
+	// own username. 401 for everyone except the owner accounts.
+	.get('/api/admin/v1/whoami', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const id = await authedId(c).catch(() => null)
+		const [account] = id === null ? [] : await getAccountsByIds(c.env.DB, [id]).catch(() => [])
+		return c.json({ success: true as const, username: account?.username ?? null, accountId: id })
+	})
+
+	// ---- Room boost grant ---------------------------------------------------------
+	// Adds Room Boost consumables to a player's inventory (the same stacked row a gift
+	// box opens into). Used by the owner's in-game Dev Only tools.
+	.post(
+		'/api/admin/v1/boosts/grant',
+		describeRoute({
+			tags: ['Admin'],
+			summary: 'Give a player Room Boosts',
+			description: 'Grants `count` Room Boost consumables (1-100) to the player. Admin-key or owner token.',
+			requestBody: jsonBody(
+				UsernameBody.extend({ count: z.number().int().min(1).max(100) }),
+				'Who gets the boosts and how many'
+			),
+			responses: {
+				200: json(
+					z.object({ success: z.literal(true), username: z.string(), accountId: z.number(), count: z.number() }),
+					'Granted'
+				),
+				400: json(AdminError, 'Bad request'),
+				401: json(AdminError, 'Not authorized'),
+				404: json(AdminError, 'No such player'),
+			},
+		}),
+		async (c) => {
+			const denied = await requireAdminKey(c)
+			if (denied) return denied
+			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+			const username = typeof body.username === 'string' ? body.username.trim() : ''
+			const count = body.count
+			if (username === '' || typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > 100) {
+				return c.json({ success: false as const, error: 'username and count (1-100) are required' }, 400)
+			}
+			const account = await getAccountByUsername(c.env.DB, username)
+			if (!account) return c.json({ success: false as const, error: 'no such player' }, 404)
+			await grantConsumable(c.env.DB, account.accountId, ROOM_BOOST_DESC, count)
+			return c.json({ success: true as const, username: account.username, accountId: account.accountId, count })
+		}
+	)
+
 	.post(
 		'/api/admin/v1/voiceban/set',
 		describeRoute({
@@ -1309,7 +1369,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const denied = requireAdminKey(c)
+			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const username = typeof body.username === 'string' ? body.username.trim() : ''
@@ -1369,7 +1429,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 	// /api/announcement/v1/get and pushes the same payload on the client's live
 	// AnnouncementUpdate channel so the Official announcements tab refreshes.
 	.post('/api/admin/v1/announcements/create', async (c) => {
-		const denied = requireAdminKey(c)
+		const denied = await requireAdminKey(c)
 		if (denied) return denied
 
 		let form: FormData
