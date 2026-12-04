@@ -34,7 +34,9 @@ jobs:
           [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
           public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
           '@
-          $W = Add-Type -MemberDefinition $sig -Name U32 -Namespace Shot -PassThru
+          Add-Type -MemberDefinition $sig -Name U32 -Namespace Shot | Out-Null
+          $W = [Shot.U32]
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Start-Sleep -Seconds 3 } catch { Write-Host "Set-DisplayResolution failed: $_" }
           New-Item -ItemType Directory D:\shots -Force | Out-Null
           $exe = (Resolve-Path game\installer\target\release\FluxRec-Setup.exe).Path
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
