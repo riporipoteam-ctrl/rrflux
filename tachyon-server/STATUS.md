@@ -1000,3 +1000,99 @@ the launcher, rrflux, and matchmaking were not touched.
   (ownerClientId, 0) are chosen to be safe under the likeliest readings.
 - Everything listed under v7's unproven section (second-client relay
   delivery, fork TimeSync deviation, tick rate, 0x2A cipher) is unchanged.
+
+## v17 — room event cache + room properties for late joiners (2026-12-04)
+
+**Evidence.** First real two-player run in one public Rec Center instance (duo-2026 CI,
+cloud relay v16, instance `i1000003`): player 1 (master) loaded fine; player 2 got
+`RR_JoinResponse members=2`, Dissonance showed both players in the voice session, the
+scene loaded — then the client logged `[BufferedEventHelper] Waiting to receive buffered
+message` for the RoomLoad slice and sat at **25% "Preparing"** indefinitely. The relay log
+shows why: the master's RRBufferedRoomEvent (proxied event 22) slices were echoed to the
+master only (v13+ load barrier), nothing was cached, and the master's RR_RoomUpdate room
+properties had been broadcast before player 2 existed. Photon used to deliver both to late
+joiners (event cache + room properties); our server did neither.
+
+**Header byte 2 is Photon EventCaching.** Across ~650 captured client->server proxied events
+the third header byte takes exactly EventCaching values: 0 (30 Hz streams), 4/5
+(AddToRoomCache/Global: slice barriers, scene state), 6 (RemoveFromRoomCache: "cleared
+slice" notifications) and 3 (RemoveCache).
+
+**v17 (`RoomCache.cs`, hooks in `Program.cs`):**
+- caching 4/5 events are stored per instance in their server->client proxied form (4 owned
+  by the sender, dropped when it leaves; 5 kept); 6/3 remove cached events of that code whose
+  payload contains the filter (entry bytes, or the slice GUIDs it names);
+- every authoritative RR_RoomUpdate body is stored per instance;
+- a joiner into an instance that already has members gets, right after RR_JoinResponse, all
+  stored property updates and then all cached events, in order (`[cache] replayed ...`);
+- cached events that the scene-ready gate would have dropped for a still-loading peer are
+  held and delivered once it is scene-ready;
+- an instance with no members forgets its cache, so the first player into any room
+  (solo dorm) sees exactly v16's behaviour. Live delivery is unchanged (event 22 still
+  echoes to the sender only).
+
+Hypothesis status: fitted to the captured logs; proven only by a real two-client run.
+Deployed to the cloud relay with `.github/workflows/deploy-tachyon-cloud.yml` (previous
+binary kept as `TachyonServer.prev` in the dataset; rollback = dispatch with rollback=true).
+
+## v18 — targeted proxied events routed to their targets (2026-12-04)
+
+**Evidence (v17, duo run 47314048925, instance `i1000006`).** The late joiner loaded the Rec
+Center (cache replay worked), then logged `FailedToSpawnPlayerException: Timed out attempting
+to spawn player` from `SceneSpawnManager.RequestSpawnFromMasterClient` (~150 s), reported
+`FailedToSpawnPlayer (8713)` and called `TachyonClient.Disconnect` -> back to its dorm. The relay
+log shows the joiner sending its spawn request as proxied event 36 every 5 s, and the master
+never answering. Two server faults:
+- The client->server proxied header is `[event][b1][caching][hasTargets][b4]`; with
+  `hasTargets=1` an i32 count + count i32 actor ids sit between `hasTargets` and `b4` (Photon
+  `RaiseEventOptions.TargetActors`). v17 forwarded that list verbatim, but the server->client
+  reader takes `[i32 sender][event][4 header bytes][payload]`, so the master got the request
+  with 8 bytes of target list in front of the payload and could not use it.
+- The scene-ready gate dropped the first requests and the master's targeted join-time state
+  (event 36 to the joiner, 862 B "Rec Center" etc.) because the joiner was "still loading".
+
+**v18 (`Program.cs`):**
+- targeted proxied events are delivered to exactly their target actors, with the target list
+  stripped (forwarded in the proven untargeted shape, `hasTargets=0`), immediately — not gated;
+- room-data (kind 5->6) messages blocked by the gate are held per recipient and delivered once
+  sender and recipient are scene-ready (v17 dropped them; the joiner's first player update never
+  reached the master);
+- RR_PlayerUpdate (op 103) bodies are kept per player and replayed to later joiners;
+- RR_Leave (op 106) is consumed (it is client->server only; relaying it made the remaining
+  player log `Received unknown server message code RR_Leave`).
+
+**Proven on two real clients** (same duo run, relay restarted onto v18 at 10:47 UTC, both
+re-sent to the Rec Center through the remote-control branch): FluxTester44 entered
+`^RecCenter` as master (`i1000009`, 10:52:53); FluxTester42 joined at 10:54:50
+(`members=2`), its spawn request (targeted event 36 -> master) was answered within 1.5 s,
+its client logged `Player joined ^RecCenter ... playerCount 2` and finished the initial load;
+both streamed avatar updates (event 28) to each other, the master's screenshot shows the other
+player's avatar, and the relay roster held both in `i1000009` with no disconnect for 13+ min
+(`HEARTBEAT peers=2` through 11:08 UTC). Solo dorm/Rec Center loads on v18 unchanged.
+
+## v19 — leave notification ("ghost avatar" fix) (2026-12-04)
+
+**Problem.** After v18, when a player left a shared room the remaining player kept seeing the
+leaver's avatar until LiteNetLib's 30 s DisconnectTimeout fired — and even then the server only
+sent a Dissonance RemoveClient (voice), never a room-level "player left". v18 also *consumed*
+RR_Leave (op 106) without doing anything, and a player switching rooms on the same connection
+(re-sent RR_JoinRequest) was never announced as gone to its old room.
+
+**v19 (`Program.cs`, `NotifyRoomMemberLeft`):**
+- On RR_Leave, on disconnect, and on a re-join into another room, every remaining member of the
+  old instance gets `[105][u64 clientId]` on the RRServerToClient lane (kind 6).
+- If the leaver was master (lowest clientId), the new master is announced with
+  `[102][mask 1][u64 clientId]` (the same message RR_JoinResponse already sends).
+- The leaver's room data (JoinedPlayerData, PlayerUpdates, held messages) is cleared so the
+  notice is sent once; cached events it owned are trimmed (`ForgetOrTrimInstance`).
+- DisconnectTimeout 30 s -> 15 s (crashed clients vanish faster).
+- Kill switch: env `TACHYON_LEAVE_NOTIFY=off` keeps the v18 behaviour.
+
+**HYPOTHESIS:** op 105 = PlayerLeft is inferred from the observed op table (100 JoinRequest,
+101 JoinResponse, 102 RoomUpdate, 103 PlayerUpdate, 104 PlayerJoined `[104][u64 id]...`,
+106 Leave). Not decompiled. Proof = a duo run where P2 leaves and P1's avatar view drops P2
+immediately; failure looks like P1 logging `Received unknown server message code` for 105 —
+then set `TACHYON_LEAVE_NOTIFY=off` and find the real code.
+Build: `dotnet build -c Release` 0 warnings / 0 errors. Not deployed yet.
+Note: `selftest/run-selftest.sh` is stale (it still greps `build=v8` and its test client
+project is missing) — it cannot validate v9+.

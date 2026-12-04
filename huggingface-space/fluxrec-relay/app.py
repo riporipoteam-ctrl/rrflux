@@ -3,7 +3,7 @@
 Hugging Face Spaces only allow outbound TCP 80/443/8080, so the playit agent (UDP) can't
 run here. Pinggy carries UDP inside an outbound TLS connection on 443 and hands back a
 public `host:port`. A free Pinggy tunnel lives at most 60 minutes and its port changes on
-every reconnect, so a supervisor loop here:
+every reconnect, so a supervisor loop here (rolling, overlapping tunnels — see ROTATE_SECONDS):
 
   1. keeps TachyonServer running (restarts it if it exits or stops answering),
   2. proves Tachyon answers a LiteNetLib ConnectRequest on 127.0.0.1:7777,
@@ -11,7 +11,8 @@ every reconnect, so a supervisor loop here:
      client runs IPAddress.Parse on the address), tries the same probe through the
      public address (HF usually blocks outbound UDP, so this is best-effort),
   4. registers the address with the match worker (Ed25519-signed POST /relay/tachyon),
-     heartbeats it every minute, and withdraws it when the tunnel dies, then reopens.
+     heartbeats it every minute; a fresh tunnel is opened every 30 min while the old one
+     still runs, so new joins always get the newest tunnel and there is no gap at expiry.
 
 Space secrets: TACHYON_SERVER_KEY_B64 (server RSA keypair, never regenerated),
 TACHYON_RELAY_SIGNING_KEY (Ed25519 private key, base64 raw 32 bytes),
@@ -220,91 +221,148 @@ def ensure_local_tachyon() -> bool:
     return lnl_probe("127.0.0.1", TACHYON_PORT, 4.0)
 
 
-def tunnel_cycle() -> None:
+# Rolling tunnels. A free Pinggy tunnel dies at 60 minutes and everyone connected through it
+# is dropped. Free tunnels CAN overlap (two concurrent anonymous UDP tunnels from one host were
+# verified to work), and every tunnel forwards to the SAME Tachyon process, so players who
+# joined through different tunnels still share rooms. So instead of one tunnel at a time:
+#   * a new tunnel is opened every ROTATE_SECONDS (default 30 min) while the previous one is
+#     still alive, and the NEWEST tunnel is what match hands to new joins;
+#   * older tunnels are left running until Pinggy closes them, so nobody is moved early.
+# Effect: a player always joins on a tunnel with >= 60 - ROTATE minutes left (30+ min instead
+# of "maybe 1 minute"), and there is no gap with no registered address when a tunnel expires.
+# If Pinggy ever refuses the overlapping tunnel we fall back to one-at-a-time (old behaviour).
+ROTATE_SECONDS = int(os.environ.get("TUNNEL_ROTATE_SECONDS", "1800"))
+MAX_TUNNELS = max(1, int(os.environ.get("TUNNEL_MAX_CONCURRENT", "2")))
+TUNNELS: list[dict] = []
+_overlap_refused_until = 0.0
+_withdrawn = True
+
+
+def _udp_url(tunnel) -> str:
+    urls = list(tunnel.urls or [])
+    udp = [u for u in urls if u.lower().startswith("udp://")] or urls
+    return udp[0] if udp else ""
+
+
+def open_tunnel() -> dict | None:
     import pinggy
 
-    STATUS["phase"] = "checking tachyon"
-    if not ensure_local_tachyon():
-        STATUS["phase"] = "tachyon not answering"
-        time.sleep(15)
-        return
-
-    STATUS["phase"] = "opening tunnel"
     tunnel = pinggy.start_tunnel(forwardto=f"127.0.0.1:{TACHYON_PORT}", type="udp")
     try:
-        urls = list(tunnel.urls or [])
-        udp = [u for u in urls if u.lower().startswith("udp://")] or urls
-        if not udp:
-            raise RuntimeError(f"tunnel gave no url: {urls}")
-        host, port = parse_udp_url(udp[0])
+        url = _udp_url(tunnel)
+        if not url:
+            raise RuntimeError(f"tunnel gave no url: {tunnel.urls}")
+        host, port = parse_udp_url(url)
         ip = resolve_ipv4(host)
-        host_port = f"{ip}:{port}"
-        STATUS["tunnels"] += 1
-        log(f"tunnel up: {udp[0]} -> {host_port}")
-
-        public_ok = lnl_probe(ip, port, 4.0)
-        verified = "public" if public_ok else "local+tunnel"
-        log(f"probe through public address: {'answered' if public_ok else 'no answer (HF blocks outbound UDP; local probe passed)'}")
-        if not ensure_local_tachyon():
-            raise RuntimeError("tachyon stopped answering before registration")
-
-        code, text = relay_call("POST", {"hostPort": host_port, "publicHost": host, "verified": verified})
-        if code != 200:
-            raise RuntimeError(f"register failed: HTTP {code} {text}")
-        STATUS.update(phase="live", hostPort=host_port, publicHost=host, verified=verified,
-                      registeredAt=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()))
-        log(f"registered {host_port} with match ({verified})")
-
-        local_failures = 0
-        while True:
-            time.sleep(HEARTBEAT_SECONDS)
-            if not tunnel.is_active():
-                log("tunnel closed (free tunnels last 60 min) — reopening")
-                break
-            current = [u for u in (tunnel.urls or []) if u.lower().startswith("udp://")]
-            if current and current[0] != udp[0]:
-                log(f"tunnel url changed to {current[0]} — re-registering")
-                break
-            if not tachyon_alive():
-                log("TachyonServer exited — restarting")
-                break
-            if lnl_probe("127.0.0.1", TACHYON_PORT, 3.0):
-                local_failures = 0
-            else:
-                local_failures += 1
-                log(f"local probe failed ({local_failures})")
-                if local_failures >= 2:
-                    break
-                continue
-            try:
-                ip_now = resolve_ipv4(host)
-            except OSError:
-                ip_now = ip
-            if ip_now != ip:
-                log(f"tunnel host now resolves to {ip_now} — re-registering")
-                break
-            code, text = relay_call("POST", {"hostPort": host_port, "publicHost": host, "verified": verified})
-            STATUS["lastHeartbeat"] = time.strftime("%H:%M:%S UTC", time.gmtime())
-            if code != 200:
-                log(f"heartbeat HTTP {code}: {text}")
-    finally:
-        STATUS["phase"] = "withdrawing"
-        code, _ = relay_call("DELETE", None)
-        log(f"withdrew address (HTTP {code})")
-        STATUS.update(hostPort="", verified="")
+    except Exception:
         stop_tunnel(tunnel)
+        raise
+    STATUS["tunnels"] += 1
+    public_ok = lnl_probe(ip, port, 4.0)
+    t = {"tunnel": tunnel, "url": url, "host": host, "ip": ip, "port": port,
+         "hostPort": f"{ip}:{port}", "opened": time.time(),
+         "verified": "public" if public_ok else "local+tunnel"}
+    log(f"tunnel up: {url} -> {t['hostPort']} (public probe {'answered' if public_ok else 'no answer; local probe passed'})")
+    return t
+
+
+def prune_tunnels() -> None:
+    for t in list(TUNNELS):
+        reason = ""
+        try:
+            if not t["tunnel"].is_active():
+                reason = "closed (free tunnels last 60 min)"
+            else:
+                cur = _udp_url(t["tunnel"])
+                if cur and cur != t["url"]:
+                    reason = f"url changed to {cur}"
+                else:
+                    try:
+                        ip_now = resolve_ipv4(t["host"])
+                    except OSError:
+                        ip_now = t["ip"]
+                    if ip_now != t["ip"]:
+                        reason = f"host now resolves to {ip_now}"
+        except Exception as e:
+            reason = f"check failed: {e}"
+        if reason:
+            age = int((time.time() - t["opened"]) / 60)
+            log(f"tunnel {t['hostPort']} retired after {age} min: {reason}")
+            TUNNELS.remove(t)
+            stop_tunnel(t["tunnel"])
+
+
+def register_newest() -> None:
+    global _withdrawn
+    t = TUNNELS[-1]
+    code, text = relay_call("POST", {"hostPort": t["hostPort"], "publicHost": t["host"], "verified": t["verified"]})
+    if code != 200:
+        log(f"register/heartbeat {t['hostPort']} HTTP {code}: {text}")
+        return
+    _withdrawn = False
+    if STATUS.get("hostPort") != t["hostPort"]:
+        STATUS["registeredAt"] = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+        log(f"registered {t['hostPort']} with match ({t['verified']}); {len(TUNNELS)} tunnel(s) open")
+    STATUS.update(phase="live", hostPort=t["hostPort"], publicHost=t["host"], verified=t["verified"],
+                  lastHeartbeat=time.strftime("%H:%M:%S UTC", time.gmtime()),
+                  open=[x["hostPort"] for x in TUNNELS])
+
+
+def withdraw() -> None:
+    global _withdrawn
+    if _withdrawn:
+        return
+    code, _ = relay_call("DELETE", None)
+    log(f"withdrew address (HTTP {code})")
+    _withdrawn = code == 200
+    STATUS.update(hostPort="", verified="", open=[])
+
+
+def supervise_once() -> None:
+    global _overlap_refused_until
+    STATUS["phase"] = "checking tachyon" if not TUNNELS else STATUS.get("phase", "live")
+    if not ensure_local_tachyon():
+        # Never leave an address registered for a server that does not answer.
+        STATUS["phase"] = "tachyon not answering"
+        withdraw()
+        return
+    prune_tunnels()
+
+    now = time.time()
+    newest_age = now - TUNNELS[-1]["opened"] if TUNNELS else None
+    want_new = not TUNNELS or (
+        newest_age >= ROTATE_SECONDS and len(TUNNELS) < MAX_TUNNELS and now >= _overlap_refused_until
+    )
+    if want_new:
+        overlapping = bool(TUNNELS)
+        try:
+            STATUS["phase"] = "opening tunnel" + (" (overlap)" if overlapping else "")
+            t = open_tunnel()
+            if not ensure_local_tachyon():
+                stop_tunnel(t["tunnel"])
+                raise RuntimeError("tachyon stopped answering before registration")
+            TUNNELS.append(t)
+        except Exception as e:
+            log(f"open tunnel failed{' (overlap)' if overlapping else ''}: {e}")
+            if overlapping:
+                # Pinggy refused a second concurrent tunnel: don't retry until this one dies.
+                _overlap_refused_until = now + 3600
+    if TUNNELS:
+        register_newest()
+    else:
+        STATUS["phase"] = "no tunnel"
+        withdraw()
 
 
 def supervisor() -> None:
     while True:
         try:
-            tunnel_cycle()
+            supervise_once()
         except Exception as e:
             STATUS["phase"] = f"error: {e}"[:200]
-            log(f"cycle error: {e}")
+            log(f"supervisor error: {e}")
             traceback.print_exc()
-            time.sleep(10)
-        time.sleep(2)
+        time.sleep(HEARTBEAT_SECONDS if TUNNELS else 10)
 
 
 def boot() -> str:

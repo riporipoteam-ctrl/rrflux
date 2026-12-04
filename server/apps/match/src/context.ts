@@ -69,6 +69,12 @@ export type Env = SharedHonoEnv & {
 	 */
 	TACHYON_HOST_PORT?: string
 	/**
+	 * `on` to keep serving `TACHYON_HOST_PORT` as a fallback while the cloud relay is
+	 * configured. Anything else (the default) ignores the static pool in relay mode, so a
+	 * stale relay hands out no server rather than an unproven one.
+	 */
+	TACHYON_STATIC_FALLBACK?: string
+	/**
 	 * Ed25519 PUBLIC key (base64, raw 32 bytes) the cloud relay signs `POST /relay/tachyon`
 	 * with. Public, so a plain var. See tachyon-relay.ts.
 	 */

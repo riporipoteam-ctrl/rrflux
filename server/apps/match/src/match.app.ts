@@ -203,6 +203,31 @@ interface TachyonServer {
  * every server after it.
  */
 function tachyonPool(env: Env): TachyonServer[] {
+	if (!staticPoolServed(env)) return []
+	return configuredTachyonPool(env)
+}
+
+/**
+ * Whether the static `TACHYON_HOST_PORT` pool may be handed to clients at all.
+ *
+ * Once the cloud relay is configured (its Ed25519 public key or shared token is set), the
+ * relay's heartbeated address is the only Tachyon endpoint that is PROVEN listening — the
+ * static pool is whatever an operator typed in once, and nothing re-checks it (Workers
+ * can't send UDP). A dead pool entry is the worst answer there is: the 2026 client hangs
+ * at 18% on an endpoint that never answers, instead of failing fast on an empty one. So in
+ * relay mode the pool is ignored unless the operator explicitly opts back in with
+ * `TACHYON_STATIC_FALLBACK=on` (for a static host they keep alive themselves). This is
+ * what retired the old playit address (147.185.221.214:17346) after playit was removed.
+ */
+function staticPoolServed(env: Env): boolean {
+	const relayConfigured =
+		(env.TACHYON_RELAY_PUBKEY ?? '').trim() !== '' || (env.TACHYON_RELAY_TOKEN ?? '').trim() !== ''
+	if (!relayConfigured) return true
+	return (env.TACHYON_STATIC_FALLBACK ?? '').trim().toLowerCase() === 'on'
+}
+
+/** The pool as configured, whether or not it is served (for the status endpoint). */
+function configuredTachyonPool(env: Env): TachyonServer[] {
 	return varOr(env.TACHYON_HOST_PORT, '')
 		.split(',')
 		.map((entry) => entry.trim())
@@ -238,8 +263,9 @@ async function tachyonServerFor(env: Env, roomInstanceId: number): Promise<Tachy
 	if (roomInstanceId <= 0) return NO_TACHYON_SERVER
 	// The cloud relay's live address wins while its heartbeat is fresh: it is the one
 	// server that is actually up, and it changes whenever its tunnel reconnects, so it
-	// can't live in the static pool. A stale or missing heartbeat falls through to the
-	// pool — never to the last address the relay reported. See tachyon-relay.ts.
+	// can't live in the static pool. A stale or missing heartbeat never serves the last
+	// address the relay reported; it falls through to the static pool only when that pool
+	// is opted in ({@link staticPoolServed}) — otherwise to no server. See tachyon-relay.ts.
 	const live = await getLiveRelay(env)
 	if (live) return { hostPort: live.hostPort, serverId: 'tachyon-1' }
 	const pool = tachyonPool(env)
@@ -2004,7 +2030,10 @@ const app = new Hono<App>()
 			heartbeatAgeSeconds: stored ? Math.round((now - stored.heartbeatAt) / 1000) : null,
 			registeredAgeSeconds: stored ? Math.round((now - stored.registeredAt) / 1000) : null,
 			ttlSeconds: relayTtlMs(c.env) / 1000,
+			// What a stale relay falls back to — empty unless the static pool is opted in.
 			fallbackPool: tachyonPool(c.env).map((t) => t.hostPort),
+			staticFallback: staticPoolServed(c.env) ? 'on' : 'off',
+			staticPoolIgnored: staticPoolServed(c.env) ? 0 : configuredTachyonPool(c.env).length,
 		})
 	})
 

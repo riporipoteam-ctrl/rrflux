@@ -1472,7 +1472,11 @@ describe('auth-gated endpoints', () => {
 			{ voiceConnectionInfo: '203.0.113.20:7778', voiceServerId: 'tachyon-5' },
 		]
 		const original = env.TACHYON_HOST_PORT
+		const originalFallback = env.TACHYON_STATIC_FALLBACK
 		try {
+			// The relay is configured in wrangler.jsonc, so the static pool is only served
+			// when explicitly opted in.
+			env.TACHYON_STATIC_FALLBACK = 'on'
 			env.TACHYON_HOST_PORT =
 				'198.51.100.10:7777, 198.51.100.10:7778 ,,198.51.100.11:7777,203.0.113.20:7777,203.0.113.20:7778'
 
@@ -1534,6 +1538,7 @@ describe('auth-gated endpoints', () => {
 			expect(await voiceFor('973')).toEqual({ voiceConnectionInfo: '', voiceServerId: '' })
 		} finally {
 			env.TACHYON_HOST_PORT = original
+			env.TACHYON_STATIC_FALLBACK = originalFallback
 		}
 	})
 
@@ -1544,8 +1549,10 @@ describe('auth-gated endpoints', () => {
 			.bind(JSON.stringify({ accountId: 974, username: 'Devver', isDeveloper: true }))
 			.run()
 		const original = env.TACHYON_HOST_PORT
+		const originalFallback = env.TACHYON_STATIC_FALLBACK
 		try {
 			// One reachable server for the instance.
+			env.TACHYON_STATIC_FALLBACK = 'on'
 			env.TACHYON_HOST_PORT = '198.51.100.12:7777'
 
 			const voiceFor = async (player: string, roomInstanceId: number) => {
@@ -1589,6 +1596,7 @@ describe('auth-gated endpoints', () => {
 			expect(body.value.voiceServerId).toBe('')
 		} finally {
 			env.TACHYON_HOST_PORT = original
+			env.TACHYON_STATIC_FALLBACK = originalFallback
 		}
 	})
 
@@ -3966,8 +3974,15 @@ describe('live Tachyon relay registration', () => {
 				photonRoomId: 'relay-live-a',
 				maxCapacity: 12,
 			})
-			// Before the relay registers: the static pool.
-			expect(await voiceFor('9901', instance.roomInstanceId)).toBe('198.51.100.99:7777')
+			// Before the relay registers: NOT the static pool — it is unproven (the dead playit
+			// address sat there), so in relay mode nothing is served until the relay is live.
+			expect(await voiceFor('9901', instance.roomInstanceId)).toBe('')
+			const before = (await (await exports.default.fetch(`${ORIGIN}/relay/tachyon`)).json()) as {
+				fallbackPool: string[]
+				staticFallback: string
+				staticPoolIgnored: number
+			}
+			expect(before).toMatchObject({ fallbackPool: [], staticFallback: 'off', staticPoolIgnored: 1 })
 
 			const res = await signed('POST', JSON.stringify({ hostPort: '203.0.113.7:40001', publicHost: 'abc.run.pinggy-free.link', verified: 'local+tunnel' }))
 			expect(res.status).toBe(200)
@@ -4005,8 +4020,9 @@ describe('live Tachyon relay registration', () => {
 		}
 	})
 
-	test('a stale heartbeat is never served; the pool takes over', async () => {
+	test('a stale heartbeat is never served, and neither is an unproven static pool', async () => {
 		env.TACHYON_HOST_PORT = '198.51.100.99:7777'
+		const originalFallback = env.TACHYON_STATIC_FALLBACK
 		try {
 			await signed('POST', JSON.stringify({ hostPort: '203.0.113.9:40009', verified: 'local+tunnel' }))
 			const instance = await createRoomInstance(env.DB, {
@@ -4018,15 +4034,21 @@ describe('live Tachyon relay registration', () => {
 			expect(await voiceFor('9911', instance.roomInstanceId)).toBe('203.0.113.9:40009')
 			// Age the heartbeat past the TTL.
 			await env.DB.prepare('UPDATE tachyon_relay SET heartbeat_at = heartbeat_at - ?1').bind(10 * 60 * 1000).run()
-			expect(await voiceFor('9911', instance.roomInstanceId)).toBe('198.51.100.99:7777')
+			// Relay mode, no opt-in: no server rather than the unproven static entry.
+			expect(await voiceFor('9911', instance.roomInstanceId)).toBe('')
 			const status = (await (await exports.default.fetch(`${ORIGIN}/relay/tachyon`)).json()) as { live: boolean }
 			expect(status.live).toBe(false)
+
+			// An operator who keeps a static host alive can opt it back in.
+			env.TACHYON_STATIC_FALLBACK = 'on'
+			expect(await voiceFor('9911', instance.roomInstanceId)).toBe('198.51.100.99:7777')
 
 			// With no pool either, a stale relay means no server rather than a dead one.
 			env.TACHYON_HOST_PORT = ''
 			expect(await voiceFor('9911', instance.roomInstanceId)).toBe('')
 		} finally {
 			env.TACHYON_HOST_PORT = originalPool
+			env.TACHYON_STATIC_FALLBACK = originalFallback
 		}
 	})
 

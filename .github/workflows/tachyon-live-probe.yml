@@ -1,0 +1,40 @@
+name: Tachyon live probe
+on:
+  push:
+    branches: [ci/duo-2026]
+    paths: ['.github/workflows/tachyon-live-probe.yml']
+  workflow_dispatch:
+    inputs:
+      host_port:
+        description: 'ip:port to probe (default: the live address match hands out)'
+        required: false
+        default: ''
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - name: Build test client
+        run: dotnet build -c Release tachyon-server/selftest/TachyonTestClient -o tc
+      - name: Resolve the live relay address from match
+        id: addr
+        run: |
+          status=$(curl -s https://match.ripo-ripoteam.workers.dev/relay/tachyon)
+          echo "relay status: $status"
+          hp="${{ inputs.host_port }}"
+          if [ -z "$hp" ]; then hp=$(echo "$status" | jq -r '.hostPort'); fi
+          echo "host=${hp%:*}" >> "$GITHUB_OUTPUT"; echo "port=${hp##*:}" >> "$GITHUB_OUTPUT"
+          echo "probing $hp"
+      # The key real clients use is the one the installer patches in (game/installer/src/bepinex.rs,
+      # fingerprint BEEB3A24 = the relay's server-key.xml); tachyon-server/voice-key-public.xml is an older dev key.
+      - name: Extract the client's VoiceKeyXml from the installer
+        run: python3 -c "import re;s=open('game/installer/src/bepinex.rs').read();open('live-key.xml','w').write(re.search(r'<RSAKeyValue>.*?</RSAKeyValue>',s,re.S).group(0))"
+      - name: Full Tachyon handshake through the public tunnel (two accounts)
+        run: |
+          set -o pipefail
+          for acct in 21 24; do
+            echo "=== account $acct ==="
+            timeout 90 dotnet tc/TachyonTestClient.dll --host ${{ steps.addr.outputs.host }} --port ${{ steps.addr.outputs.port }} --account $acct --key-xml live-key.xml 2>&1 | tail -40
+          done

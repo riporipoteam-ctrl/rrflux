@@ -21,8 +21,20 @@ outbound port other than 80/443/8080, which is why playit can't run here).
 A supervisor loop in `app.py` keeps Tachyon running, proves it answers a LiteNetLib
 ConnectRequest, opens the tunnel, resolves its public address to an IPv4 literal, and
 registers it with the match worker (`POST /relay/tachyon`, Ed25519-signed), heartbeating
-every minute. Free Pinggy tunnels close after 60 minutes and reopen on a new port; the
-supervisor re-registers each time (players in a session at that moment are disconnected).
+every minute.
+
+**Rolling tunnels.** Free Pinggy tunnels close after 60 minutes and reopen on a new port.
+Free tunnels can overlap, and every tunnel forwards to the same Tachyon process (so players
+on different tunnels still share rooms). The supervisor therefore opens a new tunnel every
+30 minutes (`TUNNEL_ROTATE_SECONDS`, default 1800; `TUNNEL_MAX_CONCURRENT`, default 2) while
+the previous one keeps running, and registers the newest. New joins always get a tunnel with
+at least ~30 minutes left, and there is no window with no registered address when a tunnel
+expires. A player is still dropped when *their* tunnel hits 60 minutes (at most once per
+30–60 min of play) — removing that needs a paid persistent port or a client-side reconnect.
+If Pinggy refuses the overlapping tunnel, the supervisor falls back to one tunnel at a time.
+
+Deploy: `.github/workflows/deploy-relay-space.yml` uploads this folder to the Space with the
+`HF_TOKEN` repo secret (on push to main touching this folder, or manually).
 
 The match worker's `*/5` cron GETs this Space to keep it awake.
 

@@ -1,0 +1,48 @@
+# login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
+wait:30
+shot:pick
+click:1618,235
+wait:6
+click:1320,321
+type:{USER}
+click:1320,447
+type:{PASS}
+wait:1
+click:1371,885
+wait:20
+shot:account_card
+click:1308,621
+wait:30
+shot:load_30
+# Terms of Service dialog -> I ACCEPT
+click:1360,748
+wait:8
+shot:tos_accepted
+click:1360,748
+wait:15
+shot:after_tos
+wait:30
+shot:load_60
+wait:30
+shot:load_90
+wait:45
+shot:load_135
+wait:45
+shot:load_180
+# go to the public Rec Center: TAB (watch menu) -> HOME -> "Rec Center ->" (1920x1080 client coords)
+# p2 waits so p1 is already in (and master of) the instance when p2 arrives.
+wait:60
+tap:TAB
+wait:20
+shot:home_menu
+click:381,1020
+wait:6
+click:1542,332
+wait:15
+shot:rc_15
+wait:45
+shot:rc_60
+wait:60
+shot:rc_120
+wait:60
+shot:rc_180

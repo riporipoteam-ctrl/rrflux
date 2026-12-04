@@ -54,7 +54,10 @@ jobs:
       RECFLARE_STARTING_TOKENS: ${{ secrets.RECFLARE_STARTING_TOKENS }}
       RECFLARE_MAX_ACCOUNTS_PER_PLATFORM_ID: ${{ secrets.RECFLARE_MAX_ACCOUNTS_PER_PLATFORM_ID }}
       RECFLARE_MAX_ACCOUNTS_PER_IP: ${{ secrets.RECFLARE_MAX_ACCOUNTS_PER_IP }}
-      RECFLARE_TACHYON_HOST_PORT: ${{ secrets.RECFLARE_TACHYON_HOST_PORT }}
+      # RECFLARE_TACHYON_HOST_PORT (the static Tachyon pool) is deliberately NOT passed any
+      # more: it held the dead playit tunnel (147.185.221.214:17346). The match worker serves
+      # the cloud relay's heartbeated address only (see apps/match/src/tachyon-relay.ts); a
+      # static host needs TACHYON_HOST_PORT + TACHYON_STATIC_FALLBACK=on set deliberately.
 
     steps:
       - uses: actions/checkout@v5
