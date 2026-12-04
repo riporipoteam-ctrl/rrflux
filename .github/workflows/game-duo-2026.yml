@@ -32,6 +32,10 @@ on:
         description: 'Minutes the remote-control loop stays open (default 60)'
         required: false
         default: ''
+      memdump:
+        description: 'Player 1: runtime-dump GameAssembly + metadata and run Il2CppDumper (artifact duo2026-dump)'
+        required: false
+        default: 'false'
 
 concurrency:
   group: game-duo-2026
@@ -256,6 +260,19 @@ jobs:
           Write-Host "script file: $f"
           & .github\duo-2026\runscript.ps1 -ProcId $procId -Script (Get-Content $f -Raw)
           if (-not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { Write-Host "::warning::game process exited during login script" }
+
+      - name: Runtime dump (Il2CppDumper on live memory)
+        if: inputs.memdump == 'true' && matrix.player == 1
+        shell: pwsh
+        timeout-minutes: 30
+        run: '& .github\duo-2026\memdump.ps1 -ProcId ([int](Get-Content D:\game.pid))'
+
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.memdump == 'true' && matrix.player == 1
+        with:
+          name: duo2026-dump
+          path: D:\out\dump
+          retention-days: 30
 
       # Remote control: instead of baking every click into a commit (one 25-minute install per
       # try), the job polls p<N>.txt on the ci/duo-ctl branch (NOT a trigger branch, so pushing
