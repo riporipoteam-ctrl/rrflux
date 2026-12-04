@@ -1096,3 +1096,14 @@ then set `TACHYON_LEAVE_NOTIFY=off` and find the real code.
 Build: `dotnet build -c Release` 0 warnings / 0 errors. Not deployed yet.
 Note: `selftest/run-selftest.sh` is stale (it still greps `build=v8` and its test client
 project is missing) — it cannot validate v9+.
+
+## v20 — RR_PlayerLeft payload fixed (2026-12-04)
+
+**Evidence (v19 live, duo run 47327435409):** FluxTester42 (P1) and FluxTester44 (P2) were both in `^RecCenter` instance 1000013 (P2 log: playerCount 2). P2's game was killed (ctl set 6, `quit` verb). P1's client then threw
+`Reading past the end of the buffer` in `RecRoom.Networking.NetworkedRoomData.NetworkSerialize` ← `RecRoom.Networking.PlayerLeftData.NetworkSerialize` — so **op 105 IS RR_PlayerLeft (proven)**, but the v19 body `[105][u64 clientId]` was too short and P2's avatar stayed (P1 screenshot `after3` still shows it = ghost).
+
+**Fix:** body is now `[105][u64 clientId][byte fields-mask = 0]`, mirroring PlayerJoined `[104][u64 clientId][mask]...`. Env `TACHYON_LEAVE_MASK` overrides the mask byte; `TACHYON_LEAVE_NOTIFY=off` still disables the whole thing.
+
+**To verify:** rerun `game-duo-2026` on main, push `p2.txt` = `wait:60; quit:` and `p1.txt` before/after shots to `ci/duo-ctl`; P1's log must have no PlayerLeftData exception and the `after*` shots no P2 avatar. If it throws again, the stack shows which field is next.
+
+**Voice:** CI runners have no microphone ("No microphone detected; disabling voice capture"), so audio cannot be verified in CI. Dissonance does join the same session and creates client info for the other player.
