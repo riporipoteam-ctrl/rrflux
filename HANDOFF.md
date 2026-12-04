@@ -69,6 +69,7 @@ Never commit tokens. The Hugging Face token lives in the GitHub repo secret **`H
 - Real two-client test: dispatch `game-duo-2026.yml`, drive via branch `ci/duo-ctl` (`p1.txt`/`p2.txt`, verbs incl. `quit:`), read `ci/duo-2026-out-p1/p2` + `ctl-status.txt`.
 
 ## Log
+- 2026-12-04 17:07 CET — PR #145 (96fcb58): Tachyon v22 live (cached room state sent to still-loading joiner; fixes 2nd player stuck loading in public rooms), rooms/0025 nulls dangling UnityAssetId on MITM/Showdown. Then per user: rooms/0026 hides MakeItToMidnight/Showdown/MyLittleMonsters from RRO/Play; fluxrec.ico restored (R-star logo is launcher-only); launcher 1.1.2 star-cut nav icons; ACCOUNT_ROOM_REDIRECTS cleared. Open: Maker Pen / other empty UI panels need a Player.log from the user reproducing them (client errors there are "Malformed Response '{}'/'[]'" from RecNet calls, plus CDN /config/Prod/AvatarEffectConfig_v3.json 404).
 - 2026-12-04 (Hark): v19 leave notification (ghost avatar) in `Program.cs`, DisconnectTimeout 15 s,
   STATUS.md v19 section, this HANDOFF.md. Pushed to PR #140 branch.
 
