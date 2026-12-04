@@ -27,10 +27,14 @@ jobs:
           if [ -z "$hp" ]; then hp=$(echo "$status" | jq -r '.hostPort'); fi
           echo "host=${hp%:*}" >> "$GITHUB_OUTPUT"; echo "port=${hp##*:}" >> "$GITHUB_OUTPUT"
           echo "probing $hp"
+      # The key real clients use is the one the installer patches in (game/installer/src/bepinex.rs,
+      # fingerprint BEEB3A24 = the relay's server-key.xml); tachyon-server/voice-key-public.xml is an older dev key.
+      - name: Extract the client's VoiceKeyXml from the installer
+        run: python3 -c "import re;s=open('game/installer/src/bepinex.rs').read();open('live-key.xml','w').write(re.search(r'<RSAKeyValue>.*?</RSAKeyValue>',s,re.S).group(0))"
       - name: Full Tachyon handshake through the public tunnel (two accounts)
         run: |
           set -o pipefail
           for acct in 21 24; do
             echo "=== account $acct ==="
-            timeout 90 dotnet tc/TachyonTestClient.dll --host ${{ steps.addr.outputs.host }} --port ${{ steps.addr.outputs.port }} --account $acct --key-xml tachyon-server/voice-key-public.xml 2>&1 | tail -40
+            timeout 90 dotnet tc/TachyonTestClient.dll --host ${{ steps.addr.outputs.host }} --port ${{ steps.addr.outputs.port }} --account $acct --key-xml live-key.xml 2>&1 | tail -40
           done
