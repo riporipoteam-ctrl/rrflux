@@ -1,0 +1,63 @@
+name: Deploy relay Space (Hugging Face)
+
+# Uploads huggingface-space/fluxrec-relay/ (app.py, README.md, requirements.txt) to the
+# Hugging Face Space that runs Tachyon behind the Pinggy tunnels. Uses the HF_TOKEN repo
+# secret (write token for the Space's account). Uploading restarts the Space, which drops
+# anyone in a room at that moment — so pushes only deploy when the relay folder changed.
+on:
+  workflow_dispatch:
+    inputs:
+      space_id:
+        description: 'Space to deploy to'
+        required: false
+        default: 'riponoob/fluxrec-relay'
+  push:
+    branches: [main]
+    paths:
+      - 'huggingface-space/fluxrec-relay/**'
+
+concurrency:
+  group: deploy-relay-space
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      SPACE_ID: ${{ inputs.space_id || 'riponoob/fluxrec-relay' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check token
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "::error::repo secret HF_TOKEN is not set"; exit 1; fi
+          # whoami prints only the account name and token role, never the token.
+          curl -sf -H "Authorization: Bearer $HF_TOKEN" https://huggingface.co/api/whoami-v2 \
+            | jq '{name, tokenRole: .auth.accessToken.role}'
+      - name: Upload Space files
+        run: |
+          pip install -q "huggingface_hub>=0.25"
+          python - <<'EOF'
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          info = api.upload_folder(
+              repo_id=os.environ["SPACE_ID"], repo_type="space",
+              folder_path="huggingface-space/fluxrec-relay",
+              allow_patterns=["app.py", "README.md", "requirements.txt"],
+              commit_message=f"deploy from rrflux {os.environ['GITHUB_SHA'][:7]}",
+          )
+          print("uploaded:", info)
+          EOF
+      - name: Wait for the relay to re-register with match
+        run: |
+          for i in $(seq 1 30); do
+            sleep 20
+            s=$(curl -s https://match.ripo-ripoteam.workers.dev/relay/tachyon || true)
+            echo "$s"
+            if echo "$s" | jq -e '.live == true and .registeredAgeSeconds < 600' >/dev/null 2>&1; then
+              echo "relay live"; exit 0
+            fi
+          done
+          echo "::warning::relay did not re-register within 10 minutes; check the Space logs"
