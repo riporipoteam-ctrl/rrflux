@@ -2551,17 +2551,29 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			const playerId = await authedId(c)
 			if (playerId === null) return unauthorized(c)
-			const body = await c.req
-				.json<{ InventionId?: unknown; Cheer?: unknown }>()
-				.catch(() => ({}) as Record<string, unknown>)
-			const inventionId = Number(body.InventionId)
-			if (!Number.isInteger(inventionId) || typeof body.Cheer !== 'boolean') {
+			// The client may send JSON, a form body, or query params, and Cheer as a bool,
+			// "true"/"false", or 1/0. Accept all of them (a strict JSON-bool check 400'd every
+			// in-game "like", so liking inventions never stuck).
+			const raw = await c.req.raw.clone().text().catch(() => '')
+			let body: Record<string, unknown> = {}
+			try {
+				body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {}
+			} catch {
+				body = Object.fromEntries(new URLSearchParams(raw))
+			}
+			const pick = (k: string) =>
+				body[k] ?? body[k.toLowerCase()] ?? body[k[0].toLowerCase() + k.slice(1)] ?? c.req.query(k)
+			const inventionId = Number(pick('InventionId'))
+			const cheerRaw = pick('Cheer')
+			const cheerText = cheerRaw === undefined ? 'true' : String(cheerRaw).toLowerCase()
+			const cheer = cheerText === 'true' || cheerText === '1'
+			if (!Number.isInteger(inventionId) || inventionId <= 0 || !['true', 'false', '1', '0'].includes(cheerText)) {
 				return c.json({ success: false, error: 'InventionId and Cheer are required' }, 400)
 			}
 			if ((await getInventionById(c.env.DB, inventionId)) === null) {
 				return c.json({ success: false, error: 'No such invention' }, 404)
 			}
-			await setInventionCheer(c.env.DB, playerId, inventionId, body.Cheer)
+			await setInventionCheer(c.env.DB, playerId, inventionId, cheer)
 			return c.json({ success: true, error: '' })
 		}
 	)

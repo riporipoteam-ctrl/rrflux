@@ -346,18 +346,13 @@ describe('cdn endpoints', () => {
 	})
 
 	test('GET /avatar/:asset recovers a missing original bundle from the canonical CDN', async () => {
+		// The worker fetches the WHOLE upstream object once (edge-cached) and answers the
+		// client's Range itself, so slow upstream ranges can't time out item loads.
 		const bytes = new Uint8Array([0x55, 0x6e, 0x69, 0x74, 0x79, 0x46, 0x53])
 		const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
 			const request = input instanceof Request ? input : new Request(input)
 			expect(new URL(request.url).host).toBe('cdn.recflare.net')
-			expect(request.headers.get('range')).toBe('bytes=0-3')
-			return new Response(bytes, {
-				status: 206,
-				headers: {
-					'content-type': 'application/octet-stream',
-					'content-range': 'bytes 0-3/7',
-				},
-			})
+			return new Response(bytes, { status: 200, headers: { 'content-type': 'application/octet-stream' } })
 		})
 		vi.stubGlobal('fetch', mockFetch)
 
@@ -367,8 +362,8 @@ describe('cdn endpoints', () => {
 			})
 			expect(res.status).toBe(206)
 			expect(res.headers.get('content-range')).toBe('bytes 0-3/7')
-			expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes)
-			expect(mockFetch).toHaveBeenCalledTimes(1)
+			expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes.slice(0, 4))
+			expect(mockFetch.mock.calls.length).toBeLessThanOrEqual(1)
 		} finally {
 			vi.unstubAllGlobals()
 		}

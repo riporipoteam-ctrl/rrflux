@@ -103,6 +103,20 @@ const ANNOUNCEMENT_ID_PARAM = {
  * Resolve the account id from a Bearer token. Returns `null` when the header is
  * missing, the token is invalid, or the `sub` claim isn't an integer.
  */
+/** Subscribers of an account from `player_subscription` (shared with the api worker). 0 on any error. */
+async function countSubscribers(c: Context<App>, accountId: number): Promise<number> {
+	try {
+		const row = await c.env.DB.prepare(
+			'SELECT COUNT(*) AS n FROM player_subscription WHERE subscribed_to_id = ?1'
+		)
+			.bind(accountId)
+			.first<{ n: number }>()
+		return row?.n ?? 0
+	} catch {
+		return 0
+	}
+}
+
 async function authedId(c: Context<App>): Promise<number | null> {
 	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
 }
@@ -359,12 +373,14 @@ const app = new Hono<App>()
 			],
 			responses: { 200: json(SubscriptionDetailsResponse, 'Zeroed subscription details') },
 		}),
-		(c) =>
-			c.json({
-				accountId: Number.parseInt(c.req.param('accountId'), 10),
+		async (c) => {
+			const accountId = Number.parseInt(c.req.param('accountId'), 10)
+			return c.json({
+				accountId,
 				clubId: 0,
-				subscriberCount: 0,
+				subscriberCount: await countSubscribers(c, accountId),
 			})
+		}
 	)
 
 	// Details for a named subscription (e.g. `rrplus`). The client deserializes this
@@ -408,9 +424,116 @@ const app = new Hono<App>()
 					schema: { type: 'string' },
 				},
 			],
-			responses: { 200: json(SubscriberCountResponse, 'Always 0') },
+			responses: { 200: json(SubscriberCountResponse, 'Subscriber count') },
 		}),
-		(c) => c.json(0)
+		async (c) => c.json(await countSubscribers(c, Number.parseInt(c.req.param('accountId'), 10)))
+	)
+
+	// 2026 client profile "Subscribe" button: POST /subscription/:id subscribes, DELETE
+	// unsubscribes; /subscription/my/subscriptions + /my/subscribers list account ids.
+	// Shares the `player_subscription` table with the api worker's /api/players/v1/:id/subscribe.
+	.get(
+		'/subscription/my/subscriptions',
+		describeRoute({
+			tags: ['Subscriptions'],
+			summary: 'Account ids the caller subscribes to',
+			responses: { 200: json(JsonArray, 'Account ids') },
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return c.json([])
+			const rows = await c.env.DB.prepare(
+				'SELECT subscribed_to_id AS v FROM player_subscription WHERE subscriber_id = ?1'
+			)
+				.bind(id)
+				.all<{ v: number }>()
+			return c.json((rows.results ?? []).map((r) => r.v))
+		}
+	)
+	.get(
+		'/subscription/my/subscribers',
+		describeRoute({
+			tags: ['Subscriptions'],
+			summary: 'Account ids subscribed to the caller',
+			responses: { 200: json(JsonArray, 'Account ids') },
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return c.json([])
+			const rows = await c.env.DB.prepare(
+				'SELECT subscriber_id AS v FROM player_subscription WHERE subscribed_to_id = ?1'
+			)
+				.bind(id)
+				.all<{ v: number }>()
+			return c.json((rows.results ?? []).map((r) => r.v))
+		}
+	)
+	.get(
+		'/subscription/top/creators',
+		describeRoute({
+			tags: ['Subscriptions'],
+			summary: 'Most-subscribed creators',
+			responses: { 200: json(JsonArray, 'Account ids, most subscribers first') },
+		}),
+		async (c) => {
+			const rows = await c.env.DB.prepare(
+				'SELECT subscribed_to_id AS v FROM player_subscription GROUP BY subscribed_to_id ORDER BY COUNT(*) DESC LIMIT 50'
+			).all<{ v: number }>()
+			return c.json((rows.results ?? []).map((r) => r.v))
+		}
+	)
+	.get(
+		'/subscription/top/creators/count',
+		describeRoute({
+			tags: ['Subscriptions'],
+			summary: 'Number of creators with subscribers',
+			responses: { 200: json(SubscriberCountResponse, 'Count') },
+		}),
+		async (c) => {
+			const row = await c.env.DB.prepare(
+				'SELECT COUNT(DISTINCT subscribed_to_id) AS n FROM player_subscription'
+			).first<{ n: number }>()
+			return c.json(row?.n ?? 0)
+		}
+	)
+	.post(
+		'/subscription/:accountId{[0-9]+}',
+		describeRoute({
+			tags: ['Subscriptions'],
+			summary: 'Subscribe to a player (profile Subscribe button)',
+			responses: { 200: json(EmptyObject, 'Subscribed') },
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return c.json({ success: false, error: 'Unauthorized', value: null }, 401)
+			const target = Number.parseInt(c.req.param('accountId'), 10)
+			if (target > 0 && target !== id) {
+				await c.env.DB.prepare(
+					'INSERT OR IGNORE INTO player_subscription (subscriber_id, subscribed_to_id) VALUES (?1, ?2)'
+				)
+					.bind(id, target)
+					.run()
+			}
+			return c.json({ success: true, error: '', value: null })
+		}
+	)
+	.delete(
+		'/subscription/:accountId{[0-9]+}',
+		describeRoute({
+			tags: ['Subscriptions'],
+			summary: 'Unsubscribe from a player',
+			responses: { 200: json(EmptyObject, 'Unsubscribed') },
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return c.json({ success: false, error: 'Unauthorized', value: null }, 401)
+			await c.env.DB.prepare(
+				'DELETE FROM player_subscription WHERE subscriber_id = ?1 AND subscribed_to_id = ?2'
+			)
+				.bind(id, Number.parseInt(c.req.param('accountId'), 10))
+				.run()
+			return c.json({ success: true, error: '', value: null })
+		}
 	)
 
 	// The player's clubs that have unread announcements (MyClubsWithUnread-

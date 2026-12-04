@@ -27,7 +27,7 @@ fn main() {
         | (nums[3] as u64);
 
     let mut res = winres::WindowsResource::new();
-    res.set_icon("ripo-team.ico");
+    res.set_icon("assets/ripo-team.ico"); // was a bare name that does not exist at the crate root, so the exe shipped iconless
     res.set("FileDescription", "Ripo Team Launcher Setup");
     res.set("ProductName", "Ripo Team Launcher");
     res.set("CompanyName", "Ripo Team");

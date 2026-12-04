@@ -772,7 +772,16 @@ internal static class Program
                     Log($"[voice] Dissonance {dName} (type {dType}) from account {session.AccountId} ({packet.Length}B): {Hex(packet, 64)} — server-directed control packet, consumed (not relayed)");
                     break;
                 }
-                if (hasType && (dType == 0 || dType == 5 || dType == 7 || dType == 8))
+                if (hasType && (dType == 7 || dType == 8)) // ServerRelayReliable / ServerRelayUnreliable
+                {
+                    // v21 VOICE FIX: these are client->server in stock Dissonance. In
+                    // client/server mode every voice frame arrives wrapped like this; v5-v20
+                    // classified 7/8 as server->client and CONSUMED them, so no voice ever
+                    // reached the other player (mic + talking lines worked locally, silence remotely).
+                    HandleDissonanceServerRelay(session, packet);
+                    break;
+                }
+                if (hasType && (dType == 0 || dType == 5))
                 {
                     // Server->client types arriving FROM a client: not part of
                     // the data plane; capture rather than relay nonsense.
@@ -1093,6 +1102,35 @@ internal static class Program
             default:
                 Log($"[ngo] named message type {namedType} from account {session.AccountId}: {rest.Length}B — logged only");
                 break;
+        }
+    }
+
+    private static long _relayLogCount;
+
+    /// <summary>
+    /// v21: stock Dissonance server relay. Unwrap a ServerRelay(Un)reliable packet and forward
+    /// the inner packet (DissonanceToClient) to each named destination player in the sender's
+    /// instance. If no named destination is found here (ids from a stale roster), fall back to
+    /// every other scene-ready peer in the same instance so voice is never silently dropped.
+    /// </summary>
+    private static void HandleDissonanceServerRelay(VoiceSession session, byte[] packet)
+    {
+        if (!NgoMessages.TryParseServerRelay(packet, out uint pktSession, out var dests, out byte[] inner, out bool reliable))
+        {
+            Log($"[voice] ServerRelay from account {session.AccountId} ({packet.Length}B): {Hex(packet, 64)} — parse failed, dropped");
+            return;
+        }
+        var peers = Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId && !ReferenceEquals(s, session)).ToList();
+        var targets = peers.Where(s => dests.Contains(s.DissonancePlayerId)).ToList();
+        bool fallback = false;
+        if (targets.Count == 0) { targets = peers; fallback = true; }
+        byte[] body = NgoMessages.BuildNamedMessageBody(NgoMessages.NamedDissonanceToClient, inner);
+        foreach (var t in targets) SendMessage(t, body);
+        long n = System.Threading.Interlocked.Increment(ref _relayLogCount);
+        if (n <= 20 || n % 500 == 0)
+        {
+            NgoMessages.TryGetDissonanceType(inner, out byte innerType);
+            Log($"[voice] ServerRelay{(reliable ? "Reliable" : "Unreliable")} #{n} from account {session.AccountId} (dissonance {session.DissonancePlayerId}) session=0x{pktSession:X8} dests=[{string.Join(",", dests)}] inner={NgoMessages.DissonanceTypeName(innerType)} {inner.Length}B -> delivered to {targets.Count} peer(s){(fallback ? " (fallback: no named dest in instance)" : "")}");
         }
     }
 

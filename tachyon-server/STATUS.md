@@ -1109,3 +1109,21 @@ project is missing) — it cannot validate v9+.
 **Voice:** CI runners have no microphone ("No microphone detected; disabling voice capture"), so audio cannot be verified in CI. Dissonance does join the same session and creates client info for the other player.
 
 **v20 VERIFIED (duo run 47333003573, 2026-12-04 13:44 CET):** both players in ^RecCenter (P2 playerCount 2); P2 game killed; P1 log has no PlayerLeftData exception and P1's `after3` shot (same spot as `before0`) no longer shows P2's avatar → ghost-avatar bug fixed. Side notes in P1 log at leave time: `Expect all keys to be strings, but have System.Byte: 252` (one error line, origin unknown, worth a look) and the usual `PlayerWorldUIModel.OnDestroy` NRE (also seen on every normal room change, harmless).
+
+
+## v21 (2026-12-04, Hark) — VOICE FIX: relay Dissonance ServerRelay packets
+
+**Root cause of "mic works, talking lines show, nobody hears anyone":** in Dissonance
+client/server mode every client sends its voice as `ServerRelayUnreliable` (type 8) /
+`ServerRelayReliable` (type 7) packets: `[8B C7][type][u32 session][u8 count][count x u16 dest
+playerId][u16 len][inner packet]`. These are CLIENT -> SERVER (stock `BaseServer` unwraps them
+and forwards the inner `VoiceData` to each destination). v5–v20 classified 7/8 as
+"server-to-client types received from a client" and **consumed** them, so no voice frame ever
+reached another player.
+
+v21 (`HandleDissonanceServerRelay` in Program.cs, `NgoMessages.TryParseServerRelay`):
+parse the relay, forward the inner packet as DissonanceToClient to each named destination in the
+sender's instance; if none of the named ids is present (stale roster), fall back to every other
+peer in the instance. Logs the first 20 relays then every 500th as `[voice] ServerRelay...`.
+Builds clean (`dotnet build -c Release`). Not yet deployed (deploy restarts the relay).
+Verify live: two real players talk; look for `[voice] ServerRelayUnreliable #n ... delivered to 1 peer(s)`.

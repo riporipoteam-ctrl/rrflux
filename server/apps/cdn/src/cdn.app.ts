@@ -88,24 +88,56 @@ async function fetchCanonicalAvatarAsset(c: Context<App>, key: string): Promise<
 	if (!key.startsWith('avatar/')) return null
 
 	const url = new URL(c.req.url)
+	if (url.origin === CANONICAL_CDN_ORIGIN) return null // never recurse into ourselves
 	url.protocol = 'https:'
 	url.host = new URL(CANONICAL_CDN_ORIGIN).host
+	url.search = ''
 
+	// Edge-cache the WHOLE upstream object and answer ranges from it ourselves. Before
+	// this, every backpack/gift item bundle was re-fetched upstream on every request with
+	// a 1 s timeout: anything slower than 1 s 404'd ("failed to load item, saved to
+	// inventory", missing backpack items in the store watch page).
+	const cacheKey = new Request(url.toString(), { method: 'GET' })
+	const cache = (caches as unknown as { default: Cache }).default
+	let bytes: Uint8Array | null = null
 	try {
-		const headers = new Headers(c.req.raw.headers)
-		headers.delete('host')
-		headers.delete('content-length')
-		const response = await fetch(
-			new Request(url, {
-				method: c.req.method,
-				headers,
-				signal: AbortSignal.timeout(1_000),
-			})
-		)
-		return response.ok || response.status === 206 || response.status === 304 ? response : null
+		const hit = await cache.match(cacheKey)
+		if (hit && hit.ok) bytes = new Uint8Array(await hit.arrayBuffer())
 	} catch {
-		return null
+		// cache unavailable (tests / local) — fall through to the upstream
 	}
+	if (bytes === null) {
+		try {
+			const response = await fetch(new Request(url, { method: 'GET', signal: AbortSignal.timeout(20_000) }))
+			if (!response.ok) return null
+			bytes = new Uint8Array(await response.arrayBuffer())
+			const toCache = new Response(bytes, {
+				headers: { 'content-type': 'application/octet-stream', 'cache-control': CACHE_CONTROL },
+			})
+			try {
+				c.executionCtx.waitUntil(cache.put(cacheKey, toCache))
+			} catch {
+				// no execution context (tests)
+			}
+		} catch {
+			return null
+		}
+	}
+
+	const headers = new Headers({
+		'content-type': 'application/octet-stream',
+		'accept-ranges': 'bytes',
+		'cache-control': CACHE_CONTROL,
+	})
+	const range = parseRangeHeader(c.req.header('range'), bytes.byteLength)
+	if (!range) {
+		headers.set('content-length', String(bytes.byteLength))
+		return new Response(bytes, { headers })
+	}
+	const last = range.offset + range.length - 1
+	headers.set('content-length', String(range.length))
+	headers.set('content-range', `bytes ${range.offset}-${last}/${bytes.byteLength}`)
+	return new Response(bytes.slice(range.offset, last + 1), { status: 206, headers })
 }
 
 /**

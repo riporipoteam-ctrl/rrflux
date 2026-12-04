@@ -1842,7 +1842,69 @@ mod imp {
         Ok(())
     }
 
+    /// 1.1.0 icon set: filled, anti-aliased glyphs on a 20x20 grid (GDI+). Returns false when
+    /// GDI+ is unavailable so the caller falls back to the plain GDI line icons below.
+    unsafe fn draw_nav_icon_aa(hdc: HDC, label: &str, x: i32, y: i32, color: COLORREF) -> bool {
+        use crate::gui_aa::{ellipse_fill, ellipse_outline, polygon_fill, round_fill, round_outline};
+        let (fx, fy) = (x as f32, y as f32);
+        let rr = |l: i32, t: i32, r: i32, b: i32| RECT { left: x + l, top: y + t, right: x + r, bottom: y + b };
+        match label {
+            "Store" => {
+                // Shopping bag: rounded body, handle, and a soft highlight band.
+                round_fill(hdc, &rr(2, 6, 18, 20), 6, color, 255)
+                    && ellipse_outline(hdc, x + 6, y + 1, x + 14, y + 10, 2.0, color, 255)
+                    && round_fill(hdc, &rr(5, 9, 15, 11), 2, COLORREF(0x00FFFFFF), 70)
+            }
+            "Library" => {
+                // 2x2 grid of rounded game tiles; the top-right one is highlighted.
+                round_fill(hdc, &rr(1, 1, 9, 9), 5, color, 255)
+                    && round_fill(hdc, &rr(11, 1, 19, 9), 5, color, 140)
+                    && round_fill(hdc, &rr(1, 11, 9, 19), 5, color, 140)
+                    && round_fill(hdc, &rr(11, 11, 19, 19), 5, color, 255)
+            }
+            "Downloads" => {
+                // Bold down arrow into a tray.
+                round_fill(hdc, &rr(8, 1, 12, 11), 3, color, 255)
+                    && polygon_fill(hdc, &[(fx + 3.5, fy + 9.0), (fx + 16.5, fy + 9.0), (fx + 10.0, fy + 16.0)], color, 255)
+                    && round_fill(hdc, &rr(2, 17, 18, 20), 3, color, 200)
+            }
+            "Account" => {
+                // Head + shoulders badge.
+                ellipse_fill(hdc, x + 6, y, x + 14, y + 8, color, 255)
+                    && round_fill(hdc, &rr(2, 10, 18, 20), 10, color, 255)
+            }
+            _ => {
+                // Gear: eight teeth around a ring.
+                let mut ok = ellipse_outline(hdc, x + 4, y + 4, x + 16, y + 16, 3.0, color, 255);
+                let (cx, cy) = (fx + 10.0, fy + 10.0);
+                for i in 0..8 {
+                    let a = i as f32 * std::f32::consts::FRAC_PI_4;
+                    let (sa, ca) = a.sin_cos();
+                    let (px, py) = (-sa, ca);
+                    let (r0, r1, w) = (6.5f32, 9.5f32, 1.7f32);
+                    ok = ok
+                        && polygon_fill(
+                            hdc,
+                            &[
+                                (cx + ca * r0 + px * w, cy + sa * r0 + py * w),
+                                (cx + ca * r1 + px * w, cy + sa * r1 + py * w),
+                                (cx + ca * r1 - px * w, cy + sa * r1 - py * w),
+                                (cx + ca * r0 - px * w, cy + sa * r0 - py * w),
+                            ],
+                            color,
+                            255,
+                        );
+                }
+                let _ = round_outline; // kept in scope for future glyphs
+                ok
+            }
+        }
+    }
+
     unsafe fn draw_nav_icon(hdc: HDC, label: &str, x: i32, y: i32, color: COLORREF) -> Silent {
+        if draw_nav_icon_aa(hdc, label, x, y, color) {
+            return Ok(());
+        }
         let pen = CreatePen(PS_SOLID, 2, color);
         if pen.is_invalid() {
             return Err(());

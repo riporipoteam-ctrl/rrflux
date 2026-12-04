@@ -5,6 +5,8 @@ export interface RoomieProviders {
 	transcribe(pcm: Uint8Array): Promise<string | null>
 	reply(messages: RoomieMessage[]): Promise<string | null>
 	synthesize(text: string): Promise<Uint8Array | null>
+	/** Describe what Roomie sees (a data: or https image URL). Optional. */
+	describe?(imageUrl: string, prompt: string): Promise<string | null>
 }
 
 export type RoomieRealtimeSession = {
@@ -157,11 +159,29 @@ export class RoomieRealtime {
 					const value = part as { type?: unknown; text?: unknown }
 					return value.type === 'input_text' && typeof value.text === 'string' ? [value.text] : []
 				}).join(' ').trim().slice(0, 2000)
-				if (!text) return this.error('empty_message')
-				this.messages.push({ role: 'user', content: text })
+				// Vision: input_image parts (a snapshot of what Roomie sees) are described by the
+				// vision model and folded into the turn as text, so Roomie can talk about the world.
+				const images = item.content.flatMap((part) => {
+					if (!part || typeof part !== 'object') return []
+					const value = part as { type?: unknown; image_url?: unknown }
+					const url = typeof value.image_url === 'string' ? value.image_url
+						: value.image_url && typeof value.image_url === 'object' && typeof (value.image_url as { url?: unknown }).url === 'string'
+							? (value.image_url as { url: string }).url : null
+					return value.type === 'input_image' && url ? [url] : []
+				}).slice(0, 2)
+				let seen = ''
+				if (images.length && this.providers.describe) {
+					for (const url of images) {
+						const d = await this.providers.describe(url, text || 'Describe what you see.').catch(() => null)
+						if (d) seen += (seen ? ' ' : '') + d
+					}
+				}
+				const finalText = seen ? `${text ? text + ' ' : ''}[What Roomie sees right now: ${seen.slice(0, 1200)}]` : text
+				if (!finalText) return this.error('empty_message')
+				this.messages.push({ role: 'user', content: finalText })
 				this.messages = this.messages.slice(-MAX_HISTORY)
 				return [{ type: 'conversation.item.created', event_id: eventId(), previous_item_id: null,
-					item: { id: `item_${crypto.randomUUID().replaceAll('-', '')}`, object: 'realtime.item', type: 'message', role: 'user', status: 'completed', content: [{ type: 'input_text', text }] } }]
+					item: { id: `item_${crypto.randomUUID().replaceAll('-', '')}`, object: 'realtime.item', type: 'message', role: 'user', status: 'completed', content: [{ type: 'input_text', text: finalText }] } }]
 			}
 			case 'response.cancel':
 				this.generation++
