@@ -3888,3 +3888,174 @@ describe('ban evasion at matchmake', () => {
 		}
 	})
 })
+
+describe('live Tachyon relay registration', () => {
+	const enc = new TextEncoder()
+	const b64 = (bytes: ArrayBuffer | Uint8Array) =>
+		btoa(String.fromCharCode(...new Uint8Array(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes))))
+	let privateKey: CryptoKey
+	let originalPub: string | undefined
+	let originalPool: string | undefined
+
+	beforeAll(async () => {
+		const pair = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, [
+			'sign',
+			'verify',
+		])) as CryptoKeyPair
+		privateKey = pair.privateKey
+		const raw = (await crypto.subtle.exportKey('raw', pair.publicKey)) as ArrayBuffer
+		originalPub = env.TACHYON_RELAY_PUBKEY
+		originalPool = env.TACHYON_HOST_PORT
+		env.TACHYON_RELAY_PUBKEY = b64(raw)
+		await env.DB.prepare('DELETE FROM tachyon_relay').run().catch(() => undefined)
+	})
+
+	const signed = async (method: 'POST' | 'DELETE', body: string, ts = Math.floor(Date.now() / 1000)) => {
+		const payload = `${method}\n/relay/tachyon\n${ts}\n${body}`
+		const sig = await crypto.subtle.sign({ name: 'Ed25519' }, privateKey, enc.encode(payload))
+		return exports.default.fetch(`${ORIGIN}/relay/tachyon`, {
+			method,
+			body: body === '' ? undefined : body,
+			headers: {
+				'content-type': 'application/json',
+				'x-relay-timestamp': String(ts),
+				'x-relay-signature': b64(sig),
+			},
+		})
+	}
+
+	const voiceFor = async (player: string, roomInstanceId: number) => {
+		const res = await exports.default.fetch(
+			`${ORIGIN}/player/connection-info?roomInstanceId=${roomInstanceId}`,
+			{ headers: await bearer(player) }
+		)
+		const body = (await res.json()) as { value: { voiceConnectionInfo: string; voiceServerId: string } }
+		return body.value.voiceConnectionInfo
+	}
+
+	test('rejects unsigned, mis-signed, stale, and malformed registrations', async () => {
+		const body = JSON.stringify({ hostPort: '203.0.113.7:40001', verified: 'local+tunnel' })
+		const unsigned = await exports.default.fetch(`${ORIGIN}/relay/tachyon`, { method: 'POST', body })
+		expect(unsigned.status).toBe(401)
+
+		const tampered = await exports.default.fetch(`${ORIGIN}/relay/tachyon`, {
+			method: 'POST',
+			body: JSON.stringify({ hostPort: '198.51.100.66:1', verified: 'x' }),
+			headers: {
+				'x-relay-timestamp': String(Math.floor(Date.now() / 1000)),
+				'x-relay-signature': b64(new Uint8Array(64)),
+			},
+		})
+		expect(tampered.status).toBe(401)
+
+		expect((await signed('POST', body, Math.floor(Date.now() / 1000) - 3600)).status).toBe(401)
+		expect((await signed('POST', JSON.stringify({ hostPort: 'relay.example:7777', verified: 'x' }))).status).toBe(400)
+		expect((await signed('POST', JSON.stringify({ hostPort: '127.0.0.1:7777', verified: 'x' }))).status).toBe(400)
+		expect((await signed('POST', JSON.stringify({ hostPort: '203.0.113.7:40001' }))).status).toBe(400)
+
+		const status = (await (await exports.default.fetch(`${ORIGIN}/relay/tachyon`)).json()) as { live: boolean }
+		expect(status.live).toBe(false)
+	})
+
+	test('a fresh registration is what every player in an instance is handed', async () => {
+		env.TACHYON_HOST_PORT = '198.51.100.99:7777'
+		try {
+			const instance = await createRoomInstance(env.DB, {
+				ownerAccountId: 9901,
+				roomId: 2,
+				photonRoomId: 'relay-live-a',
+				maxCapacity: 12,
+			})
+			// Before the relay registers: the static pool.
+			expect(await voiceFor('9901', instance.roomInstanceId)).toBe('198.51.100.99:7777')
+
+			const res = await signed('POST', JSON.stringify({ hostPort: '203.0.113.7:40001', publicHost: 'abc.run.pinggy-free.link', verified: 'local+tunnel' }))
+			expect(res.status).toBe(200)
+			expect(((await res.json()) as { changed: boolean }).changed).toBe(true)
+
+			expect(await voiceFor('9901', instance.roomInstanceId)).toBe('203.0.113.7:40001')
+			expect(await voiceFor('9902', instance.roomInstanceId)).toBe('203.0.113.7:40001')
+
+			const status = (await (await exports.default.fetch(`${ORIGIN}/relay/tachyon`)).json()) as {
+				live: boolean
+				hostPort: string
+			}
+			expect(status).toMatchObject({ live: true, hostPort: '203.0.113.7:40001' })
+
+			// Heartbeat of the same address: not a change. A reconnect moves everyone.
+			const beat = await signed('POST', JSON.stringify({ hostPort: '203.0.113.7:40001', verified: 'local+tunnel' }))
+			expect(((await beat.json()) as { changed: boolean }).changed).toBe(false)
+			await signed('POST', JSON.stringify({ hostPort: '203.0.113.8:41234', verified: 'local+tunnel' }))
+			expect(await voiceFor('9902', instance.roomInstanceId)).toBe('203.0.113.8:41234')
+
+			// An older (replayed) request can't roll the address back.
+			const replay = await signed(
+				'POST',
+				JSON.stringify({ hostPort: '203.0.113.7:40001', verified: 'local+tunnel' }),
+				Math.floor(Date.now() / 1000) - 60
+			)
+			expect(replay.status).toBe(409)
+			expect(await voiceFor('9902', instance.roomInstanceId)).toBe('203.0.113.8:41234')
+
+			// Still nobody outside an instance gets a server.
+			const none = await exports.default.fetch(`${ORIGIN}/player/connection-info`, { headers: await bearer('9903') })
+			expect(((await none.json()) as { value: { voiceConnectionInfo: string } }).value.voiceConnectionInfo).toBe('')
+		} finally {
+			env.TACHYON_HOST_PORT = originalPool
+		}
+	})
+
+	test('a stale heartbeat is never served; the pool takes over', async () => {
+		env.TACHYON_HOST_PORT = '198.51.100.99:7777'
+		try {
+			await signed('POST', JSON.stringify({ hostPort: '203.0.113.9:40009', verified: 'local+tunnel' }))
+			const instance = await createRoomInstance(env.DB, {
+				ownerAccountId: 9911,
+				roomId: 2,
+				photonRoomId: 'relay-stale',
+				maxCapacity: 12,
+			})
+			expect(await voiceFor('9911', instance.roomInstanceId)).toBe('203.0.113.9:40009')
+			// Age the heartbeat past the TTL.
+			await env.DB.prepare('UPDATE tachyon_relay SET heartbeat_at = heartbeat_at - ?1').bind(10 * 60 * 1000).run()
+			expect(await voiceFor('9911', instance.roomInstanceId)).toBe('198.51.100.99:7777')
+			const status = (await (await exports.default.fetch(`${ORIGIN}/relay/tachyon`)).json()) as { live: boolean }
+			expect(status.live).toBe(false)
+
+			// With no pool either, a stale relay means no server rather than a dead one.
+			env.TACHYON_HOST_PORT = ''
+			expect(await voiceFor('9911', instance.roomInstanceId)).toBe('')
+		} finally {
+			env.TACHYON_HOST_PORT = originalPool
+		}
+	})
+
+	test('the relay can withdraw its address, and a shared token works when configured', async () => {
+		await signed('POST', JSON.stringify({ hostPort: '203.0.113.10:40010', verified: 'local+tunnel' }))
+		const del = await signed('DELETE', '')
+		expect(del.status).toBe(200)
+		expect(((await del.json()) as { removed: boolean }).removed).toBe(true)
+		expect(((await (await exports.default.fetch(`${ORIGIN}/relay/tachyon`)).json()) as { live: boolean }).live).toBe(false)
+
+		const original = env.TACHYON_RELAY_TOKEN
+		try {
+			env.TACHYON_RELAY_TOKEN = 'relay-test-token'
+			const wrong = await exports.default.fetch(`${ORIGIN}/relay/tachyon`, {
+				method: 'POST',
+				body: JSON.stringify({ hostPort: '203.0.113.11:40011', verified: 'x' }),
+				headers: { authorization: 'Bearer nope' },
+			})
+			expect(wrong.status).toBe(401)
+			const ok = await exports.default.fetch(`${ORIGIN}/relay/tachyon`, {
+				method: 'POST',
+				body: JSON.stringify({ hostPort: '203.0.113.11:40011', verified: 'local+tunnel' }),
+				headers: { authorization: 'Bearer relay-test-token', 'x-relay-timestamp': String(Math.floor(Date.now() / 1000) + 5) },
+			})
+			expect(ok.status).toBe(200)
+		} finally {
+			env.TACHYON_RELAY_TOKEN = original
+			env.TACHYON_RELAY_PUBKEY = originalPub
+			await env.DB.prepare('DELETE FROM tachyon_relay').run()
+		}
+	})
+})

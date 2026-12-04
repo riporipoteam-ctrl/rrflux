@@ -60,6 +60,16 @@ import { getEventById, getEventResponse } from '../../api/src/events-db'
 // deps), so /invite sends a typed MessageReceived frame instead of a magic number.
 import { NotificationType } from '../../notify/src/notification-types'
 import {
+	clearLiveRelay,
+	getLiveRelay,
+	parseRelayHostPort,
+	readRelay,
+	relaySpaceWatch,
+	relayTtlMs,
+	setLiveRelay,
+	verifyRelayRequest,
+} from './tachyon-relay'
+import {
 	ActiveClubhouseDto,
 	AUTHED,
 	AvoidJuniorsRequest,
@@ -224,9 +234,16 @@ const NO_TACHYON_SERVER: TachyonServer = { hostPort: '', serverId: '' }
  * `roomInstanceId` 0 means the caller resolved to no instance at all (they're in no
  * room, or named one that doesn't exist); they get no server rather than server one.
  */
-function tachyonServerFor(env: Env, roomInstanceId: number): TachyonServer {
+async function tachyonServerFor(env: Env, roomInstanceId: number): Promise<TachyonServer> {
+	if (roomInstanceId <= 0) return NO_TACHYON_SERVER
+	// The cloud relay's live address wins while its heartbeat is fresh: it is the one
+	// server that is actually up, and it changes whenever its tunnel reconnects, so it
+	// can't live in the static pool. A stale or missing heartbeat falls through to the
+	// pool — never to the last address the relay reported. See tachyon-relay.ts.
+	const live = await getLiveRelay(env)
+	if (live) return { hostPort: live.hostPort, serverId: 'tachyon-1' }
 	const pool = tachyonPool(env)
-	if (pool.length === 0 || roomInstanceId <= 0) return NO_TACHYON_SERVER
+	if (pool.length === 0) return NO_TACHYON_SERVER
 	return pool[roomInstanceId % pool.length] ?? NO_TACHYON_SERVER
 }
 
@@ -1932,6 +1949,65 @@ const app = new Hono<App>()
 		}
 	)
 
+	// The cloud relay registers (and heartbeats) its live public address here. Signed by
+	// the relay (Ed25519, or the optional shared token); see tachyon-relay.ts. Hidden from
+	// the spec: it's an operator channel, not part of the game API.
+	.post('/relay/tachyon', describeRoute({ hide: true }), async (c) => {
+		const body = await c.req.text()
+		const auth = await verifyRelayRequest(c.env, {
+			method: 'POST',
+			path: '/relay/tachyon',
+			headers: c.req.raw.headers,
+			body,
+		})
+		if (!auth.ok) return c.json({ success: false, error: auth.error }, 401)
+		let payload: { hostPort?: unknown; publicHost?: unknown; verified?: unknown }
+		try {
+			payload = JSON.parse(body) as typeof payload
+		} catch {
+			return c.json({ success: false, error: 'body must be JSON' }, 400)
+		}
+		const hostPort = parseRelayHostPort(payload.hostPort)
+		if (!hostPort) return c.json({ success: false, error: 'hostPort must be a public IPv4 a.b.c.d:port' }, 400)
+		const verified = typeof payload.verified === 'string' ? payload.verified.slice(0, 64) : ''
+		if (verified === '') return c.json({ success: false, error: 'verified is required' }, 400)
+		const publicHost = typeof payload.publicHost === 'string' ? payload.publicHost.slice(0, 255) : ''
+		const result = await setLiveRelay(c.env.DB, { hostPort, publicHost, verified, signedAt: auth.signedAt })
+		if (!result.accepted) return c.json({ success: false, error: 'out-of-order heartbeat' }, 409)
+		if (result.changed) console.log(`tachyon relay registered ${hostPort} (${publicHost}, ${verified})`)
+		return c.json({ success: true, hostPort, changed: result.changed, ttlSeconds: relayTtlMs(c.env) / 1000 })
+	})
+	.delete('/relay/tachyon', describeRoute({ hide: true }), async (c) => {
+		const body = await c.req.text()
+		const auth = await verifyRelayRequest(c.env, {
+			method: 'DELETE',
+			path: '/relay/tachyon',
+			headers: c.req.raw.headers,
+			body,
+		})
+		if (!auth.ok) return c.json({ success: false, error: auth.error }, 401)
+		const removed = await clearLiveRelay(c.env.DB, auth.signedAt)
+		if (removed) console.log('tachyon relay withdrew its address')
+		return c.json({ success: true, removed })
+	})
+	// Public status: which address players are handed right now (it's no secret — every
+	// client receives it) and how old its heartbeat is. For probes and dashboards.
+	.get('/relay/tachyon', describeRoute({ hide: true }), async (c) => {
+		const now = Date.now()
+		const live = await getLiveRelay(c.env, now)
+		const stored = live ?? (await readRelay(c.env.DB).catch(() => null))
+		return c.json({
+			live: live !== null,
+			hostPort: live?.hostPort ?? '',
+			publicHost: live?.publicHost ?? '',
+			verified: live?.verified ?? '',
+			heartbeatAgeSeconds: stored ? Math.round((now - stored.heartbeatAt) / 1000) : null,
+			registeredAgeSeconds: stored ? Math.round((now - stored.registeredAt) / 1000) : null,
+			ttlSeconds: relayTtlMs(c.env) / 1000,
+			fallbackPool: tachyonPool(c.env).map((t) => t.hostPort),
+		})
+	})
+
 	// Ungated shard resolver for the bundled Tachyon server (`TACHYON_PRESENCE_BASE`).
 	// Answers which relay namespace a player belongs in — not just the primary instance id.
 	.get(
@@ -3079,7 +3155,7 @@ const app = new Hono<App>()
 			// Every member of an instance must use the same live server. The old
 			// developer override sent owners to port 7778 even when only the
 			// public 7777 tunnel existed, trapping them at room loading.
-			const assigned = tachyonServerFor(c.env, roomInstanceId)
+			const assigned = await tachyonServerFor(c.env, roomInstanceId)
 			const tachyon = assigned
 
 			// Identifies the player to Photon. Signed with the shared JWT secret; the token's
@@ -3460,19 +3536,7 @@ const app = new Hono<App>()
  * agent — this does not start your PC's relay when the PC is off.
  */
 async function relayHealthWatch(env: Env): Promise<void> {
-	const keepalive = varOr(env.RELAY_KEEPALIVE_URL, '')
-	if (keepalive !== '') {
-		try {
-			const res = await fetch(keepalive, { method: 'GET' })
-			console.log(`relay keepalive GET ${keepalive}: HTTP ${res.status}`)
-		} catch (err) {
-			console.error(
-				'relay keepalive ping failed',
-				err instanceof Error ? err.message : String(err)
-			)
-		}
-	}
-
+	// The keepalive GET lives in relaySpaceWatch (tachyon-relay.ts).
 	const playitKey = varOr(env.PLAYIT_SECRET_KEY, '')
 	if (playitKey === '') {
 		return
@@ -3574,7 +3638,7 @@ app.get(
 export { app }
 
 export const scheduled: ExportedHandlerScheduledHandler<Env> = (_controller, env, ctx) => {
-	ctx.waitUntil(Promise.all([sweepExpiredPresence(env), relayHealthWatch(env)]))
+	ctx.waitUntil(Promise.all([sweepExpiredPresence(env), relayHealthWatch(env), relaySpaceWatch(env)]))
 }
 
 // Standalone entry: a Worker only runs `scheduled` when it's on the default export,

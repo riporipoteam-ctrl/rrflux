@@ -1,30 +1,34 @@
 ---
-title: Flux Rec Public Relay
+title: Ripo Team Server (Flux Rec relay)
 emoji: 🎮
-colorFrom: indigo
-colorTo: blue
+colorFrom: red
+colorTo: green
 sdk: gradio
-sdk_version: "4.44.0"
+sdk_version: "6.32.0"
 app_file: app.py
 python_version: "3.12"
 app_port: 7860
 pinned: true
-license: mit
-short_description: 24/7 Tachyon + playit relay for Flux Rec multiplayer
+short_description: Tachyon room server for Flux Rec via a Pinggy UDP tunnel
 ---
 
-# Flux Rec relay (Docker Space)
+# Ripo Team Server — Flux Rec cloud relay
 
-Runs **Tachyon** (UDP 7777) and the **playit** agent so worldwide players can connect while
-the operator PC is off. Match uses the same public `host:port` from
-`RECFLARE_TACHYON_HOST_PORT`.
+Runs the **Tachyon** room/voice server (UDP 7777) and exposes it through a free
+**Pinggy UDP tunnel** (UDP carried over outbound TLS 443 — HF Spaces block raw UDP and any
+outbound port other than 80/443/8080, which is why playit can't run here).
 
-**Secrets** (Space settings — set automatically by GitHub `deploy-hf-relay`):
+A supervisor loop in `app.py` keeps Tachyon running, proves it answers a LiteNetLib
+ConnectRequest, opens the tunnel, resolves its public address to an IPv4 literal, and
+registers it with the match worker (`POST /relay/tachyon`, Ed25519-signed), heartbeating
+every minute. Free Pinggy tunnels close after 60 minutes and reopen on a new port; the
+supervisor re-registers each time (players in a session at that moment are disconnected).
 
-- `PLAYIT_SECRET_KEY` — playit agent key (64 hex)
-- `TACHYON_SERVER_KEY_B64` — base64 of `server-key.xml`
-- `TACHYON_PRESENCE_BASE` — e.g. `https://match.ripo-ripoteam.workers.dev`
+The match worker's `*/5` cron GETs this Space to keep it awake.
 
-This Space exposes **HTTP 7860** only for health/keepalive; game UDP goes through playit.
+**Space secrets:** `TACHYON_SERVER_KEY_B64` (server RSA keypair — never regenerate),
+`TACHYON_RELAY_SIGNING_KEY` (Ed25519 private key; its public half is
+`TACHYON_RELAY_PUBKEY` in `server/apps/match/wrangler.jsonc`), optional
+`TACHYON_PRESENCE_BASE`, `TACHYON_DATASET`.
 
-Operator docs: [`tachyon-server/relay/README.md`](../../tachyon-server/relay/README.md)
+Status: `GET https://match.ripo-ripoteam.workers.dev/relay/tachyon`.

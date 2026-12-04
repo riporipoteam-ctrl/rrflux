@@ -69,6 +69,19 @@ export type Env = SharedHonoEnv & {
 	 */
 	TACHYON_HOST_PORT?: string
 	/**
+	 * Ed25519 PUBLIC key (base64, raw 32 bytes) the cloud relay signs `POST /relay/tachyon`
+	 * with. Public, so a plain var. See tachyon-relay.ts.
+	 */
+	TACHYON_RELAY_PUBKEY?: string
+	/** Optional shared bearer token (worker SECRET) accepted by `/relay/tachyon` instead of a signature. */
+	TACHYON_RELAY_TOKEN?: string
+	/** How long a relay heartbeat keeps the live address valid, in seconds (default 180). */
+	TACHYON_RELAY_TTL_SECONDS?: string
+	/** Optional Hugging Face token (worker SECRET): lets the cron restart a sleeping/crashed relay Space. */
+	HF_TOKEN?: string
+	/** The relay Space id the cron watches (default `riponoob/fluxrec-relay`). */
+	HF_SPACE_ID?: string
+	/**
 	 * playit agent secret (64 hex). Used only by the cron heartbeat to ask playit.gg
 	 * whether any tunnel is active — it does NOT run the agent (Workers cannot).
 	 */

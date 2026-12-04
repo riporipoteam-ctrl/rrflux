@@ -126,3 +126,25 @@ jobs:
             fi
           done
 
+      # Optional match-worker secrets for the cloud Tachyon relay. The relay authenticates
+      # with an Ed25519 signature (public key committed in apps/match/wrangler.jsonc), so
+      # neither is required; set the repo secrets to enable the shared-token path or the
+      # cron's Hugging Face Space auto-restart. Values never touch the repo or the log.
+      - name: Push optional relay secrets to the match worker
+        if: contains(steps.selected-workers.outputs.workers, 'match')
+        working-directory: server/apps/match
+        env:
+          TACHYON_RELAY_TOKEN: ${{ secrets.TACHYON_RELAY_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          set -euo pipefail
+          for name in TACHYON_RELAY_TOKEN HF_TOKEN; do
+            value="${!name:-}"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | pnpm exec wrangler secret put "$name" --name match
+              echo "set match secret $name"
+            else
+              echo "repo secret $name not set; skipping"
+            fi
+          done
+

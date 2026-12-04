@@ -72,6 +72,11 @@
 		"ENVIRONMENT": "development", // overridden during deployment
 		"SENTRY_RELEASE": "unknown", // overridden during deployment
 		"PHOTON_REALTIME_APP_ID": "ec2eaafc-0c8d-4e68-8f5f-fe4b1d3fb02f",
-		"PHOTON_VOICE_APP_ID": "cfd2741f-4fab-46b3-a925-54d8bf922f0d"
+		"PHOTON_VOICE_APP_ID": "cfd2741f-4fab-46b3-a925-54d8bf922f0d",
+		// PUBLIC half of the Ed25519 key the HF relay Space signs POST /relay/tachyon with
+		// (its private half is the Space secret TACHYON_RELAY_SIGNING_KEY). Safe to commit.
+		"TACHYON_RELAY_PUBKEY": "REEkNBukZTcg2uG1dD3u0rkseJS82ZR1s8zWrBbKKdc=",
+		// The relay Space the */5 cron keeps awake.
+		"RELAY_KEEPALIVE_URL": "https://riponoob-fluxrec-relay.hf.space"
 	}
 }
