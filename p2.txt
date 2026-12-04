@@ -1,4 +1,4 @@
-# set 6 (v19 leave test): p2 waits for p1's "before" shots, then its game is killed (hard leave)
+# set 7 (v20 leave test): p2 waits for p1's "before" shots, then its game is killed (hard leave)
 wait:60
 shot:pre_quit
 quit:

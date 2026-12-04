@@ -1,4 +1,4 @@
-# set 6 (v19 leave test): p1 looks for p2 now, then again after p2's game is killed (~90 s)
+# set 7 (v20 leave test): p1 looks for p2 now, then again after p2's game is killed (~90 s)
 shot:before0
 look:600,0
 wait:2
