@@ -38,6 +38,8 @@ export type Env = SharedHonoEnv & {
 	 * touching the client. See `roomRedirects` in match.app.ts.
 	 */
 	ROOM_REDIRECTS?: string
+	/** Test-account-only redirects, `<accountId>:<fromRoomId>=<to>;...`. See accountRoomRedirect. */
+	ACCOUNT_ROOM_REDIRECTS?: string
 	/**
 	 * The Photon Realtime application id the client connects to, and the app the Photon auth
 	 * token is minted for (`GET /player/connection-info`). Optional, and EMPTY when unset:

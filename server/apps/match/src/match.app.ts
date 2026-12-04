@@ -1453,13 +1453,30 @@ function roomRedirects(env: Env): Map<number, string> {
  * than looping — and an unresolvable target leaves the original room in place, so a
  * typo'd knob degrades to "no substitution" instead of a dead hub.
  */
+/**
+ * Per-account room substitutions for test accounts only, from `ACCOUNT_ROOM_REDIRECTS`:
+ * semicolon-separated `<accountId>:<fromRoomId>=<to>` entries, e.g. `21:2=MakeItToMidnight`.
+ * Lets the CI duo test land a test account straight in a given room without touching
+ * anyone else's matchmaking. Unset = no effect.
+ */
+function accountRoomRedirect(env: Env, accountId: number | undefined, fromId: number): string | undefined {
+	const raw = (env as { ACCOUNT_ROOM_REDIRECTS?: string }).ACCOUNT_ROOM_REDIRECTS
+	if (typeof raw !== 'string' || accountId === undefined) return undefined
+	for (const entry of raw.split(';')) {
+		const m = /^\s*(\d+)\s*:\s*(\d+)\s*=\s*(.+?)\s*$/.exec(entry)
+		if (m && Number(m[1]) === accountId && Number(m[2]) === fromId) return m[3]
+	}
+	return undefined
+}
+
 async function substituteRoom(
 	c: Context<App>,
 	room: Room,
-	subRoomId?: number
+	subRoomId?: number,
+	accountId?: number
 ): Promise<{ room: Room; subRoomId?: number }> {
 	const fromId = typeof room.RoomId === 'number' ? room.RoomId : NaN
-	const to = roomRedirects(c.env).get(fromId)
+	const to = accountRoomRedirect(c.env, accountId, fromId) ?? roomRedirects(c.env).get(fromId)
 	if (to === undefined) return { room, subRoomId }
 
 	const toId = Number.parseInt(to, 10)
@@ -1509,7 +1526,7 @@ async function resolveRoomInstance(
 		: await getRoomById(c.env.DB, id)
 	if (!requested) return { instance: null, errorCode: NO_SUCH_ROOM }
 
-	const { room, subRoomId } = await substituteRoom(c, requested, requestedSubRoomId)
+	const { room, subRoomId } = await substituteRoom(c, requested, requestedSubRoomId, ownerId)
 
 	const f = instanceFieldsFromRoom(room, subRoomId)
 
