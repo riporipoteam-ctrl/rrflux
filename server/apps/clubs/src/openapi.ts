@@ -248,8 +248,9 @@ export const ClubSearchResponse = z.object({
 /** `GET /subscription/details/:accountId` — simulated: no club, no subscribers. */
 export const SubscriptionDetailsResponse = z.object({
 	accountId: z.int(),
-	clubId: z.int().describe('Always 0 — no subscription clubs yet'),
-	subscriberCount: z.int().describe('Always 0'),
+	clubId: z.int().describe('The creator’s subscription id (= their account id)'),
+	subscriberCount: z.int(),
+	isSubscribed: z.boolean().describe('Whether the caller subscribes to this creator'),
 })
 
 /** The set of category tags a club can be filed under — a fixed list. */

@@ -350,9 +350,25 @@ const app = new Hono<App>()
 				'header, so it isn’t gated. Always `[]` — no subscription memberships (the client',
 				'chokes on null).',
 			].join(' '),
-			responses: { 200: json(JsonArray, 'Always empty for now') },
+			responses: { 200: json(JsonArray, 'The creators the caller subscribes to') },
 		}),
-		(c) => c.json([])
+		async (c) => {
+			// Each creator's subscription "club" is keyed by the creator's own account id
+			// (see /subscription/details/:accountId), so membership = a player_subscription row.
+			// The client uses this list to show "Subscribed"/"Unsubscribe" on profiles.
+			const id = await authedId(c).catch(() => null)
+			if (id === null) return c.json([])
+			const rows = await c.env.DB.prepare(
+				`SELECT s.subscribed_to_id AS a,
+					(SELECT COUNT(*) FROM player_subscription x WHERE x.subscribed_to_id = s.subscribed_to_id) AS n
+				FROM player_subscription s WHERE s.subscriber_id = ?1`
+			)
+				.bind(id)
+				.all<{ a: number; n: number }>()
+			return c.json(
+				(rows.results ?? []).map((r) => ({ AccountId: r.a, ClubId: r.a, SubscriberCount: r.n }))
+			)
+		}
 	)
 
 	// Subscription details for an account (numeric id) — simulated: no club, no subs.
@@ -375,10 +391,22 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const accountId = Number.parseInt(c.req.param('accountId'), 10)
+			// ClubId is the creator's own account id: a non-zero id tells the client the
+			// creator has a subscription it can join, and it matches /subscription/mine/member.
+			const subscriberCount = await countSubscribers(c, accountId)
+			const id = await authedId(c).catch(() => null)
+			const isSubscribed =
+				id !== null &&
+				(await c.env.DB.prepare(
+					'SELECT 1 AS v FROM player_subscription WHERE subscriber_id = ?1 AND subscribed_to_id = ?2'
+				)
+					.bind(id, accountId)
+					.first<{ v: number }>()) !== null
 			return c.json({
 				accountId,
-				clubId: 0,
-				subscriberCount: await countSubscribers(c, accountId),
+				clubId: accountId,
+				subscriberCount,
+				isSubscribed,
 			})
 		}
 	)

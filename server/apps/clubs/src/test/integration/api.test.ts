@@ -100,7 +100,7 @@ describe('clubs endpoints', () => {
 	test('GET /subscription/details/:accountId returns simulated details', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/subscription/details/2`)
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ accountId: 2, clubId: 0, subscriberCount: 0 })
+		expect(await res.json()).toEqual({ accountId: 2, clubId: 2, subscriberCount: 0, isSubscribed: false })
 	})
 
 	test('GET /subscription/subscriberCount/:id returns 0', async () => {
