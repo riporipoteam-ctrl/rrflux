@@ -631,7 +631,7 @@ app.get(
 			400: { description: 'The key contained `..`; no body' },
 		},
 	}),
-	async (c) => {
+	async (c) => edgeCached(c, async () => {
 		const encodedKey = c.req.param('key')
 		let key: string
 		try {
@@ -828,7 +828,44 @@ app.get(
 		}
 
 		return new Response(read.data, { headers })
-	}
+	})
 )
+
+/**
+ * Whole-response edge cache for GET /:key. A miss pays the blob-store read (a
+ * Firestore round trip), the optional WASM resize and signing; a hit is one local
+ * cache lookup. Only full 200 answers that are themselves cacheable are stored
+ * (never the no-store fallback, a 503, a 304 or a ranged 206), keyed by the full
+ * URL so every width/sig variant caches separately. Watch/store thumbnails were
+ * re-resized per isolate before (the in-memory resize cache holds 32 entries).
+ */
+async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Promise<Response> {
+	const req = c.req.raw
+	if (req.method !== 'GET' || req.headers.has('range')) return produce()
+	const cache = (caches as unknown as { default?: Cache }).default
+	if (!cache) return produce()
+	const key = new Request(new URL(req.url).toString(), { method: 'GET' })
+	try {
+		const hit = await cache.match(key)
+		if (hit) {
+			const inm = req.headers.get('if-none-match')?.replace(/"/g, '')
+			const etag = hit.headers.get('etag')?.replace(/"/g, '')
+			if (inm && etag && inm === etag) return new Response(null, { status: 304, headers: hit.headers })
+			return hit
+		}
+	} catch {
+		// cache unavailable: serve normally
+	}
+	const res = await produce()
+	const cc = res.headers.get('cache-control') ?? ''
+	if (res.status === 200 && /max-age=\d/.test(cc) && !/no-store|private/.test(cc)) {
+		try {
+			c.executionCtx.waitUntil(cache.put(key, res.clone()))
+		} catch {
+			// no execution context (tests)
+		}
+	}
+	return res
+}
 
 export default app
