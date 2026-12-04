@@ -302,56 +302,57 @@ mod imp {
         banner_bot: COLORREF,
     }
 
+    // v1.0.99 redesign: one calm neutral base, one brand accent (the Ripo
+    // Team sky blue from the logo ring), green only for "ready" states.
+    // COLORREF is stored as 0x00BBGGRR.
     const LIGHT: Palette = Palette {
-        // Warm paper, near-black ink and Flux blue sit under a clear Ripo
-        // orange action color. COLORREF is stored as 0x00BBGGRR.
-        bg: COLORREF(0x00E7EEF2),
-        bg_title: COLORREF(0x0025201B),
-        bg_side: COLORREF(0x0025201B),
-        bg_card: COLORREF(0x00F6FAFC),
-        bg_alt: COLORREF(0x00D9E1E5),
-        bg_hover: COLORREF(0x00CFD7DD),
-        text: COLORREF(0x00302A24),
-        text_dim: COLORREF(0x00706963),
-        nav_text: COLORREF(0x00F8F3EB),
-        nav_text_dim: COLORREF(0x00CFCBC7),
-        nav_card: COLORREF(0x00343B43),
-        accent: COLORREF(0x003671FA),
-        accent_dark: COLORREF(0x001E4ECC),
-        accent_soft: COLORREF(0x00D8E7FF),
-        game_accent: COLORREF(0x00D28617),
-        game_accent_soft: COLORREF(0x00FFEEDC),
-        success: COLORREF(0x005D8025),
-        shadow: COLORREF(0x00CCD5DB),
-        track: COLORREF(0x00CED4D7),
-        border: COLORREF(0x00CED8DE),
-        banner_top: COLORREF(0x00F28E38),
-        banner_bot: COLORREF(0x00D06E28),
+        bg: COLORREF(0x00F7F3F0),        // #F0F3F7
+        bg_title: COLORREF(0x00F7F3F0),  // seamless with the content area
+        bg_side: COLORREF(0x00271B13),   // #131B27 navy rail
+        bg_card: COLORREF(0x00FFFFFF),
+        bg_alt: COLORREF(0x00F4EEE9),    // #E9EEF4
+        bg_hover: COLORREF(0x00EDE4DC),  // #DCE4ED
+        text: COLORREF(0x002A1B12),      // #121B2A
+        text_dim: COLORREF(0x007D6B5E),  // #5E6B7D
+        nav_text: COLORREF(0x00F9F5F2),
+        nav_text_dim: COLORREF(0x00B0A193), // #93A1B0
+        nav_card: COLORREF(0x00523519),  // #193552 active rail item
+        accent: COLORREF(0x00E2930B),    // #0B93E2
+        accent_dark: COLORREF(0x00BF7A07),
+        accent_soft: COLORREF(0x00FBEEDB), // #DBEEFB
+        game_accent: COLORREF(0x00C9810A), // #0A81C9 eyebrow labels
+        game_accent_soft: COLORREF(0x00FBEEDB),
+        success: COLORREF(0x00539B16),   // #169B53
+        shadow: COLORREF(0x00EAE3DD),
+        track: COLORREF(0x00E9E1DA),
+        border: COLORREF(0x00E7DED6),    // #D6DEE7
+        banner_top: COLORREF(0x00F2A11D),
+        banner_bot: COLORREF(0x00B86F0B),
     };
 
     const DARK: Palette = Palette {
-        bg: COLORREF(0x00121212),
-        bg_title: COLORREF(0x000E0E0E),
-        bg_side: COLORREF(0x00181818),
-        bg_card: COLORREF(0x00232323),
-        bg_alt: COLORREF(0x002B2B2B),
-        bg_hover: COLORREF(0x00363636),
-        text: COLORREF(0x00F2F2F2),
-        text_dim: COLORREF(0x00A8A8A8),
-        nav_text: COLORREF(0x00F2F2F2),
-        nav_text_dim: COLORREF(0x00999999),
-        nav_card: COLORREF(0x002D2D2D),
-        accent: COLORREF(0x00FC822F),
-        accent_dark: COLORREF(0x00D56A1F),
-        accent_soft: COLORREF(0x00233647),
-        game_accent: COLORREF(0x00FC822F),
-        game_accent_soft: COLORREF(0x00233647),
-        success: COLORREF(0x006FCB93),
-        shadow: COLORREF(0x000A0A0A),
-        track: COLORREF(0x00333333),
-        border: COLORREF(0x00383838),
-        banner_top: COLORREF(0x0048A0FF),
-        banner_bot: COLORREF(0x002F82FC),
+        bg: COLORREF(0x0018120F),        // #0F1218
+        bg_title: COLORREF(0x0018120F),  // seamless with the content area
+        bg_side: COLORREF(0x00120D0A),   // #0A0D12
+        bg_card: COLORREF(0x00241C17),   // #171C24
+        bg_alt: COLORREF(0x002E251E),    // #1E252E
+        bg_hover: COLORREF(0x003A2F27),  // #272F3A
+        text: COLORREF(0x00F9F5F2),      // #F2F5F9
+        text_dim: COLORREF(0x00AA9B90),  // #909BAA
+        nav_text: COLORREF(0x00F9F5F2),
+        nav_text_dim: COLORREF(0x009E8D80), // #808D9E
+        nav_card: COLORREF(0x00412A16),  // #162A41 active rail item
+        accent: COLORREF(0x00F2A11D),    // #1DA1F2 Ripo sky blue
+        accent_dark: COLORREF(0x00D2860F),
+        accent_soft: COLORREF(0x004A3113), // #13314A
+        game_accent: COLORREF(0x00F9C063), // #63C0F9 eyebrow labels
+        game_accent_soft: COLORREF(0x004A3113),
+        success: COLORREF(0x0099D334),   // #34D399
+        shadow: COLORREF(0x000C0907),
+        track: COLORREF(0x003A2F27),
+        border: COLORREF(0x00372C25),    // #252C37
+        banner_top: COLORREF(0x00F2A11D),
+        banner_bot: COLORREF(0x00B86F0B),
     };
 
     fn pal(theme: Theme) -> &'static Palette {
@@ -866,7 +867,13 @@ mod imp {
                 0,
                 0,
                 0,
-                if bold { FW_BOLD.0 as i32 } else { FW_NORMAL.0 as i32 },
+                // v1.0.99: semibold for labels/buttons, bold only for display
+                // sizes; a lighter type ramp reads cleaner on the dark UI.
+                if bold {
+                    if key.0 >= 22 { FW_BOLD.0 as i32 } else { FW_SEMIBOLD.0 as i32 }
+                } else {
+                    FW_NORMAL.0 as i32
+                },
                 0,
                 0,
                 0,
@@ -920,7 +927,7 @@ mod imp {
             right: x + w,
             bottom: y + h,
         };
-        let fmt = DT_WORDBREAK | if center { DT_CENTER } else { DT_LEFT };
+        let fmt = DT_WORDBREAK | DT_NOPREFIX | if center { DT_CENTER } else { DT_LEFT };
         DrawTextW(hdc, &mut wide, &mut r, fmt);
         SelectObject(hdc, old);
         Ok(())
@@ -954,7 +961,7 @@ mod imp {
             hdc,
             &mut wide,
             &mut r,
-            DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_LEFT,
+            DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_LEFT | DT_NOPREFIX,
         );
         SelectObject(hdc, old);
         Ok(())
@@ -994,6 +1001,10 @@ mod imp {
     }
 
     unsafe fn round_rect_path(hdc: HDC, r: &RECT, rad: i32, color: COLORREF) -> Silent {
+        // v1.0.99: smooth (anti-aliased) corners via GDI+, GDI fallback below.
+        if crate::gui_aa::round_fill(hdc, r, rad, color, 255) {
+            return Ok(());
+        }
         let br = CreateSolidBrush(color);
         if br.is_invalid() {
             return Err(());
@@ -1010,6 +1021,9 @@ mod imp {
     }
 
     unsafe fn round_rect_outline(hdc: HDC, r: &RECT, rad: i32, color: COLORREF) -> Silent {
+        if crate::gui_aa::round_outline(hdc, r, rad, color, 255) {
+            return Ok(());
+        }
         let pen = CreatePen(PS_SOLID, 1, color);
         if pen.is_invalid() {
             return Err(());
@@ -1193,13 +1207,16 @@ mod imp {
         let nav_item_h = 44;
         let nav_gap = 4;
         let nav_top = TITLE_H + 92;
-        let hero_top = TITLE_H + 82;
-        let hero_bottom = hero_top + ((win_h - TITLE_H - 48) * 54 / 100).clamp(320, 430);
-        let store_panel_w = (content_w / 3).clamp(266, 320);
-        let store_panel_left = content_right - store_panel_w;
-        let library_top = TITLE_H + 62;
-        let library_bottom = library_top + 380;
-        let library_action_y = library_bottom - 62;
+        // v1.0.99: the Store hero and Library card are full-width artwork with
+        // the primary action anchored bottom-left on the art.
+        let hero_top = TITLE_H + 4;
+        let hero_bottom = hero_top + ((win_h - TITLE_H) * 58 / 100).clamp(330, 500);
+        let hero_play_w = 236;
+        let hero_btn_h = 56;
+        let hero_btn_top = hero_bottom - 32 - hero_btn_h;
+        let library_top = TITLE_H + 4;
+        let library_bottom = library_top + ((win_h - TITLE_H) * 62 / 100).clamp(340, 520);
+        let library_action_y = library_bottom - 32 - hero_btn_h;
         let settings_tools_y = TITLE_H + 282;
         let carousel_left = content_x;
         // The game page uses a media + details split on wide windows and a
@@ -1294,16 +1311,16 @@ mod imp {
                 bottom: hero_bottom,
             },
             play: RECT {
-                left: store_panel_left + 20,
-                top: hero_bottom - 116,
-                right: content_right - 20,
-                bottom: hero_bottom - 64,
+                left: content_x + 36,
+                top: hero_btn_top,
+                right: content_x + 36 + hero_play_w,
+                bottom: hero_btn_top + hero_btn_h,
             },
             library_play: RECT {
-                left: content_right - 224,
+                left: content_x + 36,
                 top: library_action_y,
-                right: content_right,
-                bottom: library_action_y + 48,
+                right: content_x + 36 + hero_play_w,
+                bottom: library_action_y + hero_btn_h,
             },
             downloads_play: RECT {
                 left: content_right - 220,
@@ -1312,16 +1329,16 @@ mod imp {
                 bottom: downloads_bottom - 8,
             },
             uninstall: RECT {
-                left: content_right - 394,
+                left: content_x + 36 + hero_play_w + 12,
                 top: library_action_y,
-                right: content_right - 238,
-                bottom: library_action_y + 48,
+                right: content_x + 36 + hero_play_w + 12 + 150,
+                bottom: library_action_y + hero_btn_h,
             },
             details: RECT {
-                left: store_panel_left + 20,
-                top: hero_bottom - 58,
-                right: content_right - 20,
-                bottom: hero_bottom - 12,
+                left: content_x + 36 + hero_play_w + 12,
+                top: hero_btn_top,
+                right: content_x + 36 + hero_play_w + 12 + 176,
+                bottom: hero_btn_top + hero_btn_h,
             },
             // Settings view
             theme_light: RECT {
@@ -1373,16 +1390,16 @@ mod imp {
                 bottom: downloads_bottom - 8,
             },
             close: RECT {
-                left: win_w - 52,
-                top: 6,
-                right: win_w - 12,
-                bottom: 40,
+                left: win_w - 56,
+                top: 16,
+                right: win_w - 18,
+                bottom: 54,
             },
             minimize: RECT {
-                left: win_w - 96,
-                top: 6,
-                right: win_w - 56,
-                bottom: 40,
+                left: win_w - 100,
+                top: 16,
+                right: win_w - 62,
+                bottom: 54,
             },
             library_card: RECT {
                 left: content_x,
@@ -1656,108 +1673,81 @@ mod imp {
         };
         fill_rect(mem, &full, p.bg)?;
 
-        let title_r = RECT { left: 0, top: 0, right: paint_w, bottom: TITLE_H };
-        fill_rect(mem, &title_r, p.bg_title)?;
-        let side_r = RECT {
-            left: 0,
-            top: TITLE_H,
-            right: SIDE_W,
-            bottom: paint_h,
-        };
+        // v1.0.99 shell: a full-height navigation rail on the left (brand on
+        // top, live game status at the bottom) and a seamless content area.
+        let side_r = RECT { left: 0, top: 0, right: SIDE_W, bottom: paint_h };
         fill_rect(mem, &side_r, p.bg_side)?;
-        let rail_rule = RECT {
-            left: SIDE_W - 1,
-            top: TITLE_H,
-            right: SIDE_W,
-            bottom: paint_h,
-        };
-        fill_rect(mem, &rail_rule, p.border)?;
-        if draw_logo_bitmap(mem, st.team_logo_bitmap, 18, 16, 40).is_err() {
-            draw_text(mem, "RT", 20, 22, 36, 24, p.accent, 14, true, true)?;
+        let rail_rule = RECT { left: SIDE_W - 1, top: 0, right: SIDE_W, bottom: paint_h };
+        fill_rect(mem, &rail_rule, if st.theme == Theme::Dark { p.border } else { p.bg_side })?;
+        if draw_logo_bitmap(mem, st.team_logo_bitmap, 22, 18, 42).is_err() {
+            draw_text(mem, "RT", 22, 28, 42, 24, p.accent, 16, true, true)?;
         }
-        draw_text(mem, "RIPO TEAM", 66, 15, 168, 24, p.nav_text, 14, true, false)?;
-        draw_text(mem, "Launcher", 66, 39, 168, 15, p.nav_text_dim, 8, true, false)?;
-        draw_text(
-            mem,
-            "NAVIGATE",
-            22,
-            TITLE_H + 62,
-            SIDE_W - 44,
-            14,
-            p.nav_text_dim,
-            8,
-            true,
-            false,
-        )?;
+        draw_text(mem, "Ripo Team", 76, 19, SIDE_W - 90, 24, p.nav_text, 17, true, false)?;
+        draw_text(mem, "LAUNCHER", 77, 43, SIDE_W - 90, 16, p.accent, 11, true, false)?;
         if !matches!(st.view, View::Welcome | View::Onboarding) {
-            draw_nav(
-                mem,
-                &rects.nav_store,
-                "Store",
-                matches!(st.view, View::Store | View::Detail),
-                st.hover == Hot::NavStore,
-                p,
-            )?;
-        }
-        if !matches!(st.view, View::Welcome | View::Onboarding) {
-            draw_nav(
-                mem,
-                &rects.nav_account,
-                "Account",
-                st.view == View::Account,
-                st.hover == Hot::NavAccount,
-                p,
-            )?;
-        }
-        if !matches!(st.view, View::Welcome | View::Onboarding) {
+            draw_text(mem, "MENU", 28, TITLE_H + 62, SIDE_W - 56, 16, p.nav_text_dim, 11, true, false)?;
             for (rect, label, active, hot) in [
+                (&rects.nav_store, "Store", matches!(st.view, View::Store | View::Detail), Hot::NavStore),
                 (&rects.nav_library, "Library", st.view == View::Library, Hot::NavLibrary),
                 (&rects.nav_downloads, "Downloads", st.view == View::Downloads, Hot::NavDownloads),
+                (&rects.nav_account, "Account", st.view == View::Account, Hot::NavAccount),
                 (&rects.nav_settings, "Settings", st.view == View::Settings, Hot::NavSettings),
             ] {
                 draw_nav(mem, rect, label, active, st.hover == hot, p)?;
             }
+        } else {
+            draw_text(mem, "WELCOME", 28, TITLE_H + 62, SIDE_W - 56, 16, p.nav_text_dim, 11, true, false)?;
+            draw_text(mem, "Set up your account, then jump into Flux Rec.", 28, TITLE_H + 86, SIDE_W - 56, 44, p.nav_text_dim, 12, false, false)?;
         }
-        // Window buttons.
-        let close_hover = st.hover == Hot::Close;
-        if close_hover {
-            fill_rect(mem, &rects.close, COLORREF(0x004444E0))?;
-        }
-        draw_text(
+
+        // Rail footer: one quiet card with the game state and launcher version.
+        let game_state = if st.install_required {
+            "Flux Rec not installed"
+        } else if st.update_available {
+            "Update ready"
+        } else if st.checking {
+            "Checking for updates"
+        } else if !st.check_error.is_empty() {
+            "Update check will retry"
+        } else {
+            "Flux Rec ready"
+        };
+        let rail_card = RECT { left: 16, top: paint_h - 88, right: SIDE_W - 16, bottom: paint_h - 18 };
+        round_rect_path(mem, &rail_card, 16, if st.theme == Theme::Dark { p.bg_card } else { COLORREF(0x00382619) })?;
+        draw_status_pulse(
             mem,
-            "✕",
-            rects.close.left,
-            rects.close.top + 6,
-            40,
-            28,
-            if close_hover {
-                COLORREF(0x00FFFFFF)
-            } else {
-                p.nav_text_dim
-            },
-            16,
-            false,
-            true,
+            rail_card.left + 22,
+            rail_card.top + 24,
+            st.anim_t,
+            if st.update_available || st.install_required { p.accent } else if st.check_error.is_empty() { p.success } else { p.nav_text_dim },
         )?;
-        if st.hover == Hot::Minimize {
-            fill_rect(mem, &rects.minimize, p.bg_hover)?;
-        }
+        draw_text_ellipsis(mem, game_state, rail_card.left + 38, rail_card.top + 13, rail_card.right - rail_card.left - 50, 22, p.nav_text, 12)?;
         draw_text(
             mem,
-            "—",
-            rects.minimize.left,
-            rects.minimize.top + 6,
-            40,
-            28,
+            &format!("Launcher v{}  ·  auto-updates on", st.version.trim_start_matches('v')),
+            rail_card.left + 18,
+            rail_card.top + 40,
+            rail_card.right - rail_card.left - 30,
+            18,
             p.nav_text_dim,
-            16,
+            11,
             false,
-            true,
+            false,
         )?;
 
-        // Compact, truthful update status in the top command area.
+        // Window buttons (top right of the content area).
+        let close_hover = st.hover == Hot::Close;
+        if close_hover {
+            round_rect_path(mem, &rects.close, 10, COLORREF(0x004040E0))?;
+        } else if st.hover == Hot::Minimize {
+            round_rect_path(mem, &rects.minimize, 10, p.bg_hover)?;
+        }
+        draw_window_glyph(mem, &rects.close, true, if close_hover { COLORREF(0x00FFFFFF) } else { p.text_dim })?;
+        draw_window_glyph(mem, &rects.minimize, false, if st.hover == Hot::Minimize { p.text } else { p.text_dim })?;
+
+        // Compact, truthful update status chip beside the window buttons.
         let live_label = if st.checking {
-            "Checking"
+            "Checking for updates"
         } else if st.update_available {
             "Update ready"
         } else if st.install_required {
@@ -1765,36 +1755,15 @@ mod imp {
         } else if !st.check_error.is_empty() {
             "Check failed"
         } else {
-            "Ready"
+            "Up to date"
         };
-        // Keep the update chip clear of the command tabs on compact windows;
-        // the persistent bottom rail still shows the same install state.
-        if paint_w >= 1180 {
-            let top_status = RECT {
-                left: paint_w - 310,
-                top: 15,
-                right: paint_w - 114,
-                bottom: 49,
-            };
-            round_rect_path(mem, &top_status, 16, p.bg_alt)?;
-            round_rect_outline(mem, &top_status, 16, p.border)?;
-            draw_status_pulse(mem, top_status.left + 17, top_status.top + 17, st.anim_t, if st.update_available || st.install_required { p.accent } else { p.success })?;
-            draw_text(
-                mem,
-                live_label,
-                top_status.left + 32,
-                top_status.top + 6,
-                top_status.right - top_status.left - 40,
-                20,
-                if st.update_available || st.install_required {
-                    p.accent
-                } else {
-                    p.text_dim
-                },
-                10,
-                true,
-                true,
-            )?;
+        if paint_w >= 1180 && !matches!(st.view, View::Welcome | View::Onboarding) {
+            let top_status = RECT { left: paint_w - 330, top: 18, right: paint_w - 112, bottom: 52 };
+            round_rect_path(mem, &top_status, 34, p.bg_card)?;
+            round_rect_outline(mem, &top_status, 34, p.border)?;
+            let attention = st.update_available || st.install_required;
+            draw_status_pulse(mem, top_status.left + 20, top_status.top + 17, st.anim_t, if attention { p.accent } else if st.check_error.is_empty() { p.success } else { p.text_dim })?;
+            draw_text_ellipsis(mem, live_label, top_status.left + 36, top_status.top + 6, top_status.right - top_status.left - 48, 22, if attention { p.accent } else { p.text }, 12)?;
         }
 
         // Content.
@@ -1809,16 +1778,6 @@ mod imp {
             View::Settings => draw_settings_console(mem, st, &rects, p)?,
             View::Working => draw_working_view(mem, st, &rects, p)?,
         }
-
-        // Quiet footer shows the current install state and launcher version.
-        let activity = RECT { left: 0, top: paint_h - 38, right: paint_w, bottom: paint_h };
-        fill_rect(mem, &activity, p.bg_title)?;
-        fill_rect(mem, &RECT { left: 0, top: activity.top, right: paint_w, bottom: activity.top + 1 }, p.border)?;
-        let game_state = if st.install_required { "Flux Rec · not installed" } else if st.update_available { "Flux Rec · update ready" } else if st.checking { "Flux Rec · checking" } else { "Flux Rec · ready" };
-        draw_status_pulse(mem, 26, activity.top + 19, st.anim_t, if st.update_available || st.install_required { p.accent } else { p.success })?;
-        draw_text(mem, game_state, 42, activity.top + 8, 310, 20, p.nav_text_dim, 9, false, false)?;
-        draw_text(mem, &format!("Launcher {}", st.version), paint_w / 2 - 100, activity.top + 8, 200, 20, p.nav_text_dim, 9, false, true)?;
-        draw_text(mem, "UPDATE CHECKS BEFORE PLAY", paint_w - 270, activity.top + 8, 238, 20, p.nav_text_dim, 8, true, false)?;
 
         BitBlt(hdc, 0, 0, paint_w, paint_h, mem, 0, 0, SRCCOPY);
         SelectObject(mem, old_bmp);
@@ -1836,32 +1795,50 @@ mod imp {
         hover: bool,
         p: &Palette,
     ) -> Silent {
-        if active || hover {
-            round_rect_path(hdc, r, 12, if active { p.nav_card } else { COLORREF(0x002A3036) })?;
-        }
         if active {
-            let marker = RECT {
-                left: r.left + 2,
-                top: r.top + 8,
-                right: r.left + 5,
-                bottom: r.bottom - 8,
-            };
-            round_rect_path(hdc, &marker, 2, p.accent)?;
+            round_rect_path(hdc, r, 14, p.nav_card)?;
+            let marker = RECT { left: r.left + 6, top: r.top + 12, right: r.left + 9, bottom: r.bottom - 12 };
+            round_rect_path(hdc, &marker, 3, p.accent)?;
+        } else if hover {
+            round_rect_path(hdc, r, 14, COLORREF(0x0033251B))?;
         }
         let icon_color = if active { p.accent } else { p.nav_text_dim };
-        draw_nav_icon(hdc, label, r.left + 11, r.top + 14, icon_color)?;
+        draw_nav_icon(hdc, label, r.left + 18, r.top + 12, icon_color)?;
         draw_text(
             hdc,
             label,
-            r.left + 40,
-            r.top + 10,
-            r.right - r.left - 47,
-            27,
-            if active { p.nav_text } else { p.nav_text_dim },
-            10,
+            r.left + 50,
+            r.top + 12,
+            r.right - r.left - 58,
+            22,
+            if active || hover { p.nav_text } else { p.nav_text_dim },
+            14,
             active,
             false,
         )?;
+        Ok(())
+    }
+
+    /// Minimize / close glyphs drawn with lines (no font-coverage risk).
+    unsafe fn draw_window_glyph(hdc: HDC, r: &RECT, close: bool, color: COLORREF) -> Silent {
+        let pen = CreatePen(PS_SOLID, 2, color);
+        if pen.is_invalid() {
+            return Err(());
+        }
+        let old = SelectObject(hdc, pen);
+        let cx = (r.left + r.right) / 2;
+        let cy = (r.top + r.bottom) / 2;
+        if close {
+            let _ = MoveToEx(hdc, cx - 6, cy - 6, None);
+            let _ = LineTo(hdc, cx + 6, cy + 6);
+            let _ = MoveToEx(hdc, cx + 6, cy - 6, None);
+            let _ = LineTo(hdc, cx - 6, cy + 6);
+        } else {
+            let _ = MoveToEx(hdc, cx - 7, cy, None);
+            let _ = LineTo(hdc, cx + 7, cy);
+        }
+        let _ = SelectObject(hdc, old);
+        let _ = DeleteObject(pen);
         Ok(())
     }
 
@@ -1915,20 +1892,71 @@ mod imp {
     }
 
     unsafe fn draw_surface(hdc: HDC, r: &RECT, p: &Palette, radius: i32) -> Silent {
-        let shadow = RECT {
-            left: r.left + 2,
-            top: r.top + 4,
-            right: r.right + 2,
-            bottom: r.bottom + 4,
-        };
-        round_rect_path(hdc, &shadow, radius, p.shadow)?;
+        // Soft two-step shadow, then the card and a hairline border.
+        let shadow = RECT { left: r.left, top: r.top + 3, right: r.right, bottom: r.bottom + 3 };
+        if !crate::gui_aa::round_fill(hdc, &shadow, radius, p.shadow, 150) {
+            round_rect_path(hdc, &shadow, radius, p.shadow)?;
+        }
         round_rect_path(hdc, r, radius, p.bg_card)?;
         round_rect_outline(hdc, r, radius, p.border)
     }
 
     unsafe fn draw_pill(hdc: HDC, r: &RECT, label: &str, bg: COLORREF, fg: COLORREF) -> Silent {
-        round_rect_path(hdc, r, (r.bottom - r.top) / 2, bg)?;
-        draw_text(hdc, label, r.left + 10, r.top + 3, r.right - r.left - 20, r.bottom - r.top - 6, fg, 10, true, true)
+        round_rect_path(hdc, r, r.bottom - r.top, bg)?;
+        draw_text_centered_line(hdc, label, r, fg, 11, true)
+    }
+
+    /// Single centered line inside `r` (vertically centered too).
+    unsafe fn draw_text_centered_line(hdc: HDC, text: &str, r: &RECT, color: COLORREF, size: i32, bold: bool) -> Silent {
+        let mut wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+        let font = cached_font(size.max(12), bold);
+        if font.is_invalid() {
+            return Err(());
+        }
+        let old = SelectObject(hdc, font);
+        SetBkMode(hdc, TRANSPARENT);
+        SetTextColor(hdc, color);
+        let mut rc = *r;
+        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+        SelectObject(hdc, old);
+        Ok(())
+    }
+
+    unsafe fn text_px_width(hdc: HDC, text: &str, size: i32, bold: bool) -> i32 {
+        let font = cached_font(size.max(12), bold);
+        if font.is_invalid() {
+            return 0;
+        }
+        let old = SelectObject(hdc, font);
+        let wide: Vec<u16> = text.encode_utf16().collect();
+        let mut sz = SIZE::default();
+        let _ = GetTextExtentPoint32W(hdc, &wide, &mut sz);
+        SelectObject(hdc, old);
+        sz.cx
+    }
+
+    /// Translucent dark pill with a colored status dot, for use on artwork.
+    unsafe fn draw_glass_pill(hdc: HDC, r: &RECT, label: &str, dot: COLORREF) -> Silent {
+        if !crate::gui_aa::round_fill(hdc, r, r.bottom - r.top, COLORREF(0x00140F0B), 200) {
+            round_rect_path(hdc, r, r.bottom - r.top, COLORREF(0x00140F0B))?;
+        }
+        let cy = (r.top + r.bottom) / 2;
+        if !crate::gui_aa::ellipse_fill(hdc, r.left + 13, cy - 4, r.left + 21, cy + 4, dot, 255) {
+            round_rect_path(hdc, &RECT { left: r.left + 13, top: cy - 4, right: r.left + 21, bottom: cy + 4 }, 8, dot)?;
+        }
+        let text_r = RECT { left: r.left + 28, top: r.top, right: r.right - 12, bottom: r.bottom };
+        let mut wide: Vec<u16> = label.encode_utf16().chain(std::iter::once(0)).collect();
+        let font = cached_font(12, true);
+        if font.is_invalid() {
+            return Err(());
+        }
+        let old = SelectObject(hdc, font);
+        SetBkMode(hdc, TRANSPARENT);
+        SetTextColor(hdc, COLORREF(0x00FFFFFF));
+        let mut rc = text_r;
+        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_END_ELLIPSIS | DT_NOPREFIX);
+        SelectObject(hdc, old);
+        Ok(())
     }
 
     unsafe fn draw_action_button(
@@ -1939,42 +1967,86 @@ mod imp {
         primary: bool,
         p: &Palette,
     ) -> Silent {
-        let bg = if primary {
-            if hover { p.accent_dark } else { p.accent }
-        } else if hover {
-            p.accent_soft
+        let radius = 14;
+        if primary {
+            round_rect_path(hdc, r, radius, if hover { p.accent_dark } else { p.accent })?;
         } else {
-            p.bg_card
-        };
-        round_rect_path(hdc, r, 12, bg)?;
-        if !primary {
-            round_rect_outline(hdc, r, 12, if hover { p.accent } else { p.border })?;
+            round_rect_path(hdc, r, radius, if hover { p.bg_hover } else { p.bg_alt })?;
+            round_rect_outline(hdc, r, radius, if hover { p.accent } else { p.border })?;
         }
-        draw_text(
+        draw_text_centered_line(
             hdc,
             label,
-            r.left + 10,
-            r.top + 9,
-            r.right - r.left - 20,
-            r.bottom - r.top - 18,
+            r,
             if primary { COLORREF(0x00FFFFFF) } else { p.text },
-            12,
-            true,
+            13,
             true,
         )
     }
 
+    /// The hero call to action: a large accent button with a play glyph.
+    unsafe fn draw_play_button(hdc: HDC, r: &RECT, label: &str, hover: bool, p: &Palette) -> Silent {
+        let glow = RECT { left: r.left - 3, top: r.top - 3, right: r.right + 3, bottom: r.bottom + 3 };
+        if hover {
+            let _ = crate::gui_aa::round_fill(hdc, &glow, 22, p.accent, 70);
+        }
+        round_rect_path(hdc, r, 16, if hover { p.accent_dark } else { p.accent })?;
+        let size = 16;
+        let text_w = text_px_width(hdc, label, size, true);
+        let icon_w = 14;
+        let gap = 12;
+        let total = icon_w + gap + text_w;
+        let start = (r.left + r.right) / 2 - total / 2;
+        let cy = (r.top + r.bottom) as f32 / 2.0;
+        let x0 = start as f32;
+        if !crate::gui_aa::polygon_fill(
+            hdc,
+            &[(x0, cy - 8.0), (x0 + icon_w as f32, cy), (x0, cy + 8.0)],
+            COLORREF(0x00FFFFFF),
+            255,
+        ) {
+            draw_text(hdc, "▶", start - 2, r.top + (r.bottom - r.top) / 2 - 10, 20, 20, COLORREF(0x00FFFFFF), 13, false, false)?;
+        }
+        let text_r = RECT { left: start + icon_w + gap, top: r.top, right: r.right - 8, bottom: r.bottom };
+        let mut wide: Vec<u16> = label.encode_utf16().chain(std::iter::once(0)).collect();
+        let font = cached_font(size, true);
+        if font.is_invalid() {
+            return Err(());
+        }
+        let old = SelectObject(hdc, font);
+        SetBkMode(hdc, TRANSPARENT);
+        SetTextColor(hdc, COLORREF(0x00FFFFFF));
+        let mut rc = text_r;
+        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
+        SelectObject(hdc, old);
+        Ok(())
+    }
+
+    /// Secondary button that sits on top of artwork (translucent glass).
+    unsafe fn draw_glass_button(hdc: HDC, r: &RECT, label: &str, hover: bool) -> Silent {
+        if !crate::gui_aa::round_fill(hdc, r, 16, COLORREF(0x00FFFFFF), if hover { 60 } else { 34 }) {
+            round_rect_path(hdc, r, 16, COLORREF(0x00463A30))?;
+        }
+        let _ = crate::gui_aa::round_outline(hdc, r, 16, COLORREF(0x00FFFFFF), 70);
+        draw_text_centered_line(hdc, label, r, COLORREF(0x00FFFFFF), 14, true)
+    }
+
+    /// Readability scrim over artwork: transparent at the top, dark at the bottom.
+    unsafe fn draw_art_scrim(hdc: HDC, r: &RECT, strength: u8) -> Silent {
+        if crate::gui_aa::gradient_v(hdc, r, COLORREF(0x000E0A07), 0, COLORREF(0x000E0A07), strength) {
+            return Ok(());
+        }
+        fill_gradient(hdc, r, COLORREF(0x00382B20), COLORREF(0x00180F09))
+    }
+
     unsafe fn draw_status_pulse(hdc: HDC, x: i32, y: i32, tick: u32, color: COLORREF) -> Silent {
         let phase = (tick % 24) as i32;
-        let radius = 4 + phase / 8;
-        let pen = CreatePen(PS_SOLID, 1, color);
-        if !pen.is_invalid() {
-            let old_pen = SelectObject(hdc, pen);
-            let old_brush = SelectObject(hdc, GetStockObject(NULL_BRUSH));
-            let _ = Ellipse(hdc, x - radius, y - radius, x + radius, y + radius);
-            let _ = SelectObject(hdc, old_pen);
-            let _ = SelectObject(hdc, old_brush);
-            let _ = DeleteObject(pen);
+        let radius = 5 + phase / 6;
+        let fade = (120 - phase * 5).clamp(0, 120) as u8;
+        if crate::gui_aa::ellipse_fill(hdc, x - radius, y - radius, x + radius, y + radius, color, fade / 2)
+            && crate::gui_aa::ellipse_fill(hdc, x - 4, y - 4, x + 4, y + 4, color, 255)
+        {
+            return Ok(());
         }
         let brush = CreateSolidBrush(color);
         if !brush.is_invalid() {
@@ -2055,7 +2127,8 @@ mod imp {
 
         draw_gallery_image(hdc, st, 0, &art, p)?;
         let overlay = RECT { left: art.left, top: art.bottom - 230, right: art.right, bottom: art.bottom };
-        fill_gradient(hdc, &overlay, COLORREF(0x003B2B1F), COLORREF(0x00180F09))?;
+        draw_art_scrim(hdc, &overlay, 215)?;
+        let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
         let feature = RECT { left: art.left + 24, top: art.top + 24, right: art.left + 190, bottom: art.top + 54 };
         draw_pill(hdc, &feature, "WELCOME TO FLUX REC", p.game_accent, COLORREF(0x00FFFFFF))?;
         if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, art.bottom - 151, 68).is_err() {
@@ -2101,7 +2174,8 @@ mod imp {
 
         draw_gallery_image(hdc, st, 4, &art, p)?;
         let overlay = RECT { left: art.left, top: art.bottom - 225, right: art.right, bottom: art.bottom };
-        fill_gradient(hdc, &overlay, COLORREF(0x003B2B1F), COLORREF(0x00180F09))?;
+        draw_art_scrim(hdc, &overlay, 215)?;
+        let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
         let step = RECT { left: art.left + 24, top: art.top + 24, right: art.left + 152, bottom: art.top + 54 };
         draw_pill(hdc, &step, "QUICK TOUR  ·  1 / 1", p.game_accent, COLORREF(0x00FFFFFF))?;
         if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, art.bottom - 149, 66).is_err() {
@@ -2153,8 +2227,8 @@ mod imp {
         if st.onboarding_pending {
             draw_text(hdc, "‹  Back to welcome", rects.account_back.left + 6, rects.account_back.top + 6, 150, 22, p.text_dim, 11, true, false)?;
         } else {
-            draw_text(hdc, "ACCOUNT", left, TITLE_H + 12, 260, 18, p.accent, 10, true, false)?;
-            draw_text(hdc, "Flux account", left, TITLE_H + 33, 380, 34, p.text, 26, true, false)?;
+            draw_text(hdc, "Account", content_left(st.win_w) + 2, 18, 360, 40, p.text, 30, true, false)?;
+            draw_text(hdc, "Sign in, create a Flux account or link your game profile.", left, TITLE_H + 26, right - left, 22, p.text_dim, 14, false, false)?;
         }
 
         let account_card = RECT { left, top, right: middle - 12, bottom: st.win_h - 34 };
@@ -2207,180 +2281,122 @@ mod imp {
         let hero = &rects.card;
         let content_x = hero.left;
         let content_w = hero.right - hero.left;
-        draw_text(hdc, "DISCOVER", content_x, TITLE_H + 3, 320, 17, p.game_accent, 10, true, false)?;
-        draw_text(hdc, "Featured this week", content_x, TITLE_H + 24, 590, 38, p.text, 29, true, false)?;
-        draw_text(hdc, "Install, update and jump back into Flux Rec.", content_x, TITLE_H + 62, 700, 22, p.text_dim, 12, false, false)?;
-        let shadow = RECT { left: hero.left + 2, top: hero.top + 5, right: hero.right + 2, bottom: hero.bottom + 5 };
-        round_rect_path(hdc, &shadow, 22, p.shadow)?;
-        let panel_w = ((hero.right - hero.left) / 3).clamp(266, 320);
-        let panel = RECT { left: hero.right - panel_w, top: hero.top, right: hero.right, bottom: hero.bottom };
-        let art = RECT { left: hero.left, top: hero.top, right: panel.left + 1, bottom: hero.bottom };
-        draw_surface(hdc, hero, p, 22)?;
-        draw_gallery_image(hdc, st, st.carousel_idx, &art, p)?;
-        let art_scrim = RECT { left: art.left, top: art.bottom - 190, right: art.right, bottom: art.bottom };
-        fill_gradient(hdc, &art_scrim, COLORREF(0x00382B20), COLORREF(0x00180F09))?;
-        let brand_chip = RECT { left: art.left + 24, top: art.top + 22, right: art.left + 160, bottom: art.top + 52 };
-        draw_pill(hdc, &brand_chip, "FEATURED GAME", p.game_accent, COLORREF(0x00FFFFFF))?;
+        draw_text(hdc, "Store", content_x, 18, 360, 40, p.text, 30, true, false)?;
 
-        let title_y = art.bottom - 176;
-        if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 26, title_y, 58).is_err() {
-            draw_logo(hdc, art.left + 26, title_y, 58, COLORREF(0x00FFFFFF))?;
+        // Full-bleed hero artwork, darkened on the left and bottom so the
+        // title, status and actions stay readable over any screenshot.
+        draw_gallery_image(hdc, st, st.carousel_idx, hero, p)?;
+        let scrim_w = ((content_w * 64) / 100).max(440);
+        let left_scrim = RECT { left: hero.left, top: hero.top, right: hero.left + scrim_w, bottom: hero.bottom };
+        let _ = crate::gui_aa::gradient_h(hdc, &left_scrim, COLORREF(0x000E0A07), 225, COLORREF(0x000E0A07), 0);
+        let bottom_scrim = RECT { left: hero.left, top: hero.bottom - 230, right: hero.right, bottom: hero.bottom };
+        draw_art_scrim(hdc, &bottom_scrim, 200)?;
+        let _ = crate::gui_aa::round_corners_mask(hdc, hero, 26, p.bg);
+        round_rect_outline(hdc, hero, 26, p.border)?;
+
+        let x = hero.left + 36;
+        let chip = RECT { left: x, top: hero.top + 30, right: x + 150, bottom: hero.top + 58 };
+        draw_pill(hdc, &chip, "FEATURED GAME", p.accent, COLORREF(0x00FFFFFF))?;
+
+        let play = &rects.play;
+        let text_w = (scrim_w - 72).max(320);
+        let logo_y = play.top - 176;
+        if draw_logo_bitmap(hdc, st.logo_bitmap, x, logo_y, 58).is_err() {
+            draw_logo(hdc, x, logo_y, 58, COLORREF(0x00FFFFFF))?;
         }
-        draw_text(hdc, "FLUX REC", art.left + 98, title_y + 2, 420, 40, COLORREF(0x00FFFFFF), 30, true, false)?;
-        draw_text(hdc, "Meet friends, discover rooms and make your own.", art.left + 100, title_y + 45, (art.right - art.left - 124).max(180), 24, COLORREF(0x00E9E1DA), 11, false, false)?;
-
-        // Store-style product panel keeps install, update and online state
-        // visible beside the feature art, without covering the screenshot.
-        round_rect_path(hdc, &panel, 22, p.bg_card)?;
-        round_rect_outline(hdc, &panel, 22, p.border)?;
-        let panel_rule = RECT {
-            left: panel.left + 1,
-            top: panel.top + 24,
-            right: panel.left + 4,
-            bottom: panel.bottom - 24,
-        };
-        fill_rect(hdc, &panel_rule, p.game_accent)?;
-        round_rect_outline(hdc, hero, 22, p.border)?;
-        let panel_x = panel.left + 22;
-        let panel_right = panel.right - 18;
-        let panel_text_w = panel_right - panel_x;
-        let compact_panel = hero.bottom - hero.top < 370;
-        let status = if st.checking {
-            "CHECKING FOR UPDATES"
-        } else if st.install_required {
-            "READY TO INSTALL"
-        } else if st.update_available {
-            "UPDATE AVAILABLE"
-        } else if !st.check_error.is_empty() {
-            "UPDATE CHECK WILL RETRY"
-        } else {
-            "READY TO PLAY"
-        };
-        let status_fg = if st.update_available || st.install_required {
-            p.game_accent
-        } else if st.check_error.is_empty() {
-            p.success
-        } else {
-            p.text_dim
-        };
-        let status_bg = if st.update_available || st.install_required {
-            p.game_accent_soft
-        } else {
-            p.bg_alt
-        };
-        let status_y = panel.top + if compact_panel { 18 } else { 22 };
-        let status_chip = RECT {
-            left: panel_x,
-            top: status_y,
-            right: panel_right,
-            bottom: status_y + 28,
-        };
-        draw_pill(hdc, &status_chip, status, status_bg, status_fg)?;
+        draw_text(hdc, "FLUX REC", x + 74, logo_y + 4, text_w - 74, 52, COLORREF(0x00FFFFFF), 42, true, false)?;
         draw_text(
             hdc,
-            "Flux Rec",
-            panel_x,
-            panel.top + if compact_panel { 52 } else { 64 },
-            panel_text_w,
-            34,
-            p.text,
+            "Meet friends, explore thousands of rooms and build your own.",
+            x,
+            logo_y + 70,
+            text_w,
             24,
-            true,
-            false,
-        )?;
-        draw_text(
-            hdc,
-            "Explore rooms, play and create together.",
-            panel_x,
-            panel.top + if compact_panel { 88 } else { 101 },
-            panel_text_w,
-            42,
-            p.text_dim,
-            10,
+            COLORREF(0x00EFE8E2),
+            16,
             false,
             false,
         )?;
-        let separator_y = panel.top + if compact_panel { 136 } else { 153 };
-        fill_rect(
-            hdc,
-            &RECT {
-                left: panel_x,
-                top: separator_y,
-                right: panel_right,
-                bottom: separator_y + 1,
-            },
-            p.border,
-        )?;
-        let row_y = separator_y + if compact_panel { 14 } else { 18 };
-        draw_people_icon(hdc, panel_x + 1, row_y, p.accent)?;
+
+        // Status + players row.
+        let (status, dot) = if st.checking {
+            ("Checking for updates", p.text_dim)
+        } else if st.install_required {
+            ("Ready to install", p.accent)
+        } else if st.update_available {
+            ("Update available", p.accent)
+        } else if !st.check_error.is_empty() {
+            ("Update check will retry", p.text_dim)
+        } else {
+            ("Ready to play", p.success)
+        };
+        let meta_y = logo_y + 108;
+        let status_w = text_px_width(hdc, status, 12, true) + 64;
+        let status_chip = RECT { left: x, top: meta_y, right: x + status_w, bottom: meta_y + 30 };
+        draw_glass_pill(hdc, &status_chip, status, dot)?;
         let players = match (st.players, st.player_count_pending) {
             (Some(count), _) => format!("{count} players online"),
-            (None, true) => "Checking online".to_string(),
+            (None, true) => "Checking who is online".to_string(),
             (None, false) => "Online count unavailable".to_string(),
         };
-        draw_text_ellipsis(hdc, &players, panel_x + 30, row_y, panel_text_w - 32, 20, p.text, 10)?;
-        draw_text(
-            hdc,
-            "WINDOWS  ·  MULTIPLAYER",
-            panel_x,
-            separator_y + if compact_panel { 43 } else { 50 },
-            panel_text_w,
-            17,
-            p.text_dim,
-            8,
-            true,
-            false,
-        )?;
-        let free_label_y = separator_y + 75;
-        if hero.bottom - hero.top >= 370 {
-            let package = if st.update_available {
-                st.update_size_bytes
-                    .map(|bytes| format!("Update download · {}", crate::progress::format_bytes(bytes)))
-                    .unwrap_or_else(|| "Update download size shown when transfer starts".to_string())
-            } else if st.install_required {
-                format!("Game download · {}", crate::progress::format_bytes(crate::CLIENT_ZIP_SIZE))
-            } else {
-                "Installed · Flux Rec 2026 build".to_string()
-            };
-            draw_text_ellipsis(hdc, &package, panel_x, free_label_y, panel_text_w, 19, p.text, 9)?;
-            let timing_y = free_label_y + 20;
-            draw_text(
-                hdc,
-                "Live speed and remaining time appear during transfer.",
-                panel_x,
-                timing_y,
-                panel_text_w,
-                18,
-                p.text_dim,
-                8,
-                false,
-                false,
-            )?;
-        }
-        let play_label = if st.install_required { "Install Flux Rec" } else if st.update_available { "Update & play" } else { "Play now" };
-        draw_action_button(hdc, &rects.play, play_label, st.hover == Hot::Play, true, p)?;
-        draw_action_button(hdc, &rects.details, "Game details", st.hover == Hot::Details, false, p)?;
+        let players_w = text_px_width(hdc, &players, 12, true) + 64;
+        let players_chip = RECT { left: status_chip.right + 10, top: meta_y, right: status_chip.right + 10 + players_w, bottom: meta_y + 30 };
+        draw_glass_pill(hdc, &players_chip, &players, p.success)?;
 
-        let section_y = hero.bottom + 20;
-        draw_text(hdc, "Step inside", content_x, section_y, 430, 26, p.text, 19, true, false)?;
-        draw_text(hdc, "A first look at what is waiting in Flux Rec.", content_x, section_y + 27, 560, 20, p.text_dim, 11, false, false)?;
-        let gap = 14;
+        let play_label = if st.install_required { "Install" } else if st.update_available { "Update & Play" } else { "Play" };
+        draw_play_button(hdc, play, play_label, st.hover == Hot::Play, p)?;
+        draw_glass_button(hdc, &rects.details, "Game details", st.hover == Hot::Details)?;
+
+        // Download facts in a glass card on the right of wide heroes.
+        if content_w >= 900 {
+            let card = RECT { left: hero.right - 32 - 300, top: hero.bottom - 32 - 104, right: hero.right - 32, bottom: hero.bottom - 32 };
+            if !crate::gui_aa::round_fill(hdc, &card, 18, COLORREF(0x00140F0B), 190) {
+                round_rect_path(hdc, &card, 18, COLORREF(0x00140F0B))?;
+            }
+            let _ = crate::gui_aa::round_outline(hdc, &card, 18, COLORREF(0x00FFFFFF), 40);
+            let (head, body) = if st.update_available {
+                (
+                    format!("Update {}", display_update_version(&st.update_version)),
+                    st.update_size_bytes
+                        .map(|bytes| format!("{} download · installs before launch", crate::progress::format_bytes(bytes)))
+                        .unwrap_or_else(|| "Installs automatically before launch".to_string()),
+                )
+            } else if st.install_required {
+                (
+                    "Free download".to_string(),
+                    format!("{} · Windows · multiplayer", crate::progress::format_bytes(crate::CLIENT_ZIP_SIZE)),
+                )
+            } else {
+                ("Installed".to_string(), "Flux Rec 2026 build · Windows".to_string())
+            };
+            draw_text(hdc, "DOWNLOAD", card.left + 20, card.top + 16, 260, 16, COLORREF(0x00F9C063), 11, true, false)?;
+            draw_text_ellipsis(hdc, &head, card.left + 20, card.top + 36, 262, 26, COLORREF(0x00FFFFFF), 18)?;
+            draw_text_ellipsis(hdc, &body, card.left + 20, card.top + 66, 262, 20, COLORREF(0x00D9D2CC), 12)?;
+        }
+
+        // "Step inside" gallery row.
+        let section_y = hero.bottom + 26;
+        draw_text(hdc, "Step inside", content_x, section_y, 430, 28, p.text, 20, true, false)?;
+        draw_text(hdc, "A first look at what is waiting in Flux Rec.", content_x + text_px_width(hdc, "Step inside", 20, true) + 16, section_y + 6, 520, 20, p.text_dim, 13, false, false)?;
+        let gap = 16;
         let tile_w = (content_w - gap * 2) / 3;
-        let tile_top = section_y + 53;
-        let tile_h = (st.win_h - tile_top - 18).clamp(100, 170);
+        let tile_top = section_y + 42;
+        let tile_h = (st.win_h - tile_top - 28).clamp(96, 210);
         let scenes = [
-            (0usize, "MEET UP", "Find a room and say hello"),
-            (4usize, "MAKE", "Build a space of your own"),
-            (5usize, "PLAY", "Jump into a game together"),
+            (0usize, "Meet up", "Find a room and say hello"),
+            (4usize, "Make", "Build a space of your own"),
+            (5usize, "Play", "Jump into a game together"),
         ];
         for (i, (shot, title, sub)) in scenes.iter().enumerate() {
-            let x = content_x + i as i32 * (tile_w + gap);
-            let card = RECT { left: x, top: tile_top, right: x + tile_w, bottom: tile_top + tile_h };
-            draw_surface(hdc, &card, p, 12)?;
-            let image = RECT { left: card.left + 1, top: card.top + 1, right: card.right - 1, bottom: card.bottom - 46 };
-            draw_gallery_image(hdc, st, *shot, &image, p)?;
-            draw_text(hdc, title, card.left + 14, card.bottom - 40, tile_w - 28, 16, p.game_accent, 9, true, false)?;
-            draw_text_ellipsis(hdc, sub, card.left + 14, card.bottom - 23, tile_w - 28, 16, p.text_dim, 9)?;
+            let tx = content_x + i as i32 * (tile_w + gap);
+            let tile = RECT { left: tx, top: tile_top, right: tx + tile_w, bottom: tile_top + tile_h };
+            draw_gallery_image(hdc, st, *shot, &tile, p)?;
+            let scrim = RECT { left: tile.left, top: tile.bottom - 90.min(tile_h), right: tile.right, bottom: tile.bottom };
+            draw_art_scrim(hdc, &scrim, 220)?;
+            let _ = crate::gui_aa::round_corners_mask(hdc, &tile, 18, p.bg);
+            round_rect_outline(hdc, &tile, 18, p.border)?;
+            draw_text(hdc, title, tile.left + 18, tile.bottom - 54, tile_w - 36, 24, COLORREF(0x00FFFFFF), 17, true, false)?;
+            draw_text_ellipsis(hdc, sub, tile.left + 18, tile.bottom - 30, tile_w - 36, 18, COLORREF(0x00D9D2CC), 12)?;
         }
         Ok(())
     }
@@ -2799,179 +2815,83 @@ mod imp {
 
     unsafe fn draw_library_installed(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
         let card = &rects.library_card;
-        let count = if st.install_required { "READY TO INSTALL" } else { "IN YOUR LIBRARY" };
+        draw_text(hdc, "Library", card.left, 18, 360, 40, p.text, 30, true, false)?;
 
-        // Lead with the game itself, like a modern game-library home screen.
-        // The old half-art/half-details split made the single installed game
-        // feel like a setup dialog and left most of the window visually flat.
-        draw_surface(hdc, card, p, 20)?;
-        let art = RECT {
-            left: card.left + 1,
-            top: card.top + 1,
-            right: card.right - 1,
-            bottom: card.bottom - 1,
-        };
-        draw_gallery_image(hdc, st, st.carousel_idx, &art, p)?;
+        // The single game leads the page as one large artwork card.
+        draw_gallery_image(hdc, st, st.carousel_idx, card, p)?;
+        let scrim_w = (((card.right - card.left) * 62) / 100).max(440);
+        let left_scrim = RECT { left: card.left, top: card.top, right: card.left + scrim_w, bottom: card.bottom };
+        let _ = crate::gui_aa::gradient_h(hdc, &left_scrim, COLORREF(0x000E0A07), 220, COLORREF(0x000E0A07), 0);
+        let lower_scrim = RECT { left: card.left, top: card.bottom - 240, right: card.right, bottom: card.bottom };
+        draw_art_scrim(hdc, &lower_scrim, 210)?;
+        let _ = crate::gui_aa::round_corners_mask(hdc, card, 26, p.bg);
+        round_rect_outline(hdc, card, 26, p.border)?;
 
-        let top_scrim = RECT {
-            left: art.left,
-            top: art.top,
-            right: art.right,
-            bottom: art.top + 66,
-        };
-        fill_gradient(hdc, &top_scrim, COLORREF(0x00191512), COLORREF(0x0029231C))?;
-        let lower_scrim = RECT {
-            left: art.left,
-            top: art.bottom - 206,
-            right: art.right,
-            bottom: art.bottom,
-        };
-        fill_gradient(hdc, &lower_scrim, COLORREF(0x00352A20), COLORREF(0x000C0A09))?;
+        let x = card.left + 36;
+        let tag = if st.install_required { "READY TO INSTALL" } else { "IN YOUR LIBRARY" };
+        let tag_w = text_px_width(hdc, tag, 11, true) + 32;
+        draw_pill(hdc, &RECT { left: x, top: card.top + 30, right: x + tag_w, bottom: card.top + 58 }, tag, p.accent, COLORREF(0x00FFFFFF))?;
 
-        let collection_tag = RECT {
-            left: art.left + 24,
-            top: art.top + 20,
-            right: art.left + 196,
-            bottom: art.top + 51,
-        };
-        draw_pill(hdc, &collection_tag, count, p.game_accent, COLORREF(0x00FFFFFF))?;
-        let platform_tag = RECT {
-            left: art.right - 194,
-            top: art.top + 20,
-            right: art.right - 24,
-            bottom: art.top + 51,
-        };
-        draw_pill(
-            hdc,
-            &platform_tag,
-            "RIPO TEAM  ·  WINDOWS",
-            COLORREF(0x001D1C1A),
-            COLORREF(0x00F4EDE6),
-        )?;
-
-        let identity_y = art.bottom - 150;
-        if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, identity_y, 64).is_err() {
-            draw_logo(hdc, art.left + 28, identity_y, 64, COLORREF(0x00FFFFFF))?;
+        let play = &rects.library_play;
+        let identity_y = play.top - 176;
+        if draw_logo_bitmap(hdc, st.logo_bitmap, x, identity_y, 58).is_err() {
+            draw_logo(hdc, x, identity_y, 58, COLORREF(0x00FFFFFF))?;
         }
-        draw_text(
-            hdc,
-            "FLUX REC",
-            art.left + 110,
-            identity_y - 2,
-            (art.right - art.left - 400).max(220),
-            42,
-            COLORREF(0x00FFFFFF),
-            32,
-            true,
-            false,
-        )?;
-        draw_text(
-            hdc,
-            "Explore rooms. Play together. Create something yours.",
-            art.left + 112,
-            identity_y + 39,
-            (art.right - art.left - 420).max(200),
-            24,
-            COLORREF(0x00F4EDE6),
-            12,
-            false,
-            false,
-        )?;
+        draw_text(hdc, "FLUX REC", x + 74, identity_y + 4, scrim_w - 110, 52, COLORREF(0x00FFFFFF), 42, true, false)?;
+        draw_text(hdc, "Explore rooms. Play together. Create something yours.", x, identity_y + 70, scrim_w - 72, 24, COLORREF(0x00EFE8E2), 16, false, false)?;
 
-        let state = if st.checking {
-            "Checking for updates"
+        let (state, dot) = if st.checking {
+            ("Checking for updates", p.text_dim)
         } else if st.install_required {
-            "Ready to install"
+            ("Ready to install", p.accent)
         } else if st.update_available {
-            "Update available"
+            ("Update available", p.accent)
         } else if !st.check_error.is_empty() {
-            "Update check will retry"
+            ("Update check will retry", p.text_dim)
         } else {
-            "Ready to play"
+            ("Ready to play", p.success)
         };
-        let version = if st.update_available {
-            format!("Version {} is ready to apply", display_update_version(&st.update_version))
-        } else if st.checking {
-            "Update check in progress".to_string()
-        } else if !st.check_error.is_empty() {
-            "The check will retry before launch".to_string()
-        } else {
-            "Updates are checked before launch".to_string()
-        };
+        let meta_y = identity_y + 108;
+        let state_w = text_px_width(hdc, state, 12, true) + 64;
+        let state_chip = RECT { left: x, top: meta_y, right: x + state_w, bottom: meta_y + 30 };
+        draw_glass_pill(hdc, &state_chip, state, dot)?;
         let players = match (st.players, st.player_count_pending) {
             (Some(count), _) => format!("{count} online"),
             (None, true) => "Checking online".to_string(),
             (None, false) => "Online count unavailable".to_string(),
         };
-        let status_width = (art.right - art.left - 48).min(360).max(220);
-        let status_rect = RECT {
-            left: art.right - status_width - 24,
-            top: art.top + 86,
-            right: art.right - 24,
-            bottom: art.top + 186,
-        };
-        round_rect_path(hdc, &status_rect, 16, COLORREF(0x00131110))?;
-        round_rect_outline(hdc, &status_rect, 16, COLORREF(0x00746A61))?;
-        draw_status_pulse(
-            hdc,
-            status_rect.left + 20,
-            status_rect.top + 24,
-            st.anim_t,
-            if st.update_available || st.install_required { p.game_accent } else { p.success },
-        )?;
-        draw_text_ellipsis(
-            hdc,
-            state,
-            status_rect.left + 36,
-            status_rect.top + 12,
-            status_width - 54,
-            22,
-            COLORREF(0x00FFFFFF),
-            11,
-        )?;
-        draw_text_ellipsis(
-            hdc,
-            &version,
-            status_rect.left + 20,
-            status_rect.top + 43,
-            status_width - 40,
-            19,
-            COLORREF(0x00D9D4CF),
-            9,
-        )?;
-        draw_people_icon(hdc, status_rect.left + 20, status_rect.top + 72, p.accent)?;
-        draw_text_ellipsis(
-            hdc,
-            &players,
-            status_rect.left + 50,
-            status_rect.top + 69,
-            status_width - 68,
-            20,
-            COLORREF(0x00D9D4CF),
-            9,
-        )?;
+        let players_w = text_px_width(hdc, &players, 12, true) + 64;
+        draw_glass_pill(hdc, &RECT { left: state_chip.right + 10, top: meta_y, right: state_chip.right + 10 + players_w, bottom: meta_y + 30 }, &players, p.success)?;
 
-        let play_label = if st.install_required { "Install Flux Rec" } else if st.update_available { "Update & play" } else { "Play now" };
-        draw_action_button(hdc, &rects.library_play, play_label, st.hover == Hot::Play, true, p)?;
+        let play_label = if st.install_required { "Install" } else if st.update_available { "Update & Play" } else { "Play" };
+        draw_play_button(hdc, play, play_label, st.hover == Hot::Play, p)?;
         if !st.install_required {
-            draw_action_button(hdc, &rects.uninstall, "Uninstall", st.hover == Hot::Uninstall, false, p)?;
+            draw_glass_button(hdc, &rects.uninstall, "Uninstall", st.hover == Hot::Uninstall)?;
         }
 
-        let foot = RECT { left: card.left, top: card.bottom + 16, right: card.right, bottom: card.bottom + 72 };
-        round_rect_path(hdc, &foot, 14, p.bg_card)?;
-        round_rect_outline(hdc, &foot, 14, p.border)?;
-        let segment_w = (foot.right - foot.left) / 3;
+        // Three quiet facts under the card.
+        let version = if st.update_available {
+            format!("Version {} ready to apply", display_update_version(&st.update_version))
+        } else if st.checking {
+            "Checking now".to_string()
+        } else if !st.check_error.is_empty() {
+            "Retries before launch".to_string()
+        } else {
+            "Checked before every launch".to_string()
+        };
+        let foot_top = card.bottom + 18;
+        let gap = 16;
+        let seg_w = ((card.right - card.left) - gap * 2) / 3;
         for (i, (label, value)) in [
-            ("INSTALL", if st.install_required { "Ready to install" } else { "Installed on this PC" }),
-            ("UPDATES", if st.update_available { "Update ready" } else { "Checked before play" }),
-            ("ONLINE", players.as_str()),
+            ("INSTALL", if st.install_required { "Not installed yet".to_string() } else { "Installed on this PC".to_string() }),
+            ("UPDATES", version),
+            ("ONLINE", players.clone()),
         ].iter().enumerate() {
-            let seg_left = foot.left + i as i32 * segment_w;
-            if i > 0 {
-                fill_rect(hdc, &RECT { left: seg_left, top: foot.top + 12, right: seg_left + 1, bottom: foot.bottom - 12 }, p.border)?;
-            }
-            draw_text(hdc, label, seg_left + 18, foot.top + 8, segment_w - 36, 14, p.game_accent, 8, true, false)?;
-            draw_text_ellipsis(hdc, value, seg_left + 18, foot.top + 25, segment_w - 36, 21, p.text, 10)?;
+            let left = card.left + i as i32 * (seg_w + gap);
+            let seg = RECT { left, top: foot_top, right: left + seg_w, bottom: foot_top + 72 };
+            draw_surface(hdc, &seg, p, 18)?;
+            draw_text(hdc, label, seg.left + 20, seg.top + 14, seg_w - 40, 16, p.game_accent, 11, true, false)?;
+            draw_text_ellipsis(hdc, value, seg.left + 20, seg.top + 34, seg_w - 40, 24, p.text, 15)?;
         }
         Ok(())
     }
@@ -3295,7 +3215,7 @@ mod imp {
         let idx = if st.carousel_bitmaps.is_empty() { 0 } else { st.carousel_idx % st.carousel_bitmaps.len() };
         draw_gallery_image(hdc, st, idx, car, p)?;
         let media_footer = RECT { left: car.left, top: car.bottom - 48, right: car.right, bottom: car.bottom };
-        fill_gradient(hdc, &media_footer, COLORREF(0x00382B20), COLORREF(0x00180F09))?;
+        draw_art_scrim(hdc, &media_footer, 215)?;
         let screen_title = RECT { left: car.left + 18, top: car.bottom - 37, right: car.left + 280, bottom: car.bottom - 10 };
         draw_pill(hdc, &screen_title, "FLUX REC  ·  GAMEPLAY", p.game_accent, COLORREF(0x00FFFFFF))?;
         draw_text_ellipsis(hdc, SCREENSHOT_NAMES.get(idx).copied().unwrap_or("Flux Rec"), car.left + 304, car.bottom - 38, car.right - car.left - 330, 22, COLORREF(0x00FFFFFF), 11)?;
@@ -3442,17 +3362,16 @@ mod imp {
         let left = content_left(st.win_w);
         let right = st.win_w - 36;
         let middle = left + (right - left) * 49 / 100;
-        draw_text(hdc, "PREFERENCES", left, TITLE_H + 8, 260, 17, p.game_accent, 10, true, false)?;
-        draw_text(hdc, "Settings", left, TITLE_H + 27, 340, 38, p.text, 29, true, false)?;
+        draw_text(hdc, "Settings", left + 2, 18, 360, 40, p.text, 30, true, false)?;
         draw_text_ellipsis(
             hdc,
             "Manage Flux Rec installation, repairs and launcher appearance.",
-            left + 338,
-            TITLE_H + 42,
-            right - left - 338,
+            left,
+            TITLE_H + 30,
+            right - left,
             22,
             p.text_dim,
-            11,
+            14,
         )?;
 
         let theme_card = RECT {
@@ -3670,9 +3589,8 @@ mod imp {
 
     unsafe fn draw_downloads_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
         let card = &rects.downloads_card;
-        draw_text(hdc, "DOWNLOAD MANAGER", card.left, TITLE_H + 13, 300, 18, p.game_accent, 10, true, false)?;
-        draw_text(hdc, "Install activity", card.left, TITLE_H + 34, 360, 36, p.text, 27, true, false)?;
-        draw_text(hdc, "One place for Flux Rec setup and updates", card.right - 320, TITLE_H + 47, 320, 22, p.text_dim, 11, false, false)?;
+        draw_text(hdc, "Downloads", card.left, 18, 360, 40, p.text, 30, true, false)?;
+        draw_text(hdc, "Install activity · one place for Flux Rec setup and updates", card.left, TITLE_H + 38, card.right - card.left, 22, p.text_dim, 14, false, false)?;
 
         round_rect_path(hdc, card, 16, p.bg_card)?;
         round_rect_outline(hdc, card, 16, p.border)?;
@@ -3834,50 +3752,51 @@ mod imp {
         Ok(())
     }
     unsafe fn draw_working_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
-        let left = content_left(st.win_w) + 8;
-        let right = st.win_w - 32;
-        let top = TITLE_H + 42;
+        let left = content_left(st.win_w) + 2;
+        let right = st.win_w - 42;
+        let top = TITLE_H + 4;
         let bottom = st.win_h - 32;
         let width = right - left;
-        let art_w = (width * 43 / 100).clamp(360, 510);
+        let title = if st.install_required { "Installing" } else if st.update_available { "Updating" } else { "Launching" };
+        draw_text(hdc, title, left, 18, 400, 40, p.text, 30, true, false)?;
+
+        let art_w = (width * 42 / 100).clamp(340, 520);
         let art = RECT { left, top, right: left + art_w, bottom };
         let panel = RECT { left: art.right + 20, top, right, bottom };
         draw_gallery_image(hdc, st, st.carousel_idx, &art, p)?;
-        let art_overlay = RECT { left: art.left, top: art.bottom - 176, right: art.right, bottom: art.bottom };
-        fill_gradient(hdc, &art_overlay, COLORREF(0x00382B20), COLORREF(0x00180F09))?;
-        let brand = RECT { left: art.left + 22, top: art.top + 22, right: art.left + 174, bottom: art.top + 50 };
-        draw_pill(hdc, &brand, "RIPO TEAM", p.game_accent, COLORREF(0x00FFFFFF))?;
-        if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 24, art.bottom - 94, 60).is_err() {
-            draw_logo(hdc, art.left + 24, art.bottom - 94, 60, COLORREF(0x00FFFFFF))?;
+        let art_overlay = RECT { left: art.left, top: art.bottom - 220, right: art.right, bottom: art.bottom };
+        draw_art_scrim(hdc, &art_overlay, 215)?;
+        let _ = crate::gui_aa::round_corners_mask(hdc, &art, 26, p.bg);
+        round_rect_outline(hdc, &art, 26, p.border)?;
+        draw_pill(hdc, &RECT { left: art.left + 28, top: art.top + 28, right: art.left + 140, bottom: art.top + 56 }, "RIPO TEAM", p.accent, COLORREF(0x00FFFFFF))?;
+        if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, art.bottom - 112, 56).is_err() {
+            draw_logo(hdc, art.left + 28, art.bottom - 112, 56, COLORREF(0x00FFFFFF))?;
         }
-        draw_text(hdc, "FLUX REC", art.left + 98, art.bottom - 89, art_w - 120, 38, COLORREF(0x00FFFFFF), 27, true, false)?;
-        draw_text(hdc, "A place to play, build and explore", art.left + 100, art.bottom - 50, art_w - 122, 24, COLORREF(0x00E9E1DA), 10, false, false)?;
-        round_rect_outline(hdc, &art, 18, p.border)?;
+        draw_text(hdc, "FLUX REC", art.left + 98, art.bottom - 110, art_w - 120, 44, COLORREF(0x00FFFFFF), 34, true, false)?;
+        draw_text(hdc, "A place to play, build and explore", art.left + 30, art.bottom - 46, art_w - 60, 22, COLORREF(0x00EFE8E2), 14, false, false)?;
 
-        draw_surface(hdc, &panel, p, 18)?;
-        let bx = panel.left + 34;
-        let bw = panel.right - bx - 34;
-        let by = panel.top + (panel.bottom - panel.top) / 2 - 82;
+        draw_surface(hdc, &panel, p, 26)?;
+        let bx = panel.left + 40;
+        let bw = panel.right - bx - 40;
+        let by = panel.top + (panel.bottom - panel.top) / 2 - 120;
         let activity = if st.install_required { "INSTALLING FLUX REC" } else if st.update_available { "APPLYING GAME UPDATE" } else { "STARTING FLUX REC" };
-        let status_chip = RECT { left: bx, top: by - 95, right: bx + 184, bottom: by - 65 };
-        draw_pill(hdc, &status_chip, activity, p.game_accent_soft, p.game_accent)?;
-        draw_text(hdc, "Getting your game ready", bx, by - 48, bw, 42, p.text, 27, true, false)?;
-        draw_text(hdc, "The launcher will continue when this step finishes.", bx, by - 3, bw, 24, p.text_dim, 11, false, false)?;
+        let chip_w = text_px_width(hdc, activity, 11, true) + 32;
+        draw_pill(hdc, &RECT { left: bx, top: by, right: bx + chip_w, bottom: by + 28 }, activity, p.accent_soft, p.game_accent)?;
+        draw_text(hdc, "Getting your game ready", bx, by + 44, bw, 40, p.text, 30, true, false)?;
+        draw_text(hdc, "The launcher continues on its own when this step finishes.", bx, by + 88, bw, 22, p.text_dim, 14, false, false)?;
+
+        // Big percentage + stage, then a smooth progress bar.
+        let pct = format!("{}%", st.percent);
+        draw_text(hdc, &pct, bx, by + 132, 200, 60, p.text, 52, true, false)?;
         let stage = if !st.stage.is_empty() { st.stage.as_str() } else { "Preparing game files…" };
-        draw_text_ellipsis(hdc, stage, bx, by + 42, bw, 24, p.text, 12)?;
+        let pct_w = text_px_width(hdc, &pct, 52, true);
+        draw_text_ellipsis(hdc, stage, bx + pct_w + 20, by + 146, bw - pct_w - 20, 22, p.text, 15)?;
         if !st.detail.is_empty() {
-            draw_text_ellipsis(hdc, &st.detail, bx, by + 70, bw, 22, p.text_dim, 10)?;
+            draw_text_ellipsis(hdc, &st.detail, bx + pct_w + 20, by + 170, bw - pct_w - 20, 20, p.text_dim, 12)?;
         }
 
-        // Progress bar (smoothed animation).
-        let bar = RECT {
-            left: bx,
-            top: by + 111,
-            right: bx + bw,
-            bottom: by + 127,
-        };
-        round_rect_path(hdc, &bar, 16, p.track)?;
-        // Smooth toward the target.
+        let bar = RECT { left: bx, top: by + 206, right: bx + bw, bottom: by + 218 };
+        round_rect_path(hdc, &bar, 12, p.track)?;
         let target = st.percent as f32;
         if (st.progress_anim - target).abs() < 0.5 {
             st.progress_anim = target;
@@ -3886,30 +3805,12 @@ mod imp {
         } else {
             st.progress_anim = target;
         }
-        let fill_w = ((bw - 4) as f32 * st.progress_anim / 100.0) as i32;
-        if fill_w > 4 {
-            let fill = RECT {
-                left: bx + 2,
-                top: by + 113,
-                right: bx + 2 + fill_w,
-                bottom: by + 125,
-            };
-            // Gradient fill for the bar.
-            fill_gradient(hdc, &fill, p.game_accent, p.accent_dark)?;
+        let fill_w = (bw as f32 * st.progress_anim / 100.0) as i32;
+        if fill_w > 0 {
+            let fill = RECT { left: bx, top: bar.top, right: bx + fill_w.max(12).min(bw), bottom: bar.bottom };
+            round_rect_path(hdc, &fill, 12, p.accent)?;
         }
-        draw_text(
-            hdc,
-            &format!("{}%", st.percent),
-            bx,
-            by + 137,
-            bw,
-            26,
-            p.text_dim,
-            12,
-            true,
-            false,
-        )?;
-        draw_text(hdc, "Please keep the launcher open while it works.", bx, by + 175, bw, 24, p.text_dim, 10, false, false)?;
+        draw_text(hdc, "Please keep the launcher open while it works.", bx, by + 236, bw, 20, p.text_dim, 12, false, false)?;
         let _ = rects;
         Ok(())
     }

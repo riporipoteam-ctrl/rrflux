@@ -30,6 +30,7 @@ pub(crate) mod bepinex;
 mod transaction; // v0.2.0: transactional staging, atomic swap, rollback
 mod guide; // one-time guided Windows Security exclusion setup (2026-09-25)
 pub(crate) mod gui;
+pub(crate) mod gui_aa; // v1.0.99: anti-aliased GDI+ drawing for the redesigned launcher UI
 pub(crate) mod gui_library; // v1.0.0: Ripo Team Launcher library UI
 pub(crate) mod icon_patch; // v1.0.3: patch game exe icon to blue Flux Rec logo
 pub(crate) mod launcher;
