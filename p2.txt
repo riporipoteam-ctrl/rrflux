@@ -1,7 +1,14 @@
-# set 1: watch menu -> home, then PLAY tab
-tap:TAB
-wait:20
-shot:home
-click:525,1020
-wait:15
-shot:play
+# set 2 (p2, 30s after p1): HOME tab -> "Rec Center ->" button (both players go to the public Rec Center)
+wait:30
+click:381,1020
+wait:6
+shot:home2
+click:1542,332
+wait:10
+shot:rc_10
+wait:40
+shot:rc_50
+wait:60
+shot:rc_110
+wait:60
+shot:rc_170
