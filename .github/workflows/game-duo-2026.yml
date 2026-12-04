@@ -39,6 +39,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   # Fetch the exact client archive the launcher installs (same URL and size
@@ -162,10 +163,20 @@ jobs:
 
       - name: Download launcher release
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if ($env:LAUNCHER_TAG -like 'run:*') {
+            # Test build straight from a Build Ripo Team Launcher run artifact (no release needed).
+            $rid = $env:LAUNCHER_TAG.Substring(4)
+            gh run download $rid -R riporipoteam-ctrl/rrflux -n Ripo-Team-Launcher-Setup -D D:\la
+            Copy-Item (Get-ChildItem D:\la -Recurse -Filter FluxRec-Setup.exe | Select-Object -First 1).FullName D:\FluxRec-Setup.exe
+            "FluxRec-Setup.exe $((Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower())" | Out-File D:\SHA256SUMS.txt -Encoding ascii
+          } else {
           $base = "https://github.com/riporipoteam-ctrl/rrflux/releases/download/$env:LAUNCHER_TAG"
           Invoke-WebRequest "$base/FluxRec-Setup.exe" -OutFile D:\FluxRec-Setup.exe
           Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile D:\SHA256SUMS.txt
+          }
           $want = ([regex]::Match((Get-Content D:\SHA256SUMS.txt -Raw), '[0-9a-fA-F]{64}')).Value.ToLower()
           $got = (Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower()
           Write-Host "sha256 want=$want got=$got"
@@ -222,6 +233,13 @@ jobs:
           sc.exe query RefereeClientApp | Write-Host
           Get-Content "$env:WINDIR\System32\drivers\etc\hosts" | Select-String -NotMatch '^\s*#' | Write-Host
 
+      - name: Seed Flux theme (player 1 Flux Rec, player 2 Dark)
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:LOCALAPPDATA 'FluxRec'; New-Item -ItemType Directory $d -Force | Out-Null
+          $t = if ('${{ matrix.player }}' -eq '1') { 'Flux Rec' } else { 'Dark' }
+          Set-Content -NoNewline -Path (Join-Path $d 'theme.txt') -Value $t
+          Write-Host "theme seeded: $t"
       - name: Launch via RipoTeamLauncher --launch-game
         shell: pwsh
         run: |
