@@ -77,6 +77,8 @@
 		// (its private half is the Space secret TACHYON_RELAY_SIGNING_KEY). Safe to commit.
 		"TACHYON_RELAY_PUBKEY": "REEkNBukZTcg2uG1dD3u0rkseJS82ZR1s8zWrBbKKdc=",
 		// The relay Space the */5 cron keeps awake.
-		"RELAY_KEEPALIVE_URL": "https://riponoob-fluxrec-relay.hf.space"
+		"RELAY_KEEPALIVE_URL": "https://riponoob-fluxrec-relay.hf.space",
+		// CI duo test accounts only (FluxTester42=21, FluxTester44=24): land straight in an RR Original.
+		"ACCOUNT_ROOM_REDIRECTS": "21:2=MakeItToMidnight;24:2=Showdown"
 	}
 }
