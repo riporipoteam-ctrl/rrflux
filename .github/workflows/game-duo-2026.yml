@@ -222,6 +222,13 @@ jobs:
           sc.exe query RefereeClientApp | Write-Host
           Get-Content "$env:WINDIR\System32\drivers\etc\hosts" | Select-String -NotMatch '^\s*#' | Write-Host
 
+      - name: Seed Flux theme (player 1 Flux Rec, player 2 Dark)
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:LOCALAPPDATA 'FluxRec'; New-Item -ItemType Directory $d -Force | Out-Null
+          $t = if ('${{ matrix.player }}' -eq '1') { 'Flux Rec' } else { 'Dark' }
+          Set-Content -NoNewline -Path (Join-Path $d 'theme.txt') -Value $t
+          Write-Host "theme seeded: $t"
       - name: Launch via RipoTeamLauncher --launch-game
         shell: pwsh
         run: |
