@@ -1,2 +1,23 @@
-# set 3: state check after relay v18 restart
-shot:state3
+# set 4 (p2 first = master): TAB -> HOME -> "Rec Center ->", then stay >= 7 min
+tap:TAB
+wait:15
+shot:menu4
+click:381,1020
+wait:6
+click:1542,332
+wait:30
+shot:rc_30
+wait:60
+shot:rc_90
+wait:60
+shot:rc_150
+wait:60
+shot:rc_210
+wait:60
+shot:rc_270
+wait:60
+shot:rc_330
+wait:60
+shot:rc_390
+wait:60
+shot:rc_450
