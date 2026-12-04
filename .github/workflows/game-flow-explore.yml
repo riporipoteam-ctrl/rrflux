@@ -130,7 +130,10 @@ jobs:
       - name: Install RecNetPlugin + configs
         shell: pwsh
         run: |
-          Invoke-WebRequest -Uri "https://github.com/recflare/patch/releases/download/20230414.2/RecNetPlugin.dll" -OutFile "D:\FluxRec\BepInEx\plugins\RecNetPlugin.dll"
+          # Use this branch's Flux Rec plugin build when present (the one players get).
+          $own = Join-Path $env:GITHUB_WORKSPACE "game\installer\assets\RecNetPlugin.dll"
+          if (Test-Path $own) { Copy-Item $own "D:\FluxRec\BepInEx\plugins\RecNetPlugin.dll" -Force; Write-Host "using branch plugin" }
+          else { Invoke-WebRequest -Uri "https://github.com/recflare/patch/releases/download/20230414.2/RecNetPlugin.dll" -OutFile "D:\FluxRec\BepInEx\plugins\RecNetPlugin.dll" }
           $cfgDir = "D:\FluxRec\BepInEx\config"
           New-Item -ItemType Directory $cfgDir -Force | Out-Null
           $cfg = @"
