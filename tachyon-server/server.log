@@ -1,0 +1,142 @@
+[2026-12-04T15:47:11.753Z] === TachyonServer (Flux Rec) starting === build=v22 version=v22 exeSha256=e3ce85ffc9063d6cd9a9316c27a2ad0ee3257ad4565f17b80f058469161002c5 exePath=/home/sandbox/.dotnet/dotnet
+[2026-12-04T15:47:11.753Z] file log: /workspace/work/rrflux/tachyon-server/server.log
+[2026-12-04T15:47:11.755Z] [voice] Dissonance session id: 1389567445 (0x52D31DD5) — random nonzero u32 per process, per stock BaseServer
+[2026-12-04T15:47:11.756Z] LiteNetLib protocol id: 13 (docs fingerprint: 13)
+[2026-12-04T15:47:11.790Z] generated new 2048-bit server RSA key -> /workspace/work/rrflux/tachyon-server/server-key.xml
+[2026-12-04T15:47:11.796Z] server RSA key: 2048-bit, modulus sha256 fingerprint 6D6E10DB7520 (fp8 6D6E10DB)
+[2026-12-04T15:47:11.796Z] public key for client config (VoiceKeyXml): /workspace/work/rrflux/tachyon-server/voice-key-public.xml
+[2026-12-04T15:47:11.836Z] LISTENING udp/17794 instance='default'
+[2026-12-04T15:47:14.870Z] first inbound datagram from 127.0.0.1:39813: framing marker 0x11 (plaintext)
+[2026-12-04T15:47:14.880Z] [transport] connection request from 127.0.0.1:39813, connect data 2B: 0100
+[2026-12-04T15:47:14.899Z] [transport] LiteNetLib peer connected: id=0 endpoint=127.0.0.1:39813 (ConnectAccept flowed through RecRoomClientEncryptLayer)
+[2026-12-04T15:47:14.919Z] [reqdump] 127.0.0.1:39813 batch: len=1499B header: magic=0x1160 batchSize=1499 batchHash=0xE407E8734143C73C batchCount=1 bodyOffset=24
+[2026-12-04T15:47:14.920Z] [reqdump] decoded: index=1 nextField: packedUnsigned=1472 packedSigned(zigzag)=736 bytesAfterField=1472 — packedUnsigned EQUALS the remaining bytes: the field is a message SIZE prefix (MessageHeader framing)
+[2026-12-04T15:47:14.921Z] [reqdump] datagram[0..128]=60110000DB0500003CC7434173E807E4010000000000000009022E71427F88C611B23617B3117D9AE2A511A62289971197A3F54611D3F61CB811E951971711D22C7B224149223A22343234323433222C224154223A227946744A716C584C70316D57504E3145443665304478674266674E3533583056784B6F416D7346393341…(+1371B more)
+[2026-12-04T15:47:14.921Z] [reqdump] body[0..96]=09022E71427F88C611B23617B3117D9AE2A511A62289971197A3F54611D3F61CB811E951971711D22C7B224149223A22343234323433222C224154223A227946744A716C584C70316D57504E3145443665304478674266674E3533583056784B
+[2026-12-04T15:47:14.925Z] [handshake] ConnectionRequestMessage at index 1 from peer id=0 endpoint=127.0.0.1:39813: framing=size-prefixed (MessageHeader) 7 message versions, tail 1436B (first bytes: D22C7B224149223A22343234323433222C224154223A2279)
+[2026-12-04T15:47:14.926Z] [handshake]   versions[0] hash=0xC6887F42 (TimeSyncMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:14.926Z] [handshake]   versions[1] hash=0xB31736B2 (ConnectionRequestMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:14.926Z] [handshake]   versions[2] hash=0xA5E29A7D (ConnectionApprovedMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:14.926Z] [handshake]   versions[3] hash=0x978922A6 (NamedMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:14.926Z] [handshake]   versions[4] hash=0x46F5A397 (UnnamedMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:14.926Z] [handshake]   versions[5] hash=0xB81CF6D3 (DisconnectReasonMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:14.926Z] [handshake]   versions[6] hash=0x179751E9 (ServerLogMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:15.002Z] [presence] shard 'room-test-1' for account 424243
+[2026-12-04T15:47:15.007Z] RecRoomClientEncryptLayer session key installed for 127.0.0.1:39813 (normalized peer=InterNetwork:7F000001%0:39813; per-peer; 32 bytes)
+[2026-12-04T15:47:15.009Z] [handshake] APPROVED clientId=1 account=424243 vbSelfTest=PASS tokenAccount=424243 env=selftest accessTokenLen=21 approvalIndex=2 namedIndex=3
+[2026-12-04T15:47:15.009Z] [ngo] approval body sent to client 1: 392B, payload 195 chars, first 128B hex: 71427F88C611B23617B3117D9AE2A511A62289971197A3F54611D3F61CB811E9519717111122061A06EE018912014A0189E9890E018601CA01CA01BE01D20189B1892E01520189E989BA01CA01B6018A014A01A6012201BE015201DDDDD601B2015E01D601A601EA01A6019A018601C201260196012E012A011A018601ADC5DA
+[2026-12-04T15:47:15.009Z] [ngo] client 1 message indices: request=1 approval=2 named=3 timesync=0 unnamed=4 serverlog=6 disconnect=5
+[2026-12-04T15:47:15.009Z] SESSION_KEY_SHA256=e5567a0d9f8b5b37ec741edcb56bb24063235d2190164efd63dda2a8e64b31cc
+[2026-12-04T15:47:15.011Z] [roster] instance 'room-test-1': 424243 (client 1, dissonance 1)
+[2026-12-04T15:47:15.314Z] [ngo] NamedMessage from client 1 (account 424243): type=1 (DissonanceToServer) body 29B hex=0100170000008BC70273656C66746573742D766F6963652D70726F6265
+[2026-12-04T15:47:15.319Z] [voice] Dissonance packet from account 424243: 23B magic=0x8BC7 (stock=0x8BC7) inner=VoiceData(2) lengthPrefix=present (unwrapped) relayed to 0 peer(s) in instance 'room-test-1'
+[2026-12-04T15:47:15.455Z] [ngo] TimeSyncMessage from client 1 (index 0, body 11B: 03241EFCA9F1D24D62503F) — stock TimeSync is server->client only, so an inbound one is non-stock; captured, no reply fabricated (parsedTick=123456); the server's own 1/sec TimeSync stream is the stock mechanism
+[2026-12-04T15:47:15.516Z] [ngo] NamedMessage from client 1 (account 424243): type=30600 (unknown) body 23B hex=887766554433221173746F636B2D7536342D70726F6265
+[2026-12-04T15:47:15.516Z] [ngo] stock-u64 named header fallback, hash=0x1122334455667788 from client 1 (account 424243): payload 15B hex=73746F636B2D7536342D70726F6265 — capture only, not relayed (fork u16 parse is primary per docs; this path settles the stock-u64 claim in code)
+[2026-12-04T15:47:15.607Z] [ngo] NamedMessage from client 1 (account 424243): type=1 (DissonanceToServer) body 26B hex=0100140000008BC70401000003C00000BB800007343234323433
+[2026-12-04T15:47:15.609Z] [voice] Dissonance HandshakeRequest from account 424243: player='424243' codec=1 frameSize=960 sampleRate=48000 assignedDissonanceId=1 (20B): 8BC70401000003C00000BB800007343234323433
+[2026-12-04T15:47:15.610Z] [voice] sent Dissonance HandshakeResponse to account 424243: session=0x52D31DD5 clientId=1 clients=0 rooms=0 (stock on-join form; state burst follows)
+[2026-12-04T15:47:15.612Z] [voice] sent 1 Dissonance ClientState packet(s) to account 424243 (stock on-join state burst: one per handshaken member incl. self, joiner only)
+[2026-12-04T15:47:15.658Z] [ngo] NamedMessage from client 1 (account 424243): type=1 (DissonanceToServer) body 34B hex=01001C0000008BC70152D31DD50007343234323433000101000003C00000BB800000
+[2026-12-04T15:47:15.659Z] [voice] Dissonance ClientState from account 424243 (28B): player='424243' id=1 codec=1/960/48000 rooms=[] session=0x52D31DD5 — state recorded, verbatim broadcast to 0 other client(s)
+[2026-12-04T15:47:15.689Z] [ngo] NamedMessage from client 1 (account 424243): type=3 (RRClientToServerProxied) body 25B hex=03001609030000726F6F6D2D70726F786965642D70726F6265
+[2026-12-04T15:47:15.691Z] [cache] remove (caching=3) event=22 from client 1: 0 cached event(s) removed; instance 'room-test-1' now 0 event(s), 0 property update(s)
+[2026-12-04T15:47:15.691Z] [room] proxied relay (kind 3->4) from account 424243 (client 1): event=22 cacheIndex=777 caching=3 payload 23B, sender 1 prepended -> 1 recipient(s) in instance 'room-test-1'
+[2026-12-04T15:47:15.751Z] [ngo] NamedMessage from client 1 (account 424243): type=5 (RRClientToServer) body 17B hex=0500726F6F6D2D646174612D70726F6265
+[2026-12-04T15:47:15.752Z] [room] room-data relay (kind 5->6) from account 424243 (client 1): 15B first-bytes=726F6F6D2D646174612D70726F6265 -> 0 recipient(s) in instance 'room-test-1'
+[2026-12-04T15:47:15.843Z] [ngo] NamedMessage from client 1 (account 424243): type=5 (RRClientToServer) body 44B hex=0500640600000034003200340032003400330008000000730065006C00660074006500730074003400000000
+[2026-12-04T15:47:15.849Z] [presence] shard 'room-test-1' for account 424243
+[2026-12-04T15:47:15.852Z] [room] RR_JoinResponse account=424243 members=1 master=1 full player/room fields
+[2026-12-04T15:47:15.867Z] [ngo] TimeSync -> client 1 (account 424243): tick=124 — first of the stock 1/sec server->client TimeSync stream (body = one bit-packed tick, per stock TimeSyncMessage.cs / NetworkTimeSystem.cs)
+[2026-12-04T15:47:15.898Z] [ngo] NamedMessage from client 1 (account 424243): type=5 (RRClientToServer) body 9B hex=050066043400000000
+[2026-12-04T15:47:15.899Z] [room] authoritative RR_RoomUpdate mask=4 from master 1 -> 1 client(s), including sender
+[2026-12-04T15:47:17.376Z] first inbound datagram from 127.0.0.1:33911: framing marker 0x11 (plaintext)
+[2026-12-04T15:47:17.379Z] [transport] connection request from 127.0.0.1:33911, connect data 2B: 0100
+[2026-12-04T15:47:17.395Z] [transport] LiteNetLib peer connected: id=1 endpoint=127.0.0.1:33911 (ConnectAccept flowed through RecRoomClientEncryptLayer)
+[2026-12-04T15:47:17.410Z] [reqdump] 127.0.0.1:33911 batch: len=1499B header: magic=0x1160 batchSize=1499 batchHash=0x7EB241FF0D5A6093 batchCount=1 bodyOffset=24
+[2026-12-04T15:47:17.411Z] [reqdump] decoded: index=1 nextField: packedUnsigned=1472 packedSigned(zigzag)=736 bytesAfterField=1472 — packedUnsigned EQUALS the remaining bytes: the field is a message SIZE prefix (MessageHeader framing)
+[2026-12-04T15:47:17.411Z] [reqdump] datagram[0..128]=60110000DB05000093605A0DFF41B27E010000000000000009022E71427F88C611B23617B3117D9AE2A511A62289971197A3F54611D3F61CB811E951971711D22C7B224149223A22343234323432222C224154223A2276516441306D6E7466665938324C4445584451457454434A426E6E6974304D5232775659396D472B7746…(+1371B more)
+[2026-12-04T15:47:17.411Z] [reqdump] body[0..96]=09022E71427F88C611B23617B3117D9AE2A511A62289971197A3F54611D3F61CB811E951971711D22C7B224149223A22343234323432222C224154223A2276516441306D6E7466665938324C4445584451457454434A426E6E6974304D523277
+[2026-12-04T15:47:17.411Z] [handshake] ConnectionRequestMessage at index 1 from peer id=1 endpoint=127.0.0.1:33911: framing=size-prefixed (MessageHeader) 7 message versions, tail 1436B (first bytes: D22C7B224149223A22343234323432222C224154223A2276)
+[2026-12-04T15:47:17.411Z] [handshake]   versions[0] hash=0xC6887F42 (TimeSyncMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:17.411Z] [handshake]   versions[1] hash=0xB31736B2 (ConnectionRequestMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:17.411Z] [handshake]   versions[2] hash=0xA5E29A7D (ConnectionApprovedMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:17.411Z] [handshake]   versions[3] hash=0x978922A6 (NamedMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:17.411Z] [handshake]   versions[4] hash=0x46F5A397 (UnnamedMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:17.411Z] [handshake]   versions[5] hash=0xB81CF6D3 (DisconnectReasonMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:17.411Z] [handshake]   versions[6] hash=0x179751E9 (ServerLogMessage (Unity.Netcode.)) version=1
+[2026-12-04T15:47:17.416Z] [presence] shard 'room-test-1' for account 424242
+[2026-12-04T15:47:17.417Z] RecRoomClientEncryptLayer session key installed for 127.0.0.1:33911 (normalized peer=InterNetwork:7F000001%0:33911; per-peer; 32 bytes)
+[2026-12-04T15:47:17.417Z] [handshake] APPROVED clientId=2 account=424242 vbSelfTest=PASS tokenAccount=424242 env=selftest accessTokenLen=21 approvalIndex=2 namedIndex=3
+[2026-12-04T15:47:17.417Z] [ngo] approval body sent to client 2: 394B, payload 195 chars, first 128B hex: 71427F88C611B23617B3117D9AE2A511A62289971197A3F54611D3F61CB811E95197171121A20A1A06EE018912014A0189E9890E018601CA01CA01BE01D20189B1892E01520189E9894A010601E5A601D94201BE016A011E019E01D53E012E01E2012E01A601E6010A010601A201D1B601AD1E0116016201C5A601EA015A01DA
+[2026-12-04T15:47:17.417Z] [ngo] client 2 message indices: request=1 approval=2 named=3 timesync=0 unnamed=4 serverlog=6 disconnect=5
+[2026-12-04T15:47:17.417Z] SESSION_KEY_SHA256=d4dae4e86c54127f91167ba4fe812a0dc646a8da8eef03c605fca9c4930b2e42
+[2026-12-04T15:47:17.417Z] [roster] instance 'room-test-1': 424242 (client 2, dissonance 2), 424243 (client 1, dissonance 1)
+[2026-12-04T15:47:17.855Z] [ngo] TimeSyncMessage from client 2 (index 0, body 11B: 03241EFCA9F1D24D62503F) — stock TimeSync is server->client only, so an inbound one is non-stock; captured, no reply fabricated (parsedTick=123456); the server's own 1/sec TimeSync stream is the stock mechanism
+[2026-12-04T15:47:17.886Z] [ngo] TimeSync -> client 2 (account 424242): tick=184 — first of the stock 1/sec server->client TimeSync stream (body = one bit-packed tick, per stock TimeSyncMessage.cs / NetworkTimeSystem.cs)
+[2026-12-04T15:47:17.931Z] [ngo] NamedMessage from client 2 (account 424242): type=30600 (unknown) body 23B hex=887766554433221173746F636B2D7536342D70726F6265
+[2026-12-04T15:47:17.931Z] [ngo] stock-u64 named header fallback, hash=0x1122334455667788 from client 2 (account 424242): payload 15B hex=73746F636B2D7536342D70726F6265 — capture only, not relayed (fork u16 parse is primary per docs; this path settles the stock-u64 claim in code)
+[2026-12-04T15:47:18.007Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 26B hex=0100140000008BC70401000003C00000BB800007343234323432
+[2026-12-04T15:47:18.008Z] [voice] Dissonance HandshakeRequest from account 424242: player='424242' codec=1 frameSize=960 sampleRate=48000 assignedDissonanceId=2 (20B): 8BC70401000003C00000BB800007343234323432
+[2026-12-04T15:47:18.008Z] [voice] sent Dissonance HandshakeResponse to account 424242: session=0x52D31DD5 clientId=2 clients=0 rooms=0 (stock on-join form; state burst follows)
+[2026-12-04T15:47:18.009Z] [voice] sent 2 Dissonance ClientState packet(s) to account 424242 (stock on-join state burst: one per handshaken member incl. self, joiner only)
+[2026-12-04T15:47:18.040Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 34B hex=01001C0000008BC70152D31DD50007343234323432000201000003C00000BB800000
+[2026-12-04T15:47:18.040Z] [voice] Dissonance ClientState from account 424242 (28B): player='424242' id=2 codec=1/960/48000 rooms=[] session=0x52D31DD5 — state recorded, verbatim broadcast to 1 other client(s)
+[2026-12-04T15:47:18.086Z] [ngo] NamedMessage from client 2 (account 424242): type=3 (RRClientToServerProxied) body 25B hex=03001609030000726F6F6D2D70726F786965642D70726F6265
+[2026-12-04T15:47:18.086Z] [cache] remove (caching=3) event=22 from client 2: 0 cached event(s) removed; instance 'room-test-1' now 0 event(s), 1 property update(s)
+[2026-12-04T15:47:18.087Z] [room] proxied relay (kind 3->4) from account 424242 (client 2): event=22 cacheIndex=777 caching=3 payload 23B, sender 2 prepended -> 1 recipient(s) in instance 'room-test-1'
+[2026-12-04T15:47:18.162Z] [ngo] NamedMessage from client 2 (account 424242): type=5 (RRClientToServer) body 17B hex=0500726F6F6D2D646174612D70726F6265
+[2026-12-04T15:47:18.163Z] [room] room-data relay (kind 5->6) from account 424242 (client 2): 15B first-bytes=726F6F6D2D646174612D70726F6265 -> 0 recipient(s), held for 1 loading peer(s) in instance 'room-test-1'
+[2026-12-04T15:47:18.224Z] [ngo] NamedMessage from client 2 (account 424242): type=5 (RRClientToServer) body 44B hex=0500640600000034003200340032003400320008000000730065006C00660074006500730074003400000000
+[2026-12-04T15:47:18.226Z] [presence] shard 'room-test-1' for account 424242
+[2026-12-04T15:47:18.227Z] [room] RR_JoinResponse account=424242 members=2 master=1 full player/room fields
+[2026-12-04T15:47:18.230Z] [cache] replayed to joiner account=424242 client=2 in 'room-test-1': 1 property update(s), 0 cached event(s) (0B; by event: )
+[2026-12-04T15:47:18.352Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:18.357Z] [voice] ServerRelayUnreliable #1 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 1 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:19.357Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:19.357Z] [voice] ServerRelayUnreliable #2 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 1 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:20.371Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:20.372Z] [voice] ServerRelayUnreliable #3 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 1 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:21.370Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:21.370Z] [voice] ServerRelayUnreliable #4 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 1 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:22.384Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:22.385Z] [voice] ServerRelayUnreliable #5 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 1 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:23.398Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:23.398Z] [voice] ServerRelayUnreliable #6 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 1 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:24.395Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:24.395Z] [voice] ServerRelayUnreliable #7 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 1 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:25.407Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:25.408Z] [voice] ServerRelayUnreliable #8 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 1 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:26.406Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:26.406Z] [voice] ServerRelayUnreliable #9 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 1 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:27.043Z] RecRoomClientEncryptLayer session key cleared for 127.0.0.1:39813
+[2026-12-04T15:47:27.047Z] [session] account 424243 (client 1, peer id=0 endpoint=127.0.0.1:39813) left instance 'room-test-1': RemoteConnectionClose
+[2026-12-04T15:47:27.047Z] [voice] broadcast Dissonance RemoveClient for playerId 1 (account 424243) to 1 remaining client(s) — stale-playback cleanup per docs
+[2026-12-04T15:47:27.051Z] [room] member left account=424243 client=1 instance='room-test-1' (disconnect: RemoteConnectionClose) — RR_PlayerLeft(105, mask 0) sent to 1 remaining, new master 2 announced (102 mask 1)
+[2026-12-04T15:47:27.053Z] [roster] instance 'room-test-1': 424242 (client 2, dissonance 2)
+[2026-12-04T15:47:27.431Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:27.431Z] [voice] ServerRelayUnreliable #10 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 0 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:28.429Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:28.429Z] [voice] ServerRelayUnreliable #11 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 0 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:29.427Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:29.428Z] [voice] ServerRelayUnreliable #12 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 0 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:30.440Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:30.441Z] [voice] ServerRelayUnreliable #13 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 0 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:31.454Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:31.454Z] [voice] ServerRelayUnreliable #14 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 0 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:32.452Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:32.452Z] [voice] ServerRelayUnreliable #15 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 0 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:33.450Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:33.452Z] [voice] ServerRelayUnreliable #16 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 0 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:34.463Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:34.463Z] [voice] ServerRelayUnreliable #17 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 0 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:35.461Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:35.461Z] [voice] ServerRelayUnreliable #18 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 0 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:36.458Z] [ngo] NamedMessage from client 2 (account 424242): type=1 (DissonanceToServer) body 41B hex=0100230000008BC7080000000001FFFE00178BC70273656C66746573742D72656C61792D70726F6265
+[2026-12-04T15:47:36.458Z] [voice] ServerRelayUnreliable #19 from account 424242 (dissonance 2) session=0x00000000 dests=[65534] inner=VoiceData 23B -> delivered to 0 peer(s) (fallback: no named dest in instance)
+[2026-12-04T15:47:37.380Z] RecRoomClientEncryptLayer session key cleared for 127.0.0.1:33911
+[2026-12-04T15:47:37.382Z] [session] account 424242 (client 2, peer id=1 endpoint=127.0.0.1:33911) left instance 'room-test-1': RemoteConnectionClose
+[2026-12-04T15:47:37.382Z] [voice] broadcast Dissonance RemoveClient for playerId 2 (account 424242) to 0 remaining client(s) — stale-playback cleanup per docs
+[2026-12-04T15:47:37.382Z] [room] member left account=424242 client=2 instance='room-test-1' (disconnect: RemoteConnectionClose) — 0 remaining, notify not needed
+[2026-12-04T15:47:37.383Z] [cache] instance 'room-test-1' forgotten (member left, instance empty): 0 event(s), 1 property update(s)
+[2026-12-04T15:47:37.386Z] [roster] (empty)
