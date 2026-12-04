@@ -79,6 +79,6 @@
 		// The relay Space the */5 cron keeps awake.
 		"RELAY_KEEPALIVE_URL": "https://riponoob-fluxrec-relay.hf.space",
 		// CI duo test accounts only (FluxTester42=21, FluxTester44=24): land straight in an RR Original.
-		"ACCOUNT_ROOM_REDIRECTS": "21:2=MakeItToMidnight;24:2=Showdown"
+		"ACCOUNT_ROOM_REDIRECTS": ""
 	}
 }

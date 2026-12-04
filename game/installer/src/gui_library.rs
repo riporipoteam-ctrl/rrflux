@@ -1842,60 +1842,63 @@ mod imp {
         Ok(())
     }
 
-    /// 1.1.0 icon set: filled, anti-aliased glyphs on a 20x20 grid (GDI+). Returns false when
+    /// 1.1.1 icon set ("star-cut", matching the Ripo Team R-star logo): filled, anti-aliased
+    /// glyphs on a 20x20 grid (GDI+), each with one angled cut or star accent. Returns false when
     /// GDI+ is unavailable so the caller falls back to the plain GDI line icons below.
     unsafe fn draw_nav_icon_aa(hdc: HDC, label: &str, x: i32, y: i32, color: COLORREF) -> bool {
-        use crate::gui_aa::{ellipse_fill, ellipse_outline, polygon_fill, round_fill, round_outline};
+        use crate::gui_aa::{ellipse_fill, ellipse_outline, polygon_fill, round_fill};
         let (fx, fy) = (x as f32, y as f32);
         let rr = |l: i32, t: i32, r: i32, b: i32| RECT { left: x + l, top: y + t, right: x + r, bottom: y + b };
+        let white = COLORREF(0x00FFFFFF);
+        // Five-point star centred at (cx, cy) with outer radius ro.
+        let star = |cx: f32, cy: f32, ro: f32| -> Vec<(f32, f32)> {
+            (0..10)
+                .map(|i| {
+                    let r = if i % 2 == 0 { ro } else { ro * 0.45 };
+                    let a = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::PI / 5.0;
+                    (fx + cx + r * a.cos(), fy + cy + r * a.sin())
+                })
+                .collect()
+        };
         match label {
             "Store" => {
-                // Shopping bag: rounded body, handle, and a soft highlight band.
-                round_fill(hdc, &rr(2, 6, 18, 20), 6, color, 255)
-                    && ellipse_outline(hdc, x + 6, y + 1, x + 14, y + 10, 2.0, color, 255)
-                    && round_fill(hdc, &rr(5, 9, 15, 11), 2, COLORREF(0x00FFFFFF), 70)
+                // Storefront: slanted awning, body, door cut-out and a star on the awning.
+                polygon_fill(hdc, &[(fx + 1.0, fy + 7.0), (fx + 4.0, fy + 1.0), (fx + 19.0, fy + 1.0), (fx + 19.0, fy + 7.0)], color, 255)
+                    && round_fill(hdc, &rr(2, 8, 18, 20), 3, color, 200)
+                    && round_fill(hdc, &rr(8, 12, 12, 20), 2, white, 110)
+                    && polygon_fill(hdc, &star(12.0, 4.0, 2.6), white, 200)
             }
             "Library" => {
-                // 2x2 grid of rounded game tiles; the top-right one is highlighted.
-                round_fill(hdc, &rr(1, 1, 9, 9), 5, color, 255)
-                    && round_fill(hdc, &rr(11, 1, 19, 9), 5, color, 140)
-                    && round_fill(hdc, &rr(1, 11, 9, 19), 5, color, 140)
-                    && round_fill(hdc, &rr(11, 11, 19, 19), 5, color, 255)
+                // Three stacked game cards fanned out, front card carries a play triangle.
+                round_fill(hdc, &rr(5, 1, 19, 13), 4, color, 90)
+                    && round_fill(hdc, &rr(3, 4, 17, 16), 4, color, 160)
+                    && round_fill(hdc, &rr(1, 7, 15, 19), 4, color, 255)
+                    && polygon_fill(hdc, &[(fx + 6.0, fy + 10.0), (fx + 6.0, fy + 16.0), (fx + 11.0, fy + 13.0)], white, 220)
             }
             "Downloads" => {
-                // Bold down arrow into a tray.
-                round_fill(hdc, &rr(8, 1, 12, 11), 3, color, 255)
-                    && polygon_fill(hdc, &[(fx + 3.5, fy + 9.0), (fx + 16.5, fy + 9.0), (fx + 10.0, fy + 16.0)], color, 255)
-                    && round_fill(hdc, &rr(2, 17, 18, 20), 3, color, 200)
+                // Cloud with a bold arrow cutting down through it.
+                ellipse_fill(hdc, x + 1, y + 6, x + 10, y + 15, color, 200)
+                    && ellipse_fill(hdc, x + 6, y + 2, x + 17, y + 13, color, 200)
+                    && round_fill(hdc, &rr(3, 9, 19, 15), 3, color, 200)
+                    && round_fill(hdc, &rr(8, 6, 12, 15), 2, color, 255)
+                    && polygon_fill(hdc, &[(fx + 4.0, fy + 13.0), (fx + 16.0, fy + 13.0), (fx + 10.0, fy + 20.0)], color, 255)
             }
             "Account" => {
-                // Head + shoulders badge.
-                ellipse_fill(hdc, x + 6, y, x + 14, y + 8, color, 255)
-                    && round_fill(hdc, &rr(2, 10, 18, 20), 10, color, 255)
+                // Avatar in a ring, with a small star badge (signed-in profile).
+                ellipse_outline(hdc, x + 1, y + 1, x + 19, y + 19, 1.8, color, 160)
+                    && ellipse_fill(hdc, x + 7, y + 4, x + 13, y + 10, color, 255)
+                    && polygon_fill(hdc, &[(fx + 4.5, fy + 16.5), (fx + 7.0, fy + 11.5), (fx + 13.0, fy + 11.5), (fx + 15.5, fy + 16.5)], color, 255)
+                    && polygon_fill(hdc, &star(16.0, 4.0, 3.4), color, 255)
             }
             _ => {
-                // Gear: eight teeth around a ring.
-                let mut ok = ellipse_outline(hdc, x + 4, y + 4, x + 16, y + 16, 3.0, color, 255);
-                let (cx, cy) = (fx + 10.0, fy + 10.0);
-                for i in 0..8 {
-                    let a = i as f32 * std::f32::consts::FRAC_PI_4;
-                    let (sa, ca) = a.sin_cos();
-                    let (px, py) = (-sa, ca);
-                    let (r0, r1, w) = (6.5f32, 9.5f32, 1.7f32);
+                // Settings: three slider tracks with offset knobs.
+                let mut ok = true;
+                for (i, k) in [(0i32, 13i32), (1, 5), (2, 10)] {
+                    let ty = 3 + i * 6;
                     ok = ok
-                        && polygon_fill(
-                            hdc,
-                            &[
-                                (cx + ca * r0 + px * w, cy + sa * r0 + py * w),
-                                (cx + ca * r1 + px * w, cy + sa * r1 + py * w),
-                                (cx + ca * r1 - px * w, cy + sa * r1 - py * w),
-                                (cx + ca * r0 - px * w, cy + sa * r0 - py * w),
-                            ],
-                            color,
-                            255,
-                        );
+                        && round_fill(hdc, &rr(1, ty, 19, ty + 2), 1, color, 150)
+                        && ellipse_fill(hdc, x + k - 3, y + ty - 2, x + k + 3, y + ty + 4, color, 255);
                 }
-                let _ = round_outline; // kept in scope for future glyphs
                 ok
             }
         }
