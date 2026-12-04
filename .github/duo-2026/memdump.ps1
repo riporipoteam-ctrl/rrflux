@@ -53,6 +53,15 @@ $ga = $p.Modules | Where-Object { $_.ModuleName -eq 'GameAssembly.dll' } | Selec
 $base = [int64]$ga.BaseAddress; $size = [int64]$ga.ModuleMemorySize
 Write-Host ("GameAssembly base 0x{0:X} size 0x{1:X}" -f $base, $size)
 [MD]::DumpRange($base, $size, "$dst\GameAssembly.mem.dll")
+# UnityPlayer is packed on disk; the live image has the decrypted il2cpp API loader
+# (name -> ApiTable slot) and the populated ApiTable at RVA 0x1E9D890.
+$up = $p.Modules | Where-Object { $_.ModuleName -eq 'UnityPlayer.dll' } | Select-Object -First 1
+$ubase = [int64]$up.BaseAddress
+Write-Host ("UnityPlayer base 0x{0:X} size 0x{1:X}" -f $ubase, $up.ModuleMemorySize)
+[MD]::DumpRange($ubase, [int64]$up.ModuleMemorySize, "$dst\UnityPlayer.mem.dll")
+Compress-Archive -Path "$dst\UnityPlayer.mem.dll" -DestinationPath "$dst\UnityPlayer.mem.zip" -CompressionLevel Fastest
+Remove-Item "$dst\UnityPlayer.mem.dll" -ErrorAction SilentlyContinue
+("unityplayer {0:X}" -f $ubase) | Add-Content "$dst\gameassembly-base.txt"
 $c = [MD]::FindMeta()
 Write-Host "metadata candidates: $($c.Count)"
 $best = $null
@@ -92,4 +101,4 @@ foreach ($h in $hits) {
 }
 Compress-Archive -Path "$dst\GameAssembly.mem.dll" -DestinationPath "$dst\GameAssembly.mem.zip" -CompressionLevel Fastest
 Remove-Item "$dst\GameAssembly.mem.dll" -ErrorAction SilentlyContinue
-("base {0:X}" -f $base) | Set-Content "$dst\gameassembly-base.txt"
+("base {0:X}" -f $base) | Add-Content "$dst\gameassembly-base.txt"
