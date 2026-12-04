@@ -162,10 +162,20 @@ jobs:
 
       - name: Download launcher release
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if ($env:LAUNCHER_TAG -like 'run:*') {
+            # Test build straight from a Build Ripo Team Launcher run artifact (no release needed).
+            $rid = $env:LAUNCHER_TAG.Substring(4)
+            gh run download $rid -R riporipoteam-ctrl/rrflux -n Ripo-Team-Launcher-Setup -D D:\la
+            Copy-Item (Get-ChildItem D:\la -Recurse -Filter FluxRec-Setup.exe | Select-Object -First 1).FullName D:\FluxRec-Setup.exe
+            "FluxRec-Setup.exe $((Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower())" | Out-File D:\SHA256SUMS.txt -Encoding ascii
+          } else {
           $base = "https://github.com/riporipoteam-ctrl/rrflux/releases/download/$env:LAUNCHER_TAG"
           Invoke-WebRequest "$base/FluxRec-Setup.exe" -OutFile D:\FluxRec-Setup.exe
           Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile D:\SHA256SUMS.txt
+          }
           $want = ([regex]::Match((Get-Content D:\SHA256SUMS.txt -Raw), '[0-9a-fA-F]{64}')).Value.ToLower()
           $got = (Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower()
           Write-Host "sha256 want=$want got=$got"
