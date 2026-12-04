@@ -123,6 +123,13 @@ internal static class Program
         /// <summary>v17: cached (Photon 4/5) proxied events held back by the load gate,
         /// delivered in order once this peer is scene-ready instead of being dropped.</summary>
         public List<byte[]> PendingCached = new();
+        /// <summary>v18: room-data (kind 5->6) messages held while this peer or their sender was
+        /// still loading (v17 dropped them: a joiner's first player-property update never
+        /// reached the master). Delivered in order once both are scene-ready.</summary>
+        public List<(VoiceSession From, byte[] Body)> PendingRoomData = new();
+        /// <summary>v18: this player's RR_PlayerUpdate (op 103) bodies, replayed to late joiners
+        /// so they see current player properties (Photon sent actor properties on join).</summary>
+        public List<byte[]> PlayerUpdates = new();
         public List<MessageVersionData> Versions;
         public int NamedMessageIndex = -1;
         public int TimeSyncIndex = -1;
@@ -799,17 +806,50 @@ internal static class Program
                 // are sent RAW ([u16 type][payload], no Dissonance i32
                 // length wrapper — see BuildRawNamedMessageBody).
                 byte eventByte = rest.Length >= 1 ? rest[0] : (byte)0;
-                int cacheIndex = rest.Length >= 5
-                    ? rest[1] | (rest[2] << 8) | (rest[3] << 16) | (rest[4] << 24)
+                // v18: client->server header is [event][b1][caching][hasTargets][b4] for an
+                // untargeted event; with hasTargets=1 an i32 count + count i32 actor ids sit
+                // between hasTargets and b4 (Photon RaiseEventOptions.TargetActors). The
+                // server->client reader takes [i32 sender][event][4 header bytes][payload], so the
+                // target list is a routing directive for US: route to those actors only and
+                // forward the proven untargeted shape (hasTargets=0, list removed). v17 forwarded
+                // the list verbatim to everyone, so the joiner's RequestSpawnFromMasterClient RPC
+                // (event 36 targeted at the master) reached the master as garbage and the joiner
+                // timed out after ~150 s (FailedToSpawnPlayer 8713 -> TachyonClient.Disconnect).
+                List<ulong> targets = null;
+                byte[] norm = rest;
+                if (rest.Length >= 9 && rest[3] == 1)
+                {
+                    int n = rest[4] | (rest[5] << 8) | (rest[6] << 16) | (rest[7] << 24);
+                    int listEnd = 8 + n * 4;
+                    if (n >= 0 && n <= 64 && rest.Length >= listEnd + 1)
+                    {
+                        targets = new List<ulong>(n);
+                        for (int i = 0; i < n; i++)
+                        {
+                            int o = 8 + i * 4;
+                            targets.Add((ulong)(uint)(rest[o] | (rest[o + 1] << 8) | (rest[o + 2] << 16) | (rest[o + 3] << 24)));
+                        }
+                        norm = new byte[rest.Length - (listEnd - 4)];
+                        Array.Copy(rest, 0, norm, 0, 3);
+                        norm[3] = 0;
+                        Array.Copy(rest, listEnd, norm, 4, rest.Length - listEnd);
+                    }
+                    else
+                    {
+                        Log($"[room] proxied event={eventByte} from client {session.ClientId}: hasTargets=1 but target list unreadable (n={n}, {rest.Length}B) — forwarded as-is");
+                    }
+                }
+                int cacheIndex = norm.Length >= 5
+                    ? norm[1] | (norm[2] << 8) | (norm[3] << 16) | (norm[4] << 24)
                     : -1;
-                var fwd = new List<byte>(4 + rest.Length);
+                var fwd = new List<byte>(4 + norm.Length);
                 BytePacker.WriteI32LE(fwd, (int)session.ClientId);
-                fwd.AddRange(rest);
+                fwd.AddRange(norm);
                 byte[] fwdBody = NgoMessages.BuildRawNamedMessageBody(
                     NgoMessages.NamedRRServerToClientProxied, fwd.ToArray());
-                TryMarkRoomSceneReady(session, eventByte, rest.Length);
+                TryMarkRoomSceneReady(session, eventByte, norm.Length);
                 // v17: Photon EventCaching byte (header byte 2) — keep what a late joiner needs.
-                byte caching = rest.Length >= 3 ? rest[2] : (byte)0;
+                byte caching = norm.Length >= 3 ? norm[2] : (byte)0;
                 bool cached = caching is 4 or 5;
                 if (cached)
                 {
@@ -818,19 +858,34 @@ internal static class Program
                         SenderClientId = session.ClientId,
                         EventCode = eventByte,
                         Global = caching == 5,
-                        Payload = rest.Length > 5 ? rest[5..] : Array.Empty<byte>(),
+                        Payload = norm.Length > 5 ? norm[5..] : Array.Empty<byte>(),
                         ServerToClientBody = fwdBody,
                     });
                 }
                 else if (caching is 6 or 3)
                 {
                     int removed = Cache.Remove(session.InstanceId, eventByte, session.ClientId,
-                        rest.Length > 5 ? rest[5..] : Array.Empty<byte>());
+                        norm.Length > 5 ? norm[5..] : Array.Empty<byte>());
                     var (ce, cp) = Cache.Count(session.InstanceId);
                     Log($"[cache] remove (caching={caching}) event={eventByte} from client {session.ClientId}: {removed} cached event(s) removed; instance '{session.InstanceId}' now {ce} event(s), {cp} property update(s)");
                 }
                 int proxiedSent = 0;
                 int proxiedHeld = 0;
+                if (targets != null)
+                {
+                    // Explicitly addressed (an RPC to the master, or the master's reply / state
+                    // sync to one player): deliver now to exactly those actors. The scene-ready
+                    // gate is for broadcast streams; an addressed message is meant for its target
+                    // as it is (the client queues while its networking is paused for load).
+                    foreach (var other in Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId && targets.Contains(s.ClientId)).ToList())
+                    {
+                        if (eventByte == 22 && !ReferenceEquals(other, session)) continue;
+                        SendMessage(other, fwdBody);
+                        proxiedSent++;
+                    }
+                    Log($"[room] targeted proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} caching={caching} targets=[{string.Join(",", targets)}] payload {norm.Length}B (target list stripped) -> {proxiedSent} recipient(s) in instance '{session.InstanceId}'");
+                    break;
+                }
                 // RRBufferedRoomEvent (22) is a loopback barrier — sender only, never cross-peer.
                 foreach (var other in Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId).ToList())
                 {
@@ -852,7 +907,7 @@ internal static class Program
                     SendMessage(other, fwdBody);
                     proxiedSent++;
                 }
-                Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} cacheIndex={cacheIndex} caching={caching} payload {rest.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s){(proxiedHeld > 0 ? $", held for {proxiedHeld} loading peer(s)" : "")} in instance '{session.InstanceId}'");
+                Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} cacheIndex={cacheIndex} caching={caching} payload {norm.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s){(proxiedHeld > 0 ? $", held for {proxiedHeld} loading peer(s)" : "")} in instance '{session.InstanceId}'");
                 break;
             }
             case NgoMessages.NamedRRClientToServer:
@@ -901,6 +956,8 @@ internal static class Program
                     session.RoomSceneReady = false;
                     session.JoinRequestUtc = DateTime.UtcNow;
                     session.PendingCached.Clear();
+                    session.PendingRoomData.Clear();
+                    session.PlayerUpdates.Clear();
                     if (!string.Equals(previousInstance, session.InstanceId, StringComparison.Ordinal))
                         ForgetOrTrimInstance(previousInstance, session.ClientId, "member moved to another instance");
 
@@ -931,7 +988,14 @@ internal static class Program
                         SendMessage(member, NgoMessages.BuildRawNamedMessageBody(
                             NgoMessages.NamedRRServerToClient, joined));
                     Log($"[room] RR_JoinResponse account={session.AccountId} members={members.Count} master={masterId} full player/room fields");
-                    if (members.Count > 1) ReplayRoomStateToJoiner(session);
+                    if (members.Count > 1)
+                    {
+                        int pu = 0;
+                        foreach (var member in members.Where(s => !ReferenceEquals(s, session)))
+                            foreach (var body in member.PlayerUpdates.ToList()) { SendMessage(session, body); pu++; }
+                        if (pu > 0) Log($"[room] replayed {pu} RR_PlayerUpdate(s) of existing members to joiner account={session.AccountId}");
+                        ReplayRoomStateToJoiner(session);
+                    }
                     return;
                 }
 
@@ -979,18 +1043,36 @@ internal static class Program
                 // no header is measured for kinds 5/6, so none is added —
                 // to every OTHER approved session in the instance, as the
                 // server->client kind 6, raw named framing (no i32 wrapper).
+                // v18: RR_Leave (op 106) is a client->server request; relaying it made the
+                // remaining player log "Received unknown server message code RR_Leave". The
+                // disconnect that follows does the cleanup.
+                if (rest.Length > 0 && rest[0] == 106)
+                {
+                    Log($"[room] RR_Leave from account {session.AccountId} (client {session.ClientId}) — consumed (client->server only)");
+                    return;
+                }
                 if (rest.Length > 0)
                     TryMarkRoomSceneReady(session, rest[0], rest.Length);
                 byte[] roomBody = NgoMessages.BuildRawNamedMessageBody(
                     NgoMessages.NamedRRServerToClient, rest);
+                if (rest.Length > 0 && rest[0] == 103)
+                {
+                    session.PlayerUpdates.Add(roomBody);
+                    if (session.PlayerUpdates.Count > 500) session.PlayerUpdates.RemoveAt(0);
+                }
                 int roomSent = 0;
+                int roomHeld = 0;
                 foreach (var other in Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId && !ReferenceEquals(s, session)).ToList())
                 {
-                    if (!RoomPeersMayExchange(session, other)) continue;
+                    if (!RoomPeersMayExchange(session, other))
+                    {
+                        if (other.JoinedPlayerData != null) { other.PendingRoomData.Add((session, roomBody)); roomHeld++; }
+                        continue;
+                    }
                     SendMessage(other, roomBody);
                     roomSent++;
                 }
-                Log($"[room] room-data relay (kind 5->6) from account {session.AccountId} (client {session.ClientId}): {rest.Length}B first-bytes={Hex(rest, 64)} -> {roomSent} recipient(s) in instance '{session.InstanceId}'");
+                Log($"[room] room-data relay (kind 5->6) from account {session.AccountId} (client {session.ClientId}): {rest.Length}B first-bytes={Hex(rest, 64)} -> {roomSent} recipient(s){(roomHeld > 0 ? $", held for {roomHeld} loading peer(s)" : "")} in instance '{session.InstanceId}'");
                 break;
             }
             case NgoMessages.NamedRRServerToClientProxied:
@@ -1077,6 +1159,22 @@ internal static class Program
     {
         foreach (var s in Sessions.Values)
         {
+            if (s.PendingRoomData.Count > 0 && s.Approved)
+            {
+                int delivered = 0, dropped = 0;
+                var keep = new List<(VoiceSession From, byte[] Body)>();
+                foreach (var item in s.PendingRoomData.ToList())
+                {
+                    bool senderHere = item.From.Approved && Sessions.ContainsKey(item.From.Peer) && item.From.InstanceId == s.InstanceId;
+                    if (!senderHere) { dropped++; continue; }
+                    if (keep.Count == 0 && RoomPeersMayExchange(item.From, s)) { SendMessage(s, item.Body); delivered++; }
+                    else keep.Add(item); // preserve order behind the first still-blocked item
+                }
+                s.PendingRoomData.Clear();
+                s.PendingRoomData.AddRange(keep);
+                if (delivered > 0 || dropped > 0)
+                    Log($"[room] delivered {delivered} held room-data message(s) to account={s.AccountId} client={s.ClientId}{(dropped > 0 ? $" ({dropped} dropped: sender gone)" : "")}");
+            }
             if (s.PendingCached.Count == 0 || !s.Approved || !IsSceneReady(s)) continue;
             var held = s.PendingCached.ToList();
             s.PendingCached.Clear();
