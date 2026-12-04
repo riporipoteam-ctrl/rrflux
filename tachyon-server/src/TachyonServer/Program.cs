@@ -1204,6 +1204,10 @@ internal static class Program
     private static readonly bool LeaveNotifyEnabled =
         !string.Equals(Environment.GetEnvironmentVariable("TACHYON_LEAVE_NOTIFY"), "off", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>v20: fields-mask byte after the clientId in RR_PlayerLeft (env TACHYON_LEAVE_MASK, default 0).</summary>
+    private static readonly byte LeaveMaskByte =
+        byte.TryParse(Environment.GetEnvironmentVariable("TACHYON_LEAVE_MASK"), out var lm) ? lm : (byte)0;
+
     private static void NotifyRoomMemberLeft(VoiceSession leaver, string instance, string why)
     {
         if (leaver.JoinedPlayerData == null || string.IsNullOrEmpty(instance)) return;
@@ -1225,6 +1229,12 @@ internal static class Program
         }
         var left = new List<byte> { 105 };
         left.AddRange(BitConverter.GetBytes(leaver.ClientId));
+        // v20: PROVEN on a real client (duo run 47327435409): 105 IS RR_PlayerLeft — the client
+        // deserialized it as RecRoom.Networking.PlayerLeftData, but threw "Reading past the end
+        // of the buffer" inside NetworkedRoomData.NetworkSerialize with only [u64 clientId], so
+        // the ghost stayed. PlayerJoined (104) data is [u64 clientId][byte fields mask]..., so
+        // the shared NetworkedRoomData base reads clientId THEN a mask byte. Mask 0 = no fields.
+        left.Add(LeaveMaskByte);
         byte[] leftBody = NgoMessages.BuildRawNamedMessageBody(NgoMessages.NamedRRServerToClient, left.ToArray());
         byte[] masterBody = null;
         if (wasMaster)
@@ -1238,7 +1248,7 @@ internal static class Program
             SendMessage(s, leftBody);
             if (masterBody != null) SendMessage(s, masterBody);
         }
-        Log($"[room] member left account={leaver.AccountId} client={leaver.ClientId} instance='{instance}' ({why}) — RR_PlayerLeft(105) sent to {remaining.Count} remaining{(wasMaster ? $", new master {remaining[0].ClientId} announced (102 mask 1)" : "")}");
+        Log($"[room] member left account={leaver.AccountId} client={leaver.ClientId} instance='{instance}' ({why}) — RR_PlayerLeft(105, mask {LeaveMaskByte}) sent to {remaining.Count} remaining{(wasMaster ? $", new master {remaining[0].ClientId} announced (102 mask 1)" : "")}");
     }
 
     private static void ForgetOrTrimInstance(string instance, ulong leavingClientId, string why)
