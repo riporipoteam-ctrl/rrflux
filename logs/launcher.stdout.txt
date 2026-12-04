@@ -1,0 +1,1 @@
+[updated] existing 2026 install is writable; applying update without elevation.
