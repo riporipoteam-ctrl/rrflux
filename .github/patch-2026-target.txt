@@ -1,4 +1,7 @@
-e6b7be2678001a3895978ec4f72e5c1135c9ad42
-# themes v5: selection refresh fault-isolated, selector kept to one row of
-# NameCount options, pick bounds check (already in v4). File reformatted with
-# clang-format. (2026-12-05 23:35 CET)
+98d62295e89d582ffac0948bcdfb63fb956f2a7a
+# themes v6: background/fill/card/tile surfaces are no longer classified as
+# photo content, so the beige 'BackgroundFill' Home/Watch panels and similar
+# large chrome surfaces finally take the theme colour. Also logs the big
+# images that are still skipped ("[Theme] skipped big image '<name>' WxH")
+# so any remaining beige/orange surface can be named from one run instead of
+# guessed at. (2026-12-06 00:25 CET)
