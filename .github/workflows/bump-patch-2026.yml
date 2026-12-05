@@ -1,11 +1,7 @@
 # Moves the `game/patch-2026` submodule gitlink to the commit named in
 # `.github/patch-2026-target.txt`.
-#
-# Why this exists: a submodule pointer is a gitlink (mode 160000). The GitHub
-# contents API refuses to write it ("not a file"), so it can only be moved by a
-# real `git` client. Edit the target file on any branch and push; this job
-# commits the gitlink on the same branch. Idempotent: no-op if already there.
-# Never runs on main.
+# A submodule pointer is a gitlink (mode 160000), not a normal file, so a real
+# git client must move it. Never runs on main.
 name: Bump patch-2026 submodule
 
 on:
@@ -30,7 +26,8 @@ jobs:
       - name: Point the submodule at the target commit
         run: |
           set -euo pipefail
-          SHA="$(tr -d ' \r\n' < .github/patch-2026-target.txt)"
+          SHA="$(grep -m1 -E '^[0-9a-fA-F]{40}$' .github/patch-2026-target.txt | tr -d '\r\n')"
+          test -n "$SHA"
           echo "target=$SHA"
           cd game/patch-2026
           git fetch origin "$SHA" || git fetch origin '+refs/heads/*:refs/remotes/origin/*'
