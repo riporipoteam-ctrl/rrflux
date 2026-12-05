@@ -1,3 +1,6 @@
+# The runner writes %LOCALAPPDATA%\FluxRec\theme.txt=Green before launching the client.
+# This script then enters the game and captures the Watch UI. The test workflow also
+# preserves FluxRec_2026patch.log so startup recolour faults and missed surfaces are visible.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
