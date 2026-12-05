@@ -29,17 +29,18 @@ wait:45
 shot:load_135
 wait:45
 shot:load_180
-# Themed Watch menu in the dorm (Pink): TAB -> HOME tab -> This Room -> Settings
+# Themed Watch menu in the dorm (Pink). HOME (381,1020) is verified; the other nav x
+# values are estimates (This Room ~1207, Settings ~1641, Store ~930), same row y=1020.
 tap:TAB
 wait:20
 shot:home_menu
 click:381,1020
 wait:6
 shot:watch_home
-click:1237,1070
+click:1207,1020
 wait:6
 shot:watch_this_room
-click:1717,1070
+click:1641,1020
 wait:6
 shot:settings_root
 # p2 waits so p1 is already in (and master of) the instance when p2 arrives.
@@ -57,13 +58,13 @@ shot:rc_120
 tap:TAB
 wait:12
 shot:rc_watch_home
-click:1717,1070
+click:1641,1020
 wait:6
 shot:rc_settings
-click:916,1070
+click:930,1020
 wait:6
 shot:rc_store
-click:1237,1070
+click:1207,1020
 wait:6
 shot:rc_this_room
 click:381,1020

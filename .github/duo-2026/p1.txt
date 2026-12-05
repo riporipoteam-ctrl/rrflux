@@ -29,18 +29,20 @@ wait:45
 shot:load_135
 wait:45
 shot:load_180
-# Themed Watch menu in the dorm: TAB -> HOME tab -> This Room tab (orange header/footer check)
+# Themed Watch menu in the dorm. HOME (381,1020) is the one verified nav coordinate.
+# The other nav x values are ESTIMATES scaled from a player screenshot of the same bar
+# (This Room ~1207, Settings ~1641, Store ~930, People ~1068), same row y=1020.
+# Each click is followed by a shot so a wrong estimate is visible and can be corrected.
 tap:TAB
 wait:20
 shot:home_menu
 click:381,1020
 wait:6
 shot:watch_home
-click:1237,1070
+click:1207,1020
 wait:6
 shot:watch_this_room
-# Settings tab (bottom-right of the bottom nav) -> screenshot the Settings page as themed
-click:1717,1070
+click:1641,1020
 wait:6
 shot:settings_root
 # Go to the public Rec Center: HOME -> "Rec Center ->"
@@ -53,20 +55,20 @@ wait:45
 shot:rc_60
 wait:60
 shot:rc_120
-# Open the Watch menu again inside Rec Center and capture every themed tab
+# Open the Watch menu again inside Rec Center and capture the themed tabs
 tap:TAB
 wait:12
 shot:rc_watch_home
-click:1717,1070
+click:1641,1020
 wait:6
 shot:rc_settings
-click:1237,1070
+click:1207,1020
 wait:6
 shot:rc_this_room
-click:916,1070
+click:930,1020
 wait:6
 shot:rc_store
-click:1077,1070
+click:1068,1020
 wait:6
 shot:rc_people
 click:381,1020

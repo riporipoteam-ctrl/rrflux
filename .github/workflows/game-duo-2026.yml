@@ -104,7 +104,7 @@ jobs:
         run: |
           $base = "https://github.com/riporipoteam-ctrl/rrflux/releases/download/$env:LAUNCHER_TAG"
           Write-Host "launcher tag: $env:LAUNCHER_TAG"
-          for ($i=1; $i -le 45; $i++) { try { Invoke-WebRequest "$base/FluxRec-Setup.exe" -OutFile D:\FluxRec-Setup.exe; Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile D:\SHA256SUMS.txt; break } catch { Write-Host "attempt $i: not available yet"; if ($i -eq 45) { throw }; Start-Sleep -Seconds 20 } }
+          for ($i=1; $i -le 45; $i++) { try { Invoke-WebRequest "$base/FluxRec-Setup.exe" -OutFile D:\FluxRec-Setup.exe; Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile D:\SHA256SUMS.txt; break } catch { Write-Host "attempt ${i}: release not available yet"; if ($i -eq 45) { throw }; Start-Sleep -Seconds 20 } }
           $want = ([regex]::Match((Get-Content D:\SHA256SUMS.txt -Raw), '[0-9a-fA-F]{64}')).Value.ToLower(); $got = (Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower(); if ($want -ne $got) { throw 'hash mismatch' }
       - uses: actions/cache/restore@v4
         with:
@@ -138,12 +138,12 @@ jobs:
         run: |
           $lg = Join-Path $env:GAME_DIR '2026patch.log'
           if (Test-Path $lg) {
-            $t = Select-String -Path $lg -Pattern '\[Theme\]' | ForEach-Object { $_.Line }
-            "### Theme lines (player $env:PLAYER): $($t.Count)" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+            $t = @(Select-String -Path $lg -Pattern '\[Theme\]' | ForEach-Object { $_.Line })
+            "### Theme lines, player ${env:PLAYER}: $($t.Count)" | Out-File $env:GITHUB_STEP_SUMMARY -Append
             '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append
             $t | Where-Object { $_ -match 'ready|picked|recolou|fault|neutrali|skipped big|crash|error' } | Select-Object -First 120 | Out-File $env:GITHUB_STEP_SUMMARY -Append
             '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          } else { "### no 2026patch.log for player $env:PLAYER" | Out-File $env:GITHUB_STEP_SUMMARY -Append }
+          } else { "### no 2026patch.log for player ${env:PLAYER}" | Out-File $env:GITHUB_STEP_SUMMARY -Append }
       - name: Collect logs
         if: always()
         shell: pwsh
