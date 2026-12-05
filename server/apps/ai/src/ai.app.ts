@@ -366,8 +366,22 @@ const app = new Hono<App>()
 				{ role: 'user', content: message },
 			]
 			const token = c.env.HF_TOKEN
-			if (!token) return c.json({ success: false, error: 'roomie_model_not_configured' }, 503)
-			const reply = await replyFromRipoBot(token, messages, fetch, c.env.HF_MODEL)
+			let reply = token
+				? await replyFromRipoBot(token, messages, fetch, c.env.HF_MODEL).catch(() => null)
+				: null
+			// Hugging Face down, out of credit, or unset: answer from Workers AI (free tier)
+			// so Roomie always replies.
+			if (!reply && c.env.AI) {
+				try {
+					const d = (await c.env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+						messages,
+					} as never)) as { response?: string }
+					if (typeof d.response === 'string' && d.response.trim()) reply = d.response.trim()
+				} catch (err) {
+					console.warn('roomie workers-ai fallback failed', String(err))
+				}
+			}
+			if (!token && !reply) return c.json({ success: false, error: 'roomie_model_not_configured' }, 503)
 			if (!reply) return c.json({ success: false, error: 'roomie_model_unavailable' }, 503)
 			return c.json({ success: true, error: null, value: { reply } })
 		}

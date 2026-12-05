@@ -1,0 +1,53 @@
+# Lists every Texture2D/Sprite in the 2026 client's Addressables bundles whose name looks like
+# a logo or tiling pattern, so the right bundle can be patched with the Flux Rec icon.
+name: Scan 2026 bundles for logo textures
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [".github/workflows/scan-2026-textures.yml"]
+
+jobs:
+  scan:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: C:\zipcache
+          key: client-zip-20260323.14
+          fail-on-cache-miss: true
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "UnityPy==1.25.4"
+      - name: Scan
+        shell: python
+        run: |
+          import zipfile, re, io, UnityPy, collections
+          UnityPy.config.FALLBACK_UNITY_VERSION = '6000.0.27f1'
+          z = zipfile.ZipFile(r"C:\zipcache\client-20260323.14.zip")
+          pat = re.compile(r"(logo|tiling|tile|pattern|smile|rr_|recroom|watermark|bg_)", re.I)
+          hits = collections.defaultdict(list)
+          names = [n for n in z.namelist() if n.endswith(".bundle")]
+          print(len(names), "bundles")
+          for n in names:
+              try:
+                  env = UnityPy.load(z.read(n))
+                  for obj in env.objects:
+                      if obj.type.name not in ("Texture2D", "Sprite"):
+                          continue
+                      try:
+                          nm = obj.peek_name()
+                      except Exception:
+                          continue
+                      if nm and pat.search(nm):
+                          hits[n.split("/")[-1]].append(f"{obj.type.name}:{nm}")
+              except Exception as e:
+                  pass
+          with open("scan.txt", "w") as f:
+              for b, v in sorted(hits.items()):
+                  line = b + " :: " + ", ".join(sorted(set(v))[:80])
+                  print(line); f.write(line + "\n")
+      - uses: actions/upload-artifact@v4
+        with: { name: scan-2026-textures, path: scan.txt }

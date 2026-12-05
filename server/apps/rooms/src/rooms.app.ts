@@ -382,7 +382,7 @@ async function authedGameVersion(c: Context<App>): Promise<string | null> {
  * being asserted is that a build was CHECKED, and a version string that sorts high (a
  * debug build, say) must not opt itself in. Add a build here once it's been tried.
  */
-const FEATURED_ROOMS_VERSIONS: ReadonlySet<string> = new Set(['20250718.01'])
+const FEATURED_ROOMS_VERSIONS: ReadonlySet<string> = new Set(['20250718.01', '20260323.14'])
 
 /**
  * Operator-granted elevated roles — the ones the auth worker stamps from an account's
@@ -1682,8 +1682,11 @@ const app = new Hono<App>()
 			const accountId = await authedAccountId(c)
 			if (accountId === null) return unauthorized(c)
 			const playerId = Number.parseInt(c.req.param('playerId'), 10)
-			if (!Number.isSafeInteger(playerId) || playerId !== accountId) return c.body(null, 403)
+			if (!Number.isSafeInteger(playerId)) return c.body(null, 400)
 			c.header('Cache-Control', 'private, no-store, max-age=0')
+			// The room page asks with the room owner's id too; another player's balance is
+			// private, so answer 0 rather than a 403 the client retries.
+			if (playerId !== accountId) return c.json(0)
 			const row = await c.env.DB.prepare(
 				`SELECT COALESCE(SUM(count), 0) AS total
 				 FROM consumable

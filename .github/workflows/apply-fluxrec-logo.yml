@@ -1,0 +1,50 @@
+# Rebuilds game/installer/assets/2026-fluxrec-logo.bundle.gz with the Flux Rec icon
+# (assets/fluxrec-icon.png) and updates the installer's md5/size check, then commits
+# back to the dispatched branch. Run on a feature branch, never on main.
+name: Apply Flux Rec logo to 2026 bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "game/installer/assets/fluxrec-icon.png"
+      - "game/installer/tools/apply_fluxrec_logo.py"
+      - ".github/workflows/apply-fluxrec-logo.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          ref: ${{ github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "UnityPy==1.25.4" etcpak pillow
+      - name: Rebuild bundle
+        working-directory: game/installer
+        run: |
+          set -euo pipefail
+          python tools/apply_fluxrec_logo.py assets/2026-fluxrec-logo.bundle.gz assets/fluxrec-icon.png /tmp/new.bundle.gz | tee /tmp/out.txt
+          md5=$(gunzip -c /tmp/new.bundle.gz | md5sum | cut -d' ' -f1)
+          size=$(gunzip -c /tmp/new.bundle.gz | wc -c)
+          old_md5=$(gunzip -c assets/2026-fluxrec-logo.bundle.gz | md5sum | cut -d' ' -f1)
+          old_size=$(gunzip -c assets/2026-fluxrec-logo.bundle.gz | wc -c)
+          fmt() { echo "$1" | rev | sed 's/\([0-9]\{3\}\)/\1_/g' | rev | sed 's/^_//'; }
+          sed -i "s/$old_md5/$md5/g; s/$(fmt $old_size)/$(fmt $size)/g" src/main.rs
+          grep -n "$md5" src/main.rs
+          cp /tmp/new.bundle.gz assets/2026-fluxrec-logo.bundle.gz
+      - name: Commit
+        run: |
+          git config user.name riporipoteam-ctrl
+          git config user.email 252334652+riporipoteam-ctrl@users.noreply.github.com
+          git add game/installer/assets/2026-fluxrec-logo.bundle.gz game/installer/src/main.rs
+          git commit -m "2026 bundle: new Flux Rec icon (login/loading logo, watch background tile)"
+          git push

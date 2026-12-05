@@ -28,6 +28,14 @@ on:
         description: 'Password for both test accounts'
         required: true
         default: 'TestPass1234'
+      theme_p1:
+        description: "Theme for player 1 (Default, Light, Dark, Flux Rec, Animated, Purple, Green, Pink)"
+        required: false
+        default: "Flux Rec"
+      theme_p2:
+        description: "Theme for player 2"
+        required: false
+        default: "Dark"
       ctl_minutes:
         description: 'Minutes the remote-control loop stays open (default 60)'
         required: false
@@ -233,11 +241,11 @@ jobs:
           sc.exe query RefereeClientApp | Write-Host
           Get-Content "$env:WINDIR\System32\drivers\etc\hosts" | Select-String -NotMatch '^\s*#' | Write-Host
 
-      - name: Seed Flux theme (player 1 Flux Rec, player 2 Dark)
+      - name: Seed Flux theme (inputs theme_p1 / theme_p2)
         shell: pwsh
         run: |
           $d = Join-Path $env:LOCALAPPDATA 'FluxRec'; New-Item -ItemType Directory $d -Force | Out-Null
-          $t = if ('${{ matrix.player }}' -eq '1') { 'Flux Rec' } else { 'Dark' }
+          $t = if ('${{ matrix.player }}' -eq '1') { '${{ inputs.theme_p1 || 'Flux Rec' }}' } else { '${{ inputs.theme_p2 || 'Dark' }}' }
           Set-Content -NoNewline -Path (Join-Path $d 'theme.txt') -Value $t
           Write-Host "theme seeded: $t"
       - name: Launch via RipoTeamLauncher --launch-game
