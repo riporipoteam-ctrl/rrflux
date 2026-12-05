@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           mkdir -p /c/preview
           python tools/apply_fluxrec_tiling.py assets/2026-fluxrec-logo.bundle.gz assets/fluxrec-icon.png /c/f124.gz Graphic_RRLogoTilingBackground_16x9_Beige
-          python tools/apply_fluxrec_tiling.py /c/sq.bundle assets/fluxrec-icon.png assets/2026-fluxrec-tiling-square.bundle.gz Graphic_RRLogoTilingBackground_Square Graphic_RRLogoTilingBackground_Square_Beige
+          python tools/apply_fluxrec_tiling.py /c/sq.bundle assets/fluxrec-icon.png /c/sq.gz Graphic_RRLogoTilingBackground_Square Graphic_RRLogoTilingBackground_Square_Beige
           fmt() { python -c "print(f'{$1:_}')"; }
           old_md5=$(gunzip -c assets/2026-fluxrec-logo.bundle.gz | md5sum | cut -d' ' -f1)
           old_size=$(gunzip -c assets/2026-fluxrec-logo.bundle.gz | wc -c)
@@ -50,10 +50,17 @@ jobs:
           size=$(gunzip -c /c/f124.gz | wc -c)
           sed -i "s/$old_md5/$md5/g; s/$(fmt $old_size)/$(fmt $size)/g" src/main.rs
           cp /c/f124.gz assets/2026-fluxrec-logo.bundle.gz
-          sq_md5=$(gunzip -c assets/2026-fluxrec-tiling-square.bundle.gz | md5sum | cut -d' ' -f1)
-          sq_size=$(gunzip -c assets/2026-fluxrec-tiling-square.bundle.gz | wc -c)
+          sq_md5=$(gunzip -c /c/sq.gz | md5sum | cut -d' ' -f1)
+          sq_size=$(gunzip -c /c/sq.gz | wc -c)
+          if [ -f assets/2026-fluxrec-tiling-square.bundle.gz ]; then
+            o_md5=$(gunzip -c assets/2026-fluxrec-tiling-square.bundle.gz | md5sum | cut -d' ' -f1)
+            o_size=$(gunzip -c assets/2026-fluxrec-tiling-square.bundle.gz | wc -c)
+            sed -i "s/$o_md5/$sq_md5/g; s/$(fmt $o_size)/$(fmt $sq_size)/g" src/main.rs
+          fi
           sed -i "s/SQ_MD5/$sq_md5/g; s/SQ_SIZE/$(fmt $sq_size)/g" src/main.rs
-          grep -n "$md5\|$sq_md5" src/main.rs
+          cp /c/sq.gz assets/2026-fluxrec-tiling-square.bundle.gz
+          grep -n "$md5" src/main.rs
+          grep -n "$sq_md5" src/main.rs
       - uses: actions/upload-artifact@v4
         with: { name: tiling-preview, path: C:\preview }
       - name: Commit
