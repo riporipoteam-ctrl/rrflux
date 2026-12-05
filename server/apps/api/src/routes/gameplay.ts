@@ -236,31 +236,28 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 			return c.json({ ...rest, Videos: [] })
 		}
 	)
-	// Circuit chip lists — the chip whitelists the Maker Pen's circuit board builds its
-	// palette from (`/api/CircuitChipLists/whiteglove1`, `.../whiteglove2`). The path segment
-	// names the list; the real contents ship in the static game-config catalog under
-	// `CircuitChipLists.*` (see ./circuit-chip-lists.ts).
+	// Circuit chip lists — the palettes the Maker Pen's circuit board groups its chips into
+	// (`/api/CircuitChipLists/Favorites`, `/api/CircuitChipLists/Recent`, and so on). The path
+	// segment names the list; nothing here records which chips a player has used or favourited,
+	// so every one of them is empty.
 	//
-	// These used to answer `[]` for every name, which is why the circuit board opened empty:
-	// an empty whitelist is not "no filter", it is "no chip is allowed".
-	//
-	// EMPTY rather than 404 for a name the catalog doesn't carry: the client asks for whichever
-	// palettes its build has, and a 404 shows as a palette that failed to load, where an empty
-	// list shows as one with nothing in it. Never null: the client caches the list and NREs on it.
+	// EMPTY rather than 404 for a name this server doesn't know: the client asks for whichever
+	// palettes its build has, and an unknown one is a palette this server has no opinion about
+	// rather than an error — a 404 shows as a palette that failed to load, where an empty list
+	// shows as one with nothing in it, which is the truth for all of them.
 	.get(
 		'/api/CircuitChipLists/:list',
 		describeRoute({
 			tags: ['Gameplay'],
 			summary: 'One circuit chip list',
 			description:
-				'The chip whitelist for one palette on the Maker Pen’s circuit board, named by ' +
-				'the path (`whiteglove1`, `whiteglove2`). Served from the static game-config ' +
-				'catalog as a bare array of chip GUID strings; matching is case-insensitive. An ' +
-				'unknown name answers an empty array rather than a 404 — the client asks for ' +
-				'whichever palettes its build has, and a 404 renders as a palette that failed to ' +
-				'load rather than one with nothing in it.',
-			parameters: [stringParam('list', 'The palette name, e.g. `whiteglove1`')],
-			responses: { 200: json(JsonArray, 'The chip ids on that palette') },
+				'A palette on the Maker Pen’s circuit board, named by the path (`Favorites`, ' +
+				'`Recent`, …). Always empty: nothing records which chips a player has used or ' +
+				'favourited yet. An unknown name is empty too rather than a 404 — the client asks ' +
+				'for whichever palettes its build has, and a 404 renders as a palette that failed ' +
+				'to load rather than one with nothing in it.',
+			parameters: [stringParam('list', 'The palette name, e.g. `Favorites`')],
+			responses: { 200: json(JsonArray, 'An empty list') },
 		}),
 		(c) => c.json(circuitChipList(c.req.param('list') ?? ''))
 	)
