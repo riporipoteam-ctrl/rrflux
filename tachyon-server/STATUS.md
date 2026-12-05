@@ -1127,3 +1127,6 @@ sender's instance; if none of the named ids is present (stale roster), fall back
 peer in the instance. Logs the first 20 relays then every 500th as `[voice] ServerRelay...`.
 Builds clean (`dotnet build -c Release`). Not yet deployed (deploy restarts the relay).
 Verify live: two real players talk; look for `[voice] ServerRelayUnreliable #n ... delivered to 1 peer(s)`.
+
+## 2026-12-05 13:40 CET — v23 (branch feat/themes-2026-v2, deployed with user OK)
+- CreationOps (proxied event 23 `{st,sidb,midb,oid}`) are requests to the master. When the sender is the master, v22 sent them to others only, so the client timed out after 5 s ("Error syncing Circuits") on every room load. v23 loops event 23 back to the sender when it is the master. Unproven until a duo shows no TcsTimeoutException and Maker Pen palette/objects populated.
