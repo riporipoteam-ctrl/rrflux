@@ -11,7 +11,7 @@ on:
       launcher_tag:
         description: 'Ripo Team launcher release tag (FluxRec-Setup.exe)'
         required: true
-        default: 'ripo-team-launcher-v1.1.6'
+        default: 'ripo-team-launcher-v1.1.9'
       password:
         description: 'Password for both test accounts'
         required: true
@@ -82,7 +82,7 @@ jobs:
             account_id: 24
             other_id: 21
     env:
-      LAUNCHER_TAG: ripo-team-launcher-v1.1.6
+      LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.1.9' }}
       DUO_USER: ${{ matrix.username }}
       MY_ID: ${{ matrix.account_id }}
       OTHER_ID: ${{ matrix.other_id }}
@@ -99,11 +99,12 @@ jobs:
           $pw = 'TestPass1234'; Write-Host "::add-mask::$pw"; "DUO_PASS=$pw" | Out-File $env:GITHUB_ENV -Append
           New-Item -ItemType Directory "$env:OUT\shots" -Force | Out-Null; New-Item -ItemType Directory "$env:OUT\logs" -Force | Out-Null
           $fr = Join-Path $env:LOCALAPPDATA 'FluxRec'; New-Item -ItemType Directory $fr -Force | Out-Null; Set-Content -Path (Join-Path $fr 'flux_link.txt') -Value 'dismissed' -NoNewline
-      - name: Download launcher release
+      - name: Download launcher release (waits up to 15 min for a release that is still publishing)
         shell: pwsh
         run: |
           $base = "https://github.com/riporipoteam-ctrl/rrflux/releases/download/$env:LAUNCHER_TAG"
-          for ($i=1; $i -le 30; $i++) { try { Invoke-WebRequest "$base/FluxRec-Setup.exe" -OutFile D:\FluxRec-Setup.exe; Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile D:\SHA256SUMS.txt; break } catch { if ($i -eq 30) { throw }; Start-Sleep -Seconds 20 } }
+          Write-Host "launcher tag: $env:LAUNCHER_TAG"
+          for ($i=1; $i -le 45; $i++) { try { Invoke-WebRequest "$base/FluxRec-Setup.exe" -OutFile D:\FluxRec-Setup.exe; Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile D:\SHA256SUMS.txt; break } catch { Write-Host "attempt $i: not available yet"; if ($i -eq 45) { throw }; Start-Sleep -Seconds 20 } }
           $want = ([regex]::Match((Get-Content D:\SHA256SUMS.txt -Raw), '[0-9a-fA-F]{64}')).Value.ToLower(); $got = (Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower(); if ($want -ne $got) { throw 'hash mismatch' }
       - uses: actions/cache/restore@v4
         with:
@@ -118,19 +119,31 @@ jobs:
         timeout-minutes: 33
         run: |
           $p=Start-Process D:\FluxRec-Setup.exe -ArgumentList '--dir',"$env:GAME_DIR",'--silent' -PassThru -Wait; if($p.ExitCode -ne 0){throw 'install failed'}
-      - name: Seed Green/Pink theme
+      - name: Seed theme (Green for p1, Pink for p2)
         shell: pwsh
         run: |
-          $d=Join-Path $env:LOCALAPPDATA 'FluxRec'; $t=if($env:PLAYER -eq '1'){'Green'}else{'Pink'}; Set-Content -NoNewline -Path (Join-Path $d 'theme.txt') -Value $t; Write-Host "seeded $t"
+          $d=Join-Path $env:LOCALAPPDATA 'FluxRec'; $t=if($env:PLAYER -eq '1'){'${{ inputs.theme_p1 || 'Green' }}'}else{'${{ inputs.theme_p2 || 'Pink' }}'}; Set-Content -NoNewline -Path (Join-Path $d 'theme.txt') -Value $t; Write-Host "seeded $t"
       - name: Launch
         shell: pwsh
         run: |
           $l=Join-Path $env:GAME_DIR 'RipoTeamLauncher.exe'; Start-Process $l -ArgumentList '--launch-game','--dir',"$env:GAME_DIR" | Out-Null; $deadline=(Get-Date).AddMinutes(15); do{Start-Sleep 10;$g=Get-Process RecRoom -ErrorAction SilentlyContinue|?{$_.MainWindowHandle -ne 0}|select -First 1}until($g -or (Get-Date)-gt $deadline); if(-not $g){throw 'game missing'}; $g.Id|Set-Content D:\game.pid
-      - name: Login and hold
+      - name: Login, go to Rec Center, open Settings (themed)
         shell: pwsh
-        timeout-minutes: 25
+        timeout-minutes: 30
         run: |
-          $id=[int](Get-Content D:\game.pid); $f=".github\duo-2026\p$env:PLAYER.txt"; & .github\duo-2026\runscript.ps1 -ProcId $id -Script (Get-Content $f -Raw); if(-not(Get-Process -Id $id -ErrorAction SilentlyContinue)){throw 'game crashed during themed startup'}
+          $id=[int](Get-Content D:\game.pid); $f=".github\duo-2026\p$env:PLAYER.txt"; & .github\duo-2026\runscript.ps1 -ProcId $id -Script (Get-Content $f -Raw); if(-not(Get-Process -Id $id -ErrorAction SilentlyContinue)){throw 'game crashed during themed session'}
+      - name: Theme log summary
+        if: always()
+        shell: pwsh
+        run: |
+          $lg = Join-Path $env:GAME_DIR '2026patch.log'
+          if (Test-Path $lg) {
+            $t = Select-String -Path $lg -Pattern '\[Theme\]' | ForEach-Object { $_.Line }
+            "### Theme lines (player $env:PLAYER): $($t.Count)" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+            '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append
+            $t | Where-Object { $_ -match 'ready|picked|recolou|fault|neutrali|skipped big|crash|error' } | Select-Object -First 120 | Out-File $env:GITHUB_STEP_SUMMARY -Append
+            '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          } else { "### no 2026patch.log for player $env:PLAYER" | Out-File $env:GITHUB_STEP_SUMMARY -Append }
       - name: Collect logs
         if: always()
         shell: pwsh
@@ -140,7 +153,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: duo2026-v116-p${{ matrix.player }}
+          name: duo2026-v119-p${{ matrix.player }}
           path: D:\out
           retention-days: 7
       - name: Publish evidence branches
