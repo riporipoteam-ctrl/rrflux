@@ -19,6 +19,11 @@ const app = new Hono<App>()
 	.onError(withOnError())
 	.notFound(withNotFound())
 
+	// Pending deep-link page view. Nothing is ever queued here, so answer "none" (204)
+	// instead of the 404 the 2026 client logs on every Home load.
+	.get('/pageview/consume', (c) => c.body(null, 204))
+	.post('/pageview/consume', (c) => c.body(null, 204))
+
 	.get('/', async (c) => {
 		return c.text('hello, world!')
 	})

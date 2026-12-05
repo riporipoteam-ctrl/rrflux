@@ -896,6 +896,23 @@ internal static class Program
                     Log($"[room] targeted proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} caching={caching} targets=[{string.Join(",", targets)}] payload {norm.Length}B (target list stripped) -> {proxiedSent} recipient(s) in instance '{session.InstanceId}'");
                     break;
                 }
+                // v23: CreationOps (event 23: {st, sidb, midb, oid}) are requests to the MASTER,
+                // which answers them; the sender waits 5 s on a TaskCompletionSource keyed by oid.
+                // When the sender IS the master (every solo room, and the host in a shared one)
+                // Photon still delivers the event to it, but we only fanned out to others, so it
+                // never arrived: "TcsTimeoutException 5.00s" -> "Error syncing Circuits" on every
+                // room load (+5 s load time) and an uninitialised Maker Pen palette/objects UI.
+                if (eventByte == 23)
+                {
+                    var master = Sessions.Values
+                        .Where(s => s.Approved && s.InstanceId == session.InstanceId && s.JoinedPlayerData != null)
+                        .OrderBy(s => s.ClientId).FirstOrDefault();
+                    if (master == null || ReferenceEquals(master, session))
+                    {
+                        SendMessage(session, fwdBody);
+                        Log($"[room] creation-op (event 23) from master client {session.ClientId} looped back to sender");
+                    }
+                }
                 // RRBufferedRoomEvent (22) is a loopback barrier — sender only, never cross-peer.
                 foreach (var other in Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId).ToList())
                 {

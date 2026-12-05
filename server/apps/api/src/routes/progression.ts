@@ -565,3 +565,79 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 		}),
 		(c) => c.json(0)
 	)
+
+	// No limited-time event ever runs on this server, but the 2026 Play page still asks for
+	// event/record ids it cached (and retries each 404, which holds the page's spinner).
+	// Answer with an event that already ended and an empty record, the client's own
+	// "nothing to show" shapes, so the page settles at once.
+	.get(
+		'/api/progressionEvents/event/:eventId{[0-9]+}',
+		describeRoute({
+			tags: ['Progression'],
+			summary: 'Progression event (always an ended, empty event)',
+			responses: { 200: json(JsonObject, 'An event that has already ended') },
+		}),
+		(c) => {
+			const past = '2000-01-01T00:00:00Z'
+			return c.json({
+				ProgressionEventId: Number(c.req.param('eventId')),
+				Name: '',
+				Rewards: [],
+				KeepsakeRoomLists: [],
+				StartTime: past,
+				EndTime: past,
+				CollectionEndTime: past,
+				UsesBoost: false,
+				BoostDailyGameplayMinutesLimit: 0,
+				BoostXpMultiplier: 1,
+				PurchasableXpBoostId: null,
+				ActiveExperiment: null,
+				ChallengesIconImageName: null,
+				RewardsPipImageName: null,
+				EventInfoImageName: null,
+				EventLeaderboardId: null,
+			})
+		}
+	)
+	.get(
+		'/api/progressionEvents/record/:eventId{[0-9]+}',
+		describeRoute({
+			tags: ['Progression'],
+			summary: 'The player’s record for a progression event (always empty)',
+			security: AUTHED,
+			responses: { 200: json(JsonObject, 'An empty record'), 401: UNAUTHORIZED_RESPONSE },
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return unauthorized(c)
+			return c.json({
+				AccountId: id,
+				ProgressionEventId: Number(c.req.param('eventId')),
+				Xp: 0,
+				GameMinutesToday: 0,
+				RewardsCollected: 0,
+				BonusRewardsCollected: 0,
+				XpBoostLastPurchasedAt: null,
+				PremiumRewardsCollected: 0,
+				LimitedRewardCollectionState: 0,
+			})
+		}
+	)
+	.get(
+		'/api/progressionEvents/:eventId{[0-9]+}/xpboosts',
+		describeRoute({
+			tags: ['Progression'],
+			summary: 'XP boosts on sale for an event (none)',
+			responses: { 200: json(JsonArray, 'Empty list') },
+		}),
+		(c) => c.json([])
+	)
+	.get(
+		'/api/purchasableXpBoosts/activations',
+		describeRoute({
+			tags: ['Progression'],
+			summary: 'The player’s active XP boosts (none)',
+			responses: { 200: json(JsonArray, 'Empty list') },
+		}),
+		(c) => c.json([])
+	)
