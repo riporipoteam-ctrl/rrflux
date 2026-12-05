@@ -1283,7 +1283,7 @@ pub(crate) async fn apply_logo_bundle(
     if is_2026 && logo_2026.exists()
         && !file_ok(
             &logo_2026,
-            Some("afa1e262ccd4fcd3a2fb4734c6ad90ac"),
+            Some(""),
             Some(13_632_898),
         )
     {
@@ -1300,7 +1300,7 @@ pub(crate) async fn apply_logo_bundle(
             drop(output);
             if !file_ok(
                 &staged,
-                Some("afa1e262ccd4fcd3a2fb4734c6ad90ac"),
+                Some(""),
                 Some(13_632_898),
             ) {
                 return Err("2026 logo asset failed verification".to_string());
@@ -1317,6 +1317,39 @@ pub(crate) async fn apply_logo_bundle(
         }
         result?;
         println!("[logo] Applied 2026 Flux Rec sign-in/loading artwork.");
+        changed = true;
+    }
+    // Square Rec Room logo tiling backgrounds (Watch/menus) -> Flux Rec icon pattern.
+    let tiling_2026 = aa_dir.join("ae3d187bd734f8e3a2d81ed7bbd7c229.bundle");
+    if is_2026 && tiling_2026.exists()
+        && !file_ok(&tiling_2026, Some("24ac104cf2d045827183220d84539767"), Some())
+    {
+        let backup = tiling_2026.with_extension("bundle.stock");
+        if !backup.exists() {
+            std::fs::copy(&tiling_2026, &backup).map_err(|e| e.to_string())?;
+        }
+        let compressed = include_bytes!("../assets/2026-fluxrec-tiling-square.bundle.gz");
+        let mut decoder = flate2::read::GzDecoder::new(&compressed[..]);
+        let staged = dir.join("2026-fluxrec-tiling.bundle.tmp");
+        let result = (|| -> Result<(), String> {
+            let mut output = std::fs::File::create(&staged).map_err(|e| e.to_string())?;
+            std::io::copy(&mut decoder, &mut output).map_err(|e| e.to_string())?;
+            drop(output);
+            if !file_ok(&staged, Some("24ac104cf2d045827183220d84539767"), Some()) {
+                return Err("2026 tiling asset failed verification".to_string());
+            }
+            std::fs::remove_file(&tiling_2026).map_err(|e| e.to_string())?;
+            if let Err(error) = std::fs::rename(&staged, &tiling_2026) {
+                let _ = std::fs::copy(&backup, &tiling_2026);
+                return Err(error.to_string());
+            }
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = std::fs::remove_file(&staged);
+        }
+        result?;
+        println!("[logo] Applied 2026 Flux Rec tiling background.");
         changed = true;
     }
     // The 2026 settings page includes an Export tab that is not supported by
