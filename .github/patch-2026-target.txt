@@ -1,2 +1,2 @@
-9f1bd6fd3ec8c4d5acb69b86f9cd7b0952df8397
-# themes: neutralise baked orange/beige bar + panel sprites (2026-12-05 17:03 CET)
+60dfed64520547cb3127543a8fa9ec2232de8fdb
+# themes diag: theme file read logging + v4 merge (2026-12-05 21:10 CET)
