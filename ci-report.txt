@@ -1,88 +1,74 @@
 == python repair ==
-placeholder Some("") at line 1286
-placeholder Some("") at line 1303
-placeholder Some() at line 1325
-placeholder Some() at line 1338
 2026-fluxrec-logo.bundle.gz: md5=def621ca7d040658f210ef882843ebfa size=13641386
----- region ----
-if is_2026 && logo_2026.exists()
-        && !file_ok(
-            &logo_2026,
-            Some(""),
-            Some(13_632_898),
-        )
-    {
-        let backup = logo_2026.with_extension("bundle.stock");
-        if !backup.exists() {
-            std::fs::copy(&logo_2026, &backup).map_err(|e| e.to_string())?;
-        }
-        let compressed = include_bytes!("../assets/2026-fluxrec-logo.bundle.gz");
-        let mut decoder = flate2::read::GzDecoder::new(&compressed[..]);
-        let staged = dir.join("2026-fluxrec-logo.bundle.tmp");
-        let result = (|| -> Result<(), String> {
-            let mut output = std::fs::File::create(&staged).map_err(|e| e.to_string())?;
-            std::io::copy(&mut decoder, &mut output).map_err(|e| e.to_string())?;
-            drop(output);
-            if !file_ok(
-                &staged,
-                Some(""),
-                Some(13_632_898),
-            ) {
-                return Err("2026 logo asset failed verification".to_string());
-            }
-            std::fs::remove_file(&logo_2026).map_err(|e| e.to_string())?;
-            if let Err(error) = std::fs::rename(&staged, &logo_2026) {
-                let _ = std::fs::copy(&backup, &logo_2026);
-                return Err(error.to_string());
-            }
-            Ok(())
-        })();
-        if result.is_err() {
-            let _ = std::fs::remove_file(&staged);
-        }
-        result?;
-        println!("[logo] Applied 2026 Flux Rec sign-in/loading artwork.");
-        
 replacements=2
 2026-fluxrec-tiling-square.bundle.gz: md5=24ac104cf2d045827183220d84539767 size=48050
----- region ----
-if is_2026 && tiling_2026.exists()
-        && !file_ok(&tiling_2026, Some("24ac104cf2d045827183220d84539767"), Some())
-    {
-        let backup = tiling_2026.with_extension("bundle.stock");
-        if !backup.exists() {
-            std::fs::copy(&tiling_2026, &backup).map_err(|e| e.to_string())?;
-        }
-        let compressed = include_bytes!("../assets/2026-fluxrec-tiling-square.bundle.gz");
-        let mut decoder = flate2::read::GzDecoder::new(&compressed[..]);
-        let staged = dir.join("2026-fluxrec-tiling.bundle.tmp");
-        let result = (|| -> Result<(), String> {
-            let mut output = std::fs::File::create(&staged).map_err(|e| e.to_string())?;
-            std::io::copy(&mut decoder, &mut output).map_err(|e| e.to_string())?;
-            drop(output);
-            if !file_ok(&staged, Some("24ac104cf2d045827183220d84539767"), Some()) {
-                return Err("2026 tiling asset failed verification".to_string());
-            }
-            std::fs::remove_file(&tiling_2026).map_err(|e| e.to_string())?;
-            if let Err(error) = std::fs::rename(&staged, &tiling_2026) {
-                let _ = std::fs::copy(&backup, &tiling_2026);
-                return Err(error.to_string());
-            }
-            Ok(())
-        })();
-        if result.is_err() {
-            let _ = std::fs::remove_file(&staged);
-        }
-        result?;
-        println!("[logo] Applied 2026 Flux Rec tiling background.");
-        
 replacements=2
+leftover_placeholders=[]
 PYTHON_OK
 == git diff --stat ==
- game/installer/src/main.rs | 12 ++++++------
- 1 file changed, 6 insertions(+), 6 deletions(-)
+ ci-report.txt              | 82 +---------------------------------------------
+ game/installer/src/main.rs | 12 +++----
+ 2 files changed, 7 insertions(+), 87 deletions(-)
 == cargo check ==
-[1m[92m    Updating[0m crates.io index
-[1m[91merror[0m: cannot update the lock file /home/runner/work/rrflux/rrflux/game/installer/Cargo.lock because --locked was passed to prevent this
-help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+[1m[92m    Checking[0m sevenz-rust v0.6.1
+[1m[92m    Checking[0m md5 v0.7.0
+[1m[92m    Checking[0m hex v0.4.3
+[1m[92m    Checking[0m image v0.25.10
+[1m[92m    Checking[0m zstd v0.13.3
+[1m[91merror[E0061][0m[1m: this function takes 1 argument but 2 arguments were supplied[0m
+    [1m[94m--> [0msrc/tachyon.rs:1454:15
+     [1m[94m|[0m
+[1m[94m1454[0m [1m[94m|[0m     let pid = spawn_server(&exe, presence_base)?;
+     [1m[94m|[0m               [1m[91m^^^^^^^^^^^^[0m       [1m[94m-------------[0m [1m[94munexpected argument #2 of type `&str`[0m
+     [1m[94m|[0m
+[1m[92mnote[0m: function defined here
+    [1m[94m--> [0msrc/tachyon.rs:1503:4
+     [1m[94m|[0m
+[1m[94m1503[0m [1m[94m|[0m fn spawn_server(_exe: &Path) -> Option<u32> {
+     [1m[94m|[0m    [1m[92m^^^^^^^^^^^^[0m
+[1m[96mhelp[0m: remove the extra argument
+     [1m[94m|[0m
+[1m[94m1454[0m [91m- [0m    let pid = spawn_server(&exe[91m, presence_base[0m)?;
+[1m[94m1454[0m [92m+ [0m    let pid = spawn_server(&exe)?;
+     [1m[94m|[0m
+
+[1m[33mwarning[0m[1m: unused variable: `photon_rt`[0m
+   [1m[94m--> [0msrc/library.rs:682:5
+    [1m[94m|[0m
+[1m[94m682[0m [1m[94m|[0m     photon_rt: &str,
+    [1m[94m|[0m     [1m[33m^^^^^^^^^[0m [1m[33mhelp: if this is intentional, prefix it with an underscore: `_photon_rt`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mnote[0m: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m[1m: unused variable: `photon_voice`[0m
+   [1m[94m--> [0msrc/library.rs:683:5
+    [1m[94m|[0m
+[1m[94m683[0m [1m[94m|[0m     photon_voice: &str,
+    [1m[94m|[0m     [1m[33m^^^^^^^^^^^^[0m [1m[33mhelp: if this is intentional, prefix it with an underscore: `_photon_voice`[0m
+
+[1m[33mwarning[0m[1m: unused variable: `photon_chat`[0m
+   [1m[94m--> [0msrc/library.rs:684:5
+    [1m[94m|[0m
+[1m[94m684[0m [1m[94m|[0m     photon_chat: &str,
+    [1m[94m|[0m     [1m[33m^^^^^^^^^^^[0m [1m[33mhelp: if this is intentional, prefix it with an underscore: `_photon_chat`[0m
+
+[1m[33mwarning[0m[1m: unused variable: `progress`[0m
+   [1m[94m--> [0msrc/library.rs:777:5
+    [1m[94m|[0m
+[1m[94m777[0m [1m[94m|[0m     progress: &crate::progress::Progress,
+    [1m[94m|[0m     [1m[33m^^^^^^^^[0m [1m[33mhelp: if this is intentional, prefix it with an underscore: `_progress`[0m
+
+[1mFor more information about this error, try `rustc --explain E0061`.[0m
+[1m[33mwarning[0m: `fluxrec-installer` (bin "FluxRec-Setup") generated 4 warnings
+[1m[91merror[0m: could not compile `fluxrec-installer` (bin "FluxRec-Setup") due to 1 previous error; 4 warnings emitted
+[1m[33mwarning[0m[1m: unused dependency `image`[0m
+  [1m[94m--> [0mCargo.toml:29:1
+   [1m[94m|[0m
+[1m[94m29[0m [1m[94m|[0m image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+   [1m[94m|[0m [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mnote[0m: `cargo::unused_dependencies` is set to `warn` by default
+[1m[96mhelp[0m: consider removing the dependency on `image`
+[1m[33mwarning[0m: `fluxrec-installer` (manifest) generated 1 warning
 cargo_exit=101
+cargo_exit_final=101
