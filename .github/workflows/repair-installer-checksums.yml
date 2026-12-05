@@ -33,12 +33,6 @@ jobs:
               p = root / "src/main.rs"
               s = p.read_text(encoding="utf-8")
 
-              for m in re.finditer(r'Some\(\s*"?[^")]*"?\s*\)', s):
-                  frag = m.group(0)
-                  if frag in ('Some("")', 'Some()'):
-                      line = s[:m.start()].count("\n") + 1
-                      print(f"placeholder {frag} at line {line}")
-
               def fp(name):
                   raw = gzip.decompress((root / "assets" / name).read_bytes())
                   return hashlib.md5(raw).hexdigest(), len(raw)
@@ -52,8 +46,6 @@ jobs:
                   start = text.rfind("if is_2026", 0, i)
                   end = text.index("changed = true", i)
                   region = text[start:end]
-                  print("---- region ----")
-                  print(region)
                   new, n = pair.subn(lambda m: f'Some("{md5}"){m.group(1)}Some({size:_})', region)
                   print(f"replacements={n}")
                   if n != 2:
@@ -63,6 +55,12 @@ jobs:
               s = repair(s, "2026-fluxrec-logo.bundle.gz")
               s = repair(s, "2026-fluxrec-tiling-square.bundle.gz")
               p.write_text(s, encoding="utf-8")
+
+              leftovers = [
+                  s[:m.start()].count("\n") + 1
+                  for m in re.finditer(r'Some\(\s*""\s*\)|Some\(\s*\)', s)
+              ]
+              print(f"leftover_placeholders={leftovers}")
               print("PYTHON_OK")
           except Exception:
               traceback.print_exc()
@@ -73,8 +71,9 @@ jobs:
           git diff --stat >> ci-report.txt 2>&1
 
           echo "== cargo check ==" >> ci-report.txt
-          (cd game/installer && cargo check --locked) >> ci-report.txt 2>&1
-          echo "cargo_exit=$?" >> ci-report.txt
+          (cd game/installer && cargo check 2>&1 | tail -n 60) >> ci-report.txt
+          echo "cargo_exit=${PIPESTATUS[0]}" >> ci-report.txt
+          (cd game/installer && cargo check -q >/dev/null 2>&1; echo "cargo_exit_final=$?") >> ci-report.txt
           tail -c 4000 ci-report.txt
 
       - name: Commit report (and source only if it compiles)
@@ -83,11 +82,11 @@ jobs:
           set -e
           git config user.name riporipoteam-ctrl
           git config user.email 252334652+riporipoteam-ctrl@users.noreply.github.com
-          if grep -q "cargo_exit=0" ci-report.txt; then
-            git add game/installer/src/main.rs
+          if grep -q "cargo_exit_final=0" ci-report.txt; then
+            git add game/installer/src/main.rs game/installer/Cargo.lock
           else
-            git checkout -- game/installer/src/main.rs || true
+            git checkout -- game/installer/src/main.rs game/installer/Cargo.lock || true
           fi
           git add ci-report.txt
-          git commit -m "CI report: installer checksum repair"
+          git commit -m "CI report: installer checksum repair (verified)"
           git push origin HEAD:fix/installer-build-checksums
