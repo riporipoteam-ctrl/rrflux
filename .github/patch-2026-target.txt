@@ -1,7 +1,8 @@
-98d62295e89d582ffac0948bcdfb63fb956f2a7a
-# themes v6: background/fill/card/tile surfaces are no longer classified as
-# photo content, so the beige 'BackgroundFill' Home/Watch panels and similar
-# large chrome surfaces finally take the theme colour. Also logs the big
-# images that are still skipped ("[Theme] skipped big image '<name>' WxH")
-# so any remaining beige/orange surface can be named from one run instead of
-# guessed at. (2026-12-06 00:25 CET)
+941010c395ad8b1385e51754446a2d66c227af15
+# themes v6.1: a large Image whose OWN name looks like a background or contains
+# 'fill' is no longer classified as photo content, so the beige 'BackgroundFill'
+# Home/Watch panel finally takes the theme colour. Parent names and card/tile
+# names are deliberately NOT used (that was v6, 98d6229, and it could have
+# stripped photo protection from room thumbnails). Also logs the big images
+# that are still skipped ("[Theme] skipped big image '<name>' WxH").
+# (2026-12-06 00:32 CET)
