@@ -1500,7 +1500,7 @@ fn spawn_server(exe: &Path, presence_base: &str) -> Option<u32> {
 }
 
 #[cfg(not(windows))]
-fn spawn_server(_exe: &Path) -> Option<u32> {
+fn spawn_server(_exe: &Path, _presence_base: &str) -> Option<u32> {
     // The bundled server binary is Windows-only; other platforms have
     // nothing to spawn. No-op so the launch flow (and its tests) stays
     // identical in Linux CI checks.
