@@ -2,10 +2,14 @@
  * Built-in Roomie backend (2026-12-04). Hugging Face no longer allows new Docker Spaces on
  * the free tier, so Roomie's brain, ears, voice and eyes run from this worker instead of a
  * separate Space:
- *   chat   -> Hugging Face router (HF_TOKEN, HF_MODEL)          — same model as RipoBot
+ *   chat   -> Hugging Face router (HF_TOKEN, HF_MODEL), falls back to Workers AI Llama 3.1
  *   stt    -> Hugging Face Whisper, falls back to Workers AI Whisper
  *   tts    -> Workers AI Deepgram Aura (male "angus" voice), raw PCM16 24 kHz mono
- *   vision -> Hugging Face router vision model (ROOMIE_VLM, default Qwen2.5-VL 7B)
+ *   vision -> Hugging Face router VLM, falls back to Workers AI Llama 3.2 11B Vision
+ *
+ * Every path now has a Workers AI fallback, so Roomie keeps talking, hearing and seeing when
+ * the Hugging Face token is missing, rate limited or out of inference credits. The HF token
+ * stays the preferred provider when it works.
  *
  * The existing provider code talks HTTP to `ROOMIE_VOICE_URL` (+ /chat, /stt, /vision). When
  * that URL is the built-in origin below, a fetch wrapper answers those calls in-process, so
@@ -22,11 +26,14 @@ export type RoomieBuiltinEnv = {
 	HF_TOKEN?: string
 	HF_MODEL?: string
 	ROOMIE_VLM?: string
+	ROOMIE_CF_VLM?: string
 	ROOMIE_TTS_SPEAKER?: string
 	AI?: AiBinding
 }
 
 const VLMS = ['Qwen/Qwen2.5-VL-7B-Instruct', 'google/gemma-3-27b-it']
+/** Workers AI vision models, tried in order when Hugging Face cannot answer. */
+const CF_VLMS = ['@cf/meta/llama-3.2-11b-vision-instruct', '@cf/llava-hf/llava-1.5-7b-hf']
 const STT_URL = 'https://router.huggingface.co/hf-inference/models/openai/whisper-large-v3-turbo'
 
 let originalFetch: typeof fetch | null = null
@@ -58,6 +65,24 @@ function b64(bytes: Uint8Array): string {
 	let s = ''
 	for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
 	return btoa(s)
+}
+
+/**
+ * A data: URL or raw base64 image as the byte array Workers AI vision models want.
+ * Returns null when the payload is a remote URL, which Workers AI cannot fetch itself.
+ */
+function imageBytes(image: string): number[] | null {
+	const comma = image.startsWith('data:') ? image.indexOf(',') : -1
+	const raw = comma >= 0 ? image.slice(comma + 1) : image
+	if (/^https?:/i.test(raw)) return null
+	try {
+		const bin = atob(raw)
+		const out = new Array<number>(bin.length)
+		for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+		return out
+	} catch {
+		return null
+	}
 }
 
 async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request): Promise<Response> {
@@ -138,28 +163,48 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 	}
 	if (path.endsWith('/vision')) {
 		const { image, prompt } = (await req.json()) as { image?: string; prompt?: string }
-		if (!token || typeof image !== 'string') return json({ error: 'not configured' }, 503)
+		if (typeof image !== 'string' || !image) return json({ error: 'bad request' }, 400)
+		const ask = `You are Roomie's eyes in a colorful game world. In 1-2 short sentences describe what is in this view (people, objects, place). Player asked: ${(prompt || 'what do you see?').slice(0, 300)}`
 		const messages = [{
 			role: 'user',
 			content: [
-				{ type: 'text', text: `You are Roomie's eyes in a colorful game world. In 1-2 short sentences describe what is in this view (people, objects, place). Player asked: ${(prompt || 'what do you see?').slice(0, 300)}` },
+				{ type: 'text', text: ask },
 				{ type: 'image_url', image_url: { url: image } },
 			],
 		}]
-		for (const model of [env.ROOMIE_VLM, ...VLMS].filter(Boolean) as string[]) {
-			try {
-				const r = await upstream('https://router.huggingface.co/v1/chat/completions', {
-					method: 'POST',
-					headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-					body: JSON.stringify({ model, messages, max_tokens: 160 }),
-					signal: AbortSignal.timeout(45_000),
-				})
-				if (!r.ok) continue
-				const d = (await r.json()) as { choices?: Array<{ message?: { content?: string } }> }
-				const text = d.choices?.[0]?.message?.content?.trim()
-				if (text) return json({ description: text })
-			} catch {
-				continue
+		if (token) {
+			for (const model of [env.ROOMIE_VLM, ...VLMS].filter(Boolean) as string[]) {
+				try {
+					const r = await upstream('https://router.huggingface.co/v1/chat/completions', {
+						method: 'POST',
+						headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+						body: JSON.stringify({ model, messages, max_tokens: 160 }),
+						signal: AbortSignal.timeout(45_000),
+					})
+					if (!r.ok) continue
+					const d = (await r.json()) as { choices?: Array<{ message?: { content?: string } }> }
+					const text = d.choices?.[0]?.message?.content?.trim()
+					if (text) return json({ description: text })
+				} catch {
+					continue
+				}
+			}
+		}
+		// Workers AI fallback: Roomie keeps his eyes when HF has no credits or no token.
+		const bytes = env.AI ? imageBytes(image) : null
+		if (env.AI && bytes) {
+			for (const model of [env.ROOMIE_CF_VLM, ...CF_VLMS].filter(Boolean) as string[]) {
+				try {
+					const d = (await env.AI.run(model, {
+						image: bytes,
+						prompt: ask,
+						max_tokens: 160,
+					} as never)) as { description?: string; response?: string }
+					const text = (d?.description || d?.response || '').trim()
+					if (text) return json({ description: text })
+				} catch {
+					continue
+				}
 			}
 		}
 		return json({ error: 'vision unavailable' }, 503)
