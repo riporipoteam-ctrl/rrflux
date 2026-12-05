@@ -1,0 +1,103 @@
+name: Repair installer asset checksums
+
+on:
+  push:
+    branches: [fix/installer-build-checksums]
+    paths: [".github/workflows/repair-installer-checksums.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/installer-build-checksums
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Repair source and verify
+        shell: bash
+        run: |
+          set +e
+          : > ci-report.txt
+          echo "== python repair ==" >> ci-report.txt
+          python3 - >> ci-report.txt 2>&1 <<'PY'
+          import gzip, hashlib, re, traceback
+          from pathlib import Path
+          try:
+              root = Path("game/installer")
+              p = root / "src/main.rs"
+              s = p.read_text(encoding="utf-8")
+
+              def fp(name):
+                  raw = gzip.decompress((root / "assets" / name).read_bytes())
+                  return hashlib.md5(raw).hexdigest(), len(raw)
+
+              pair = re.compile(r'Some\(\s*"[0-9a-fA-F]*"\s*\)(\s*,\s*)Some\(\s*[0-9_]*\s*\)')
+
+              def repair(text, asset):
+                  md5, size = fp(asset)
+                  print(f"{asset}: md5={md5} size={size}")
+                  i = text.index(f'include_bytes!("../assets/{asset}")')
+                  start = text.rfind("if is_2026", 0, i)
+                  end = text.index("changed = true", i)
+                  region = text[start:end]
+                  new, n = pair.subn(lambda m: f'Some("{md5}"){m.group(1)}Some({size:_})', region)
+                  print(f"replacements={n}")
+                  if n != 2:
+                      raise SystemExit(f"{asset}: expected 2, got {n}")
+                  return text[:start] + new + text[end:]
+
+              s = repair(s, "2026-fluxrec-logo.bundle.gz")
+              s = repair(s, "2026-fluxrec-tiling-square.bundle.gz")
+              p.write_text(s, encoding="utf-8")
+
+              tachyon = root / "src/tachyon.rs"
+              t = tachyon.read_text(encoding="utf-8")
+              old = 'fn spawn_server(_exe: &Path) -> Option<u32> {'
+              new = 'fn spawn_server(_exe: &Path, _presence_base: &str) -> Option<u32> {'
+              if old in t:
+                  t = t.replace(old, new, 1)
+                  tachyon.write_text(t, encoding="utf-8")
+                  print("repaired non-Windows spawn_server signature")
+              elif new in t:
+                  print("non-Windows spawn_server signature already repaired")
+              else:
+                  raise SystemExit("spawn_server signature not found")
+
+              leftovers = [s[:m.start()].count("\n") + 1 for m in re.finditer(r'Some\(\s*""\s*\)|Some\(\s*\)', s)]
+              print(f"leftover_placeholders={leftovers}")
+              if leftovers:
+                  raise SystemExit("installer placeholders remain")
+              print("PYTHON_OK")
+          except Exception:
+              traceback.print_exc()
+              print("PYTHON_FAILED")
+          PY
+
+          echo "== git diff --stat ==" >> ci-report.txt
+          git diff --stat >> ci-report.txt 2>&1
+          echo "== cargo check ==" >> ci-report.txt
+          (cd game/installer && cargo check 2>&1 | tail -n 100) >> ci-report.txt
+          echo "cargo_exit=${PIPESTATUS[0]}" >> ci-report.txt
+          (cd game/installer && cargo check -q >/dev/null 2>&1; echo "cargo_exit_final=$?") >> ci-report.txt
+          tail -c 6000 ci-report.txt
+
+      - name: Commit report and verified source
+        shell: bash
+        run: |
+          set -e
+          git config user.name riporipoteam-ctrl
+          git config user.email 252334652+riporipoteam-ctrl@users.noreply.github.com
+          if grep -q "cargo_exit_final=0" ci-report.txt; then
+            git add game/installer/src/main.rs game/installer/src/tachyon.rs game/installer/Cargo.lock
+          else
+            git checkout -- game/installer/src/main.rs game/installer/src/tachyon.rs game/installer/Cargo.lock || true
+          fi
+          git add ci-report.txt
+          git commit -m "Fix installer checksums and Tachyon build signature"
+          git push origin HEAD:fix/installer-build-checksums
