@@ -1,2 +1,4 @@
-9f1bd6fd3ec8c4d5acb69b86f9cd7b0952df8397
-# themes: neutralise baked orange/beige bar + panel sprites (2026-12-05 17:03 CET)
+61bfc164aafde7e47bdae2cf84182d81446b2704
+# themes v4: selector excluded from recolour, thumbnails protected, all
+# full-width baked orange/beige bars+panels neutralised by shape, one
+# compact selector row, pick bounds check (2026-12-05 21:05 CET)
