@@ -4,6 +4,7 @@ on:
   push:
     branches: [fix/installer-build-checksums]
     paths: [".github/workflows/repair-installer-checksums.yml"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,53 +16,78 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: fix/installer-build-checksums
+
       - uses: dtolnay/rust-toolchain@stable
-      - name: Calculate embedded bundle checksums and repair source
-        shell: python
-        run: |
-          import gzip, hashlib, re
-          from pathlib import Path
 
-          root = Path("game/installer")
-          source_path = root / "src/main.rs"
-          source = source_path.read_text(encoding="utf-8")
-
-          def fingerprint(filename):
-              raw = gzip.decompress((root / "assets" / filename).read_bytes())
-              return hashlib.md5(raw).hexdigest(), len(raw)
-
-          pair = re.compile(r'Some\("[0-9a-fA-F]*"\)(\s*,\s*)Some\([0-9_]*\)')
-
-          def repair(text, asset):
-              md5, size = fingerprint(asset)
-              inc = text.index(f'include_bytes!("../assets/{asset}")')
-              start = text.rfind("if is_2026", 0, inc)
-              end = text.index("changed = true", inc)
-              region = text[start:end]
-              print(f"--- {asset} region before ---\n{region}\n")
-              new_region, count = pair.subn(
-                  lambda m: f'Some("{md5}"){m.group(1)}Some({size:_})', region
-              )
-              if count != 2:
-                  raise SystemExit(f"{asset}: expected 2 checksum pairs, found {count}")
-              print(f"{asset}: md5={md5} size={size}")
-              return text[:start] + new_region + text[end:]
-
-          source = repair(source, "2026-fluxrec-logo.bundle.gz")
-          source = repair(source, "2026-fluxrec-tiling-square.bundle.gz")
-          source_path.write_text(source, encoding="utf-8")
-      - name: Show diff
-        run: git diff --stat && git diff game/installer/src/main.rs
-      - name: Verify launcher compiles
-        working-directory: game/installer
-        run: cargo check --locked
-      - name: Commit repair
+      - name: Repair checksums (never fails; writes ci-report.txt)
         shell: bash
         run: |
-          set -euo pipefail
+          set +e
+          : > ci-report.txt
+          echo "== python repair ==" >> ci-report.txt
+          python3 - >> ci-report.txt 2>&1 <<'PY'
+          import gzip, hashlib, re, traceback
+          from pathlib import Path
+          try:
+              root = Path("game/installer")
+              p = root / "src/main.rs"
+              s = p.read_text(encoding="utf-8")
+
+              for m in re.finditer(r'Some\(\s*"?[^")]*"?\s*\)', s):
+                  frag = m.group(0)
+                  if frag in ('Some("")', 'Some()'):
+                      line = s[:m.start()].count("\n") + 1
+                      print(f"placeholder {frag} at line {line}")
+
+              def fp(name):
+                  raw = gzip.decompress((root / "assets" / name).read_bytes())
+                  return hashlib.md5(raw).hexdigest(), len(raw)
+
+              pair = re.compile(r'Some\(\s*"[0-9a-fA-F]*"\s*\)(\s*,\s*)Some\(\s*[0-9_]*\s*\)')
+
+              def repair(text, asset):
+                  md5, size = fp(asset)
+                  print(f"{asset}: md5={md5} size={size}")
+                  i = text.index(f'include_bytes!("../assets/{asset}")')
+                  start = text.rfind("if is_2026", 0, i)
+                  end = text.index("changed = true", i)
+                  region = text[start:end]
+                  print("---- region ----")
+                  print(region)
+                  new, n = pair.subn(lambda m: f'Some("{md5}"){m.group(1)}Some({size:_})', region)
+                  print(f"replacements={n}")
+                  if n != 2:
+                      raise SystemExit(f"{asset}: expected 2, got {n}")
+                  return text[:start] + new + text[end:]
+
+              s = repair(s, "2026-fluxrec-logo.bundle.gz")
+              s = repair(s, "2026-fluxrec-tiling-square.bundle.gz")
+              p.write_text(s, encoding="utf-8")
+              print("PYTHON_OK")
+          except Exception:
+              traceback.print_exc()
+              print("PYTHON_FAILED")
+          PY
+
+          echo "== git diff --stat ==" >> ci-report.txt
+          git diff --stat >> ci-report.txt 2>&1
+
+          echo "== cargo check ==" >> ci-report.txt
+          (cd game/installer && cargo check --locked) >> ci-report.txt 2>&1
+          echo "cargo_exit=$?" >> ci-report.txt
+          tail -c 4000 ci-report.txt
+
+      - name: Commit report (and source only if it compiles)
+        shell: bash
+        run: |
+          set -e
           git config user.name riporipoteam-ctrl
           git config user.email 252334652+riporipoteam-ctrl@users.noreply.github.com
-          git add game/installer/src/main.rs
-          git diff --cached --quiet && exit 0
-          git commit -m "Fix installer embedded asset checksums"
+          if grep -q "cargo_exit=0" ci-report.txt; then
+            git add game/installer/src/main.rs
+          else
+            git checkout -- game/installer/src/main.rs || true
+          fi
+          git add ci-report.txt
+          git commit -m "CI report: installer checksum repair"
           git push origin HEAD:fix/installer-build-checksums
