@@ -19,7 +19,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Repair checksums (never fails; writes ci-report.txt)
+      - name: Repair source and verify
         shell: bash
         run: |
           set +e
@@ -56,11 +56,23 @@ jobs:
               s = repair(s, "2026-fluxrec-tiling-square.bundle.gz")
               p.write_text(s, encoding="utf-8")
 
-              leftovers = [
-                  s[:m.start()].count("\n") + 1
-                  for m in re.finditer(r'Some\(\s*""\s*\)|Some\(\s*\)', s)
-              ]
+              tachyon = root / "src/tachyon.rs"
+              t = tachyon.read_text(encoding="utf-8")
+              old = 'fn spawn_server(_exe: &Path) -> Option<u32> {'
+              new = 'fn spawn_server(_exe: &Path, _presence_base: &str) -> Option<u32> {'
+              if old in t:
+                  t = t.replace(old, new, 1)
+                  tachyon.write_text(t, encoding="utf-8")
+                  print("repaired non-Windows spawn_server signature")
+              elif new in t:
+                  print("non-Windows spawn_server signature already repaired")
+              else:
+                  raise SystemExit("spawn_server signature not found")
+
+              leftovers = [s[:m.start()].count("\n") + 1 for m in re.finditer(r'Some\(\s*""\s*\)|Some\(\s*\)', s)]
               print(f"leftover_placeholders={leftovers}")
+              if leftovers:
+                  raise SystemExit("installer placeholders remain")
               print("PYTHON_OK")
           except Exception:
               traceback.print_exc()
@@ -69,24 +81,23 @@ jobs:
 
           echo "== git diff --stat ==" >> ci-report.txt
           git diff --stat >> ci-report.txt 2>&1
-
           echo "== cargo check ==" >> ci-report.txt
-          (cd game/installer && cargo check 2>&1 | tail -n 60) >> ci-report.txt
+          (cd game/installer && cargo check 2>&1 | tail -n 100) >> ci-report.txt
           echo "cargo_exit=${PIPESTATUS[0]}" >> ci-report.txt
           (cd game/installer && cargo check -q >/dev/null 2>&1; echo "cargo_exit_final=$?") >> ci-report.txt
-          tail -c 4000 ci-report.txt
+          tail -c 6000 ci-report.txt
 
-      - name: Commit report (and source only if it compiles)
+      - name: Commit report and verified source
         shell: bash
         run: |
           set -e
           git config user.name riporipoteam-ctrl
           git config user.email 252334652+riporipoteam-ctrl@users.noreply.github.com
           if grep -q "cargo_exit_final=0" ci-report.txt; then
-            git add game/installer/src/main.rs game/installer/Cargo.lock
+            git add game/installer/src/main.rs game/installer/src/tachyon.rs game/installer/Cargo.lock
           else
-            git checkout -- game/installer/src/main.rs game/installer/Cargo.lock || true
+            git checkout -- game/installer/src/main.rs game/installer/src/tachyon.rs game/installer/Cargo.lock || true
           fi
           git add ci-report.txt
-          git commit -m "CI report: installer checksum repair (verified)"
+          git commit -m "Fix installer checksums and Tachyon build signature"
           git push origin HEAD:fix/installer-build-checksums
