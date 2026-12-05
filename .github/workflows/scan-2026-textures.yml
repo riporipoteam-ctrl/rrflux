@@ -25,6 +25,7 @@ jobs:
         shell: python
         run: |
           import zipfile, re, io, UnityPy, collections
+          UnityPy.config.FALLBACK_UNITY_VERSION = '6000.0.27f1'
           z = zipfile.ZipFile(r"C:\zipcache\client-20260323.14.zip")
           pat = re.compile(r"(logo|tiling|tile|pattern|smile|rr_|recroom|watermark|bg_)", re.I)
           hits = collections.defaultdict(list)
