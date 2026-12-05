@@ -1,25 +1,19 @@
-# Moves the `game/patch-2026` submodule gitlink to a given commit and (optionally)
-# bumps the launcher version + build trigger in the same commit.
+# Moves the `game/patch-2026` submodule gitlink to the commit named in
+# `.github/patch-2026-target.txt`.
 #
 # Why this exists: a submodule pointer is a gitlink (mode 160000). The GitHub
 # contents API refuses to write it ("not a file"), so it can only be moved by a
-# real `git` client. This workflow is that client.
+# real `git` client. Edit the target file on any branch and push; this job
+# commits the gitlink on the same branch. Idempotent: no-op if already there.
+# Never runs on main.
 name: Bump patch-2026 submodule
 
 on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - ".github/patch-2026-target.txt"
   workflow_dispatch:
-    inputs:
-      sha:
-        description: "patch-2026 commit SHA to point at"
-        required: true
-      version:
-        description: "New launcher version for game/installer/Cargo.toml (blank = leave alone)"
-        required: false
-        default: ""
-      trigger:
-        description: "Build trigger comment to add to build-recflare-installer.yml (blank = none)"
-        required: false
-        default: ""
 
 permissions:
   contents: write
@@ -33,60 +27,21 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Point the submodule at the requested commit
+      - name: Point the submodule at the target commit
         run: |
           set -euo pipefail
+          SHA="$(tr -d ' \r\n' < .github/patch-2026-target.txt)"
+          echo "target=$SHA"
           cd game/patch-2026
-          git fetch origin --depth=50 "${{ inputs.sha }}" || git fetch origin
-          git checkout --detach "${{ inputs.sha }}"
+          git fetch origin "$SHA" || git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+          git checkout --detach "$SHA"
           cd ../..
           git add game/patch-2026
-
-      - name: Bump launcher version
-        if: inputs.version != ''
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import os, re, pathlib
-          v = os.environ["NEWVER"]
-          p = pathlib.Path("game/installer/Cargo.toml")
-          t = p.read_text()
-          t = re.sub(r'(?m)^version\s*=\s*"[^"]+"', 'version = "%s"' % v, t, count=1)
-          p.write_text(t)
-          print("installer version ->", v)
-          PY
-          git add game/installer/Cargo.toml
-        env:
-          NEWVER: ${{ inputs.version }}
-
-      - name: Add build trigger comment
-        if: inputs.trigger != ''
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import os, pathlib
-          line = "# %s\n" % os.environ["TRIG"]
-          p = pathlib.Path(".github/workflows/build-recflare-installer.yml")
-          lines = p.read_text().splitlines(keepends=True)
-          for i, l in enumerate(lines):
-              if l.startswith("name: Build Ripo Team Launcher"):
-                  lines.insert(i + 1, line)
-                  break
-          p.write_text("".join(lines))
-          print("trigger ->", line.strip())
-          PY
-          git add .github/workflows/build-recflare-installer.yml
-        env:
-          TRIG: ${{ inputs.trigger }}
-
-      - name: Commit and push
-        run: |
-          set -euo pipefail
           git config user.name  riporipoteam-ctrl
           git config user.email 252334652+riporipoteam-ctrl@users.noreply.github.com
           if git diff --cached --quiet; then
-            echo "nothing to commit"
+            echo "submodule already at $SHA"
             exit 0
           fi
-          git commit -m "patch-2026 -> ${{ inputs.sha }} (themes: baked surface neutralisation)"
+          git commit -m "patch-2026 -> $SHA"
           git push origin HEAD:"${GITHUB_REF_NAME}"
