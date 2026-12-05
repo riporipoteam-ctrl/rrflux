@@ -1,0 +1,88 @@
+== python repair ==
+placeholder Some("") at line 1286
+placeholder Some("") at line 1303
+placeholder Some() at line 1325
+placeholder Some() at line 1338
+2026-fluxrec-logo.bundle.gz: md5=def621ca7d040658f210ef882843ebfa size=13641386
+---- region ----
+if is_2026 && logo_2026.exists()
+        && !file_ok(
+            &logo_2026,
+            Some(""),
+            Some(13_632_898),
+        )
+    {
+        let backup = logo_2026.with_extension("bundle.stock");
+        if !backup.exists() {
+            std::fs::copy(&logo_2026, &backup).map_err(|e| e.to_string())?;
+        }
+        let compressed = include_bytes!("../assets/2026-fluxrec-logo.bundle.gz");
+        let mut decoder = flate2::read::GzDecoder::new(&compressed[..]);
+        let staged = dir.join("2026-fluxrec-logo.bundle.tmp");
+        let result = (|| -> Result<(), String> {
+            let mut output = std::fs::File::create(&staged).map_err(|e| e.to_string())?;
+            std::io::copy(&mut decoder, &mut output).map_err(|e| e.to_string())?;
+            drop(output);
+            if !file_ok(
+                &staged,
+                Some(""),
+                Some(13_632_898),
+            ) {
+                return Err("2026 logo asset failed verification".to_string());
+            }
+            std::fs::remove_file(&logo_2026).map_err(|e| e.to_string())?;
+            if let Err(error) = std::fs::rename(&staged, &logo_2026) {
+                let _ = std::fs::copy(&backup, &logo_2026);
+                return Err(error.to_string());
+            }
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = std::fs::remove_file(&staged);
+        }
+        result?;
+        println!("[logo] Applied 2026 Flux Rec sign-in/loading artwork.");
+        
+replacements=2
+2026-fluxrec-tiling-square.bundle.gz: md5=24ac104cf2d045827183220d84539767 size=48050
+---- region ----
+if is_2026 && tiling_2026.exists()
+        && !file_ok(&tiling_2026, Some("24ac104cf2d045827183220d84539767"), Some())
+    {
+        let backup = tiling_2026.with_extension("bundle.stock");
+        if !backup.exists() {
+            std::fs::copy(&tiling_2026, &backup).map_err(|e| e.to_string())?;
+        }
+        let compressed = include_bytes!("../assets/2026-fluxrec-tiling-square.bundle.gz");
+        let mut decoder = flate2::read::GzDecoder::new(&compressed[..]);
+        let staged = dir.join("2026-fluxrec-tiling.bundle.tmp");
+        let result = (|| -> Result<(), String> {
+            let mut output = std::fs::File::create(&staged).map_err(|e| e.to_string())?;
+            std::io::copy(&mut decoder, &mut output).map_err(|e| e.to_string())?;
+            drop(output);
+            if !file_ok(&staged, Some("24ac104cf2d045827183220d84539767"), Some()) {
+                return Err("2026 tiling asset failed verification".to_string());
+            }
+            std::fs::remove_file(&tiling_2026).map_err(|e| e.to_string())?;
+            if let Err(error) = std::fs::rename(&staged, &tiling_2026) {
+                let _ = std::fs::copy(&backup, &tiling_2026);
+                return Err(error.to_string());
+            }
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = std::fs::remove_file(&staged);
+        }
+        result?;
+        println!("[logo] Applied 2026 Flux Rec tiling background.");
+        
+replacements=2
+PYTHON_OK
+== git diff --stat ==
+ game/installer/src/main.rs | 12 ++++++------
+ 1 file changed, 6 insertions(+), 6 deletions(-)
+== cargo check ==
+[1m[92m    Updating[0m crates.io index
+[1m[91merror[0m: cannot update the lock file /home/runner/work/rrflux/rrflux/game/installer/Cargo.lock because --locked was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+cargo_exit=101
