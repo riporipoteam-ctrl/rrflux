@@ -27,6 +27,7 @@ import {
 	DEFAULT_REPLACEMENT_CHAR,
 	removeBlockedCharacters,
 } from '../sanitize'
+import { circuitChipList } from './circuit-chip-lists'
 
 import type { Context } from 'hono'
 import type { App } from '../context'
@@ -258,7 +259,7 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 			parameters: [stringParam('list', 'The palette name, e.g. `Favorites`')],
 			responses: { 200: json(JsonArray, 'An empty list') },
 		}),
-		(c) => c.json([])
+		(c) => c.json(circuitChipList(c.req.param('list') ?? ''))
 	)
 
 	// Player events live in their own controller (routes/events.ts) — they're D1-backed

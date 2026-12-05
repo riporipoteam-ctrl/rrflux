@@ -1,0 +1,59 @@
+name: Wire circuit chip lists
+on:
+  push:
+    branches: [release/v1.1.7-makerpen-themes]
+    paths: [.github/workflows/wire-circuit-chip-lists.yml]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release/v1.1.7-makerpen-themes
+          fetch-depth: 0
+      - name: Restore gameplay.ts from main (drop any hand edit) and patch it
+        shell: python
+        run: |
+          import subprocess
+          from pathlib import Path
+          subprocess.run(['git', 'checkout', 'origin/main', '--', 'server/apps/api/src/routes/gameplay.ts'], check=True)
+          p = Path('server/apps/api/src/routes/gameplay.ts')
+          s = p.read_text(encoding='utf-8')
+          if 'circuitChipList(' in s:
+              print('already wired'); raise SystemExit(0)
+          imp = "} from '../sanitize'\n"
+          if s.count(imp) != 1: raise SystemExit('import anchor')
+          s = s.replace(imp, imp + "import { circuitChipList } from './circuit-chip-lists'\n", 1)
+          route = "'/api/CircuitChipLists/:list',"
+          i = s.find(route)
+          if i < 0: raise SystemExit('route anchor')
+          stub = "(c) => c.json([])"
+          j = s.find(stub, i)
+          if j < 0: raise SystemExit('stub anchor')
+          s = s[:j] + "(c) => c.json(circuitChipList(c.req.param('list') ?? ''))" + s[j + len(stub):]
+          p.write_text(s, encoding='utf-8')
+          print('wired')
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Typecheck the API
+        shell: bash
+        run: |
+          set -e
+          cd server
+          pnpm install --frozen-lockfile || pnpm install
+          pnpm --filter ./apps/api exec tsc --noEmit -p . 2>&1 | tee ../tsc-chiplists.txt || true
+          tail -n 40 ../tsc-chiplists.txt
+      - name: Commit
+        run: |
+          git config user.name riporipoteam-ctrl
+          git config user.email 252334652+riporipoteam-ctrl@users.noreply.github.com
+          git add server/apps/api/src/routes/gameplay.ts tsc-chiplists.txt
+          git diff --cached --quiet && exit 0
+          git commit -m "Maker Pen: serve real chip whitelists so the circuit board palette fills (file rebuilt from main)"
+          git push origin HEAD:release/v1.1.7-makerpen-themes
