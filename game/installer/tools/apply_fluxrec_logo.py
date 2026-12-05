@@ -4,6 +4,9 @@ Usage: python apply_fluxrec_logo.py in.bundle(.gz) icon.png out.bundle.gz
 Replaces RecRoomLogo_Sprite (login / loading logo), RecRoomLogo_Sprite_Shadow and
 rr_tiling_logo (Watch background tile) with the single Flux Rec icon. Every other
 object is verified byte-identical after the save.
+
+The icon keeps its aspect ratio: it is fitted inside a scale*size box and centred,
+so a wide or tall mark is never squashed into a square or clipped by the border.
 """
 import gzip, hashlib, sys
 from pathlib import Path
@@ -19,15 +22,24 @@ env = UnityPy.load(data)
 original = {o.path_id: o.get_raw_data() for o in env.objects}
 icon = Image.open(icon_path).convert('RGBA')
 
+
 def fit(size, scale):
+    """Scale the icon to fit inside a (size*scale) square, keeping its aspect ratio."""
     canvas = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    s = int(size * scale)
-    im = icon.resize((s, s), Image.LANCZOS)
-    canvas.alpha_composite(im, ((size - s) // 2, (size - s) // 2))
+    box = max(1, int(size * scale))
+    w, h = icon.size
+    ratio = min(box / w, box / h)
+    nw, nh = max(1, int(round(w * ratio))), max(1, int(round(h * ratio)))
+    im = icon.resize((nw, nh), Image.LANCZOS)
+    canvas.alpha_composite(im, ((size - nw) // 2, (size - nh) // 2))
     return canvas
 
+
 def logo(size):
-    return fit(size, 0.92)
+    # 0.86 instead of 0.92: leaves padding on every side so the mark is not
+    # clipped by the sprite border or the UI mask that draws it.
+    return fit(size, 0.86)
+
 
 def shadow(size):
     a = logo(size).getchannel('A').filter(ImageFilter.GaussianBlur(size // 64))
@@ -35,11 +47,13 @@ def shadow(size):
     out.putalpha(a.point(lambda v: v * 6 // 10))
     return out
 
+
 def tile(size):
     t = fit(size, 0.55)
     white = Image.new('RGBA', (size, size), (255, 255, 255, 0))
     white.putalpha(t.getchannel('A').point(lambda v: v * 45 // 100))
     return white
+
 
 makers = {'RecRoomLogo_Sprite': logo, 'RecRoomLogo_Sprite_Shadow': shadow, 'rr_tiling_logo': tile}
 changed = set()
