@@ -4,6 +4,7 @@
 # appear in the repo.
 
 name: Build Ripo Team Launcher
+# v0.2.104 trigger (themes v6.1: background/fill surfaces themed)
 # v0.2.103 trigger (themes: big panels/bars tinted, diagnostics)
 # v0.2.102 trigger (full-cover themes, new Flux Rec logo)
 # v0.2.101 trigger (themes v2: dark text, panels, crash, dev only)
@@ -115,6 +116,3 @@ jobs:
             game/installer/target/release/FluxRec-Setup.exe
             game/patch-2026/x64/Release/2026patch.dll
             game/patch-2026/x64/Release/Injector.exe
-
-
-
