@@ -4,6 +4,7 @@
 # appear in the repo.
 
 name: Build Ripo Team Launcher
+# v0.2.101 trigger (themes v2: dark text, panels, crash, dev only)
 # v0.2.100 trigger (native dev only)
 # v0.2.21 trigger (native themes)
 # v0.2.20 trigger
