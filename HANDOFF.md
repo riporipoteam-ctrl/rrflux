@@ -101,7 +101,58 @@ Players run ONLY the 2026 client (build 20260323.14). The launcher never starts 
 ### Rules from the user
 No subagents/background tasks, no polling, conserve usage, be brief. Ask before merging to main or running `deploy-tachyon-cloud`. Never commit or use the HF token pasted in chat (repo secret `HF_TOKEN` exists; user should rotate it). Update this file + `tachyon-server/STATUS.md` after each step, absolute dates.
 
+## THEMES + DEV ONLY: OPEN BUGS AND HOW-TO (written 2026-12-05 10:45 CET for the next AI)
+
+### User report (2026-12-05, live build from PR #149, main 2209bcb)
+1. Buttons look broken/ugly after a theme is applied.
+2. Dark mode: texts are NOT visible (labels, button text).
+3. Home menu backgrounds/panels must turn dark in Dark (and tinted in other themes). Right now themes only recolour thin lines/accents, not buttons or backgrounds.
+4. The game CRASHES when picking some themes.
+5. Dev Only shows nothing (no Owner Tools / Players online / Player Actions cards).
+Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via color setters), no custom-drawn UI, no per-frame scans, no lag. Test with game-duo-2026 before shipping. Ask the user before merging to main.
+
+### Where everything is
+- Native patch = submodule `game/patch-2026` (its own repo). Branch with the work: `feat/themes-native` (head 75b728c, already pointed to by main).
+- `game/patch-2026/2026Patch/src/RR/Patching/Themes.inc`: all theme code (namespace `Themes`). Included from `Patches.cpp` line ~124.
+  - `Patches.cpp` ~1221 `Themes::ResolveApi()` (startup), ~847 `Themes::Start()` (main thread after IL2CPP is up), ~874 `Themes::DevOnly::Capture(request,url)` (inside the HTTP Send hook; grabs the Authorization header + API base).
+- `game/patch-2026/2026Patch/src/RR/Patching/DevOnly.inc`: Dev Only (namespace `Themes::DevOnly`), included from Themes.inc.
+- `game/patch-2026/2026Patch/src/RR/Methods.h`: RVAs + `Unity::ApiMethodIsGeneric=120`, `ApiMethodParamCount=108`.
+- il2cpp API slot map: project file `il2cpp-api-slots-20260323.14.json` (Api(n) = UnityPlayer ApiTable slot n). Key: domain_get 19, assembly_get_image 15, class_from_name 104, class_get_field_from_name 86, field_get_offset 63, runtime_invoke 125, class_get_type 89, type_get_object 116, class_get_methods 124, method_get_name 110, object_get_class 132, string_new 176, class_get_name 112, class_get_namespace 113.
+- Server gate for Dev Only: `server/apps/api/src/routes/admin.ts` (`OWNER_USERNAMES` = Ripo6000, FluxRec; `GET /api/admin/v1/whoami` must return 200).
+- Theme save file: `%LOCALAPPDATA%\FluxRec\theme.txt` (theme name). Log: `2026patch.log` next to the game / in duo artifacts `logs/FluxRec_2026patch.log`.
+
+### IMPORTANT runtime facts (learned the hard way)
+- This client's IL2CPP structs are NOT stock. `MethodInfo` code pointer is slot 11 (found at runtime by `FindCodeSlot`). `Il2CppClass` name/namespace must come from API 112/113 (not klass+0x10/+0x18). Field offsets via API 63. Never read struct offsets directly; always use the API table.
+- Il2CppString (len @0x10, chars @0x14) and Il2CppArray (len @0x18, data @0x20) layouts DO work.
+- All game calls go through `Call(methodInfo, obj, {args})` = il2cpp_runtime_invoke; value-type args are passed as pointers (`&color`, `&boolVar`).
+
+### How Themes works (Themes.inc map, line numbers approx.)
+- 160-211 colour math: `IsAccent` (orange hue), `Map(c, sprited, accentOnly)` = THE place that decides each theme's colours. `current` index: 0 Default, 1 Light, 2 Dark, 3 Flux Rec, 4 Animated, 5 Purple, 6 Green, 7 Pink (`Names[]`, `AccentHue()`).
+- 243-282 `Skip` (RawImage skipped), `Sprited`, `ApplyTo(g,isTmp)` (one graphic), `RecolorAll()` (FindObjectsOfType<Graphic> once, on pick only).
+- 287-430 Settings card: `SourceCard` clones the "Graphics Quality" card, `CloneOptionCard`, `StripGameBehaviours`, `MakeClickable`, `BuildCard` (title "Themes", options named `FluxOpt T <i>`), `RefreshSelection`.
+- 432-472 hooks: `GraphicOnEnable`, `TmpOnEnable` (recolour newly shown UI), `SetColor` (accent-only remap of game's runtime writes), 474 `ButtonPress` (routes `FluxOpt*` clicks: tag T = theme, other tags = DevOnly::Click), 498 `PerformUpdate` (per-frame pump: build card, DevOnly::Pump, apply pending pick).
+- 526-640 setup: `ResolveApi`, `InGameCode`/`FindCodeSlot`/`HookMethod`, `Start` (resolves classes/methods/fields by name, then installs 5 hooks).
+
+### Root causes I believe (verify each)
+- B2 text invisible in Dark: `Map` treats any light low-saturation colour as "surface" and darkens it. White button/label TEXT (TMP) is light, so it gets darkened onto dark backgrounds. FIX: in `Map`, when called for TMP (pass an `isText` flag from ApplyTo/TmpOnEnable), never use the surface rule; text: dark ink -> near-white (v 0.92), light text -> keep light; only accent hue remap.
+- B3 backgrounds/buttons not changing: most Rec Room panels/buttons are white-tinted SPRITES (Image with sprite, colour ~white). `Map` returns them unchanged (`if (sprited && s<0.03 && v>0.97) return c;`) to protect icons. FIX: distinguish backgrounds from icons: Image.type == Sliced/Tiled (9-slice panels and buttons) -> tint (Dark: ~#1E2128 surface, button ~#2B2F38; other themes: light tint of accent hue); Image.type == Simple with small rect (icons) -> leave alone or recolour to text colour. Read `Image.get_type` via `Method(cImage,"get_type",0)` and rect size via `RectTransform.get_rect`. Resolve once in Start; still event-driven (OnEnable + pick), no per-frame scans.
+- B1 buttons ugly: same as B3 plus `SetColor` hook remaps the game's hover/press colours (Button ColorBlock tints multiply the graphic colour). Prefer leaving ColorBlock alone; set the graphic's base colour only. Also `RefreshSelection` paints the first non-text graphic of each option: may hit the wrong child; target the option's checkmark/selected graphic by name (inspect the cloned "Graphics Quality" option hierarchy and log child names once).
+- B4 crash on pick: the pick runs `RecolorAll` in `PerformUpdate` over every Graphic and calls set_color/runtime_invoke on each. Suspects: (a) objects destroyed during the pass (check `Alive()` before each call), (b) `tracked` map holding dead pointers (clear on scene change / check Alive), (c) runtime_invoke exception not caught (Call ignores `exc`, but a native AV inside GameAssembly will crash; `__try` only wraps the whole pick). Add per-graphic `__try` + `Alive()` + log index; reproduce in duo by writing a different theme into theme.txt each run (duo seeds P1 "Flux Rec", P2 "Dark"; change in `.github/workflows/game-duo-2026.yml` seed step) and by remote-clicking an option.
+- B5 Dev Only empty: it only builds when (1) a TMP label "FPS Monitor" is enabled (Settings > Visuals must be opened), (2) `authHeader` was captured in the Send hook, (3) whoami returns 200 for the signed-in user (only Ripo6000/FluxRec). Check `2026patch.log` for `[Owner]` lines. Likely: no `[Owner]` lines at all = label text differs in 2026 client (search the live label text) or `ClassNs`/struct bug (now fixed by API 112/113) prevented the clone; or Capture never matched (log the URL it sees). Also `SourceCard` for Dev Only needs the Visuals page loaded once.
+
+### Step-by-step: change, build, test, ship
+1. `cd game/patch-2026 && git checkout feat/themes-native`, edit Themes.inc / DevOnly.inc, commit, push to the patch repo.
+2. In rrflux, on a branch (e.g. `feat/themes-2026-v2` off main): `cd game/patch-2026 && git checkout <new sha>`, back in root, bump the trigger comment in `.github/workflows/build-recflare-installer.yml` (`# v0.2.NNN trigger`, last used v0.2.100); a gitlink-only commit does NOT trigger the build. Commit + push.
+3. Wait for "Build Ripo Team Launcher" on that branch (~4 min). Note run id R.
+4. Dispatch `game-duo-2026.yml` on the branch with inputs `launcher_tag=run:R`, `ctl_minutes=1` (~20 min total). Artifacts `duo2026-p1`/`duo2026-p2` contain `logs/FluxRec_2026patch.log` and `shots/*.png` (download: GET api.github.com/repos/riporipoteam-ctrl/rrflux/actions/artifacts/<id>/zip with GitHub credentials). To open Settings/click in the duo, put an inline script into `.github/duo-2026/p1.txt` on the branch AFTER ctl-ready (the ctl loop runs only on a p1.txt change).
+5. grep log for `[Theme]` (expect `MethodInfo code slot=11`, `ready`, `recoloured N`, `picked`) and `[Owner]`.
+6. Ask the user, then open a PR to main and merge (merge = deploy/release).
+
+### Tools/identity
+- Git identity `riporipoteam-ctrl` / `252334652+riporipoteam-ctrl@users.noreply.github.com`. Never commit the HF token.
+
 ## Log
+- 2026-12-05 10:45 CET (Hark) — User reported Themes/Dev Only bugs (text invisible in Dark, backgrounds unchanged, crash on pick, Dev Only empty). Wrote section 'THEMES + DEV ONLY: OPEN BUGS AND HOW-TO' with causes and step-by-step for the next AI. No code changes.
 - 2026-12-05 01:00 CET (Hark) — Duo 47447097739 (build 47446555984): P2 `[Theme] ready … recoloured 20 graphics for 'Dark' … picked 'Dark'`, no faults. User asked to deploy: PR #149 squash-merged to main (2209bcb) → launcher build/release. Not yet verified: Themes card in Settings > Visuals and Dev Only cards (duo never opens Settings); in-room HUD shows little visible change.
 - 2026-12-05 00:30 CET (Hark) — Duo 47441747681: `[Theme] MethodInfo code slot=11`, `ready`, then `pick fault`. Cause: Il2CppClass layout is non-stock too (ClassNs read klass+0x18). Fix: class name/namespace via API slots 112/113, field offset via 63 (feat/themes-native; bumped feat/themes-2026 1475840, trigger v0.2.100). Next: duo with run:<new build id>.
 - 2026-12-04 23:50 CET (Hark) — User OK'd merges: PR #148 (purchasableitems 500) and PR #150 (img edge cache) squash-merged → deploys. Voice v21 (PR #143) was already in main. Duo 47433889362 passed but `[Theme] hook Graphic.OnEnable failed status=7` (MH_ERROR_NOT_EXECUTABLE: MethodInfo+0 isn't methodPointer in this client). Fix: runtime code-slot detection (patch-2026 feat/themes-native), bumped on feat/themes-2026 (2a8f43c, trigger v0.2.99). Next: duo with launcher_tag=run:<that build>, check `[Theme] MethodInfo code slot=` + `ready`.
