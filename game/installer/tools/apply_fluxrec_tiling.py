@@ -33,6 +33,9 @@ def pattern(orig):
     far = [p for p in px if sum(abs(p[i] - bg[i]) for i in range(4)) > 24]
     fg = tuple(sum(c[i] for c in far) // len(far) for i in range(4)) if far else \
         tuple(max(0, bg[i] - 18) for i in range(3)) + (bg[3],)
+    if len(q) == 1 or bg[3] < 16 or max(bg[:3]) < 16:
+        # Texture data not readable (streamed or blank): use the stock beige pattern colours.
+        bg, fg = (197, 179, 164, 255), (175, 158, 145, 255)
     out = Image.new('RGBA', (w, h), bg)
     cols = 8 if w >= h else 6
     step = w // cols
