@@ -33,7 +33,7 @@ export type RoomieBuiltinEnv = {
 
 const VLMS = ['Qwen/Qwen2.5-VL-7B-Instruct', 'google/gemma-3-27b-it']
 /** Workers AI vision models, tried in order when Hugging Face cannot answer. */
-const CF_VLMS = ['@cf/meta/llama-3.2-11b-vision-instruct', '@cf/llava-hf/llava-1.5-7b-hf']
+const CF_VLMS = ['@cf/meta/llama-3.2-11b-vision-instruct']
 const STT_URL = 'https://router.huggingface.co/hf-inference/models/openai/whisper-large-v3-turbo'
 
 let originalFetch: typeof fetch | null = null

@@ -4,6 +4,7 @@
 # appear in the repo.
 
 name: Build Ripo Team Launcher
+# v0.2.104 trigger (launcher 1.1.6: themes v4 + theme load logging, Roomie vision fallback)
 # v0.2.103 trigger (themes: big panels/bars tinted, diagnostics)
 # v0.2.102 trigger (full-cover themes, new Flux Rec logo)
 # v0.2.101 trigger (themes v2: dark text, panels, crash, dev only)
