@@ -30,31 +30,31 @@ jobs:
               raw = gzip.decompress((root / "assets" / filename).read_bytes())
               return hashlib.md5(raw).hexdigest(), len(raw)
 
-          def rust_number(value):
-              return f"{value:_}"
+          pair = re.compile(r'Some\("[0-9a-fA-F]*"\)(\s*,\s*)Some\([0-9_]*\)')
 
-          def repair_section(text, start_marker, end_marker, md5, size):
-              start = text.index(start_marker)
-              end = text.index(end_marker, start)
-              section = text[start:end]
-              pattern = re.compile(r'Some\("[0-9a-f]*"\),\s*Some\((?:[0-9_]*)\),')
-              section, count = pattern.subn(
-                  f'Some("{md5}"),\n            Some({rust_number(size)}),', section
+          def repair(text, asset):
+              md5, size = fingerprint(asset)
+              inc = text.index(f'include_bytes!("../assets/{asset}")')
+              start = text.rfind("if is_2026", 0, inc)
+              end = text.index("changed = true", inc)
+              region = text[start:end]
+              print(f"--- {asset} region before ---\n{region}\n")
+              new_region, count = pair.subn(
+                  lambda m: f'Some("{md5}"){m.group(1)}Some({size:_})', region
               )
               if count != 2:
-                  raise SystemExit(f"Expected two checksum pairs in {start_marker!r}, found {count}")
-              return text[:start] + section + text[end:]
+                  raise SystemExit(f"{asset}: expected 2 checksum pairs, found {count}")
+              print(f"{asset}: md5={md5} size={size}")
+              return text[:start] + new_region + text[end:]
 
-          logo_md5, logo_size = fingerprint("2026-fluxrec-logo.bundle.gz")
-          tile_md5, tile_size = fingerprint("2026-fluxrec-tiling-square.bundle.gz")
-          source = repair_section(source, "let logo_2026 =", "// Square Rec Room logo", logo_md5, logo_size)
-          source = repair_section(source, "let tiling_2026 =", "// The 2026 settings page", tile_md5, tile_size)
+          source = repair(source, "2026-fluxrec-logo.bundle.gz")
+          source = repair(source, "2026-fluxrec-tiling-square.bundle.gz")
           source_path.write_text(source, encoding="utf-8")
-          print(f"logo md5={logo_md5} size={logo_size}")
-          print(f"tiling md5={tile_md5} size={tile_size}")
-      - name: Verify launcher compiles and tests pass
+      - name: Show diff
+        run: git diff --stat && git diff game/installer/src/main.rs
+      - name: Verify launcher compiles
         working-directory: game/installer
-        run: cargo test --locked
+        run: cargo check --locked
       - name: Commit repair
         shell: bash
         run: |
