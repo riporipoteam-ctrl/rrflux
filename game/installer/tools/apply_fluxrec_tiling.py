@@ -38,22 +38,19 @@ def pattern(orig):
         bg, fg = (197, 179, 164, 255), (175, 158, 145, 255)
     out = Image.new('RGBA', (w, h), bg)
     cols = 8 if w >= h else 6
-    step = w // cols
-    s = int(step * 0.55)
+    step = w / cols
+    rows = max(2, round(h / step))
+    stepy = h / rows
+    s = int(min(step, stepy) * 0.55)
     im = icon.resize((s, int(s * icon.height / icon.width)), Image.LANCZOS)
     mask = im.getchannel('A')
     stamp = Image.new('RGBA', im.size, fg)
-    row = 0
-    y = step // 4
-    while y < h + step:
-        x0 = (step // 2) * (row % 2) - step
-        x = x0
-        while x < w + step:
-            for dx in (0, -w, w):
-                out.paste(stamp, (x + (step - im.width) // 2 + dx, y - im.height // 2), mask)
-            x += step
-        y += step
-        row += 1
+    # Exact fractional spacing so the grid tiles seamlessly with no doubled edge icons.
+    for r in range(-1, rows + 1):
+        cy = int((r + 0.5) * stepy)
+        for i in range(-1, cols + 1):
+            cx = int((i + 0.5 + 0.5 * (r % 2)) * step)
+            out.paste(stamp, (cx - im.width // 2, cy - im.height // 2), mask)
     print(f'  bg={bg} fg={fg} size={w}x{h}')
     return out
 
