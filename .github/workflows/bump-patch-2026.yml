@@ -1,0 +1,44 @@
+# Moves the `game/patch-2026` submodule gitlink to the commit named in
+# `.github/patch-2026-target.txt`.
+# A submodule pointer is a gitlink (mode 160000), not a normal file, so a real
+# git client must move it. Never runs on main.
+name: Bump patch-2026 submodule
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - ".github/patch-2026-target.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Point the submodule at the target commit
+        run: |
+          set -euo pipefail
+          SHA="$(grep -m1 -E '^[0-9a-fA-F]{40}$' .github/patch-2026-target.txt | tr -d '\r\n')"
+          test -n "$SHA"
+          echo "target=$SHA"
+          cd game/patch-2026
+          git fetch origin "$SHA" || git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+          git checkout --detach "$SHA"
+          cd ../..
+          git add game/patch-2026
+          git config user.name  riporipoteam-ctrl
+          git config user.email 252334652+riporipoteam-ctrl@users.noreply.github.com
+          if git diff --cached --quiet; then
+            echo "submodule already at $SHA"
+            exit 0
+          fi
+          git commit -m "patch-2026 -> $SHA"
+          git push origin HEAD:"${GITHUB_REF_NAME}"
