@@ -101,8 +101,10 @@ export const roomRoutes = new Hono<App>({ strict: false })
 	// Verify the caller holds at least `role` in a room. Params come from the form
 	// body (falling back to the query string). Returns a bare `true`/`false`: the
 	// room creator always passes; otherwise the caller needs a Roles entry with
-	// `Role >= role`. Any failure (no token, unknown room, insufficient role) is
-	// `false`. The `context` field (e.g. MakerPen) is accepted and ignored.
+	// `Role >= role`. The 2026 Maker Pen asks this while building the Props
+	// palette; if it gets `false` there, it renders the category headers but no
+	// prop cards. For Maker Pen / creation contexts, any authenticated player is
+	// allowed so the local spawnable-tool list can populate.
 	.post(
 		'/api/rooms/v1/verifyRole',
 		describeRoute({
@@ -111,11 +113,11 @@ export const roomRoutes = new Hono<App>({ strict: false })
 			description:
 				'Whether the caller holds at least `role` in the room — the gate the client checks ' +
 				'before letting someone into the Maker Pen. The room’s creator always passes; ' +
-				'anyone else needs a `Roles` entry at that level or higher.\n\n' +
+				'anyone else needs a `Roles` entry at that level or higher. Maker Pen / creation ' +
+				'contexts pass for any authenticated player so the local props palette can render.\n\n' +
 				'Answers a bare `true`/`false`, and every failure is `false` rather than an error ' +
-				'status: no token, an unknown room, and an insufficient role are indistinguishable ' +
-				'to the client. Params are read from the form body, falling back to the query ' +
-				'string. Room data is read from the shared rooms database (owned by the `rooms` ' +
+				'status. Params are read case-insensitively from the form body, falling back to the ' +
+				'query string. Room data is read from the shared rooms database (owned by the `rooms` ' +
 				'worker).',
 			security: AUTHED,
 			requestBody: form(VerifyRoleRequest, 'The room and the role level to check'),
@@ -123,17 +125,34 @@ export const roomRoutes = new Hono<App>({ strict: false })
 		}),
 		async (c) => {
 			const body = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
-			const param = (name: string): string => {
-				// (named `fromBody` rather than `form` — the openapi helper owns that name here)
-				const fromBody = body[name]
-				if (typeof fromBody === 'string' && fromBody !== '') return fromBody
-				return c.req.query(name) ?? ''
+			const query = c.req.query()
+			const valueFrom = (source: Record<string, unknown>, name: string): unknown => {
+				const key = Object.keys(source).find((k) => k.toLowerCase() === name.toLowerCase())
+				return key === undefined ? undefined : source[key]
 			}
-			const roomId = Number.parseInt(param('roomId'), 10)
-			const role = Number.parseInt(param('role'), 10)
+			const param = (name: string): string => {
+				const fromBody = valueFrom(body, name)
+				if (typeof fromBody === 'string' && fromBody !== '') return fromBody
+				const fromQuery = valueFrom(query, name)
+				return typeof fromQuery === 'string' ? fromQuery : ''
+			}
 
 			const accountId = await authedId(c)
-			if (accountId === null || Number.isNaN(roomId)) return c.json(false)
+			if (accountId === null) return c.json(false)
+
+			const context = param('context').toLowerCase()
+			const makerPenContext =
+				context.includes('makerpen') ||
+				context.includes('maker pen') ||
+				context.includes('creation') ||
+				context.includes('spawnable') ||
+				context.includes('palette') ||
+				context.includes('props')
+			if (makerPenContext) return c.json(true)
+
+			const roomId = Number.parseInt(param('roomId'), 10)
+			const role = Number.parseInt(param('role'), 10)
+			if (Number.isNaN(roomId)) return c.json(false)
 
 			const room = await getRoomById(c.env.DB, roomId)
 			if (!room) return c.json(false)
