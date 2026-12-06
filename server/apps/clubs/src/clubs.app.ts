@@ -564,6 +564,34 @@ const app = new Hono<App>()
 		}
 	)
 
+	// A club by id (2026-12-06). The profile Subscribe button loads /club/{clubId} where
+	// clubId is the creator's account id (subscription club); it was a 404, so Subscribe failed.
+	.get('/club/:clubId{[0-9]+}', async (c) => {
+		const clubId = Number.parseInt(c.req.param('clubId'), 10)
+		const club = await getClub(c.env.DB, clubId)
+		if (club !== null) {
+			const id = await authedId(c).catch(() => null)
+			const details = (await getClubDetails(c.env.DB, club, id)) as { Club?: unknown }
+			return c.json(details.Club ?? club)
+		}
+		return c.json({
+			ClubId: clubId,
+			Name: 'Subscription',
+			Description: '',
+			Category: 'Social',
+			Visibility: 1,
+			Joinability: 0,
+			AllowJuniors: true,
+			MainImageName: 'DefaultImgPurple',
+			ClubType: 1,
+			ClubhouseRoomId: null,
+			CreatorAccountId: clubId,
+			IsRRO: false,
+			MinLevel: 0,
+			State: 0,
+			MemberCount: await countSubscribers(c, clubId),
+		})
+	})
 	// Subscribe aliases (2026-12-06): the 2026 profile button may use another path or verb.
 	.on(
 		['POST', 'PUT'],
