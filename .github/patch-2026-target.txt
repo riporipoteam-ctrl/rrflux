@@ -1,8 +1,8 @@
-941010c395ad8b1385e51754446a2d66c227af15
-# themes v6.1: a large Image whose OWN name looks like a background or contains
-# 'fill' is no longer classified as photo content, so the beige 'BackgroundFill'
-# Home/Watch panel finally takes the theme colour. Parent names and card/tile
-# names are deliberately NOT used (that was v6, 98d6229, and it could have
-# stripped photo protection from room thumbnails). Also logs the big images
-# that are still skipped ("[Theme] skipped big image '<name>' WxH").
-# (2026-12-06 00:32 CET)
+78e48dc78da1382daf17c9cb5583362d98dc0204
+# themes v7: orange/peach/beige-tinted baked Watch chrome (This Room header,
+# tab row, bottom nav, Maker Pen bars) is now neutralised and recoloured, not
+# only white-tinted art. BottomRow/ImageTemplate added to surface names.
+# Live theme switches remap from the stored original colour instead of the
+# previous theme's colour (Pink/Green live-click path).
+# Thumbnails stay protected by the v6.1 guard.
+# (2026-12-06 10:35 CET)
