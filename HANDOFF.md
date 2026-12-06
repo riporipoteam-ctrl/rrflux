@@ -203,3 +203,5 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - UNTESTED (no duo run): Light/Dark themes + crash hardening, logo in-game, Flux Rec Plus token buy, troll menu, Roomie Workers AI, Create Room JSON fix.
 - NOT DONE: Maker Pen palette/props empty; Watch built-in dark mode; RR+ client strings in patches.rs; open items listed above.
 - Note: build-recflare-installer.yml has no workflow_dispatch and skips .github/patch-2026-target.txt; bump its trigger comment to rebuild.
+
+- 2026-12-06 15:15 CET (Hark): Live via deploy-workers run 47659478586. (1) api `GET /api/inventions/v2/batch` answers unknown ids with published AG stubs ('Rec Room Prop') because the Maker Pen Props palette was empty (the client asks for official prop ids the DB lacks). UNTESTED in-game; names/spawn may need real data. (2) clubs `GET /club/:id` added (synthetic subscription club) for the profile Subscribe button. UNTESTED. Open: Dev Only troll menu stuck on "[Owner] waiting for the game's api token"; Create Room goto not reproduced; 404s club/home/me, cards iam/me/channels/Announcements, giftdropstore/###.
