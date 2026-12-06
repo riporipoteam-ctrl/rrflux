@@ -1283,8 +1283,8 @@ pub(crate) async fn apply_logo_bundle(
     if is_2026 && logo_2026.exists()
         && !file_ok(
             &logo_2026,
-            Some("22e98d6a914b50ea380ad2e2267e1da7"),
-            Some(13_545_148),
+            Some("1f626b8e91b6c02920cc2d9d4fa9e0d9"),
+            Some(13_600_222),
         )
     {
         let backup = logo_2026.with_extension("bundle.stock");
@@ -1300,8 +1300,8 @@ pub(crate) async fn apply_logo_bundle(
             drop(output);
             if !file_ok(
                 &staged,
-                Some("22e98d6a914b50ea380ad2e2267e1da7"),
-                Some(13_545_148),
+                Some("1f626b8e91b6c02920cc2d9d4fa9e0d9"),
+                Some(13_600_222),
             ) {
                 return Err("2026 logo asset failed verification".to_string());
             }
