@@ -35,6 +35,8 @@ const VLMS = ['Qwen/Qwen2.5-VL-7B-Instruct', 'google/gemma-3-27b-it']
 /** Workers AI vision models, tried in order when Hugging Face cannot answer. */
 const CF_VLMS = ['@cf/meta/llama-3.2-11b-vision-instruct', '@cf/llava-hf/llava-1.5-7b-hf']
 const STT_URL = 'https://router.huggingface.co/hf-inference/models/openai/whisper-large-v3-turbo'
+/** Largest remote snapshot the vision fallback will download (bytes). */
+const MAX_REMOTE_IMAGE = 6 * 1024 * 1024
 
 let originalFetch: typeof fetch | null = null
 let currentEnv: RoomieBuiltinEnv = {}
@@ -69,7 +71,7 @@ function b64(bytes: Uint8Array): string {
 
 /**
  * A data: URL or raw base64 image as the byte array Workers AI vision models want.
- * Returns null when the payload is a remote URL, which Workers AI cannot fetch itself.
+ * Returns null when the payload is a remote URL (see remoteImageBytes) or not valid base64.
  */
 function imageBytes(image: string): number[] | null {
 	const comma = image.startsWith('data:') ? image.indexOf(',') : -1
@@ -80,6 +82,50 @@ function imageBytes(image: string): number[] | null {
 		const out = new Array<number>(bin.length)
 		for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
 		return out
+	} catch {
+		return null
+	}
+}
+
+/**
+ * Workers AI cannot fetch an image URL itself, so a remote snapshot (the client sends room
+ * photos as https URLs) is downloaded here first. The body is read in chunks and the download
+ * is cancelled as soon as it passes MAX_REMOTE_IMAGE, so an oversized response can never be
+ * buffered whole into the isolate. Returns null on any failure or when the image is too large.
+ */
+async function remoteImageBytes(image: string, upstream: typeof fetch): Promise<number[] | null> {
+	if (!/^https?:\/\//i.test(image)) return null
+	try {
+		const r = await upstream(image, { signal: AbortSignal.timeout(15_000) })
+		if (!r.ok || !r.body) return null
+		const declared = Number(r.headers.get('content-length') || 0)
+		if (declared > MAX_REMOTE_IMAGE) {
+			await r.body.cancel().catch(() => {})
+			return null
+		}
+		const reader = r.body.getReader()
+		const chunks: Uint8Array[] = []
+		let total = 0
+		for (;;) {
+			const step = await reader.read()
+			if (step.done) break
+			const chunk = step.value as Uint8Array | undefined
+			if (!chunk || !chunk.length) continue
+			total += chunk.length
+			if (total > MAX_REMOTE_IMAGE) {
+				await reader.cancel().catch(() => {})
+				return null
+			}
+			chunks.push(chunk)
+		}
+		if (!total) return null
+		const merged = new Uint8Array(total)
+		let offset = 0
+		for (const chunk of chunks) {
+			merged.set(chunk, offset)
+			offset += chunk.length
+		}
+		return Array.from(merged)
 	} catch {
 		return null
 	}
@@ -191,7 +237,8 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 			}
 		}
 		// Workers AI fallback: Roomie keeps his eyes when HF has no credits or no token.
-		const bytes = env.AI ? imageBytes(image) : null
+		// Inline (data: / base64) images are decoded; remote URLs are downloaded first.
+		const bytes = env.AI ? (imageBytes(image) ?? (await remoteImageBytes(image, upstream))) : null
 		if (env.AI && bytes) {
 			for (const model of [env.ROOMIE_CF_VLM, ...CF_VLMS].filter(Boolean) as string[]) {
 				try {
