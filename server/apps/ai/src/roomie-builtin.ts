@@ -18,6 +18,31 @@
  */
 import { replyFromRipoBot } from './ripobot'
 
+/**
+ * Workers AI chat with model fallback. The plain llama-3.1-8b-instruct id was delisted
+ * from the free catalog, so the still-listed fp8 variant goes first.
+ */
+const CF_CHAT_MODELS = [
+	'@cf/meta/llama-3.1-8b-instruct-fp8',
+	'@cf/meta/llama-3.2-3b-instruct',
+	'@cf/meta/llama-3.1-8b-instruct',
+]
+export async function runChatModel(ai: { run: (model: never, input: never) => Promise<unknown> }, input: unknown): Promise<unknown> {
+	let last: unknown = null
+	for (const model of CF_CHAT_MODELS) {
+		try {
+			const d = (await ai.run(model as never, input as never)) as { response?: string }
+			if (d && typeof d.response === 'string' && d.response.trim()) return d
+			last = d
+		} catch (err) {
+			last = err
+			console.warn('roomie workers-ai model failed', model, String(err))
+		}
+	}
+	if (last instanceof Error) throw last
+	return last ?? {}
+}
+
 export const ROOMIE_BUILTIN_ORIGIN = 'https://roomie.builtin'
 export const ROOMIE_BUILTIN_TTS_URL = `${ROOMIE_BUILTIN_ORIGIN}/roomie/tts`
 
@@ -144,7 +169,7 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 		// Fallback: Workers AI, so Roomie still answers when Hugging Face is down or unset.
 		if (env.AI) {
 			try {
-				const d = (await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+				const d = (await runChatModel(env.AI, {
 					messages: [
 						{
 							role: 'system',

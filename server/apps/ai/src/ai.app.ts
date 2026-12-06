@@ -1,4 +1,5 @@
 import { installRoomieBuiltin, ROOMIE_BUILTIN_TTS_URL } from './roomie-builtin'
+import { runChatModel } from './roomie-builtin'
 import { Hono } from 'hono'
 import { describeRoute, openAPIRouteHandler } from 'hono-openapi'
 import { useWorkersLogger } from 'workers-tagged-logger'
@@ -373,7 +374,7 @@ const app = new Hono<App>()
 			// so Roomie always replies.
 			if (!reply && c.env.AI) {
 				try {
-					const d = (await c.env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+					const d = (await runChatModel(c.env.AI, {
 						messages,
 					} as never)) as { response?: string }
 					if (typeof d.response === 'string' && d.response.trim()) reply = d.response.trim()

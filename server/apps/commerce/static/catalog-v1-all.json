@@ -350,8 +350,8 @@
   },
   {
     "skuId": 11,
-    "name": "Rec Room Plus Membership",
-    "description": "Rec Room Plus Membership",
+    "name": "Flux Rec Plus Membership",
+    "description": "Flux Rec Plus Membership",
     "imageName": "304tyaxvb6d8s3dcef8s3y4pb.png",
     "price": 799,
     "oculusSkuId": "PM0001",
@@ -369,7 +369,7 @@
       "giftDropIds": [
         14258
       ],
-      "message": "Rec Room Plus Membership",
+      "message": "Flux Rec Plus Membership",
       "subscriptionPurchase": {
         "type": 0,
         "level": 0,
