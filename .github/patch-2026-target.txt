@@ -1,4 +1,4 @@
-2c34811136d4ddbb32dcb7675597e4d59574c5b7
+991aaaf07ed8bcf0e043723939f38dbe2892f064
 # themes v9 (patch-2026 main): Light + Dark only, Dark recolours backgrounds/panels and
 # turns all text white, grey boxes behind theme options removed, Light restores the
 # original art (sprite restore), live-switch hardening. Flux Rec Plus buy card under
