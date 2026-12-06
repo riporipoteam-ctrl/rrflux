@@ -1,5 +1,2 @@
-991aaaf07ed8bcf0e043723939f38dbe2892f064
-# themes v9 (patch-2026 main): Light + Dark only, Dark recolours backgrounds/panels and
-# turns all text white, grey boxes behind theme options removed, Light restores the
-# original art (sprite restore), live-switch hardening. Flux Rec Plus buy card under
-# Themes. Owner tools: +5 levels, +5 boosts per player. (2026-12-06 14:40 CET)
+5cbf8e142baa5fc4c192f0efd7d27494699369ce
+# v1.1.13 (patch-2026 main): Themes card and Flux Rec Plus card removed from Settings; stock colours only. (2026-12-06 15:05 CET)
