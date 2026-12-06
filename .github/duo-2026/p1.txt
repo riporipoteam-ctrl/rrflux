@@ -45,6 +45,35 @@ shot:watch_this_room
 click:1641,1020
 wait:6
 shot:settings_root
+# LIVE THEME SWITCH TEST (the real reported crash path): the Themes card sits
+# under Graphics Quality in Settings > Visuals. Click each theme tile in turn and
+# screenshot. If the client dies on any click, the job fails and the last shot
+# names the offending theme. Tile positions are estimates on the Visuals card grid;
+# the settings_root shot above locates the real tiles if any estimate misses.
+click:430,560
+wait:4
+shot:theme_click_default
+click:620,560
+wait:4
+shot:theme_click_light
+click:810,560
+wait:4
+shot:theme_click_dark
+click:1000,560
+wait:4
+shot:theme_click_fluxrec
+click:430,680
+wait:4
+shot:theme_click_animated
+click:620,680
+wait:4
+shot:theme_click_purple
+click:810,680
+wait:4
+shot:theme_click_green
+click:1000,680
+wait:4
+shot:theme_click_pink
 # Go to the public Rec Center: HOME -> "Rec Center ->"
 click:381,1020
 wait:6
