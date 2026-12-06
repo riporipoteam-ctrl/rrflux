@@ -1,0 +1,92 @@
+name: Maker Pen palette dump fast
+on:
+  push:
+    branches: [ci/makerpen-palette-dump-fast]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Dump symbols
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl unzip python3 >/dev/null
+          mkdir -p /tmp/mp/bin /tmp/mp/out
+          cd /tmp/mp
+          curl -fL --retry 3 --retry-delay 5 -o client.zip "https://huggingface.co/datasets/Echoxr/rrflux-game/resolve/main/client-2026-03/march-2026-client.zip"
+          unzip -j -o client.zip "*GameAssembly.dll" "*global-metadata.dat" -d bin
+          rm -f client.zip
+          curl -fL --retry 3 -o dumper.zip "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip"
+          unzip -q dumper.zip -d dumper
+          printf '\n' | DOTNET_ROLL_FORWARD=Major dotnet dumper/Il2CppDumper.dll bin/GameAssembly.dll bin/global-metadata.dat out/
+          mkdir -p makerpen-dump
+          cp out/script.json out/il2cpp.h makerpen-dump/ || true
+          python3 - <<'PY'
+          import json,re
+          from pathlib import Path
+          root=Path('/tmp/mp')
+          s=(root/'out/dump.cs').read_text(errors='ignore')
+          terms=[
+            'MakerPenPaletteMainScreen','MakerPenPaletteSearchPagedGrid','MakerPenPaletteSearchButton',
+            'SpawnableToolPagedGrid','SpawnableToolCategoryConfig','JBGFOIKBKED','HNPAMCPHEPJ',
+            'ActiveSandboxResourcesChangedEvent','CreationManager','PaletteSearch','SpawnableTool',
+            'Button_Props','Button_Gadgets','UpdateSpawnableTool','DisplayMode','GetAuthorizedRestrictedToolTypes'
+          ]
+          # class blocks around matching names
+          blocks=[]
+          for term in terms:
+            for m in re.finditer(re.escape(term), s, re.I):
+              starts=[s.rfind('\n// Namespace:',0,m.start()), s.rfind('\npublic class ',0,m.start()), s.rfind('\npublic sealed class ',0,m.start()), s.rfind('\npublic static class ',0,m.start()), s.rfind('\nprivate sealed class ',0,m.start())]
+              st=max(starts)
+              if st<0: st=max(0,m.start()-3000)
+              # end at next namespace or class marker far enough away
+              candidates=[x for x in [s.find('\n// Namespace:',m.end()), s.find('\npublic class ',m.end()), s.find('\npublic sealed class ',m.end()), s.find('\npublic static class ',m.end())] if x!=-1]
+              en=min(candidates) if candidates else min(len(s), st+60000)
+              blocks.append((st,en,term))
+          out=[]; seen=[]
+          for st,en,term in sorted(blocks):
+            if any(abs(st-a)<200 for a in seen): continue
+            seen.append(st)
+            block=s[st:min(en, st+70000)]
+            out.append(f'// MATCH {term} @ {st}\n'+block)
+          text='\n\n// ===== BLOCK =====\n\n'.join(out)
+          (Path('makerpen-dump')/'palette-blocks.cs').write_text(text)
+          # Address/index summary
+          lines=[]
+          for cls in ['MakerPenPaletteMainScreen','MakerPenPaletteSearchPagedGrid','MakerPenPaletteSearchButton','SpawnableToolPagedGrid','SpawnableToolCategoryConfig','JBGFOIKBKED','HNPAMCPHEPJ']:
+            for m in re.finditer(cls, s):
+              snippet=s[max(0,m.start()-5000):min(len(s),m.end()+20000)]
+              for addr in re.finditer(r'\[Address\(RVA = "(0x[0-9A-Fa-f]+)".*?\)\]\s*(?:public|private|protected|internal).*', snippet):
+                lines.append(cls+' '+addr.group(0))
+              break
+          (Path('makerpen-dump')/'palette-addresses.txt').write_text('\n'.join(lines))
+          # route / string grep
+          grep=[]
+          for pat in ['CircuitChipLists','inventions/v2','Props','Gadgets','Maker Pen','SpawnableTool','ActiveSandboxResources']:
+            for m in re.finditer(re.escape(pat), s, re.I):
+              grep.append(f'--- {pat} @{m.start()} ---\n'+s[max(0,m.start()-1200):m.end()+2500])
+              if len(grep)>400: break
+          (Path('makerpen-dump')/'palette-grep.txt').write_text('\n'.join(grep))
+          (Path('makerpen-dump')/'report.txt').write_text(f'dump.cs bytes={len(s)} blocks={len(out)}\n')
+          print('dump bytes', len(s), 'blocks', len(out), 'palette bytes', len(text))
+          PY
+          cd "$GITHUB_WORKSPACE"
+          rm -rf makerpen-dump
+          cp -R /tmp/mp/makerpen-dump .
+      - name: Commit dump
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add makerpen-dump .github/workflows/makerpen-palette-dump-fast.yml
+          git commit -m "ci: persist Maker Pen palette dump output" || true
+          git push origin HEAD:ci/makerpen-palette-dump-fast
