@@ -1,56 +1,10 @@
-# Latest session (append to HANDOFF.md Log next time it is edited)
+# Latest session
 
-- 2026-12-06 14:45 CET — **v1.1.12 (PR #164, branch feat/v1.1.12-all).** Owner asked for everything finished and published. NOT play-tested (no duo run).
-  - Themes v9 (patch-2026 main `2c34811`): Names = {Light, Dark}; index 0 = stock UI, 1 = Dark. Dark: surfaces incl. beige/peach (s<0.45,v>0.62) -> slate, all non-accent text -> white, big near-white -> slate 0.16. Colour themes, AccentHue removed. `originalSprites` + `RestoreBakedSurface` puts baked art back on Light. `ClearBoxes` makes grey option/title boxes alpha 0 (still raycast). Option 0 uses the template directly (stray "Low" fix). Pick clears picker pointers if the card died.
-  - Not done: exposing the game's own built-in Watch dark mode (no class name found offline).
-  - Logo: `assets/fluxrec-icon.png` is now the closed mark (from fluxrec-logo.png, keyed transparent, 0.92 padding); `apply_fluxrec_logo.py` trims, uses 0.78 scale and fits width x height (old code drew a square into non-square textures). `fluxrec.ico` regenerated (installer + assets). Logo bundle rebuilt by CI (ec2355f); tiling workflow dispatched on the branch.
-  - Flux Rec Plus: `DevOnly::BuildPlus` card under Themes for every player; GET econ `/api/subscriptions/v1/prices`, POST econ `/api/CampusCard/v1/PurchaseWithTokens` (host = api. -> econ.). Server price already 10,000 / 6,500 Saturdays (UTC). Server strings Rec Room Plus -> Flux Rec Plus (catalog, econ, www). In-client 2026 "Rec Room+" localisation strings NOT patched (unknown location).
-  - Owner tools: +5 Levels self (tool 3 replaces "Online Players"), actions +5 Boosts / +5 Levels per player. `progression/set` accepts `add_levels`.
-  - Roomie: `runChatModel` tries `@cf/meta/llama-3.1-8b-instruct-fp8`, `llama-3.2-3b-instruct`, old id.
-  - Create Room: rooms clone accepts JSON body and Name/roomName casing (guess at cause, unverified).
-  - Still open: Maker Pen Props palette empty (owner screenshot 2026-12-06), Dev Only empty (B5), theme-switch crash unverified, duo login needs password resubmit, client RR+ strings.
+- 2026-12-06 16:30 CET — Maker Pen Props UI diagnosis continues on `fix/makerpen-props-ui-v114`.
+  - Confirmed owner screenshot is the Props paged grid, not Circuits. `CircuitChipLists` and invention placeholder responses cannot populate this local client grid.
+  - Added `.github/duo-2026/makerpen-ui-dump.ps1` and `p1-makerpen.txt` as the live hierarchy capture route. The native patch must service `%LOCALAPPDATA%\FluxRec\dump-makerpen-ui.txt` and emit `[MakerPenUI]` object paths/components.
+  - Do not call this fixed until a release shows real Props cards in the grid.
 
-## Earlier
+## Prior state
 
-- 2026-12-06 12:45 CET — **v1.1.11 / themes v8 + Roomie remote-image vision (PR #163).**
-  - Check it shipped: release `ripo-team-launcher-v1.1.11` exists with `FluxRec-Setup.exe`. If it does not, PR #163 was not merged or its `build-windows` failed, and live is still v1.1.10.
-  - **NOT play-tested.** The owner asked for no CI test on this one and is testing by hand. Every claim below is from reading source and the patch diff, not from a screenshot.
-  - patch-2026 PR #8 squash-merged to patch main as `c1aa831`. rrflux submodule moved to it (`99c7df8`). Launcher 1.1.10 -> 1.1.11.
-
-- **CORRECTION to the earlier "v1.1.10 fully confirmed" note: that note was wrong.**
-  - The duo run 47636446621 against v1.1.10 did NOT reach the in-game UI. Screenshot OCR showed "Password required. Please resubmit your password." on `settings_root`, `rc_this_room`, `rc_120` and the other supposed in-game shots.
-  - So the 8 theme-tile clicks landed on the login screen, not on Settings > Visuals. The live theme-click crash (Pink/Green) is still UNVERIFIED either way.
-  - What that run does prove: the startup theme pass recolours 946 graphics with 0 faults, and `BottomRow` / `BackgroundFill` (in `ImageTemplate`) take the theme colour on the boot/login UI.
-  - No in-game Watch, This Room, Maker Pen, Store or People surface has ever been through a themed CI run. Fix the duo login first (the account needs its password resubmitted), then rerun.
-
-- **Themes v8 changes (`Themes.inc`, `NeutralizeBakedSurface` and `NameLooksLikeContent`):**
-  - `barShape`: w >= 400, h 20-420 (was w >= 520, h 36-360). `panelShape`: w >= 320, h >= 160 (was 420 / 220).
-  - New `buttonShape`: w >= 120, h 22-180. Lets orange/peach button and tab shells through the shape gate.
-  - `fullWidth` (the "skip the name check" override) is now `w >= 620 && (barShape || panelShape)` (was `w >= 780`). Button-sized shells still must match `SurfaceName` on their own or their parent's name.
-  - Media names added to the protected list: `snapshot`, `imagecontent`, `itemthumb`, `cardimage`.
-  - **Known risk to check first when testing:** `buttonShape` plus a parent named panel/container/menu/bar can match a small Image that is really artwork. `IsImageContent` and the tint gate (near-white or orange/peach only) still guard it, but if an item card or icon turns into a flat coloured block on a non-Default theme, this rule is the cause. Narrow it by dropping the parent-name match for `buttonShape`.
-  - The patch-2026 "Native 2026 x64" check fails in ~12s on every theme PR (v6.1, v7, v8). That is `format.ps1 -Check`, not a compile error: the apply workflows format with Linux clang-format, which disagrees with the Windows one. The real compile is rrflux `build-windows`. Worth fixing properly by running `format.ps1` on a Windows runner.
-
-- **Roomie (`server/apps/ai/src/roomie-builtin.ts`):**
-  - Vision fallback used to return "vision unavailable" whenever the client sent the snapshot as an https URL, because Workers AI cannot fetch a URL. New `remoteImageBytes()` downloads it first (15s timeout, 6 MB cap) and passes bytes to Llama 3.2 11B Vision, then LLaVA 1.5 7B.
-  - Chat (Llama 3.1 8B), STT (Whisper v3 turbo) and TTS (Deepgram Aura "angus") already had Workers AI paths. Nothing in Roomie needs Hugging Face credits now.
-  - Still not exercised from a live client. If vision returns an error, accept the Llama 3.2 Vision licence once in the Cloudflare dashboard (AI > Models > llama-3.2-11b-vision-instruct).
-  - This file is only live after the workers deploy that runs on merge to main. Confirm the deploy job passed; there is no typecheck on the PR itself.
-
-- **Still open:**
-  - **Live Pink/Green theme-click crash:** unverified, see correction above.
-  - **Theme selector layout and remaining orange surfaces:** shipped code, no in-game screenshot yet.
-  - **Maker Pen:** chip lists are live (`whiteglove1` 96 GUIDs, `whiteglove2` 7). Whether the client now draws the palette is unverified.
-  - **Slow loading:** img worker already has 30-day immutable cache, edge cache and an in-isolate resize cache; store catalog caches 5 min. Nothing cheap left server-side. Remaining slowness is bundle download size on the client.
-  - **RunTheBlock:** no room save/blob exists in rrflux, patch-2026 or Hugging Face. Cannot be restored without an external archive copy.
-  - **PR #90 (Roomie realtime bridge to RipoBot):** do NOT merge; needs a live RipoBot Space and `ROOMIE_SERVICE_TOKEN`.
-  - **Stale branches to delete:** `fix/themes-v8-contrast`, `fix/themes-v7-watch-live-switch`, `style/themes-v7-build` in patch-2026.
-
-- 2026-12-06 10:45 CET — v1.1.10 / themes v7. patch-2026 PR #7 squash-merged to patch main as `0a96d5f`. PR #162 merged to rrflux main (`e3edb7a`), published 10:06 UTC.
-  - v7: `NeutralizeBakedSurface` accepts orange/peach/beige baked art (sat >= 0.18, v >= 0.45, hue <= 0.16 or >= 0.97) as well as near-white; names add `bottomrow`, `bottom row`, `imagetemplate`; `RecolorOne` remaps a live switch from the tracked ORIGINAL colour.
-- 2026-12-06 00:52 CET — v1.1.9 merged (bded989, PR #161), themes v6.1.
-- 2026-12-06 00:35 CET — v1.1.8 published 23:24 UTC (PR #160 squash ef45d5c): uncropped logo (aspect-preserved, 0.86 of the texture square).
-- 2026-12-06 00:10 CET — v1.1.7 published 23:05 UTC (themes v5, Maker Pen palette fix PR #158).
-- 2026-12-05 22:20 CET — PR #157 (507002c), v1.1.6, themes v4. Root cause of duplicate v1.1.4/v1.1.5 build: submodule stuck at 9f1bd6f.
-- 2026-12-05 17:15 CET — PR #155 (0440e60), v1.1.5.
-- 2026-12-05 16:40 CET — Launcher build fixed PR #154 (a5c6d05). v1.1.4 published 15:58 UTC.
+Live launcher before this work: v1.1.13. patch submodule on rrflux main: `5cbf8e142baa5fc4c192f0efd7d27494699369ce`.

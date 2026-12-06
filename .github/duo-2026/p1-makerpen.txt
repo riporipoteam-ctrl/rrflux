@@ -1,0 +1,29 @@
+# Login, enter dorm, open Maker Pen and capture its Props palette.
+wait:30
+shot:pick
+click:1618,235
+wait:6
+click:1320,321
+type:{USER}
+click:1320,447
+type:{PASS}
+wait:1
+click:1371,885
+wait:20
+shot:account_card
+click:1308,621
+wait:30
+click:1360,748
+wait:8
+click:1360,748
+wait:150
+shot:dorm_before_makerpen
+# Maker Pen shortcut/menu. Fallback clicks are harmless if the key already opens it.
+tap:F
+wait:12
+shot:makerpen_after_f
+key:{ESC}
+wait:2
+tap:TAB
+wait:8
+shot:watch_for_makerpen
