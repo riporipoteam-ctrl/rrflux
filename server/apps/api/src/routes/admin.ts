@@ -300,9 +300,17 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const username = typeof body.username === 'string' ? body.username.trim() : ''
-			const level = body.level
+			let level = body.level
 			if (username === '') {
 				return c.json({ success: false as const, error: 'username is required' }, 400)
+			}
+			// In-game owner tools send add_levels (relative) instead of an absolute level.
+			if (level === undefined && typeof body.add_levels === 'number' && Number.isInteger(body.add_levels)) {
+				const target = await getAccountByUsername(c.env.DB, username)
+				if (!target) return c.json({ success: false as const, error: 'no such player' }, 404)
+				const cur = await getProgression(c.env.DB, target.accountId)
+				const curLevel = Number((cur as unknown as { level?: number } | null)?.level ?? 1)
+				level = Math.max(1, Math.min(MAX_LEVEL, curLevel + body.add_levels))
 			}
 			if (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > MAX_LEVEL) {
 				return c.json({ success: false as const, error: `level must be an integer from 1 to ${MAX_LEVEL}` }, 400)

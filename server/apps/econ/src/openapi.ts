@@ -127,7 +127,7 @@ export const CustomAvatarItemsResponse = z.object({
 })
 
 /**
- * A Rec Room Plus subscription (the client calls it a `CampusCard`). Nothing here sells one,
+ * A Flux Rec Plus subscription (the client calls it a `CampusCard`). Nothing here sells one,
  * so this is the complimentary subscription reported by a caller whose token carries
  * `rn.plus` — stamped from `account.hasPlus`, which the website's Discord benefits claim
  * sets. See `plusSubscription` in econ.app.ts for why each field reads the way it does.
@@ -229,7 +229,7 @@ export const SubscriptionResponse = z.union([
 ])
 
 /**
- * `GET /api/CampusCard/v1/SignUpBonus` — the Rec Room Plus sign-up bonus. Fixed values,
+ * `GET /api/CampusCard/v1/SignUpBonus` — the Flux Rec Plus sign-up bonus. Fixed values,
  * not per-account: `RRPlusSignUpBonusId` names the bonus that is running and the two
  * prices are the token window the free items are drawn from.
  */

@@ -1,5 +1,17 @@
 # Latest session (append to HANDOFF.md Log next time it is edited)
 
+- 2026-12-06 14:45 CET — **v1.1.12 (PR #164, branch feat/v1.1.12-all).** Owner asked for everything finished and published. NOT play-tested (no duo run).
+  - Themes v9 (patch-2026 main `2c34811`): Names = {Light, Dark}; index 0 = stock UI, 1 = Dark. Dark: surfaces incl. beige/peach (s<0.45,v>0.62) -> slate, all non-accent text -> white, big near-white -> slate 0.16. Colour themes, AccentHue removed. `originalSprites` + `RestoreBakedSurface` puts baked art back on Light. `ClearBoxes` makes grey option/title boxes alpha 0 (still raycast). Option 0 uses the template directly (stray "Low" fix). Pick clears picker pointers if the card died.
+  - Not done: exposing the game's own built-in Watch dark mode (no class name found offline).
+  - Logo: `assets/fluxrec-icon.png` is now the closed mark (from fluxrec-logo.png, keyed transparent, 0.92 padding); `apply_fluxrec_logo.py` trims, uses 0.78 scale and fits width x height (old code drew a square into non-square textures). `fluxrec.ico` regenerated (installer + assets). Logo bundle rebuilt by CI (ec2355f); tiling workflow dispatched on the branch.
+  - Flux Rec Plus: `DevOnly::BuildPlus` card under Themes for every player; GET econ `/api/subscriptions/v1/prices`, POST econ `/api/CampusCard/v1/PurchaseWithTokens` (host = api. -> econ.). Server price already 10,000 / 6,500 Saturdays (UTC). Server strings Rec Room Plus -> Flux Rec Plus (catalog, econ, www). In-client 2026 "Rec Room+" localisation strings NOT patched (unknown location).
+  - Owner tools: +5 Levels self (tool 3 replaces "Online Players"), actions +5 Boosts / +5 Levels per player. `progression/set` accepts `add_levels`.
+  - Roomie: `runChatModel` tries `@cf/meta/llama-3.1-8b-instruct-fp8`, `llama-3.2-3b-instruct`, old id.
+  - Create Room: rooms clone accepts JSON body and Name/roomName casing (guess at cause, unverified).
+  - Still open: Maker Pen Props palette empty (owner screenshot 2026-12-06), Dev Only empty (B5), theme-switch crash unverified, duo login needs password resubmit, client RR+ strings.
+
+## Earlier
+
 - 2026-12-06 12:45 CET — **v1.1.11 / themes v8 + Roomie remote-image vision (PR #163).**
   - Check it shipped: release `ripo-team-launcher-v1.1.11` exists with `FluxRec-Setup.exe`. If it does not, PR #163 was not merged or its `build-windows` failed, and live is still v1.1.10.
   - **NOT play-tested.** The owner asked for no CI test on this one and is testing by hand. Every claim below is from reading source and the patch diff, not from a screenshot.

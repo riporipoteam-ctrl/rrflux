@@ -429,7 +429,7 @@ const changePassword = (oldPassword: string, newPassword: string): Promise<unkno
 
 /** Where this account's benefits stand: `www` reads them off the account row. */
 interface BenefitsStatus {
-	/** Whether the account already has Rec Room Plus. */
+	/** Whether the account already has Flux Rec Plus. */
 	hasPlus: boolean
 	/** Whether a Discord identity is already tied to it. Which one is deliberately not served. */
 	linked: boolean
@@ -646,8 +646,8 @@ function BenefitsPanel({ account, config }: { account: SelfAccount; config: Site
 				setStatus({ hasPlus: true, linked: true })
 				setDone(
 					result.discordUsername
-						? `Verified as ${result.discordUsername} — Rec Room Plus is now on your account.`
-						: 'Verified — Rec Room Plus is now on your account.'
+						? `Verified as ${result.discordUsername} — Flux Rec Plus is now on your account.`
+						: 'Verified — Flux Rec Plus is now on your account.'
 				)
 				setRelogin(true)
 			})
@@ -670,9 +670,9 @@ function BenefitsPanel({ account, config }: { account: SelfAccount; config: Site
 
 	return (
 		<section className="card">
-			<h2>Rec Room Plus</h2>
+			<h2>Flux Rec Plus</h2>
 			<p className="muted">
-				Members of our Discord with a supporter role get Rec Room Plus on their account. Verify with
+				Members of our Discord with a supporter role get Flux Rec Plus on their account. Verify with
 				Discord and we’ll check your roles — we only ever read your username and which roles you
 				hold in our server.
 			</p>
@@ -685,7 +685,7 @@ function BenefitsPanel({ account, config }: { account: SelfAccount; config: Site
 			{done && <p className="ok">{done}</p>}
 			{relogin && (
 				<p className="hint">
-					Restart Rec Room and sign in again to pick it up — your game reads Rec Room Plus from the
+					Restart Flux Rec and sign in again to pick it up — your game reads Flux Rec Plus from the
 					session it signed in with, so it won’t show until then.
 				</p>
 			)}
@@ -699,9 +699,9 @@ function BenefitsPanel({ account, config }: { account: SelfAccount; config: Site
 				<>
 					{!done && (
 						<>
-							<p className="ok">Rec Room Plus is active on this account.</p>
+							<p className="ok">Flux Rec Plus is active on this account.</p>
 							<p className="hint">
-								If the game doesn’t show it, sign out and back in — Rec Room Plus is read from the
+								If the game doesn’t show it, sign out and back in — Flux Rec Plus is read from the
 								session your game signed in with.
 							</p>
 						</>

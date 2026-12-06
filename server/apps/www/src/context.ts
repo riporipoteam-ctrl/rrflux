@@ -98,7 +98,7 @@ export type Env = SharedHonoEnv & {
 	 */
 	DISCORD_GUILD_ID?: string
 	/**
-	 * The role ids inside DISCORD_GUILD_ID that grant Rec Room Plus — numeric snowflakes,
+	 * The role ids inside DISCORD_GUILD_ID that grant Flux Rec Plus — numeric snowflakes,
 	 * separated by commas and/or whitespace, e.g. `"1077000000000000001,1077000000000000002"`.
 	 * ANY one of them qualifies, so several tiers (a supporter role, a booster role, staff)
 	 * can share the same benefit. Parsed by `parseRoleIds`; a value that parses to no ids at

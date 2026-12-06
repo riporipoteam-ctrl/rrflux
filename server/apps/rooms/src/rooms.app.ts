@@ -1863,8 +1863,16 @@ const app = new Hono<App>()
 				return c.json({ success: false, error: 'Unauthorized', value: null }, 401)
 			}
 
-			const body = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
-			const raw = body.name ?? c.req.query('name') ?? ''
+			// The 2026 client posts JSON ({"Name": ...}); older clients post a form. Read both,
+			// any casing, so a new room is not rejected as nameless.
+			const ctype = c.req.header('content-type') ?? ''
+			const body = (
+				ctype.includes('json')
+					? await c.req.json().catch(() => ({}))
+					: await c.req.parseBody().catch(() => ({}))
+			) as Record<string, unknown>
+			const raw =
+				body.name ?? body.Name ?? body.roomName ?? body.RoomName ?? c.req.query('name') ?? c.req.query('Name') ?? ''
 			const name = typeof raw === 'string' ? raw.trim() : ''
 
 			if (name === '') return roomEnvelope(c, null, 'You must enter a name for your room.')

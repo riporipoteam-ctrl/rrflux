@@ -1,7 +1,5 @@
-c1aa831fb052f4bbb781d811a862f5a0e1245fe5
-# themes v8 (patch-2026 main, PR #8 squash): Watch / This Room / Maker Pen chrome
-# caught at narrower widths after Canvas scaling (bars 400px+, panels 320px+),
-# orange/peach button shells with surface names get the neutral sprite and theme
-# colour, more media names (snapshot, imagecontent, itemthumb, cardimage) stay
-# protected from recolouring. Keeps v7 live-switch remap from original colours.
-# (2026-12-06 12:40 CET)
+2c34811136d4ddbb32dcb7675597e4d59574c5b7
+# themes v9 (patch-2026 main): Light + Dark only, Dark recolours backgrounds/panels and
+# turns all text white, grey boxes behind theme options removed, Light restores the
+# original art (sprite restore), live-switch hardening. Flux Rec Plus buy card under
+# Themes. Owner tools: +5 levels, +5 boosts per player. (2026-12-06 14:40 CET)

@@ -335,7 +335,7 @@ const app = new Hono<App>()
 
 	/**
 	 * Redeem a Discord authorization code and, if the player holds the configured role in
-	 * the configured guild, give the account Rec Room Plus.
+	 * the configured guild, give the account Flux Rec Plus.
 	 *
 	 * The browser sends ONLY the code. It never sees an access token: the exchange happens
 	 * here with the client secret, the roles are read with the resulting token, and the

@@ -146,7 +146,7 @@
 		// deployed domain so the page has real workers to call.
 		"DOMAIN": "rec.example.com",
 		// The Discord server the benefits claim checks membership of, and the roles in it
-		// that grant Rec Room Plus. Every value here is a Discord SNOWFLAKE — all digits, no
+		// that grant Flux Rec Plus. Every value here is a Discord SNOWFLAKE — all digits, no
 		// letters — copied off a client with Developer Mode on (right-click the server or the
 		// role → Copy ID). They are ids, not names: "Supporter" is what the role is called,
 		// 1077000000000000002 is what goes here. Not credentials, so they live in this file

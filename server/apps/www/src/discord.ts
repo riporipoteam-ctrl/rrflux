@@ -6,7 +6,7 @@ import type { Env } from './context'
  * Discord OAuth2, the identity check behind the website's benefits claim.
  *
  * A player proves they hold one of the qualifying roles in the community Discord, and
- * the claim grants them Rec Room Plus (`account.hasPlus`). The proof is a real OAuth2
+ * the claim grants them Flux Rec Plus (`account.hasPlus`). The proof is a real OAuth2
  * AUTHORIZATION CODE exchange, not a token the browser hands us: the SPA sends only the
  * short-lived `code` Discord redirected it back with, and this worker swaps that for an
  * access token using the client SECRET, which — like the Turnstile secret next door —
