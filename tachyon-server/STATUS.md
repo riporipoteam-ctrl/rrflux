@@ -1130,3 +1130,9 @@ Verify live: two real players talk; look for `[voice] ServerRelayUnreliable #n .
 
 ## 2026-12-05 13:40 CET — v23 (branch feat/themes-2026-v2, deployed with user OK)
 - CreationOps (proxied event 23 `{st,sidb,midb,oid}`) are requests to the master. When the sender is the master, v22 sent them to others only, so the client timed out after 5 s ("Error syncing Circuits") on every room load. v23 loops event 23 back to the sender when it is the master. Unproven until a duo shows no TcsTimeoutException and Maker Pen palette/objects populated.
+
+## 2026-12-06 14:45 CET — v1.1.12 PUBLISHED
+- Release ripo-team-launcher-v1.1.12 (FluxRec-Setup.exe + SHA256SUMS.txt), run 47656128369 success, main 87e4d6e, patch-2026 991aaaf, Workers deployed (47654912105).
+- UNTESTED (no duo run): Light/Dark themes + crash hardening, logo in-game, Flux Rec Plus token buy, troll menu, Roomie Workers AI, Create Room JSON fix.
+- NOT DONE: Maker Pen palette/props empty; Watch built-in dark mode; RR+ client strings in patches.rs; open items listed above.
+- Note: build-recflare-installer.yml has no workflow_dispatch and skips .github/patch-2026-target.txt; bump its trigger comment to rebuild.
