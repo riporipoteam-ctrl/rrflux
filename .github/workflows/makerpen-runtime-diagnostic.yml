@@ -1,0 +1,54 @@
+name: Maker Pen runtime UI diagnostic
+on:
+  push:
+    branches: [fix/makerpen-props-ui-v114]
+    paths:
+      - '.github/workflows/makerpen-runtime-diagnostic.yml'
+      - '.github/duo-2026/p1-makerpen.txt'
+      - '.github/duo-2026/makerpen-ui-dump.ps1'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: windows-2022
+    timeout-minutes: 55
+    env:
+      GAME_DIR: D:\FluxRec
+      OUT: D:\out
+      DUO_USER: Ripo6000
+      DUO_PASS: TestPass1234
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download current installer
+        shell: powershell
+        run: |
+          Invoke-WebRequest 'https://github.com/riporipoteam-ctrl/rrflux/releases/download/ripo-team-launcher-v1.1.13/FluxRec-Setup.exe' -OutFile "$env:TEMP\FluxRec-Setup.exe"
+      - name: Install and launch
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory $env:OUT -Force | Out-Null
+          & "$env:TEMP\FluxRec-Setup.exe" --silent --dir $env:GAME_DIR
+          $launcher = Get-ChildItem $env:GAME_DIR -Filter 'RipoTeamLauncher.exe' -Recurse | Select-Object -First 1
+          if (-not $launcher) { throw 'launcher missing' }
+          Start-Process $launcher.FullName -ArgumentList '--launch-game','--dir',$env:GAME_DIR
+          $deadline=(Get-Date).AddMinutes(4)
+          do { Start-Sleep 5; $p=Get-Process RecRoom -ErrorAction SilentlyContinue | Select-Object -First 1 } while (-not $p -and (Get-Date)-lt $deadline)
+          if (-not $p) { throw 'game did not start' }
+          "PROC_ID=$($p.Id)" | Out-File $env:GITHUB_ENV -Append
+      - name: Drive Maker Pen screen
+        shell: powershell
+        run: |
+          & .github\duo-2026\runscript.ps1 -ProcId ([int]$env:PROC_ID) -Script .github\duo-2026\p1-makerpen.txt -ShotDir "$env:OUT\shots"
+      - name: Collect hierarchy and logs
+        if: always()
+        shell: powershell
+        run: |
+          & .github\duo-2026\makerpen-ui-dump.ps1 -ProcId ([int]$env:PROC_ID) -OutFile "$env:OUT\makerpen-ui.txt"
+          & .github\duo-2026\collect.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: makerpen-runtime-ui
+          path: D:\out
+          retention-days: 7
