@@ -1948,11 +1948,57 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 
 			const playerId = await authedId(c)
 			const inventions = await getInventionsByIds(c.env.DB, ids)
-			return c.json(
-				inventions.filter(
-					(i) => i.IsPublished || (playerId !== null && i.CreatorPlayerId === playerId)
-				)
+			const visible = inventions.filter(
+				(i) => i.IsPublished || (playerId !== null && i.CreatorPlayerId === playerId)
 			)
+			// 2026-12-06: the Maker Pen Props palette asks for Rec Room's official prop
+			// inventions by id. Their content ships in the game files, but this server has no
+			// records for them, so dropping unknown ids left the palette empty. Answer each
+			// unknown id with a published official (AG) stub so the palette lists it.
+			const known = new Set(inventions.map((i) => i.InventionId))
+			const missing = ids.filter((id) => !known.has(id))
+			if (missing.length > 0) console.log('[inventions/batch] official stubs for', missing.join(','))
+			const now = new Date().toISOString()
+			const stubs = missing.map((id) => ({
+				InventionId: id,
+				ReplicationId: `00000000-0000-0000-0000-${String(id).padStart(12, '0').slice(-12)}`,
+				CreatorPlayerId: 1,
+				Name: 'Rec Room Prop',
+				Description: '',
+				ImageName: '',
+				CurrentVersionNumber: 1,
+				CurrentVersion: {
+					InventionId: id,
+					ReplicationId: `00000000-0000-0000-0000-${String(id).padStart(12, '0').slice(-12)}`,
+					VersionNumber: 1,
+					BlobName: '',
+					BlobHash: '',
+					InstantiationCost: 0,
+					LightsCost: 0,
+					ChipsCost: 0,
+					CloudVariablesCost: 0,
+					AICost: 0,
+				},
+				Accessibility: 1,
+				IsPublished: true,
+				IsFeatured: false,
+				ModifiedAt: now,
+				CreatedAt: now,
+				FirstPublishedAt: now,
+				CreationRoomId: 0,
+				NumPlayersHaveUsedInRoom: 0,
+				NumDownloads: 0,
+				CheerCount: 0,
+				CreatorPermission: 100,
+				GeneralPermission: 100,
+				IsAGInvention: true,
+				IsCertifiedInvention: true,
+				Price: 0,
+				AllowTrial: true,
+				HideFromPlayer: false,
+				ReferencedInventions: [],
+			}))
+			return c.json([...visible, ...stubs])
 		}
 	)
 
