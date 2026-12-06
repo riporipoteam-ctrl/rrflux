@@ -1,0 +1,115 @@
+[Build] Native 20260323.14 patch
+[DesktopCapture] requested refresh=30 FPS (0 preserves original presets)
+[Build] hooks enabled status=0
+[Networking] Tachyon public key configured; matchmaking supplies the endpoint
+[Networking] room transport connects during room join; title-screen Photon:none is expected before that connection
+[Networking] Tachyon public key imported into verified RSA provider
+[Theme] rect=1 rawtex=1
+[Theme] resolved fields color=48 fontColor=336 text=224 cached=16 imageType=240
+[Theme] read 'Pink' from C:\Users\runneradmin\AppData\Local\FluxRec\theme.txt -> applied
+[Theme] MethodInfo code slot=11
+[Theme] ready; theme 'Pink'
+[Theme] captured neutral panel sprite (140x140)
+[Theme] skipped big image 'Margin Safe Area (matchmaking)' 1512x1056
+[Theme] RawImage 'RawImage' -> photo (kept)
+[Theme] RawImage 'RawImage' -> photo (kept)
+[Theme] RawImage 'RawImage' -> photo (kept)
+[Theme] RawImage 'RawImage' -> photo (kept)
+[Theme] skipped big image 'LowerCenterColumn' 500x540
+[Theme] skipped big image 'TouchInputHighlight' 380x380
+[Theme] skipped big image 'Outline' 369x337
+[Theme] skipped big image 'Global Left cluster' 1512x1056
+[Theme] skipped big image '[GlobalControlsCanvas]' 1512x1056
+[Theme] skipped big image '[ControlDialogsCanvas]' 1512x1056
+[Theme] skipped big image 'Margin Safe Area (control dialogs)' 1512x1056
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] RawImage 'Raw Image' -> photo (kept)
+[Theme] skipped big image 'Cutout' 380x380
+[Theme] skipped big image 'Circle Mask' 390x390
+[Theme] skipped big image 'JoystickCircle' 370x370
+[Theme] skipped big image 'Margin Area' 1512x1056
+[Theme] skipped big image 'ImageFade' 1024x720
+[Theme] RawImage 'AvatarImage' -> photo (kept)
+[Theme] RawImage 'AvatarShadow' -> photo (kept)
+[Theme] skipped big image 'GradientImage' 443x250
+[Theme] RawImage 'BackgroundImage' -> background
+[Theme] skipped big image 'Image - Change Icon Here' 300x300
+[Theme] skipped big image 'BootUICanvas' 1024x720
+[Theme] big Image 'Margin Safe Area (matchmaking)' (in '--- Controls ---') 1512x1056 role=0 col=0.72,0.92,0.72,0.05
+[Theme] big Image 'Lower Center Region' (in 'LowerCenterColumn') 790x150 role=0 col=0.32,0.14,0.25,1.00
+[Theme] big Image 'TouchInputHighlight' (in '[LargeRectangularControlElement]') 510x170 role=0 col=0.95,0.74,0.87,1.00
+[Theme] big Image 'LowerCenterColumn' (in 'Margin Safe Area (Touch controls)') 500x540 role=0 col=1.00,1.00,1.00,1.00
+[Theme] big Image 'TouchInputHighlight' (in 'ButtonBG') 280x280 role=0 col=1.00,1.00,1.00,1.00
+[Theme] big Image 'TouchInputHighlight' (in 'ButtonBG') 380x380 role=0 col=1.00,1.00,1.00,1.00
+[Theme] big Image 'Outline' (in '[TouchButton] Hand Primary Action') 369x337 role=1 col=0.00,0.00,0.00,0.40
+[Theme] big Image 'Margin Safe Area (Touch controls)' (in '[NewTouchControlsCanvas]') 1512x1056 role=2 col=0.01,1.00,0.00,1.00
+[Theme] big Image 'Global Right cluster' (in '[GlobalControlsCanvas]') 800x250 role=0 col=0.52,0.85,0.57,0.33
+[Theme] big Image 'Play' (in 'Outline') 539x117 role=2 col=0.90,0.63,0.79,0.40
+[Theme] big Image 'Global Left cluster' (in '[GlobalControlsCanvas]') 1512x1056 role=0 col=1.00,1.00,1.00,1.00
+[Theme] big Image '[GlobalControlsCanvas]' (in 'Margin Safe Area (control dialogs)') 1512x1056 role=0 col=0.72,0.92,0.72,0.10
+[Theme] big Image '[HandPosesCluster] Left' (in 'HandActions Left') 280x280 role=0 col=0.12,0.12,0.12,0.40
+[Theme] big Image '[HandPosesCluster] Right' (in 'HandActions Right') 280x280 role=0 col=0.12,0.12,0.12,0.40
+[Theme] big Image '[ControlDialogsCanvas]' (in 'Margin Safe Area (control dialogs)') 1512x1056 role=0 col=0.72,0.92,0.72,0.10
+[Theme] big Image 'Margin Safe Area (control dialogs)' (in '--- Controls ---') 1512x1056 role=0 col=0.72,0.92,0.72,0.05
+[Theme] big Image 'Fill Area' (in 'Slider') 500x40 role=0 col=0.95,0.74,0.87,1.00
+[Theme] big Image 'Border' (in 'Background') 500x40 role=2 col=0.18,0.28,0.73,1.00
+[Theme] big Image 'Fill' (in 'Background') 500x40 role=0 col=0.20,0.09,0.16,0.63
+[Theme] big Image 'Fill Area' (in 'Slider') 500x40 role=0 col=0.95,0.74,0.87,1.00
+[Theme] big Image 'Border' (in 'Background') 500x40 role=2 col=0.77,0.04,0.48,1.00
+[Theme] big Image 'Fill' (in 'Background') 500x40 role=0 col=0.20,0.09,0.16,0.63
+[Theme] big Image 'Highlight Arc Slice' (in 'Radial Highlight') 816x816 role=1 col=0.72,0.43,0.60,0.24
+[Theme] big Image 'Cutout' (in 'Radial Highlight') 380x380 role=0 col=1.00,1.00,1.00,1.00
+[Theme] big Image 'Circle Mask' (in 'JoystickCircle') 390x390 role=0 col=0.88,0.88,0.88,1.00
+[Theme] big Image 'JoystickCircle' (in 'Background') 370x370 role=0 col=1.00,1.00,1.00,1.00
+[Theme] big Image 'Background' (in 'WheelRoot') 800x800 role=0 col=0.16,0.07,0.12,0.76
+[Theme] big Image 'Background' (in 'Persistent [ScreenModeScreenSpaceNotification] Minor') 1536x100 role=0 col=0.16,0.07,0.12,0.00
+[Theme] big Image 'Background' (in '[ScreenModeScreenSpaceNotification] Minor') 1536x100 role=0 col=0.16,0.07,0.12,0.00
+[Theme] big Image 'Background' (in '[ScreenModeScreenSpaceNotification] Medium') 1536x360 role=0 col=0.16,0.07,0.12,0.00
+[Theme] big Image 'Background' (in '[ScreenModeScreenSpaceNotification] Major') 1536x1080 role=0 col=0.16,0.07,0.12,0.00
+[Theme] big Image 'Background' (in 'Vital [ScreenModeScreenSpaceNotification] Medium') 1536x360 role=0 col=0.16,0.07,0.12,0.00
+[Theme] big Image 'Margin Area' (in '--- ProUX ---') 1512x1056 role=0 col=0.72,0.92,0.72,0.05
+[Theme] big Image 'ImageFade' (in 'Canvas') 1024x720 role=0 col=0.00,0.00,0.00,1.00
+[Theme] big RawImage 'AvatarImage' (in 'Avatar') 600x600 role=2 col=1.00,1.00,1.00,1.00
+[Theme] big RawImage 'AvatarShadow' (in 'Avatar') 600x600 role=2 col=0.00,0.00,0.00,1.00
+[Theme] big Image 'GradientImage' (in 'BgImage') 443x250 role=0 col=1.00,1.00,1.00,1.00
+[Theme] big Image 'BgImage' (in 'NextRoom') 525x330 role=2 col=0.99,0.34,0.73,1.00
+[Theme] big Image 'BottomRow' (in 'ImageTemplate') 1024x280 role=0 col=0.95,0.74,0.87,1.00
+[Theme] big Image 'BackgroundFill' (in 'ImageTemplate') 1024x720 role=0 col=0.95,0.74,0.86,1.00
+[Theme] big Image 'Background' (in 'Text (TMP)') 666x63 role=0 col=0.16,0.07,0.12,0.90
+[Theme] big Image 'Background' (in 'Offset and Scale') 800x150 role=2 col=0.16,0.07,0.12,0.80
+[Theme] big Image 'Background' (in 'Offset and Scale') 800x150 role=2 col=0.16,0.07,0.12,0.80
+[Theme] big Graphic 'ErrorText' (in 'TextContainer') 2148x27 role=0 col=0.95,0.74,0.87,1.00
+[Theme] big Image 'Image - Change Icon Here' (in '[Icon] Rec Room Logo') 300x300 role=1 col=1.00,1.00,1.00,1.00
+[Theme] big Image '[ProgressBar]' (in 'Layout') 500x20 role=0 col=0.95,0.74,0.87,1.00
+[Theme] big Image 'BootUICanvas' (in 'BootUI') 1024x720 role=0 col=0.00,0.00,0.00,1.00
+[Theme] recoloured 946 graphics for 'Pink' (0 faults)
+[Theme] recolour done
+[Theme] picked 'Pink'
+[Endpoint] 200 ns.ripo-ripoteam.workers.dev/
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/gameconfigs/v#/all
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/versioncheck/v#
+[Theme] skipped big image '(Overlay)(Clone)' 1920x1350
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/versioncheck/islandedversions
+[Theme] skipped big image '(Overlay)(Clone)' 1920x1350
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/avatar/v#/defaultunlocked
+[Endpoint] 200 auth.ripo-ripoteam.workers.dev/cachedlogin/forplatformid/#/#################
+[Theme] RawImage '[AnimatedAvatarImage]' -> photo (kept)
+[Theme] skipped big image 'Image - Change Icon Here' 700x700
+[Endpoint] 200 accounts.ripo-ripoteam.workers.dev/account/bulk
+[Theme] skipped big image '(Overlay)(Clone)' 1920x1350
+[Theme] RawImage '[AnimatedAvatarImage]' -> photo (kept)
+[Theme] skipped big image '[WindowPage_Large] Switch Account' 1440x1350
+[Theme] skipped big image '[WindowPage_Large] Switch Account' 1440x1350
+[Theme] skipped big image 'Border' 316x376
