@@ -11,7 +11,7 @@ on:
       launcher_tag:
         description: 'Ripo Team launcher release tag (FluxRec-Setup.exe)'
         required: true
-        default: 'ripo-team-launcher-v1.1.9'
+        default: 'ripo-team-launcher-v1.1.10'
       password:
         description: 'Password for both test accounts'
         required: true
@@ -82,7 +82,7 @@ jobs:
             account_id: 24
             other_id: 21
     env:
-      LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.1.9' }}
+      LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.1.10' }}
       DUO_USER: ${{ matrix.username }}
       MY_ID: ${{ matrix.account_id }}
       OTHER_ID: ${{ matrix.other_id }}
@@ -153,7 +153,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: duo2026-v119-p${{ matrix.player }}
+          name: duo2026-v1110-p${{ matrix.player }}
           path: D:\out
           retention-days: 7
       - name: Publish evidence branches
