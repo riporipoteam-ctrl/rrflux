@@ -564,6 +564,48 @@ const app = new Hono<App>()
 		}
 	)
 
+	// Subscribe aliases (2026-12-06): the 2026 profile button may use another path or verb.
+	.on(
+		['POST', 'PUT'],
+		[
+			'/subscription/subscribe/:accountId{[0-9]+}',
+			'/subscription/:accountId{[0-9]+}/subscribe',
+			'/subscriptions/v1/:accountId{[0-9]+}',
+			'/subscription/player/:accountId{[0-9]+}',
+		],
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return c.json({ success: false, error: 'Unauthorized', value: null }, 401)
+			const target = Number.parseInt(c.req.param('accountId') ?? '0', 10)
+			if (target > 0 && target !== id) {
+				await c.env.DB.prepare(
+					'INSERT OR IGNORE INTO player_subscription (subscriber_id, subscribed_to_id) VALUES (?1, ?2)'
+				)
+					.bind(id, target)
+					.run()
+			}
+			return c.json({ success: true, error: '', value: null })
+		}
+	)
+	.on(
+		['POST', 'DELETE'],
+		[
+			'/subscription/unsubscribe/:accountId{[0-9]+}',
+			'/subscription/:accountId{[0-9]+}/unsubscribe',
+			'/subscriptions/v1/:accountId{[0-9]+}/unsubscribe',
+		],
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return c.json({ success: false, error: 'Unauthorized', value: null }, 401)
+			await c.env.DB.prepare(
+				'DELETE FROM player_subscription WHERE subscriber_id = ?1 AND subscribed_to_id = ?2'
+			)
+				.bind(id, Number.parseInt(c.req.param('accountId') ?? '0', 10))
+				.run()
+			return c.json({ success: true, error: '', value: null })
+		}
+	)
+
 	// The player's clubs that have unread announcements (MyClubsWithUnread-
 	// Announcements). Nothing tracks what a player has read yet → nothing is unread.
 	.get(
