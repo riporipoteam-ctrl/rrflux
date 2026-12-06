@@ -89,17 +89,43 @@ function imageBytes(image: string): number[] | null {
 
 /**
  * Workers AI cannot fetch an image URL itself, so a remote snapshot (the client sends room
- * photos as https URLs) is downloaded here first. Returns null on any failure or when the
- * image is larger than MAX_REMOTE_IMAGE.
+ * photos as https URLs) is downloaded here first. The body is read in chunks and the download
+ * is cancelled as soon as it passes MAX_REMOTE_IMAGE, so an oversized response can never be
+ * buffered whole into the isolate. Returns null on any failure or when the image is too large.
  */
 async function remoteImageBytes(image: string, upstream: typeof fetch): Promise<number[] | null> {
 	if (!/^https?:\/\//i.test(image)) return null
 	try {
 		const r = await upstream(image, { signal: AbortSignal.timeout(15_000) })
-		if (!r.ok) return null
-		const buf = new Uint8Array(await r.arrayBuffer())
-		if (!buf.length || buf.length > MAX_REMOTE_IMAGE) return null
-		return Array.from(buf)
+		if (!r.ok || !r.body) return null
+		const declared = Number(r.headers.get('content-length') || 0)
+		if (declared > MAX_REMOTE_IMAGE) {
+			await r.body.cancel().catch(() => {})
+			return null
+		}
+		const reader = r.body.getReader()
+		const chunks: Uint8Array[] = []
+		let total = 0
+		for (;;) {
+			const step = await reader.read()
+			if (step.done) break
+			const chunk = step.value as Uint8Array | undefined
+			if (!chunk || !chunk.length) continue
+			total += chunk.length
+			if (total > MAX_REMOTE_IMAGE) {
+				await reader.cancel().catch(() => {})
+				return null
+			}
+			chunks.push(chunk)
+		}
+		if (!total) return null
+		const merged = new Uint8Array(total)
+		let offset = 0
+		for (const chunk of chunks) {
+			merged.set(chunk, offset)
+			offset += chunk.length
+		}
+		return Array.from(merged)
 	} catch {
 		return null
 	}
