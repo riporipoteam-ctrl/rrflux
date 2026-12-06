@@ -48,7 +48,7 @@ def fit(size, scale, height=None):
 def logo(size, height=None):
     # 0.78: generous transparent padding on every side so neither the sprite border
     # nor the UI mask clips the mark.
-    return fit(size, 0.78, height)
+    return fit(size, 0.70, height)
 
 
 def shadow(size, height=None):
