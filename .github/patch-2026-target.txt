@@ -1,8 +1,8 @@
-78e48dc78da1382daf17c9cb5583362d98dc0204
-# themes v7: orange/peach/beige-tinted baked Watch chrome (This Room header,
-# tab row, bottom nav, Maker Pen bars) is now neutralised and recoloured, not
-# only white-tinted art. BottomRow/ImageTemplate added to surface names.
-# Live theme switches remap from the stored original colour instead of the
-# previous theme's colour (Pink/Green live-click path).
+0a96d5f1fa16504f6e2e984ca2335380a11d8f23
+# themes v7 (patch-2026 main, PR #7 squash): orange/peach/beige-tinted baked
+# Watch chrome (This Room header, tab row, bottom nav, Maker Pen bars) is now
+# neutralised and recoloured, not only white-tinted art. BottomRow/ImageTemplate
+# added to surface names. Live theme switches remap from the stored original
+# colour instead of the previous theme's colour (Pink/Green live-click path).
 # Thumbnails stay protected by the v6.1 guard.
-# (2026-12-06 10:35 CET)
+# (2026-12-06 10:40 CET)
