@@ -1,23 +1,24 @@
-# set 8 (2026-12-04): Maker Pen UI log capture
+# set 9 (2026-12-07): Maker Pen palette verification for run 47777565148
+# Both clients remain in their current room; this only drives the Maker Pen UI.
 wait:20
-shot:m0_room
+shot:mp9_before
 key:{ESC}
 wait:4
-shot:m1_watch
+shot:mp9_watch
 key:{ESC}
 wait:3
-tap:e
+tap:E
 wait:3
-shot:m2_tool
+shot:mp9_e
 key:1
 wait:3
-shot:m3_key1
+shot:mp9_1
 key:{TAB}
 wait:3
-shot:m4_tab
+shot:mp9_tab
 lclick
 wait:3
-shot:m5_click
+shot:mp9_click
 rclick:640,360
 wait:3
-shot:m6_rclick
+shot:mp9_rclick
