@@ -103,6 +103,28 @@ const ANNOUNCEMENT_ID_PARAM = {
  * Resolve the account id from a Bearer token. Returns `null` when the header is
  * missing, the token is invalid, or the `sub` claim isn't an integer.
  */
+/**
+ * Answer to a Subscribe/Unsubscribe press (2026-12-08). The client updates the profile
+ * button from this response, so it carries the fresh CreatorClubSubscriptionDTO
+ * (AccountId, ClubId, SubscriberCount) plus the new state, with the old
+ * `{success,error,value}` envelope kept for older callers. No caching anywhere.
+ */
+async function subscriptionResult(c: Context<App>, accountId: number, isSubscribed: boolean) {
+	const subscriberCount = await countSubscribers(c, accountId)
+	const dto = { AccountId: accountId, ClubId: accountId, SubscriberCount: subscriberCount }
+	c.header('Cache-Control', 'no-store')
+	return c.json({
+		success: true,
+		error: '',
+		value: dto,
+		...dto,
+		accountId,
+		clubId: accountId,
+		subscriberCount,
+		isSubscribed,
+	})
+}
+
 /** Subscribers of an account from `player_subscription` (shared with the api worker). 0 on any error. */
 async function countSubscribers(c: Context<App>, accountId: number): Promise<number> {
 	try {
@@ -542,7 +564,7 @@ const app = new Hono<App>()
 					.bind(id, target)
 					.run()
 			}
-			return c.json({ success: true, error: '', value: null })
+			return subscriptionResult(c, target, true)
 		}
 	)
 	.delete(
@@ -560,7 +582,7 @@ const app = new Hono<App>()
 			)
 				.bind(id, Number.parseInt(c.req.param('accountId'), 10))
 				.run()
-			return c.json({ success: true, error: '', value: null })
+			return subscriptionResult(c, Number.parseInt(c.req.param('accountId'), 10), false)
 		}
 	)
 
@@ -612,7 +634,7 @@ const app = new Hono<App>()
 					.bind(id, target)
 					.run()
 			}
-			return c.json({ success: true, error: '', value: null })
+			return subscriptionResult(c, target, true)
 		}
 	)
 	.on(
@@ -630,7 +652,7 @@ const app = new Hono<App>()
 			)
 				.bind(id, Number.parseInt(c.req.param('accountId') ?? '0', 10))
 				.run()
-			return c.json({ success: true, error: '', value: null })
+			return subscriptionResult(c, Number.parseInt(c.req.param('accountId') ?? '0', 10), false)
 		}
 	)
 
