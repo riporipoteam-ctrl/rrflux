@@ -1,10 +1,6 @@
-# set 4: go to dorm, wait long
-key:{TAB}
-wait:8
-click:381,1020
-wait:8
-click:1542,228
-wait:90
-shot:d1_dorm90
-wait:90
-shot:d2_dorm180
+# set 5
+click:1666,228
+wait:5
+shot:e0
+wait:100
+shot:e1_dorm
