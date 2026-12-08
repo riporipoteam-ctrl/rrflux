@@ -1,7 +1,12 @@
-# set 7
-key:m
-wait:8
-shot:g1_m
+# v25 test: dorm + maker pen
 key:{TAB}
-wait:6
-shot:g2_tab
+wait:8
+click:381,1020
+wait:8
+click:1666,228
+wait:60
+shot:h0_dorm
+key:m
+wait:10
+shot:h1_palette
+# 1796764446
