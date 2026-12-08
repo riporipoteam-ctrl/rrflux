@@ -1,7 +1,16 @@
-# v26 palette: stay in starting dorm
-wait:5
-shot:k0_dorm
+# v26: focus, watch, home, dorm, maker pen
+click:960,540
+wait:2
+key:{TAB}
+wait:8
+shot:l0_watch
+click:381,1020
+wait:8
+shot:l1_home
+click:1666,228
+wait:60
+shot:l2_dorm
 key:m
 wait:10
-shot:k1_palette
-# 1796770293
+shot:l3_palette
+# 1796770690
