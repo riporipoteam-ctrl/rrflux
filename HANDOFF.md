@@ -235,3 +235,8 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - Also seen just before it: "Error handling RRBufferedRoomEvent!" (event 22 loopback barrier) and "An error occurred" at load.
 - Next: get the tachyon server.log for an instance and list the event bytes the client sends after "Player joined", plus what comes back. Test the theory of sending the loopback with sender id 0 (server) instead of self.
 - New duo dispatched 2026-12-08 21:59 CET (45 min ctl) for the next attempt.
+
+### 2026-12-08 22:20 CET — tachyon v25 (89c6473) deployed; partial
+- v25 stops delivering event-22 cache-removal filters (caching 6/3) and drops the event-23 loopback. Event 23 is RRClearBufferedRoomEvent `{st,sidb,midb,oid}`, NOT CreationOps. The STATUS.md line 1132 premise was wrong.
+- Duo 48160161538, dorm join at 13:14 runner time (on v25): "Sender ID is not of expected type byte!" is GONE. Still present: CreationOps TcsTimeout 5s, which fires ~0.05 s after "Player joined", so the request was sent ~5 s earlier, during load. The Maker Pen palette (key m) is still blank.
+- Next: find which proxied event the client sends during load that awaits a reply. Get the relay server.log for this instance with the event bytes and caching from 13:14:20 to 13:14:30 runner time.
