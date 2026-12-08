@@ -1,9 +1,14 @@
-# set D
-wait:5
-shot:d1_watch_later
-click:381,1020
+# set E: dorm, then backpack
+click:1542,228
+wait:50
+shot:e1_dorm
+key:{TAB}
 wait:10
-shot:d2_home
+click:381,1020
+wait:8
 click:1263,260
+wait:20
+shot:e2_backpack
+click:455,260
 wait:15
-shot:d3_backpack
+shot:e3_create
