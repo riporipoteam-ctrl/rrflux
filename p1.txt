@@ -1,11 +1,14 @@
-# set A: look + open backpack
-shot:a0
-tap:TAB
+# set B: creator key I, backpack icon
+tap:I
 wait:8
-click:381,1020
+shot:b1_I
+tap:I
+wait:3
+tap:4
 wait:6
-shot:a1_home
-click:1263,260
-wait:8
-shot:a2_backpack
-# r2
+shot:b2_key4
+key:{ESC}
+wait:2
+click:296,72
+wait:6
+shot:b3_bpicon
