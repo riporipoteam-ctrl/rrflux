@@ -1,6 +1,5 @@
-# set G: in dorm -> backpack tools
-wait:40
-shot:g1_dorm
+# set 1: Rec Center -> Backpack -> Tools tab
+shot:a0
 key:{TAB}
 wait:8
 click:381,1020
@@ -9,4 +8,5 @@ click:1263,260
 wait:12
 click:696,152
 wait:10
-shot:g2_tools
+shot:a1_tools
+# 1796759370
