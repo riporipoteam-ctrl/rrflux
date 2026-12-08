@@ -255,3 +255,8 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - Duo 48171488056 (launcher v1.1.14): the Dorm loaded solo with 0 `TcsTimeout` and 0 `Error syncing Circuits` in the whole client log, where v25 hit both on every load. Root cause confirmed.
 - Maker Pen palette screenshot is NOT captured yet. The ctl script went to the Rec Center, and later TAB and click inputs had no effect (the watch never opened in set 2). Next: fresh duo, stay in the starting Dorm, press `m`, screenshot.
 - Still to do: merge fix/tachyon-v26-receivers to main so main matches the deployed server.
+
+### 2026-12-09 00:15 CET — v26 retest: Circuits sync fixed, palette STILL blank
+- Duo 48177946166, set 3 (front, tap:TAB, Home tile, Dorm arrow, `m`): the Dorm joined at client 15:09:11 with 0 TcsTimeout and 0 Error syncing Circuits, but the Maker Pen palette is still an empty cream panel (shot ctl_3/m3_palette).
+- Opening the palette logs no exception, warning, or endpoint call. The CreationOps timeout was a real bug but not the palette cause. Next lead: palette content (CategoriesNestedListConfig / maker-pen catalog) is populated client-side. Find which config or data feeds it.
+- Duo nav note: SendKeys `key:{TAB}` stopped working, so use `front` then `tap:TAB`. The login script ends in the Rec Center.
