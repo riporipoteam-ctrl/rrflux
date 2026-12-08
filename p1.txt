@@ -1,17 +1,7 @@
-# set 6: rejoin RecCenter on v24, equip pen
+# set 7
+key:m
+wait:8
+shot:g1_m
 key:{TAB}
-wait:8
-click:381,1020
-wait:8
-click:1542,332
-wait:60
-shot:f0_rc
-click:1263,260
-wait:10
-click:696,152
-wait:4
-click:696,152
-wait:10
-click:756,754
-wait:12
-shot:f1_pen
+wait:6
+shot:g2_tab
