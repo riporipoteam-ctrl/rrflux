@@ -1,8 +1,7 @@
-# nav probe
-key:{TAB}
-wait:6
-shot:j0_watch
-click:381,1020
-wait:6
-shot:j1_home
-# 1796768754
+# v26 palette: stay in starting dorm
+wait:5
+shot:k0_dorm
+key:m
+wait:10
+shot:k1_palette
+# 1796770293
