@@ -887,45 +887,26 @@ internal static class Program
                     // sync to one player): deliver now to exactly those actors. The scene-ready
                     // gate is for broadcast streams; an addressed message is meant for its target
                     // as it is (the client queues while its networking is paused for load).
-                    bool selfSent = false;
                     foreach (var other in Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId && targets.Contains(s.ClientId)).ToList())
                     {
                         if (eventByte == 22 && !ReferenceEquals(other, session)) continue;
                         SendMessage(other, fwdBody);
                         proxiedSent++;
-                        if (ReferenceEquals(other, session)) selfSent = true;
-                    }
-                    // v24: a targeted CreationOp (event 23) from the master must also reach the
-                    // master itself; v23 only looped back the untargeted path, so the master's own
-                    // circuit sync still timed out ("Error syncing Circuits", Maker Pen unequippable).
-                    if (eventByte == 23 && !selfSent)
-                    {
-                        var m = Sessions.Values
-                            .Where(s => s.Approved && s.InstanceId == session.InstanceId && s.JoinedPlayerData != null)
-                            .OrderBy(s => s.ClientId).FirstOrDefault();
-                        if (m == null || ReferenceEquals(m, session)) { SendMessage(session, fwdBody); proxiedSent++; }
                     }
                     if (eventByte == 23) Log($"[room] creation-op (event 23) targeted from client {session.ClientId} targets=[{string.Join(",", targets)}] -> {proxiedSent}");
                     Log($"[room] targeted proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} caching={caching} targets=[{string.Join(",", targets)}] payload {norm.Length}B (target list stripped) -> {proxiedSent} recipient(s) in instance '{session.InstanceId}'");
                     break;
                 }
-                // v23: CreationOps (event 23: {st, sidb, midb, oid}) are requests to the MASTER,
-                // which answers them; the sender waits 5 s on a TaskCompletionSource keyed by oid.
-                // When the sender IS the master (every solo room, and the host in a shared one)
-                // Photon still delivers the event to it, but we only fanned out to others, so it
-                // never arrived: "TcsTimeoutException 5.00s" -> "Error syncing Circuits" on every
-                // room load (+5 s load time) and an uninitialised Maker Pen palette/objects UI.
-                if (eventByte == 23)
+                // v25: a RemoveFromRoomCache/RemoveCache event (caching 6/3) is a cache-removal
+                // FILTER, which Photon never delivers. Echoing event 22's filter ({oid} only) back
+                // to the sender made BufferedEventHelper throw "Sender ID is not of expected type
+                // byte!" on every room load, right before CreationOps timed out (duo 48143522124).
+                // v23/v24 looped event 23 back too, but event 23 is RRClearBufferedRoomEvent
+                // ({st,sidb,midb,oid}, "Notifying others"), not CreationOps, so that is removed.
+                if (eventByte == 22 && caching is 6 or 3)
                 {
-                    Log($"[room] creation-op (event 23) untargeted from client {session.ClientId}");
-                    var master = Sessions.Values
-                        .Where(s => s.Approved && s.InstanceId == session.InstanceId && s.JoinedPlayerData != null)
-                        .OrderBy(s => s.ClientId).FirstOrDefault();
-                    if (master == null || ReferenceEquals(master, session))
-                    {
-                        SendMessage(session, fwdBody);
-                        Log($"[room] creation-op (event 23) from master client {session.ClientId} looped back to sender");
-                    }
+                    Log($"[room] event 22 cache-removal filter from client {session.ClientId} not delivered (caching={caching})");
+                    break;
                 }
                 // RRBufferedRoomEvent (22) is a loopback barrier — sender only, never cross-peer.
                 foreach (var other in Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId).ToList())
