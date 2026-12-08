@@ -1,14 +1,15 @@
-# set B: creator key I, backpack icon
-tap:I
+# set C: SendKeys variants
+front
+key:i
 wait:8
-shot:b1_I
-tap:I
-wait:3
-tap:4
-wait:6
-shot:b2_key4
+shot:c1_i
 key:{ESC}
 wait:2
-click:296,72
+key:4
+wait:8
+shot:c2_4
+key:{ESC}
+wait:2
+key:{TAB}
 wait:6
-shot:b3_bpicon
+shot:c3_tab
