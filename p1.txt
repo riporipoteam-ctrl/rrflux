@@ -1,14 +1,7 @@
-# set E: dorm, then backpack
-click:1542,228
-wait:50
-shot:e1_dorm
-key:{TAB}
+# set F: backpack tools -> maker pen
+click:696,152
 wait:10
-click:381,1020
-wait:8
-click:1263,260
-wait:20
-shot:e2_backpack
-click:455,260
-wait:15
-shot:e3_create
+shot:f1_tools
+click:380,330
+wait:10
+shot:f2_tool1
