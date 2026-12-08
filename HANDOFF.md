@@ -228,3 +228,10 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - v24: a targeted CreationOp (event 23) from the master now loops back to the master, and creation-ops are logged.
 - Duo 48143522124, p1 in @FluxTester42's Dorm: the HUD shows the Maker Pen (M) icon. Pressing `m` opens the palette panel, but it is EMPTY (blank cream panel, no categories or cards). That is the original bug, now reproduced in the duo.
 - The dorm session loaded before v24 went live, and the client dropped its Tachyon connection at the redeploy (12:32 runner time). The v24 effect is still unverified. Next duo: fresh launch, then Dorm, press `m`, take a screenshot, and grep `TcsTimeout`.
+
+### 2026-12-08 22:10 CET — v24 result: NOT fixed
+- Duo 48143522124 p1 reconnected to @FluxTester42's Dorm at 12:37 runner time, after v24 went live. It was solo with playerCount 1, so it is master. It STILL logged `CreationOps TcsTimeoutException 5s` and then "Error syncing Circuits" at 12:38:01. The Maker Pen palette is still empty.
+- So the event-23 loopback (v23/v24) is not what the client waits on. Either the client drops proxied messages whose prepended sender id == its own id, or the TCS waits on a different event or reply.
+- Also seen just before it: "Error handling RRBufferedRoomEvent!" (event 22 loopback barrier) and "An error occurred" at load.
+- Next: get the tachyon server.log for an instance and list the event bytes the client sends after "Player joined", plus what comes back. Test the theory of sending the loopback with sender id 0 (server) instead of self.
+- New duo dispatched 2026-12-08 21:59 CET (45 min ctl) for the next attempt.
