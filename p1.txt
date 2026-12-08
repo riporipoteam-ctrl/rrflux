@@ -1,15 +1,9 @@
-# set C: SendKeys variants
-front
-key:i
-wait:8
-shot:c1_i
-key:{ESC}
-wait:2
-key:4
-wait:8
-shot:c2_4
-key:{ESC}
-wait:2
-key:{TAB}
-wait:6
-shot:c3_tab
+# set D
+wait:5
+shot:d1_watch_later
+click:381,1020
+wait:10
+shot:d2_home
+click:1263,260
+wait:15
+shot:d3_backpack
