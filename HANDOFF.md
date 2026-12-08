@@ -249,3 +249,9 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - The owner confirmed the palette was blank before Themes existed, so the Themes lead (PR #166) is dropped and not merged.
 - Relay log (hf-token-check run 48165089535): in the proxied header [event][b1][caching][hasTargets][b4], b4 is Photon's ReceiverGroup. Events 22/23/24/27/31/34 use b4=1 (All); event 29 uses b4=0 (Others). The server echoed only event 22 to the sender, so solo All events went to 0 recipients. CreationOps timed out 5 s after the event-24 burst (relay 21:14:24.990, client 21:14:29.88).
 - Fix: Tachyon v26, commit ec37e2f on branch fix/tachyon-v26-receivers. All echoes to the sender, MasterClient routes to the master. Waiting on the owner's OK to deploy, then a duo test (Dorm, press m, screenshot).
+
+### 2026-12-08 23:40 CET — Tachyon v26 deployed and verified for Circuits sync
+- deploy-tachyon-cloud run 48171402648 (branch fix/tachyon-v26-receivers, ec37e2f) succeeded at 23:00 CET with build=v26 live. The owner approved deploys and retests for this fix without asking.
+- Duo 48171488056 (launcher v1.1.14): the Dorm loaded solo with 0 `TcsTimeout` and 0 `Error syncing Circuits` in the whole client log, where v25 hit both on every load. Root cause confirmed.
+- Maker Pen palette screenshot is NOT captured yet. The ctl script went to the Rec Center, and later TAB and click inputs had no effect (the watch never opened in set 2). Next: fresh duo, stay in the starting Dorm, press `m`, screenshot.
+- Still to do: merge fix/tachyon-v26-receivers to main so main matches the deployed server.
