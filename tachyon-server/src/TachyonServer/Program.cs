@@ -908,6 +908,18 @@ internal static class Program
                     Log($"[room] event 22 cache-removal filter from client {session.ClientId} not delivered (caching={caching})");
                     break;
                 }
+                // v26: header byte 4 is Photon's ReceiverGroup (0 Others, 1 All, 2 MasterClient).
+                // Every event the client sends with All (22, 23, 24, 27, 31, 34: b4=1) expects the
+                // server's echo back to the SENDER too, exactly like the proven event-22 loopback.
+                // v25 echoed only 22, so a solo client never got its own All events back and the
+                // awaited reply (CreationOps / "Error syncing Circuits", 5 s TcsTimeout ~5 s after
+                // the event-24 burst, relay log 21:14:24.990 vs client 21:14:29.88) never arrived:
+                // the Maker Pen palette stayed empty. Others (29, b4=0) is unchanged.
+                byte receivers = norm.Length >= 5 ? norm[4] : (byte)0;
+                ulong roomMaster = Sessions.Values
+                    .Where(s => s.Approved && s.InstanceId == session.InstanceId && s.JoinedPlayerData != null)
+                    .Select(s => s.ClientId).DefaultIfEmpty(session.ClientId).Min();
+                int selfEcho = 0;
                 // RRBufferedRoomEvent (22) is a loopback barrier — sender only, never cross-peer.
                 foreach (var other in Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId).ToList())
                 {
@@ -917,6 +929,16 @@ internal static class Program
                         if (!toSelf) continue;
                     }
                     else if (toSelf)
+                    {
+                        if (receivers == 1 || (receivers == 2 && session.ClientId == roomMaster))
+                        {
+                            SendMessage(other, fwdBody);
+                            proxiedSent++;
+                            selfEcho++;
+                        }
+                        continue;
+                    }
+                    else if (receivers == 2 && other.ClientId != roomMaster)
                     {
                         continue;
                     }
@@ -936,7 +958,7 @@ internal static class Program
                     SendMessage(other, fwdBody);
                     proxiedSent++;
                 }
-                Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} cacheIndex={cacheIndex} caching={caching} payload {norm.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s){(proxiedHeld > 0 ? $", incl. {proxiedHeld} still-loading peer(s) (cached, sent now)" : "")} in instance '{session.InstanceId}'");
+                Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} recv={receivers} selfEcho={selfEcho} cacheIndex={cacheIndex} caching={caching} payload {norm.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s){(proxiedHeld > 0 ? $", incl. {proxiedHeld} still-loading peer(s) (cached, sent now)" : "")} in instance '{session.InstanceId}'");
                 break;
             }
             case NgoMessages.NamedRRClientToServer:
