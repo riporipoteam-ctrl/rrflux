@@ -211,3 +211,10 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - Note: build-recflare-installer.yml has no workflow_dispatch and skips .github/patch-2026-target.txt; bump its trigger comment to rebuild.
 
 - 2026-12-06 15:15 CET (Hark): Live via deploy-workers run 47659478586. (1) api `GET /api/inventions/v2/batch` answers unknown ids with published AG stubs ('Rec Room Prop') because the Maker Pen Props palette was empty (the client asks for official prop ids the DB lacks). UNTESTED in-game; names/spawn may need real data. (2) clubs `GET /club/:id` added (synthetic subscription club) for the profile Subscribe button. UNTESTED. Open: Dev Only troll menu stuck on "[Owner] waiting for the game's api token"; Create Room goto not reproduced; 404s club/home/me, cards iam/me/channels/Announcements, giftdropstore/###.
+
+### 2026-12-08 21:20 CET — duo 48143522124 (v1.1.14 + subscribe fix merged as 6c42bfc)
+- Merged `fix/subscribe-realtime` to main (user OK 20:32 CET); Deploy Workers 48143443882. Subscribe flip not yet verified in-game.
+- Maker Pen reached in UI: Home > Backpack (1263,260) > Tools tab needs TWO clicks at (696,152). Tools shows Share Cam, Maker Pen, Roomie, Clothing Customizer.
+- Clicking Maker Pen USE (756,754) closes the Backpack but no pen equips (no HUD/palette). Bug is before the palette: tool equip/spawn itself.
+- Room load log: CircuitNodeDisplay deserialize errors on PersistenceView objects, `key '3' not present`, then CreationOps 5s timeout + "Error syncing Circuits". Likely same root as pen not spawning (CreationOps).
+- Dorm Room button: no load started within 180s this run.
