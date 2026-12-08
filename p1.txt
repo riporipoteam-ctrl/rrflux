@@ -1,16 +1,16 @@
-# v26: focus, watch, home, dorm, maker pen
-click:960,540
-wait:2
-key:{TAB}
-wait:8
-shot:l0_watch
+# v26 nav via tap
+front
+tap:TAB
+wait:6
+shot:m0_watch
 click:381,1020
 wait:8
-shot:l1_home
+shot:m1_home
 click:1666,228
 wait:60
-shot:l2_dorm
+shot:m2_dorm
+front
 key:m
 wait:10
-shot:l3_palette
-# 1796770690
+shot:m3_palette
+# 1796771249
