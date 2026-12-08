@@ -223,3 +223,8 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - In duo 48143522124, BOTH clients log `Last master change ... To LocalPlayer: False`. So neither client thinks it is master. CreationOps (event 23) go to the master and nobody answers, which gives the 5 s TcsTimeout and "Error syncing Circuits" (3x on p1, 2x on p2). Likely the same reason the Maker Pen does not equip.
 - Suspect: the master id that tachyon sends in RR_JoinResponse / RR_RoomUpdate 102 mask 1 (`members[0].ClientId`, Program.cs ~1005-1021) does not match the client's own NGO client id. Also, the v23 loopback only runs for untargeted event 23. The targeted path (`targets != null`) breaks out before it.
 - Next: log the client's local id vs the announced masterId, fix the mapping, and deploy tachyon (needs user OK), then run a duo. Expect no TcsTimeout and the pen to equip.
+
+### 2026-12-08 21:45 CET — tachyon v24 deployed (a007653, user OK 21:30)
+- v24: a targeted CreationOp (event 23) from the master now loops back to the master, and creation-ops are logged.
+- Duo 48143522124, p1 in @FluxTester42's Dorm: the HUD shows the Maker Pen (M) icon. Pressing `m` opens the palette panel, but it is EMPTY (blank cream panel, no categories or cards). That is the original bug, now reproduced in the duo.
+- The dorm session loaded before v24 went live, and the client dropped its Tachyon connection at the redeploy (12:32 runner time). The v24 effect is still unverified. Next duo: fresh launch, then Dorm, press `m`, take a screenshot, and grep `TcsTimeout`.
