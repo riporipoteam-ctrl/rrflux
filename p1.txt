@@ -1,12 +1,10 @@
-# set 3: equip Maker Pen
-click:1263,260
-wait:10
-click:696,152
-wait:4
-click:696,152
-wait:10
-click:756,754
-wait:10
-shot:c1_pen
-wait:5
-shot:c2_pen
+# set 4: go to dorm, wait long
+key:{TAB}
+wait:8
+click:381,1020
+wait:8
+click:1542,228
+wait:90
+shot:d1_dorm90
+wait:90
+shot:d2_dorm180
