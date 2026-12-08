@@ -240,3 +240,7 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - v25 stops delivering event-22 cache-removal filters (caching 6/3) and drops the event-23 loopback. Event 23 is RRClearBufferedRoomEvent `{st,sidb,midb,oid}`, NOT CreationOps. The STATUS.md line 1132 premise was wrong.
 - Duo 48160161538, dorm join at 13:14 runner time (on v25): "Sender ID is not of expected type byte!" is GONE. Still present: CreationOps TcsTimeout 5s, which fires ~0.05 s after "Player joined", so the request was sent ~5 s earlier, during load. The Maker Pen palette (key m) is still blank.
 - Next: find which proxied event the client sends during load that awaits a reply. Get the relay server.log for this instance with the event bytes and caching from 13:14:20 to 13:14:30 runner time.
+
+### 2026-12-08 22:32 CET — UI lead: scrapped Themes still hooked
+- The v1.1.14 patch log shows `[Theme] ready; theme 'Light'`, so Themes::Start still hooks Graphic.OnEnable, SetColor, Button.Press and CanvasRegistry.PerformUpdate, and recolours live UI. Pressing `m` opens a blank palette with no exception and no endpoint call, which points to the UI side.
+- PR #166 (branch fix/no-themes, submodule fix/no-themes) comments out `Themes::Start()`. The PR launcher build is running. Next: publish its artifact as a non-latest prerelease, run a duo with that launcher_tag, go to the Dorm, press `m`, take a screenshot. Merge only with the owner's OK.
