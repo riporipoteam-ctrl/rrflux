@@ -218,3 +218,8 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - Clicking Maker Pen USE (756,754) closes the Backpack but no pen equips (no HUD/palette). Bug is before the palette: tool equip/spawn itself.
 - Room load log: CircuitNodeDisplay deserialize errors on PersistenceView objects, `key '3' not present`, then CreationOps 5s timeout + "Error syncing Circuits". Likely same root as pen not spawning (CreationOps).
 - Dorm Room button: no load started within 180s this run.
+
+### 2026-12-08 21:40 CET — root-cause lead for Maker Pen / "Error syncing Circuits"
+- In duo 48143522124, BOTH clients log `Last master change ... To LocalPlayer: False`. So neither client thinks it is master. CreationOps (event 23) go to the master and nobody answers, which gives the 5 s TcsTimeout and "Error syncing Circuits" (3x on p1, 2x on p2). Likely the same reason the Maker Pen does not equip.
+- Suspect: the master id that tachyon sends in RR_JoinResponse / RR_RoomUpdate 102 mask 1 (`members[0].ClientId`, Program.cs ~1005-1021) does not match the client's own NGO client id. Also, the v23 loopback only runs for untargeted event 23. The targeted path (`targets != null`) breaks out before it.
+- Next: log the client's local id vs the announced masterId, fix the mapping, and deploy tachyon (needs user OK), then run a duo. Expect no TcsTimeout and the pen to equip.
