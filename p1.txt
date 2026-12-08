@@ -8,3 +8,4 @@ shot:a1_home
 click:1263,260
 wait:8
 shot:a2_backpack
+# r2
