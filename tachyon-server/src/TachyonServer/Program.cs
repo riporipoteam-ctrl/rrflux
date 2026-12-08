@@ -887,12 +887,25 @@ internal static class Program
                     // sync to one player): deliver now to exactly those actors. The scene-ready
                     // gate is for broadcast streams; an addressed message is meant for its target
                     // as it is (the client queues while its networking is paused for load).
+                    bool selfSent = false;
                     foreach (var other in Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId && targets.Contains(s.ClientId)).ToList())
                     {
                         if (eventByte == 22 && !ReferenceEquals(other, session)) continue;
                         SendMessage(other, fwdBody);
                         proxiedSent++;
+                        if (ReferenceEquals(other, session)) selfSent = true;
                     }
+                    // v24: a targeted CreationOp (event 23) from the master must also reach the
+                    // master itself; v23 only looped back the untargeted path, so the master's own
+                    // circuit sync still timed out ("Error syncing Circuits", Maker Pen unequippable).
+                    if (eventByte == 23 && !selfSent)
+                    {
+                        var m = Sessions.Values
+                            .Where(s => s.Approved && s.InstanceId == session.InstanceId && s.JoinedPlayerData != null)
+                            .OrderBy(s => s.ClientId).FirstOrDefault();
+                        if (m == null || ReferenceEquals(m, session)) { SendMessage(session, fwdBody); proxiedSent++; }
+                    }
+                    if (eventByte == 23) Log($"[room] creation-op (event 23) targeted from client {session.ClientId} targets=[{string.Join(",", targets)}] -> {proxiedSent}");
                     Log($"[room] targeted proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} caching={caching} targets=[{string.Join(",", targets)}] payload {norm.Length}B (target list stripped) -> {proxiedSent} recipient(s) in instance '{session.InstanceId}'");
                     break;
                 }
@@ -904,6 +917,7 @@ internal static class Program
                 // room load (+5 s load time) and an uninitialised Maker Pen palette/objects UI.
                 if (eventByte == 23)
                 {
+                    Log($"[room] creation-op (event 23) untargeted from client {session.ClientId}");
                     var master = Sessions.Values
                         .Where(s => s.Approved && s.InstanceId == session.InstanceId && s.JoinedPlayerData != null)
                         .OrderBy(s => s.ClientId).FirstOrDefault();
