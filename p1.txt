@@ -1,28 +1,10 @@
-# set 11 maker pen probe: M is Maker Pen per HUD, I is Pen/Profile
-wait:5
-shot:g0_start
-key:m
+# set A: look + open backpack
+shot:a0
+tap:TAB
+wait:8
+click:381,1020
 wait:6
-shot:g1_m1
-wait:5
-shot:g2_m2
-key:{ESC}
-wait:3
-shot:g3_after_m
-key:i
-wait:6
-shot:g4_i1
-wait:4
-shot:g5_i2
-key:m
-wait:6
-shot:g6_m_again
-click:960,540
-wait:4
-shot:g7_place_attempt
-key:{TAB}
-wait:4
-shot:g8_watch
-key:{ESC}
-wait:3
-shot:g9_final
+shot:a1_home
+click:1263,260
+wait:8
+shot:a2_backpack
