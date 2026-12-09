@@ -50,9 +50,10 @@ front
 tap:TAB
 wait:5
 shot:m5_after_tab
+# pen is in hand now; Menu = right mouse -> palette (1796849269.024419)
 front
-tap:m
-wait:10
-shot:m6_palette
+rclick:960,540
 wait:8
-shot:m7_palette_b
+shot:m6_rclick_palette
+wait:8
+shot:m7_rclick_palette_b
