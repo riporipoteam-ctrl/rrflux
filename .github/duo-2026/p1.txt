@@ -39,3 +39,9 @@ front
 tap:m
 wait:10
 shot:m2_palette
+# skip tutorial -> palette (1796846581)
+click:576,994
+wait:10
+shot:m3_after_skip
+wait:6
+shot:m4_palette
