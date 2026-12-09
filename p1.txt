@@ -1,18 +1,10 @@
 front
-tap:TAB
-wait:6
-click:381,1020
-wait:8
-shot:p1_home
-click:1666,228
-wait:60
-shot:p2_room
-front
-key:m
+tap:m
 wait:10
-shot:p3_m
+shot:q1_m
 click:576,994
-wait:8
-shot:p4_skip
-# 1796844899
-# n 1796845140
+wait:10
+shot:q2_skip
+wait:5
+shot:q3_after
+# 1796845653
