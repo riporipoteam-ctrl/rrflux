@@ -1,6 +1,5 @@
-# The runner writes %LOCALAPPDATA%\FluxRec\theme.txt=Green before launching the client.
-# This script then enters the game and captures the Watch UI. The test workflow also
-# preserves FluxRec_2026patch.log so startup recolour faults and missed surfaces are visible.
+# v28 check: every room load must log NO KeyNotFoundException key '3' in CreationOps,
+# then open the Maker Pen palette with `m` and screenshot it.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -20,25 +19,23 @@ shot:load_30
 # Terms of Service dialog -> I ACCEPT
 click:1360,748
 wait:8
-shot:tos_accepted
 click:1360,748
 wait:15
 shot:after_tos
-wait:30
-shot:load_60
-wait:30
+wait:60
 shot:load_90
-wait:45
-shot:load_135
-wait:45
-shot:load_180
-# explore the in-game menu (screen mode)
-key:{ESC}
-wait:5
-shot:menu_esc
-key:{ESC}
-wait:3
-shot:menu_esc_closed
-hold:W,1.5
-wait:2
-shot:walked
+wait:60
+shot:load_150
+# Maker Pen palette in the room we landed in
+front
+tap:m
+wait:8
+shot:m1_palette
+wait:6
+shot:m1_palette_b
+tap:m
+wait:4
+front
+tap:m
+wait:10
+shot:m2_palette
