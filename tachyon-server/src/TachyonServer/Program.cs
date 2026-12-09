@@ -958,6 +958,7 @@ internal static class Program
                     SendMessage(other, fwdBody);
                     proxiedSent++;
                 }
+                if (eventByte is 23 or 24 or 27 or 31 or 34) Log($"[hex] ev={eventByte} len={norm.Length} {Convert.ToHexString(norm, 0, Math.Min(norm.Length, 240))}");
                 Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} recv={receivers} selfEcho={selfEcho} cacheIndex={cacheIndex} caching={caching} payload {norm.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s){(proxiedHeld > 0 ? $", incl. {proxiedHeld} still-loading peer(s) (cached, sent now)" : "")} in instance '{session.InstanceId}'");
                 break;
             }
