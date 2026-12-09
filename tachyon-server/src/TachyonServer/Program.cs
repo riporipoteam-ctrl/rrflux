@@ -903,11 +903,27 @@ internal static class Program
                 // byte!" on every room load, right before CreationOps timed out (duo 48143522124).
                 // v23/v24 looped event 23 back too, but event 23 is RRClearBufferedRoomEvent
                 // ({st,sidb,midb,oid}, "Notifying others"), not CreationOps, so that is removed.
-                if (eventByte == 22 && caching is 6 or 3)
+                // v28: the same holds for EVERY event. v26 echoed event 24's removal filter
+                // ({2:oid} only, caching=6) back to the sender, and CreationOps read key 3 from it:
+                // KeyNotFoundException 'key 3' twice per room load (duo 48177946166), so the
+                // Maker Pen palette never filled. Removal filters only edit the cache.
+                if (caching is 6 or 3)
                 {
-                    Log($"[room] event 22 cache-removal filter from client {session.ClientId} not delivered (caching={caching})");
+                    Log($"[room] event {eventByte} cache-removal filter from client {session.ClientId} not delivered (caching={caching})");
                     break;
                 }
+                // v26: header byte 4 is Photon's ReceiverGroup (0 Others, 1 All, 2 MasterClient).
+                // Every event the client sends with All (22, 23, 24, 27, 31, 34: b4=1) expects the
+                // server's echo back to the SENDER too, exactly like the proven event-22 loopback.
+                // v25 echoed only 22, so a solo client never got its own All events back and the
+                // awaited reply (CreationOps / "Error syncing Circuits", 5 s TcsTimeout ~5 s after
+                // the event-24 burst, relay log 21:14:24.990 vs client 21:14:29.88) never arrived:
+                // the Maker Pen palette stayed empty. Others (29, b4=0) is unchanged.
+                byte receivers = norm.Length >= 5 ? norm[4] : (byte)0;
+                ulong roomMaster = Sessions.Values
+                    .Where(s => s.Approved && s.InstanceId == session.InstanceId && s.JoinedPlayerData != null)
+                    .Select(s => s.ClientId).DefaultIfEmpty(session.ClientId).Min();
+                int selfEcho = 0;
                 // RRBufferedRoomEvent (22) is a loopback barrier — sender only, never cross-peer.
                 foreach (var other in Sessions.Values.Where(s => s.Approved && s.InstanceId == session.InstanceId).ToList())
                 {
@@ -917,6 +933,16 @@ internal static class Program
                         if (!toSelf) continue;
                     }
                     else if (toSelf)
+                    {
+                        if (receivers == 1 || (receivers == 2 && session.ClientId == roomMaster))
+                        {
+                            SendMessage(other, fwdBody);
+                            proxiedSent++;
+                            selfEcho++;
+                        }
+                        continue;
+                    }
+                    else if (receivers == 2 && other.ClientId != roomMaster)
                     {
                         continue;
                     }
@@ -936,7 +962,8 @@ internal static class Program
                     SendMessage(other, fwdBody);
                     proxiedSent++;
                 }
-                Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} cacheIndex={cacheIndex} caching={caching} payload {norm.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s){(proxiedHeld > 0 ? $", incl. {proxiedHeld} still-loading peer(s) (cached, sent now)" : "")} in instance '{session.InstanceId}'");
+                if (eventByte is 23 or 24 or 27 or 31 or 34) Log($"[hex] ev={eventByte} len={norm.Length} {Convert.ToHexString(norm, 0, Math.Min(norm.Length, 240))}");
+                Log($"[room] proxied relay (kind 3->4) from account {session.AccountId} (client {session.ClientId}): event={eventByte} recv={receivers} selfEcho={selfEcho} cacheIndex={cacheIndex} caching={caching} payload {norm.Length}B, sender {session.ClientId} prepended -> {proxiedSent} recipient(s){(proxiedHeld > 0 ? $", incl. {proxiedHeld} still-loading peer(s) (cached, sent now)" : "")} in instance '{session.InstanceId}'");
                 break;
             }
             case NgoMessages.NamedRRClientToServer:
