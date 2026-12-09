@@ -53,7 +53,9 @@ shot:m5_after_tab
 # pen is in hand now; Menu = right mouse -> palette (1796849269.024419)
 front
 rclick:960,540
-wait:8
+wait:3
+shot:m6a_rclick_3s
+wait:5
 shot:m6_rclick_palette
 wait:8
 shot:m7_rclick_palette_b
