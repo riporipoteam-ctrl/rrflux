@@ -903,9 +903,13 @@ internal static class Program
                 // byte!" on every room load, right before CreationOps timed out (duo 48143522124).
                 // v23/v24 looped event 23 back too, but event 23 is RRClearBufferedRoomEvent
                 // ({st,sidb,midb,oid}, "Notifying others"), not CreationOps, so that is removed.
-                if (eventByte == 22 && caching is 6 or 3)
+                // v28: the same holds for EVERY event. v26 echoed event 24's removal filter
+                // ({2:oid} only, caching=6) back to the sender, and CreationOps read key 3 from it:
+                // KeyNotFoundException 'key 3' twice per room load (duo 48177946166), so the
+                // Maker Pen palette never filled. Removal filters only edit the cache.
+                if (caching is 6 or 3)
                 {
-                    Log($"[room] event 22 cache-removal filter from client {session.ClientId} not delivered (caching={caching})");
+                    Log($"[room] event {eventByte} cache-removal filter from client {session.ClientId} not delivered (caching={caching})");
                     break;
                 }
                 // v26: header byte 4 is Photon's ReceiverGroup (0 Others, 1 All, 2 MasterClient).
