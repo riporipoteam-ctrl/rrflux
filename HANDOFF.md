@@ -260,3 +260,8 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - Duo 48177946166, set 3 (front, tap:TAB, Home tile, Dorm arrow, `m`): the Dorm joined at client 15:09:11 with 0 TcsTimeout and 0 Error syncing Circuits, but the Maker Pen palette is still an empty cream panel (shot ctl_3/m3_palette).
 - Opening the palette logs no exception, warning, or endpoint call. The CreationOps timeout was a real bug but not the palette cause. Next lead: palette content (CategoriesNestedListConfig / maker-pen catalog) is populated client-side. Find which config or data feeds it.
 - Duo nav note: SendKeys `key:{TAB}` stopped working, so use `front` then `tap:TAB`. The login script ends in the Rec Center.
+
+### 2026-12-09 07:45 CET — real palette lead: CreationOps handler KeyNotFound key '3'
+- Duo 48177946166 client log: every room load (14:42:08, 14:47:19, 15:09:05 runner time), right after `BufferedEventHelper Waiting to receive buffered message`, logs 2x `KeyNotFoundException: key '3'` in `CreationOps.RTKFLMISILA<a,b>.PDBDXWKUGJP(int, IDictionary, CancellationToken)`, called from `NQNFUQKKGRF(VZZVUJOFUEN)` via the Netcode message queue.
+- So with v26 the CreationOps message now reaches the handler, but its parameter dictionary lacks key 3, and the handler crashes before building the palette data. Not yet checked: whether v25 logged this too.
+- Next: Tachyon v27 diagnostic that logs the event-23/24 payload hex (and the forwarded body) to see which dict is missing key 3 and what fills it (sender actor? request id?). Then fix, deploy, duo: Dorm, `m`, screenshot.
