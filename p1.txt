@@ -4,6 +4,9 @@ shot:n0_start
 key:m
 wait:10
 shot:n1_m_first
+click:576,994
+wait:8
+shot:n1b_after_skip
 front
 tap:TAB
 wait:4
@@ -11,3 +14,7 @@ shot:n2_after_tab
 key:m
 wait:10
 shot:n3_palette
+click:576,994
+wait:8
+shot:n4_after_skip
+# 1796844444
