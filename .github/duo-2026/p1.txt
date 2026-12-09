@@ -50,12 +50,20 @@ front
 tap:TAB
 wait:5
 shot:m5_after_tab
-# pen is in hand now; Menu = right mouse -> palette (1796849269.024419)
+# watch -> SETTINGS -> find Controls / rebind Menu (1796850000)
 front
-rclick:960,540
-wait:3
-shot:m6a_rclick_3s
-wait:5
-shot:m6_rclick_palette
+tap:TAB
+wait:6
+shot:s0_watch
+click:1704,1010
 wait:8
-shot:m7_rclick_palette_b
+shot:s1_settings
+scroll:960,500,5
+wait:3
+shot:s2_settings_scroll
+scroll:960,500,5
+wait:3
+shot:s3_settings_scroll
+scroll:960,500,8
+wait:3
+shot:s4_settings_scroll
