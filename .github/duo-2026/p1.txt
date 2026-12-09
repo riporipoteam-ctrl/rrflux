@@ -39,9 +39,20 @@ front
 tap:m
 wait:10
 shot:m2_palette
-# skip tutorial -> palette (1796846581)
-click:576,994
+# v28: tick Don't show again, Skip, close watch, m again (1796847742.3481157)
+click:381,684
+wait:3
+shot:m3_ticked
+click:588,1005
+wait:8
+shot:m4_after_skip
+front
+tap:TAB
+wait:5
+shot:m5_after_tab
+front
+tap:m
 wait:10
-shot:m3_after_skip
-wait:6
-shot:m4_palette
+shot:m6_palette
+wait:8
+shot:m7_palette_b
