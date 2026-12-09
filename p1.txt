@@ -18,3 +18,4 @@ click:576,994
 wait:8
 shot:n4_after_skip
 # 1796844444
+# n 1796844773
