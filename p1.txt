@@ -1,18 +1,13 @@
-# v26 nav via tap
 front
-tap:TAB
-wait:6
-shot:m0_watch
-click:381,1020
-wait:8
-shot:m1_home
-click:1666,228
-wait:60
-shot:m2_dorm
-front
+wait:5
+shot:n0_start
 key:m
 wait:10
-shot:m3_palette
-
-# v28 1796798897
-# r 1796799241
+shot:n1_m_first
+front
+tap:TAB
+wait:4
+shot:n2_after_tab
+key:m
+wait:10
+shot:n3_palette
