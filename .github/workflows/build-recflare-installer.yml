@@ -118,3 +118,4 @@ jobs:
             game/installer/target/release/FluxRec-Setup.exe
             game/patch-2026/x64/Release/2026patch.dll
             game/patch-2026/x64/Release/Injector.exe
+# build trigger: quit fix 2026-12-10
