@@ -1658,15 +1658,23 @@ async function playerDormInstance(c: Context<App>, accountId: number): Promise<R
 	const gameVersion = await callerGameVersion(c)
 
 	const sessionRoom = roomForCaller(presence, postedLock)
-	if (sessionRoom != null && sessionRoom.roomId === f.roomId) {
-		return sessionRoom
-	}
-
 	// Reuse this build's dorm instance (private, so getJoinableInstance won't find it),
 	// unless another device is already playing on a different LoginLock — sharing one
 	// Photon dorm id across two clients is what hangs load at ~18–25%.
 	const instances = await getRoomInstancesByRoom(c.env.DB, f.roomId, gameVersion)
 	const parallelActive = anotherDeviceSessionActive(presence, postedLock)
+	// The remembered session room is only reused when it belongs to this build and either
+	// is this LoginLock's own row or no other device is live (else a second build/device
+	// would rejoin the first one's Photon dorm).
+	const ownRow = postedLock ? presence?.loginSessions?.[postedLock]?.roomInstance : undefined
+	if (
+		sessionRoom != null &&
+		sessionRoom.roomId === f.roomId &&
+		(ownRow === sessionRoom || !parallelActive) &&
+		instances.some((row) => row.roomInstanceId === sessionRoom.roomInstanceId)
+	) {
+		return sessionRoom
+	}
 	const preferredId =
 		sessionRoom === undefined && presence?.roomInstance?.roomId === f.roomId
 			? presence.roomInstance.roomInstanceId

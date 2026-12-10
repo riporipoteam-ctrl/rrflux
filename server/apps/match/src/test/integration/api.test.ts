@@ -3510,6 +3510,7 @@ describe('auth-gated endpoints', () => {
 			'GET /rooms/requiring/developer',
 			'GET /rooms/requiring/rrplus',
 			'GET /tachyon',
+			'GET /tachyon/shard',
 			'POST /invite',
 			'POST /matchmake/club/{clubId}',
 			'POST /matchmake/dorm',
