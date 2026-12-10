@@ -325,3 +325,4 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 ### 2026-12-10 22:10 CET
 - PUBLISHED: launcher **v1.1.15** (Quit fix) is the latest release. Match worker dorm fix (83dfeea) deployed. Bump ci/duo-2026 config.env LAUNCHER_TAG to ripo-team-launcher-v1.1.15.
 - Left: Subscribe flip (user to test in game); Byte 252 log line on leave = PlayerCount key in Tachyon join room props (Program.cs ~1036), harmless; econ UpdateAndGetSubscription returns {} for non-Plus, which is likely the boot "Failed to get subscription" (harmless).
+- 22:27 CET: USER says dorm load stall was ALREADY fixed before 83dfeea. Close it. 83dfeea stays as extra hardening (only the LoginLock owner reuses a dorm). Only Subscribe in-game check remains open.
