@@ -321,3 +321,7 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 ### 2026-12-10 22:05 CET — match fixes (pushed to main, deploys match worker)
 - `playerDormInstance`: the remembered session dorm is now reused only when it belongs to the caller's build AND (it's this LoginLock's own row OR no other device is live). Before, it was returned unconditionally, so a second build/device rejoined the first one's Photon dorm (the known ~18-25% dorm load hang). Fixes 2 failing match tests and is the likely dorm-stall cause.
 - openapi test: added `GET /tachyon/shard` to the expected list. Match suite: 122/122 pass.
+
+### 2026-12-10 22:10 CET
+- PUBLISHED: launcher **v1.1.15** (Quit fix) is the latest release. Match worker dorm fix (83dfeea) deployed. Bump ci/duo-2026 config.env LAUNCHER_TAG to ripo-team-launcher-v1.1.15.
+- Left: Subscribe flip (user to test in game); Byte 252 log line on leave = PlayerCount key in Tachyon join room props (Program.cs ~1036), harmless; econ UpdateAndGetSubscription returns {} for non-Plus, which is likely the boot "Failed to get subscription" (harmless).
