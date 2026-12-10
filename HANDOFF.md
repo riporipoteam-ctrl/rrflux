@@ -326,3 +326,18 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - PUBLISHED: launcher **v1.1.15** (Quit fix) is the latest release. Match worker dorm fix (83dfeea) deployed. Bump ci/duo-2026 config.env LAUNCHER_TAG to ripo-team-launcher-v1.1.15.
 - Left: Subscribe flip (user to test in game); Byte 252 log line on leave = PlayerCount key in Tachyon join room props (Program.cs ~1036), harmless; econ UpdateAndGetSubscription returns {} for non-Plus, which is likely the boot "Failed to get subscription" (harmless).
 - 22:27 CET: USER says dorm load stall was ALREADY fixed before 83dfeea. Close it. 83dfeea stays as extra hardening (only the LoginLock owner reuses a dorm). Only Subscribe in-game check remains open.
+
+## USER REQUEST 2026-12-10 22:29 CET (full spec, do all, test before "done")
+In-game bugs:
+1. Subscribe button on player profiles (and other profile buttons) don't update in real time.
+2. Slow loading into rooms; slow room lists and UI in the Watch and Play pages.
+3. Store and Backpack items: the 3D models don't display.
+4. Pop-up shops (Rec Center and other RR Original rooms): some items show as an "Update your game" shirt placeholder. Fix them to show the real items.
+5. Gift boxes (gifted, bought, or from a shop): many say "failed to load item, saved to inventory" instead of showing the item with wear/save.
+6. New-account flow: the final button says "Play Rec Room". Rename it to "Flux Rec", and have it go to the Orientation tutorial instead of the Dorm.
+Flux social (repo `flux`):
+7. Game accounts log into Flux with the same username/password. Anyone can sign up on Flux without the game; when they later log into the game, it continues avatar customisation and then the tutorial.
+8. Redesign the Flux site to match Flux Rec (blue). Twitter/X-like posts, text and images.
+9. Shop on Flux: buy tokens, Flux Rec Plus, and room boosts with Flux Tokens (no real money yet). Real-time sync into the game, with no room switch or restart.
+10. Earn tokens by posting pictures on Flux and from daily randomised challenges (in game and on Flux).
+11. In-game camera photos go to the Flux profile. Public photos post to the feed; private ones stay visible only to the owner and can be posted later with text.
