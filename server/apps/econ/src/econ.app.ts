@@ -43,6 +43,7 @@ import { BalanceAddType } from '../../notify/src/notification-payloads'
 import { NotificationType } from '../../notify/src/notification-types'
 import consumableDefinitions from '../static/consumables.json'
 import store2025ThumbnailMap from '../static/db/2025-store-thumbnail-map.json'
+import legacyDescToCai from '../static/db/2026-legacy-desc-to-cai.json'
 import unrenderable2026AvatarIds from '../static/db/2026-unrenderable-cai-ids.json'
 import avatarItemCatalog from '../static/db/avatar-items.json'
 import defaultAvatarItems from '../static/default-avatar-items.json'
@@ -1528,6 +1529,41 @@ const STOREFRONT_BY_BUILD: Record<string, string> = {
 const UNRENDERABLE_2026_AVATAR_IDS = new Set(unrenderable2026AvatarIds)
 const CLIENT_2026_BUILD = 20_260_323
 
+/**
+ * The March 2026 client renders every avatar item as a custom avatar item (CAI): a gift box,
+ * a store preview and the Backpack all read `CustomAvatarItemId` and log
+ * "GetOutfitItemCustomAvatarItemId failed to find customAvatarItemId" (then "failed to load
+ * item") when it is null. Legacy items in the captures carry the CAI they were migrated to under
+ * `AvatarItemInfo.DownloadableAvatarItemId`; `2026-legacy-desc-to-cai.json` maps every legacy
+ * `AvatarItemDesc` we serve to a CAI that exists in `2025-1-cai.json` (loaded into D1).
+ */
+const LEGACY_DESC_TO_CAI = legacyDescToCai as Record<string, string>
+const KNOWN_CAI_IDS = new Set(Object.values(LEGACY_DESC_TO_CAI))
+
+export function caiIdForDrop(drop: {
+	CustomAvatarItemId?: string | null
+	AvatarItemDesc?: string | null
+	AvatarItemInfo?: { DownloadableAvatarItemId?: string | null } | null
+} | null | undefined): string | null {
+	if (!drop) return null
+	if (typeof drop.CustomAvatarItemId === 'string' && drop.CustomAvatarItemId !== '')
+		return drop.CustomAvatarItemId
+	const dl = drop.AvatarItemInfo?.DownloadableAvatarItemId
+	if (typeof dl === 'string' && KNOWN_CAI_IDS.has(dl.toLowerCase())) return dl.toLowerCase()
+	const desc = drop.AvatarItemDesc
+	if (typeof desc === 'string' && desc !== '') return LEGACY_DESC_TO_CAI[desc] ?? null
+	return null
+}
+
+function with2026CustomAvatarItemIds(items: StoreItem[]): StoreItem[] {
+	return items.map((item) => {
+		const drop = item.GiftDrop
+		if (!drop || drop.CustomAvatarItemId) return item
+		const cai = caiIdForDrop(drop)
+		return cai ? { ...item, GiftDrop: { ...drop, CustomAvatarItemId: cai } } : item
+	})
+}
+
 function removeUnrenderable2026Items(items: StoreItem[]): StoreItem[] {
 	return items.filter(({ GiftDrop: drop }) => {
 		if (!drop) return true
@@ -1610,7 +1646,9 @@ async function loadStorefront(
 		return Array.isArray(catalog.StoreItems)
 			? {
 					...catalog,
-					StoreItems: removeUnrenderable2026Items(enrichWithThumbnails(catalog.StoreItems, true)),
+					StoreItems: with2026CustomAvatarItemIds(
+						removeUnrenderable2026Items(enrichWithThumbnails(catalog.StoreItems, true))
+					),
 				}
 			: null
 	}
@@ -1644,7 +1682,7 @@ async function loadCachedStorefrontResponse(
 	// serving a cached pre-fix catalog under the same SENTRY_RELEASE value.
 	const cacheKey = new Request(
 		new URL(
-			`/__storefront-cache/v3/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${encodeURIComponent(path)}`,
+			`/__storefront-cache/v4/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${encodeURIComponent(path)}`,
 			c.req.url
 		),
 		{ method: 'GET' }
@@ -1678,7 +1716,10 @@ async function loadCachedStorefrontResponse(
 		if (path === '/sf3-2025.json') {
 			catalog.StoreItems = withFiveStarUniqueBox(catalog.StoreItems)
 		}
-		if (is2026Client) catalog.StoreItems = removeUnrenderable2026Items(catalog.StoreItems)
+		if (is2026Client)
+			catalog.StoreItems = with2026CustomAvatarItemIds(
+				removeUnrenderable2026Items(catalog.StoreItems)
+			)
 	}
 	const response = new Response(JSON.stringify(catalog), {
 		headers: {
@@ -1959,7 +2000,7 @@ function toGiftContent(
 		EquipmentPrefabName: giftDrop.EquipmentPrefabName,
 		EquipmentModificationGuid: giftDrop.EquipmentModificationGuid,
 		GiftRarity: giftDrop.Rarity,
-		CustomAvatarItemId: null,
+		CustomAvatarItemId: caiIdForDrop(giftDrop),
 		Platform: -1,
 		PlatformsToSpawnOn: -1,
 		BalanceType: null,
@@ -2010,7 +2051,7 @@ async function pushGiftReceived(
 		PlatformsToSpawnOn: -1,
 		BalanceType: ALL_PLATFORMS,
 		PackageType: 0,
-		CustomAvatarItemId: null,
+		CustomAvatarItemId: caiIdForDrop(gift.drop),
 		GiftContext: giftContext ?? gift.drop.Context,
 		GiftRarity: gift.drop.Rarity,
 		Message: message,
@@ -2400,6 +2441,9 @@ async function grantGiftDrop(
 			? giftDrop.ItemCount!
 			: CONSUMABLE_GRANT_COUNT
 	const consumableCount = isConsumable ? dropCount * (options.copies ?? 1) : 0
+	// The 2026 client looks the item up by its CAI, so own the CAI too (idempotent).
+	const caiId = caiIdForDrop(giftDrop)
+	if (caiId) await grantCustomAvatarItem(db, accountId, caiId)
 	// No box to open: grant everything now, exactly as the purchase used to.
 	if (options.skipGiftBox === true) {
 		if (hasAvatarItem) await grantItem(db, accountId, toAvatarItem(giftDrop))
@@ -2826,7 +2870,7 @@ function toGiftPackage(
 		...consumablePreviewFor(drop.ConsumableItemDesc),
 		AvatarItemType: drop.AvatarItemType ?? 0,
 		AvatarItemDesc: drop.AvatarItemDesc,
-		CustomAvatarItemId: null,
+		CustomAvatarItemId: caiIdForDrop(drop),
 		EquipmentPrefabName: drop.EquipmentPrefabName,
 		EquipmentModificationGuid: drop.EquipmentModificationGuid,
 		CurrencyType: drop.CurrencyType,
@@ -3870,6 +3914,25 @@ const app = new Hono<App>({ strict: false })
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
+			// Legacy purchases predate CAI ownership: own each legacy item's mapped CAI too, so
+			// the 2026 Backpack and store see them as owned.
+			const legacy = await getInventory(c.env.DB, id)
+			const backfill = [
+				...new Set(
+					legacy
+						.map((item) => LEGACY_DESC_TO_CAI[item.AvatarItemDesc as string])
+						.filter((cai): cai is string => typeof cai === 'string')
+				),
+			]
+			if (backfill.length) {
+				const now = new Date().toISOString()
+				const stmt = c.env.DB.prepare(
+					'INSERT OR IGNORE INTO inventory_custom (account_id, custom_avatar_item_id, acquired_at) VALUES (?1, ?2, ?3)'
+				)
+				for (let i = 0; i < backfill.length; i += 50) {
+					await c.env.DB.batch(backfill.slice(i, i + 50).map((cai) => stmt.bind(id, cai, now)))
+				}
+			}
 			const owned = await getOwnedCustomAvatarItems(c.env.DB, id)
 			// The client renders what the player is WEARING from this list, and it is read before
 			// any `api` lookup — so a Quest served PC names here downloads PC assetbundles however
@@ -4462,7 +4525,15 @@ const app = new Hono<App>({ strict: false })
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			return c.json(await getPendingGifts(c.env.DB, id))
+			const gifts = await getPendingGifts(c.env.DB, id)
+			return c.json(
+				gifts.map((gift) => {
+					const g = gift as typeof gift & { CustomAvatarItemId?: string | null }
+					if (g.CustomAvatarItemId) return gift
+					const cai = caiIdForDrop(g as never)
+					return cai ? { ...gift, CustomAvatarItemId: cai } : gift
+				})
+			)
 		}
 	)
 
@@ -4504,6 +4575,12 @@ const app = new Hono<App>({ strict: false })
 			const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>)
 			const giftId = typeof body.Id === 'string' ? Number.parseInt(body.Id, 10) || 0 : 0
 			if (id !== null && giftId !== 0) {
+				// Boxes stored before CAI ids were carried: own the item's CAI as well.
+				const before = await getGift(c.env.DB, giftId)
+				if (before !== null && before.accountId === id) {
+					const cai = caiIdForDrop(before.gift as never)
+					if (cai) await grantCustomAvatarItem(c.env.DB, id, cai)
+				}
 				// Scoped open: grants the box's contents and deletes it, exactly once. A
 				// returned result means it was theirs and is now consumed.
 				const opened = await openGiftBox(c.env.DB, id, giftId)
