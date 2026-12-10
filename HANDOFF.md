@@ -271,3 +271,32 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - 2026-12-10 09:10 CET (Hark) — Duo 48489918505 + 48493129550: Control Scheme dialog renders with blank/empty option boxes (no Classic to pick, no log error; log shows 'Applied KEYBOARD_MOUSE Control Scheme: DEFAULT'). Backpack opens from watch Home (1263,260) but Tools tab (708,165) only hovers, never switches, with synthetic clicks. View Controls lists Move/Look/Jump/Sprint/Crouch/Interact/Drop/Right Primary/Right ADS; pen hint confirms Menu = right mouse. Synthetic rclick still opens nothing.
 - 2026-12-10 14:50 CET (Hark) — Released: merged fix/tachyon-v26-receivers (v26-v28) to main on user's request.
 - 2026-12-10 14:53 CET (Hark) — USER CONFIRMED in-game: Maker Pen palette and everything is back after v28 release. Empty-palette bug CLOSED (root causes: ReceiverGroup echo v26 + cache-removal filters v28).
+
+## HANDOFF 2026-12-10 15:25 CET (Hark, usage running out) — READ THIS FIRST
+### Done
+- **Maker Pen palette: FIXED + user-confirmed in game (14:53 CET).** Tachyon v26 (ReceiverGroup echo) + v28 (no cache-removal filters) merged to main as 2c72b37 (already deployed on relay; no launcher change needed).
+- Duo workflow (`ci/duo-2026`, commit after 7d0d813): `launcher_tag` may now be `run-<buildRunId>` → downloads artifact `Ripo-Team-Launcher-Setup` from that launcher build run (PR builds can be tested without a release; uploads.github.com release upload fails from Hark's sandbox). Job got `actions: read`.
+- runscript verbs: `scroll:X,Y,N`, `rclick` holds 700 ms.
+
+### In flight (check first)
+- **Quit Game fix — PR #168 (branch `fix/quit-button`, NOT merged).** patch-2026 branch `fix/quit-button` commit 5bafea1: `QuitFix` namespace at end of `RR/Patching/Themes.inc`, started from `Send` hook (`QuitFix::Start()` in Patches.cpp ~851). Hooks `UnityEngine.Application.Quit()` / `Quit(int)` via il2cpp API, logs `[Exit] Application.Quit(n) requested`, terminates process after 4 s if still alive. Launcher build run 48562056537 succeeded.
+- Duo run **48565463121** (workflow_dispatch, launcher_tag=run-48562056537) running at 15:25 CET. Check artifact `duo2026-p1` → `logs/FluxRec_2026patch.log` for `[Exit] quit hooks quit0=1 quit1=1` (proves hook installs) and shots `s1_thisroom, s2_click1, q3_profile_self, q2_misc_bottom, q2b_misc_bottom`.
+- Still UNKNOWN: where the Quit Game button is in the 2026 watch (not on Settings Controls/Misc top). Look at q2_misc_bottom / q3_profile_self shots. Then script: click Quit → check log for `[Exit] Application.Quit` and that the process ends. If the button never calls Application.Quit, find what it calls instead (log is silent today).
+- If the hook works: ask the user to merge PR #168 (merging to main builds + publishes the launcher = needs user OK).
+
+### Subscribe (real-time flip) — not yet verified
+- Server code (clubs.app.ts, merged 6c42bfc) returns fresh DTO + `isSubscribed` on subscribe/unsubscribe, `/subscription/mine/member` lists caller's subs (needs auth header; returns [] if no auth — check client actually sends Bearer there, if not the button never flips).
+- Duo nav: watch People tab (1116,1020) = Friends list only (shows FluxTester43 offline). Try THIS ROOM tab (1260,1020) → click P2 (FluxTester44) → profile → Subscribe; screenshot before/after; P2 profile also check count.
+- Watch bottom bar x (client 1920x1080, y=1020): Profile 225, Home 381, Play ~537, Customize ~681, Create ~825, Store ~969, People 1116, This Room 1260, Chat 1404, Notifications ~1548, Settings 1704/1716.
+
+### Findings this session
+- Control Scheme dialog (Settings > Controls > Change Control Scheme) renders EMPTY boxes in CI; View Controls list renders after a scroll. Menu = right mouse (pen hint). Synthetic rclick never opened the palette in CI, but the user confirmed the palette works with a real mouse → CI input limitation.
+- Backpack Tools tab click (696,152 / 708,165) only hovers in CI; pen equips via `m` tutorial path (tick 381,684, SKIP 588,1005, TAB).
+- 404s still logged: link `/pageview/consume`, clubs `/club/home/me`, cards `/iam/me/channels/Announcements`, econ `/api/storefronts/v#/giftdropstore/###`. Boot error "Failed to get subscription" (econ CampusCard UpdateAndGetSubscription path). Autosave error: `ControlPanelCircuitObject.SerializeTo` NullReference on MoveableWhiteboard/Eraser in Dorm.
+
+### Remaining TODO (priority)
+1. Finish Quit (above) → merge #168 with user OK.
+2. Verify/fix Subscribe flip (above).
+3. Stub the 4 404 endpoints with correct DTO shapes (RecRoomApiInfo dtos.cs).
+4. Older Open work list above (voice, Byte 252 on leave, master migration, 3 match test failures, RR Originals, Roomie, dorm load stall).
+- Themes scrapped (PR #166 unmerged, leave). Browser play undecided — don't start.
