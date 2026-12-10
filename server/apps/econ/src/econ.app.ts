@@ -1530,6 +1530,7 @@ const CLIENT_2026_BUILD = 20_260_323
 
 function removeUnrenderable2026Items(items: StoreItem[]): StoreItem[] {
 	return items.filter(({ GiftDrop: drop }) => {
+		if (!drop) return true
 		const ids = [drop.CustomAvatarItemId, drop.AvatarItemInfo?.DownloadableAvatarItemId]
 		return !ids.some(
 			(id) => typeof id === 'string' && UNRENDERABLE_2026_AVATAR_IDS.has(id.toLowerCase())
@@ -1607,7 +1608,10 @@ async function loadStorefront(
 	if (storefrontType === 2 && build !== null && build >= CLIENT_2026_BUILD) {
 		const catalog = buildRecCenterStorefront() as unknown as Storefront
 		return Array.isArray(catalog.StoreItems)
-			? { ...catalog, StoreItems: enrichWithThumbnails(catalog.StoreItems, true) }
+			? {
+					...catalog,
+					StoreItems: removeUnrenderable2026Items(enrichWithThumbnails(catalog.StoreItems, true)),
+				}
 			: null
 	}
 	const defaultToCurrentForPublicBrowse =
@@ -1633,11 +1637,14 @@ async function loadCachedStorefrontResponse(
 	build: number | null = null
 ): Promise<Response | null> {
 	const is2026Store = path === '/sf3-2025.json' && build !== null && build >= CLIENT_2026_BUILD
+	// Every storefront (pop-up shops in RRO rooms included) drops the CAIs the 2026 client
+	// cannot parse; shown, they render as the "Update your game" shirt.
+	const is2026Client = build !== null && build >= CLIENT_2026_BUILD
 	// Bump this segment when storefront enrichment changes so a deployment cannot keep
 	// serving a cached pre-fix catalog under the same SENTRY_RELEASE value.
 	const cacheKey = new Request(
 		new URL(
-			`/__storefront-cache/v2/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Store ? '2026' : 'other'}/${encodeURIComponent(path)}`,
+			`/__storefront-cache/v3/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${encodeURIComponent(path)}`,
 			c.req.url
 		),
 		{ method: 'GET' }
@@ -1670,8 +1677,8 @@ async function loadCachedStorefrontResponse(
 		catalog.StoreItems = enrichWithThumbnails(catalog.StoreItems, path === '/sf3-2025.json')
 		if (path === '/sf3-2025.json') {
 			catalog.StoreItems = withFiveStarUniqueBox(catalog.StoreItems)
-			if (is2026Store) catalog.StoreItems = removeUnrenderable2026Items(catalog.StoreItems)
 		}
+		if (is2026Client) catalog.StoreItems = removeUnrenderable2026Items(catalog.StoreItems)
 	}
 	const response = new Response(JSON.stringify(catalog), {
 		headers: {
