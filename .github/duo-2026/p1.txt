@@ -1,3 +1,4 @@
+# items/shops discovery (fix/items-shops): Store, item detail, Backpack, Customize, buy -> gift open
 # v28 check: every room load must log NO KeyNotFoundException key '3' in CreationOps,
 # then open the Maker Pen palette with `m` and screenshot it.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
@@ -24,52 +25,48 @@ wait:15
 shot:after_tos
 wait:60
 shot:load_90
-wait:60
-shot:load_150
-# Maker Pen palette in the room we landed in
-front
-tap:m
-wait:8
-shot:m1_palette
-wait:6
-shot:m1_palette_b
-tap:m
-wait:4
-front
-tap:m
-wait:10
-shot:m2_palette
-# v28: tick Don't show again, Skip, close watch, m again (1796847742.3481157)
-click:381,684
-wait:3
-shot:m3_ticked
-click:588,1005
-wait:8
-shot:m4_after_skip
-front
-tap:TAB
-wait:5
-shot:m5_after_tab
-# This Room -> P2 profile -> Subscribe ; Misc bottom / Profile for Quit (1797010000)
+wait:40
+shot:load_90
+# Watch -> Store
 front
 tap:TAB
 wait:6
-click:1260,1020
+shot:w0_home
+click:958,1020
+wait:20
+shot:st1_store
+wait:20
+shot:st2_store_40s
+scroll:960,600,-10
 wait:10
-shot:s1_thisroom
-click:400,260
-wait:12
-shot:s2_click1
-click:225,1020
+shot:st3_scrolled
+# click a store card (left column, upper row) -> detail/3D preview
+click:520,420
 wait:15
-shot:q3_profile_self
-click:1704,1010
+shot:st4_detail
+wait:15
+shot:st5_detail_30s
+key:{ESC}
+wait:4
+# Customize tab
+front
+tap:TAB
 wait:6
-click:1107,162
-wait:6
-scroll:960,600,-60
-wait:3
-shot:q2_misc_bottom
-scroll:960,600,-60
-wait:3
-shot:q2b_misc_bottom
+click:670,1020
+wait:20
+shot:cu1_customize
+wait:15
+shot:cu2_customize_35s
+# Home -> Backpack
+click:381,1020
+wait:8
+shot:h1_home
+click:1263,260
+wait:15
+shot:bp1_backpack
+wait:15
+shot:bp2_backpack_30s
+# Notifications (gifts)
+click:1538,1020
+wait:10
+shot:n1_notifications

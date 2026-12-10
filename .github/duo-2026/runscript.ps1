@@ -29,7 +29,7 @@ Add-Type @"
   }
 "@
 }
-$VK = @{ W=0x57; A=0x41; S=0x53; D=0x44; F=0x46; E=0x45; Q=0x51; R=0x52; M=0x4D; SPACE=0x20; TAB=0x09; ESC=0x1B; ENTER=0x0D }
+$VK = @{ I=0x49; B=0x42; P=0x50; Y=0x59; C=0x43; V=0x56; N4=0x34; N1=0x31; W=0x57; A=0x41; S=0x53; D=0x44; F=0x46; E=0x45; Q=0x51; R=0x52; M=0x4D; SPACE=0x20; TAB=0x09; ESC=0x1B; ENTER=0x0D }
 function GameProc { Get-Process -Id $ProcId -ErrorAction SilentlyContinue }
 function Hwnd { $p = GameProc; if ($p) { $p.Refresh(); return $p.MainWindowHandle } ; return [IntPtr]::Zero }
 function Focus-Game { $h=Hwnd; if ($h -ne [IntPtr]::Zero) { [WX]::ShowWindow($h,9)|Out-Null; [WX]::SetForegroundWindow($h)|Out-Null; Start-Sleep -Milliseconds 800 } }

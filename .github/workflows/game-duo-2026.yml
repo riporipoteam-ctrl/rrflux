@@ -14,7 +14,7 @@ name: Game duo test 2026 (two players, same public session)
 # workflow there; workflow_dispatch works once the file is on main).
 on:
   push:
-    branches: [ci/duo-2026]
+    branches: [ci/duo-items]
     paths:
       - '.github/workflows/game-duo-2026.yml'
       - '.github/duo-2026/**'
@@ -34,7 +34,7 @@ on:
         default: ''
 
 concurrency:
-  group: game-duo-2026
+  group: game-duo-items
   cancel-in-progress: true
 
 permissions:
@@ -357,7 +357,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $b = "ci/duo-2026-out-p${{ matrix.player }}"
+          $b = "ci/duo-items-out-p${{ matrix.player }}"
           $w = "D:\pub"; New-Item -ItemType Directory $w -Force | Out-Null
           Copy-Item "$env:OUT\*" $w -Recurse -Force
           Get-ChildItem $w -Recurse -File | Where-Object { $_.Length -gt 40MB } | Remove-Item -Force
