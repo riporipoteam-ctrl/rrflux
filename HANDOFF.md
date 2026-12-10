@@ -311,3 +311,9 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - clubs `/club/home/me` 404 is CORRECT ("no home club", the client expects it). econ giftdropstore v3 returns 200 for normal ids, and the 404 is id-specific (low priority).
 - Quit-fix duo running on ci/duo-2026 (c263135, launcher run-48562056537). Check `[Exit] quit hooks` in p1 log. Revert config.env LAUNCHER_TAG afterward.
 - Still open (bigger): byte-key 252 on leave, dorm load stall, master migration, 3 match test failures, Subscribe flip unverified in game.
+
+### 2026-12-10 21:30 CET
+- QUIT FIX VERIFIED (duo 48628187880): `[Exit] quit hooks quit0=1 quit1=1 slot=3`, then `Application.Quit(0) requested`, then `still running after 4 s; terminating process`. Shot s2_click1 shows the game closed to the desktop. PR #168 merged to main (b176ded), and the launcher build publishes from main.
+- link/cards 404s fixed live (204/200). The duo log now has 0 404s.
+- ci/duo-2026 config.env restored to ripo-team-launcher-v1.1.14 (1b5ed1e). Bump it to the new launcher tag once published.
+- Still open: Subscribe flip (in-game check), dorm load stall, byte-key 252 on leave, master migration, 3 match test failures.
