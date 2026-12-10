@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { describeRoute } from 'hono-openapi'
 import { intVar, logger } from '@repo/hono-helpers'
+import legacyDescToCai from '../../../econ/static/db/2026-legacy-desc-to-cai.json'
 import defaultAvatar from '../../static/default-avatar.json'
 
 import {
@@ -132,6 +133,8 @@ import type { Context } from 'hono'
 import type { App } from '../context'
 import type { InventionTag, SavedInvention } from '../inventions-db'
 import type { ConsumableMappingPayload } from '../../../notify/src/notification-payloads'
+
+const LEGACY_DESC_TO_CAI = legacyDescToCai as Record<string, string>
 
 const HUB_INSTANCE = 'global'
 
@@ -1693,7 +1696,48 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 				'emit one until custom items are stored.',
 			responses: { 200: json(LegacyAvatarItemSaves, 'An empty map') },
 		}),
-		(c) => c.json({ customAvatarItemSavesByAvatarItemDesc: {} })
+		async (c) => {
+			// The 2026 client renders legacy items through the CAI they were migrated to. Map
+			// every legacy desc in the body (any JSON or form shape) to that CAI's first save.
+			const raw = await c.req.text().catch(() => '')
+			const descs = new Set<string>()
+			const collect = (v: unknown): void => {
+				if (typeof v === 'string') {
+					for (const part of v.split(';')) if (LEGACY_DESC_TO_CAI[part]) descs.add(part)
+				} else if (Array.isArray(v)) v.forEach(collect)
+				else if (v && typeof v === 'object') Object.values(v).forEach(collect)
+			}
+			try {
+				collect(JSON.parse(raw))
+			} catch {
+				for (const [, v] of new URLSearchParams(raw)) collect(v)
+			}
+			const map: Record<string, unknown> = {}
+			if (descs.size) {
+				const want = [...descs].slice(0, 500)
+				const items = await getCustomAvatarItems(
+					c.env.DB,
+					[...new Set(want.map((d) => LEGACY_DESC_TO_CAI[d]!))]
+				)
+				const byId = new Map(items.map((i) => [i.CustomAvatarItemId.toLowerCase(), i]))
+				for (const d of want) {
+					const item = byId.get(LEGACY_DESC_TO_CAI[d]!)
+					const save = item?.CurrentSaves?.[0]
+					if (!save) continue
+					map[d] = {
+						customAvatarItemSaveId: save.CustomAvatarItemSaveId,
+						customAvatarItemId: save.CustomAvatarItemId,
+						unityAssetId: save.UnityAssetId,
+						createdAt: save.CreatedAt,
+						thumbnailFileName: save.ThumbnailFileName,
+						additionalConfiguration: save.AdditionalConfiguration,
+						unityAsset: save.UnityAsset,
+						unityAssetHash: save.UnityAssetHash,
+					}
+				}
+			}
+			return c.json({ customAvatarItemSavesByAvatarItemDesc: map })
+		}
 	)
 
 	// The newer outfit read, on a bare (un-prefixed) path. Auth-gated. The outfit the
