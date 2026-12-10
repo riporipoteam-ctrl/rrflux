@@ -50,7 +50,7 @@ front
 tap:TAB
 wait:5
 shot:m5_after_tab
-# watch -> SETTINGS -> CHANGE CONTROL SCHEME -> 2nd option (Classic?) -> Home -> Backpack -> Tools -> Maker Pen USE (1796890000)
+# scheme dropdown (top box) then Tools tab fix (708,165) (1796920000)
 front
 tap:TAB
 wait:6
@@ -58,24 +58,22 @@ click:1704,1010
 wait:6
 click:948,477
 wait:6
-shot:k1_scheme
-click:937,412
-wait:6
-shot:k2_scheme_picked
-click:948,477
-wait:6
-shot:k3_scheme_reopen
+click:948,366
+wait:5
+shot:k1_scheme_dropdown
+click:948,560
+wait:5
+shot:k2_scheme_after
 click:568,197
 wait:4
 click:381,1020
 wait:6
-shot:k4_home
 click:1263,260
+wait:8
+click:708,165
+wait:4
+click:708,165
 wait:6
-click:696,152
-wait:3
-click:696,152
-wait:5
 shot:k5_tools
 click:756,754
 wait:6
@@ -88,7 +86,3 @@ front
 rclick:960,540
 wait:4
 shot:k8_rclick
-front
-key:m
-wait:6
-shot:k9_m
