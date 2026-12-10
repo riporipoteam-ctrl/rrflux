@@ -1,5 +1,4 @@
-# v28 check: every room load must log NO KeyNotFoundException key '3' in CreationOps,
-# then open the Maker Pen palette with `m` and screenshot it.
+# v1.1.16 boot + item-load check
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -26,15 +25,21 @@ wait:60
 shot:load_90
 wait:60
 shot:load_150
-# 2026-12-10 22:50 item-load check: Watch -> store/backpack, screenshot item previews
+# 2026-12-11 01:10 v1.1.16 release + CAI gift/backpack fix: Watch -> Backpack (2 clicks), shots
 front
 tap:TAB
 wait:8
 shot:watch_home
 click:1263,260
+wait:3
+click:1263,260
 wait:20
 shot:backpack
-wait:30
+click:1263,300
+wait:20
 shot:backpack_50
+click:700,500
+wait:15
+shot:backpack_item
 tap:TAB
 wait:5
