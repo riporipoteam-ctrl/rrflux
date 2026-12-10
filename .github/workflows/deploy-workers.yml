@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       workers:
-        description: 'Comma-separated worker dirs to deploy (default: auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns)'
+        description: 'Comma-separated worker dirs to deploy (default: auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns,link,cards)'
         required: false
-        default: 'auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns'
+        default: 'auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns,link,cards'
       target:
         description: "Deploy target: 'workers-dev' deploys to <name>.workers.dev; 'custom-domain' deploys onto <subdomain>.recflare.net (the client-facing hosts)"
         required: false
@@ -30,6 +30,8 @@ on:
       - 'server/apps/match/**'
       - 'server/apps/discovery/**'
       - 'server/apps/ns/**'
+      - 'server/apps/link/**'
+      - 'server/apps/cards/**'
       - 'server/packages/domain/**'
       - 'server/packages/jwt/**'
       - 'server/packages/tools/**'
@@ -91,17 +93,17 @@ jobs:
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             changed_files="$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA")"
-            workers="$(printf '%s\n' "$changed_files" | sed -nE 's#^server/apps/(accounts|ai|api|auth|cdn|clubs|commerce|discovery|econ|img|lists|match|ns|rooms)/.*#\1#p' | sort -u | paste -sd, -)"
+            workers="$(printf '%s\n' "$changed_files" | sed -nE 's#^server/apps/(accounts|ai|api|auth|cdn|clubs|commerce|discovery|econ|img|lists|match|ns|rooms|link|cards)/.*#\1#p' | sort -u | paste -sd, -)"
             if printf '%s\n' "$changed_files" | grep -Fxq 'server/apps/econ/static/db/2025-1-cai.json'; then
               echo "cai_load=true" >> "$GITHUB_OUTPUT"
             fi
             if printf '%s\n' "$changed_files" | grep -Eq '^server/packages/'; then
-              workers='auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns'
+              workers='auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns,link,cards'
             fi
           else
             workers="$REQUESTED_WORKERS"
             if [ -z "$workers" ]; then
-              workers='auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns'
+              workers='auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns,link,cards'
             fi
           fi
           echo "workers=$workers" >> "$GITHUB_OUTPUT"

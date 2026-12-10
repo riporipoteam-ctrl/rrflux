@@ -305,3 +305,9 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 - Duo 48565463121 was NOT a valid Quit test: `.github/duo-2026/config.env` sets `LAUNCHER_TAG` and overrides the dispatch input, so it installed release v1.1.14 (no `[Exit] quit hooks` line). Fixed: config.env on ci/duo-2026 now `LAUNCHER_TAG=run-48562056537`; push started a new duo. **Set it back to the release tag after testing.**
 - Check new run's p1 log for `[Exit] quit hooks quit0=1 quit1=1`. Quit button location still unknown: Settings > Misc scroll (scroll:960,600,-60) did NOT scroll in CI (q2b shot shows top of Misc). Try mouse-wheel over the list or drag the scrollbar (x≈1765).
 - Same 4 404s still logged (link pageview/consume, clubs club/home/me, cards iam/me/channels/Announcements, econ giftdropstore). Subscribe endpoints all 200.
+
+### 2026-12-10 20:45 CET — 404 sweep
+- Root cause of link `/pageview/consume` + cards `/iam/me/channels/:channel` 404s: the stubs were on main since 10a6d02, but `deploy-workers.yml` never deployed `link`/`cards`. Dispatched deploy-workers with workers=link,cards and added both to the workflow's default list, paths, and diff regex.
+- clubs `/club/home/me` 404 is CORRECT ("no home club", the client expects it). econ giftdropstore v3 returns 200 for normal ids, and the 404 is id-specific (low priority).
+- Quit-fix duo running on ci/duo-2026 (c263135, launcher run-48562056537). Check `[Exit] quit hooks` in p1 log. Revert config.env LAUNCHER_TAG afterward.
+- Still open (bigger): byte-key 252 on leave, dorm load stall, master migration, 3 match test failures, Subscribe flip unverified in game.
