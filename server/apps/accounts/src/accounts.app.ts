@@ -75,6 +75,7 @@ import {
 	revokeWebsiteSession,
 	setPrivacy,
 } from './fluxsocial-db'
+import { fluxBridge } from './fluxbridge'
 import { resolveWhitelistedEmoji, WHITELISTED_EMOJIS } from './whitelisted-emojis'
 
 import type { Context } from 'hono'
@@ -588,6 +589,12 @@ const app = new Hono<App>()
 			const account = await createAccount(c.env.DB, {
 				platforms: Number.isNaN(platforms) ? 0 : platforms,
 			})
+			await c.env.DB.prepare(
+				"UPDATE account SET data = json_set(data, '$.needsOrientation', json('true')) WHERE account_id = ?1"
+			)
+				.bind(account.accountId)
+				.run()
+				.catch(() => undefined)
 			// The game loads Orientation locally after account creation and expects the
 			// match heartbeat to see the same sentinel instance it was given at signup.
 			try {
@@ -1291,6 +1298,9 @@ const app = new Hono<App>()
 			return c.json(next)
 		}
 	)
+
+// Flux website bridge: game-account login, token shop, challenges (see fluxbridge.ts).
+app.route('/', fluxBridge)
 
 // The generated spec. Documentation only — no request is validated against it (see
 // openapi.ts). `hide: true` keeps this route out of its own output.

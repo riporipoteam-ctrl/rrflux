@@ -637,7 +637,9 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 		describeRoute({
 			tags: ['Progression'],
 			summary: 'The player’s active XP boosts (none)',
-			responses: { 200: json(JsonArray, 'Empty list') },
+			responses: { 200: json(JsonArray, 'Empty page') },
 		}),
-		(c) => c.json([])
+		// The 2026 client reads a page `{ Results, TotalResults }` here; a bare [] was the
+		// boot-time "Malformed Response: '[]'".
+		(c) => c.json({ Results: [], TotalResults: 0 })
 	)

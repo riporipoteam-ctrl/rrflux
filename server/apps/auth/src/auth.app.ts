@@ -1113,6 +1113,11 @@ const app = new Hono<App>()
 				}
 				// Place the new player in Orientation (they don't explicitly matchmake into it).
 				try {
+					await c.env.DB.prepare(
+						"UPDATE account SET data = json_set(data, '$.needsOrientation', json('true')) WHERE account_id = ?1"
+					)
+						.bind(account.accountId)
+						.run()
 					await placeNewPlayerInOrientation(c.env, account.accountId, deviceClass)
 				} catch (err) {
 					logger.error('failed to seed new account in Orientation', {

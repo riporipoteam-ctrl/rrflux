@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       workers:
-        description: 'Comma-separated worker dirs to deploy (default: auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns)'
+        description: 'Comma-separated worker dirs to deploy (default: auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns,cards,link)'
         required: false
-        default: 'auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns'
+        default: 'auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns,cards,link'
       target:
         description: "Deploy target: 'workers-dev' deploys to <name>.workers.dev; 'custom-domain' deploys onto <subdomain>.recflare.net (the client-facing hosts)"
         required: false
@@ -96,12 +96,12 @@ jobs:
               echo "cai_load=true" >> "$GITHUB_OUTPUT"
             fi
             if printf '%s\n' "$changed_files" | grep -Eq '^server/packages/'; then
-              workers='auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns'
+              workers='auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns,cards,link'
             fi
           else
             workers="$REQUESTED_WORKERS"
             if [ -z "$workers" ]; then
-              workers='auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns'
+              workers='auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns,cards,link'
             fi
           fi
           echo "workers=$workers" >> "$GITHUB_OUTPUT"

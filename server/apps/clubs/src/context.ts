@@ -1,3 +1,4 @@
+import type { NotificationsHub } from '../../notify/src/notifications-hub'
 import type { HonoApp } from '@repo/hono-helpers'
 import type { SharedHonoEnv, SharedHonoVariables } from '@repo/hono-helpers/src/types'
 
@@ -8,6 +9,8 @@ export type Env = SharedHonoEnv & {
 	JWT_SECRET: SecretsStoreSecret
 	// Shared `recflare` D1 database holding the club / club_member tables. See clubs-db.ts.
 	DB: D1Database
+	// Notifications hub (DO owned by `notify`): live Subscribe/Unsubscribe updates.
+	RECFLARE_NOTIFICATIONS_HUB: DurableObjectNamespace<NotificationsHub>
 	// How many clubs one account may create (optional). Unset falls back to
 	// DEFAULT_MAX_CLUBS_PER_ACCOUNT in clubs.app.ts; 0 lifts the cap. Typed
 	// `string | number` because a var declared in wrangler.jsonc `vars` arrives as a

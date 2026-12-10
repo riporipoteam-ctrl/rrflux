@@ -44,6 +44,7 @@ import { NotificationType } from '../../notify/src/notification-types'
 import consumableDefinitions from '../static/consumables.json'
 import store2025ThumbnailMap from '../static/db/2025-store-thumbnail-map.json'
 import unrenderable2026AvatarIds from '../static/db/2026-unrenderable-cai-ids.json'
+import caiByName2026 from '../static/db/2026-cai-by-name.json'
 import avatarItemCatalog from '../static/db/avatar-items.json'
 import defaultAvatarItems from '../static/default-avatar-items.json'
 import defaultAvatar from '../static/default-avatar.json'
@@ -774,8 +775,24 @@ const NOT_AN_INFLUENCER = 0
  * Never read from the body. No token, or an invalid one, is "not subscribed".
  */
 async function isSubscriber(c: Context<App>): Promise<boolean> {
-	return validateAndGetPlus(c.req.raw, await c.env.JWT_SECRET.get())
+	if (await validateAndGetPlus(c.req.raw, await c.env.JWT_SECRET.get())) return true
+	// Plus bought on the Flux website (or in game) applies at once, not at the next login:
+	// read the account row too, so the client's refetch after the hub push sees it.
+	const id = await authedId(c)
+	if (id === null) return false
+	const row = await c.env.DB.prepare(
+		"SELECT json_extract(data, '$.hasPlus') AS p, json_extract(data, '$.plusUntil') AS u FROM account WHERE account_id = ?1"
+	)
+		.bind(id)
+		.first<{ p: number | string | null; u: string | null }>()
+		.catch(() => null)
+	if (!row || !(row.p === 1 || row.p === 'true')) return false
+	return !row.u || new Date(row.u).getTime() > Date.now()
 }
+
+/** "Not subscribed" as a SubscriptionInfoDTO. A bare `{}` is a Malformed Response to the
+ * 2026 client ("Failed to get subscription" at boot). */
+const NO_SUBSCRIPTION = { Subscription: null, PlatformAccountSubscribedPlayerId: null }
 
 /** `SubscriptionLevel.Gold`. 1 is Platinum. */
 const SUBSCRIPTION_LEVEL_GOLD = 0
@@ -1528,6 +1545,42 @@ const STOREFRONT_BY_BUILD: Record<string, string> = {
 const UNRENDERABLE_2026_AVATAR_IDS = new Set(unrenderable2026AvatarIds)
 const CLIENT_2026_BUILD = 20_260_323
 
+
+/**
+ * The 2026 client renders wearables from CustomAvatarItems (downloadable bundles). A gift
+ * drop that still names a legacy `AvatarItemDesc` has no CAI id, so the client logs
+ * "GetOutfitItemCustomAvatarItemId failed" and draws the "Update your game" placeholder
+ * shirt (pop-up shops) or "failed to load item" after a gift box opens. Point every such
+ * drop whose name matches a published 2025 CAI at that CAI, exactly the shape the captured
+ * 2025 CAI rows use; drops with no match keep their legacy desc.
+ */
+const CAI_BY_NAME_2026 = new Map(Object.entries(caiByName2026 as Record<string, string>))
+function withCaiIds2026(items: StoreItem[]): StoreItem[] {
+	return items.map((item) => {
+		const drop = item.GiftDrop as any
+		if (!drop || drop.CustomAvatarItemId || !drop.AvatarItemDesc || drop.ConsumableItemDesc) return item
+		const name = typeof drop.FriendlyName === 'string' ? drop.FriendlyName.trim().toLowerCase() : ''
+		const caiId = name ? CAI_BY_NAME_2026.get(name) : undefined
+		if (!caiId) return item
+		return {
+			...item,
+			GiftDrop: {
+				...drop,
+				AvatarItemDesc: '',
+				CustomAvatarItemId: caiId,
+				AvatarItemId: 0,
+				AvatarItemInfo: {
+					Version: 3,
+					LegacyAvatarItemDesc: null,
+					DownloadableAvatarItemId: caiId,
+					AvatarItemType: drop.AvatarItemType ?? 0,
+					LegacyAvatarItemRowId: null,
+				},
+			},
+		}
+	})
+}
+
 function removeUnrenderable2026Items(items: StoreItem[]): StoreItem[] {
 	return items.filter(({ GiftDrop: drop }) => {
 		const ids = [drop.CustomAvatarItemId, drop.AvatarItemInfo?.DownloadableAvatarItemId]
@@ -1607,7 +1660,7 @@ async function loadStorefront(
 	if (storefrontType === 2 && build !== null && build >= CLIENT_2026_BUILD) {
 		const catalog = buildRecCenterStorefront() as unknown as Storefront
 		return Array.isArray(catalog.StoreItems)
-			? { ...catalog, StoreItems: enrichWithThumbnails(catalog.StoreItems, true) }
+			? { ...catalog, StoreItems: withCaiIds2026(enrichWithThumbnails(catalog.StoreItems, true)) }
 			: null
 	}
 	const defaultToCurrentForPublicBrowse =
@@ -1632,12 +1685,13 @@ async function loadCachedStorefrontResponse(
 	path: string,
 	build: number | null = null
 ): Promise<Response | null> {
-	const is2026Store = path === '/sf3-2025.json' && build !== null && build >= CLIENT_2026_BUILD
+	const is2026Client = build !== null && build >= CLIENT_2026_BUILD
+	const is2026Store = path === '/sf3-2025.json' && is2026Client
 	// Bump this segment when storefront enrichment changes so a deployment cannot keep
 	// serving a cached pre-fix catalog under the same SENTRY_RELEASE value.
 	const cacheKey = new Request(
 		new URL(
-			`/__storefront-cache/v2/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Store ? '2026' : 'other'}/${encodeURIComponent(path)}`,
+			`/__storefront-cache/v3/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${encodeURIComponent(path)}`,
 			c.req.url
 		),
 		{ method: 'GET' }
@@ -1672,6 +1726,7 @@ async function loadCachedStorefrontResponse(
 			catalog.StoreItems = withFiveStarUniqueBox(catalog.StoreItems)
 			if (is2026Store) catalog.StoreItems = removeUnrenderable2026Items(catalog.StoreItems)
 		}
+		if (is2026Client) catalog.StoreItems = withCaiIds2026(catalog.StoreItems)
 	}
 	const response = new Response(JSON.stringify(catalog), {
 		headers: {
@@ -1952,7 +2007,7 @@ function toGiftContent(
 		EquipmentPrefabName: giftDrop.EquipmentPrefabName,
 		EquipmentModificationGuid: giftDrop.EquipmentModificationGuid,
 		GiftRarity: giftDrop.Rarity,
-		CustomAvatarItemId: null,
+		CustomAvatarItemId: (giftDrop as { CustomAvatarItemId?: string | null }).CustomAvatarItemId ?? null,
 		Platform: -1,
 		PlatformsToSpawnOn: -1,
 		BalanceType: null,
@@ -2381,6 +2436,17 @@ async function grantGiftDrop(
 		}
 	}
 	const db = c.env.DB
+	// 2026: wearables are CustomAvatarItems. Map a legacy desc to its CAI by name, then
+	// grant the CAI outright (a box carrying only a CAI id used to open EMPTY — the item
+	// was never put in the inventory) and stamp it on the box so the open shows it.
+	if (((await storefrontBuild(c)) ?? 0) >= CLIENT_2026_BUILD) {
+		const mapped = withCaiIds2026([{ GiftDrop: giftDrop } as unknown as StoreItem])[0]
+		giftDrop = mapped.GiftDrop as StoreGiftDrop
+	}
+	const caiId = (giftDrop as { CustomAvatarItemId?: string | null }).CustomAvatarItemId
+	if (typeof caiId === 'string' && caiId !== '') {
+		await grantCustomAvatarItem(db, accountId, caiId)
+	}
 	const hasAvatarItem =
 		typeof giftDrop.AvatarItemDesc === 'string' && giftDrop.AvatarItemDesc !== ''
 	const hasEquipment =
@@ -5933,7 +5999,7 @@ const app = new Hono<App>({ strict: false })
 	// the same helper `buyItem` uses, so an aliased storefront can be bought from as well as
 	// browsed.
 	.get(
-		'/api/storefronts/v3/giftdropstore/:id',
+		'/api/storefronts/:ver{v[0-9]+}/giftdropstore/:id',
 		describeRoute({
 			tags: ['Storefront'],
 			summary: 'Gift-drop storefront catalog',
@@ -6982,6 +7048,15 @@ app
 		listRoute('Storefront top-today items', 'Top today storefront'),
 		async (c) => {
 			const storefront = await loadStorefront(c, 2)
+			// 2026 client: `GetTopStorefrontItemsTodayAsync` reads List<int> (gift drop ids).
+			// Serving the storefront object there was a "Malformed Response" on store load.
+			if (((await storefrontBuild(c)) ?? 0) >= 20260323) {
+				const items = ((storefront as { StoreItems?: Array<{ GiftDrop?: { GiftDropId?: number } }> } | null)
+					?.StoreItems ?? [])
+				return c.json(
+					items.map((i) => i.GiftDrop?.GiftDropId).filter((v): v is number => typeof v === 'number').slice(0, 20)
+				)
+			}
 			if (!storefront) return c.notFound()
 			return c.json(storefront)
 		}
@@ -7372,9 +7447,9 @@ app
 			},
 		}),
 		async (c) => {
-			if (!(await isSubscriber(c))) return c.json({})
+			if (!(await isSubscriber(c))) return c.json(NO_SUBSCRIPTION)
 			const id = await authedId(c)
-			if (id === null) return c.json({})
+			if (id === null) return c.json(NO_SUBSCRIPTION)
 			// Check subscription expiry. The account stores plusSince/plusUntil ISO
 			// timestamps (set by PurchaseWithTokens). If expired, attempt renewal:
 			// charge the current price; if the player can't afford it, remove Plus.
@@ -7395,7 +7470,7 @@ app
 					)
 						.bind(id)
 						.run()
-					return c.json({})
+					return c.json(NO_SUBSCRIPTION)
 				}
 				const renewed = await spendCurrency(
 					c.env.DB,
@@ -7411,7 +7486,7 @@ app
 					)
 						.bind(id)
 						.run()
-					return c.json({})
+					return c.json(NO_SUBSCRIPTION)
 				}
 				// Renewed: extend by 30 days from now (or from expiry if still valid).
 				const base = until && until > now ? until : now

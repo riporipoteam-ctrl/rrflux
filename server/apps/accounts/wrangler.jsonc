@@ -17,6 +17,8 @@
 	],
 	// Cross-worker binding to the SignalR notifications hub DO (owned/migrated by
 	// the `notify` worker). We only invoke its RPC methods; no migration here.
+	// Flux website sign-in/sign-up runs the auth worker's grants over a service binding.
+	"services": [{ "binding": "AUTH", "service": "auth" }],
 	"durable_objects": {
 		"bindings": [
 			{

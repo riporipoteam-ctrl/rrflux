@@ -147,8 +147,13 @@ interface Transform {
 function parseDimension(value: string | undefined): number | undefined {
 	if (value === undefined) return undefined
 	const n = Number(value)
-	if (!Number.isInteger(n) || !ALLOWED_DIMENSIONS.has(n)) return undefined
-	return n
+	if (!Number.isInteger(n) || n <= 0) return undefined
+	if (ALLOWED_DIMENSIONS.has(n)) return n
+	// The game asks for arbitrary tile sizes (Watch/Play thumbnails). Ignoring those sent
+	// the full-size original for every tile, which is what made those pages load slowly.
+	// Snap up to the next allowed size instead, so the variant set stays small.
+	for (const d of [128, 256, 512, 1024]) if (n <= d) return d
+	return 1024
 }
 
 /** Build a `Transform` from the request query, or `null` when none is requested. */
@@ -159,7 +164,7 @@ function parseTransform(
 ): Transform | null {
 	const w = parseDimension(width)
 	const h = parseDimension(height)
-	const square = cropSquare === '1'
+	const square = cropSquare === '1' || cropSquare?.toLowerCase() === 'true'
 	if (w === undefined && h === undefined && !square) return null
 	return { width: w, height: h, cropSquare: square }
 }

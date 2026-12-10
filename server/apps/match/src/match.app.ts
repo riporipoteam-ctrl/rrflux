@@ -1613,6 +1613,44 @@ async function resolveRoomInstance(
  * `subRoomId` is optional: absent, `resolveRoomInstance` falls back to the room's first
  * subroom (its default entrance).
  */
+
+/** Orientation (room 13): brand-new accounts carry `needsOrientation` until they have
+ * really loaded the tutorial. The account-create "PLAY" button asks for the dorm (or no
+ * target); while the flag stands we answer Orientation instead. The flag clears once the
+ * player has actually been in a real Orientation instance (not the -2 signup seed) and
+ * asks to go somewhere else, or matchmakes into any other room. */
+const ORIENTATION_ROOM = 13
+async function needsOrientation(c: Context<App>, id: number): Promise<boolean> {
+	const row = await c.env.DB.prepare(
+		"SELECT json_extract(data, '$.needsOrientation') AS v FROM account WHERE account_id = ?1"
+	)
+		.bind(id)
+		.first<{ v: number | string | null }>()
+		.catch(() => null)
+	return row?.v === 1 || row?.v === 'true'
+}
+async function clearOrientation(c: Context<App>, id: number): Promise<void> {
+	await c.env.DB.prepare(
+		"UPDATE account SET data = json_set(data, '$.needsOrientation', json('false')) WHERE account_id = ?1"
+	)
+		.bind(id)
+		.run()
+		.catch(() => undefined)
+}
+/** The Orientation instance for a flagged account, or null when it should go on as normal. */
+async function orientationFor(c: Context<App>, id: number): Promise<RoomInstance | null> {
+	if (!(await needsOrientation(c, id))) return null
+	const presence = await getPresence<RoomInstance>(c.env.DB, id)
+	const cur = presence?.roomInstance
+	if (cur && cur.roomId === ORIENTATION_ROOM && cur.roomInstanceId > 0) {
+		// They already loaded the real tutorial instance: let them leave it.
+		await clearOrientation(c, id)
+		return null
+	}
+	const { instance } = await resolveRoomInstance(c, String(ORIENTATION_ROOM), false, id, undefined)
+	return instance ?? null
+}
+
 async function matchmakeIntoRoom(c: Context<App>) {
 	const id = await authedId(c)
 	if (id === null) return unauthorized(c)
@@ -1627,6 +1665,7 @@ async function matchmakeIntoRoom(c: Context<App>) {
 		subRoomId
 	)
 	if (!instance) return matchmakeResult(c, errorCode, null)
+	if (instance.roomId !== ORIENTATION_ROOM && (await needsOrientation(c, id))) await clearOrientation(c, id)
 	await enterRoom(c, id, instance)
 	// Pull the caller's party (AdditionalPlayerIds) into the instance they landed in.
 	await inviteParty(c, id, additionalPlayerIds, instance)
@@ -3087,8 +3126,11 @@ const app = new Hono<App>()
 			const postedLock = await readLoginLock(c)
 			const presence = c.get('bannedToDorm') ? null : await getPresence<RoomInstance>(c.env.DB, id)
 			const fromPresence = roomForCaller(presence, postedLock)
+			const orientation = c.get('bannedToDorm') ? null : await orientationFor(c, id)
 			const current =
-				(c.get('bannedToDorm') ? null : fromPresence) ?? (await playerDormInstance(c, id))
+				orientation ??
+				(c.get('bannedToDorm') ? null : fromPresence) ??
+				(await playerDormInstance(c, id))
 			await enterRoom(c, id, current)
 			return matchmakeResult(c, 0, current)
 		}
@@ -3116,7 +3158,7 @@ const app = new Hono<App>()
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 
-			const instance = await playerDormInstance(c, id)
+			const instance = (await orientationFor(c, id)) ?? (await playerDormInstance(c, id))
 			await enterRoom(c, id, instance)
 			return matchmakeResult(c, 0, instance)
 		}

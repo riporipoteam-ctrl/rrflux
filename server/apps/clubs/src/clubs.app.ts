@@ -68,6 +68,8 @@ import {
 	UNAUTHORIZED_RESPONSE,
 } from './openapi'
 
+import { NotificationType } from '../../notify/src/notification-types'
+
 import type { Context } from 'hono'
 import type { App } from './context'
 
@@ -113,6 +115,26 @@ async function subscriptionResult(c: Context<App>, accountId: number, isSubscrib
 	const subscriberCount = await countSubscribers(c, accountId)
 	const dto = { AccountId: accountId, ClubId: accountId, SubscriberCount: subscriberCount }
 	c.header('Cache-Control', 'no-store')
+	// Tell the caller's live client at once (the profile button listens on the hub rather
+	// than re-reading /subscription/mine/member), and the creator's count too.
+	const caller = await authedId(c).catch(() => null)
+	const hub = c.env.RECFLARE_NOTIFICATIONS_HUB
+	if (hub) {
+		const frame = { ...dto, IsSubscribed: isSubscribed }
+		const push = async (to: number) => {
+			try {
+				await hub.getByName('global').notifyPlayer(to, NotificationType.CreatorClubSubscriptionUpdate, frame)
+			} catch {
+				// best effort
+			}
+		}
+		const jobs = [caller !== null ? push(caller) : Promise.resolve(), push(accountId)]
+		try {
+			c.executionCtx.waitUntil(Promise.all(jobs))
+		} catch {
+			await Promise.all(jobs)
+		}
+	}
 	return c.json({
 		success: true,
 		error: '',
@@ -424,7 +446,12 @@ const app = new Hono<App>()
 				)
 					.bind(id, accountId)
 					.first<{ v: number }>()) !== null
+			c.header('Cache-Control', 'no-store')
 			return c.json({
+				AccountId: accountId,
+				ClubId: accountId,
+				SubscriberCount: subscriberCount,
+				IsSubscribed: isSubscribed,
 				accountId,
 				clubId: accountId,
 				subscriberCount,
