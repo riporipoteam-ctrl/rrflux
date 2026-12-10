@@ -39,6 +39,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   # Fetch the exact client archive the launcher installs (same URL and size
@@ -163,6 +164,14 @@ jobs:
       - name: Download launcher release
         shell: pwsh
         run: |
+          if ($env:LAUNCHER_TAG -like 'run-*') {
+            # Test build from a launcher workflow run artifact (PR builds), no release needed.
+            $env:GH_TOKEN = "${{ github.token }}"
+            gh run download ($env:LAUNCHER_TAG -replace '^run-','') -R $env:GITHUB_REPOSITORY -n Ripo-Team-Launcher-Setup -D D:\lart
+            Copy-Item (Get-ChildItem D:\lart -Recurse -Filter FluxRec-Setup.exe | Select-Object -First 1).FullName D:\FluxRec-Setup.exe
+            Write-Host "launcher from run artifact $env:LAUNCHER_TAG"
+            return
+          }
           $base = "https://github.com/riporipoteam-ctrl/rrflux/releases/download/$env:LAUNCHER_TAG"
           Invoke-WebRequest "$base/FluxRec-Setup.exe" -OutFile D:\FluxRec-Setup.exe
           Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile D:\SHA256SUMS.txt
