@@ -1,0 +1,7 @@
+[patches] WARNING: pattern not found in RecRoom_Data/level32 for welcome screen text patch; skipping (may already be patched).
+[patches] WARNING: cannot read Recroom_Release_Data/level32 for welcome screen text (2025 client) patch (The system cannot find the path specified. (os error 3)); skipping.
+[patches] WARNING: cannot read RecRoom_Data/StreamingAssets/aa/StandaloneWindows64/345318383a217ece0ae0ca51345ec71c.bundle for RR+ USD to Flux Rec Tokens patch (The system cannot find the file specified. (os error 2)); skipping.
+[patches] WARNING: cannot read RecRoom_Data/StreamingAssets/aa/StandaloneWindows64/345318383a217ece0ae0ca51345ec71c.bundle for RR+ Membership title to Flux Rec+ patch (The system cannot find the file specified. (os error 2)); skipping.
+[patches] WARNING: cannot read RecRoom_Data/StreamingAssets/aa/StandaloneWindows64/345318383a217ece0ae0ca51345ec71c.bundle for RR+ Membership title repair (v0.1.34 garble fix) patch (The system cannot find the file specified. (os error 2)); skipping.
+[patches] WARNING: cannot read RecRoom_Data/StreamingAssets/aa/StandaloneWindows64/345318383a217ece0ae0ca51345ec71c.bundle for Join RR+ button to Flux Rec+ patch (The system cannot find the file specified. (os error 2)); skipping.
+[referee] note: service not started yet (the game launcher will start it).
