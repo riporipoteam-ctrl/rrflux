@@ -300,3 +300,8 @@ Rules still apply: reuse the game's own uGUI/TMP (recolour existing graphics via
 3. Stub the 4 404 endpoints with correct DTO shapes (RecRoomApiInfo dtos.cs).
 4. Older Open work list above (voice, Byte 252 on leave, master migration, 3 match test failures, RR Originals, Roomie, dorm load stall).
 - Themes scrapped (PR #166 unmerged, leave). Browser play undecided — don't start.
+
+### 2026-12-10 20:35 CET
+- Duo 48565463121 was NOT a valid Quit test: `.github/duo-2026/config.env` sets `LAUNCHER_TAG` and overrides the dispatch input, so it installed release v1.1.14 (no `[Exit] quit hooks` line). Fixed: config.env on ci/duo-2026 now `LAUNCHER_TAG=run-48562056537`; push started a new duo. **Set it back to the release tag after testing.**
+- Check new run's p1 log for `[Exit] quit hooks quit0=1 quit1=1`. Quit button location still unknown: Settings > Misc scroll (scroll:960,600,-60) did NOT scroll in CI (q2b shot shows top of Misc). Try mouse-wheel over the list or drag the scrollbar (x≈1765).
+- Same 4 404s still logged (link pageview/consume, clubs club/home/me, cards iam/me/channels/Announcements, econ giftdropstore). Subscribe endpoints all 200.
