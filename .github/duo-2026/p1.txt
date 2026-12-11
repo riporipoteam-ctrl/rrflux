@@ -1,4 +1,6 @@
-# v1.1.16 item-load proof + Subscribe check (2026-12-11, Bob)
+# v1.1.16 item-load proof + Subscribe check, take 2 (2026-12-11, Bob)
+# FIX: bottom-bar STORE click at 969,1020 did NOT open Store in take 1.
+# Use the Store TILE on the Home panel (595,255) - tile clicks worked for Backpack before.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -25,12 +27,12 @@ wait:60
 shot:load_90
 wait:60
 shot:load_150
-# Store: items must render with 3D models (bug: store/backpack models not displaying)
+# Store via Home panel tile (NOT bottom bar)
 front
 tap:TAB
 wait:8
 shot:watch_home
-click:969,1020
+click:595,255
 wait:15
 shot:store
 # click first store item tile
@@ -47,24 +49,21 @@ shot:giftbox
 click:960,540
 wait:10
 shot:gift_open
-# Backpack Items tab: owned items must show 3D models
-front
-tap:TAB
-wait:8
-click:1263,260
+# Back to Home via back arrow, then Backpack tile (proven in earlier run)
+click:170,65
+wait:5
+click:1215,255
 wait:3
-click:1263,260
+click:1215,255
 wait:15
+shot:backpack
 click:1116,152
 wait:15
 shot:backpack_items
-tap:TAB
+# Back, then This Room via bottom bar icon (y=1008 on the icon, not the label)
+click:170,65
 wait:5
-# This Room -> P2 (FluxTester44) profile -> Subscribe flip check
-front
-tap:TAB
-wait:8
-click:1260,1020
+click:1260,1008
 wait:10
 shot:thisroom
 click:700,300
