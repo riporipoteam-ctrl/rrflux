@@ -1,6 +1,6 @@
-# v1.1.16 item-load proof + Subscribe check, take 4 (2026-12-11, Bob)
-# USER CORRECTION: items are NOT in the This Room Inventory tab.
-# Flow is: Store page -> search -> Backpack Items. Tiles need TWO clicks.
+# v1.1.16 store grid + backpack items check, take 5 (2026-12-11, Bob)
+# USER: store tiles load slow or not at all; click search bar TWICE -> tabs on top
+# (Clothing / Backpack Items) appear; check Backpack Items. Tiles need TWO clicks.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -27,7 +27,7 @@ wait:60
 shot:load_90
 wait:60
 shot:load_150
-# Store via Home panel tile, DOUBLE click (single click only highlights)
+# Store via Home panel tile, DOUBLE click
 front
 tap:TAB
 wait:8
@@ -37,39 +37,26 @@ wait:3
 click:595,255
 wait:15
 shot:store
-# SEARCH the store for shirt (tests the Update-your-game shirt bug area)
-click:960,237
+# SLOW-LOAD test: stay on the grid 45s more, then screenshot (do tiles fill in?)
+wait:45
+shot:store_slow
+# Search bar is at y~160 (NOT 237). Click it TWICE to reveal top tabs.
+click:960,160
 wait:2
-type:shirt
+click:960,160
 wait:8
-shot:store_search
-# click first search result
-click:700,400
+shot:store_search_tabs
+# Backpack Items tab (top tabs; guess: Clothing left, Backpack Items right)
+click:1100,215
 wait:10
-shot:store_item
-# buy attempt (BUY button, lower area of item panel)
-click:960,900
-wait:10
-shot:store_buy
-# close Watch so gift box is visible in the room
-tap:TAB
+shot:backpack_items_tab
+# Back arrow to grid, then to Home
+click:170,65
 wait:5
-shot:giftbox
-click:960,540
-wait:10
-shot:gift_open
-# Backpack Items: reopen Watch, Backpack tile double-click, Items tab
-front
-tap:TAB
-wait:8
-click:1215,255
-wait:3
-click:1215,255
-wait:15
-shot:backpack
-click:1116,152
-wait:15
-shot:backpack_items
+shot:store_back
+click:170,65
+wait:5
+shot:home_back
 # Subscribe via PEOPLE tab (friends) -> FluxTester44 profile
 click:1116,1008
 wait:10
