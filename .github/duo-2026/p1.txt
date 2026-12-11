@@ -1,11 +1,9 @@
-# v1.1.16 Subscribe double-click + backpack 12/12 proof, take 11 (2026-12-11, Bob)
-# Take-10: single click on "Subscribe now" did NOT subscribe (account 23 count
-# still 0). Lead hypothesis: single click only highlights/arms the button —
-# the same two-click pattern as Store tiles all day. This run DOUBLE-CLICKS
-# Subscribe and screenshots after each click.
-# Also verifies PR #175 (dead thumbnail hashes -> category fallbacks, whole-cake
-# preview for 87 Flavor Cake, cache v3): Backpack Items tab, 60s wait, expect
-# 12/12 with real images, cake tile showing the WHOLE cake not a slice.
+# v1.1.16 Subscribe double-click, take 12 (2026-12-11, Bob)
+# Take-11: the friend-name click (420,365) was a no-op — profile never opened,
+# so the Subscribe double-clicks hit empty space and Subscribe is STILL
+# untested. This run DOUBLE-CLICKS the friend name (tiles need two clicks all
+# day) and waits longer for the Friends list + profile to settle, then
+# double-clicks Subscribe and screenshots after each click.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -32,17 +30,19 @@ wait:60
 shot:load_90
 wait:60
 shot:load_150
-# PEOPLE tab (bottom bar, proven nav). Friends list loads SLOWLY — wait 20s.
+# PEOPLE tab (bottom bar, proven nav). Friends list loads SLOWLY — wait 30s.
 front
 tap:TAB
 wait:12
 shot:watch_home
 click:1116,1008
-wait:20
+wait:30
 shot:people
-# Open friend FluxTester43's full profile (click his name). Body loads slowly.
+# Open friend FluxTester43's full profile — DOUBLE-CLICK his name, longer waits.
 click:420,365
-wait:15
+wait:3
+click:420,365
+wait:20
 shot:friend43_profile
 # Subscribe now — DOUBLE-CLICK (first click arms, second subscribes)
 click:1545,920
@@ -53,22 +53,3 @@ wait:8
 shot:subscribe_clicked
 wait:5
 shot:subscribe_after
-# Backpack Items tab, 60s proof (PR #175): back to Home, Store via bottom bar
-click:170,65
-wait:5
-shot:back_people
-click:969,1008
-wait:15
-shot:store
-click:960,160
-wait:2
-click:960,160
-wait:8
-shot:store_search_tabs
-click:778,152
-wait:3
-click:778,152
-wait:10
-shot:backpack_items
-wait:50
-shot:backpack_60s
