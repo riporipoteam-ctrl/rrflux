@@ -38,6 +38,18 @@ beforeAll(async () => {
 		)`
 	).run()
 
+	// Player subscriptions (owned by the api worker, migration 0028) — the
+	// Subscribe button's `player_subscription` table, so POST/DELETE /subscription
+	// can be tested here too.
+	await env.DB.prepare(
+		`CREATE TABLE IF NOT EXISTS player_subscription (
+			subscriber_id INTEGER NOT NULL,
+			subscribed_to_id INTEGER NOT NULL,
+			created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+			PRIMARY KEY (subscriber_id, subscribed_to_id)
+		)`
+	).run()
+
 	const insertAccount = env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
 	await env.DB.batch(
 		[42, 9100, 9101].map((accountId) =>
@@ -107,6 +119,64 @@ describe('clubs endpoints', () => {
 		const res = await exports.default.fetch(`${ORIGIN}/subscription/subscriberCount/2`)
 		expect(res.status).toBe(200)
 		expect(await res.json()).toBe(0)
+	})
+
+	test('POST /subscription/:id subscribes and pushes an AccountUpdate so the profile refreshes live', async () => {
+		type Sent = { playerId: number; notificationType: string | number; data: unknown }
+		const hub = () => env.RECFLARE_NOTIFICATIONS_HUB.getByName('global')
+		await hub().fetch('http://do/', { method: 'DELETE' })
+
+		const res = await exports.default.fetch(`${ORIGIN}/subscription/9100`, {
+			method: 'POST',
+			headers: await bearer('42'),
+		})
+		expect(res.status).toBe(200)
+		const body = (await res.json()) as { isSubscribed: boolean; subscriberCount: number }
+		expect(body.isSubscribed).toBe(true)
+		expect(body.subscriberCount).toBe(1)
+
+		// The count the profile reads is now 1.
+		const count = await exports.default.fetch(`${ORIGIN}/subscription/subscriberCount/9100`)
+		expect(await count.json()).toBe(1)
+
+		// And the hub got the AccountUpdate for the creator — so anyone looking
+		// at their profile redraws the button and count without re-opening it.
+		// (Take-12 proved the response alone doesn't refresh the 2026 client.)
+		const sent = (await (await hub().fetch('http://do/all')).json()) as Sent[]
+		const updates = sent.filter((n) => n.notificationType === 'AccountUpdate')
+		expect(updates.length).toBeGreaterThan(0)
+		expect(updates.map((n) => n.playerId)).toContain(9100)
+		expect(updates.map((n) => (n.data as { username?: string }).username)).toContain('Player9100')
+	})
+
+	test('DELETE /subscription/:id unsubscribes, drops the count, and pushes an AccountUpdate', async () => {
+		type Sent = { playerId: number; notificationType: string | number; data: unknown }
+		const hub = () => env.RECFLARE_NOTIFICATIONS_HUB.getByName('global')
+
+		// Subscribe first (account 42 -> 9101), then unsubscribe.
+		await exports.default.fetch(`${ORIGIN}/subscription/9101`, {
+			method: 'POST',
+			headers: await bearer('42'),
+		})
+		expect(await (await exports.default.fetch(`${ORIGIN}/subscription/subscriberCount/9101`)).json()).toBe(1)
+
+		await hub().fetch('http://do/', { method: 'DELETE' })
+		const res = await exports.default.fetch(`${ORIGIN}/subscription/9101`, {
+			method: 'DELETE',
+			headers: await bearer('42'),
+		})
+		expect(res.status).toBe(200)
+		const body = (await res.json()) as { isSubscribed: boolean; subscriberCount: number }
+		expect(body.isSubscribed).toBe(false)
+		expect(body.subscriberCount).toBe(0)
+
+		const count = await exports.default.fetch(`${ORIGIN}/subscription/subscriberCount/9101`)
+		expect(await count.json()).toBe(0)
+
+		const sent = (await (await hub().fetch('http://do/all')).json()) as Sent[]
+		const updates = sent.filter((n) => n.notificationType === 'AccountUpdate')
+		expect(updates.length).toBeGreaterThan(0)
+		expect(updates.map((n) => n.playerId)).toContain(9101)
 	})
 
 	test('GET /announcements/v2/mine/unread returns []', async () => {

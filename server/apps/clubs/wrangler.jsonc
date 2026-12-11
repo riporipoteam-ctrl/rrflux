@@ -28,6 +28,19 @@
 			"secret_name": "JWT_SECRET"
 		}
 	],
+	// The `notify` worker's NotificationsHub DO — lets a subscribe/unsubscribe push
+	// an AccountUpdate so every client looking at that creator's profile refreshes
+	// the button and subscriber count live, instead of showing the stale state
+	// until the profile is re-opened.
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "RECFLARE_NOTIFICATIONS_HUB",
+				"class_name": "NotificationsHub",
+				"script_name": "notify"
+			}
+		]
+	},
 	"upload_source_maps": true,
 	"observability": {
 		"logs": {

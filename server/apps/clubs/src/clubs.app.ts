@@ -11,6 +11,7 @@ import {
 	createClub,
 	createClubAnnouncement,
 	deleteClub,
+	getAccount,
 	getClub,
 	getClubAnnouncement,
 	getClubAnnouncements,
@@ -35,6 +36,12 @@ import {
 } from '@repo/domain'
 import { intVar, logger, withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
 import { validateAndGetAccountId } from '@repo/jwt'
+
+// The notifications hub is the `notify` worker's DO (see the `accounts` worker's
+// `pushAccountUpdate`, mirrored here). Imported rather than copied so the wire
+// names stay in sync with the client's decoder.
+import { NotificationType } from '../../notify/src/notification-types'
+import type { Account } from '@repo/domain'
 
 import {
 	AnnouncementIdEnvelope,
@@ -108,10 +115,24 @@ const ANNOUNCEMENT_ID_PARAM = {
  * button from this response, so it carries the fresh CreatorClubSubscriptionDTO
  * (AccountId, ClubId, SubscriberCount) plus the new state, with the old
  * `{success,error,value}` envelope kept for older callers. No caching anywhere.
+ *
+ * The response alone does NOT refresh the profile in the 2026 client (take-12:
+ * after an unsubscribe the button still read "Unsubscribe" and the count still
+ * read 1 until the profile was re-opened). So the write also pushes an
+ * `AccountUpdate` through the notifications hub — the same frame the `accounts`
+ * worker sends after a profile change — and every client looking at that
+ * creator's profile redraws the button and count live. Best-effort: the
+ * subscription has already committed, so a hub hiccup must not fail the request.
  */
-async function subscriptionResult(c: Context<App>, accountId: number, isSubscribed: boolean) {
+async function subscriptionResult(
+	c: Context<App>,
+	subscriberId: number,
+	accountId: number,
+	isSubscribed: boolean
+) {
 	const subscriberCount = await countSubscribers(c, accountId)
 	const dto = { AccountId: accountId, ClubId: accountId, SubscriberCount: subscriberCount }
+	await pushSubscriptionUpdate(c, subscriberId, accountId)
 	c.header('Cache-Control', 'no-store')
 	return c.json({
 		success: true,
@@ -123,6 +144,63 @@ async function subscriptionResult(c: Context<App>, accountId: number, isSubscrib
 		subscriberCount,
 		isSubscribed,
 	})
+}
+
+/** The notifications hub is a single global DO instance (see the `notify` worker). */
+const HUB_INSTANCE = 'global'
+
+/**
+ * Project a stored account into the public account DTO — the client's camelCase
+ * shape, mirroring the `accounts` worker's `toAccountDto` (the same DTO rides
+ * the `AccountUpdate` hub frame there, verified live). Rows stored before the
+ * banner/emoji fields existed have neither key — always emit them as "".
+ */
+function toSubscriptionAccountDto(account: Account) {
+	return {
+		accountId: account.accountId,
+		username: account.username,
+		displayName: account.displayName,
+		profileImage: account.profileImage,
+		bannerImage: account.bannerImage ?? '',
+		displayEmoji: account.displayEmoji ?? '',
+		isJunior: account.isJunior,
+		isDeveloper: account.isDeveloper === true,
+		isModerator: account.isModerator === true,
+		platforms: account.platforms,
+		personalPronouns: account.personalPronouns,
+		identityFlags: account.identityFlags,
+		createdAt: account.createdAt,
+	}
+}
+
+/**
+ * Push the `AccountUpdate` that follows a subscribe/unsubscribe, so the
+ * creator's profile redraws its Subscribe button and subscriber count live.
+ * The creator gets the frame, the subscriber (who is looking at the profile)
+ * gets it too, and it is broadcast to every connected client — mirroring the
+ * `accounts` worker's `pushAccountUpdate`. Best-effort: failures are logged
+ * and swallowed, since the subscription row has already committed.
+ */
+async function pushSubscriptionUpdate(
+	c: Context<App>,
+	subscriberId: number,
+	targetId: number
+): Promise<void> {
+	try {
+		const target = await getAccount(c.env.DB, targetId)
+		if (target === null) return
+		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+		const publicDto = toSubscriptionAccountDto(target)
+		await hub.notifyPlayer(targetId, NotificationType.SubscriptionUpdateProfile, publicDto)
+		await hub.notifyPlayer(subscriberId, NotificationType.SubscriptionUpdateProfile, publicDto)
+		await hub.broadcast(NotificationType.SubscriptionUpdateProfile, publicDto)
+	} catch (err) {
+		logger.error('failed to push subscription update notifications', {
+			subscriberId,
+			targetId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
 }
 
 /** Subscribers of an account from `player_subscription` (shared with the api worker). 0 on any error. */
@@ -564,7 +642,7 @@ const app = new Hono<App>()
 					.bind(id, target)
 					.run()
 			}
-			return subscriptionResult(c, target, true)
+			return subscriptionResult(c, id, target, true)
 		}
 	)
 	.delete(
@@ -582,7 +660,7 @@ const app = new Hono<App>()
 			)
 				.bind(id, Number.parseInt(c.req.param('accountId'), 10))
 				.run()
-			return subscriptionResult(c, Number.parseInt(c.req.param('accountId'), 10), false)
+			return subscriptionResult(c, id, Number.parseInt(c.req.param('accountId'), 10), false)
 		}
 	)
 
@@ -634,7 +712,7 @@ const app = new Hono<App>()
 					.bind(id, target)
 					.run()
 			}
-			return subscriptionResult(c, target, true)
+			return subscriptionResult(c, id, target, true)
 		}
 	)
 	.on(
@@ -652,7 +730,7 @@ const app = new Hono<App>()
 			)
 				.bind(id, Number.parseInt(c.req.param('accountId') ?? '0', 10))
 				.run()
-			return subscriptionResult(c, Number.parseInt(c.req.param('accountId') ?? '0', 10), false)
+			return subscriptionResult(c, id, Number.parseInt(c.req.param('accountId') ?? '0', 10), false)
 		}
 	)
 
