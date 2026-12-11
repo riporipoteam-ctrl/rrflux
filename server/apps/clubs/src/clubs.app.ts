@@ -174,12 +174,35 @@ function toSubscriptionAccountDto(account: Account) {
 }
 
 /**
- * Push the `AccountUpdate` that follows a subscribe/unsubscribe, so the
- * creator's profile redraws its Subscribe button and subscriber count live.
- * The creator gets the frame, the subscriber (who is looking at the profile)
- * gets it too, and it is broadcast to every connected client — mirroring the
- * `accounts` worker's `pushAccountUpdate`. Best-effort: failures are logged
- * and swallowed, since the subscription row has already committed.
+ * Project a stored account into the private self DTO — the public DTO plus
+ * owner-only fields, mirroring the `accounts` worker's `toSelfAccountDto`
+ * (the same DTO rides the `SelfAccountUpdate` hub frame there, verified live).
+ * `juniorState`/`parentAccountId` are omitted: the stored Account has no such
+ * fields, and emitting them as null makes the client's enum parser throw.
+ * An unset `email` is `""`, never null — the hub drops null values from `Msg`,
+ * so a null email would vanish from the frame entirely.
+ */
+function toSelfSubscriptionAccountDto(account: Account) {
+	return {
+		...toSubscriptionAccountDto(account),
+		email: account.email ?? '',
+		// The game client needs this to be set; see the `accounts` worker.
+		birthday: '1904-01-01T00:00:00.000Z',
+		availableUsernameChanges: account.availableUsernameChanges ?? 3,
+	}
+}
+
+/**
+ * Push the notifications that follow a subscribe/unsubscribe, so the creator's
+ * profile redraws its Subscribe button and subscriber count live. The creator
+ * gets an `AccountUpdate`, and the subscriber — who is looking at the profile —
+ * gets both an `AccountUpdate` for the creator AND a `SelfAccountUpdate` for
+ * their own account, plus a broadcast to every connected client. Take-15
+ * proved `AccountUpdate` alone does not move the viewed profile: the viewing
+ * client re-reads its own subscription state from the self frame, so without
+ * it the button and count stay stale. Mirrors the `accounts` worker's
+ * `pushAccountUpdate`. Best-effort: failures are logged and swallowed, since
+ * the subscription row has already committed.
  */
 async function pushSubscriptionUpdate(
 	c: Context<App>,
@@ -193,6 +216,14 @@ async function pushSubscriptionUpdate(
 		const publicDto = toSubscriptionAccountDto(target)
 		await hub.notifyPlayer(targetId, NotificationType.SubscriptionUpdateProfile, publicDto)
 		await hub.notifyPlayer(subscriberId, NotificationType.SubscriptionUpdateProfile, publicDto)
+		const subscriber = await getAccount(c.env.DB, subscriberId)
+		if (subscriber !== null) {
+			await hub.notifyPlayer(
+				subscriberId,
+				NotificationType.SubscriptionUpdateSelfProfile,
+				toSelfSubscriptionAccountDto(subscriber)
+			)
+		}
 		await hub.broadcast(NotificationType.SubscriptionUpdateProfile, publicDto)
 	} catch (err) {
 		logger.error('failed to push subscription update notifications', {

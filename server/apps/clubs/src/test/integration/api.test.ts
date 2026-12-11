@@ -147,6 +147,14 @@ describe('clubs endpoints', () => {
 		expect(updates.length).toBeGreaterThan(0)
 		expect(updates.map((n) => n.playerId)).toContain(9100)
 		expect(updates.map((n) => (n.data as { username?: string }).username)).toContain('Player9100')
+
+		// And the subscriber got the SelfAccountUpdate for their own account —
+		// take-15 proved AccountUpdate alone does not move the viewed profile;
+		// the viewing client re-reads its own subscription state from the self frame.
+		const selfUpdates = sent.filter((n) => n.notificationType === 'SelfAccountUpdate')
+		expect(selfUpdates.length).toBeGreaterThan(0)
+		expect(selfUpdates.map((n) => n.playerId)).toContain(42)
+		expect(selfUpdates.map((n) => (n.data as { username?: string }).username)).toContain('Player42')
 	})
 
 	test('DELETE /subscription/:id unsubscribes, drops the count, and pushes an AccountUpdate', async () => {
@@ -177,6 +185,11 @@ describe('clubs endpoints', () => {
 		const updates = sent.filter((n) => n.notificationType === 'AccountUpdate')
 		expect(updates.length).toBeGreaterThan(0)
 		expect(updates.map((n) => n.playerId)).toContain(9101)
+
+		// The subscriber got the SelfAccountUpdate too (see the POST test).
+		const selfUpdates = sent.filter((n) => n.notificationType === 'SelfAccountUpdate')
+		expect(selfUpdates.length).toBeGreaterThan(0)
+		expect(selfUpdates.map((n) => n.playerId)).toContain(42)
 	})
 
 	test('GET /announcements/v2/mine/unread returns []', async () => {
