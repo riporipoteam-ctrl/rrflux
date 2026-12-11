@@ -1,9 +1,10 @@
-# v1.1.16 Subscribe double-click, take 12 (2026-12-11, Bob)
-# Take-11: the friend-name click (420,365) was a no-op — profile never opened,
-# so the Subscribe double-clicks hit empty space and Subscribe is STILL
-# untested. This run DOUBLE-CLICKS the friend name (tiles need two clicks all
-# day) and waits longer for the Friends list + profile to settle, then
-# double-clicks Subscribe and screenshots after each click.
+# v1.1.16 Subscribe LIVE-REFRESH proof, take 14 (2026-12-11, Bob)
+# PR #176 shipped the fix: clubs now pushes an AccountUpdate hub frame on
+# subscribe/unsubscribe, so the profile should redraw its button + count LIVE.
+# Take-12 proved the tap works but the screen stayed stale until re-open.
+# This run proves the refresh: ONE click on Subscribe, then the button must
+# flip to Unsubscribe and the count 0->1 WITHOUT re-opening the profile;
+# then ONE click on Unsubscribe, count 1->0 live (the user's ask).
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -43,13 +44,16 @@ click:420,365
 wait:3
 click:420,365
 wait:20
-shot:friend43_profile
-# Subscribe now — DOUBLE-CLICK (first click arms, second subscribes)
-click:1545,920
-wait:3
-shot:subscribe_first_click
+shot:profile_before
+# SINGLE click on Subscribe now — then watch it flip LIVE (no re-open).
 click:1545,920
 wait:8
-shot:subscribe_clicked
-wait:5
-shot:subscribe_after
+shot:after_subscribe
+wait:7
+shot:after_subscribe_2
+# SINGLE click on Unsubscribe — the count must come DOWN live (1->0).
+click:1545,920
+wait:8
+shot:after_unsubscribe
+wait:7
+shot:after_unsubscribe_2
