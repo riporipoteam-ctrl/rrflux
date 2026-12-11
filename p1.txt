@@ -1,12 +1,5 @@
-front
-tap:m
-wait:10
-shot:q1_m
-click:576,994
-wait:10
-shot:q2_skip
-wait:5
-shot:q3_after
-# 1796845653
-# n 1796845887
-# n 1796846444
+click:969,1008
+wait:15
+shot:ctl_store
+wait:45
+shot:ctl_store_slow
