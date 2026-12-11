@@ -3209,7 +3209,13 @@ describe('econ endpoints', () => {
 			'store/consumable-previews/87-flavor-cake.png'
 		)
 		expect(thumbnailFor('Blue Pulse Potion')).toBe('2k971pdsgqer05tfq3cv3cmtl.png')
-		expect(thumbnailFor('Alien Blaster')).toBe('3se22q9g3ocaw8h7snlsf4bmr.png')
+		// Dead upstream hashes resolve to a transparent 1x1 in the img worker, so
+		// these items get their category fallback instead of rendering blank.
+		expect(thumbnailFor('Alien Blaster')).toBe('store-backpack-weapon-v2.png')
+		expect(thumbnailFor('April 1st Surprise Box')).toBe('store-backpack-gift-box-v2.png')
+		expect(thumbnailFor('Assorted Chocolates')).toBe('store-backpack-food-v2.png')
+		expect(thumbnailFor('Axolotl Plushie')).toBe('store-backpack-consumable-v2.png')
+		expect(thumbnailFor('Backpack Skin (Recasso)')).toBe('store-backpack-equipment-v2.png')
 		expect(thumbnailFor('Plaid Paintball Pistol Skin')).toBe('4gtpx2u7pldhk1e143mbxo5ro.png')
 		expect(thumbnailFor('Cryptid Camera Skin')).toBe('7yjasveeo5kctct8dhredhzlb.png')
 		expect(thumbnailFor('2-Star Unique Box')).toBe('store-backpack-unique-box-2-v2.png')

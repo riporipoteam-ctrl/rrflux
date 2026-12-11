@@ -262,6 +262,28 @@ const consumableModelPreviewById: Readonly<Record<number, string>> = {
 	1616: 'store/consumable-previews/red-apples.png',
 }
 
+/**
+ * Upstream thumbnail hashes that resolve to a transparent 1x1 in the img
+ * worker — neither the blob store nor the canonical host has them (verified
+ * live Dec 11, 2026: each returns HTTP 200 with the 67-byte transparent
+ * placeholder). A tile carrying one renders blank forever, so treat the name
+ * as missing and let the category fallback apply instead. Add a hash here
+ * only after verifying it the same way; a valid native name must never land
+ * in this set or distinct items collapse into the same generic icon.
+ */
+const DEAD_THUMBNAIL_NAMES: ReadonlySet<string> = new Set([
+	'3se22q9g3ocaw8h7snlsf4bmr.png', // Alien Blaster
+	'0z4mijl0bdixh6sm37tqmi1yz.png', // April 1st Surprise Box
+	'0deu7c0qr0sy2rcmwrx1cro22.png', // Axolotl Plushie
+	'axfp7pvwqbl4llq1v12jydv7n.png', // Backpack Skin (Recasso)
+	'dld7oppq75kw0uipfhcu5ek98.png', // Assorted Chocolates (Chocolate Variety)
+	'evdt42n8s2y5vjf5s10ky2esv.png', // 87 Flavor Cake native (the preview map wins for the cake itself)
+])
+
+function isDeadThumbnailName(name: unknown): boolean {
+	return typeof name === 'string' && DEAD_THUMBNAIL_NAMES.has(name.trim().toLowerCase())
+}
+
 /** Model/configuration and local preview fields for a resolved consumable desc. */
 function consumablePreviewFor(desc: unknown): Record<string, unknown> | undefined {
 	if (typeof desc !== 'string' || desc === '') return undefined
@@ -289,7 +311,7 @@ function consumableThumbnailFor(definition: (typeof consumableDefinitions)[numbe
 	const modelPreview = consumableModelPreviewById[definition.ConsumableItemId]
 	if (modelPreview) return modelPreview
 	const nativeThumbnail = definition.ThumbnailImageName?.trim()
-	if (nativeThumbnail) return nativeThumbnail
+	if (nativeThumbnail && !isDeadThumbnailName(nativeThumbnail)) return nativeThumbnail
 	return backpackThumbnailFor(
 		{ ConsumableItemDesc: definition.ConsumableItemDesc },
 		definition.FriendlyName.toLowerCase()
@@ -1127,8 +1149,17 @@ function enrichWithThumbnails(items: StoreItem[], includeConsumablePreview = fal
 				}
 			}
 		}
+		// A dead upstream hash renders blank forever (see DEAD_THUMBNAIL_NAMES):
+		// drop it here so the category fallback below applies instead of the
+		// transparent placeholder.
+		if (isDeadThumbnailName(next.ThumbnailImageName)) {
+			next.ThumbnailImageName = ''
+			changed = true
+		}
 		// Keep existing native thumbnail names; fill missing names from the catalog.
-		const existingThumb = drop.ThumbnailImageName
+		const existingThumb = isDeadThumbnailName(drop.ThumbnailImageName)
+			? undefined
+			: drop.ThumbnailImageName
 		const preferredThumb =
 			typeof next.ThumbnailImageName === 'string' && next.ThumbnailImageName.trim() !== ''
 				? next.ThumbnailImageName
@@ -1136,7 +1167,8 @@ function enrichWithThumbnails(items: StoreItem[], includeConsumablePreview = fal
 		const backpackThumb = name ? backpackThumbnailFor(drop, name) : undefined
 		const consumableThumb =
 			typeof consumablePreview?.ThumbnailImageName === 'string' &&
-			consumablePreview.ThumbnailImageName.trim() !== ''
+			consumablePreview.ThumbnailImageName.trim() !== '' &&
+			!isDeadThumbnailName(consumablePreview.ThumbnailImageName)
 				? consumablePreview.ThumbnailImageName
 				: undefined
 		if (name) {
