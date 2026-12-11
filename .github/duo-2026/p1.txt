@@ -1,10 +1,11 @@
-# v1.1.16 Subscribe LIVE-REFRESH proof, take 14 (2026-12-11, Bob)
-# PR #176 shipped the fix: clubs now pushes an AccountUpdate hub frame on
-# subscribe/unsubscribe, so the profile should redraw its button + count LIVE.
-# Take-12 proved the tap works but the screen stayed stale until re-open.
-# This run proves the refresh: ONE click on Subscribe, then the button must
-# flip to Unsubscribe and the count 0->1 WITHOUT re-opening the profile;
-# then ONE click on Unsubscribe, count 1->0 live (the user's ask).
+# v1.1.16 Subscribe LIVE-REFRESH proof, take 15 (2026-12-11, Bob)
+# Take-14 lesson: a SINGLE click on "Subscribe now" does NOT register — it only
+# arms/highlights the button (same two-click pattern as Store tiles). Take-10
+# and take-14 both proved it. "Unsubscribe" acts on one click (take-12 toast),
+# but "Subscribe now" needs TWO. So this run DOUBLE-CLICKS Subscribe, then
+# watches for the live flip (PR #176 hub fix): button -> Unsubscribe, count
+# 0->1, WITHOUT re-opening the profile. Then ONE click on Unsubscribe — the
+# count must come DOWN live (1->0).
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -45,7 +46,9 @@ wait:3
 click:420,365
 wait:20
 shot:profile_before
-# SINGLE click on Subscribe now — then watch it flip LIVE (no re-open).
+# DOUBLE-CLICK Subscribe now (first click only arms it) — then watch it flip LIVE.
+click:1545,920
+wait:3
 click:1545,920
 wait:8
 shot:after_subscribe
