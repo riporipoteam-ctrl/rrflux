@@ -236,6 +236,33 @@ describe('img endpoints', () => {
 		}
 	})
 
+	it('ignores edge-cache entries stored under the old unversioned key', async () => {
+		// Pre-fix entries were cached under the bare request URL. Seed one
+		// with junk bytes: the versioned key must miss it and serve the real
+		// thumbnail instead of the stale bytes.
+		const key = 'avatar/ccccccccccccccccccccccccc.png'
+		const pfp = await SELF.fetch(`${ORIGIN}/DefaultPFP.png`)
+		const sourceBytes = new Uint8Array(await pfp.arrayBuffer())
+		await putBlob(env, 'IMAGES', key, sourceBytes.buffer, { contentType: 'image/png' })
+		const mockFetch = vi.fn(async () => new Response(null, { status: 404 }))
+		vi.stubGlobal('fetch', mockFetch)
+		try {
+			await caches.default.put(
+				new Request(`${ORIGIN}/${key}`),
+				new Response(new Uint8Array([1, 2, 3, 4]), {
+					headers: { 'content-type': 'image/png' },
+				})
+			)
+			const res = await SELF.fetch(`${ORIGIN}/${key}`)
+			expect(res.status).toBe(200)
+			const body = new Uint8Array(await res.arrayBuffer())
+			expect(jpegSize(body).width).toBe(256)
+			expect(body.length).toBeGreaterThan(67)
+		} finally {
+			vi.unstubAllGlobals()
+		}
+	})
+
 	it('rejects the canonical JPEG placeholder for missing 2025 store PNGs', async () => {
 		const mockFetch = vi.fn(async () =>
 			new Response(new Uint8Array(3_988), {

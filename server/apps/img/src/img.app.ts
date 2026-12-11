@@ -114,6 +114,16 @@ async function fetchCanonicalImage(c: Context<App>, key: string): Promise<Respon
 const CACHE_CONTROL = `public, max-age=${86400 * 30}, immutable`
 
 /**
+ * Edge-cache key version. The edge cache is keyed by full URL with a 30-day
+ * max-age, so a fix that changes what a URL serves (the 256px store
+ * thumbnail default) would otherwise keep serving stale bytes until the old
+ * entries expire. Bumping this orphans every old entry at once: the next
+ * request for any URL misses, re-serves fresh from origin, and re-caches
+ * under the new key. No zone purge needed.
+ */
+const CACHE_VERSION = 2
+
+/**
  * Allowed output dimensions. Restricting resizes to a small fixed set caps the
  * number of distinct variants an attacker can request, so they can't blow past
  * the edge cache and force the (expensive) WASM resize on every hit.
@@ -888,7 +898,11 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 	if (req.method !== 'GET' || req.headers.has('range')) return produce()
 	const cache = (caches as unknown as { default?: Cache }).default
 	if (!cache) return produce()
-	const key = new Request(new URL(req.url).toString(), { method: 'GET' })
+	// Version the key (see CACHE_VERSION): entries cached before a serving
+	// fix must never match again, or grids keep getting the old bytes.
+	const keyUrl = new URL(req.url)
+	keyUrl.searchParams.set('cv', String(CACHE_VERSION))
+	const key = new Request(keyUrl.toString(), { method: 'GET' })
 	try {
 		const hit = await cache.match(key)
 		if (hit) {
