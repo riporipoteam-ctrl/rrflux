@@ -1,10 +1,12 @@
-# v1.1.16 Subscribe LIVE-REFRESH proof, take 16 (2026-12-11, Bob)
-# PR #177 shipped the second half of the fix: the subscriber now also gets a
-# SelfAccountUpdate on subscribe/unsubscribe (take-15 proved AccountUpdate
-# alone does not move the viewed profile). Start state is CLEAN this time
-# (live count/23 = 0, profile opens unsubscribed), so the subscribe half is
-# a real test: DOUBLE-CLICK Subscribe -> button must flip to Unsubscribe and
-# count 0->1 LIVE, no re-open. Then ONE click on Unsubscribe -> count 1->0 live.
+# v1.1.16 Subscribe LIVE-REFRESH proof, take 17 (2026-12-12, Bob)
+# Take-16 FAILED ambiguously: the double-click left the button at 0 + "Subscribe
+# now" with NO toast in any shot — either the clicks never fired (harness
+# flakiness, fix untested) or the subscribe fired and the UI stayed stale
+# (fix failed). This run DISTINGUISHES them by closing and re-opening the
+# profile: if the re-opened profile shows subscribed (1 + Unsubscribe), the
+# subscribe fired and the UI was stale; if it shows 0 + "Subscribe now", the
+# clicks never fired. PR #177 (SelfAccountUpdate) is deployed.
+# login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
 click:1618,235
@@ -44,17 +46,33 @@ wait:3
 click:420,365
 wait:20
 shot:profile_before
-# DOUBLE-CLICK Subscribe now (first click only arms it) — then watch it flip LIVE.
+# DOUBLE-CLICK Subscribe now (first click only arms it) — longer settle (10s).
 click:1545,920
 wait:3
 click:1545,920
-wait:8
+wait:10
 shot:after_subscribe
 wait:7
 shot:after_subscribe_2
-# SINGLE click on Unsubscribe — the count must come DOWN live (1->0).
+# CLOSE the profile and RE-OPEN it — the distinguishing shot.
+click:170,65
+wait:5
+click:420,365
+wait:3
+click:420,365
+wait:20
+shot:profile_reopened
+# ONE click on the Subscribe/Unsubscribe button, whatever it says now.
 click:1545,920
-wait:8
-shot:after_unsubscribe
+wait:10
+shot:after_toggle
 wait:7
-shot:after_unsubscribe_2
+shot:after_toggle_2
+# Re-open once more for the final state.
+click:170,65
+wait:5
+click:420,365
+wait:3
+click:420,365
+wait:20
+shot:profile_final
