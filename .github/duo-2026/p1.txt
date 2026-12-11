@@ -1,11 +1,12 @@
-# v1.1.16 Subscribe via SEARCH PLAYERS (fixed) + friend fallback, take 9 (2026-12-11, Bob)
-# Take-8 proved thumbnails 10/10 + Backpack Items tab open. SEARCH PLAYERS typing
-# failed twice: clicks at (1485,65) landed inside the box but type: never
-# registered (log: zero player-search API calls). Take-9 clicks the LEFT side
-# of the input box (700,65), types, and screenshots IMMEDIATELY to prove the
-# text landed before clicking any result. Fallback in the same script: if the
-# search still fails, open friend FluxTester43's profile from the Friends list
-# (click his name) and try Subscribe there — Subscribe exists on any profile.
+# v1.1.16 Subscribe click + backpack 12/12 proof, take 10 (2026-12-11, Bob)
+# Take-9 found the profile: clicking friend FluxTester43's name opens his full
+# profile, and "Subscribe now" sits at the right end of the stats bar at
+# (1545,920) — the (960,600) guess missed empty banner space. Search typing is
+# a dead end for the duo harness (type: works at login, never lands in the
+# search field, 3 takes) — do NOT waste runs on SEARCH PLAYERS again.
+# This run: Subscribe FluxTester43 at the REAL coords and confirm 0 -> 1, then
+# Backpack Items tab with a 60s wait to prove PR #174 (256px consumable
+# previews) paints 12/12.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -32,39 +33,40 @@ wait:60
 shot:load_90
 wait:60
 shot:load_150
-# PEOPLE tab (bottom bar, proven nav)
+# PEOPLE tab (bottom bar, proven nav). Friends list loads SLOWLY — wait 20s.
 front
 tap:TAB
 wait:12
 shot:watch_home
 click:1116,1008
-wait:15
+wait:20
 shot:people
-# SEARCH PLAYERS: click the LEFT side of the input box, then type, then PROVE it landed
-click:1485,65
-wait:3
-click:700,65
-wait:2
-type:FluxTester44
-wait:3
-shot:search_typed
+# Open friend FluxTester43's full profile (click his name). Body loads slowly.
+click:420,365
+wait:15
+shot:friend43_profile
+# Subscribe now — REAL position, right end of the stats bar (1545,920)
+click:1545,920
+wait:8
+shot:subscribe_clicked
 wait:5
-shot:search_players
-# First search result row (guess) -> profile page
-click:960,250
-wait:8
-shot:friend_profile
-# Subscribe attempt: centre of the profile panel (best guess; exact spot unknown)
-click:960,600
-wait:8
-shot:profile_subscribe
-# FALLBACK: back to People, open friend FluxTester43's profile (click his name)
+shot:subscribe_after
+# Backpack Items tab, 60s proof (PR #174): back to Home, Store via bottom bar
 click:170,65
 wait:5
 shot:back_people
-click:420,365
+click:969,1008
+wait:15
+shot:store
+click:960,160
+wait:2
+click:960,160
 wait:8
-shot:friend43_profile
-click:960,600
-wait:8
-shot:friend43_subscribe
+shot:store_search_tabs
+click:778,152
+wait:3
+click:778,152
+wait:10
+shot:backpack_items
+wait:50
+shot:backpack_60s
