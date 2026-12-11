@@ -1,10 +1,10 @@
-# v1.1.16 store grid + backpack items check, take 7 (2026-12-11, Bob)
-# Verifies the img cache-bust fix (PR #173, merged): stale 678KB entries are
-# orphaned by the versioned cache key, so ALL grid tiles should load fast now.
-# Clicks Backpack Items tab at its REAL spot (778,152) and finds FluxTester44
-# via SEARCH PLAYERS. Script PARKS on the profile page; Subscribe is then
-# driven by remote control (ci/duo-ctl) so the game is NOT restarted.
-# CTL_MINUTES=30 in config.env keeps the game alive 30 min after the script.
+# v1.1.16 store grid + backpack items + Subscribe, take 8 (2026-12-11, Bob)
+# Take-7 failed at step one: the Home Store TILE double-click fired while the
+# feed was still loading, so the Store never opened and every later step ran
+# on the wrong page. Take-8 uses the bottom-bar STORE icon (969,1008) instead,
+# waits for the feed first, and is fully self-contained (remote control did
+# not start in take-7, so Subscribe is attempted in-script, not via ctl).
+# Verifies the img cache-bust fix (PR #173): ALL grid tiles should load fast.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -31,14 +31,13 @@ wait:60
 shot:load_90
 wait:60
 shot:load_150
-# Store via Home panel tile, DOUBLE click
+# Open Watch, WAIT for the Home feed to populate before touching anything
 front
 tap:TAB
-wait:8
+wait:12
 shot:watch_home
-click:595,255
-wait:3
-click:595,255
+# Store via BOTTOM-BAR icon (969,1008) — proven nav, no tile init race
+click:969,1008
 wait:15
 shot:store
 # SLOW-LOAD test: stay on the grid 45s more, then screenshot (do ALL tiles fill in fast now?)
@@ -63,16 +62,26 @@ shot:store_back
 click:170,65
 wait:5
 shot:home_back
-# Subscribe: PEOPLE tab, then SEARCH PLAYERS for FluxTester44 (Friends list is empty)
+# Subscribe: PEOPLE tab, then SEARCH PLAYERS for FluxTester44.
+# (Friends list is NOT empty — FluxTester43 is a friend — but FluxTester44 is
+# NOT a friend, so SEARCH PLAYERS is the only route.)
 click:1116,1008
 wait:10
 shot:people
+# DOUBLE-click the search box and WAIT before typing (take-7's type never registered)
 click:1485,65
 wait:2
+click:1485,65
+wait:5
 type:FluxTester44
 wait:8
 shot:search_players
-# First search result row (guess) -> profile page. Park here for remote control.
+# First search result row (guess) -> profile page
 click:960,250
 wait:8
 shot:friend_profile
+# Subscribe attempt: centre of the profile panel where the primary action
+# button sits (best guess — exact spot still unknown; the shot above proves it)
+click:960,600
+wait:8
+shot:profile_subscribe
