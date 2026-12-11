@@ -1,5 +1,5 @@
 click:969,1008
 wait:15
-shot:ctl_store
+shot:ctl_store2
 wait:45
-shot:ctl_store_slow
+shot:ctl_store2_slow
