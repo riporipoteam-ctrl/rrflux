@@ -1,5 +1,6 @@
-# v1.1.16 item-load proof + Subscribe check, take 3 (2026-12-11, Bob)
-# FIXES from take 2: tiles need TWO clicks (Backpack proved it); bottom-bar icons work at y=1008.
+# v1.1.16 item-load proof + Subscribe check, take 4 (2026-12-11, Bob)
+# USER CORRECTION: items are NOT in the This Room Inventory tab.
+# Flow is: Store page -> search -> Backpack Items. Tiles need TWO clicks.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -36,7 +37,13 @@ wait:3
 click:595,255
 wait:15
 shot:store
-# click first store item tile
+# SEARCH the store for shirt (tests the Update-your-game shirt bug area)
+click:960,237
+wait:2
+type:shirt
+wait:8
+shot:store_search
+# click first search result
 click:700,400
 wait:10
 shot:store_item
@@ -51,7 +58,7 @@ shot:giftbox
 click:960,540
 wait:10
 shot:gift_open
-# Backpack: reopen Watch, Backpack tile double-click, Items tab
+# Backpack Items: reopen Watch, Backpack tile double-click, Items tab
 front
 tap:TAB
 wait:8
