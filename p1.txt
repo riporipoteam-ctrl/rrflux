@@ -1,5 +1,8 @@
-click:969,1008
-wait:15
-shot:ctl_store2
-wait:45
-shot:ctl_store2_slow
+# ctl set 1 - take-8 salvage: focus SEARCH PLAYERS box, type FluxTester44, verify text registered
+click:700,65
+wait:2
+click:700,65
+wait:2
+type:FluxTester44
+wait:8
+shot:ctl_search_typed
