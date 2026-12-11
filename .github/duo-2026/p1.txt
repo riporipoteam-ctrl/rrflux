@@ -1,6 +1,10 @@
-# v1.1.16 store grid + backpack items check, take 6 (2026-12-11, Bob)
-# RE-RUN: take 5 (run 48816578765) died in 1m59s on GitHub infra errors, nothing ran.
-# Also verifies the img fix (PR #172, merged): store thumbnails now 256px, grid should fill fast.
+# v1.1.16 store grid + backpack items check, take 7 (2026-12-11, Bob)
+# Verifies the img cache-bust fix (PR #173, merged): stale 678KB entries are
+# orphaned by the versioned cache key, so ALL grid tiles should load fast now.
+# Clicks Backpack Items tab at its REAL spot (778,152) and finds FluxTester44
+# via SEARCH PLAYERS. Script PARKS on the profile page; Subscribe is then
+# driven by remote control (ci/duo-ctl) so the game is NOT restarted.
+# CTL_MINUTES=30 in config.env keeps the game alive 30 min after the script.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -37,7 +41,7 @@ wait:3
 click:595,255
 wait:15
 shot:store
-# SLOW-LOAD test: stay on the grid 45s more, then screenshot (do tiles fill in?)
+# SLOW-LOAD test: stay on the grid 45s more, then screenshot (do ALL tiles fill in fast now?)
 wait:45
 shot:store_slow
 # Search bar is at y~160 (NOT 237). Click it TWICE to reveal top tabs.
@@ -46,8 +50,10 @@ wait:2
 click:960,160
 wait:8
 shot:store_search_tabs
-# Backpack Items tab (top tabs; guess: Clothing left, Backpack Items right)
-click:1100,215
+# Backpack Items tab: REAL position (778,152) from the take-6 screenshot. Double-click to be sure.
+click:778,152
+wait:3
+click:778,152
 wait:10
 shot:backpack_items_tab
 # Back arrow to grid, then to Home
@@ -57,13 +63,16 @@ shot:store_back
 click:170,65
 wait:5
 shot:home_back
-# Subscribe via PEOPLE tab (friends) -> FluxTester44 profile
+# Subscribe: PEOPLE tab, then SEARCH PLAYERS for FluxTester44 (Friends list is empty)
 click:1116,1008
 wait:10
 shot:people
-click:700,300
+click:1485,65
+wait:2
+type:FluxTester44
+wait:8
+shot:search_players
+# First search result row (guess) -> profile page. Park here for remote control.
+click:960,250
 wait:8
 shot:friend_profile
-click:960,540
-wait:8
-shot:profile_maybe
