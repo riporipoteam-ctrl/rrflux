@@ -1,6 +1,5 @@
-# v1.1.16 item-load proof + Subscribe check, take 2 (2026-12-11, Bob)
-# FIX: bottom-bar STORE click at 969,1020 did NOT open Store in take 1.
-# Use the Store TILE on the Home panel (595,255) - tile clicks worked for Backpack before.
+# v1.1.16 item-load proof + Subscribe check, take 3 (2026-12-11, Bob)
+# FIXES from take 2: tiles need TWO clicks (Backpack proved it); bottom-bar icons work at y=1008.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -27,11 +26,13 @@ wait:60
 shot:load_90
 wait:60
 shot:load_150
-# Store via Home panel tile (NOT bottom bar)
+# Store via Home panel tile, DOUBLE click (single click only highlights)
 front
 tap:TAB
 wait:8
 shot:watch_home
+click:595,255
+wait:3
 click:595,255
 wait:15
 shot:store
@@ -43,15 +44,17 @@ shot:store_item
 click:960,900
 wait:10
 shot:store_buy
-# gift box should spawn in front of player - screenshot, then click center to open
+# close Watch so gift box is visible in the room
+tap:TAB
 wait:5
 shot:giftbox
 click:960,540
 wait:10
 shot:gift_open
-# Back to Home via back arrow, then Backpack tile (proven in earlier run)
-click:170,65
-wait:5
+# Backpack: reopen Watch, Backpack tile double-click, Items tab
+front
+tap:TAB
+wait:8
 click:1215,255
 wait:3
 click:1215,255
@@ -60,15 +63,13 @@ shot:backpack
 click:1116,152
 wait:15
 shot:backpack_items
-# Back, then This Room via bottom bar icon (y=1008 on the icon, not the label)
-click:170,65
-wait:5
-click:1260,1008
+# Subscribe via PEOPLE tab (friends) -> FluxTester44 profile
+click:1116,1008
 wait:10
-shot:thisroom
+shot:people
 click:700,300
 wait:8
-shot:thisroom_click
+shot:friend_profile
 click:960,540
 wait:8
 shot:profile_maybe
