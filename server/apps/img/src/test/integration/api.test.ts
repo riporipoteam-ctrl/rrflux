@@ -148,8 +148,14 @@ describe('img endpoints', () => {
 		}
 	})
 
-	it('recovers a valid avatar PNG from the canonical image host', async () => {
-		const imageBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1])
+	it('recovers a valid avatar PNG from the canonical image host and honours the resize', async () => {
+		// A real decodable PNG (the bundled default profile picture, 600x600) as
+		// the canonical body: the recovered bytes run through the requested
+		// transform like every other path, instead of being handed back at full
+		// size — that bypass is what kept store grids on 2048px thumbnails.
+		const pfp = await SELF.fetch(`${ORIGIN}/DefaultPFP.png`)
+		const imageBytes = new Uint8Array(await pfp.arrayBuffer())
+		expect(imageBytes.length).toBeGreaterThan(67)
 		const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
 			const request = input instanceof Request ? input : new Request(input)
 			const requestUrl = new URL(request.url)
@@ -168,7 +174,7 @@ describe('img endpoints', () => {
 			)
 			expect(res.status).toBe(200)
 			expect(res.headers.get('content-type')).toBe('image/png')
-			expect(new Uint8Array(await res.arrayBuffer())).toEqual(imageBytes)
+			expect(jpegSize(new Uint8Array(await res.arrayBuffer())).width).toBe(128)
 			expect(mockFetch).toHaveBeenCalledTimes(1)
 		} finally {
 			vi.unstubAllGlobals()
@@ -185,6 +191,46 @@ describe('img endpoints', () => {
 			expect(res.status).toBe(200)
 			expect(new Uint8Array(await res.arrayBuffer())).toHaveLength(67)
 			expect(mockFetch).not.toHaveBeenCalled()
+		} finally {
+			vi.unstubAllGlobals()
+		}
+	})
+
+	// Store grids ask for thumbnails bare: a 2048px PNG per ~200px tile is what
+	// made them crawl. The default is 256px wide — an explicit size still wins.
+	it('serves store item thumbnails at 256px wide when no size is requested', async () => {
+		const key = 'avatar/aaaaaaaaaaaaaaaaaaaaaaaaa.png'
+		const pfp = await SELF.fetch(`${ORIGIN}/DefaultPFP.png`)
+		const sourceBytes = new Uint8Array(await pfp.arrayBuffer())
+		expect(jpegSize(sourceBytes).width).toBe(600)
+		await putBlob(env, 'IMAGES', key, sourceBytes.buffer, { contentType: 'image/png' })
+		// The canonical host has no such key: answer 404 so the test reads the
+		// seeded blob instead of waiting on a real upstream fetch.
+		const mockFetch = vi.fn(async () => new Response(null, { status: 404 }))
+		vi.stubGlobal('fetch', mockFetch)
+		try {
+			const res = await SELF.fetch(`${ORIGIN}/${key}`)
+			expect(res.status).toBe(200)
+			expect(res.headers.get('content-type')).toBe('image/png')
+			const body = new Uint8Array(await res.arrayBuffer())
+			expect(jpegSize(body).width).toBe(256)
+			expect(body.length).toBeLessThan(sourceBytes.length)
+		} finally {
+			vi.unstubAllGlobals()
+		}
+	})
+
+	it('lets an explicit width win over the store thumbnail default', async () => {
+		const key = 'avatar/bbbbbbbbbbbbbbbbbbbbbbbbb.png'
+		const pfp = await SELF.fetch(`${ORIGIN}/DefaultPFP.png`)
+		const sourceBytes = new Uint8Array(await pfp.arrayBuffer())
+		await putBlob(env, 'IMAGES', key, sourceBytes.buffer, { contentType: 'image/png' })
+		const mockFetch = vi.fn(async () => new Response(null, { status: 404 }))
+		vi.stubGlobal('fetch', mockFetch)
+		try {
+			const res = await SELF.fetch(`${ORIGIN}/${key}?width=128`)
+			expect(res.status).toBe(200)
+			expect(jpegSize(new Uint8Array(await res.arrayBuffer())).width).toBe(128)
 		} finally {
 			vi.unstubAllGlobals()
 		}

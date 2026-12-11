@@ -164,6 +164,17 @@ function parseTransform(
 	return { width: w, height: h, cropSquare: square }
 }
 
+/**
+ * Store item thumbnails are 2048px renders (`avatar/<25-char>.png`) served for
+ * ~200px grid tiles. A grid of 10 is ~7.5MB of PNG plus a 16MB decoded texture
+ * per tile — that is what makes the store crawl. Default them to 256px wide
+ * when the client asks for no size: the tiles show nothing more than that, the
+ * URL keeps working, and a grid drops to ~400KB. An explicit `?width=` still
+ * wins over this default.
+ */
+const STORE_THUMBNAIL_KEY = /^avatar\/[a-z0-9]{25}\.png$/i
+const STORE_THUMBNAIL_WIDTH = 256
+
 /** A transformed image and the type it was encoded as. */
 interface Transformed {
 	bytes: Uint8Array
@@ -546,6 +557,10 @@ app.get(
 			'`If-None-Match` precondition is skipped. An out-of-range or non-integer dimension is',
 			'ignored and the original is served — never an error.',
 			'',
+			'Store item thumbnails (`avatar/<25-char>.png`) are served 256px wide when no size',
+			'is requested — the grid tiles they render in are ~200px, and the 2048px originals',
+			'are what made store grids crawl. An explicit size still wins.',
+			'',
 			'A `Range` is honoured (206) only on the untouched stream, which is the only response',
 			'that advertises `Accept-Ranges`. A transform decodes the whole image and a real',
 			'signature covers the whole body, so those serve the entire result and ignore the',
@@ -655,6 +670,17 @@ app.get(
 			c.req.query('height'),
 			c.req.query('cropSquare')
 		)
+		// Store thumbnails asked for with no size get the 256px default (see
+		// STORE_THUMBNAIL_KEY): the grid tiles they render in are ~200px, and the
+		// 2048px originals are what made store grids crawl. An explicit size
+		// still wins. Every path below uses the effective transform, so a
+		// thumbnail is small whether it comes from static assets, the canonical
+		// host, or the blob store.
+		const effectiveTransform =
+			transform ??
+			(STORE_THUMBNAIL_KEY.test(key)
+				? { width: STORE_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
+				: null)
 
 		// Room catalog thumbnails are immutable upstream assets. Keep the small
 		// recovered catalog set local so newly restored templates do not render as
@@ -670,7 +696,7 @@ app.get(
 				return serveStaticAsset(
 					c.env,
 					new Response(staticAsset.body, { headers }),
-					transform,
+					effectiveTransform,
 					signing
 				)
 			}
@@ -688,7 +714,7 @@ app.get(
 		if (binding === 'IMAGES') {
 			const staticAsset = await c.env.ASSETS.fetch(new URL(`/${key}`, c.req.url))
 			if (staticAsset.ok) {
-				return serveStaticAsset(c.env, staticAsset, transform, signing)
+				return serveStaticAsset(c.env, staticAsset, effectiveTransform, signing)
 			}
 		}
 
@@ -696,12 +722,30 @@ app.get(
 		// checking Firestore. Missing PNG keys must not accept its JPEG profile-image
 		// placeholder; fetchCanonicalImage validates the extension/content type.
 		const canonicalImage = await fetchCanonicalImage(c, key)
-		if (canonicalImage) return canonicalImage
+		if (canonicalImage) {
+			// The recovery used to hand the stored bytes back untouched, so a
+			// `?width=256` the client asked for was silently ignored and the grid
+			// got 2048px images anyway. Run the requested (or default) transform
+			// over the recovered bytes, exactly like the blob path below. A 304
+			// carries no body, so it passes through untouched.
+			if (canonicalImage.ok && needsBody(effectiveTransform, signing)) {
+				const headers = new Headers(canonicalImage.headers)
+				applyStubSignature(headers, signing)
+				return finalizeImage(
+					c.env,
+					await canonicalImage.arrayBuffer(),
+					headers,
+					effectiveTransform,
+					signing
+				)
+			}
+			return canonicalImage
+		}
 
 		// Conditional requests only make sense for the untransformed object: a
 		// resized response carries no etag, so the client can never send a matching
 		// one. Skip the precondition when a transform is requested.
-		const ifNoneMatch = transform ? undefined : c.req.header('if-none-match')?.replace(/"/g, '')
+		const ifNoneMatch = effectiveTransform ? undefined : c.req.header('if-none-match')?.replace(/"/g, '')
 
 		// Serve a 1x1 transparent PNG when the key is in neither static assets nor
 		// the blob store — an honest "no image" instead of a branded placeholder.
@@ -719,7 +763,7 @@ app.get(
 				])
 				const headers = new Headers()
 				headers.set('content-type', 'image/png')
-				if (!transform) headers.set('content-length', String(transparentPng.byteLength))
+				if (!effectiveTransform) headers.set('content-length', String(transparentPng.byteLength))
 				// The fallback is a stand-in for a missing key, not the real object: never
 				// cache it as immutable, or clients keep the wrong image for 30 days after
 				// the real upload lands under this key.
@@ -750,7 +794,7 @@ app.get(
 		//
 		// A `Range` still needs the object size up front to resolve against, so a
 		// ranged read of the untouched stream keeps the metadata-first lookup.
-		const rangeHeader = !needsBody(transform, signing) ? c.req.header('range') : null
+		const rangeHeader = !needsBody(effectiveTransform, signing) ? c.req.header('range') : null
 
 		let read: BlobRead | null
 		let parsedRange: { offset: number; length: number } | null = null
@@ -801,8 +845,8 @@ app.get(
 		// ever rides a response that actually carries bytes.
 		applyStubSignature(headers, signing)
 
-		if (needsBody(transform, signing)) {
-			return finalizeImage(c.env, read.data, headers, transform, signing)
+		if (needsBody(effectiveTransform, signing)) {
+			return finalizeImage(c.env, read.data, headers, effectiveTransform, signing)
 		}
 
 		// A `Range` applies only to the untouched stream. Resizing decodes the whole
