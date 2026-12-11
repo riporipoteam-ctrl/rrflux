@@ -181,8 +181,15 @@ function parseTransform(
  * when the client asks for no size: the tiles show nothing more than that, the
  * URL keeps working, and a grid drops to ~400KB. An explicit `?width=` still
  * wins over this default.
+ *
+ * The same default covers the Backpack Items tab, whose tiles are the same
+ * size: consumable previews (`store/consumable-previews/<name>.png`, 384px
+ * renders) and the versioned backpack fallbacks (`store-backpack-*.png`).
+ * Without it those tiles stream in full-size while the avatar grid is already
+ * small, so the backpack tab looks empty for far longer than the store.
  */
-const STORE_THUMBNAIL_KEY = /^avatar\/[a-z0-9]{25}\.png$/i
+const STORE_THUMBNAIL_KEY =
+	/^(avatar\/[a-z0-9]{25}|store\/consumable-previews\/[^/]+|store-backpack-[^/]+)\.png$/i
 const STORE_THUMBNAIL_WIDTH = 256
 
 /** A transformed image and the type it was encoded as. */

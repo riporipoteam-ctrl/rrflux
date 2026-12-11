@@ -236,6 +236,38 @@ describe('img endpoints', () => {
 		}
 	})
 
+	it('serves backpack item thumbnails at 256px wide when no size is requested', async () => {
+		// The Backpack Items tab renders the same ~200px tiles as the store
+		// grid, so its consumable previews and versioned fallbacks get the
+		// same 256px default instead of streaming in full-size.
+		const pfp = await SELF.fetch(`${ORIGIN}/DefaultPFP.png`)
+		const sourceBytes = new Uint8Array(await pfp.arrayBuffer())
+		expect(jpegSize(sourceBytes).width).toBe(600)
+		await putBlob(env, 'IMAGES', 'store/consumable-previews/test-item.png', sourceBytes.buffer, {
+			contentType: 'image/png',
+		})
+		await putBlob(env, 'IMAGES', 'store-backpack-weapon-v2.png', sourceBytes.buffer, {
+			contentType: 'image/png',
+		})
+		const mockFetch = vi.fn(async () => new Response(null, { status: 404 }))
+		vi.stubGlobal('fetch', mockFetch)
+		try {
+			for (const key of [
+				'store/consumable-previews/test-item.png',
+				'store-backpack-weapon-v2.png',
+			]) {
+				const res = await SELF.fetch(`${ORIGIN}/${key}`)
+				expect(res.status).toBe(200)
+				expect(res.headers.get('content-type')).toBe('image/png')
+				const body = new Uint8Array(await res.arrayBuffer())
+				expect(jpegSize(body).width).toBe(256)
+				expect(body.length).toBeLessThan(sourceBytes.length)
+			}
+		} finally {
+			vi.unstubAllGlobals()
+		}
+	})
+
 	it('ignores edge-cache entries stored under the old unversioned key', async () => {
 		// Pre-fix entries were cached under the bare request URL. Seed one
 		// with junk bytes: the versioned key must miss it and serve the real
