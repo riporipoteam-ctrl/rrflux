@@ -1,12 +1,11 @@
-# v1.1.16 Subscribe click + backpack 12/12 proof, take 10 (2026-12-11, Bob)
-# Take-9 found the profile: clicking friend FluxTester43's name opens his full
-# profile, and "Subscribe now" sits at the right end of the stats bar at
-# (1545,920) — the (960,600) guess missed empty banner space. Search typing is
-# a dead end for the duo harness (type: works at login, never lands in the
-# search field, 3 takes) — do NOT waste runs on SEARCH PLAYERS again.
-# This run: Subscribe FluxTester43 at the REAL coords and confirm 0 -> 1, then
-# Backpack Items tab with a 60s wait to prove PR #174 (256px consumable
-# previews) paints 12/12.
+# v1.1.16 Subscribe double-click + backpack 12/12 proof, take 11 (2026-12-11, Bob)
+# Take-10: single click on "Subscribe now" did NOT subscribe (account 23 count
+# still 0). Lead hypothesis: single click only highlights/arms the button —
+# the same two-click pattern as Store tiles all day. This run DOUBLE-CLICKS
+# Subscribe and screenshots after each click.
+# Also verifies PR #175 (dead thumbnail hashes -> category fallbacks, whole-cake
+# preview for 87 Flavor Cake, cache v3): Backpack Items tab, 60s wait, expect
+# 12/12 with real images, cake tile showing the WHOLE cake not a slice.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -45,13 +44,16 @@ shot:people
 click:420,365
 wait:15
 shot:friend43_profile
-# Subscribe now — REAL position, right end of the stats bar (1545,920)
+# Subscribe now — DOUBLE-CLICK (first click arms, second subscribes)
+click:1545,920
+wait:3
+shot:subscribe_first_click
 click:1545,920
 wait:8
 shot:subscribe_clicked
 wait:5
 shot:subscribe_after
-# Backpack Items tab, 60s proof (PR #174): back to Home, Store via bottom bar
+# Backpack Items tab, 60s proof (PR #175): back to Home, Store via bottom bar
 click:170,65
 wait:5
 shot:back_people
