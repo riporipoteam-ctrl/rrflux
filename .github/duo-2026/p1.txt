@@ -1,6 +1,6 @@
-# v1.1.16 store grid + backpack items check, take 5 (2026-12-11, Bob)
-# USER: store tiles load slow or not at all; click search bar TWICE -> tabs on top
-# (Clothing / Backpack Items) appear; check Backpack Items. Tiles need TWO clicks.
+# v1.1.16 store grid + backpack items check, take 6 (2026-12-11, Bob)
+# RE-RUN: take 5 (run 48816578765) died in 1m59s on GitHub infra errors, nothing ran.
+# Also verifies the img fix (PR #172, merged): store thumbnails now 256px, grid should fill fast.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
