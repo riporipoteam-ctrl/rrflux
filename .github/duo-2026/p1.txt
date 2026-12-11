@@ -1,4 +1,4 @@
-# v1.1.16 boot + item-load check
+# v1.1.16 item-load proof + Subscribe check (2026-12-11, Bob)
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -25,21 +25,51 @@ wait:60
 shot:load_90
 wait:60
 shot:load_150
-# 2026-12-11 01:10 v1.1.16 release + CAI gift/backpack fix: Watch -> Backpack (2 clicks), shots
+# Store: items must render with 3D models (bug: store/backpack models not displaying)
 front
 tap:TAB
 wait:8
 shot:watch_home
+click:969,1020
+wait:15
+shot:store
+# click first store item tile
+click:700,400
+wait:10
+shot:store_item
+# buy attempt (BUY button, lower area of item panel)
+click:960,900
+wait:10
+shot:store_buy
+# gift box should spawn in front of player - screenshot, then click center to open
+wait:5
+shot:giftbox
+click:960,540
+wait:10
+shot:gift_open
+# Backpack Items tab: owned items must show 3D models
+front
+tap:TAB
+wait:8
 click:1263,260
 wait:3
 click:1263,260
-wait:20
-shot:backpack
-click:1263,300
-wait:20
-shot:backpack_50
-click:700,500
 wait:15
-shot:backpack_item
+click:1116,152
+wait:15
+shot:backpack_items
 tap:TAB
 wait:5
+# This Room -> P2 (FluxTester44) profile -> Subscribe flip check
+front
+tap:TAB
+wait:8
+click:1260,1020
+wait:10
+shot:thisroom
+click:700,300
+wait:8
+shot:thisroom_click
+click:960,540
+wait:8
+shot:profile_maybe
