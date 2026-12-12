@@ -1,4 +1,2 @@
-front
-click:1156,711
-wait:8
-shot:n1_create
+wait:20
+shot:n2
