@@ -1,7 +1,6 @@
-# take 23 (2026-12-12, Bob): badge picker via @username header, backpack grid
-# (tab re-click), room join + dorm re-entry. Take-22 lessons: PROFILE opens
-# Home panel (header ~390,102), close store with back (170,65) before
-# bottom-bar clicks, verify surface with shots before clicking.
+# take 24 (2026-12-12, Bob): Badges tab + Cheer Badge equip attempt, backpack
+# grid, room join, Dorm Room -> re-entry. Take-23 coords: Badges tab
+# (1250,152), Cheer Badge button (927,752), Dorm Room -> (1540,228).
 wait:30
 shot:pick
 click:1618,235
@@ -30,19 +29,36 @@ front
 tap:TAB
 wait:12
 shot:watch_home
-# Own profile via Home panel header
+# Own profile -> Badges tab -> Cheer Badge
 click:215,1008
 wait:20
 shot:home_panel
 click:390,102
 wait:20
 shot:own_profile
-wait:20
-shot:own_profile_40
-# Back to watch, then store backpack grid
+click:1250,152
+wait:15
+shot:badges_tab
+wait:15
+shot:badges_tab_30
 click:170,65
 wait:10
-shot:after_profile_back
+shot:after_badges_back
+# Cheer Badge button is on profile tab; reopen profile if needed
+click:390,102
+wait:15
+shot:profile_again
+click:927,752
+wait:15
+shot:cheer_badge
+wait:15
+shot:cheer_badge_30
+click:170,65
+wait:8
+click:170,65
+wait:10
+shot:after_profile_close
+# Store backpack grid
 front
 tap:TAB
 wait:10
@@ -61,17 +77,15 @@ wait:15
 shot:backpack_15
 wait:45
 shot:backpack_60
-# Close store fully before bottom bar
 click:170,65
 wait:8
 click:170,65
 wait:10
 shot:after_store_close
+# PLAY -> room detail -> JOIN PUBLIC ROOM
 front
 tap:TAB
 wait:10
-shot:watch_again
-# PLAY menu -> RecCenter detail -> JOIN PUBLIC ROOM
 click:537,1008
 wait:20
 shot:play_menu
@@ -85,14 +99,14 @@ wait:30
 shot:join_45
 wait:60
 shot:join_105
-wait:60
-shot:join_165
-# HOME -> dorm re-entry
+# HOME panel -> Dorm Room -> re-entry
 front
 tap:TAB
 wait:10
-shot:before_home
 click:381,1008
+wait:20
+shot:home_in_room
+click:1540,228
 wait:15
 shot:dorm_reentry_15
 wait:30
