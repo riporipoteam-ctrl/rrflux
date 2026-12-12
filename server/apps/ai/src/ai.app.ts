@@ -533,7 +533,11 @@ const app = new Hono<App>()
 			const sttUrl = c.env.ROOMIE_STT_URL || voiceUrl.replace(/\/tts\/?$/, '/stt')
 			if (!token || !sttUrl) return c.json({ success: false, error: 'stt_not_configured' }, 503)
 			if (audio.byteLength > 1_500_000) return c.json({ success: false, error: 'audio_too_large' }, 413)
-			const text = await transcribeRoomieAudio(new Uint8Array(audio), token, sttUrl)
+			let text = await transcribeRoomieAudio(new Uint8Array(audio), token, sttUrl)
+			// Voice Space dead (404 Dec 12): fall back to built-in Workers AI STT.
+			if (text === null && !sttUrl.startsWith('https://roomie.builtin/')) {
+				text = await transcribeRoomieAudio(new Uint8Array(audio), token, 'https://roomie.builtin/roomie/stt')
+			}
 			if (text === null) return c.json({ success: false, error: 'stt_unavailable', detail: lastSttDetail() }, 502)
 			return c.json({ success: true, error: null, value: { text } })
 		}
