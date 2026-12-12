@@ -1,8 +1,8 @@
-# set 1 (take-18): profile state, then ONE click on Subscribe/Unsubscribe, shots at ~3 s and ~10 s
+# set 2 (take-18): profile state, then ONE click on Subscribe/Unsubscribe, shots at ~3 s and ~10 s
 front
-shot:s1_before
+shot:s2_before
 click:1545,920
 wait:1
-shot:s1_click_3s
+shot:s2_click_3s
 wait:7
-shot:s1_click_10s
+shot:s2_click_10s
