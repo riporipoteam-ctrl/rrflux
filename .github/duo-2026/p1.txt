@@ -1,6 +1,6 @@
-# take 24 (2026-12-12, Bob): Badges tab + Cheer Badge equip attempt, backpack
-# grid, room join, Dorm Room -> re-entry. Take-23 coords: Badges tab
-# (1250,152), Cheer Badge button (927,752), Dorm Room -> (1540,228).
+# take 25 (2026-12-12, Bob): cheer picker (Profile tab), store backpack,
+# double-click JOIN, Dorm Room re-entry. Take-24 lessons: JOIN single click
+# does nothing; profile close missed -> verify with shots.
 wait:30
 shot:pick
 click:1618,235
@@ -29,32 +29,21 @@ front
 tap:TAB
 wait:12
 shot:watch_home
-# Own profile -> Badges tab -> Cheer Badge
+# Own profile -> Cheer Badge button (Profile tab)
 click:215,1008
 wait:20
 shot:home_panel
 click:390,102
 wait:20
 shot:own_profile
-click:1250,152
-wait:15
-shot:badges_tab
-wait:15
-shot:badges_tab_30
-click:170,65
-wait:10
-shot:after_badges_back
-# Cheer Badge button is on profile tab; reopen profile if needed
-click:390,102
-wait:15
-shot:profile_again
 click:927,752
 wait:15
 shot:cheer_badge
 wait:15
 shot:cheer_badge_30
 click:170,65
-wait:8
+wait:10
+shot:after_cheer_back
 click:170,65
 wait:10
 shot:after_profile_close
@@ -62,6 +51,7 @@ shot:after_profile_close
 front
 tap:TAB
 wait:10
+shot:watch_again
 click:969,1008
 wait:20
 shot:store_home
@@ -82,7 +72,7 @@ wait:8
 click:170,65
 wait:10
 shot:after_store_close
-# PLAY -> room detail -> JOIN PUBLIC ROOM
+# PLAY -> room detail -> double-click JOIN PUBLIC ROOM
 front
 tap:TAB
 wait:10
@@ -92,7 +82,9 @@ shot:play_menu
 click:820,275
 wait:10
 shot:room_detail
-click:497,700
+click:497,713
+wait:2
+click:497,713
 wait:15
 shot:join_15
 wait:30
