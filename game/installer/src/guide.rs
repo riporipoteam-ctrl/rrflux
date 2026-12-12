@@ -19,6 +19,10 @@ const MARKER: &str = ".defender_guide_shown";
 /// Show the one-time exclusion guide unless the marker file says it was
 /// already shown. Never blocks the install on any failure.
 pub(crate) fn maybe_show_defender_guide(dir: &Path) {
+    // CI/automation: never block a headless launch on a modal dialog.
+    if std::env::var_os("FLUXREC_CI").is_some() || std::env::var_os("CI").is_some() {
+        return;
+    }
     if dir.join(MARKER).exists() {
         return;
     }
