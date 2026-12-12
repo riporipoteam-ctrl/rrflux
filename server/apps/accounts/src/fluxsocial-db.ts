@@ -45,7 +45,8 @@ export const FLUXSOCIAL_SCHEMA_DDL: string[] = [
 		account_id INTEGER PRIMARY KEY,
 		session_hash TEXT NOT NULL,
 		created_at INTEGER NOT NULL,
-		last_used_at INTEGER NOT NULL
+		last_used_at INTEGER NOT NULL,
+		expires_at INTEGER NOT NULL
 	)`,
 	`CREATE TABLE IF NOT EXISTS flux_social_privacy (
 		account_id INTEGER PRIMARY KEY,
@@ -139,14 +140,15 @@ export async function issueWebsiteSession(db: D1Database, accountId: number): Pr
 	const now = Math.floor(Date.now() / 1000)
 	await db
 		.prepare(
-			`INSERT INTO flux_social_links (account_id, session_hash, created_at, last_used_at)
-			 VALUES (?1, ?2, ?3, ?4)
+			`INSERT INTO flux_social_links (account_id, session_hash, created_at, last_used_at, expires_at)
+			 VALUES (?1, ?2, ?3, ?4, ?5)
 			 ON CONFLICT (account_id) DO UPDATE SET
 			   session_hash = excluded.session_hash,
 			   created_at = excluded.created_at,
-			   last_used_at = excluded.last_used_at`
+			   last_used_at = excluded.last_used_at,
+			   expires_at = excluded.expires_at`
 		)
-		.bind(accountId, await sha256hex(token), now, now)
+		.bind(accountId, await sha256hex(token), now, now, now + WEBSITE_SESSION_TTL_SECONDS)
 		.run()
 	return token
 }
