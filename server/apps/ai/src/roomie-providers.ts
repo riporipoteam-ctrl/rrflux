@@ -91,8 +91,11 @@ export async function transcribeRoomieAudio(
 			console.warn('roomie stt upstream', response.status, JSON.stringify(data?.detail ?? '').slice(0, 600))
 			return null
 		}
-		return typeof data?.text === 'string' ? data.text.trim().slice(0, 2_000) || null : null
+		if (typeof data?.text === 'string' && data.text.trim()) return data.text.trim().slice(0, 2_000)
+		sttDetail = [`ok-empty status=${response.status} body=${JSON.stringify(data).slice(0, 200)}`]
+		return null
 	} catch (err) {
+		sttDetail = [`fetch threw: ${String(err).slice(0, 200)} url=${sttUrl}`]
 		console.warn('roomie stt fetch failed', String(err))
 		return null
 	}
