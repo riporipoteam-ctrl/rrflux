@@ -13,6 +13,7 @@ import {
 import { withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
 
 import { imageBytes, json, ServiceStatus } from './openapi'
+import { EMBEDDED_PREVIEWS } from './embedded-previews'
 import bundledRoomImages from '../static/room-image-assets.json'
 
 import type { BlobBinding, BlobRead } from '@repo/blob-store'
@@ -705,6 +706,18 @@ app.get(
 		// Room catalog thumbnails are immutable upstream assets. Keep the small
 		// recovered catalog set local so newly restored templates do not render as
 		// transparent 1x1 placeholders when the shared image blob store lacks them.
+		// Embedded model previews (base64 in code; see embedded-previews.ts).
+		const embeddedPreview = EMBEDDED_PREVIEWS[key]
+		if (embeddedPreview) {
+			const bytes = Uint8Array.from(atob(embeddedPreview), (ch) => ch.charCodeAt(0))
+			return serveStaticAsset(
+				c.env,
+				new Response(bytes, { headers: { 'content-type': 'image/png' } }),
+				effectiveTransform,
+				signing
+			)
+		}
+
 		const bundledRoomImage = BUNDLED_ROOM_IMAGES[key]
 		if (bundledRoomImage) {
 			const staticAsset = await c.env.ASSETS.fetch(
