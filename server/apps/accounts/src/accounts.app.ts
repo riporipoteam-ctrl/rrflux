@@ -1489,6 +1489,69 @@ const app = new Hono<App>()
 		}
 	)
 
+	.get(
+		'/fluxsocial/photo/:imageId{[0-9]+}',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: 'One in-game photo (share-link landing)',
+			description:
+				'The photo behind a camera share link. Public photos are readable by ' +
+				'anyone; private ones only with the owner website session.',
+			responses: {
+				200: json(JsonObject, 'The photo'),
+				404: { description: 'No such photo, or not public' },
+			},
+		}),
+		async (c) => {
+			const imageId = Number.parseInt(c.req.param('imageId'), 10)
+			const row = await c.env.DB.prepare('SELECT data FROM image WHERE id = ?1')
+				.bind(imageId)
+				.first<{ data: string }>()
+				.catch(() =>
+					c.env.DB.prepare(
+						"SELECT data FROM image WHERE json_extract(data, '$.Id') = ?1"
+					)
+						.bind(imageId)
+						.first<{ data: string }>()
+				)
+			if (!row) return c.json({ success: false, error: 'photo not found' }, 404)
+			const d = JSON.parse(row.data)
+			const ownerId = Number(d.PlayerId ?? 0)
+			const visibilities = await getPhotoVisibilities(c.env.DB, ownerId).catch(
+				() => new Map<number, 'public' | 'private'>()
+			)
+			const visibility = visibilities.get(d.Id) ?? 'private'
+			if (visibility !== 'public') {
+				const sessionId = await websiteSessionId(c)
+				if (sessionId !== ownerId) {
+					return c.json({ success: false, error: 'photo not found' }, 404)
+				}
+			}
+			const account = ownerId ? await getAccount(c.env.DB, ownerId) : null
+			return c.json({
+				photo: {
+					imageId: d.Id,
+					id: d.Id,
+					imageName: d.ImageName,
+					imageUrl: d.ImageName
+						? `https://img.ripo-ripoteam.workers.dev/${d.ImageName}`
+						: null,
+					roomId: d.RoomId,
+					takenAt: d.CreatedAt ?? null,
+					visibility,
+					owner: account
+						? {
+								accountId: account.accountId,
+								username: account.username,
+								displayName: account.displayName,
+								profileImage: account.profileImage,
+							}
+						: null,
+				},
+			})
+		}
+	)
+
 	.patch(
 		'/fluxsocial/photos/:imageId{[0-9]+}',
 		describeRoute({

@@ -120,7 +120,7 @@ export const configRoutes = new Hono<App>({ strict: false })
 				'deploy-time base domain so share links point at this deployment.',
 			responses: { 200: json(ApiConfigV2, 'The client config') },
 		}),
-		(c) => c.json({ ...apiConfigV2, ShareBaseUrl: `https://www.${c.env.DOMAIN}/{0}` })
+		(c) => c.json({ ...apiConfigV2, ShareBaseUrl: 'https://flux.sitey.my/{0}' })
 	)
 	.get(
 		'/api/versioncheck/v4',
