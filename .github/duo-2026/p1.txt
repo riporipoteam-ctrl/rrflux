@@ -1,14 +1,7 @@
-# v1.1.16 Subscribe LIVE-REFRESH proof, take 18 (2026-12-12, Bob)
-# Take-17 was a HARNESS failure, not a fix result: the Friends list never
-# rendered (PEOPLE highlighted but content stayed on Home), so the (420,365)
-# clicks landed on the Create tile and the profile never opened. This script
-# hardens the navigation: longer wait after PEOPLE + a second PEOPLE click
-# (harmless if the list already loaded) + a verify shot before touching the
-# friend name. Same distinguishing test as take-17: double-click Subscribe,
-# then close + re-open the profile — if re-opened shows 1 + Unsubscribe the
-# subscribe fired and the UI was stale (fix failed); if 0 + "Subscribe now"
-# the clicks never fired (harness). PR #177 (SelfAccountUpdate) deployed.
-# login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
+# take 20 (2026-12-12, Bob): dorm load hang repro. User reports loading stops
+# at 25% going into dorm after clicking Play (launcher 1.1.16). Login, reach
+# Watch home, click PLAY, watch the load with timed shots. Log endpoints will
+# show which call hangs/errors during dorm entry.
 wait:30
 shot:pick
 click:1618,235
@@ -24,7 +17,6 @@ shot:account_card
 click:1308,621
 wait:30
 shot:load_30
-# Terms of Service dialog -> I ACCEPT
 click:1360,748
 wait:8
 click:1360,748
@@ -34,51 +26,17 @@ wait:60
 shot:load_90
 wait:60
 shot:load_150
-# PEOPLE tab (bottom bar). Friends list loads SLOWLY — wait 45s, then click
-# PEOPLE a second time in case the first tap didn't switch the page, wait 30s.
 front
 tap:TAB
 wait:12
 shot:watch_home
-click:1116,1008
-wait:45
-shot:people
-click:1116,1008
+# PLAY (bottom bar) -> dorm load
+click:537,1008
+wait:15
+shot:dorm_15
 wait:30
-shot:people2
-# Open friend FluxTester43's full profile — DOUBLE-CLICK his name.
-click:420,365
-wait:3
-click:420,365
-wait:20
-shot:profile_before
-# DOUBLE-CLICK Subscribe now (first click only arms it) — longer settle (10s).
-click:1545,920
-wait:3
-click:1545,920
-wait:10
-shot:after_subscribe
-wait:7
-shot:after_subscribe_2
-# CLOSE the profile and RE-OPEN it — the distinguishing shot.
-click:170,65
-wait:5
-click:420,365
-wait:3
-click:420,365
-wait:20
-shot:profile_reopened
-# ONE click on the Subscribe/Unsubscribe button, whatever it says now.
-click:1545,920
-wait:10
-shot:after_toggle
-wait:7
-shot:after_toggle_2
-# Re-open once more for the final state.
-click:170,65
-wait:5
-click:420,365
-wait:3
-click:420,365
-wait:20
-shot:profile_final
+shot:dorm_45
+wait:60
+shot:dorm_105
+wait:60
+shot:dorm_165
