@@ -30,7 +30,7 @@ export function createRoomieProviders(options: {
 						'x-roomie-token': options.serviceToken,
 					},
 					body: JSON.stringify({ messages }),
-					redirect: 'error',
+					redirect: 'follow',
 					signal: AbortSignal.timeout(90_000),
 				})
 				if (!response.ok) return null
@@ -49,7 +49,7 @@ export function createRoomieProviders(options: {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json', 'x-roomie-token': options.serviceToken },
 					body: JSON.stringify({ image: imageUrl, prompt }),
-					redirect: 'error',
+					redirect: 'follow',
 					signal: AbortSignal.timeout(60_000),
 				})
 				if (!response.ok) return null
@@ -82,7 +82,7 @@ export async function transcribeRoomieAudio(
 			method: 'POST',
 			headers: { 'Content-Type': 'audio/wav', 'x-roomie-token': token },
 			body: audio as BodyInit,
-			redirect: 'error',
+			redirect: 'follow',
 			signal: AbortSignal.timeout(120_000),
 		})
 		const data = await response.json().catch(() => null) as { text?: unknown; detail?: unknown } | null

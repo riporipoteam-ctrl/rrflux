@@ -13,7 +13,7 @@ export async function synthesizeRoomiePcm(
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', 'x-roomie-token': token },
 			body: JSON.stringify({ text }),
-			redirect: 'error',
+			redirect: 'follow',
 			signal: AbortSignal.timeout(90_000),
 		})
 		if (!response.ok || response.headers.get('x-audio-format') !== 'pcm16le' ||
@@ -54,7 +54,7 @@ export async function synthesizeRoomieMp3(
 		endpoint.searchParams.set('q', normalized.slice(0, 200))
 		const response = await fetcher(endpoint, {
 			headers: { 'User-Agent': 'Mozilla/5.0' },
-			redirect: 'error',
+			redirect: 'follow',
 			signal: AbortSignal.timeout(30_000),
 		})
 		const contentType = response.headers.get('content-type') || ''
