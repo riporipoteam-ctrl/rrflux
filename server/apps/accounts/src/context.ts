@@ -20,6 +20,9 @@ export type Env = SharedHonoEnv & {
 	// re-implementing the economy here; calls go via `https://proxy.internal...`
 	// and authenticate with a short-lived service token (see mintServiceToken).
 	ECON: Fetcher
+	// Test-only override for the Firebase securetoken JWKS (JSON). Unset in
+	// production, where the grant verifier fetches Google's JWKS.
+	FIREBASE_JWKS_JSON?: string
 }
 
 /** Variables can be extended */

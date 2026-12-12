@@ -434,3 +434,15 @@ export const FluxSocialShopPurchaseResponse = z.object({
 	plusUntil: z.string().nullable().describe('ISO-8601 Plus expiry, or null'),
 	boostsGranted: z.int().optional().describe('Room boosts granted (boost packs only)'),
 })
+
+/**
+ * `POST /fluxsocial/shop/credit-tokens` response — a token pack bought on
+ * Flux Social with Flux Coins, credited to the game account. The request
+ * carries a Firebase ID token whose signed `fluxGrant` claims name the
+ * account, amount and idempotency key (minted by the buyTokenPack function
+ * after the coin debit); there is no request body.
+ */
+export const FluxSocialCreditTokensResponse = z.object({
+	tokens: z.int().describe('Game token balance after the credit'),
+	applied: z.boolean().describe('False when this grant was already applied (retry)'),
+})

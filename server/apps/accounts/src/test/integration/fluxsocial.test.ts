@@ -531,3 +531,118 @@ describe('POST /fluxsocial/link-credentials', () => {
 		expect(res.status).toBe(400)
 	})
 })
+
+describe('POST /fluxsocial/shop/credit-tokens', () => {
+	// A locally generated RSA keypair stands in for Google's securetoken keys;
+	// the worker verifies against it via the FIREBASE_JWKS_JSON test override.
+	let privateKey: CryptoKey
+
+	const b64url = (input: ArrayBuffer | string): string => {
+		const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : new Uint8Array(input)
+		let binary = ''
+		for (const byte of bytes) binary += String.fromCharCode(byte)
+		return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+	}
+
+	const grantToken = async (overrides: Record<string, unknown> = {}): Promise<string> => {
+		const now = Math.floor(Date.now() / 1000)
+		const header = b64url(JSON.stringify({ alg: 'RS256', kid: 'test-kid', typ: 'JWT' }))
+		const payload = b64url(
+			JSON.stringify({
+				iss: 'https://securetoken.google.com/flux-544a6',
+				aud: 'flux-544a6',
+				iat: now,
+				exp: now + 600,
+				sub: 'fluxrec:42',
+				fluxGrant: {
+					accountId: 42,
+					tokens: 1000,
+					packId: 'tokens1000',
+					idempotencyKey: 'test-grant-1',
+				},
+				...overrides,
+			})
+		)
+		const signature = await crypto.subtle.sign(
+			'RSASSA-PKCS1-v1_5',
+			privateKey,
+			new TextEncoder().encode(`${header}.${payload}`)
+		)
+		return `${header}.${payload}.${b64url(signature)}`
+	}
+
+	beforeAll(async () => {
+		const pair = (await crypto.subtle.generateKey(
+			{
+				name: 'RSASSA-PKCS1-v1_5',
+				modulusLength: 2048,
+				publicExponent: new Uint8Array([1, 0, 1]),
+				hash: 'SHA-256',
+			},
+			true,
+			['sign', 'verify']
+		)) as CryptoKeyPair
+		privateKey = pair.privateKey
+		const jwk = (await crypto.subtle.exportKey('jwk', pair.publicKey)) as unknown as Record<
+			string,
+			unknown
+		>
+		jwk.kid = 'test-kid'
+		;(env as Record<string, unknown>).FIREBASE_JWKS_JSON = JSON.stringify({ keys: [jwk] })
+	})
+
+	test('a valid grant credits tokens through econ', async () => {
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/shop/credit-tokens`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${await grantToken()}` },
+		})
+		expect(res.status).toBe(200)
+		const body = (await res.json()) as { tokens: number; applied: boolean }
+		expect(body.tokens).toBe(21000)
+		expect(body.applied).toBe(true)
+	})
+
+	test('no token 401s', async () => {
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/shop/credit-tokens`, {
+			method: 'POST',
+		})
+		expect(res.status).toBe(401)
+	})
+
+	test('a grant for another Firebase project 401s', async () => {
+		const token = await grantToken({
+			iss: 'https://securetoken.google.com/other-project',
+			aud: 'other-project',
+		})
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/shop/credit-tokens`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${token}` },
+		})
+		expect(res.status).toBe(401)
+	})
+
+	test('a tampered grant 401s', async () => {
+		const token = await grantToken()
+		const [header, , signature] = token.split('.')
+		const now = Math.floor(Date.now() / 1000)
+		const forged = b64url(
+			JSON.stringify({
+				iss: 'https://securetoken.google.com/flux-544a6',
+				aud: 'flux-544a6',
+				iat: now,
+				exp: now + 600,
+				fluxGrant: {
+					accountId: 42,
+					tokens: 999999,
+					packId: 'tokens1000',
+					idempotencyKey: 'forged',
+				},
+			})
+		)
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/shop/credit-tokens`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${header}.${forged}.${signature}` },
+		})
+		expect(res.status).toBe(401)
+	})
+})
