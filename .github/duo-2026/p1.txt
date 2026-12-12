@@ -25,52 +25,29 @@ shot:after_tos
 wait:60
 wait:60
 front
-tap:TAB
-wait:12
-shot:watch_home_level
-# Own profile via @username header, then Badges tab + Cheer Badge picker.
-click:390,102
-wait:20
-shot:profile
-click:1250,152
-wait:10
-shot:badges_tab
-click:927,752
-wait:10
-shot:cheer_badge_picker
-click:170,65
-wait:5
-click:170,65
-wait:5
-# Challenges surface via PLAY menu (exploratory shot; coords unproven).
-click:537,1008
+# Roomie in-game test: Home > Backpack (1263,260) > Tools tab two clicks (696,152)
+click:1263,260
 wait:15
-shot:play_menu_challenges
-click:170,65
-wait:5
-# Create -> choose base room: templates must be visible + clonable.
-click:825,1008
-wait:15
-shot:create_menu
-shot:create_base_room
-click:170,65
-wait:5
-# Store -> search -> Backpack Items grid (all tiles real, fast).
-click:969,1008
-wait:20
-shot:store_home
-click:960,120
+shot:backpack_open
+click:696,152
 wait:3
-click:960,120
-wait:10
-click:778,152
-wait:30
-shot:backpack_grid_30
-wait:30
-shot:backpack_grid_60
-# Roomie: search backpack for Roomie tool (spawn coords unproven; shot only).
-click:960,120
-wait:3
-type:Roomie
+click:696,152
 wait:15
-shot:roomie_search
+shot:tools_tab
+# Roomie tile: tools grid Share Cam / Maker Pen / Roomie / Clothing Customizer.
+# Try third tile area, screenshot each step.
+click:900,400
+wait:5
+shot:roomie_tile_click
+click:900,400
+wait:15
+shot:roomie_spawned
+wait:20
+shot:roomie_chat
+click:960,900
+wait:5
+type:hello roomie
+wait:15
+shot:roomie_reply
+wait:20
+shot:roomie_final
