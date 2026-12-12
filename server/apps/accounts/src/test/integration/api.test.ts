@@ -731,6 +731,7 @@ describe('auth-gated endpoints', () => {
 			'POST /account/me/fluxsocial/linkcode',
 			'POST /account/me/phone',
 			'POST /fluxsocial/exchange',
+			'POST /fluxsocial/link-credentials',
 			'POST /fluxsocial/privacy',
 			'POST /fluxsocial/shop/purchase',
 			'POST /fluxsocial/unlink',
