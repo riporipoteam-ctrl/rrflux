@@ -1269,19 +1269,27 @@ const app = new Hono<App>()
 			},
 		}),
 		async (c) => {
-			const id = await websiteSessionId(c)
-			if (id === null) return unauthorized(c)
-			const account = (await getAccount(c.env.DB, id)) ?? defaultAccount(id)
-			const privacy = await getPrivacy(c.env.DB, id)
-			return c.json({
-				accountId: account.accountId,
-				username: account.username,
-				displayName: account.displayName,
-				profileImage: account.profileImage,
-				isDeveloper: account.isDeveloper === true,
-				isModerator: account.isModerator === true,
-				privacy,
-			})
+			try {
+				const id = await websiteSessionId(c)
+				if (id === null) return unauthorized(c)
+				const account = (await getAccount(c.env.DB, id)) ?? defaultAccount(id)
+				const privacy = await getPrivacy(c.env.DB, id)
+				return c.json({
+					accountId: account.accountId,
+					username: account.username,
+					displayName: account.displayName,
+					profileImage: account.profileImage,
+					isDeveloper: account.isDeveloper === true,
+					isModerator: account.isModerator === true,
+					privacy,
+				})
+			} catch (error) {
+				console.error('fluxsocial/me failed', error)
+				return c.json(
+					{ success: false, error: `me failed: ${String(error).slice(0, 200)}` },
+					500
+				)
+			}
 		}
 	)
 
