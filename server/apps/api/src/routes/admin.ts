@@ -35,6 +35,12 @@ import {
 import { grantConsumable, ROOM_BOOST_DESC } from '../../../econ/src/consumables-db'
 import { json, jsonBody } from '../openapi'
 import {
+	createLoadingScreen,
+	deleteLoadingScreen,
+	listLoadingScreens,
+	setLoadingScreenActive,
+} from '../loading-screens-db'
+import {
 	ADMIN_BAN_DETAILS_PREFIX,
 	adminBanReason,
 	banFromReport,
@@ -549,6 +555,105 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			}
 		}
 		return c.json({ success: true as const, cleared: true as const })
+	})
+	// ---- Loading screens (multiple, rotating) ------------------------------
+	// Published promos shown while switching rooms. The rooms worker serves
+	// every active screen in the room's LoadScreens array; the client rotates.
+	.post('/api/admin/v1/loading-screens/create', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		let form: FormData
+		try {
+			form = await c.req.formData()
+		} catch {
+			return c.json({ success: false as const, error: 'multipart_form_required' }, 400)
+		}
+		const title = String(form.get('title') ?? '').trim()
+		const description = String(form.get('description') ?? form.get('subtitle') ?? '').trim()
+		if (title.length === 0 || title.length > 120 || description.length > 240) {
+			return c.json({ success: false as const, error: 'title_or_description_invalid' }, 400)
+		}
+		const image = form.get('image')
+		if (!(image instanceof File)) {
+			return c.json({ success: false as const, error: 'image_must_be_a_file' }, 400)
+		}
+		if (image.size === 0 || image.size > MAX_ANNOUNCEMENT_IMAGE_BYTES) {
+			return c.json({ success: false as const, error: 'image_size_invalid' }, 413)
+		}
+		const mime = image.type.toLowerCase()
+		const ext = mime === 'image/png' ? '.png' : mime === 'image/jpeg' ? '.jpg' : null
+		if (ext === null) {
+			return c.json({ success: false as const, error: 'image_must_be_png_or_jpeg' }, 415)
+		}
+		const imageBytes = await image.arrayBuffer()
+		const signature = new Uint8Array(imageBytes.slice(0, 8))
+		const isPng =
+			ext === '.png' &&
+			signature.length === 8 &&
+			[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every(
+				(byte, index) => signature[index] === byte
+			)
+		const isJpeg =
+			ext === '.jpg' && signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff
+		if (!isPng && !isJpeg) {
+			return c.json({ success: false as const, error: 'image_content_invalid' }, 415)
+		}
+		const imageName = `loading-screens/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}${ext}`
+		try {
+			await putBlob(c.env, 'IMAGES', imageName, imageBytes, { contentType: mime })
+		} catch (error) {
+			logger.error('failed to store loading screen image', {
+				error: error instanceof Error ? error.message : String(error),
+			})
+			return c.json({ success: false as const, error: 'image_storage_failed' }, 503)
+		}
+		try {
+			const screen = await createLoadingScreen(c.env.DB, { title, description, imageName })
+			return c.json({ success: true as const, screen })
+		} catch (error) {
+			await deleteBlobs(c.env, 'IMAGES', imageName).catch(() => {})
+			logger.error('failed to save loading screen', {
+				error: error instanceof Error ? error.message : String(error),
+			})
+			return c.json({ success: false as const, error: 'loading_screen_storage_failed' }, 503)
+		}
+	})
+	.get('/api/admin/v1/loading-screens/list', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const screens = await listLoadingScreens(c.env.DB)
+		return c.json({
+			success: true as const,
+			screens: screens.map((s) => ({
+				...s,
+				imageUrl: `https://img.ripo-ripoteam.workers.dev/${s.imageName}`,
+			})),
+		})
+	})
+	.post('/api/admin/v1/loading-screens/delete', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+		const id = typeof body.id === 'string' ? body.id : ''
+		if (!id) return c.json({ success: false as const, error: 'id is required' }, 400)
+		const removed = await deleteLoadingScreen(c.env.DB, id)
+		if (!removed) return c.json({ success: false as const, error: 'no such loading screen' }, 404)
+		if (removed.imageName.startsWith('loading-screens/')) {
+			await deleteBlobs(c.env, 'IMAGES', removed.imageName).catch(() => {})
+		}
+		return c.json({ success: true as const, deleted: removed.id })
+	})
+	.post('/api/admin/v1/loading-screens/toggle', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+		const id = typeof body.id === 'string' ? body.id : ''
+		if (!id || typeof body.active !== 'boolean') {
+			return c.json({ success: false as const, error: 'id and active are required' }, 400)
+		}
+		const screen = await setLoadingScreenActive(c.env.DB, id, body.active)
+		if (!screen) return c.json({ success: false as const, error: 'no such loading screen' }, 404)
+		return c.json({ success: true as const, screen })
 	})
 	// ---- Flux Rec+ membership ---------------------------------------------
 	// hasPlus is what auth stamps into the token's `rn.plus` claim, and econ's
