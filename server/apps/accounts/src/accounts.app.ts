@@ -23,7 +23,7 @@ import {
 	withNotFound,
 	withOnError,
 } from '@repo/hono-helpers'
-import { validateAndGetAccountId } from '@repo/jwt'
+import { mintServiceToken, validateAndGetAccountId } from '@repo/jwt'
 
 // The notification-type ids the hub carries (owned by the `notify` worker). Imported as a
 // value — the enum has no runtime dependencies.
@@ -43,7 +43,12 @@ import {
 	FluxSocialExchangeResponse,
 	FluxSocialLinkCodeResponse,
 	FluxSocialMeResponse,
+	FluxSocialPhotoVisibilityRequest,
+	FluxSocialPhotoVisibilityResponse,
 	FluxSocialPrivacySettings,
+	FluxSocialShopPurchaseRequest,
+	FluxSocialShopPurchaseResponse,
+	FluxSocialShopResponse,
 	FluxSocialStatusResponse,
 	form,
 	HealthResponse,
@@ -66,6 +71,7 @@ import {
 	checkExchangeThrottle,
 	clearExchangeThrottle,
 	getAccountIdBySession,
+	getPhotoVisibilities,
 	getPrivacy,
 	hasWebsiteSession,
 	issueLinkCode,
@@ -73,6 +79,7 @@ import {
 	LINK_CODE_TTL_SECONDS,
 	redeemLinkCode,
 	revokeWebsiteSession,
+	setPhotoVisibility,
 	setPrivacy,
 } from './fluxsocial-db'
 import { resolveWhitelistedEmoji, WHITELISTED_EMOJIS } from './whitelisted-emojis'
@@ -128,6 +135,114 @@ async function websiteSessionId(c: Context<App>): Promise<number | null> {
  */
 async function fluxAccountId(c: Context<App>): Promise<number | null> {
 	return (await authedId(c)) ?? (await websiteSessionId(c))
+}
+
+// --- Flux-site shop (Plus / room boosts for game tokens). ---
+// CurrencyType.RecCenterTokens in econ (see econ currency.ts); the storefront
+// holding the room-boost packs is sf3 (see econ findStoreItem/loadStorefront).
+const SHOP_CURRENCY_TYPE = 2
+const SHOP_STOREFRONT_TYPE = 3
+
+interface ShopCatalogEntry {
+	id: 'plus' | 'roomBoost3' | 'roomBoost10'
+	name: string
+	description: string
+	/** Token price. For Plus this is the fallback when econ reports no price. */
+	price: number
+	/** The storefront PurchasableItemId (boost packs only). */
+	purchasableItemId?: number
+	/** Room boosts granted (boost packs only). */
+	boosts?: number
+}
+
+// Boost-pack prices mirror econ's with2026RoomBoostPrices (32322 → 1500 for 3,
+// 32323 → 4500 for 10). The purchase re-validates against econ's priceCheck,
+// so a drifted price here fails as 409 instead of over/undercharging.
+const SHOP_CATALOG: ShopCatalogEntry[] = [
+	{
+		id: 'plus',
+		name: 'Flux Rec+',
+		description: 'Flux Rec+ membership for 1 month — subscriber prices in the game store.',
+		price: 10000,
+	},
+	{
+		id: 'roomBoost3',
+		name: 'Room Boost ×3',
+		description: '3 room boosts — boost a room’s visibility in the game.',
+		price: 1500,
+		purchasableItemId: 32322,
+		boosts: 3,
+	},
+	{
+		id: 'roomBoost10',
+		name: 'Room Boost ×10',
+		description: '10 room boosts — boost a room’s visibility in the game.',
+		price: 4500,
+		purchasableItemId: 32323,
+		boosts: 10,
+	},
+]
+
+/** Whether the account’s Plus membership is currently active. */
+function isPlusActive(account: Account): boolean {
+	if (account.hasPlus !== true) return false
+	if (account.plusUntil === undefined) return true
+	return Date.parse(account.plusUntil) > Date.now()
+}
+
+/**
+ * Call econ over the ECON service binding as the given account. The call
+ * carries a 60-second service token minted with the shared JWT secret — econ
+ * validates it like any game JWT, and it dies before it can be replayed far.
+ * Throws when econ cannot be reached at all.
+ */
+async function econFetch(
+	c: Context<App>,
+	accountId: number,
+	path: string,
+	init?: RequestInit
+): Promise<Response> {
+	const secret = await c.env.JWT_SECRET.get()
+	if (secret === '') throw new Error('JWT_SECRET is empty')
+	const token = await mintServiceToken(accountId, secret)
+	const headers = new Headers(init?.headers)
+	headers.set('Authorization', `Bearer ${token}`)
+	if (init?.body !== undefined && !headers.has('Content-Type')) {
+		headers.set('Content-Type', 'application/json')
+	}
+	return c.env.ECON.fetch(`https://proxy.internal${path}`, { ...init, headers })
+}
+
+/** The account’s game-token balance from econ, or null when unreadable. */
+async function econTokenBalance(c: Context<App>, accountId: number): Promise<number | null> {
+	try {
+		const res = await econFetch(c, accountId, `/api/storefronts/v4/balance/${SHOP_CURRENCY_TYPE}`)
+		if (!res.ok) return null
+		const entries = (await res.json()) as Array<{ Balance?: unknown }>
+		const balance = entries[0]?.Balance
+		return typeof balance === 'number' ? balance : null
+	} catch {
+		return null
+	}
+}
+
+/** Flux Rec+ token price from econ, or null when econ has none configured. */
+async function econPlusPrice(c: Context<App>, accountId: number): Promise<number | null> {
+	const res = await econFetch(c, accountId, '/api/subscriptions/v1/prices')
+	if (!res.ok) throw new Error(`econ prices returned ${res.status}`)
+	const body = (await res.json()) as { Prices?: Array<{ TokenPrice?: unknown }> }
+	const price = body.Prices?.[0]?.TokenPrice
+	return typeof price === 'number' ? price : null
+}
+
+/** The `error` code of an econ error body, or null when it carries none. */
+async function econErrorCode(res: Response): Promise<string | null> {
+	try {
+		const body = (await res.json()) as { error?: unknown }
+		return typeof body.error === 'string' ? body.error : null
+	} catch {
+		return null
+	}
 }
 
 /**
@@ -1173,7 +1288,9 @@ const app = new Hono<App>()
 			summary: "Linked account's in-game photos",
 			description:
 				'Photos taken in-game (ShareCamera) by the linked game account. ' +
-				'Respects the show_photos privacy toggle. Image bytes served via the img worker.',
+				'Respects the show_photos privacy toggle. Image bytes served via the img worker. ' +
+				'Each photo carries its `visibility` (public/private); no explicitly-set row means ' +
+				'private — an in-game photo stays owner-only until the player posts it to the feed.',
 			security: WEBSITE_AUTHED,
 			responses: {
 				200: json(JsonObject, 'Photos taken by the linked account'),
@@ -1185,6 +1302,7 @@ const app = new Hono<App>()
 			if (id === null) return unauthorized(c)
 			const privacy = await getPrivacy(c.env.DB, id)
 			if (!privacy.showPhotos) return c.json({ photos: [] })
+			const visibilities = await getPhotoVisibilities(c.env.DB, id)
 			const rows = await c.env.DB.prepare(
 				'SELECT data FROM image WHERE player_id = ? ORDER BY rowid DESC LIMIT 100'
 			)
@@ -1195,10 +1313,12 @@ const app = new Hono<App>()
 					const d = JSON.parse(r.data)
 					return {
 						imageId: d.Id,
+						id: d.Id,
 						imageName: d.ImageName,
 						imageUrl: d.ImageName ? `https://img.recflare.net/${d.ImageName}` : null,
 						roomId: d.RoomId,
 						takenAt: d.CreatedAt ?? null,
+						visibility: visibilities.get(d.Id) ?? 'private',
 					}
 				} catch {
 					return null
@@ -1206,6 +1326,185 @@ const app = new Hono<App>()
 			})
 				.filter((p) => p !== null)
 			return c.json({ photos })
+		}
+	)
+
+	.patch(
+		'/fluxsocial/photos/:imageId{[0-9]+}',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: "Set one in-game photo's visibility",
+			description: [
+				'Sets a single photo public (on the Flux feed) or private (owner-only).',
+				'The Flux site calls this when the player posts a photo to the feed, so the',
+				'visibility persists server-side instead of living only in the page state.',
+				'Accepts either the game JWT or the website session token. The photo must',
+				'belong to the caller, otherwise 404. Anything but public/private is 400.',
+			].join(' '),
+			security: WEBSITE_AUTHED,
+			requestBody: jsonBody(
+				FluxSocialPhotoVisibilityRequest,
+				'The visibility to set'
+			),
+			responses: {
+				200: json(FluxSocialPhotoVisibilityResponse, 'The photo’s new visibility'),
+				400: { description: 'visibility was not public or private' },
+				401: UNAUTHORIZED_RESPONSE,
+				404: { description: 'No such photo for this account' },
+			},
+		}),
+		async (c) => {
+			const id = await fluxAccountId(c)
+			if (id === null) return unauthorized(c)
+			const imageId = Number.parseInt(c.req.param('imageId'), 10)
+			const body = await requestJson(c)
+			const visibility = body?.visibility
+			if (visibility !== 'public' && visibility !== 'private') {
+				return c.json({ success: false, error: 'visibility must be public or private' }, 400)
+			}
+			const owned = await c.env.DB.prepare(
+				'SELECT id FROM image WHERE id = ?1 AND player_id = ?2'
+			)
+				.bind(imageId, id)
+				.first<{ id: number }>()
+			if (owned === null || owned === undefined) {
+				return c.json({ success: false, error: 'photo not found' }, 404)
+			}
+			await setPhotoVisibility(c.env.DB, id, imageId, visibility)
+			return c.json({ imageId, visibility })
+		}
+	)
+
+	// --- Flux-site shop: Flux Rec+ and room boosts for game tokens. ---
+	// "Flux tokens" here are the GAME's token balance (econ RecCenterTokens,
+	// CurrencyType 2). Flux Coins are the site's own currency and are never
+	// spent or granted by these routes. Purchases go through econ's own
+	// endpoints over the ECON service binding, so spend/grant logic lives in
+	// exactly one place; on success the hub push below tells the game client
+	// to refresh live (no room switch or restart).
+	.get(
+		'/fluxsocial/shop',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: 'Flux-site shop state',
+			description:
+				'The linked account’s game-token balance, Flux Rec+ state, and what the ' +
+				'Flux-site shop sells for tokens. Accepts either the game JWT or the ' +
+				'website session token.',
+			security: WEBSITE_AUTHED,
+			responses: {
+				200: json(FluxSocialShopResponse, 'Token balance, Plus state, and the catalog'),
+				401: UNAUTHORIZED_RESPONSE,
+				502: { description: 'The econ worker could not be reached' },
+			},
+		}),
+		async (c) => {
+			const id = await fluxAccountId(c)
+			if (id === null) return unauthorized(c)
+			try {
+				const [tokens, plusPrice, account] = await Promise.all([
+					econTokenBalance(c, id),
+					econPlusPrice(c, id),
+					getAccount(c.env.DB, id),
+				])
+				if (tokens === null) throw new Error('econ balance unreadable')
+				const accountOrDefault = account ?? defaultAccount(id)
+				return c.json({
+					tokens,
+					hasPlus: isPlusActive(accountOrDefault),
+					plusUntil: accountOrDefault.plusUntil ?? null,
+					plusPrice,
+					items: SHOP_CATALOG.map((item) => ({
+						id: item.id,
+						name: item.name,
+						description: item.description,
+						price: item.id === 'plus' ? (plusPrice ?? item.price) : item.price,
+						...(item.boosts !== undefined ? { boosts: item.boosts } : {}),
+					})),
+				})
+			} catch {
+				return c.json({ success: false, error: 'shop unavailable' }, 502)
+			}
+		}
+	)
+
+	.post(
+		'/fluxsocial/shop/purchase',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: 'Buy a shop item for game tokens',
+			description: [
+				'Buys Flux Rec+ (1 month) or a room-boost pack for the linked game account,',
+				'paid from its game-token balance. Plus goes through econ’s PurchaseWithTokens;',
+				'boost packs go through econ’s buyItem (storefront 3, the packs’ catalog).',
+				'On success the account update is pushed through the notifications hub so the',
+				'game client refreshes live. Accepts either the game JWT or the website session',
+				'token. A failure AFTER econ charged must never surface as an error — the',
+				'response is 200 with tokens null so the site re-fetches the shop state.',
+			].join(' '),
+			security: WEBSITE_AUTHED,
+			requestBody: jsonBody(FluxSocialShopPurchaseRequest, 'The shop item id to buy'),
+			responses: {
+				200: json(FluxSocialShopPurchaseResponse, 'What was bought and the new balance'),
+				400: { description: 'Unknown item, already owned, or insufficient tokens' },
+				401: UNAUTHORIZED_RESPONSE,
+				409: { description: 'The price changed since the shop state was read' },
+				502: { description: 'The econ worker could not be reached' },
+			},
+		}),
+		async (c) => {
+			const id = await fluxAccountId(c)
+			if (id === null) return unauthorized(c)
+			const body = await requestJson(c)
+			const item = SHOP_CATALOG.find((entry) => entry.id === body?.item)
+			if (item === undefined) {
+				return c.json({ success: false, error: 'unknown shop item' }, 400)
+			}
+			try {
+				const res =
+					item.id === 'plus'
+						? await econFetch(c, id, '/api/CampusCard/v1/PurchaseWithTokens', {
+								method: 'POST',
+							})
+						: await econFetch(c, id, '/api/storefronts/v2/buyItem', {
+								method: 'POST',
+								body: JSON.stringify({
+									StorefrontType: SHOP_STOREFRONT_TYPE,
+									PurchasableItemId: item.purchasableItemId,
+									CurrencyType: SHOP_CURRENCY_TYPE,
+									RequestedPrice: item.price,
+								}),
+							})
+				if (res.status === 400) {
+					const code = await econErrorCode(res)
+					if (code === 'insufficient_funds' || code === 'already_owned') {
+						return c.json({ success: false, error: code }, 400)
+					}
+					return c.json({ success: false, error: 'purchase failed' }, 400)
+				}
+				if (res.status === 409) {
+					return c.json({ success: false, error: 'price changed' }, 409)
+				}
+				if (!res.ok) {
+					return c.json({ success: false, error: 'purchase failed' }, 502)
+				}
+				// Charged. The account row now carries the new Plus state / boost
+				// inventory; push it live, then report the fresh balance. If the
+				// balance re-read fails, tokens is null (never an error — the
+				// purchase already happened).
+				const account = (await getAccount(c.env.DB, id)) ?? defaultAccount(id)
+				await pushAccountUpdate(c, account)
+				const tokens = await econTokenBalance(c, id).catch(() => null)
+				return c.json({
+					item: item.id,
+					tokens,
+					hasPlus: isPlusActive(account),
+					plusUntil: account.plusUntil ?? null,
+					...(item.boosts !== undefined ? { boostsGranted: item.boosts } : {}),
+				})
+			} catch {
+				return c.json({ success: false, error: 'shop unavailable' }, 502)
+			}
 		}
 	)
 

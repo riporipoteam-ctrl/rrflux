@@ -26,6 +26,12 @@
 			}
 		]
 	},
+	// Service binding to the econ worker, which owns the token economy. The
+	// Flux-site shop (Plus / room boosts) calls econ's purchase endpoints
+	// through it instead of duplicating spend/grant logic here.
+	"services": [
+		{ "binding": "ECON", "service": "econ" }
+	],
 	"logpush": false,
 	// Shared Secrets Store holding the HS256 JWT signing key. Every worker binds the
 	// same store as JWT_SECRET so tokens signed by `auth` verify here. The "local"

@@ -366,3 +366,57 @@ export const FluxSocialStatusResponse = z.object({
 	linked: z.boolean().describe('Whether the account has a live website session'),
 	privacy: FluxSocialPrivacySettings,
 })
+
+/** `PATCH /fluxsocial/photos/:imageId` JSON body — the photo's visibility. */
+export const FluxSocialPhotoVisibilityRequest = z.object({
+	visibility: z
+		.enum(['public', 'private'])
+		.describe("public = on the Flux feed, private = owner-only (the default)"),
+})
+
+/** `PATCH /fluxsocial/photos/:imageId` response — the photo's new visibility. */
+export const FluxSocialPhotoVisibilityResponse = z.object({
+	imageId: z.int().describe('The photo id (image table `id`)'),
+	visibility: z.enum(['public', 'private']),
+})
+
+/** One item the Flux-site shop sells for game tokens. */
+export const FluxSocialShopItem = z.object({
+	id: z
+		.enum(['plus', 'roomBoost3', 'roomBoost10'])
+		.describe('plus = Flux Rec+ (1 month), roomBoostN = a pack of N room boosts'),
+	name: z.string().describe('Display name'),
+	description: z.string().describe('What the buyer gets'),
+	price: z.int().describe('Price in game tokens (RecCenterTokens)'),
+	boosts: z.int().optional().describe('Room boosts granted (boost packs only)'),
+})
+
+/** `GET /fluxsocial/shop` response — the linked account's token balance, Plus state, and the catalog. */
+export const FluxSocialShopResponse = z.object({
+	tokens: z.int().describe('Game token balance (RecCenterTokens)'),
+	hasPlus: z.boolean().describe('Whether Flux Rec+ is currently active'),
+	plusUntil: z.string().nullable().describe('ISO-8601 Plus expiry, or null'),
+	plusPrice: z.int().nullable().describe('Flux Rec+ price in tokens, or null when unconfigured'),
+	items: z.array(FluxSocialShopItem).describe('What the shop sells, with token prices'),
+})
+
+/** `POST /fluxsocial/shop/purchase` JSON body — which item to buy. */
+export const FluxSocialShopPurchaseRequest = z.object({
+	item: z
+		.enum(['plus', 'roomBoost3', 'roomBoost10'])
+		.describe('The shop item id from GET /fluxsocial/shop'),
+})
+
+/** `POST /fluxsocial/shop/purchase` response — what was bought and the new balance. */
+export const FluxSocialShopPurchaseResponse = z.object({
+	item: z.enum(['plus', 'roomBoost3', 'roomBoost10']),
+	tokens: z
+		.int()
+		.nullable()
+		.describe(
+			'Game token balance after the purchase — null when the balance re-read failed (the purchase itself still succeeded; re-fetch the shop state)'
+		),
+	hasPlus: z.boolean().describe('Whether Flux Rec+ is active after the purchase'),
+	plusUntil: z.string().nullable().describe('ISO-8601 Plus expiry, or null'),
+	boostsGranted: z.int().optional().describe('Room boosts granted (boost packs only)'),
+})

@@ -9,6 +9,11 @@ export default defineConfig({
 				bindings: {
 					ENVIRONMENT: 'VITEST',
 				},
+				// The worker's ECON binding points at the `econ` worker. That worker
+				// isn't part of this isolated test, so bind a minimal stub below.
+				serviceBindings: {
+					ECON: 'econ',
+				},
 				// The worker's RECFLARE_NOTIFICATIONS_HUB binding points at the `notify`
 				// worker's DO (script_name: "notify"). That worker isn't part of this
 				// isolated test, so provide a minimal stub service exposing the same
@@ -43,6 +48,65 @@ export default defineConfig({
 								}
 							}
 							export default { fetch() { return new Response('ok') } }
+						`,
+					},
+					{
+						name: 'econ',
+						modules: true,
+						compatibilityDate: '2026-06-16',
+						compatibilityFlags: ['nodejs_compat'],
+						// Minimal fake of the econ endpoints the Flux-site shop calls
+						// (balance, Plus prices, PurchaseWithTokens, buyItem). It records
+						// every call so tests can assert what accounts forwarded (storefront,
+						// item id, price), and varies its answers by the service token's
+						// `sub`: account 999 is broke — every purchase answers
+						// insufficient_funds, and its balance reads 100.
+						script: `
+							const calls = []
+							function subOf(request) {
+								const header = request.headers.get('Authorization') || ''
+								const token = header.replace(/^Bearer /i, '')
+								const parts = token.split('.')
+								if (parts.length !== 3) return null
+								try {
+									const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+									const json = atob(payload + '='.repeat((4 - (payload.length % 4)) % 4))
+									return JSON.parse(json).sub ?? null
+								} catch { return null }
+							}
+							export default {
+								async fetch(request) {
+									const url = new URL(request.url)
+									if (url.pathname === '/__calls') {
+										if (request.method === 'DELETE') {
+											calls.length = 0
+											return new Response(null, { status: 204 })
+										}
+										return Response.json(calls)
+									}
+									const sub = subOf(request)
+									let body = null
+									if (request.method === 'POST') {
+										try { body = await request.json() } catch { body = null }
+									}
+									calls.push({ method: request.method, path: url.pathname, sub, body })
+									if (url.pathname === '/api/storefronts/v4/balance/2') {
+										return Response.json([{ CurrencyType: 2, Platform: 0, Balance: sub === '999' ? 100 : 20000 }])
+									}
+									if (url.pathname === '/api/subscriptions/v1/prices') {
+										return Response.json({ Prices: [{ DurationMonths: 1, TokenPrice: 10000, Name: 'Flux Rec Plus 1 Month' }] })
+									}
+									if (url.pathname === '/api/CampusCard/v1/PurchaseWithTokens') {
+										if (sub === '999') return Response.json({ error: 'insufficient_funds', error_description: 'Flux Rec+ costs 10000 tokens' }, { status: 400 })
+										return Response.json({ Subscription: { SubscriptionId: 1, IsActive: true }, PlatformAccountSubscribedPlayerId: null })
+									}
+									if (url.pathname === '/api/storefronts/v2/buyItem') {
+										if (sub === '999') return Response.json({ error: 'insufficient_funds', error_description: 'not enough tokens' }, { status: 400 })
+										return Response.json({ Success: true, Balance: -1500 })
+									}
+									return new Response('not found', { status: 404 })
+								}
+							}
 						`,
 					},
 				],

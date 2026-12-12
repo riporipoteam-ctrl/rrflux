@@ -15,6 +15,11 @@ export type Env = SharedHonoEnv & {
 	// SignalR notifications hub (DO owned by the `notify` worker). Bound here to
 	// push AccountUpdate/SelfAccountUpdate notifications on profile mutations.
 	RECFLARE_NOTIFICATIONS_HUB: DurableObjectNamespace<NotificationsHub>
+	// Econ worker (service binding). The Flux-site shop buys Plus and room boosts
+	// through econ's own endpoints (PurchaseWithTokens / buyItem) rather than
+	// re-implementing the economy here; calls go via `https://proxy.internal...`
+	// and authenticate with a short-lived service token (see mintServiceToken).
+	ECON: Fetcher
 }
 
 /** Variables can be extended */
