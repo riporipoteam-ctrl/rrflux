@@ -1,6 +1,7 @@
-# take 26 (2026-12-12, Bob): store + backpack ONLY, proven take-22 path.
-# TAB is a toggle and profile-close left it off in take-25, so go straight
-# from watch_home to STORE.
+# Take 27 (2026-12-12): owner says nothing worked — visual proof pass.
+# Shots: watch home (level), profile + badges/cheer picker, challenges,
+# create -> choose base room (templates), store backpack grid, Roomie search.
+# Login preamble proven takes 18-26. Tiles/JOIN need two clicks; TAB toggles.
 wait:30
 shot:pick
 click:1618,235
@@ -22,29 +23,54 @@ click:1360,748
 wait:15
 shot:after_tos
 wait:60
-shot:load_90
 wait:60
-shot:load_150
 front
 tap:TAB
 wait:12
-shot:watch_home
+shot:watch_home_level
+# Own profile via @username header, then Badges tab + Cheer Badge picker.
+click:390,102
+wait:20
+shot:profile
+click:1250,152
+wait:10
+shot:badges_tab
+click:927,752
+wait:10
+shot:cheer_badge_picker
+click:170,65
+wait:5
+click:170,65
+wait:5
+# Challenges surface via PLAY menu (exploratory shot; coords unproven).
+click:537,1008
+wait:15
+shot:play_menu_challenges
+click:170,65
+wait:5
+# Create -> choose base room: templates must be visible + clonable.
+click:825,1008
+wait:15
+shot:create_menu
+shot:create_base_room
+click:170,65
+wait:5
+# Store -> search -> Backpack Items grid (all tiles real, fast).
 click:969,1008
 wait:20
 shot:store_home
-wait:40
-shot:store_home_60
 click:960,120
 wait:3
 click:960,120
-wait:15
-shot:store_search
-click:778,152
 wait:10
 click:778,152
+wait:30
+shot:backpack_grid_30
+wait:30
+shot:backpack_grid_60
+# Roomie: search backpack for Roomie tool (spawn coords unproven; shot only).
+click:960,120
+wait:3
+type:Roomie
 wait:15
-shot:backpack_15
-wait:45
-shot:backpack_60
-wait:60
-shot:backpack_120
+shot:roomie_search
