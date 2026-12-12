@@ -9,6 +9,8 @@ export type Env = SharedHonoEnv & {
 	 */
 	JWT_SECRET: SecretsStoreSecret
 	HF_TOKEN?: string
+	GROQ_API_KEY?: string
+	GROQ_MODEL?: string
 	HF_MODEL?: string
 	ROOMIE_VOICE_TOKEN?: string
 	ROOMIE_CHAT_URL?: string
