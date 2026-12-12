@@ -90,6 +90,28 @@ async function requireAdminKey(c: Context<App>): Promise<Response | null> {
 		const [account] = await getAccountsByIds(c.env.DB, [id]).catch(() => [])
 		if (account && OWNER_USERNAMES.has(account.username.toLowerCase())) return null
 	}
+	// The Flux website admin page calls with the website session token minted by
+	// link-credentials (flux_social_links). Same owner-username gate.
+	const authHeader = c.req.header('Authorization') ?? ''
+	if (authHeader.toLowerCase().startsWith('bearer ')) {
+		const token = authHeader.slice('bearer '.length).trim()
+		if (token) {
+			const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
+			const hash = [...new Uint8Array(digest)]
+				.map((b) => b.toString(16).padStart(2, '0'))
+				.join('')
+			const row = await c.env.DB.prepare(
+				'SELECT account_id FROM flux_social_links WHERE session_hash = ?1'
+			)
+				.bind(hash)
+				.first<{ account_id: number }>()
+				.catch(() => null)
+			if (row) {
+				const [account] = await getAccountsByIds(c.env.DB, [row.account_id]).catch(() => [])
+				if (account && OWNER_USERNAMES.has(account.username.toLowerCase())) return null
+			}
+		}
+	}
 	return c.json({ success: false, error: 'unauthorized' }, 401)
 }
 
