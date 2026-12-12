@@ -1,6 +1,7 @@
-# take 22 (2026-12-12, Bob): badge picker + backpack grid + real room join/re-entry.
-# Take-21 nav failed (tile double-click opened detail, never joined). This take:
-# own profile shots, store backpack grid, PLAY -> tile -> JOIN PUBLIC ROOM -> HOME.
+# take 23 (2026-12-12, Bob): badge picker via @username header, backpack grid
+# (tab re-click), room join + dorm re-entry. Take-22 lessons: PROFILE opens
+# Home panel (header ~390,102), close store with back (170,65) before
+# bottom-bar clicks, verify surface with shots before clicking.
 wait:30
 shot:pick
 click:1618,235
@@ -29,13 +30,22 @@ front
 tap:TAB
 wait:12
 shot:watch_home
-# Own profile (badge picker surface)
+# Own profile via Home panel header
 click:215,1008
+wait:20
+shot:home_panel
+click:390,102
 wait:20
 shot:own_profile
 wait:20
 shot:own_profile_40
-# Store -> search -> Backpack Items
+# Back to watch, then store backpack grid
+click:170,65
+wait:10
+shot:after_profile_back
+front
+tap:TAB
+wait:10
 click:969,1008
 wait:20
 shot:store_home
@@ -45,10 +55,22 @@ click:960,120
 wait:15
 shot:store_search
 click:778,152
+wait:10
+click:778,152
 wait:15
 shot:backpack_15
 wait:45
 shot:backpack_60
+# Close store fully before bottom bar
+click:170,65
+wait:8
+click:170,65
+wait:10
+shot:after_store_close
+front
+tap:TAB
+wait:10
+shot:watch_again
 # PLAY menu -> RecCenter detail -> JOIN PUBLIC ROOM
 click:537,1008
 wait:20
