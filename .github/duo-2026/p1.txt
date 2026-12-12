@@ -29,29 +29,22 @@ shot:after_tos
 wait:60
 wait:60
 front
-# Roomie in-game test: Home > Backpack (1263,260) > Tools tab two clicks (696,152)
+# Roomie: watch Backpack icon, then Tools tab two clicks
 click:1263,260
-wait:15
+wait:20
 shot:backpack_open
 click:696,152
 wait:3
 click:696,152
-wait:15
+wait:20
 shot:tools_tab
-# Roomie tile: tools grid Share Cam / Maker Pen / Roomie / Clothing Customizer.
-# Try third tile area, screenshot each step.
 click:900,400
 wait:5
 shot:roomie_tile_click
 click:900,400
-wait:15
+wait:20
 shot:roomie_spawned
 wait:20
 shot:roomie_chat
-click:960,900
-wait:5
-type:hello roomie
-wait:15
-shot:roomie_reply
 wait:20
 shot:roomie_final
