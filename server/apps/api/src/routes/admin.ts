@@ -153,6 +153,39 @@ const MAX_ANNOUNCEMENT_IMAGE_BYTES = 4 * 1024 * 1024
 
 const HUB_INSTANCE = 'global'
 
+/** Tell an online player their ban was lifted so the client clears the ban
+ *  screen/state immediately — no game restart needed. Mirror of pushAdminBan
+ *  with the ModerationUnkick frame (IsBan false, zero duration). */
+async function pushAdminUnban(c: Context<App>, accountId: number): Promise<boolean> {
+	const frame: ModerationKickPayload = {
+		ReportCategory: KickReportCategory.Moderator,
+		Duration: 0,
+		GameSessionId: 0,
+		IsHostKick: false,
+		Message: 'Your ban has been lifted. Welcome back to Flux Rec!',
+		PlayerIdReporter: OPERATOR_ACCOUNT_ID,
+		IsBan: false,
+		IsVoiceModAutoban: false,
+		IsWarning: false,
+		VoteKickReason: '',
+		TimeoutStartedAt: null,
+	}
+	try {
+		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayerEphemeral(
+			accountId,
+			NotificationType.ModerationUnkick,
+			{ ...frame }
+		)
+		return true
+	} catch (err) {
+		logger.error('failed to push admin unban', {
+			accountId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+		return false
+	}
+}
+
 /** Immediately remove an online admin-banned player and show the native ban message. */
 async function pushAdminBan(
 	c: Context<App>,
@@ -573,6 +606,41 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		if (title.length === 0 || title.length > 120 || description.length > 240) {
 			return c.json({ success: false as const, error: 'title_or_description_invalid' }, 400)
 		}
+		// Duration: preset pill or custom months+days. Missing = permanent
+		// (backward compatible with the original publish form).
+		const duration = String(form.get('duration') ?? 'permanent').trim().toLowerCase()
+		const presetMs: Record<string, number> = {
+			'1h': 60 * 60 * 1000,
+			'1d': 24 * 60 * 60 * 1000,
+			'7d': 7 * 24 * 60 * 60 * 1000,
+			'30d': 30 * 24 * 60 * 60 * 1000,
+		}
+		let expiresAt: string | null = null
+		if (duration === 'permanent' || duration === '') {
+			expiresAt = null
+		} else if (duration in presetMs) {
+			expiresAt = new Date(Date.now() + presetMs[duration]).toISOString()
+		} else if (duration === 'custom') {
+			const months = Number(form.get('custom_months') ?? 0)
+			const days = Number(form.get('custom_days') ?? 0)
+			if (
+				!Number.isInteger(months) ||
+				!Number.isInteger(days) ||
+				months < 0 ||
+				days < 0 ||
+				months > 120 ||
+				days > 3650 ||
+				months + days === 0
+			) {
+				return c.json({ success: false as const, error: 'duration_invalid' }, 400)
+			}
+			const expiry = new Date()
+			expiry.setMonth(expiry.getMonth() + months)
+			expiry.setDate(expiry.getDate() + days)
+			expiresAt = expiry.toISOString()
+		} else {
+			return c.json({ success: false as const, error: 'duration_invalid' }, 400)
+		}
 		const image = form.get('image')
 		if (!(image instanceof File)) {
 			return c.json({ success: false as const, error: 'image_must_be_a_file' }, 400)
@@ -608,7 +676,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			return c.json({ success: false as const, error: 'image_storage_failed' }, 503)
 		}
 		try {
-			const screen = await createLoadingScreen(c.env.DB, { title, description, imageName })
+			const screen = await createLoadingScreen(c.env.DB, { title, description, imageName, expiresAt })
 			return c.json({ success: true as const, screen })
 		} catch (error) {
 			await deleteBlobs(c.env, 'IMAGES', imageName).catch(() => {})
@@ -622,12 +690,18 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		const denied = await requireAdminKey(c)
 		if (denied) return denied
 		const screens = await listLoadingScreens(c.env.DB)
+		const now = Date.now()
 		return c.json({
 			success: true as const,
-			screens: screens.map((s) => ({
-				...s,
-				imageUrl: `https://img.ripo-ripoteam.workers.dev/${s.imageName}`,
-			})),
+			screens: screens.map((s) => {
+				const expiry = s.expiresAt ? Date.parse(s.expiresAt) : NaN
+				return {
+					...s,
+					imageUrl: `https://img.ripo-ripoteam.workers.dev/${s.imageName}`,
+					expired: Number.isFinite(expiry) && expiry <= now,
+					remainingMs: Number.isFinite(expiry) ? Math.max(0, expiry - now) : null,
+				}
+			}),
 		})
 	})
 	.post('/api/admin/v1/loading-screens/delete', async (c) => {
@@ -952,7 +1026,11 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			)
 				.bind(account.accountId)
 				.run()
-			logger.info('admin ban lifted', { targetAccountId: account.accountId, lifted })
+			// Live lift: push ModerationUnkick so an online player's client clears
+			// the ban screen/state now instead of on next game restart. Matchmake
+			// and moderationBlockDetails already read the report row live.
+			const notified = lifted ? await pushAdminUnban(c, account.accountId) : false
+			logger.info('admin ban lifted', { targetAccountId: account.accountId, lifted, notified })
 			return c.json({
 				success: true as const,
 				username: account.username,
@@ -1172,6 +1250,51 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			return c.json({ success: true as const, count: players.length, players })
 		}
 	)
+
+	// ---- Ban appeals ------------------------------------------------------------
+	// Public submit from flux.sitey.my/appeal (ban screen links there with an
+	// appeal code FLUX-<reportId>); admin list for the website panel.
+	.post('/api/ban-appeals', async (c) => {
+		const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+		const username = typeof body.username === 'string' ? body.username.trim().slice(0, 64) : ''
+		const code = typeof body.code === 'string' ? body.code.trim().slice(0, 64) : ''
+		const message = typeof body.message === 'string' ? body.message.trim().slice(0, 2000) : ''
+		if (!username || !message) {
+			return c.json({ success: false, error: 'username and message are required' }, 400)
+		}
+		await c.env.DB.prepare(
+			`CREATE TABLE IF NOT EXISTS ban_appeals (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				username TEXT NOT NULL,
+				code TEXT,
+				message TEXT NOT NULL,
+				created_at TEXT NOT NULL
+			)`
+		).run()
+		await c.env.DB.prepare(
+			'INSERT INTO ban_appeals (username, code, message, created_at) VALUES (?1, ?2, ?3, ?4)'
+		)
+			.bind(username, code || null, message, new Date().toISOString())
+			.run()
+		return c.json({ success: true })
+	})
+	.get('/api/admin/v1/ban-appeals/list', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		await c.env.DB.prepare(
+			`CREATE TABLE IF NOT EXISTS ban_appeals (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				username TEXT NOT NULL,
+				code TEXT,
+				message TEXT NOT NULL,
+				created_at TEXT NOT NULL
+			)`
+		).run()
+		const rows = await c.env.DB.prepare(
+			'SELECT id, username, code, message, created_at FROM ban_appeals ORDER BY id DESC LIMIT 100'
+		).all()
+		return c.json({ success: true, appeals: rows.results ?? [] })
+	})
 
 	// ---- Ban list ---------------------------------------------------------------
 	// Every account-wide ban currently in force, newest first. Feeds the Discord
@@ -1463,7 +1586,30 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			}
 			const account = await getAccountByUsername(c.env.DB, username)
 			if (!account) return c.json({ success: false as const, error: 'no such player' }, 404)
-			await grantConsumable(c.env.DB, account.accountId, ROOM_BOOST_DESC, count)
+			const mappingId = await grantConsumable(c.env.DB, account.accountId, ROOM_BOOST_DESC, count)
+			// Push live so the count shows in-game immediately — without this the
+			// grant only appeared after a relog and the room page still asked to pay.
+			try {
+				await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(
+					account.accountId,
+					NotificationType.ConsumableMappingAdded,
+					{
+						Id: mappingId,
+						ConsumableItemDesc: ROOM_BOOST_DESC,
+						CreatedAt: new Date().toISOString(),
+						Count: count,
+						InitialCount: count,
+						IsActive: false,
+						ActiveDurationMinutes: 0,
+						IsTransferable: false,
+					}
+				)
+			} catch (err) {
+				logger.error('failed to push ConsumableMappingAdded for boost grant', {
+					accountId: account.accountId,
+					error: err instanceof Error ? err.message : String(err),
+				})
+			}
 			return c.json({ success: true as const, username: account.username, accountId: account.accountId, count })
 		}
 	)

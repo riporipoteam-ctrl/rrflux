@@ -28,30 +28,61 @@ export const CONSUMABLE_SCHEMA_DDL: string[] = [
 
 export const ROOM_BOOST_DESC = 'wH7shWdU0E6xpw0d60ZdtA'
 
+/** How long one Room Boost keeps a room boosted in discovery ranking. */
+export const ROOM_BOOST_DURATION_SECONDS = 24 * 60 * 60
+/** Tokens the room's creator earns per boost someone else applies. */
+export const ROOM_BOOST_OWNER_REWARD_TOKENS = 50
+
+/** Room boost badge tier from lifetime BoostCount: 0 none, then 1/10/50/100. */
+export function roomBoostBadgeTier(boostCount: number): number {
+	if (boostCount >= 100) return 4
+	if (boostCount >= 50) return 3
+	if (boostCount >= 10) return 2
+	if (boostCount >= 1) return 1
+	return 0
+}
+
 /** Spend boosts only when their owner has a live room to credit. D1 batches
- * serialize the room credit and inventory decrement as one transaction. */
-export async function consumeRoomBoost(db: D1Database, accountId: number, id: number, count: number): Promise<(ConsumeResult & { roomId: number }) | null> {
+ * serialize the room credit and inventory decrement as one transaction.
+ * Applying a boost stamps `BoostExpiresAt` (ranking reads it), bumps the
+ * lifetime `BoostCount`, and derives `BoostBadgeTier` for the owner. */
+export async function consumeRoomBoost(db: D1Database, accountId: number, id: number, count: number): Promise<(ConsumeResult & { roomId: number; creatorAccountId: number | null; boostCount: number; boostBadgeTier: number }) | null> {
 	if (!Number.isSafeInteger(count) || count <= 0) return null
 	const now = Math.floor(Date.now() / 1000)
+	const expiresAt = new Date((now + ROOM_BOOST_DURATION_SECONDS * count) * 1000).toISOString()
 	const eligible = `FROM consumable c JOIN presence p ON p.account_id = c.account_id
 	 JOIN room r ON r.room_id = p.room_id
 	 WHERE c.id = ?1 AND c.account_id = ?2 AND c.consumable_item_desc = ?3
 	 AND c.count >= ?4 AND p.expires_at > ?5`
 	const bind = (sql: string) => db.prepare(sql).bind(id, accountId, ROOM_BOOST_DESC, count, now)
 	const result = await db.batch([
-		bind(`SELECT c.count, c.created_at, r.room_id ${eligible}`),
-		bind(`UPDATE room SET data = json_set(data, '$.BoostCount', MAX(0, CAST(COALESCE(json_extract(data, '$.BoostCount'), 0) AS INTEGER)) + ?4)
-		 WHERE room_id IN (SELECT r.room_id ${eligible})`),
+		bind(`SELECT c.count, c.created_at, r.room_id,
+		 CAST(json_extract(r.data, '$.CreatorAccountId') AS INTEGER) AS creator_account_id,
+		 MAX(0, CAST(COALESCE(json_extract(r.data, '$.BoostCount'), 0) AS INTEGER)) AS boost_count
+		 ${eligible}`),
+		db.prepare(`UPDATE room SET data = json_set(data,
+			 '$.BoostCount', MAX(0, CAST(COALESCE(json_extract(data, '$.BoostCount'), 0) AS INTEGER)) + ?4,
+			 '$.BoostExpiresAt', ?6,
+			 '$.BoostBadgeTier', CASE
+			   WHEN MAX(0, CAST(COALESCE(json_extract(data, '$.BoostCount'), 0) AS INTEGER)) + ?4 >= 100 THEN 4
+			   WHEN MAX(0, CAST(COALESCE(json_extract(data, '$.BoostCount'), 0) AS INTEGER)) + ?4 >= 50 THEN 3
+			   WHEN MAX(0, CAST(COALESCE(json_extract(data, '$.BoostCount'), 0) AS INTEGER)) + ?4 >= 10 THEN 2
+			   ELSE 1 END)
+		 WHERE room_id IN (SELECT r.room_id ${eligible})`)
+			.bind(id, accountId, ROOM_BOOST_DESC, count, now, expiresAt),
 		bind(`UPDATE consumable SET count = count - ?4 WHERE id = ?1 AND account_id = ?2
 		 AND id IN (SELECT c.id ${eligible})`),
 		db.prepare('DELETE FROM consumable WHERE id = ?1 AND account_id = ?2 AND count = 0').bind(id, accountId),
 		db.prepare('SELECT count FROM consumable WHERE id = ?1 AND account_id = ?2').bind(id, accountId),
 	])
-	const before = result[0].results[0] as { count: number; created_at: string; room_id: number } | undefined
+	const before = result[0].results[0] as { count: number; created_at: string; room_id: number; creator_account_id: number | null; boost_count: number } | undefined
 	if (!before) return null
 	const after = result[4].results[0] as { count: number } | undefined
+	const boostCount = before.boost_count + count
 	return { id, consumableItemDesc: ROOM_BOOST_DESC, createdAt: before.created_at,
-		previousCount: before.count, remaining: after?.count ?? 0, roomId: before.room_id }
+		previousCount: before.count, remaining: after?.count ?? 0, roomId: before.room_id,
+		creatorAccountId: before.creator_account_id, boostCount,
+		boostBadgeTier: roomBoostBadgeTier(boostCount) }
 }
 
 /**

@@ -57,6 +57,7 @@ import {
 import { SCHEMA_DDL as INVENTIONS_SCHEMA_DDL } from '../../inventions-db'
 import {
 	banFromReport,
+	banLinksMessage,
 	createReport,
 	getActiveBan,
 	getBansInForce,
@@ -6331,6 +6332,8 @@ describe('player reports', () => {
 				// stays null).
 				Message: 'Rule violation',
 				TimeoutStartedAt: banned!.banned_at,
+				ShowCreatorCodeOfConduct: true,
+				BottomMessageOverride: banLinksMessage(row!.id),
 			})
 		})
 
@@ -6356,6 +6359,8 @@ describe('player reports', () => {
 				IsBan: true,
 				Message: 'Rule violation',
 				TimeoutStartedAt: banned!.banned_at,
+				ShowCreatorCodeOfConduct: true,
+				BottomMessageOverride: banLinksMessage(row!.id),
 			})
 			// Within a second of the hour: `banned_at` is stamped by the write, so the span
 			// is the hour minus however long the write took.
@@ -6407,6 +6412,8 @@ describe('player reports', () => {
 				IsBan: true,
 				Message: 'Rule violation',
 				TimeoutStartedAt: row!.created_at,
+				ShowCreatorCodeOfConduct: true,
+				BottomMessageOverride: banLinksMessage(row!.id),
 			})
 		})
 
