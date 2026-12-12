@@ -131,8 +131,15 @@ async function subscriptionResult(
 	isSubscribed: boolean
 ) {
 	const subscriberCount = await countSubscribers(c, accountId)
-	const dto = { AccountId: accountId, ClubId: accountId, SubscriberCount: subscriberCount }
-	await pushSubscriptionUpdate(c, subscriberId, accountId)
+	const membershipType = isSubscribed ? ClubMembershipType.Member : ClubMembershipType.None
+	const dto = {
+		CreatorAccountId: accountId,
+		AccountId: accountId,
+		ClubId: accountId,
+		MembershipType: membershipType,
+		SubscriberCount: subscriberCount,
+	}
+	await pushSubscriptionUpdate(c, subscriberId, accountId, membershipType)
 	c.header('Cache-Control', 'no-store')
 	return c.json({
 		success: true,
@@ -207,12 +214,28 @@ function toSelfSubscriptionAccountDto(account: Account) {
 async function pushSubscriptionUpdate(
 	c: Context<App>,
 	subscriberId: number,
-	targetId: number
+	targetId: number,
+	membershipType: ClubMembershipType
 ): Promise<void> {
 	try {
+		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+		// 2026-12-12: the 2026 client keeps the caller's creator-club subscriptions
+		// (from /subscription/mine/member) in a local cache and redraws the profile's
+		// Subscribe button and count when that cache changes. The cache's live channel is
+		// `CreatorClubSubscriptionUpdate` {CreatorAccountId, ClubId, MembershipType} (and
+		// `ClubMembershipUpdate` for the club itself); AccountUpdate/SelfAccountUpdate
+		// never touch it, which is why #176/#177 changed nothing on screen.
+		await hub.notifyPlayer(subscriberId, NotificationType.CreatorClubSubscriptionUpdate, {
+			CreatorAccountId: targetId,
+			ClubId: targetId,
+			MembershipType: membershipType,
+		})
+		await hub.notifyPlayer(subscriberId, NotificationType.ClubMembershipUpdate, {
+			ClubId: targetId,
+			MembershipType: membershipType,
+		})
 		const target = await getAccount(c.env.DB, targetId)
 		if (target === null) return
-		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 		const publicDto = toSubscriptionAccountDto(target)
 		await hub.notifyPlayer(targetId, NotificationType.SubscriptionUpdateProfile, publicDto)
 		await hub.notifyPlayer(subscriberId, NotificationType.SubscriptionUpdateProfile, publicDto)
@@ -497,7 +520,13 @@ const app = new Hono<App>()
 				.bind(id)
 				.all<{ a: number; n: number }>()
 			return c.json(
-				(rows.results ?? []).map((r) => ({ AccountId: r.a, ClubId: r.a, SubscriberCount: r.n }))
+				(rows.results ?? []).map((r) => ({
+					CreatorAccountId: r.a,
+					AccountId: r.a,
+					ClubId: r.a,
+					MembershipType: ClubMembershipType.Member,
+					SubscriberCount: r.n,
+				}))
 			)
 		}
 	)
