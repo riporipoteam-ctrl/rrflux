@@ -256,33 +256,42 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 		// Live Dec 12: aura-1 threw uncaught -> 500 -> "Roomie unavailable".
 		// Log + fall back to aura-2-en. format:'mp3' serves the legacy MP3 path
 		// (Google Translate TTS is blocked from Workers IPs).
-		let out: unknown = null
+		// Live Dec 12 evening: mp3+container:'none' is rejected by Aura and the
+		// error came back as a 200 JSON body, so validate bytes per model.
+		let pcm: Uint8Array | null = null
 		for (const model of ['@cf/deepgram/aura-1', '@cf/deepgram/aura-2-en']) {
 			try {
-				out = await env.AI.run(
-					model,
-					{
-						text: text.slice(0, 500),
-						speaker: env.ROOMIE_TTS_SPEAKER || 'angus',
-						encoding: format === 'mp3' ? 'mp3' : 'linear16',
-						container: 'none',
-						sample_rate: 24000,
-					},
-					{ returnRawResponse: true }
-				)
-				if (out) break
+				const input: Record<string, unknown> = {
+					text: text.slice(0, 500),
+					speaker: env.ROOMIE_TTS_SPEAKER || 'angus',
+					encoding: format === 'mp3' ? 'mp3' : 'linear16',
+				}
+				if (format !== 'mp3') {
+					input.container = 'none'
+					input.sample_rate = 24000
+				}
+				const out: unknown = await env.AI.run(model, input, { returnRawResponse: true })
+				let bytes: Uint8Array | null = null
+				if (out instanceof Response) {
+					if (!out.ok) { console.warn('roomie tts http', model, out.status); continue }
+					bytes = new Uint8Array(await out.arrayBuffer())
+				} else if (out instanceof ReadableStream) bytes = new Uint8Array(await new Response(out).arrayBuffer())
+				else if (out && typeof (out as { audio?: unknown }).audio === 'string') {
+					const bin = atob((out as { audio: string }).audio)
+					bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0))
+				}
+				// Error JSON bodies start with '{' — not audio.
+				if (!bytes || bytes.length < 100 || bytes[0] === 0x7b) {
+					console.warn('roomie tts bad bytes', model, bytes?.length)
+					continue
+				}
+				pcm = bytes
+				break
 			} catch (err) {
 				console.warn('roomie tts model failed', model, String(err))
 			}
 		}
-		if (!out) return json({ error: 'tts unavailable' }, 503)
-		let pcm: Uint8Array
-		if (out instanceof Response) pcm = new Uint8Array(await out.arrayBuffer())
-		else if (out instanceof ReadableStream) pcm = new Uint8Array(await new Response(out).arrayBuffer())
-		else if (out && typeof (out as { audio?: unknown }).audio === 'string') {
-			const bin = atob((out as { audio: string }).audio)
-			pcm = Uint8Array.from(bin, (ch) => ch.charCodeAt(0))
-		} else return json({ error: 'tts unavailable' }, 503)
+		if (!pcm) return json({ error: 'tts unavailable' }, 503)
 		// A WAV container slipped through: strip the 44-byte RIFF header.
 		if (pcm.length > 44 && pcm[0] === 0x52 && pcm[1] === 0x49 && pcm[2] === 0x46 && pcm[3] === 0x46) pcm = pcm.subarray(44)
 		if (format !== 'mp3' && pcm.length % 2) pcm = pcm.subarray(0, pcm.length - 1)
