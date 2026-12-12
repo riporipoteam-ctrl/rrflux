@@ -718,6 +718,7 @@ describe('auth-gated endpoints', () => {
 			'GET /accountprivacysettings/{id}',
 			'GET /emojiConfig/whitelistedEmojis',
 			'GET /fluxsocial/me',
+			'GET /fluxsocial/photo/{imageId}',
 			'GET /fluxsocial/photos',
 			'GET /fluxsocial/photos/public/{accountId}',
 			'GET /fluxsocial/privacy',
