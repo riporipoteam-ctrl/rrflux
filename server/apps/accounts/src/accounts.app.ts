@@ -1394,6 +1394,51 @@ const app = new Hono<App>()
 		}
 	)
 
+	.get(
+		'/fluxsocial/photos/public/:accountId{[0-9]+}',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: "A game account's public in-game photos",
+			description:
+				'Public-visibility photos for the profile Photos tab. Respects the ' +
+				'show_photos privacy toggle; private photos never leave the owner session.',
+			responses: {
+				200: json(JsonObject, 'Public photos for the account'),
+			},
+		}),
+		async (c) => {
+			const accountId = Number(c.req.param('accountId'))
+			const privacy = await getPrivacy(c.env.DB, accountId)
+			if (!privacy.showPhotos) return c.json({ photos: [] })
+			const visibilities = await getPhotoVisibilities(c.env.DB, accountId)
+			const rows = await c.env.DB.prepare(
+				'SELECT data FROM image WHERE player_id = ? ORDER BY rowid DESC LIMIT 100'
+			)
+				.bind(accountId)
+				.all<{ data: string }>()
+			const photos = (rows.results ?? [])
+				.map((r) => {
+					try {
+						const d = JSON.parse(r.data)
+						if (visibilities.get(d.Id) !== 'public') return null
+						return {
+							imageId: d.Id,
+							id: d.Id,
+							imageName: d.ImageName,
+							imageUrl: d.ImageName ? `https://img.recflare.net/${d.ImageName}` : null,
+							roomId: d.RoomId,
+							takenAt: d.CreatedAt ?? null,
+							visibility: 'public',
+						}
+					} catch {
+						return null
+					}
+				})
+				.filter((p) => p !== null)
+			return c.json({ photos })
+		}
+	)
+
 	.patch(
 		'/fluxsocial/photos/:imageId{[0-9]+}',
 		describeRoute({
