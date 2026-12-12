@@ -1206,7 +1206,7 @@ describe('rooms endpoints', () => {
 		// CloningAllowed=false, which hid them from the Create "choose base room"
 		// picker entirely (Dec 12). The stored row is untouched.
 		expect(body.every((r) => r.Accessibility === 1)).toBe(true)
-		expect(body.every((r) => r.CloningAllowed === true)).toBe(true)
+		expect(body.every((r) => (r as { CloningAllowed?: boolean }).CloningAllowed === true)).toBe(true)
 	})
 
 	it('GET /rooms/base respects take pagination', async () => {
