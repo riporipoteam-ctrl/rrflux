@@ -208,11 +208,12 @@ export async function getPrivacy(db: D1Database, accountId: number): Promise<Flu
 		.bind(accountId)
 		.first<Record<string, number>>()
 	if (!row) {
-		const now = Math.floor(Date.now() / 1000)
+		// Minimal insert: prod's table lacks updated_at/show_inventions.
 		await db
-			.prepare(`INSERT OR IGNORE INTO flux_social_privacy (account_id, updated_at) VALUES (?1, ?2)`)
-			.bind(accountId, now)
+			.prepare(`INSERT OR IGNORE INTO flux_social_privacy (account_id) VALUES (?1)`)
+			.bind(accountId)
 			.run()
+			.catch(() => undefined)
 		return { showProfile: true, showRooms: true, showPhotos: true, showInventions: true }
 	}
 	return {
@@ -253,24 +254,22 @@ export async function setPrivacy(
 			)
 			.run()
 	} catch {
-		// Prod table predates show_inventions (see getPrivacy).
+		// Prod table predates show_inventions/updated_at (see getPrivacy).
 		await db
 			.prepare(
 				`INSERT INTO flux_social_privacy
-				   (account_id, show_profile, show_rooms, show_photos, updated_at)
-				 VALUES (?1, ?2, ?3, ?4, ?5)
+				   (account_id, show_profile, show_rooms, show_photos)
+				 VALUES (?1, ?2, ?3, ?4)
 				 ON CONFLICT (account_id) DO UPDATE SET
 				   show_profile = excluded.show_profile,
 				   show_rooms = excluded.show_rooms,
-				   show_photos = excluded.show_photos,
-				   updated_at = excluded.updated_at`
+				   show_photos = excluded.show_photos`
 			)
 			.bind(
 				accountId,
 				privacy.showProfile ? 1 : 0,
 				privacy.showRooms ? 1 : 0,
-				privacy.showPhotos ? 1 : 0,
-				now
+				privacy.showPhotos ? 1 : 0
 			)
 			.run()
 	}
