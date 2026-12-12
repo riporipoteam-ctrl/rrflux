@@ -269,3 +269,20 @@ export async function generateToken(
 		secret
 	)
 }
+
+/**
+ * Mint a short-lived, minimal JWT for one worker to call another on a player's
+ * behalf (e.g. accounts → econ for a Flux-site shop purchase). Only `sub` and
+ * `exp` are stamped — no roles, platform, or Plus claims — so the token can do
+ * exactly what the target worker lets any authenticated account do, and it dies
+ * within a minute. The caller must already have authenticated the player some
+ * other way (website session, game JWT); this is not a login token.
+ */
+export async function mintServiceToken(
+	accountId: number,
+	secret: string,
+	ttlSeconds = 60
+): Promise<string> {
+	const now = Math.floor(Date.now() / 1000)
+	return sign({ sub: String(accountId), exp: now + ttlSeconds }, secret, 'HS256')
+}

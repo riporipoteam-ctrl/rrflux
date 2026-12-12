@@ -60,6 +60,18 @@ export const FLUXSOCIAL_SCHEMA_DDL: string[] = [
 		attempts INTEGER NOT NULL,
 		window_start INTEGER NOT NULL
 	)`,
+	// Per-photo visibility for in-game photos (ShareCamera). One row per photo the
+	// owner has explicitly set; NO row means 'private' — an in-game photo stays
+	// owner-only until the player posts it to the feed (or marks it public).
+	// Keyed by the image table's `id` (the photo's Id), with the owning account
+	// recorded so a visibility update can be ownership-checked in one lookup.
+	`CREATE TABLE IF NOT EXISTS flux_photo_visibility (
+		image_id INTEGER PRIMARY KEY,
+		account_id INTEGER NOT NULL,
+		visibility TEXT NOT NULL DEFAULT 'private',
+		updated_at INTEGER NOT NULL
+	)`,
+	`CREATE INDEX IF NOT EXISTS idx_flux_photo_visibility_account ON flux_photo_visibility (account_id)`,
 ]
 
 /** SHA-256 hex of a code or token. Both are high-entropy random, so no salt. */
@@ -237,6 +249,46 @@ export async function setPrivacy(
 			privacy.showInventions ? 1 : 0,
 			now
 		)
+		.run()
+}
+
+/** Per-photo visibility for an in-game photo: public (on the Flux feed) or private (owner-only). */
+export type PhotoVisibility = 'public' | 'private'
+
+/** All explicitly-set visibilities for an account's photos, keyed by image id. No row = 'private'. */
+export async function getPhotoVisibilities(
+	db: D1Database,
+	accountId: number
+): Promise<Map<number, PhotoVisibility>> {
+	const rows = await db
+		.prepare(`SELECT image_id, visibility FROM flux_photo_visibility WHERE account_id = ?1`)
+		.bind(accountId)
+		.all<{ image_id: number; visibility: string }>()
+	const map = new Map<number, PhotoVisibility>()
+	for (const r of rows.results ?? []) {
+		map.set(r.image_id, r.visibility === 'public' ? 'public' : 'private')
+	}
+	return map
+}
+
+/** Set (or replace) one photo's visibility. The caller must own the photo — check first. */
+export async function setPhotoVisibility(
+	db: D1Database,
+	accountId: number,
+	imageId: number,
+	visibility: PhotoVisibility
+): Promise<void> {
+	const now = Math.floor(Date.now() / 1000)
+	await db
+		.prepare(
+			`INSERT INTO flux_photo_visibility (image_id, account_id, visibility, updated_at)
+			 VALUES (?1, ?2, ?3, ?4)
+			 ON CONFLICT (image_id) DO UPDATE SET
+			   account_id = excluded.account_id,
+			   visibility = excluded.visibility,
+			   updated_at = excluded.updated_at`
+		)
+		.bind(imageId, accountId, visibility, now)
 		.run()
 }
 

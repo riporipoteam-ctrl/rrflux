@@ -6,6 +6,7 @@ import '../../accounts.app'
 
 import { SCHEMA_DDL } from '@repo/domain'
 
+import { IMAGE_SCHEMA_DDL } from '@repo/domain'
 import { FLUXSOCIAL_SCHEMA_DDL } from '../../fluxsocial-db'
 
 import type { Env } from '../../context'
@@ -22,6 +23,9 @@ beforeAll(async () => {
 	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
 	for (const stmt of SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	for (const stmt of FLUXSOCIAL_SCHEMA_DDL) await env.DB.prepare(stmt).run()
+	// The image table (owned by the img worker) holds in-game photos; the
+	// /fluxsocial/photos routes read it.
+	for (const stmt of IMAGE_SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	const insert = env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
 	await env.DB.batch([
 		insert.bind(
@@ -30,6 +34,28 @@ beforeAll(async () => {
 				username: 'Player42',
 				displayName: 'Player 42',
 				profileImage: 'DefaultProfileImage.jpg',
+			})
+		),
+	])
+	// Two in-game photos: one owned by account 42, one by someone else.
+	const insertPhoto = env.DB.prepare('INSERT OR IGNORE INTO image (data) VALUES (?1)')
+	await env.DB.batch([
+		insertPhoto.bind(
+			JSON.stringify({
+				Id: 101,
+				ImageName: 'sharecamera/2026-12-11/photo101.jpg',
+				PlayerId: 42,
+				RoomId: 13,
+				CreatedAt: '2026-12-11T10:00:00.000Z',
+			})
+		),
+		insertPhoto.bind(
+			JSON.stringify({
+				Id: 102,
+				ImageName: 'sharecamera/2026-12-11/photo102.jpg',
+				PlayerId: 999,
+				RoomId: 13,
+				CreatedAt: '2026-12-11T10:05:00.000Z',
 			})
 		),
 	])
@@ -340,6 +366,102 @@ describe('Flux Social privacy', () => {
 
 	test('privacy endpoints 401 without any credential', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/privacy`)
+		expect(res.status).toBe(401)
+	})
+})
+
+describe('Flux Social photo visibility', () => {
+	// The privacy block above sets showPhotos=false for account 42, which
+	// makes GET /fluxsocial/photos return []. Reset it here.
+	beforeAll(async () => {
+		await exports.default.fetch(`${ORIGIN}/fluxsocial/privacy`, {
+			...postJson({ showPhotos: true }, await bearer()),
+			method: 'POST',
+		})
+	})
+
+	test('GET /fluxsocial/photos returns the photo as private by default', async () => {
+		const { token } = await linkAccount()
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos`, {
+			headers: { Authorization: `Bearer ${token}` },
+		})
+		expect(res.status).toBe(200)
+		const { photos } = (await res.json()) as {
+			photos: Array<{ imageId: number; visibility: string }>
+		}
+		expect(photos).toHaveLength(1)
+		expect(photos[0].imageId).toBe(101)
+		expect(photos[0].visibility).toBe('private')
+	})
+
+	test('PATCH sets a photo public and GET shows it', async () => {
+		const { token } = await linkAccount()
+		const headers = { Authorization: `Bearer ${token}` }
+		const patch = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/101`, {
+			...postJson({ visibility: 'public' }, headers),
+			method: 'PATCH',
+		})
+		expect(patch.status).toBe(200)
+		expect(await patch.json()).toEqual({ imageId: 101, visibility: 'public' })
+
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos`, { headers })
+		const { photos } = (await res.json()) as {
+			photos: Array<{ imageId: number; visibility: string }>
+		}
+		expect(photos.find((p) => p.imageId === 101)?.visibility).toBe('public')
+
+		// And back to private.
+		const back = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/101`, {
+			...postJson({ visibility: 'private' }, headers),
+			method: 'PATCH',
+		})
+		expect(back.status).toBe(200)
+		expect(((await back.json()) as { visibility: string }).visibility).toBe('private')
+	})
+
+	test('PATCH rejects anything but public/private with 400', async () => {
+		const { token } = await linkAccount()
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/101`, {
+			...postJson(
+				{ visibility: 'everyone' },
+				{ Authorization: `Bearer ${token}` }
+			),
+			method: 'PATCH',
+		})
+		expect(res.status).toBe(400)
+	})
+
+	test("PATCH 404s on a photo the caller doesn't own", async () => {
+		const { token } = await linkAccount()
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/102`, {
+			...postJson(
+				{ visibility: 'public' },
+				{ Authorization: `Bearer ${token}` }
+			),
+			method: 'PATCH',
+		})
+		expect(res.status).toBe(404)
+	})
+
+	test('PATCH works with the game JWT too', async () => {
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/101`, {
+			...postJson({ visibility: 'public' }, await bearer()),
+			method: 'PATCH',
+		})
+		expect(res.status).toBe(200)
+		// Leave it private again for the other tests.
+		await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/101`, {
+			...postJson({ visibility: 'private' }, await bearer()),
+			method: 'PATCH',
+		})
+	})
+
+	test('photos endpoints 401 without any credential', async () => {
+		expect((await exports.default.fetch(`${ORIGIN}/fluxsocial/photos`)).status).toBe(401)
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/101`, {
+			...postJson({ visibility: 'public' }),
+			method: 'PATCH',
+		})
 		expect(res.status).toBe(401)
 	})
 })
