@@ -66,6 +66,8 @@ export function createRoomieProviders(options: {
 }
 
 /** Send already containerized audio to the private RipoBot STT endpoint. */
+let sttDetail: string[] = []
+export function lastSttDetail(): string[] { return sttDetail }
 export async function transcribeRoomieAudio(
 	audio: Uint8Array,
 	token: string,
@@ -83,10 +85,15 @@ export async function transcribeRoomieAudio(
 			redirect: 'error',
 			signal: AbortSignal.timeout(120_000),
 		})
-		if (!response.ok) return null
-		const data = await response.json() as { text?: unknown }
-		return typeof data.text === 'string' ? data.text.trim().slice(0, 2_000) || null : null
-	} catch {
+		const data = await response.json().catch(() => null) as { text?: unknown; detail?: unknown } | null
+		if (!response.ok) {
+			sttDetail = Array.isArray(data?.detail) ? data.detail.map(String) : [`upstream ${response.status}`]
+			console.warn('roomie stt upstream', response.status, JSON.stringify(data?.detail ?? '').slice(0, 600))
+			return null
+		}
+		return typeof data?.text === 'string' ? data.text.trim().slice(0, 2_000) || null : null
+	} catch (err) {
+		console.warn('roomie stt fetch failed', String(err))
 		return null
 	}
 }
