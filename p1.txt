@@ -1,7 +1,4 @@
 front
-click:1350,500
-type:TestPass1234
-wait:2
-click:1410,764
+click:1284,894
 wait:10
-shot:n5
+shot:n6
