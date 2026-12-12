@@ -1,8 +1,8 @@
-# ctl set 1 - take-8 salvage: focus SEARCH PLAYERS box, type FluxTester44, verify text registered
-click:700,65
-wait:2
-click:700,65
-wait:2
-type:FluxTester44
-wait:8
-shot:ctl_search_typed
+# set 1 (take-18): profile state, then ONE click on Subscribe/Unsubscribe, shots at ~3 s and ~10 s
+front
+shot:s1_before
+click:1545,920
+wait:1
+shot:s1_click_3s
+wait:7
+shot:s1_click_10s
