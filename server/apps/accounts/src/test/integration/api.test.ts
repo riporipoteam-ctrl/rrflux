@@ -720,6 +720,7 @@ describe('auth-gated endpoints', () => {
 			'GET /fluxsocial/me',
 			'GET /fluxsocial/photos',
 			'GET /fluxsocial/photos/public/{accountId}',
+			'GET /fluxsocial/tokens/public/{accountId}',
 			'GET /fluxsocial/privacy',
 			'GET /fluxsocial/rooms',
 			'GET /fluxsocial/shop',

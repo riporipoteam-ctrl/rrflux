@@ -1395,6 +1395,27 @@ const app = new Hono<App>()
 	)
 
 	.get(
+		'/fluxsocial/tokens/public/:accountId{[0-9]+}',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: "A game account's token balance (public)",
+			description:
+				'The in-game token balance for the Flux profile header — same tokens ' +
+				'as in Flux Rec, synced live from econ.',
+			responses: {
+				200: json(JsonObject, 'Token balance'),
+				502: { description: 'The econ worker could not be reached' },
+			},
+		}),
+		async (c) => {
+			const accountId = Number(c.req.param('accountId'))
+			const tokens = await econTokenBalance(c, accountId)
+			if (tokens === null) return c.json({ success: false, error: 'balance unavailable' }, 502)
+			return c.json({ accountId, tokens })
+		}
+	)
+
+	.get(
 		'/fluxsocial/photos/public/:accountId{[0-9]+}',
 		describeRoute({
 			tags: ['FluxSocial'],
