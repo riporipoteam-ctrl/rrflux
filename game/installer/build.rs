@@ -28,10 +28,24 @@ fn main() {
 
     let mut res = winres::WindowsResource::new();
     res.set_icon("assets/ripo-team.ico"); // was a bare name that does not exist at the crate root, so the exe shipped iconless
-    res.set("FileDescription", "Ripo Team Launcher Setup");
-    res.set("ProductName", "Ripo Team Launcher");
+    // Full, consistent version metadata: SmartScreen/Defender heuristics
+    // treat anonymous binaries (no company/product/original filename) as
+    // higher risk, and per-hash reputation is all an unsigned exe gets.
+    // Keep these strings identical across releases.
+    res.set("FileDescription", "Flux Rec Setup - Ripo Team Launcher");
+    res.set("ProductName", "Flux Rec");
     res.set("CompanyName", "Ripo Team");
-    res.set("LegalCopyright", "Ripo Team");
+    res.set("LegalCopyright", "Copyright (c) 2026 Ripo Team");
+    res.set("InternalName", "FluxRec-Setup");
+    res.set("OriginalFilename", "FluxRec-Setup.exe");
+    res.set("ProductVersion", &pkg_version);
+    res.set("FileVersion", &pkg_version);
+    res.set(
+        "Comments",
+        "Installs and updates Flux Rec. https://flux.sitey.my",
+    );
+    // asInvoker + supportedOS + DPI awareness (see assets/fluxrec.manifest).
+    res.set_manifest_file("assets/fluxrec.manifest");
     res.set_version_info(winres::VersionInfo::FILEVERSION, ver);
     res.set_version_info(winres::VersionInfo::PRODUCTVERSION, ver);
 

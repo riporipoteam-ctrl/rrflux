@@ -17,6 +17,12 @@
 //        FluxRec-Setup --launch-game [--dir <path>] (check updates, then launch Flux Rec)
 //        FluxRec-Setup --updated [--dir <path>]  (spawned by the launcher: install, then launch the game)
 
+// GUI subsystem: Windows must never allocate a console window for the
+// launcher (the old console-subsystem build flashed a cmd window on every
+// launch/update before hide_own_console could hide it). Diagnostics still
+// work from a terminal via stealth::init_console (AttachConsole).
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 use futures_util::StreamExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -2417,7 +2423,7 @@ pub(crate) fn message_box_yes_no(_title: &str, _text: &str) -> bool {
 }
 
 fn main() {
-    stealth::hide_own_console(); // first: no console flash, ever
+    stealth::init_console(); // first: GUI subsystem, no console window ever
     let mut dir = default_install_dir();
     let mut dir_arg: Option<PathBuf> = None;
     let mut ns_arg: Option<String> = None;
