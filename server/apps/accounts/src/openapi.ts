@@ -341,7 +341,19 @@ export const FluxSocialExchangeResponse = z.object({
 	accountId: z.int(),
 	username: z.string(),
 	displayName: z.string(),
+	profileImage: z.string().describe('Avatar object key'),
 	linkedAt: z.string().describe('ISO-8601 time the link was created'),
+})
+
+/**
+ * `POST /fluxsocial/link-credentials` JSON body — the player's Flux Rec
+ * username + password, the same credentials they sign in to the game (and to
+ * Flux Social) with. Verified against the game account's stored hash; the
+ * password is never stored.
+ */
+export const FluxSocialLinkCredentialsRequest = z.object({
+	username: z.string().describe('Flux Rec username (case-insensitive)'),
+	password: z.string().describe('Flux Rec account password'),
 })
 
 /** Visibility toggles the Flux Social website honors. All default to true. */
@@ -358,6 +370,8 @@ export const FluxSocialMeResponse = z.object({
 	username: z.string(),
 	displayName: z.string(),
 	profileImage: z.string().describe('Avatar object key'),
+	isDeveloper: z.boolean().describe('Game account holds the developer role'),
+	isModerator: z.boolean().describe('Game account holds the moderator role'),
 	privacy: FluxSocialPrivacySettings,
 })
 

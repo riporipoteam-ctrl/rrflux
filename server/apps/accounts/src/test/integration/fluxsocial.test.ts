@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, test } from 'vitest'
 
 import '../../accounts.app'
 
-import { SCHEMA_DDL } from '@repo/domain'
+import { hashPassword, SCHEMA_DDL } from '@repo/domain'
 
 import { IMAGE_SCHEMA_DDL } from '@repo/domain'
 import { FLUXSOCIAL_SCHEMA_DDL } from '../../fluxsocial-db'
@@ -463,5 +463,71 @@ describe('Flux Social photo visibility', () => {
 			method: 'PATCH',
 		})
 		expect(res.status).toBe(401)
+	})
+})
+
+describe('POST /fluxsocial/link-credentials', () => {
+	// A game account with a real password hash, like one created in-game.
+	beforeAll(async () => {
+		await env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
+			.bind(
+				JSON.stringify({
+					accountId: 43,
+					username: 'Player43',
+					displayName: 'Player 43',
+					profileImage: 'avatar43.jpg',
+					passwordHash: await hashPassword('hunter2hunter2'),
+				})
+			)
+			.run()
+	})
+
+	test('correct username + password mints a website session', async () => {
+		const res = await exports.default.fetch(
+			`${ORIGIN}/fluxsocial/link-credentials`,
+			postJson({ username: 'player43', password: 'hunter2hunter2' })
+		)
+		expect(res.status).toBe(200)
+		const body = (await res.json()) as {
+			token: string
+			accountId: number
+			username: string
+			profileImage: string
+		}
+		expect(body.accountId).toBe(43)
+		expect(body.username).toBe('Player43')
+		expect(body.profileImage).toBe('avatar43.jpg')
+		// The session works on /me, which reports the role flags too.
+		const me = await exports.default.fetch(`${ORIGIN}/fluxsocial/me`, {
+			headers: { Authorization: `Bearer ${body.token}` },
+		})
+		expect(me.status).toBe(200)
+		const meBody = (await me.json()) as { isDeveloper: boolean; isModerator: boolean }
+		expect(meBody.isDeveloper).toBe(false)
+		expect(meBody.isModerator).toBe(false)
+	})
+
+	test('wrong password 401s', async () => {
+		const res = await exports.default.fetch(
+			`${ORIGIN}/fluxsocial/link-credentials`,
+			postJson({ username: 'Player43', password: 'wrong-password' })
+		)
+		expect(res.status).toBe(401)
+	})
+
+	test('unknown username 401s (same as a wrong password)', async () => {
+		const res = await exports.default.fetch(
+			`${ORIGIN}/fluxsocial/link-credentials`,
+			postJson({ username: 'NoSuchPlayer', password: 'hunter2hunter2' })
+		)
+		expect(res.status).toBe(401)
+	})
+
+	test('missing fields 400', async () => {
+		const res = await exports.default.fetch(
+			`${ORIGIN}/fluxsocial/link-credentials`,
+			postJson({ username: 'Player43' })
+		)
+		expect(res.status).toBe(400)
 	})
 })

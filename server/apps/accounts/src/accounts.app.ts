@@ -9,12 +9,14 @@ import {
 	getAccount,
 	getAccountByUsername,
 	getAccountsByIds,
+	getPasswordHash,
 	getRoomById,
 	RoomInstanceType,
 	searchAccounts,
 	setPresence,
 	subRoomDataBlob,
 	updateAccount,
+	verifyPassword,
 } from '@repo/domain'
 import {
 	logger,
@@ -42,6 +44,7 @@ import {
 	FluxSocialExchangeRequest,
 	FluxSocialExchangeResponse,
 	FluxSocialLinkCodeResponse,
+	FluxSocialLinkCredentialsRequest,
 	FluxSocialMeResponse,
 	FluxSocialPhotoVisibilityRequest,
 	FluxSocialPhotoVisibilityResponse,
@@ -1176,6 +1179,55 @@ const app = new Hono<App>()
 				accountId: account.accountId,
 				username: account.username,
 				displayName: account.displayName,
+				profileImage: account.profileImage,
+				linkedAt: new Date().toISOString(),
+			})
+		}
+	)
+
+	.post(
+		'/fluxsocial/link-credentials',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: 'Link by Flux Rec username + password',
+			description: [
+				'The Flux Social website calls this with the same username + password the',
+				'player signs in to the game with, so one credential pair covers both and',
+				'no pairing code is needed. Verified against the game account’s stored',
+				'hash (never stored); success mints the same website session token as the',
+				'pairing-code exchange. Throttled per IP against brute force, and a failure',
+				'never says whether the username or the password was wrong.',
+			].join(' '),
+			requestBody: jsonBody(
+				FluxSocialLinkCredentialsRequest,
+				'Flux Rec username + password'
+			),
+			responses: {
+				200: json(FluxSocialExchangeResponse, 'Website session token, returned once'),
+				400: { description: 'Missing username or password (empty body)' },
+				401: { description: 'Unknown username or wrong password (empty body)' },
+				429: { description: 'Too many attempts from this IP (empty body)' },
+			},
+		}),
+		async (c) => {
+			const ip = clientIp(c)
+			if (!(await checkExchangeThrottle(c.env.DB, ip))) return c.body(null, 429)
+			const username = (await requestField(c, 'username')).trim()
+			const password = await requestField(c, 'password')
+			if (!username || !password) return c.body(null, 400)
+			const account = await getAccountByUsername(c.env.DB, username)
+			const storedHash = account ? await getPasswordHash(c.env.DB, account.accountId) : null
+			if (!account || !storedHash || !(await verifyPassword(password, storedHash))) {
+				return c.body(null, 401)
+			}
+			await clearExchangeThrottle(c.env.DB, ip)
+			const token = await issueWebsiteSession(c.env.DB, account.accountId)
+			return c.json({
+				token,
+				accountId: account.accountId,
+				username: account.username,
+				displayName: account.displayName,
+				profileImage: account.profileImage,
 				linkedAt: new Date().toISOString(),
 			})
 		}
@@ -1207,6 +1259,8 @@ const app = new Hono<App>()
 				username: account.username,
 				displayName: account.displayName,
 				profileImage: account.profileImage,
+				isDeveloper: account.isDeveloper === true,
+				isModerator: account.isModerator === true,
 				privacy,
 			})
 		}
