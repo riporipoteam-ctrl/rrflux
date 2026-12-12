@@ -1,0 +1,109 @@
+/**
+ * Published loading screens (operator promos shown while switching rooms).
+ * Multiple entries rotate: the rooms worker serves every active screen in
+ * the room's `LoadScreens` array and the client picks between them.
+ * Lazy DDL — prod schema drift has bitten before; never rely on a migration
+ * having run.
+ */
+
+export interface LoadingScreen {
+	id: string
+	title: string
+	description: string
+	imageName: string
+	active: boolean
+	createdAt: string
+}
+
+async function ensureTable(db: D1Database): Promise<void> {
+	await db
+		.prepare(
+			`CREATE TABLE IF NOT EXISTS loading_screens (
+				id TEXT PRIMARY KEY,
+				data TEXT NOT NULL,
+				created_at TEXT NOT NULL
+			)`
+		)
+		.run()
+}
+
+function parse(row: { data: string }): LoadingScreen | null {
+	try {
+		const d = JSON.parse(row.data) as Partial<LoadingScreen>
+		if (!d.id || !d.imageName) return null
+		return {
+			id: d.id,
+			title: d.title ?? '',
+			description: d.description ?? '',
+			imageName: d.imageName,
+			active: d.active !== false,
+			createdAt: d.createdAt ?? '',
+		}
+	} catch {
+		return null
+	}
+}
+
+export async function listLoadingScreens(db: D1Database): Promise<LoadingScreen[]> {
+	await ensureTable(db)
+	const rows = await db
+		.prepare('SELECT data FROM loading_screens ORDER BY created_at DESC')
+		.all<{ data: string }>()
+	return (rows.results ?? [])
+		.map(parse)
+		.filter((s): s is LoadingScreen => s !== null)
+}
+
+export async function createLoadingScreen(
+	db: D1Database,
+	input: { title: string; description: string; imageName: string }
+): Promise<LoadingScreen> {
+	await ensureTable(db)
+	const screen: LoadingScreen = {
+		id: crypto.randomUUID(),
+		title: input.title,
+		description: input.description,
+		imageName: input.imageName,
+		active: true,
+		createdAt: new Date().toISOString(),
+	}
+	await db
+		.prepare('INSERT INTO loading_screens (id, data, created_at) VALUES (?1, ?2, ?3)')
+		.bind(screen.id, JSON.stringify(screen), screen.createdAt)
+		.run()
+	return screen
+}
+
+export async function deleteLoadingScreen(
+	db: D1Database,
+	id: string
+): Promise<LoadingScreen | null> {
+	await ensureTable(db)
+	const row = await db
+		.prepare('SELECT data FROM loading_screens WHERE id = ?1')
+		.bind(id)
+		.first<{ data: string }>()
+	if (!row) return null
+	await db.prepare('DELETE FROM loading_screens WHERE id = ?1').bind(id).run()
+	return parse(row)
+}
+
+export async function setLoadingScreenActive(
+	db: D1Database,
+	id: string,
+	active: boolean
+): Promise<LoadingScreen | null> {
+	await ensureTable(db)
+	const row = await db
+		.prepare('SELECT data FROM loading_screens WHERE id = ?1')
+		.bind(id)
+		.first<{ data: string }>()
+	const screen = row ? parse(row) : null
+	if (!screen) return null
+	screen.active = active
+	await db
+		.prepare('UPDATE loading_screens SET data = ?2 WHERE id = ?1')
+		.bind(id, JSON.stringify(screen))
+		.run()
+	return screen
+}

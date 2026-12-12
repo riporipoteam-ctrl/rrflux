@@ -830,11 +830,44 @@ function roomEnvelope(c: Context<App>, value: unknown, error = '') {
 	return c.json({ success: error === '', error, value })
 }
 
-/** Apply the operator's optional global loading screen without changing room saves. */
+/** Apply the operator's published loading screens without changing room saves.
+ *  Every active screen is served in LoadScreens; the client rotates between
+ *  them while switching rooms. Falls back to the legacy singleton row. */
 async function withGlobalLoadingScreen<T extends object>(db: D1Database, room: T): Promise<T> {
+	try {
+		const rows = await db
+			.prepare('SELECT data FROM loading_screens ORDER BY created_at DESC')
+			.all<{ data: string }>()
+		const screens = (rows.results ?? [])
+			.map((r) => {
+				try {
+					return JSON.parse(r.data) as Record<string, unknown>
+				} catch {
+					return null
+				}
+			})
+			.filter(
+				(s): s is Record<string, unknown> =>
+					s !== null &&
+					s.active !== false &&
+					typeof s.imageName === 'string' &&
+					s.imageName.trim() !== ''
+			)
+			.map((s) => ({
+				ImageName: s.imageName as string,
+				Title: typeof s.title === 'string' ? s.title : '',
+				Subtitle: typeof s.description === 'string' ? s.description : '',
+			}))
+		if (screens.length > 0) {
+			return { ...room, LoadScreens: screens } as T
+		}
+	} catch {
+		// Table not created yet — fall through to the legacy singleton.
+	}
 	const row = await db
 		.prepare('SELECT data FROM global_loading_screen WHERE id = 1')
 		.first<{ data: string }>()
+		.catch(() => null)
 	if (!row) return room
 
 	try {
