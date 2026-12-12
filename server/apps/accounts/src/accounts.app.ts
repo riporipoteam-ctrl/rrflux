@@ -1684,6 +1684,30 @@ const app = new Hono<App>()
 				)
 			}
 
+			// Daily cap per game account. Flux Coins are still client-credited
+			// (Firestore rules are open), so conversion to game tokens is capped
+			// until coin crediting moves server-side.
+			const day = new Date().toISOString().slice(0, 10)
+			await c.env.DB.prepare(
+				`CREATE TABLE IF NOT EXISTS flux_token_pack_purchases (
+					account_id INTEGER NOT NULL,
+					day TEXT NOT NULL,
+					packs INTEGER NOT NULL DEFAULT 0,
+					PRIMARY KEY (account_id, day)
+				)`
+			).run()
+			const bought = await c.env.DB.prepare(
+				'SELECT packs FROM flux_token_pack_purchases WHERE account_id = ? AND day = ?'
+			)
+				.bind(accountId, day)
+				.first<{ packs: number }>()
+			if ((bought?.packs ?? 0) >= 3) {
+				return c.json(
+					{ success: false, error: 'Daily token pack limit reached — try again tomorrow.' },
+					429
+				)
+			}
+
 			const debit = async (newCoins: number, updateTime?: string): Promise<boolean> => {
 				const params = new URLSearchParams({ 'updateMask.fieldPaths': 'coins' })
 				if (updateTime) params.set('currentDocument.updateTime', updateTime)
@@ -1711,6 +1735,12 @@ const app = new Hono<App>()
 					return c.json({ success: false, error: 'credit failed — coins refunded' }, 502)
 				}
 				const credited = (await credit.json()) as { tokens: number }
+				await c.env.DB.prepare(
+					`INSERT INTO flux_token_pack_purchases (account_id, day, packs) VALUES (?, ?, 1)
+					 ON CONFLICT(account_id, day) DO UPDATE SET packs = packs + 1`
+				)
+					.bind(accountId, day)
+					.run()
 				const account = (await getAccount(c.env.DB, accountId)) ?? defaultAccount(accountId)
 				await pushAccountUpdate(c, account)
 				return c.json({ tokens: credited.tokens, coins: coins - pack.coins, packId: pack.id })
