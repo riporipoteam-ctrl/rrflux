@@ -1866,6 +1866,22 @@ const app = new Hono<App>()
 		(c) => c.json({ errorCode: 0 })
 	)
 
+	// 2026 client calls this right after /player/login (it was the only boot-time 404 left
+	// in duo logs). Same family as exclusivelogin: carries the LoginLock; ack with errorCode 0
+	// (lock valid). @todo compare against presence.loginLock once the client's reaction to a
+	// non-zero code is known.
+	.on(
+		['GET', 'POST', 'PUT'],
+		'/player/verifylock',
+		describeRoute({
+			tags: ['Presence'],
+			summary: 'Verify the session login lock (ack)',
+			description: 'Called after /player/login with the session LoginLock. Always errorCode 0.',
+			responses: { 200: json(ExclusiveLoginResponse, 'errorCode 0') },
+		}),
+		(c) => c.json({ errorCode: 0 })
+	)
+
 	// Logout clears the player's presence so they read offline immediately and the
 	// instance they were in frees up (rather than waiting out the presence TTL).
 	//

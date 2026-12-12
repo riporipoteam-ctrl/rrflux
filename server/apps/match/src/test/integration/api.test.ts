@@ -3506,6 +3506,7 @@ describe('auth-gated endpoints', () => {
 			'GET /player/avoidjuniors',
 			'GET /player/connection-info',
 			'GET /player/qos',
+			'GET /player/verifylock',
 			'GET /room/{roomId}/instances',
 			'GET /rooms/requiring/developer',
 			'GET /rooms/requiring/rrplus',
@@ -3530,12 +3531,14 @@ describe('auth-gated endpoints', () => {
 			'POST /player/login',
 			'POST /player/logout',
 			'POST /player/notifydisconnect',
+			'POST /player/verifylock',
 			'POST /roominstance/{id}/markprivate',
 			'POST /roominstance/{id}/reportjoinresult',
 			'PUT /player/avoidjuniors',
 			'PUT /player/gameserverregionpings',
 			'PUT /player/photonregionpings',
 			'PUT /player/statusvisibility',
+			'PUT /player/verifylock',
 			'PUT /roominstance/{id}/inprogress',
 		])
 
