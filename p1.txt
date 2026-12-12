@@ -1,4 +1,8 @@
 front
-click:1284,894
-wait:10
-shot:n6
+click:960,928
+wait:5
+shot:n7_5s
+wait:25
+shot:n7_30s
+wait:40
+shot:n7_70s
