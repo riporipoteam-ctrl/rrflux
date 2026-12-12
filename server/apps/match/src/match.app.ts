@@ -9,6 +9,7 @@ import {
 	countOnlinePlayers,
 	createRoomInstance,
 	createRoomInvite,
+	CURRENT_GAME_VERSION,
 	deleteEmptyRoomInstances,
 	deleteExpiredPresence,
 	deletePresence,
@@ -309,6 +310,16 @@ const QOS_REGIONS = [
 ] as const
 
 /**
+ * The build to DISPLAY for a player. `GAME_VERSION` is only the server's
+ * "unknown" placeholder — reporting it makes the 2026 client flag the player
+ * "[ON OLDER VERSION]" on their profile, which is fake (nobody here runs the
+ * 2023 build). Unknown or placeholder builds display as the current build.
+ */
+function displayAppVersion(version?: string | null): string {
+	return version && version !== GAME_VERSION ? version : CURRENT_GAME_VERSION
+}
+
+/**
  * A player's presence as the client reads it (`/player`, `/player/heartbeat`).
  * `isOnline` means "has a live presence row" — presence rows expire, so a player who
  * stopped heartbeating drops offline — and is deliberately *not* derived from being
@@ -329,7 +340,7 @@ function playerPayload(
 		// token, and for anyone else the caller's token says nothing. `callerVersion` only
 		// covers the caller having no presence row at all (they aren't in a room yet), where
 		// the alternative is reporting a build nobody is running.
-		appVersion: presence?.appVersion || callerVersion || GAME_VERSION,
+		appVersion: displayAppVersion(presence?.appVersion || callerVersion),
 		deviceClass: presence?.deviceClass ?? 0,
 		errorCode: 0,
 		// `getPresence` yields null and the batch map yields undefined — neither is online.
@@ -575,7 +586,7 @@ function presenceUpdateMessage(
 		// The build the SUBJECT is running, off the presence row their own token wrote —
 		// this frame describes them to their friends, so GAME_VERSION would report this
 		// server's build as theirs.
-		appVersion: appVersion || GAME_VERSION,
+		appVersion: displayAppVersion(appVersion),
 	}
 }
 
@@ -1861,22 +1872,6 @@ const app = new Hono<App>()
 				'lifecycle call does) but is currently a no-op ack. @todo implement login locking.',
 			].join(' '),
 			requestBody: form(LoginLockRequest, 'The session LoginLock GUID'),
-			responses: { 200: json(ExclusiveLoginResponse, 'errorCode 0') },
-		}),
-		(c) => c.json({ errorCode: 0 })
-	)
-
-	// 2026 client calls this right after /player/login (it was the only boot-time 404 left
-	// in duo logs). Same family as exclusivelogin: carries the LoginLock; ack with errorCode 0
-	// (lock valid). @todo compare against presence.loginLock once the client's reaction to a
-	// non-zero code is known.
-	.on(
-		['GET', 'POST', 'PUT'],
-		'/player/verifylock',
-		describeRoute({
-			tags: ['Presence'],
-			summary: 'Verify the session login lock (ack)',
-			description: 'Called after /player/login with the session LoginLock. Always errorCode 0.',
 			responses: { 200: json(ExclusiveLoginResponse, 'errorCode 0') },
 		}),
 		(c) => c.json({ errorCode: 0 })
