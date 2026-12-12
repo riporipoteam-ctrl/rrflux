@@ -1,2 +1,4 @@
-wait:20
-shot:n2
+front
+click:1560,964
+wait:12
+shot:n3
