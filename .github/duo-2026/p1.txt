@@ -1,7 +1,7 @@
-# take 20 (2026-12-12, Bob): dorm load hang repro. User reports loading stops
-# at 25% going into dorm after clicking Play (launcher 1.1.16). Login, reach
-# Watch home, click PLAY, watch the load with timed shots. Log endpoints will
-# show which call hangs/errors during dorm entry.
+# take 21 (2026-12-12, Bob): room re-entry repro. Take-20: clean account dorm
+# load 53.65s, no hang; PLAY opens the Play menu. User hangs at 25% entering
+# dorm. This take: login (dorm load 1) -> PLAY menu -> RecCenter tile (room
+# load 2) -> HOME (dorm re-entry, load 3), timed shots each leg.
 wait:30
 shot:pick
 click:1618,235
@@ -30,13 +30,32 @@ front
 tap:TAB
 wait:12
 shot:watch_home
-# PLAY (bottom bar) -> dorm load
+# PLAY menu -> RecCenter tile (double-click, tiles need two)
 click:537,1008
+wait:20
+shot:play_menu
+click:820,275
+wait:3
+click:820,275
 wait:15
-shot:dorm_15
+shot:reccenter_15
 wait:30
-shot:dorm_45
+shot:reccenter_45
 wait:60
-shot:dorm_105
+shot:reccenter_105
 wait:60
-shot:dorm_165
+shot:reccenter_165
+# HOME -> dorm re-entry
+front
+tap:TAB
+wait:10
+shot:before_home
+click:381,1008
+wait:15
+shot:dorm_reentry_15
+wait:30
+shot:dorm_reentry_45
+wait:60
+shot:dorm_reentry_105
+wait:60
+shot:dorm_reentry_165
