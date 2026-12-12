@@ -247,6 +247,7 @@ const consumableModelPreviewById: Readonly<Record<number, string>> = {
 	66: 'store/consumable-previews/celebration-cake.png',
 	67: 'store/consumable-previews/87-flavor-cake.png',
 	68: 'store/consumable-previews/candy-apple.png',
+	69: 'store/consumable-previews/chocolate-variety-box.png',
 	70: 'store/consumable-previews/latte.png',
 	71: 'store/consumable-previews/sushi-salmon.png',
 	73: 'store/consumable-previews/flaming-popcorn.png',
@@ -1020,6 +1021,15 @@ const THUMBNAIL_BY_2025_CAI_NAME = new Map(
 	Object.entries(store2025ThumbnailMap.byName).map(([name, image]) => [name.toLowerCase(), image])
 )
 
+/** Local model previews by item name, for dead upstream thumbnail hashes. */
+const MODEL_PREVIEW_BY_NAME: Readonly<Record<string, string>> = {
+	'alien blaster': 'store/consumable-previews/alien-blaster.png',
+	'axolotl plushie': 'store/consumable-previews/axolotl-plushie.png',
+	'backpack skin (recasso)': 'store/consumable-previews/backpack-recasso.png',
+	'assorted chocolates': 'store/consumable-previews/chocolate-variety-box.png',
+	'chocolate variety': 'store/consumable-previews/chocolate-variety-box.png',
+}
+
 /**
  * Local art for backpack entries. The archived 2025 store points consumables and equipment
  * at original Rec Room image hashes, but those images now resolve to the transparent miss
@@ -1027,6 +1037,10 @@ const THUMBNAIL_BY_2025_CAI_NAME = new Map(
  * placeholder. Avatar clothing keeps its item-specific thumbnails.
  */
 function backpackThumbnailFor(drop: any, name: string): string | undefined {
+	// Per-item model previews for items whose upstream thumbnail hash is dead
+	// (see DEAD_THUMBNAIL_NAMES) — real art instead of a generic category icon.
+	const namedPreview = MODEL_PREVIEW_BY_NAME[name]
+	if (namedPreview) return namedPreview
 	const starBox = name.match(/^([0-5])[- ]*star unique box$/)
 	if (starBox) return `store-backpack-unique-box-${starBox[1]}-v2.png`
 	if (drop.IsQuery === true) return 'store-backpack-gift-box-v2.png'
