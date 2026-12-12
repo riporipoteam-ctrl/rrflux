@@ -233,19 +233,49 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 			}
 		}
 		if (env.AI) {
-			const d = (await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b64(audio) })) as { text?: string }
-			if (typeof d?.text === 'string') return json({ text: d.text.trim() })
+			// Live Dec 12: whisper-large-v3-turbo threw and the throw escaped as a
+			// 500 -> client "Roomie unavailable". Try both Whisper models, log why.
+			for (const [model, input] of [
+				['@cf/openai/whisper-large-v3-turbo', { audio: b64(audio) }],
+				['@cf/openai/whisper', { audio: Array.from(audio) }],
+			] as const) {
+				try {
+					const d = (await env.AI.run(model, input)) as { text?: string }
+					if (typeof d?.text === 'string') return json({ text: d.text.trim() })
+					console.warn('roomie stt empty result', model)
+				} catch (err) {
+					console.warn('roomie stt model failed', model, String(err))
+				}
+			}
 		}
 		return json({ error: 'stt unavailable' }, 503)
 	}
 	if (path.endsWith('/tts')) {
-		const { text } = (await req.json()) as { text?: string }
+		const { text, format } = (await req.json()) as { text?: string; format?: string }
 		if (!text || !env.AI) return json({ error: 'tts unavailable' }, 503)
-		const out = await env.AI.run(
-			'@cf/deepgram/aura-1',
-			{ text: text.slice(0, 500), speaker: env.ROOMIE_TTS_SPEAKER || 'angus', encoding: 'linear16', container: 'none', sample_rate: 24000 },
-			{ returnRawResponse: true }
-		)
+		// Live Dec 12: aura-1 threw uncaught -> 500 -> "Roomie unavailable".
+		// Log + fall back to aura-2-en. format:'mp3' serves the legacy MP3 path
+		// (Google Translate TTS is blocked from Workers IPs).
+		let out: unknown = null
+		for (const model of ['@cf/deepgram/aura-1', '@cf/deepgram/aura-2-en']) {
+			try {
+				out = await env.AI.run(
+					model,
+					{
+						text: text.slice(0, 500),
+						speaker: env.ROOMIE_TTS_SPEAKER || 'angus',
+						encoding: format === 'mp3' ? 'mp3' : 'linear16',
+						container: 'none',
+						sample_rate: 24000,
+					},
+					{ returnRawResponse: true }
+				)
+				if (out) break
+			} catch (err) {
+				console.warn('roomie tts model failed', model, String(err))
+			}
+		}
+		if (!out) return json({ error: 'tts unavailable' }, 503)
 		let pcm: Uint8Array
 		if (out instanceof Response) pcm = new Uint8Array(await out.arrayBuffer())
 		else if (out instanceof ReadableStream) pcm = new Uint8Array(await new Response(out).arrayBuffer())
@@ -255,9 +285,12 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 		} else return json({ error: 'tts unavailable' }, 503)
 		// A WAV container slipped through: strip the 44-byte RIFF header.
 		if (pcm.length > 44 && pcm[0] === 0x52 && pcm[1] === 0x49 && pcm[2] === 0x46 && pcm[3] === 0x46) pcm = pcm.subarray(44)
-		if (pcm.length % 2) pcm = pcm.subarray(0, pcm.length - 1)
+		if (format !== 'mp3' && pcm.length % 2) pcm = pcm.subarray(0, pcm.length - 1)
 		return new Response(pcm, {
-			headers: { 'x-audio-format': 'pcm16le', 'x-audio-sample-rate': '24000', 'x-audio-channels': '1' },
+			headers:
+				format === 'mp3'
+					? { 'content-type': 'audio/mpeg', 'x-audio-format': 'mp3' }
+					: { 'x-audio-format': 'pcm16le', 'x-audio-sample-rate': '24000', 'x-audio-channels': '1' },
 		})
 	}
 	if (path.endsWith('/vision')) {
