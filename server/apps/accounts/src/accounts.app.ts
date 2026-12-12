@@ -135,6 +135,23 @@ async function websiteSessionId(c: Context<App>): Promise<number | null> {
 	return getAccountIdBySession(c.env.DB, token)
 }
 
+/** In-game photo rows for an account; prod's image table may lack player_id. */
+async function photoRows(db: D1Database, accountId: number): Promise<Array<{ data: string }>> {
+	const rows = await db
+		.prepare('SELECT data FROM image WHERE player_id = ? ORDER BY rowid DESC LIMIT 100')
+		.bind(accountId)
+		.all<{ data: string }>()
+		.catch(() =>
+			db
+				.prepare(
+					"SELECT data FROM image WHERE json_extract(data, '$.PlayerId') = ? ORDER BY rowid DESC LIMIT 100"
+				)
+				.bind(accountId)
+				.all<{ data: string }>()
+		)
+	return rows.results ?? []
+}
+
 /**
  * Resolve the caller for Flux Social routes that accept EITHER credential: the
  * game client's Bearer JWT or the website's opaque session token. The token
@@ -1383,13 +1400,11 @@ const app = new Hono<App>()
 			if (id === null) return unauthorized(c)
 			const privacy = await getPrivacy(c.env.DB, id)
 			if (!privacy.showPhotos) return c.json({ photos: [] })
-			const visibilities = await getPhotoVisibilities(c.env.DB, id)
-			const rows = await c.env.DB.prepare(
-				'SELECT data FROM image WHERE player_id = ? ORDER BY rowid DESC LIMIT 100'
+			const visibilities = await getPhotoVisibilities(c.env.DB, id).catch(
+				() => new Map<number, 'public' | 'private'>()
 			)
-				.bind(id)
-				.all<{ data: string }>()
-			const photos = (rows.results ?? []).map((r) => {
+			const rows = await photoRows(c.env.DB, id)
+			const photos = rows.map((r) => {
 				try {
 					const d = JSON.parse(r.data)
 					return {
@@ -1447,13 +1462,11 @@ const app = new Hono<App>()
 			const accountId = Number(c.req.param('accountId'))
 			const privacy = await getPrivacy(c.env.DB, accountId)
 			if (!privacy.showPhotos) return c.json({ photos: [] })
-			const visibilities = await getPhotoVisibilities(c.env.DB, accountId)
-			const rows = await c.env.DB.prepare(
-				'SELECT data FROM image WHERE player_id = ? ORDER BY rowid DESC LIMIT 100'
+			const visibilities = await getPhotoVisibilities(c.env.DB, accountId).catch(
+				() => new Map<number, 'public' | 'private'>()
 			)
-				.bind(accountId)
-				.all<{ data: string }>()
-			const photos = (rows.results ?? [])
+			const rows = await photoRows(c.env.DB, accountId)
+			const photos = rows
 				.map((r) => {
 					try {
 						const d = JSON.parse(r.data)
