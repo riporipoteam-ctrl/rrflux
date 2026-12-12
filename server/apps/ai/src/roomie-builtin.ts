@@ -226,8 +226,9 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 				})
 				if (r.ok) {
 					const d = (await r.json()) as { text?: string }
-					if (typeof d.text === 'string') return json({ text: d.text.trim() })
-				}
+					if (typeof d.text === 'string' && d.text.trim()) return json({ text: d.text.trim() })
+					console.warn('roomie hf stt empty', JSON.stringify(d).slice(0, 200))
+				} else console.warn('roomie hf stt http', r.status, (await r.text()).slice(0, 200))
 			} catch {
 				// fall through to Workers AI
 			}
@@ -238,6 +239,8 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 			for (const [model, input] of [
 				['@cf/openai/whisper-large-v3-turbo', { audio: b64(audio) }],
 				['@cf/openai/whisper', { audio: Array.from(audio) }],
+				['@cf/openai/whisper-tiny-en', { audio: Array.from(audio) }],
+				['@cf/deepgram/nova-3', { audio: { body: b64(audio), contentType: 'audio/wav' } }],
 			] as const) {
 				try {
 					const d = (await env.AI.run(model, input)) as { text?: string }
