@@ -1,6 +1,6 @@
-# take 25 (2026-12-12, Bob): cheer picker (Profile tab), store backpack,
-# double-click JOIN, Dorm Room re-entry. Take-24 lessons: JOIN single click
-# does nothing; profile close missed -> verify with shots.
+# take 26 (2026-12-12, Bob): store + backpack ONLY, proven take-22 path.
+# TAB is a toggle and profile-close left it off in take-25, so go straight
+# from watch_home to STORE.
 wait:30
 shot:pick
 click:1618,235
@@ -29,32 +29,11 @@ front
 tap:TAB
 wait:12
 shot:watch_home
-# Own profile -> Cheer Badge button (Profile tab)
-click:215,1008
-wait:20
-shot:home_panel
-click:390,102
-wait:20
-shot:own_profile
-click:927,752
-wait:15
-shot:cheer_badge
-wait:15
-shot:cheer_badge_30
-click:170,65
-wait:10
-shot:after_cheer_back
-click:170,65
-wait:10
-shot:after_profile_close
-# Store backpack grid
-front
-tap:TAB
-wait:10
-shot:watch_again
 click:969,1008
 wait:20
 shot:store_home
+wait:40
+shot:store_home_60
 click:960,120
 wait:3
 click:960,120
@@ -67,43 +46,5 @@ wait:15
 shot:backpack_15
 wait:45
 shot:backpack_60
-click:170,65
-wait:8
-click:170,65
-wait:10
-shot:after_store_close
-# PLAY -> room detail -> double-click JOIN PUBLIC ROOM
-front
-tap:TAB
-wait:10
-click:537,1008
-wait:20
-shot:play_menu
-click:820,275
-wait:10
-shot:room_detail
-click:497,713
-wait:2
-click:497,713
-wait:15
-shot:join_15
-wait:30
-shot:join_45
 wait:60
-shot:join_105
-# HOME panel -> Dorm Room -> re-entry
-front
-tap:TAB
-wait:10
-click:381,1008
-wait:20
-shot:home_in_room
-click:1540,228
-wait:15
-shot:dorm_reentry_15
-wait:30
-shot:dorm_reentry_45
-wait:60
-shot:dorm_reentry_105
-wait:60
-shot:dorm_reentry_165
+shot:backpack_120
