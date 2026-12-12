@@ -79,6 +79,15 @@ export const BALANCE_SCHEMA_DDL: string[] = [
 		amount INTEGER NOT NULL DEFAULT 0,
 		PRIMARY KEY (account_id, currency_type)
 	)`,
+	// Idempotency ledger for Flux-site token-pack grants: one row per grant key,
+	// so a retried credit (client retry after a network drop) never double-pays.
+	`CREATE TABLE IF NOT EXISTS flux_token_grants (
+		idempotency_key TEXT PRIMARY KEY,
+		account_id INTEGER NOT NULL,
+		amount INTEGER NOT NULL,
+		balance_after INTEGER NOT NULL,
+		created_at TEXT NOT NULL
+	)`,
 ]
 
 export interface Balance {
@@ -169,6 +178,57 @@ export async function creditCurrency(
 		.bind(accountId, currencyType, amount)
 		.run()
 	return getBalance(db, accountId, currencyType, startingTokens)
+}
+
+/**
+ * Credit a Flux-site token pack exactly once per idempotency key. The site
+ * debits Flux Coins first, then asks for the grant; a retry after a network
+ * drop replays the same key and gets the original result instead of a second
+ * credit. Returns the resulting token balance and whether this call applied
+ * the grant (false = replay).
+ */
+export async function grantTokenPack(
+	db: D1Database,
+	accountId: number,
+	amount: number,
+	idempotencyKey: string,
+	startingTokens: number
+): Promise<{ balance: number; applied: boolean }> {
+	if (!Number.isInteger(amount) || amount <= 0) {
+		throw new Error(`grantTokenPack: amount must be a positive integer, got ${amount}`)
+	}
+	// Live DBs don't run migrations on deploy; create the ledger lazily.
+	await db
+		.prepare(
+			`CREATE TABLE IF NOT EXISTS flux_token_grants (
+				idempotency_key TEXT PRIMARY KEY,
+				account_id INTEGER NOT NULL,
+				amount INTEGER NOT NULL,
+				balance_after INTEGER NOT NULL,
+				created_at TEXT NOT NULL
+			)`
+		)
+		.run()
+	const existing = await db
+		.prepare('SELECT balance_after FROM flux_token_grants WHERE idempotency_key = ?1')
+		.bind(idempotencyKey)
+		.first<{ balance_after: number }>()
+	if (existing) return { balance: existing.balance_after, applied: false }
+	await ensureStartingBalances(db, accountId, startingTokens)
+	const balance = await creditCurrency(
+		db,
+		accountId,
+		CurrencyType.RecCenterTokens,
+		amount,
+		startingTokens
+	)
+	await db
+		.prepare(
+			'INSERT OR IGNORE INTO flux_token_grants (idempotency_key, account_id, amount, balance_after, created_at) VALUES (?1, ?2, ?3, ?4, ?5)'
+		)
+		.bind(idempotencyKey, accountId, amount, balance, new Date().toISOString())
+		.run()
+	return { balance, applied: true }
 }
 
 /**

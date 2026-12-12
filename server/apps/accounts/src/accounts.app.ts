@@ -43,6 +43,7 @@ import {
 	EmojiRequest,
 	FluxSocialExchangeRequest,
 	FluxSocialExchangeResponse,
+	FluxSocialCreditTokensResponse,
 	FluxSocialLinkCodeResponse,
 	FluxSocialLinkCredentialsRequest,
 	FluxSocialMeResponse,
@@ -85,6 +86,7 @@ import {
 	setPhotoVisibility,
 	setPrivacy,
 } from './fluxsocial-db'
+import { verifyFluxGrantToken } from './firebase-grant'
 import { resolveWhitelistedEmoji, WHITELISTED_EMOJIS } from './whitelisted-emojis'
 
 import type { Context } from 'hono'
@@ -1556,6 +1558,54 @@ const app = new Hono<App>()
 					plusUntil: account.plusUntil ?? null,
 					...(item.boosts !== undefined ? { boostsGranted: item.boosts } : {}),
 				})
+			} catch {
+				return c.json({ success: false, error: 'shop unavailable' }, 502)
+			}
+		}
+	)
+
+	.post(
+		'/fluxsocial/shop/credit-tokens',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: 'Credit a token pack bought with Flux Coins',
+			description: [
+				'The site bought a token pack with Flux Coins: the buyTokenPack Cloud',
+				'Function debited the coins and minted a Firebase ID token whose signed',
+				'`fluxGrant` claims name the game account, token amount and idempotency',
+				'key. This route verifies Google’s signature, credits through econ',
+				'(idempotent per key, so retries never double-pay), and pushes the',
+				'account update through the hub so the game balance refreshes live.',
+			].join(' '),
+			security: WEBSITE_AUTHED,
+			responses: {
+				200: json(FluxSocialCreditTokensResponse, 'Resulting token balance'),
+				401: { description: 'Missing or invalid grant token (empty body)' },
+				502: { description: 'The econ worker could not be reached' },
+			},
+		}),
+		async (c) => {
+			const header = c.req.header('Authorization') ?? ''
+			const token = header.startsWith('Bearer ') ? header.slice(7).trim() : ''
+			if (!token) return c.body(null, 401)
+			const grant = await verifyFluxGrantToken(token, c.env.FIREBASE_JWKS_JSON)
+			if (grant === null) return c.body(null, 401)
+			try {
+				const res = await econFetch(c, grant.accountId, '/api/fluxsocial/credit-tokens', {
+					method: 'POST',
+					body: JSON.stringify({
+						amount: grant.tokens,
+						idempotencyKey: grant.idempotencyKey,
+					}),
+				})
+				if (!res.ok) {
+					return c.json({ success: false, error: 'credit failed' }, 502)
+				}
+				const body = (await res.json()) as { tokens: number; applied: boolean }
+				const account =
+					(await getAccount(c.env.DB, grant.accountId)) ?? defaultAccount(grant.accountId)
+				await pushAccountUpdate(c, account)
+				return c.json({ tokens: body.tokens, applied: body.applied })
 			} catch {
 				return c.json({ success: false, error: 'shop unavailable' }, 502)
 			}

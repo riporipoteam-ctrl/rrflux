@@ -59,6 +59,7 @@ import {
 	DEFAULT_STARTING_TOKENS,
 	ensureStartingBalances,
 	getBalance,
+	grantTokenPack,
 	isSpendable,
 	spendCurrency,
 } from './balance-db'
@@ -138,6 +139,8 @@ import {
 	GameRewardRequest,
 	InfluencerIdsResponse,
 	InfluencerTierResponse,
+	FluxTokenCreditRequest,
+	FluxTokenCreditResponse,
 	ItemPurchaseInfoList,
 	ItemPurchaseInfosRequest,
 	json,
@@ -7455,6 +7458,55 @@ app
 				Subscription: plusSubscription(id, sinceIso, untilIso),
 				PlatformAccountSubscribedPlayerId: null,
 			})
+		}
+	)
+
+	// Credit a Flux-site token pack. Internal: the accounts worker calls this
+	// with a service token minted as the account, after the site verified the
+	// Flux Coins debit. Idempotent per key so client retries never double-pay.
+	.post(
+		'/api/fluxsocial/credit-tokens',
+		describeRoute({
+			tags: ['Econ'],
+			summary: 'Credit a Flux-site token pack',
+			description: [
+				'Internal grant for token packs bought on Flux Social with Flux Coins.',
+				'Called by the accounts worker as the account; idempotent per',
+				'idempotencyKey — a retry replays the original balance.',
+			].join(' '),
+			security: AUTHED,
+			requestBody: jsonBody(FluxTokenCreditRequest, 'Tokens to credit + idempotency key'),
+			responses: {
+				200: json(FluxTokenCreditResponse, 'Resulting token balance'),
+				400: json(ErrorResponse, 'Invalid amount or missing idempotency key'),
+				401: UNAUTHORIZED_RESPONSE,
+			},
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return unauthorized(c)
+			const body = (await c.req.json().catch(() => null)) as {
+				amount?: unknown
+				idempotencyKey?: unknown
+			} | null
+			const amount = body?.amount
+			const idempotencyKey =
+				typeof body?.idempotencyKey === 'string' ? body.idempotencyKey.trim() : ''
+			if (!Number.isInteger(amount) || (amount as number) <= 0 || !idempotencyKey) {
+				return c.json(
+					{ error: 'invalid_request', error_description: 'amount and idempotencyKey required' },
+					400
+				)
+			}
+			const startingTokens = intVar(c.env.STARTING_TOKENS, DEFAULT_STARTING_TOKENS)
+			const { balance, applied } = await grantTokenPack(
+				c.env.DB,
+				id,
+				amount as number,
+				idempotencyKey,
+				startingTokens
+			)
+			return c.json({ tokens: balance, applied })
 		}
 	)
 

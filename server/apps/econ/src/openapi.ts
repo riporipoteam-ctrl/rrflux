@@ -229,6 +229,22 @@ export const SubscriptionResponse = z.union([
 ])
 
 /**
+ * `POST /api/fluxsocial/credit-tokens` — credit a Flux-site token pack to the
+ * authed account. Internal: only the accounts worker calls it (service token
+ * minted as the account), after the site verified the Flux Coins debit.
+ * Idempotent per key — a retry replays the original result.
+ */
+export const FluxTokenCreditRequest = z.object({
+	amount: z.int().positive().describe('Game tokens to credit'),
+	idempotencyKey: z.string().min(1).describe('One key per purchase; retries reuse it'),
+})
+
+export const FluxTokenCreditResponse = z.object({
+	tokens: z.int().describe('Resulting game-token balance'),
+	applied: z.boolean().describe('False when this key was already granted (retry)'),
+})
+
+/**
  * `GET /api/CampusCard/v1/SignUpBonus` — the Flux Rec Plus sign-up bonus. Fixed values,
  * not per-account: `RRPlusSignUpBonusId` names the bonus that is running and the two
  * prices are the token window the free items are drawn from.

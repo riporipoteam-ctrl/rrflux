@@ -104,6 +104,9 @@ export default defineConfig({
 										if (sub === '999') return Response.json({ error: 'insufficient_funds', error_description: 'not enough tokens' }, { status: 400 })
 										return Response.json({ Success: true, Balance: -1500 })
 									}
+									if (url.pathname === '/api/fluxsocial/credit-tokens') {
+										return Response.json({ tokens: 20000 + (body?.amount ?? 0), applied: true })
+									}
 									return new Response('not found', { status: 404 })
 								}
 							}
