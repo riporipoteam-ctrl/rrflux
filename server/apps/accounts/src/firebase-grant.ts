@@ -62,15 +62,15 @@ function decodeJsonSegment(segment: string): Record<string, unknown> {
 }
 
 /**
- * Verify the grant ID token and return its grant claims, or null when the
- * token is missing, malformed, expired, wrongly signed, or carries no valid
- * grant. `jwksOverrideJson` exists for tests (a locally generated keypair);
+ * Verify a Firebase ID token for this project and return its payload, or
+ * null when missing, malformed, expired, or wrongly signed.
+ * `jwksOverrideJson` exists for tests (a locally generated keypair);
  * production always fetches Google's JWKS.
  */
-export async function verifyFluxGrantToken(
+export async function verifyFirebaseIdToken(
 	token: string,
 	jwksOverrideJson?: string
-): Promise<FluxGrant | null> {
+): Promise<Record<string, unknown> | null> {
 	const parts = token.split('.')
 	if (parts.length !== 3) return null
 	let header: Record<string, unknown>
@@ -87,19 +87,6 @@ export async function verifyFluxGrantToken(
 	const now = Math.floor(Date.now() / 1000)
 	if (typeof payload.exp !== 'number' || payload.exp <= now) return null
 	if (typeof payload.iat !== 'number' || payload.iat > now + 300) return null
-
-	const grant = payload.fluxGrant as Partial<FluxGrant> | undefined
-	if (
-		!grant ||
-		!Number.isInteger(grant.accountId) ||
-		!Number.isInteger(grant.tokens) ||
-		(grant.tokens as number) <= 0 ||
-		typeof grant.packId !== 'string' ||
-		typeof grant.idempotencyKey !== 'string' ||
-		grant.idempotencyKey.length === 0
-	) {
-		return null
-	}
 
 	let keys: Jwk[]
 	try {
@@ -129,6 +116,28 @@ export async function verifyFluxGrantToken(
 		return null
 	}
 
+	return payload
+}
+
+/** Verify a grant ID token and return its signed grant claims, or null. */
+export async function verifyFluxGrantToken(
+	token: string,
+	jwksOverrideJson?: string
+): Promise<FluxGrant | null> {
+	const payload = await verifyFirebaseIdToken(token, jwksOverrideJson)
+	if (payload === null) return null
+	const grant = payload.fluxGrant as Partial<FluxGrant> | undefined
+	if (
+		!grant ||
+		!Number.isInteger(grant.accountId) ||
+		!Number.isInteger(grant.tokens) ||
+		(grant.tokens as number) <= 0 ||
+		typeof grant.packId !== 'string' ||
+		typeof grant.idempotencyKey !== 'string' ||
+		grant.idempotencyKey.length === 0
+	) {
+		return null
+	}
 	return {
 		accountId: grant.accountId as number,
 		tokens: grant.tokens as number,

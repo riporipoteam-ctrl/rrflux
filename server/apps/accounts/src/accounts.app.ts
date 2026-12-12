@@ -44,6 +44,8 @@ import {
 	FluxSocialExchangeRequest,
 	FluxSocialExchangeResponse,
 	FluxSocialCreditTokensResponse,
+	FluxSocialBuyTokenPackRequest,
+	FluxSocialBuyTokenPackResponse,
 	FluxSocialLinkCodeResponse,
 	FluxSocialLinkCredentialsRequest,
 	FluxSocialMeResponse,
@@ -86,7 +88,7 @@ import {
 	setPhotoVisibility,
 	setPrivacy,
 } from './fluxsocial-db'
-import { verifyFluxGrantToken } from './firebase-grant'
+import { verifyFirebaseIdToken, verifyFluxGrantToken } from './firebase-grant'
 import { resolveWhitelistedEmoji, WHITELISTED_EMOJIS } from './whitelisted-emojis'
 
 import type { Context } from 'hono'
@@ -187,6 +189,13 @@ const SHOP_CATALOG: ShopCatalogEntry[] = [
 		boosts: 10,
 	},
 ]
+
+/** Token packs bought with Flux Coins (site currency) — keep in sync with the site. */
+const TOKEN_PACKS: Record<string, { id: string; tokens: number; coins: number }> = {
+	tokens1000: { id: 'tokens1000', tokens: 1000, coins: 500 },
+	tokens5000: { id: 'tokens5000', tokens: 5000, coins: 2000 },
+	tokens15000: { id: 'tokens15000', tokens: 15000, coins: 5000 },
+}
 
 /** Whether the account’s Plus membership is currently active. */
 function isPlusActive(account: Account): boolean {
@@ -1558,6 +1567,108 @@ const app = new Hono<App>()
 					plusUntil: account.plusUntil ?? null,
 					...(item.boosts !== undefined ? { boostsGranted: item.boosts } : {}),
 				})
+			} catch {
+				return c.json({ success: false, error: 'shop unavailable' }, 502)
+			}
+		}
+	)
+
+	.post(
+		'/fluxsocial/shop/buy-token-pack',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: 'Buy a token pack with Flux Coins',
+			description: [
+				'Auth is the caller’s Firebase ID token. The worker reads the Flux',
+				'profile from Firestore with that token, debits the pack’s Flux Coins',
+				'(updateTime precondition, so concurrent buys cannot double-spend),',
+				'credits the game tokens through econ, and pushes the account update',
+				'so the game balance refreshes live. If the credit fails after the',
+				'debit, the coins are refunded.',
+			].join(' '),
+			security: WEBSITE_AUTHED,
+			requestBody: jsonBody(FluxSocialBuyTokenPackRequest, 'The pack to buy'),
+			responses: {
+				200: json(FluxSocialBuyTokenPackResponse, 'New token and coin balances'),
+				400: { description: 'Unknown pack, insufficient coins, or no linked game account' },
+				401: { description: 'Missing or invalid Firebase ID token (empty body)' },
+				502: { description: 'Firestore or econ could not be reached' },
+			},
+		}),
+		async (c) => {
+			const header = c.req.header('Authorization') ?? ''
+			const idToken = header.startsWith('Bearer ') ? header.slice(7).trim() : ''
+			if (!idToken) return c.body(null, 401)
+			const payload = await verifyFirebaseIdToken(idToken, c.env.FIREBASE_JWKS_JSON)
+			if (payload === null || typeof payload.sub !== 'string') return c.body(null, 401)
+			const uid = payload.sub
+			const body = await requestJson(c)
+			const pack = TOKEN_PACKS[String(body?.packId ?? '')]
+			if (!pack) return c.json({ success: false, error: 'unknown token pack' }, 400)
+
+			const firestoreBase =
+				c.env.FIRESTORE_BASE_URL ??
+				'https://firestore.googleapis.com/v1/projects/flux-544a6/databases/(default)/documents'
+			const userDocUrl = `${firestoreBase}/users/${encodeURIComponent(uid)}`
+			const firestoreHeaders = { Authorization: `Bearer ${idToken}` }
+
+			let profile: { fields?: Record<string, { integerValue?: string }>; updateTime?: string }
+			try {
+				const res = await fetch(userDocUrl, { headers: firestoreHeaders })
+				if (!res.ok) return c.json({ success: false, error: 'profile unreadable' }, 502)
+				profile = (await res.json()) as typeof profile
+			} catch {
+				return c.json({ success: false, error: 'shop unavailable' }, 502)
+			}
+			const coins = Number(profile.fields?.coins?.integerValue ?? 0)
+			const email = typeof payload.email === 'string' ? payload.email : ''
+			const emailMatch = /^fluxrec-(\d+)@flux\.sitey\.my$/.exec(email)
+			const accountId =
+				Number(profile.fields?.fluxRecAccountId?.integerValue ?? 0) ||
+				(emailMatch ? Number(emailMatch[1]) : 0)
+			if (!accountId) {
+				return c.json(
+					{ success: false, error: 'Sign in with your Flux Rec account first so tokens land in the game.' },
+					400
+				)
+			}
+			if (coins < pack.coins) {
+				return c.json(
+					{ success: false, error: `Not enough Flux Coins: this pack costs ${pack.coins}, you have ${coins}.` },
+					400
+				)
+			}
+
+			const debit = async (newCoins: number, updateTime?: string): Promise<boolean> => {
+				const params = new URLSearchParams({ 'updateMask.fieldPaths': 'coins' })
+				if (updateTime) params.set('currentDocument.updateTime', updateTime)
+				const res = await fetch(`${userDocUrl}?${params}`, {
+					method: 'PATCH',
+					headers: { ...firestoreHeaders, 'Content-Type': 'application/json' },
+					body: JSON.stringify({ fields: { coins: { integerValue: String(newCoins) } } }),
+				})
+				return res.ok
+			}
+
+			try {
+				if (!(await debit(coins - pack.coins, profile.updateTime))) {
+					return c.json({ success: false, error: 'coin balance changed — try again' }, 409)
+				}
+				const credit = await econFetch(c, accountId, '/api/fluxsocial/credit-tokens', {
+					method: 'POST',
+					body: JSON.stringify({
+						amount: pack.tokens,
+						idempotencyKey: crypto.randomUUID(),
+					}),
+				})
+				if (!credit.ok) {
+					await debit(coins).catch(() => false)
+					return c.json({ success: false, error: 'credit failed — coins refunded' }, 502)
+				}
+				const credited = (await credit.json()) as { tokens: number }
+				const account = (await getAccount(c.env.DB, accountId)) ?? defaultAccount(accountId)
+				await pushAccountUpdate(c, account)
+				return c.json({ tokens: credited.tokens, coins: coins - pack.coins, packId: pack.id })
 			} catch {
 				return c.json({ success: false, error: 'shop unavailable' }, 502)
 			}

@@ -446,3 +446,20 @@ export const FluxSocialCreditTokensResponse = z.object({
 	tokens: z.int().describe('Game token balance after the credit'),
 	applied: z.boolean().describe('False when this grant was already applied (retry)'),
 })
+
+/**
+ * `POST /fluxsocial/shop/buy-token-pack` — buy game tokens with Flux Coins.
+ * Auth is the caller's Firebase ID token; the worker debits coins in
+ * Firestore with that same token (rules see the owner) and credits the game
+ * balance through econ. No Cloud Function: the Firebase project has no
+ * billing, so functions cannot deploy.
+ */
+export const FluxSocialBuyTokenPackRequest = z.object({
+	packId: z.enum(['tokens1000', 'tokens5000', 'tokens15000']).describe('The pack to buy'),
+})
+
+export const FluxSocialBuyTokenPackResponse = z.object({
+	tokens: z.int().describe('Game token balance after the purchase'),
+	coins: z.int().describe('Flux Coins balance after the debit'),
+	packId: z.enum(['tokens1000', 'tokens5000', 'tokens15000']),
+})

@@ -23,6 +23,8 @@ export type Env = SharedHonoEnv & {
 	// Test-only override for the Firebase securetoken JWKS (JSON). Unset in
 	// production, where the grant verifier fetches Google's JWKS.
 	FIREBASE_JWKS_JSON?: string
+	// Test-only override for the Firestore REST base URL. Unset in production.
+	FIRESTORE_BASE_URL?: string
 }
 
 /** Variables can be extended */
