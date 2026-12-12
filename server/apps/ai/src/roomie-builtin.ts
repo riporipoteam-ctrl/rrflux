@@ -216,6 +216,7 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 	}
 	if (path.endsWith('/stt')) {
 		const audio = new Uint8Array(await req.arrayBuffer())
+		const sttErrors: string[] = []
 		if (token) {
 			try {
 				const r = await upstream(STT_URL, {
@@ -228,7 +229,7 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 					const d = (await r.json()) as { text?: string }
 					if (typeof d.text === 'string' && d.text.trim()) return json({ text: d.text.trim() })
 					console.warn('roomie hf stt empty', JSON.stringify(d).slice(0, 200))
-				} else console.warn('roomie hf stt http', r.status, (await r.text()).slice(0, 200))
+				} else { const t = (await r.text()).slice(0, 200); console.warn('roomie hf stt http', r.status, t); sttErrors.push(`hf ${r.status} ${t}`) }
 			} catch {
 				// fall through to Workers AI
 			}
@@ -248,10 +249,11 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 					console.warn('roomie stt empty result', model)
 				} catch (err) {
 					console.warn('roomie stt model failed', model, String(err))
+					sttErrors.push(`${model}: ${String(err).slice(0, 160)}`)
 				}
 			}
 		}
-		return json({ error: 'stt unavailable' }, 503)
+		return json({ error: 'stt unavailable', detail: sttErrors }, 503)
 	}
 	if (path.endsWith('/tts')) {
 		const { text, format } = (await req.json()) as { text?: string; format?: string }

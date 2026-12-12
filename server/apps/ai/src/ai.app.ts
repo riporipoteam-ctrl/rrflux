@@ -31,7 +31,7 @@ import { replyFromRipoBot } from './ripobot'
 import { pcm16ToWav } from './pcm'
 import { synthesizeRoomieMp3, synthesizeRoomiePcm } from './roomie-voice'
 import { roomieDevSocket } from './roomie-dev'
-import { createRoomieProviders, transcribeRoomieAudio } from './roomie-providers'
+import { createRoomieProviders, lastSttDetail, transcribeRoomieAudio } from './roomie-providers'
 import { createRoomieSocket } from './roomie-socket'
 import { createRoomieClientSecret, verifyRoomieClientSecret } from './roomie-session'
 import { createRoomieSfuSession } from './roomie-sfu'
@@ -534,7 +534,7 @@ const app = new Hono<App>()
 			if (!token || !sttUrl) return c.json({ success: false, error: 'stt_not_configured' }, 503)
 			if (audio.byteLength > 1_500_000) return c.json({ success: false, error: 'audio_too_large' }, 413)
 			const text = await transcribeRoomieAudio(new Uint8Array(audio), token, sttUrl)
-			if (text === null) return c.json({ success: false, error: 'stt_unavailable' }, 502)
+			if (text === null) return c.json({ success: false, error: 'stt_unavailable', detail: lastSttDetail() }, 502)
 			return c.json({ success: true, error: null, value: { text } })
 		}
 	)
