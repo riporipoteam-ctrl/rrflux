@@ -317,8 +317,8 @@ mod imp {
         nav_text: COLORREF(0x00F9F5F2),
         nav_text_dim: COLORREF(0x00B0A193), // #93A1B0
         nav_card: COLORREF(0x00523519),  // #193552 active rail item
-        accent: COLORREF(0x00E2930B),    // #0B93E2
-        accent_dark: COLORREF(0x00BF7A07),
+        accent: COLORREF(0x00F09B1D),    // #1D9BF0 Flux blue
+        accent_dark: COLORREF(0x00D67F0F), // #0F7FD6
         accent_soft: COLORREF(0x00FBEEDB), // #DBEEFB
         game_accent: COLORREF(0x00C9810A), // #0A81C9 eyebrow labels
         game_accent_soft: COLORREF(0x00FBEEDB),
@@ -326,33 +326,35 @@ mod imp {
         shadow: COLORREF(0x00EAE3DD),
         track: COLORREF(0x00E9E1DA),
         border: COLORREF(0x00E7DED6),    // #D6DEE7
-        banner_top: COLORREF(0x00F2A11D),
-        banner_bot: COLORREF(0x00B86F0B),
+        banner_top: COLORREF(0x00F09B1D), // #1D9BF0
+        banner_bot: COLORREF(0x00A55F0B), // #0B5FA5
     };
 
+    // v1.1.17: Flux v15 palette, matching flux.sitey.my (deep blue-black
+    // #050B14, glass navy cards, Flux blue #1D9BF0 accent).
     const DARK: Palette = Palette {
-        bg: COLORREF(0x0018120F),        // #0F1218
-        bg_title: COLORREF(0x0018120F),  // seamless with the content area
-        bg_side: COLORREF(0x00120D0A),   // #0A0D12
-        bg_card: COLORREF(0x00241C17),   // #171C24
-        bg_alt: COLORREF(0x002E251E),    // #1E252E
-        bg_hover: COLORREF(0x003A2F27),  // #272F3A
+        bg: COLORREF(0x00140B05),        // #050B14
+        bg_title: COLORREF(0x00140B05),  // seamless with the content area
+        bg_side: COLORREF(0x00100904),   // #040910
+        bg_card: COLORREF(0x0026160A),   // #0A1626
+        bg_alt: COLORREF(0x00331E0E),    // #0E1E33
+        bg_hover: COLORREF(0x003F2813),  // #13283F
         text: COLORREF(0x00F9F5F2),      // #F2F5F9
-        text_dim: COLORREF(0x00AA9B90),  // #909BAA
+        text_dim: COLORREF(0x00B8A38F),  // #8FA3B8
         nav_text: COLORREF(0x00F9F5F2),
-        nav_text_dim: COLORREF(0x009E8D80), // #808D9E
-        nav_card: COLORREF(0x00412A16),  // #162A41 active rail item
-        accent: COLORREF(0x00F2A11D),    // #1DA1F2 Ripo sky blue
-        accent_dark: COLORREF(0x00D2860F),
-        accent_soft: COLORREF(0x004A3113), // #13314A
+        nav_text_dim: COLORREF(0x00A8917C), // #7C91A8
+        nav_card: COLORREF(0x00472A0E),  // #0E2A47 active rail item
+        accent: COLORREF(0x00F09B1D),    // #1D9BF0 Flux blue
+        accent_dark: COLORREF(0x00D67F0F), // #0F7FD6
+        accent_soft: COLORREF(0x00452B0C), // #0C2B45
         game_accent: COLORREF(0x00F9C063), // #63C0F9 eyebrow labels
-        game_accent_soft: COLORREF(0x004A3113),
+        game_accent_soft: COLORREF(0x00452B0C),
         success: COLORREF(0x0099D334),   // #34D399
-        shadow: COLORREF(0x000C0907),
-        track: COLORREF(0x003A2F27),
-        border: COLORREF(0x00372C25),    // #252C37
-        banner_top: COLORREF(0x00F2A11D),
-        banner_bot: COLORREF(0x00B86F0B),
+        shadow: COLORREF(0x000C0602),
+        track: COLORREF(0x003F2813),
+        border: COLORREF(0x00472F1B),    // #1B2F47
+        banner_top: COLORREF(0x00F09B1D), // #1D9BF0
+        banner_bot: COLORREF(0x00A55F0B), // #0B5FA5
     };
 
     fn pal(theme: Theme) -> &'static Palette {

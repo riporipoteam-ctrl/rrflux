@@ -34,6 +34,28 @@ redirect plugin the client talks to the dead real backend and hangs at
   publisher metadata (winres version info) consistent across releases.
 - What to tell players on the blue screen: click **More info → Run anyway**.
 
+### Signing options (researched 2026-12-12)
+Nothing free fully removes the warning for this launcher:
+- **SignPath Foundation (free OSS signing)** — ineligible as-is: the repo
+  has no OSI license, and their terms ban proprietary components and
+  security-circumvention features. The setup embeds proprietary binaries
+  (2026patch.dll, Injector.exe, game bundles) and writes Defender
+  exclusions/hosts entries, so approval is unlikely even after adding a
+  license. Publisher would also read "SignPath Foundation", not Ripo Team.
+- **Azure Trusted/Artifact Signing** — $9.99/month Basic, cloud HSM, best
+  SmartScreen behavior, individual-developer path exists. Blocked: needs
+  an Azure subscription (credit card) + identity validation.
+- **OV/EV certificates** — ~$65–700/year, hardware/cloud HSM mandatory
+  since June 2023; since March/August 2024 EV no longer grants instant
+  SmartScreen reputation — reputation still builds per certificate over
+  downloads. Also needs a card.
+- **What we do instead (free, shipped)**: complete + consistent version
+  metadata and an application manifest (build.rs, v1.1.17), GUI-subsystem
+  build, SHA256SUMS on every release, Microsoft false-positive submission
+  per release, and reputation accrual by keeping one stable download URL.
+  Full removal requires a paid signing identity; there is no legitimate
+  bypass and we do not fake-sign.
+
 ## What we deliberately never do
 Disable SmartScreen/Defender programmatically, stop security services, or
 touch Tamper Protection. That is malware behavior and gets software flagged

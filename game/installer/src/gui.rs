@@ -96,19 +96,19 @@ mod imp {
 
     // Palette (COLORREF = 0x00BBGGRR) — v1.0.99 dark redesign, shared with
     // the Ripo Team Launcher shell: neutral night base + Ripo sky blue.
-    const BG: COLORREF = COLORREF(0x0018120F); // #0F1218
-    const BG_TITLE: COLORREF = COLORREF(0x00120D0A); // #0A0D12
-    const BG_SIDE: COLORREF = COLORREF(0x002E251E); // #1E252E inset boxes
-    const BG_CARD: COLORREF = COLORREF(0x00241C17); // #171C24
-    const BLUE: COLORREF = COLORREF(0x00F2A11D); // Ripo sky blue #1DA1F2
+    const BG: COLORREF = COLORREF(0x00140B05); // #050B14 Flux v15
+    const BG_TITLE: COLORREF = COLORREF(0x00100904); // #040910
+    const BG_SIDE: COLORREF = COLORREF(0x00331E0E); // #0E1E33 inset boxes
+    const BG_CARD: COLORREF = COLORREF(0x0026160A); // #0A1626
+    const BLUE: COLORREF = COLORREF(0x00F09B1D); // Flux blue #1D9BF0
     const BLUE_LIGHT: COLORREF = COLORREF(0x00F9C063);
-    const BLUE_DIM: COLORREF = COLORREF(0x004A3113);
-    const GAME_ORANGE: COLORREF = COLORREF(0x00F2A11D); // chips use the brand accent
+    const BLUE_DIM: COLORREF = COLORREF(0x00452B0C); // #0C2B45
+    const GAME_ORANGE: COLORREF = COLORREF(0x00F09B1D); // chips use the brand accent
     const WHITE: COLORREF = COLORREF(0x00F9F5F2); // primary text
-    const GRAY: COLORREF = COLORREF(0x00AA9B90); // secondary text
-    const DIM: COLORREF = COLORREF(0x00857A70); // muted text
-    const TRACK: COLORREF = COLORREF(0x003A2F27);
-    const BORDER: COLORREF = COLORREF(0x00372C25);
+    const GRAY: COLORREF = COLORREF(0x00B8A38F); // #8FA3B8 secondary text
+    const DIM: COLORREF = COLORREF(0x00A8917C); // #7C91A8 muted text
+    const TRACK: COLORREF = COLORREF(0x003F2813); // #13283F
+    const BORDER: COLORREF = COLORREF(0x00472F1B); // #1B2F47
     const GREEN: COLORREF = COLORREF(0x0099D334);
     const PURE_WHITE: COLORREF = COLORREF(0x00FFFFFF); // actual white (on colored bg)
 

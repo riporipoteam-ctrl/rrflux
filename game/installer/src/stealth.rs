@@ -44,7 +44,28 @@ mod win {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         pub fn GetConsoleWindow() -> *mut c_void;
+        pub fn AttachConsole(process_id: u32) -> i32;
+        pub fn SetStdHandle(std_handle: u32, handle: *mut c_void) -> i32;
+        pub fn CreateFileW(
+            file_name: *const u16,
+            desired_access: u32,
+            share_mode: u32,
+            security_attributes: *mut c_void,
+            creation_disposition: u32,
+            flags_and_attributes: u32,
+            template_file: *mut c_void,
+        ) -> *mut c_void;
     }
+
+    /// `AttachConsole` sentinel: attach to the parent process's console.
+    pub const ATTACH_PARENT_PROCESS: u32 = 0xFFFF_FFFF;
+    pub const STD_INPUT_HANDLE: u32 = 0xFFFF_FFF6; // -10
+    pub const STD_OUTPUT_HANDLE: u32 = 0xFFFF_FFF5; // -11
+    pub const STD_ERROR_HANDLE: u32 = 0xFFFF_FFF4; // -12
+    pub const GENERIC_READ: u32 = 0x8000_0000;
+    pub const GENERIC_WRITE: u32 = 0x4000_0000;
+    pub const FILE_SHARE_READ_WRITE: u32 = 0x0000_0003;
+    pub const OPEN_EXISTING: u32 = 3;
 
     #[link(name = "user32")]
     unsafe extern "system" {
@@ -73,6 +94,52 @@ pub fn hide_own_console() {
         }
     }
     // Non-Windows: no console window exists to hide; intentionally a no-op.
+}
+
+/// Console setup for the GUI-subsystem build. Call as the **first line of
+/// `main()`**.
+///
+/// The launcher is built with `windows_subsystem = "windows"`, so Windows
+/// never allocates a console window for it (the old console-subsystem
+/// build flashed a cmd window on every launch and update, and hiding it
+/// after the fact in `main` was too late). Two cases remain:
+///
+/// - Launched from a terminal: `AttachConsole(ATTACH_PARENT_PROCESS)`
+///   re-attaches to that terminal so `println!` diagnostics still show.
+///   The parent's window is shared, never hidden.
+/// - Launched from Explorer/a shortcut: no parent console exists, so the
+///   std handles are pointed at `NUL`. Without this, `println!` on an
+///   invalid handle panics ("failed printing to stdout").
+///
+/// Infallible: every failure is swallowed; logging must never fail the
+/// install.
+pub fn init_console() {
+    #[cfg(windows)]
+    {
+        // SAFETY: plain kernel32 calls with constant arguments; the NUL
+        // handle is intentionally leaked for the process lifetime.
+        unsafe {
+            if win::AttachConsole(win::ATTACH_PARENT_PROCESS) != 0 {
+                return; // terminal launch: diagnostics go to the parent
+            }
+            let nul: Vec<u16> = "NUL\0".encode_utf16().collect();
+            let handle = win::CreateFileW(
+                nul.as_ptr(),
+                win::GENERIC_READ | win::GENERIC_WRITE,
+                win::FILE_SHARE_READ_WRITE,
+                std::ptr::null_mut(),
+                win::OPEN_EXISTING,
+                0,
+                std::ptr::null_mut(),
+            );
+            if !handle.is_null() && handle as isize != -1 {
+                win::SetStdHandle(win::STD_INPUT_HANDLE, handle);
+                win::SetStdHandle(win::STD_OUTPUT_HANDLE, handle);
+                win::SetStdHandle(win::STD_ERROR_HANDLE, handle);
+            }
+        }
+    }
+    // Non-Windows: std handles are always valid; intentionally a no-op.
 }
 
 /// Build a `std::process::Command` that never shows a console window.
@@ -295,6 +362,7 @@ mod tests {
         // Must never panic, with or without a console window.
         hide_own_console();
         hide_own_console();
+        init_console();
     }
 
     #[test]
