@@ -147,6 +147,26 @@ type OpenedConsumable = {
 	preview: Partial<ConsumableMappingPayload>
 }
 
+/** Push progression after gift-open XP so watch/nametag move now, not next room. */
+async function pushProgression(
+	c: Context<App>,
+	accountId: number,
+	progression: { PlayerId: number; Level: number; XP: number }
+): Promise<void> {
+	try {
+		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(
+			accountId,
+			NotificationType.PlayerProgressionLevelUpdate,
+			{ ...progression }
+		)
+	} catch (err) {
+		logger.error('failed to push PlayerProgressionLevelUpdate notification', {
+			accountId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
+}
+
 /** Notify the 2025 client that a box revealed a consumable and provide its backpack model. */
 async function pushConsumableAdded(
 	c: Context<App>,
@@ -450,7 +470,11 @@ async function openGiftBoxApi(
 	db: D1Database,
 	accountId: number,
 	giftId: number
-): Promise<{ granted: boolean; consumable: OpenedConsumable | null } | null> {
+): Promise<{
+	granted: boolean
+	consumable: OpenedConsumable | null
+	progression: { PlayerId: number; Level: number; XP: number } | null
+} | null> {
 	const row = await db
 		.prepare('SELECT data FROM received_gift WHERE id = ?1 AND account_id = ?2')
 		.bind(giftId, accountId)
@@ -461,7 +485,7 @@ async function openGiftBoxApi(
 	// Legacy box: contents were granted at creation — just delete it.
 	if (content.GrantOnOpen !== true) {
 		const consumed = await consumeGift(db, accountId, giftId)
-		if (!consumed) return { granted: false, consumable: null }
+		if (!consumed) return { granted: false, consumable: null, progression: null }
 		const itemDesc = consumed.ConsumableItemDesc
 		const mappingId = consumed.ConsumableMappingId ?? 0
 		const count = consumed.ConsumableCount ?? 0
@@ -478,6 +502,7 @@ async function openGiftBoxApi(
 							preview: giftConsumablePreview(consumed),
 						}
 					: null,
+			progression: null,
 		}
 	}
 
@@ -599,7 +624,7 @@ async function openGiftBoxApi(
 	// no-op re-open, not a grant to perform.
 	const deleted = results[results.length - 1]?.meta?.changes ?? 0
 	if (deleted === 0) {
-		return { granted: false, consumable: null }
+		return { granted: false, consumable: null, progression: null }
 	}
 
 	let resultIndex = 0
@@ -613,6 +638,7 @@ async function openGiftBoxApi(
 		: null
 
 	// Apply level-ups if XP was granted.
+	let progression: { PlayerId: number; Level: number; XP: number } | null = null
 	if (xpAmount > 0) {
 		const progRow = await db
 			.prepare('SELECT level, xp FROM progression WHERE account_id = ?1')
@@ -620,12 +646,13 @@ async function openGiftBoxApi(
 			.first<{ level: number; xp: number }>()
 		if (progRow) {
 			const leveled = applyLevelUps(progRow.level, progRow.xp)
-			if (leveled.level !== progRow.level) {
+			if (leveled.level !== progRow.level || leveled.xp !== progRow.xp) {
 				await db
 					.prepare('UPDATE progression SET level = ?2, xp = ?3 WHERE account_id = ?1')
 					.bind(accountId, leveled.level, leveled.xp)
 					.run()
 			}
+			progression = { PlayerId: accountId, Level: leveled.level, XP: leveled.xp }
 		}
 	}
 
@@ -642,6 +669,7 @@ async function openGiftBoxApi(
 						preview: giftConsumablePreview(content),
 					}
 				: null,
+		progression,
 	}
 }
 
@@ -776,6 +804,7 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 		const giftId = typeof body.Id === 'string' ? Number.parseInt(body.Id, 10) || 0 : 0
 		if (id !== null && giftId !== 0) {
 			const opened = await openGiftBoxApi(c.env.DB, id, giftId)
+			if (opened?.progression) await pushProgression(c, id, opened.progression)
 			if (opened?.consumable !== null && opened?.consumable !== undefined) {
 				await pushConsumableAdded(c, id, opened.consumable)
 			} else if (opened === null) {

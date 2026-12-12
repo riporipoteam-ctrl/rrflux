@@ -76,7 +76,12 @@ import {
 	priceForRarity,
 	subscriberPriceFor,
 } from './catalog-load'
-import { claimChallengeGift, getChallengeStatuses, recordChallengeProgress } from './challenge-db'
+import {
+	claimChallengeGift,
+	claimChallengeTokens,
+	getChallengeStatuses,
+	recordChallengeProgress,
+} from './challenge-db'
 import { buildRotation, rotationMapId, withWeeklyGift } from './challenge-rotation'
 import {
 	consumeConsumable,
@@ -2533,6 +2538,9 @@ export interface OpenGiftResult {
 	consumablePreExistingCount: number
 	/** The consumable the box carried (desc + count), when it carried one. */
 	consumable: { itemDesc: string; count: number } | null
+	/** Progression after this open's XP landed, when the box carried XP. The route
+	 * pushes it so watch/nametag move now, not on the next room switch. */
+	progression: Progression | null
 }
 
 /**
@@ -2579,6 +2587,7 @@ export async function openGiftBox(
 			consumableMappingId: consumable ? (content.ConsumableMappingId ?? 0) : null,
 			consumablePreExistingCount: content.ConsumablePreExistingCount ?? 0,
 			consumable,
+			progression: null,
 		}
 	}
 
@@ -2703,11 +2712,13 @@ export async function openGiftBox(
 			consumableMappingId: null,
 			consumablePreExistingCount: 0,
 			consumable: null,
+			progression: null,
 		}
 	}
 
 	// Apply level-ups if XP was granted: the batch incremented raw XP, but the
 	// stored level needs recalculation via the level ladder.
+	let progression: Progression | null = null
 	if (xpAmount > 0) {
 		const progRow = await db
 			.prepare('SELECT level, xp FROM progression WHERE account_id = ?1')
@@ -2715,12 +2726,13 @@ export async function openGiftBox(
 			.first<{ level: number; xp: number }>()
 		if (progRow) {
 			const leveled = applyLevelUps(progRow.level, progRow.xp)
-			if (leveled.level !== progRow.level) {
+			if (leveled.level !== progRow.level || leveled.xp !== progRow.xp) {
 				await db
 					.prepare('UPDATE progression SET level = ?2, xp = ?3 WHERE account_id = ?1')
 					.bind(accountId, leveled.level, leveled.xp)
 					.run()
 			}
+			progression = { PlayerId: accountId, Level: leveled.level, XP: leveled.xp }
 		}
 	}
 
@@ -2741,6 +2753,7 @@ export async function openGiftBox(
 		consumableMappingId,
 		consumablePreExistingCount: preExistingCount,
 		consumable,
+		progression,
 	}
 }
 
@@ -3518,6 +3531,29 @@ function challengesRequiredForGift(rotation: WeeklyChallengeRotation): number {
  * logs. An empty rotation earns nothing: its threshold clamps to zero, which every player
  * would otherwise meet without playing.
  */
+/** Tokens each completed weekly challenge pays, once per rotation. */
+const CHALLENGE_TOKEN_REWARD = 150
+/** Extra tokens for finishing the set (paid with the gift, once per rotation). */
+const CHALLENGE_SET_TOKEN_BONUS = 500
+
+/** Credit game tokens and push the new balance, seeding the signup grant first. */
+async function payChallengeTokens(
+	c: Context<App>,
+	accountId: number,
+	tokens: number
+): Promise<void> {
+	const startingTokens = intVar(c.env.STARTING_TOKENS, DEFAULT_STARTING_TOKENS)
+	await ensureStartingBalances(c.env.DB, accountId, startingTokens)
+	const balance = await creditCurrency(
+		c.env.DB,
+		accountId,
+		CurrencyType.RecCenterTokens,
+		tokens,
+		startingTokens
+	)
+	await pushBalanceUpdate(c, accountId, CurrencyType.RecCenterTokens, balance)
+}
+
 async function awardChallengeGift(c: Context<App>, accountId: number): Promise<void> {
 	const rotation = buildRotation(new Date())
 	try {
@@ -3530,6 +3566,7 @@ async function awardChallengeGift(c: Context<App>, accountId: number): Promise<v
 		// Claim first: this is what stops the next report paying out a second time.
 		const claimed = await claimChallengeGift(c.env.DB, accountId, rotation.ChallengeMapId)
 		if (!claimed) return
+		await payChallengeTokens(c, accountId, CHALLENGE_SET_TOKEN_BONUS)
 		// Only now is the catalog worth reading: it names the week's reward and is what the
 		// grant path rolls a duplicate's replacement from.
 		const catalog = await loadRollCatalog(c)
@@ -4634,6 +4671,11 @@ const app = new Hono<App>({ strict: false })
 				// returned result means it was theirs and is now consumed.
 				const opened = await openGiftBox(c.env.DB, id, giftId)
 				if (opened !== null) {
+					// XP from the box moves the level bar/nametag NOW via hub push;
+					// without it they stay stale until the next room switch re-reads.
+					if (opened.progression !== null) {
+						await pushProgressionUpdate(c, id, opened.progression)
+					}
 					// If the box carried a consumable, tell the client it now has it (so it shows
 					// up in inventory without a refetch). Avatar-item boxes carry no ConsumableItemDesc.
 					if (opened.consumable !== null && opened.consumableMappingId !== null) {
@@ -7229,6 +7271,27 @@ app
 			// the box from `GET /api/avatar/v2/gifts`, and adding a field here would be
 			// inventing response shape the client never sent us.
 			if (stored.complete && challengeId !== 0 && challengeMapId === rotationMapId(new Date())) {
+				// Each finished challenge pays tokens once per rotation; the claim
+				// row gates repeats. Only challenges the live rotation publishes pay.
+				const rotation = buildRotation(new Date())
+				if (rotation.Challenges.some((ch) => ch.ChallengeId === challengeId)) {
+					const claimedTokens = await claimChallengeTokens(
+						c.env.DB,
+						id,
+						challengeMapId,
+						challengeId,
+						CHALLENGE_TOKEN_REWARD
+					).catch(() => false)
+					if (claimedTokens) {
+						await payChallengeTokens(c, id, CHALLENGE_TOKEN_REWARD).catch((err) =>
+							logger.error('failed to pay challenge tokens', {
+								accountId: id,
+								challengeId,
+								error: err instanceof Error ? err.message : String(err),
+							})
+						)
+					}
+				}
 				await awardChallengeGift(c, id)
 			}
 			return c.json({

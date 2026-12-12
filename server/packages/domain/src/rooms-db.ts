@@ -677,7 +677,13 @@ export async function cloneRoom(
 	accountId: number
 ): Promise<Room | null> {
 	const source = await getRoomById(db, sourceRoomId)
-	if (!source || source.CloningAllowed === false) return null
+	// Base/template rooms are copyable by definition — a stored CloningAllowed
+	// false on one (several seeded templates carry it) must not block the
+	// create flow the room exists for.
+	const isBaseTemplate = ((source?.Tags ?? []) as Array<{ Tag?: string }>).some(
+		(t) => t.Tag === 'base'
+	)
+	if (!source || (source.CloningAllowed === false && !isBaseTemplate)) return null
 
 	const row = await db
 		.prepare('SELECT MAX(room_id) AS maxId FROM room WHERE room_id < 9007199254740991')
@@ -3408,12 +3414,24 @@ export async function getBaseRooms(db: D1Database, skip: number, take: number): 
 		.prepare(sql)
 		.bind(...binds)
 		.all<RoomRow>()
-	return hydrateRooms(
+	const rooms = await hydrateRooms(
 		db,
 		parseAll(results)
 			.sort((a, b) => roomIdOf(a) - roomIdOf(b))
 			.slice(skip, skip + take)
 	)
+	// The create picker filters like a public feed: half the seeded templates
+	// are Accessibility 2 and several carry CloningAllowed false, which hid
+	// them from "Choose Base Room" entirely. A base room is a public,
+	// copyable template by definition — present it that way here (the stored
+	// row is untouched; cloneRoom likewise ignores the flag for base rooms).
+	return rooms.map((room) => ({
+		...room,
+		Accessibility: Accessibility.Public,
+		CloningAllowed: true,
+		ExcludeFromLists: false,
+		ExcludeFromSearch: false,
+	}))
 }
 
 /** The seeded template dorm (RoomId 1) that personal dorms are cloned from. */

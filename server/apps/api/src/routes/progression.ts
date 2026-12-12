@@ -241,6 +241,39 @@ const BULK_ID_QUERY = [
 /** The `Ids` form body the bulk POST forms take. */
 const BULK_ID_BODY = form(BulkIdsRequest, 'The account ids to look up')
 
+// ---- Limited-time progression event -----------------------------------------
+/** Weekly reset boundary, shared with the weekly challenges: Wed 21:00 UTC. */
+const EVENT_EPOCH_MS = Date.UTC(2020, 0, 1, 21, 0, 0)
+const EVENT_WEEK_MS = 7 * 24 * 60 * 60 * 1000
+/** Event ids live above the challenge-map id space so the two never collide. */
+const EVENT_ID_BASE = 7000
+const EVENT_NAMES = [
+	'Flux Weekly Rush',
+	'Token Trail Week',
+	'Cheer Squad Week',
+	'Room Hopper Week',
+	'Quest Runner Week',
+	'Photo Finish Week',
+	'Boost Bonanza Week',
+	'Level Up Week',
+]
+
+function progressionEventById(id: number): { id: number; name: string; start: Date; end: Date } {
+	const week = Math.max(0, id - EVENT_ID_BASE)
+	const start = new Date(EVENT_EPOCH_MS + week * EVENT_WEEK_MS)
+	return {
+		id: EVENT_ID_BASE + week,
+		name: EVENT_NAMES[week % EVENT_NAMES.length]!,
+		start,
+		end: new Date(start.getTime() + EVENT_WEEK_MS),
+	}
+}
+
+function currentProgressionEvent(): { id: number; name: string; start: Date; end: Date } {
+	const week = Math.floor((Date.now() - EVENT_EPOCH_MS) / EVENT_WEEK_MS)
+	return progressionEventById(EVENT_ID_BASE + Math.max(0, week))
+}
+
 // ---- Reputation / progression ----------------------------------------------
 export const progressionRoutes = new Hono<App>({ strict: false })
 	.get(
@@ -551,42 +584,41 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 		async (c) => c.json(await getProgressions(c.env.DB, await parseFormIds(c)))
 	)
 
-	// The active progression-event id is a SCALAR on 2026. Returning [] throws in
-	// the client's integer formatter every time the Play page refreshes. Zero is
-	// the native "no active event" value and avoids advertising a fake reward track.
+	// Limited-time progression event: a real rotating weekly event (same
+	// Wednesday 21:00 UTC reset as the weekly challenges). The active id is a
+	// SCALAR on 2026 — returning [] throws in the client's integer formatter.
+	// Token payouts ride the weekly-challenge path in econ (150 per challenge,
+	// 500 for the set); this event is the limited-time surface that names the
+	// week, its window, and the player's XP record inside it. `Rewards` stays
+	// empty: the reward-tier DTO shape was never captured, and inventing fields
+	// risks a client parse failure — the payouts themselves are real either way.
 	.get(
 		'/api/progressionEvents/active',
 		describeRoute({
 			tags: ['Progression'],
 			summary: 'Active progression event id',
-			description:
-				'The limited-time progression event currently running. Zero means no active event.',
-			responses: { 200: json(BareInteger, 'Zero — no event is running') },
+			description: 'The limited-time weekly progression event currently running.',
+			responses: { 200: json(BareInteger, 'The active event id') },
 		}),
-		(c) => c.json(0)
+		(c) => c.json(currentProgressionEvent().id)
 	)
-
-	// No limited-time event ever runs on this server, but the 2026 Play page still asks for
-	// event/record ids it cached (and retries each 404, which holds the page's spinner).
-	// Answer with an event that already ended and an empty record, the client's own
-	// "nothing to show" shapes, so the page settles at once.
 	.get(
 		'/api/progressionEvents/event/:eventId{[0-9]+}',
 		describeRoute({
 			tags: ['Progression'],
-			summary: 'Progression event (always an ended, empty event)',
-			responses: { 200: json(JsonObject, 'An event that has already ended') },
+			summary: 'Progression event',
+			responses: { 200: json(JsonObject, 'The event, with its weekly window') },
 		}),
 		(c) => {
-			const past = '2000-01-01T00:00:00Z'
+			const event = progressionEventById(Number(c.req.param('eventId')))
 			return c.json({
-				ProgressionEventId: Number(c.req.param('eventId')),
-				Name: '',
+				ProgressionEventId: event.id,
+				Name: event.name,
 				Rewards: [],
 				KeepsakeRoomLists: [],
-				StartTime: past,
-				EndTime: past,
-				CollectionEndTime: past,
+				StartTime: event.start.toISOString(),
+				EndTime: event.end.toISOString(),
+				CollectionEndTime: event.end.toISOString(),
 				UsesBoost: false,
 				BoostDailyGameplayMinutesLimit: 0,
 				BoostXpMultiplier: 1,
@@ -603,17 +635,25 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 		'/api/progressionEvents/record/:eventId{[0-9]+}',
 		describeRoute({
 			tags: ['Progression'],
-			summary: 'The player’s record for a progression event (always empty)',
+			summary: 'The player’s record for a progression event',
 			security: AUTHED,
-			responses: { 200: json(JsonObject, 'An empty record'), 401: UNAUTHORIZED_RESPONSE },
+			responses: { 200: json(JsonObject, 'XP earned inside the event window'), 401: UNAUTHORIZED_RESPONSE },
 		}),
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
+			const event = progressionEventById(Number(c.req.param('eventId')))
+			const row = await c.env.DB.prepare(
+				`SELECT COALESCE(SUM(xp_delta), 0) AS total FROM xp_history
+				 WHERE account_id = ?1 AND created_at >= ?2 AND created_at < ?3`
+			)
+				.bind(id, event.start.toISOString().replace('T', ' ').slice(0, 19), event.end.toISOString().replace('T', ' ').slice(0, 19))
+				.first<{ total: number }>()
+				.catch(() => null)
 			return c.json({
 				AccountId: id,
-				ProgressionEventId: Number(c.req.param('eventId')),
-				Xp: 0,
+				ProgressionEventId: event.id,
+				Xp: row?.total ?? 0,
 				GameMinutesToday: 0,
 				RewardsCollected: 0,
 				BonusRewardsCollected: 0,

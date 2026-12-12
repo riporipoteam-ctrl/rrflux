@@ -1201,9 +1201,12 @@ describe('rooms endpoints', () => {
 		expect(body.length).toBeGreaterThan(0)
 		// Every result carries the `base` tag.
 		expect(body.every((r) => (r.Tags ?? []).some((t) => t.Tag === 'base'))).toBe(true)
-		// Includes rooms that aren't publicly listed (Accessibility != 1) — base
-		// rooms bypass the public filter the feeds use.
-		expect(body.some((r) => r.Accessibility !== 1)).toBe(true)
+		// Base rooms bypass the public filter the feeds use, and are PRESENTED as
+		// public + clonable: half the seeded templates are stored Unlisted and five
+		// CloningAllowed=false, which hid them from the Create "choose base room"
+		// picker entirely (Dec 12). The stored row is untouched.
+		expect(body.every((r) => r.Accessibility === 1)).toBe(true)
+		expect(body.every((r) => r.CloningAllowed === true)).toBe(true)
 	})
 
 	it('GET /rooms/base respects take pagination', async () => {
