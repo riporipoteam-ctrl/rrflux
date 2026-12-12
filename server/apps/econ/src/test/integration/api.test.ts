@@ -2597,7 +2597,7 @@ describe('econ endpoints', () => {
 			(definition) => definition.FriendlyName === 'Blue Pulse Potion'
 		)!
 		expect(potion.ConfigurationData).toBeTruthy()
-		expect(potion.ThumbnailImageName).toBe('2k971pdsgqer05tfq3cv3cmtl.png')
+		expect(potion.ThumbnailImageName).toBe('store/consumable-previews/potion-ego.png')
 
 		const form = new URLSearchParams()
 		form.append('descriptors', apple.ConsumableItemDesc)

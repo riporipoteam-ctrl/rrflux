@@ -58,6 +58,25 @@ import type { App } from './context'
 const ROOMIE_DEFAULT_VOICE_URL = ROOMIE_BUILTIN_TTS_URL
 
 /**
+ * Roomie is configured when EITHER a provider token is set (HF_TOKEN /
+ * ROOMIE_VOICE_TOKEN, preferred) OR the Workers AI binding exists — the
+ * built-in backend (roomie-builtin.ts) answers chat/STT/TTS/vision from
+ * Workers AI's free tier with no key at all. Gating on the token alone made
+ * Roomie report "unavailable" in game whenever the HF secret was unset,
+ * even though every fallback was ready. The placeholder token only satisfies
+ * provider plumbing; the built-in origin ignores it.
+ */
+function roomieServiceToken(env: App['Bindings']): string | null {
+	const token = env.ROOMIE_VOICE_TOKEN || env.HF_TOKEN
+	if (token) return token
+	if (env.AI) return 'builtin-workers-ai'
+	console.error(
+		'roomie unavailable: no HF_TOKEN/ROOMIE_VOICE_TOKEN secret and no Workers AI binding (AI) on the ai worker'
+	)
+	return null
+}
+
+/**
  * `int.MaxValue` — the client's energy fields are signed 32-bit ints, so this is the
  * largest budget it can hold. Anything larger (an int64 max, say) overflows on the way in
  * and lands as a negative number, i.e. no energy at all.
@@ -419,7 +438,7 @@ const app = new Hono<App>()
 				return c.json({ success: false, error: 'empty_text' }, 400)
 			}
 			if (body.format === 'pcm16') {
-				const token = (c.env.ROOMIE_VOICE_TOKEN || c.env.HF_TOKEN)
+				const token = roomieServiceToken(c.env)
 				const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
 				if (!token || !voiceUrl) return c.json({ success: false, error: 'pcm_voice_not_configured' }, 503)
 				const audio = await synthesizeRoomiePcm(text, token, voiceUrl)
@@ -489,7 +508,7 @@ const app = new Hono<App>()
 				}
 			}
 
-			const token = (c.env.ROOMIE_VOICE_TOKEN || c.env.HF_TOKEN)
+			const token = roomieServiceToken(c.env)
 			const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
 			const sttUrl = c.env.ROOMIE_STT_URL || voiceUrl.replace(/\/tts\/?$/, '/stt')
 			if (!token || !sttUrl) return c.json({ success: false, error: 'stt_not_configured' }, 503)
@@ -623,7 +642,7 @@ const app = new Hono<App>()
 				body = {}
 			}
 			const options = roomieSessionOptions(body)
-			if (!(c.env.ROOMIE_VOICE_TOKEN || c.env.HF_TOKEN)) {
+			if (!roomieServiceToken(c.env)) {
 				return c.json({ Success: false, Error: 'Roomie service is not configured', error_id: 'AI.RoomieUnavailable', Value: null }, 503)
 			}
 			const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
@@ -719,7 +738,7 @@ app.get('/v1/realtime', async (c) => {
 	if (!match) return c.body(null, 401)
 	const claims = await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), match[1])
 	if (!claims) return c.body(null, 401)
-	const serviceToken = (c.env.ROOMIE_VOICE_TOKEN || c.env.HF_TOKEN)
+	const serviceToken = roomieServiceToken(c.env)
 	const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
 	const chatUrl = c.env.ROOMIE_CHAT_URL || voiceUrl.replace(/\/tts\/?$/, '/chat')
 	const sttUrl = c.env.ROOMIE_STT_URL || voiceUrl.replace(/\/tts\/?$/, '/stt')

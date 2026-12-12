@@ -838,6 +838,7 @@ async function withGlobalLoadingScreen<T extends object>(db: D1Database, room: T
 		const rows = await db
 			.prepare('SELECT data FROM loading_screens ORDER BY created_at DESC')
 			.all<{ data: string }>()
+		const now = Date.now()
 		const screens = (rows.results ?? [])
 			.map((r) => {
 				try {
@@ -851,7 +852,14 @@ async function withGlobalLoadingScreen<T extends object>(db: D1Database, room: T
 					s !== null &&
 					s.active !== false &&
 					typeof s.imageName === 'string' &&
-					s.imageName.trim() !== ''
+					s.imageName.trim() !== '' &&
+					// Lazy expiry: screens past their duration stop rotating.
+					!(
+						typeof s.expiresAt === 'string' &&
+						s.expiresAt !== '' &&
+						Number.isFinite(Date.parse(s.expiresAt)) &&
+						Date.parse(s.expiresAt) <= now
+					)
 			)
 			.map((s) => ({
 				ImageName: s.imageName as string,
@@ -1118,6 +1126,9 @@ const app = new Hono<App>()
 			const tag = c.req.query('tag') ?? ''
 			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
 			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			// Public feed, identical for everyone: let the edge absorb repeat
+			// watch opens instead of re-ranking 45 rooms per player per open.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(await getHotRooms(c.env.DB, tag, skip, take))
 		}
 	)

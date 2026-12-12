@@ -49,6 +49,9 @@ export const ROOMIE_BUILTIN_TTS_URL = `${ROOMIE_BUILTIN_ORIGIN}/roomie/tts`
 type AiBinding = { run(model: string, input: unknown, options?: unknown): Promise<unknown> }
 export type RoomieBuiltinEnv = {
 	HF_TOKEN?: string
+	/** Optional Groq free-tier key (console.groq.com) — chat fallback before Workers AI. */
+	GROQ_API_KEY?: string
+	GROQ_MODEL?: string
 	HF_MODEL?: string
 	ROOMIE_VLM?: string
 	ROOMIE_CF_VLM?: string
@@ -166,6 +169,31 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 			? await replyFromRipoBot(token, body.messages, upstream, env.HF_MODEL).catch(() => null)
 			: null
 		if (reply) return json({ reply })
+		// Optional Groq free tier (fast Llama) before the Workers AI fallback.
+		if (env.GROQ_API_KEY) {
+			try {
+				const r = await upstream('https://api.groq.com/openai/v1/chat/completions', {
+					method: 'POST',
+					headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						model: env.GROQ_MODEL || 'llama-3.1-8b-instant',
+						messages: body.messages.slice(-12),
+						max_tokens: 256,
+						temperature: 0.8,
+					}),
+					signal: AbortSignal.timeout(30_000),
+				})
+				if (r.ok) {
+					const d = (await r.json()) as { choices?: Array<{ message?: { content?: string } }> }
+					const text = d.choices?.[0]?.message?.content?.trim()
+					if (text) return json({ reply: text })
+				} else {
+					console.warn('roomie groq fallback failed', r.status)
+				}
+			} catch (err) {
+				console.warn('roomie groq fallback failed', String(err))
+			}
+		}
 		// Fallback: Workers AI, so Roomie still answers when Hugging Face is down or unset.
 		if (env.AI) {
 			try {

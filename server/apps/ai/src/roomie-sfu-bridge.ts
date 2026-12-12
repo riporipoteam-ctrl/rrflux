@@ -108,7 +108,8 @@ export class RoomieSfuBridge {
 		for (const frame of this.frames) { pcm.set(frame, offset); offset += frame.length }
 		this.frames = []; this.bytes = 0; this.silenceBytes = 0; this.speaking = false
 		try {
-			const token = this.env.ROOMIE_VOICE_TOKEN || this.env.HF_TOKEN
+			// Workers AI builtin needs no token (see roomieServiceToken in ai.app.ts).
+			const token = this.env.ROOMIE_VOICE_TOKEN || this.env.HF_TOKEN || (this.env.AI ? 'builtin-workers-ai' : undefined)
 			const voiceUrl = this.env.ROOMIE_VOICE_URL || ROOMIE_BUILTIN_TTS_URL
 			if (!token || !voiceUrl || !this.output) return
 			const result = await processSfuVoiceTurn(pcm, {

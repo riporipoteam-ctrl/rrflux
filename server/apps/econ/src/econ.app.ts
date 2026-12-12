@@ -87,6 +87,7 @@ import {
 	consumeConsumable,
 	consumeRoomBoost,
 	ROOM_BOOST_DESC,
+	ROOM_BOOST_OWNER_REWARD_TOKENS,
 	getConsumables,
 	grantConsumable,
 	grantConsumableStatement,
@@ -316,14 +317,41 @@ function consumablePreviewFor(desc: unknown): Record<string, unknown> | undefine
  * deliberately a fallback only: replacing a valid image name here made every
  * food, potion, and tool look like the same Store tile.
  */
+/**
+ * Name-pattern previews for consumables without a per-id preview. The native
+ * ThumbnailImageName hashes in consumables.json are dead upstream (sampled
+ * live Dec 12, 2026: every one returns the 67-byte transparent placeholder),
+ * so serving them renders blank backpack/store tiles. Map by what the item
+ * IS to the closest real preview asset instead.
+ */
+const CONSUMABLE_PREVIEW_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+	[/donut/, 'store/consumable-previews/assorted-donuts.png'],
+	[/pizza/, 'store/consumable-previews/supreme-pizza.png'],
+	[/cake/, 'store/consumable-previews/celebration-cake.png'],
+	[/popcorn/, 'store/consumable-previews/popcorn.png'],
+	[/latte|coffee|espresso|cappuccino|bubble tea|\btea\b/, 'store/consumable-previews/latte.png'],
+	[/mochi|taiyaki|dango/, 'store/consumable-previews/mochi.png'],
+	[/sushi|onigiri/, 'store/consumable-previews/sushi-salmon.png'],
+	[/apple/, 'store/consumable-previews/red-apples.png'],
+	[/chocolate|candy/, 'store/consumable-previews/chocolate-variety-box.png'],
+	[/turkey/, 'store/consumable-previews/turkey-legs.png'],
+	[/cola|root beer|soda|bubbly|hackola|pixel pop/, 'store/consumable-previews/root-beer-ko-cola.png'],
+	[/boost/, 'store/consumable-previews/room-boost.png'],
+	[/potion|elixir|serum|hair dye|dye/, 'store/consumable-previews/potion-ego.png'],
+]
+
 function consumableThumbnailFor(definition: (typeof consumableDefinitions)[number]) {
 	const modelPreview = consumableModelPreviewById[definition.ConsumableItemId]
 	if (modelPreview) return modelPreview
-	const nativeThumbnail = definition.ThumbnailImageName?.trim()
-	if (nativeThumbnail && !isDeadThumbnailName(nativeThumbnail)) return nativeThumbnail
+	const name = definition.FriendlyName.toLowerCase()
+	for (const [pattern, preview] of CONSUMABLE_PREVIEW_PATTERNS) {
+		if (pattern.test(name)) return preview
+	}
+	// Weapons/tools/film and everything else: category art (real image, fast)
+	// instead of the dead native hash.
 	return backpackThumbnailFor(
 		{ ConsumableItemDesc: definition.ConsumableItemDesc },
-		definition.FriendlyName.toLowerCase()
+		name
 	)
 }
 
@@ -6037,11 +6065,32 @@ const app = new Hono<App>({ strict: false })
 				if (consumed !== null) await pushConsumableRemoved(c, id, consumed)
 				if (consumed && 'roomId' in consumed && typeof consumed.roomId === 'number') {
 					const roomId = consumed.roomId
+					// Reward the room's creator per boost (not for self-boosts, which
+					// would be a token farm): tokens + live balance push. Badge tier
+					// rides the room DTO via BoostBadgeTier.
+					const creatorId =
+						'creatorAccountId' in consumed && typeof consumed.creatorAccountId === 'number'
+							? consumed.creatorAccountId
+							: null
+					if (creatorId !== null && creatorId !== id) {
+						c.executionCtx.waitUntil((async () => {
+							try {
+								const startingTokens = intVar(c.env.STARTING_TOKENS, DEFAULT_STARTING_TOKENS)
+								await ensureStartingBalances(c.env.DB, creatorId, startingTokens)
+								const balance = await creditCurrency(
+									c.env.DB, creatorId, CurrencyType.RecCenterTokens,
+									ROOM_BOOST_OWNER_REWARD_TOKENS * delta, startingTokens
+								)
+								await pushBalanceUpdate(c, creatorId, CurrencyType.RecCenterTokens, balance)
+							} catch { logger.warn('Room Boost owner reward failed', { roomId, creatorId }) }
+						})())
+					}
 					c.executionCtx.waitUntil((async () => {
 						try {
 							const room = await getRoomById(c.env.DB, roomId)
 							if (!room) return
 							const audience = new Set([id, ...await getPlayerIdsInRoom(c.env.DB, roomId)])
+							if (creatorId !== null) audience.add(creatorId)
 							await Promise.all([...audience].map(playerId => c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 								.notifyPlayer(playerId, NotificationType.SubscriptionUpdateRoom, { ...room })))
 						} catch { logger.warn('Room Boost committed but room notification failed', { roomId }) }
