@@ -1,0 +1,19 @@
+name: ops grant test tokens (FluxTester42)
+# One-shot ops: credit the duo test account FluxTester42 (id 21) RecCenterTokens so a store buy
+# -> gift box -> Backpack Items render can be proven in the duo. Push-triggered on its own branch.
+on:
+  push:
+    branches: [ops/grant-tokens]
+    paths: ['.github/workflows/ops-grant-tokens.yml']
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: server/apps/econ }
+      - name: credit 20000 tokens to account 21
+        working-directory: server/apps/econ
+        run: |
+          npx -y wrangler@4 d1 execute recflare --remote --json --command "INSERT INTO balance (account_id, currency_type, amount) VALUES (21, 2, 20000) ON CONFLICT (account_id, currency_type) DO UPDATE SET amount = amount + 20000 RETURNING account_id, amount"
