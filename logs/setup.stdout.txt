@@ -1,0 +1,49 @@
+Flux Rec setup — installing to D:\FluxRec
+[install] fresh install — building in staging.
+[client] already present and verified, skipping.
+[unblock] unblocked C:\Users\runneradmin\AppData\Local\FluxRec\downloads\client-20260323.14.zip
+[client] extracting...
+[client] 3300 entries to extract
+[client] extracted 500/3300
+[client] extracted 1000/3300
+[client] extracted 1500/3300
+[client] extracted 2000/3300
+[client] extracted 2500/3300
+[client] extracted 3000/3300
+[client] extracted 3300/3300
+[client] extracted 3300 entries.
+[vcredist] VC++ 2022 x64 runtime present.
+[gbe] segmented download: 8 parallel ranges (13465728 bytes).
+[gbe] segmented download complete + verified.
+[unblock] unblocked D:\FluxRec.staging-7272\gbe.7z
+[unblock] unblocked D:\FluxRec.staging-7272\RecRoom_Data\Plugins\x86_64\steam_api64.dll
+[steam] Goldberg emulator installed (appid 471710).
+[steam] Goldberg emulator installed and verified.
+[install] Steam bypass in place: Goldberg.
+[logo] Applied 2026 Flux Rec sign-in/loading artwork.
+[logo] Applied 2026 Flux Rec tiling background.
+[logo] backed up stock bundle.
+[asset] verified Unity bundle applied.
+[watch] Removed the unsupported Export settings tab.
+[patches] Applying Flux Rec client patches...
+[patches] Client patches complete.
+[install] configuration written.
+[verify] all critical files present: game is ready.
+[referee] installing Referee anti-cheat service…
+[referee] service installed.
+[SC] ChangeServiceConfig SUCCESS
+[SC] StartService FAILED 2:
+
+The system cannot find the file specified.
+
+[hosts] added 104.21.17.32 ns.rec.net to hosts file.
+[shortcut] installed launcher: D:\FluxRec\RipoTeamLauncher.exe
+[unblock] unblocked D:\FluxRec\RipoTeamLauncher.exe
+[shortcut] C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Ripo Team Launcher.lnk
+[shortcut] C:\Users\runneradmin\Desktop\Ripo Team Launcher.lnk
+[shortcut] C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Flux Rec.lnk
+[shortcut] C:\Users\runneradmin\Desktop\Flux Rec.lnk
+[av] Defender exclusion added for D:\FluxRec.
+[verify] all critical files present: game is ready.
+[install] fresh install committed and verified.
+DONE — launch Flux Rec from the Start Menu or desktop shortcut.

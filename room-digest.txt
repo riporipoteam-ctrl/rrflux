@@ -1,0 +1,52 @@
+[04:07:18] [533] [127.5571] [Log] [Unity] [Network.TachyonClient] TachyonClient.DisconnectFromRoomInstance
+[04:07:18] [533] [127.5596] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(empty, False)
+[04:07:18] [534] [128.0153] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(empty, False)
+[04:07:19] [535] [128.1751] [Log] [Unity] [Network.TachyonClient] TachyonClient.ConnectToRoomInstance: 172.234.247.70:55948 - tachyon-1
+[04:07:20] [544] [129.4514] [Log] [Unity] [Network.TachyonClient] NetworkManager_OnClientConnectedCallback
+[04:07:20] [544] [129.4544] [Log] [Unity] [Network.TachyonClient] NetworkManager_OnClientConnectedCallback True
+[04:07:21] [549] [130.1492] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(dormroom2)
+[04:07:22] [549] [131.9217] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(dormroom2)
+[04:07:38] [707] [147.2068] [Log] [Default] Player joined @FluxTester44's Dorm in scene "Dorm Room" with playerCount 1
+[04:07:46] [721] [155.6117] [Log] [Unity] [RoomLoad.RoomManager] -- Initial Room Load '@FluxTester44's Dorm' (52815879.104) [instance 1000027] --
+    [photonClient.DisconnectFromRoomInstance]:                                                                                          Self: [    0.27ms   0frames] | Total: [  404.83ms   0frames]
+    [photonClient.ConnectToRoomInstance]:                                                                                               Self: [ 1918.61ms  14frames] | Total: [ 2938.75ms  15frames]
+[04:13:29] [935] [498.5667] [Log] [Unity] [Network.TachyonClient] TachyonClient.DisconnectFromRoomInstance
+[04:13:30] [935] [499.1718] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(empty, False)
+[04:13:30] [935] [499.1797] [Log] [Unity] [NM] DisconnectPeer connection Id: 0 connectionNum: 0 reason: DisconnectPeerCalled socketErrorCode: Success force: False
+[04:13:30] [935] [499.9535] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(empty, False)
+[04:13:31] [935] [500.2302] [Log] [Unity] [Network.DissonanceLogs] [Dissonance:Network] (12:13:31.138) KBXCFDKLOGZ: Disconnected
+[04:13:31] [936] [500.2363] [Log] [Unity] [Network.TachyonClient] TachyonClient.ConnectToRoomInstance: 172.234.247.70:55948 - tachyon-1
+[04:13:32] [942] [501.1409] [Log] [Unity] [Network.TachyonClient] NetworkManager_OnClientConnectedCallback
+[04:13:32] [942] [501.1413] [Log] [Unity] [Network.TachyonClient] NetworkManager_OnClientConnectedCallback True
+[04:13:32] [947] [501.5040] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(reccenter)
+[04:13:34] [947] [503.4134] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(reccenter)
+[04:13:47] [1081] [516.6039] [Log] [Default] Player joined ^RecCenter in scene "Rec Center" with playerCount 1
+[04:13:55] [1088] [524.7847] [Log] [Unity] [RoomLoad.RoomManager] -- Initial Room Load '^RecCenter' (2.2) [instance 1000029] --
+    [photonClient.DisconnectFromRoomInstance]:                                                                                          Self: [  605.03ms   0frames] | Total: [ 6890.21ms   5frames]
+    [photonClient.ConnectToRoomInstance]:                                                                                               Self: [ 1261.98ms  11frames] | Total: [ 9216.65ms  17frames]
+[04:50:30] [2285] [2719.2601] [Log] [Unity] [NM] DisconnectPeer connection Id: 0 connectionNum: 0 reason: Timeout socketErrorCode: Success force: True
+[04:50:32] [2285] [2721.1255] [Log] [Unity] [Netcode] Disconnect Event From 0 transportId 0
+[04:50:32] [2285] [2721.1258] [Log] [Unity] RecRoomClientEncryptLayer Endpoint Disconnected
+[04:50:32] [2285] [2721.1264] [Log] [Unity] [Network.TachyonClient] NetworkManager_OnClientDisconnectCallback
+[04:50:32] [2285] [2721.1266] [Log] [Unity] RecRoomClientEncryptLayer Endpoint Disconnected
+[04:50:34] [2285] [2723.1482] [Log] [Unity] [Network.TachyonClient] TachyonClient.Disconnect
+[04:50:34] [2286] [2723.6457] [Log] [Unity] [Network.DissonanceLogs] [Dissonance:Network] (12:50:34.532) KBXCFDKLOGZ: Disconnected
+[04:50:36] [2336] [2726.0205] [Log] [Unity] [Network.TachyonClient] TachyonClient.DisconnectFromRoomInstance
+[04:50:36] [2336] [2726.0209] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(empty, False)
+[04:50:37] [2336] [2726.4076] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(empty, False)
+[04:50:37] [2337] [2726.8759] [Log] [Unity] [Network.TachyonClient] TachyonClient.ConnectToRoomInstance: 172.235.48.89:43313 - tachyon-1
+[04:50:38] [2344] [2728.0845] [Log] [Unity] [Network.TachyonClient] NetworkManager_OnClientConnectedCallback
+[04:50:38] [2344] [2728.0849] [Log] [Unity] [Network.TachyonClient] NetworkManager_OnClientConnectedCallback True
+[04:50:39] [2349] [2728.4377] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(dormroom2)
+[04:50:40] [2349] [2729.8314] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(dormroom2)
+[04:50:51] [2477] [2740.5691] [Log] [Default] Player joined @FluxTester44's Dorm in scene "Dorm Room" with playerCount 1
+[04:50:59] [2489] [2748.6353] [Log] [Unity] [RoomLoad.RoomManager] -- Initial Room Load '@FluxTester44's Dorm' (52815879.104) [instance 1000030] --
+    [photonClient.DisconnectFromRoomInstance]:                                                                                          Self: [    0.38ms   0frames] | Total: [  717.18ms  11frames]
+    [photonClient.ConnectToRoomInstance]:                                                                                               Self: [ 1556.35ms  12frames] | Total: [ 3128.56ms  24frames]
+[05:20:40] [3582] [4529.5664] [Log] [Unity] [NM] DisconnectPeer connection Id: 0 connectionNum: 0 reason: Timeout socketErrorCode: Success force: True
+[05:20:41] [3582] [4530.9103] [Log] [Unity] [Netcode] Disconnect Event From 0 transportId 0
+[05:20:41] [3582] [4530.9106] [Log] [Unity] RecRoomClientEncryptLayer Endpoint Disconnected
+[05:20:41] [3582] [4530.9114] [Log] [Unity] [Network.TachyonClient] NetworkManager_OnClientDisconnectCallback
+[05:20:41] [3582] [4530.9116] [Log] [Unity] RecRoomClientEncryptLayer Endpoint Disconnected
+[05:20:42] [3582] [4531.8450] [Log] [Unity] [Network.TachyonClient] TachyonClient.Disconnect
+[05:20:42] [3583] [4532.0775] [Log] [Unity] [Network.DissonanceLogs] [Dissonance:Network] (13:20:42.946) KBXCFDKLOGZ: Disconnected
