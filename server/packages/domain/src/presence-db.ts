@@ -35,6 +35,16 @@ export const PRESENCE_TTL_SECONDS = 900
 export const GAME_VERSION = '20230414'
 
 /**
+ * The build Flux Rec players actually run (the 2026 client, via `patch-2026`).
+ * `GAME_VERSION` above is only the server's "unknown" placeholder — reporting it
+ * as a player's build makes the 2026 client flag them "[ON OLDER VERSION]" on
+ * their profile, which is fake: nobody here is on the 2023 build. Wherever a
+ * player's build is DISPLAYED to others and the real one is unknown (offline,
+ * no presence row, or a row stamped with the placeholder), report this instead.
+ */
+export const CURRENT_GAME_VERSION = '20260323.14'
+
+/**
  * Client builds `/api/versioncheck/v4` answers "current" for, in the support tiers the
  * README publishes. They talk close enough to the same protocol to get past the update
  * prompt; how much beyond that is tested differs by tier:

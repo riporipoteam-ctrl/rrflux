@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import {
 	countPlayersInInstance,
 	createRoomInstance,
+	CURRENT_GAME_VERSION,
 	EMPTY_INSTANCE_GRACE_SECONDS,
 	GAME_VERSION,
 	getRoomInstance,
@@ -332,7 +333,10 @@ describe('public endpoints', () => {
 		// fields, which only ever carry values in a matchmaking response.
 		expect(await res.json()).toEqual([
 			{
-				appVersion: GAME_VERSION,
+				// No presence row → the build is unknown, displayed as the current
+				// build (never the GAME_VERSION placeholder, which reads as
+				// "[ON OLDER VERSION]" on the profile).
+				appVersion: CURRENT_GAME_VERSION,
 				deviceClass: 0,
 				errorCode: 0,
 				isOnline: false,
@@ -537,14 +541,22 @@ describe('public endpoints', () => {
 		const res = await exports.default.fetch(`${ORIGIN}/player`, { method: 'POST' })
 		expect(res.status).toBe(200)
 		const players = (await res.json()) as Array<{ playerId: number; isOnline: boolean }>
-		expect(players[0]).toMatchObject({ playerId: 1, isOnline: true, appVersion: GAME_VERSION })
+		expect(players[0]).toMatchObject({
+			playerId: 1,
+			isOnline: true,
+			appVersion: CURRENT_GAME_VERSION,
+		})
 	})
 
 	test('GET /player without an id returns the default payload', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/player`)
 		expect(res.status).toBe(200)
 		const players = (await res.json()) as Array<{ playerId: number; isOnline: boolean }>
-		expect(players[0]).toMatchObject({ playerId: 1, isOnline: true, appVersion: GAME_VERSION })
+		expect(players[0]).toMatchObject({
+			playerId: 1,
+			isOnline: true,
+			appVersion: CURRENT_GAME_VERSION,
+		})
 	})
 
 	// The "avoid juniors" preference lives in the playersettings KV map, not in presence.
@@ -1926,10 +1938,11 @@ describe('auth-gated endpoints', () => {
 			isOnline: boolean
 		}
 		// Posted fields are NOT merged — the stored dorm presence (its defaults) is returned.
+		// The stored build is the GAME_VERSION placeholder, displayed as the current build.
 		expect(hb).toMatchObject({
 			statusVisibility: 0,
 			platform: 0,
-			appVersion: GAME_VERSION,
+			appVersion: CURRENT_GAME_VERSION,
 			isOnline: true,
 		})
 	})
@@ -1977,14 +1990,15 @@ describe('auth-gated endpoints', () => {
 	})
 
 	// A token issued before the claim carried the client's build still has to produce a
-	// usable version — an empty one breaks the client's presence handling.
-	test('a token with no rn.ver falls back to GAME_VERSION', async () => {
+	// usable version — an empty one breaks the client's presence handling, and the
+	// GAME_VERSION placeholder would display as "[ON OLDER VERSION]".
+	test('a token with no rn.ver displays the current build', async () => {
 		const headers = await bearer('9712')
 		await exports.default.fetch(`${ORIGIN}/matchmake/dorm`, { method: 'POST', headers })
 		const hb = (await (
 			await exports.default.fetch(`${ORIGIN}/player/heartbeat`, { method: 'POST', headers })
 		).json()) as { appVersion: string }
-		expect(hb.appVersion).toBe(GAME_VERSION)
+		expect(hb.appVersion).toBe(CURRENT_GAME_VERSION)
 	})
 
 	test('heartbeat pushes no websocket frame', async () => {
@@ -2883,7 +2897,7 @@ describe('auth-gated endpoints', () => {
 			playerId: 9700,
 			statusVisibility: 0, // Everyone — not hidden from friends
 			isOnline: true,
-			appVersion: GAME_VERSION, // a STRING, matching the client build
+			appVersion: CURRENT_GAME_VERSION, // a STRING, matching the client build
 		})
 		expect(typeof batch.data.appVersion).toBe('string')
 		// The redacted instance the friends see: the room just entered (read back from the
@@ -3506,7 +3520,6 @@ describe('auth-gated endpoints', () => {
 			'GET /player/avoidjuniors',
 			'GET /player/connection-info',
 			'GET /player/qos',
-			'GET /player/verifylock',
 			'GET /room/{roomId}/instances',
 			'GET /rooms/requiring/developer',
 			'GET /rooms/requiring/rrplus',
@@ -3531,14 +3544,12 @@ describe('auth-gated endpoints', () => {
 			'POST /player/login',
 			'POST /player/logout',
 			'POST /player/notifydisconnect',
-			'POST /player/verifylock',
 			'POST /roominstance/{id}/markprivate',
 			'POST /roominstance/{id}/reportjoinresult',
 			'PUT /player/avoidjuniors',
 			'PUT /player/gameserverregionpings',
 			'PUT /player/photonregionpings',
 			'PUT /player/statusvisibility',
-			'PUT /player/verifylock',
 			'PUT /roominstance/{id}/inprogress',
 		])
 
