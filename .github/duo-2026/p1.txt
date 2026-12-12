@@ -1,39 +1,7 @@
-# take-18 (Hark overnight 2026-12-12): CreatorClubSubscriptionUpdate fix (#178). Script parks on FluxTester43's profile; Subscribe clicks are steered live via ci/duo-ctl p1.txt.
-# login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
+# take-19 (Hark overnight 2026-12-12): NEW-ACCOUNT flow -> Orientation check. Opens the login dialog
+# from Switch account (+) and parks; account creation is steered live via ci/duo-ctl p1.txt.
 wait:30
 shot:pick
 click:1618,235
 wait:6
-click:1320,321
-type:{USER}
-click:1320,447
-type:{PASS}
-wait:1
-click:1371,885
-wait:20
-shot:account_card
-click:1308,621
-wait:30
-shot:load_30
-# Terms of Service dialog -> I ACCEPT
-click:1360,748
-wait:8
-click:1360,748
-wait:15
-shot:after_tos
-wait:60
-shot:load_90
-wait:60
-shot:load_150
-front
-tap:TAB
-wait:12
-shot:watch_home
-click:1116,1008
-wait:30
-shot:people
-click:420,365
-wait:3
-click:420,365
-wait:20
-shot:profile_before
+shot:login_dialog
