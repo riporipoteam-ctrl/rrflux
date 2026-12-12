@@ -29,8 +29,8 @@ shot:after_tos
 wait:60
 wait:60
 front
-# Roomie: watch Backpack icon, then Tools tab two clicks
-click:1263,260
+# Backpack via HUD key 4, then Tools tab
+tap:4
 wait:20
 shot:backpack_open
 click:696,152
