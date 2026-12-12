@@ -14,7 +14,7 @@ name: Game duo test 2026 (two players, same public session)
 # workflow there; workflow_dispatch works once the file is on main).
 on:
   push:
-    branches: [ci/duo-2026]
+    branches: [ci/duo-2026, feat/rec-center-duo-relay-fallback]
     paths:
       - '.github/workflows/game-duo-2026.yml'
       - '.github/duo-2026/**'
@@ -28,8 +28,16 @@ on:
         description: 'Password for both test accounts'
         required: true
         default: 'TestPass1234'
-      poll_minutes:
-        description: 'Max minutes to poll the shard API while in game'
+      theme_p1:
+        description: "Theme for player 1 (Default, Light, Dark, Flux Rec, Animated, Purple, Green, Pink)"
+        required: false
+        default: "Flux Rec"
+      theme_p2:
+        description: "Theme for player 2"
+        required: false
+        default: "Dark"
+      ctl_minutes:
+        description: 'Minutes the remote-control loop stays open (default 60)'
         required: false
         default: ''
 
@@ -84,7 +92,7 @@ jobs:
   player:
     needs: fetch-client
     runs-on: windows-2022
-    timeout-minutes: 100
+    timeout-minutes: 160
     strategy:
       fail-fast: false
       matrix:
@@ -154,7 +162,7 @@ jobs:
           Write-Host "RAM GB:" ([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1))
           $cfg = Get-Content .github\duo-2026\config.env -ErrorAction SilentlyContinue
           foreach ($l in $cfg) { if ($l -match '^\s*([A-Z_]+)\s*=\s*(.*)$') { "$($matches[1])=$($matches[2])" | Out-File $env:GITHUB_ENV -Append; Write-Host "cfg $($matches[1])=$($matches[2])" } }
-          if ("${{ inputs.poll_minutes }}") { "POLL_MINUTES=${{ inputs.poll_minutes }}" | Out-File $env:GITHUB_ENV -Append }
+          if ("${{ inputs.ctl_minutes }}") { "CTL_MINUTES=${{ inputs.ctl_minutes }}" | Out-File $env:GITHUB_ENV -Append }
           try { Write-Host "relay status: $((Invoke-RestMethod "$env:MATCH_API/relay/tachyon" -TimeoutSec 20) | ConvertTo-Json -Compress)" } catch { Write-Host "relay status failed: $_" }
           # Baseline shard for both accounts before anything boots.
           foreach ($id in @($env:MY_ID, $env:OTHER_ID)) {
@@ -163,18 +171,20 @@ jobs:
 
       - name: Download launcher release
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if ($env:LAUNCHER_TAG -like 'run-*') {
-            # Test build from a launcher workflow run artifact (PR builds), no release needed.
-            $env:GH_TOKEN = "${{ github.token }}"
-            gh run download ($env:LAUNCHER_TAG -replace '^run-','') -R $env:GITHUB_REPOSITORY -n Ripo-Team-Launcher-Setup -D D:\lart
-            Copy-Item (Get-ChildItem D:\lart -Recurse -Filter FluxRec-Setup.exe | Select-Object -First 1).FullName D:\FluxRec-Setup.exe
-            Write-Host "launcher from run artifact $env:LAUNCHER_TAG"
-            return
-          }
+          if ($env:LAUNCHER_TAG -like 'run:*') {
+            # Test build straight from a Build Ripo Team Launcher run artifact (no release needed).
+            $rid = $env:LAUNCHER_TAG.Substring(4)
+            gh run download $rid -R riporipoteam-ctrl/rrflux -n Ripo-Team-Launcher-Setup -D D:\la
+            Copy-Item (Get-ChildItem D:\la -Recurse -Filter FluxRec-Setup.exe | Select-Object -First 1).FullName D:\FluxRec-Setup.exe
+            "FluxRec-Setup.exe $((Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower())" | Out-File D:\SHA256SUMS.txt -Encoding ascii
+          } else {
           $base = "https://github.com/riporipoteam-ctrl/rrflux/releases/download/$env:LAUNCHER_TAG"
           Invoke-WebRequest "$base/FluxRec-Setup.exe" -OutFile D:\FluxRec-Setup.exe
           Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile D:\SHA256SUMS.txt
+          }
           $want = ([regex]::Match((Get-Content D:\SHA256SUMS.txt -Raw), '[0-9a-fA-F]{64}')).Value.ToLower()
           $got = (Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower()
           Write-Host "sha256 want=$want got=$got"
@@ -231,6 +241,13 @@ jobs:
           sc.exe query RefereeClientApp | Write-Host
           Get-Content "$env:WINDIR\System32\drivers\etc\hosts" | Select-String -NotMatch '^\s*#' | Write-Host
 
+      - name: Seed Flux theme (inputs theme_p1 / theme_p2)
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:LOCALAPPDATA 'FluxRec'; New-Item -ItemType Directory $d -Force | Out-Null
+          $t = if ('${{ matrix.player }}' -eq '1') { '${{ inputs.theme_p1 || 'Flux Rec' }}' } else { '${{ inputs.theme_p2 || 'Dark' }}' }
+          Set-Content -NoNewline -Path (Join-Path $d 'theme.txt') -Value $t
+          Write-Host "theme seeded: $t"
       - name: Launch via RipoTeamLauncher --launch-game
         shell: pwsh
         run: |
@@ -266,14 +283,33 @@ jobs:
           & .github\duo-2026\runscript.ps1 -ProcId $procId -Script (Get-Content $f -Raw)
           if (-not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { Write-Host "::warning::game process exited during login script" }
 
-      - name: Poll shard API for both accounts (rendezvous)
+      # Remote control: instead of baking every click into a commit (one 25-minute install per
+      # try), the job polls p<N>.txt on the ci/duo-ctl branch (NOT a trigger branch, so pushing
+      # commands never cancels this run). Each time that file changes, its runscript actions run
+      # against the live client, shots land in shots/ctl_<n>/, logs are collected and everything
+      # is force-pushed to ci/duo-2026-out-p<N>. The shard API is polled throughout (rendezvous).
+      # A line '#stop' in the command file ends the loop.
+      - name: Remote control loop + shard poll (rendezvous)
         shell: pwsh
-        timeout-minutes: 40
+        timeout-minutes: 80
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $procId = [int](Get-Content D:\game.pid)
-          $mins = if ($env:POLL_MINUTES) { [int]$env:POLL_MINUTES } else { 15 }
+          $mins = if ($env:CTL_MINUTES) { [int]$env:CTL_MINUTES } else { 60 }
           $log = "$env:OUT\shard-poll.jsonl"
-          $deadline = (Get-Date).AddMinutes($mins); $i = 0; $together = 0; $done = $false
+          $ctlUrl = "https://api.github.com/repos/${{ github.repository }}/contents/p$env:PLAYER.txt?ref=ci/duo-ctl"
+          $hdr = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github.raw'; 'User-Agent' = 'duo-ctl' }
+          # The raw media type comes back as bytes in pwsh 7, so decode explicitly. (Don't name a
+          # function 'H' — that's the Get-History alias.)
+          function Get-Ctl { try { $r = Invoke-WebRequest $ctlUrl -Headers $hdr -TimeoutSec 20 -UseBasicParsing; return [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) } catch { return '' } }
+          function Get-TextHash([string]$t) { if (-not $t) { return '' }; $b = [Text.Encoding]::UTF8.GetBytes($t); return ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b))) }
+          $last = Get-TextHash (Get-Ctl)
+          Write-Host "ctl baseline hash: $last"
+          "ready run=${{ github.run_id }} player=$env:PLAYER t=$((Get-Date).ToUniversalTime().ToString('o'))" | Set-Content "$env:OUT\ctl-status.txt"
+          & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:ctl_ready" | Out-Null
+          & .github\duo-2026\collect.ps1; & .github\duo-2026\publish.ps1
+          $deadline = (Get-Date).AddMinutes($mins); $i = 0; $n = 0; $together = 0
           while ((Get-Date) -lt $deadline) {
             $i++
             $row = [ordered]@{ t = (Get-Date).ToUniversalTime().ToString('o'); player = $env:PLAYER }
@@ -286,20 +322,20 @@ jobs:
             ($row | ConvertTo-Json -Compress) | Tee-Object -FilePath $log -Append | Write-Host
             $a = $row["s$env:MY_ID"]; $b = $row["s$env:OTHER_ID"]
             if ($a -like 'i*' -and $a -eq $b) { $together++ } else { $together = 0 }
-            if ($i % 4 -eq 1 -or $together -eq 1) {
-              & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:poll_$i" | Out-Null
+            if ($together -eq 2) { & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:together_$i" | Out-Null; & .github\duo-2026\collect.ps1; & .github\duo-2026\publish.ps1 }
+            $cmd = Get-Ctl; $h = Get-TextHash $cmd
+            if ($cmd -and $h -ne $last) {
+              $last = $h; $n++
+              Write-Host "=== ctl command set $n ==="; Write-Host $cmd
+              "running set $n at $((Get-Date).ToUniversalTime().ToString('o'))" | Set-Content "$env:OUT\ctl-status.txt"
+              & .github\duo-2026\runscript.ps1 -ProcId $procId -Script $cmd -ShotDir "$env:OUT\shots\ctl_$n" *>&1 | Tee-Object -FilePath "$env:OUT\ctl_$n.txt" | Write-Host
+              "done set $n at $((Get-Date).ToUniversalTime().ToString('o')) run=${{ github.run_id }}" | Set-Content "$env:OUT\ctl-status.txt"
+              & .github\duo-2026\collect.ps1; & .github\duo-2026\publish.ps1
+              if ($cmd -match '(?m)^\s*#stop') { Write-Host "stop requested"; break }
+            } elseif ($i % 8 -eq 0) {
+              & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "hold:A,0.2; hold:D,0.2" | Out-Null
             }
-            if ($together -ge 4 -and -not $done) {
-              Write-Host "SAME SHARD for 4 consecutive polls: $a"
-              $after = ".github\duo-2026\after_p$env:PLAYER.txt"
-              if (Test-Path $after) { & .github\duo-2026\runscript.ps1 -ProcId $procId -Script (Get-Content $after -Raw) }
-              & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:together_a; wait:5; hold:A,1; shot:together_b; wait:5; hold:D,2; shot:together_c"
-              $done = $true
-              # keep polling a little longer so the other job sees us too
-              $deadline = (Get-Date).AddMinutes(3)
-            }
-            # light anti-idle so neither client is kicked while waiting
-            if ($i % 6 -eq 0) { & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "hold:A,0.3; hold:D,0.3" | Out-Null }
+            if (-not $row.alive) { Write-Host "::warning::game process gone"; & .github\duo-2026\collect.ps1; & .github\duo-2026\publish.ps1; break }
             Start-Sleep -Seconds 15
           }
           $rows = Get-Content $log | ForEach-Object { $_ | ConvertFrom-Json }
@@ -317,33 +353,7 @@ jobs:
         run: |
           $procId = [int](Get-Content D:\game.pid -ErrorAction SilentlyContinue)
           if ($procId) { & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:final" | Out-Null }
-          $dst = "$env:OUT\logs"
-          $cands = @(
-            "$env:GAME_DIR\Diagnostics\Player.log",
-            "$env:GAME_DIR\Diagnostics\Player-prev.log",
-            "$env:LOCALAPPDATA\FluxRec\Diagnostics\Player.log",
-            "$env:USERPROFILE\AppData\LocalLow\Against Gravity\Rec Room\Player.log",
-            "$env:USERPROFILE\AppData\LocalLow\Against Gravity\Rec Room\Player-prev.log",
-            "$env:GAME_DIR\2026patch.log",
-            "$env:GAME_DIR\tachyon-server\tachyon.log",
-            "$env:GAME_DIR\Referee.Launcher.log"
-          )
-          foreach ($c in $cands) {
-            if (Test-Path $c) {
-              $name = ($c.Substring(3) -replace '[\\: ]', '_')
-              Copy-Item $c (Join-Path $dst $name) -Force
-              Write-Host "collected $c"
-            } else { Write-Host "missing  $c" }
-          }
-          Get-ChildItem $env:GAME_DIR -Filter *.log -Recurse -Depth 2 -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $dst ("gamedir_" + $_.Name)) -Force -ErrorAction SilentlyContinue }
-          Get-ChildItem "$env:LOCALAPPDATA\FluxRec" -Filter *.log -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $dst ("localappdata_" + $_.Name)) -Force -ErrorAction SilentlyContinue }
-          # Never ship the password inside an artifact.
-          Get-ChildItem $dst -File | ForEach-Object {
-            $t = Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue
-            if ($t -and $env:DUO_PASS -and $t.Contains($env:DUO_PASS)) { $t.Replace($env:DUO_PASS, '***') | Set-Content $_.FullName -NoNewline; Write-Host "redacted $($_.Name)" }
-          }
-          $pl = Join-Path $dst 'FluxRec_Diagnostics_Player.log'
-          if (Test-Path $pl) { Select-String -Path $pl -Pattern 'tachyon|shard|matchmak|RoomInstance|Join|Photon|error|exception' -SimpleMatch:$false | Select-Object -Last 60 | ForEach-Object { $_.Line } | Write-Host }
+          & .github\duo-2026\collect.ps1 -Summary
 
       - name: Upload artifacts
         if: always()
@@ -356,13 +366,6 @@ jobs:
       - name: Publish shots + logs to branch (readable without artifact download)
         if: always()
         shell: pwsh
-        run: |
-          $b = "ci/duo-2026-out-p${{ matrix.player }}"
-          $w = "D:\pub"; New-Item -ItemType Directory $w -Force | Out-Null
-          Copy-Item "$env:OUT\*" $w -Recurse -Force
-          Get-ChildItem $w -Recurse -File | Where-Object { $_.Length -gt 40MB } | Remove-Item -Force
-          Set-Location $w
-          git init -q -b $b
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "duo2026 p${{ matrix.player }} run ${{ github.run_id }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/$b"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '& .github\duo-2026\publish.ps1'

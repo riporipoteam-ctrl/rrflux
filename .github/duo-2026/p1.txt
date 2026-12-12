@@ -1,11 +1,4 @@
-# v1.1.16 Subscribe LIVE-REFRESH proof, take 17 (2026-12-12, Bob)
-# Take-16 FAILED ambiguously: the double-click left the button at 0 + "Subscribe
-# now" with NO toast in any shot — either the clicks never fired (harness
-# flakiness, fix untested) or the subscribe fired and the UI stayed stale
-# (fix failed). This run DISTINGUISHES them by closing and re-opening the
-# profile: if the re-opened profile shows subscribed (1 + Unsubscribe), the
-# subscribe fired and the UI was stale; if it shows 0 + "Subscribe now", the
-# clicks never fired. PR #177 (SelfAccountUpdate) is deployed.
+# take-18 (Hark overnight 2026-12-12): CreatorClubSubscriptionUpdate fix (#178). Script parks on FluxTester43's profile; Subscribe clicks are steered live via ci/duo-ctl p1.txt.
 # login: Switch account (+) -> Login dialog -> account card PLAY (coords in 1920x1080 client)
 wait:30
 shot:pick
@@ -32,7 +25,6 @@ wait:60
 shot:load_90
 wait:60
 shot:load_150
-# PEOPLE tab (bottom bar, proven nav). Friends list loads SLOWLY — wait 30s.
 front
 tap:TAB
 wait:12
@@ -40,39 +32,8 @@ shot:watch_home
 click:1116,1008
 wait:30
 shot:people
-# Open friend FluxTester43's full profile — DOUBLE-CLICK his name, longer waits.
 click:420,365
 wait:3
 click:420,365
 wait:20
 shot:profile_before
-# DOUBLE-CLICK Subscribe now (first click only arms it) — longer settle (10s).
-click:1545,920
-wait:3
-click:1545,920
-wait:10
-shot:after_subscribe
-wait:7
-shot:after_subscribe_2
-# CLOSE the profile and RE-OPEN it — the distinguishing shot.
-click:170,65
-wait:5
-click:420,365
-wait:3
-click:420,365
-wait:20
-shot:profile_reopened
-# ONE click on the Subscribe/Unsubscribe button, whatever it says now.
-click:1545,920
-wait:10
-shot:after_toggle
-wait:7
-shot:after_toggle_2
-# Re-open once more for the final state.
-click:170,65
-wait:5
-click:420,365
-wait:3
-click:420,365
-wait:20
-shot:profile_final

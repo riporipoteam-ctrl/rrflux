@@ -1,0 +1,36 @@
+param([switch]$Summary)
+# Copy the client/launcher logs into $env:OUT\logs (password redacted). Safe to call repeatedly.
+$dst = "$env:OUT\logs"
+New-Item -ItemType Directory $dst -Force | Out-Null
+$cands = @(
+  "$env:GAME_DIR\Diagnostics\Player.log",
+  "$env:GAME_DIR\Diagnostics\Player-prev.log",
+  "$env:LOCALAPPDATA\FluxRec\Diagnostics\Player.log",
+  "$env:USERPROFILE\AppData\LocalLow\Against Gravity\Rec Room\Player.log",
+  "$env:USERPROFILE\AppData\LocalLow\Against Gravity\Rec Room\Player-prev.log",
+  "$env:GAME_DIR\2026patch.log",
+  "$env:GAME_DIR\tachyon-server\tachyon.log",
+  "$env:GAME_DIR\Referee.Launcher.log"
+)
+foreach ($c in $cands) {
+  if (Test-Path $c) {
+    $name = ($c.Substring(3) -replace '[\\: ]', '_')
+    # Player.log is held open by the game: copy through a shared read handle.
+    try {
+      $fs = [System.IO.File]::Open($c, 'Open', 'Read', 'ReadWrite')
+      $out = [System.IO.File]::Create((Join-Path $dst $name)); $fs.CopyTo($out); $out.Close(); $fs.Close()
+    } catch { Write-Host "copy failed $c : $_" }
+  }
+}
+Get-ChildItem "$env:LOCALAPPDATA\FluxRec" -Filter *.log -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $dst ("localappdata_" + $_.Name)) -Force -ErrorAction SilentlyContinue }
+Get-ChildItem $dst -File | ForEach-Object {
+  $t = Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue
+  if ($t -and $env:DUO_PASS -and $t.Contains($env:DUO_PASS)) { $t.Replace($env:DUO_PASS, '***') | Set-Content $_.FullName -NoNewline }
+}
+# One grep-able digest of the lines that prove who is in which room.
+$pl = Join-Path $dst 'FluxRec_Diagnostics_Player.log'
+if (Test-Path $pl) {
+  Select-String -Path $pl -Pattern 'Player joined|Player left|playerCount|Initial Room Load|ConnectToRoomInstance|OnClientConnectedCallback|SafeLoadSceneAsync|Disconnect|instance [0-9]' |
+    ForEach-Object { $_.Line.Substring(0, [Math]::Min(300, $_.Line.Length)) } | Set-Content (Join-Path $env:OUT 'room-digest.txt')
+  if ($Summary) { Get-Content (Join-Path $env:OUT 'room-digest.txt') | Select-Object -Last 60 | Write-Host }
+}
