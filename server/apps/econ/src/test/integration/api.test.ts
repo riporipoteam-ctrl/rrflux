@@ -91,7 +91,11 @@ import {
 	toCatalogSkin,
 } from '../../catalog-db'
 import { CATALOG_ID_BASE } from '../../catalog-load'
-import { CHALLENGE_GIFT_SCHEMA_DDL, CHALLENGE_STATUS_SCHEMA_DDL } from '../../challenge-db'
+import {
+	CHALLENGE_GIFT_SCHEMA_DDL,
+	CHALLENGE_STATUS_SCHEMA_DDL,
+	CHALLENGE_TOKEN_CLAIM_SCHEMA_DDL,
+} from '../../challenge-db'
 // The live weekly rotation, generated the same way the worker generates it, so the challenge
 // tests exercise whatever this week actually holds instead of ids from a rotation that has
 // since rolled over.
@@ -226,6 +230,7 @@ beforeAll(async () => {
 	for (const stmt of CHALLENGE_STATUS_SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	for (const stmt of CHECKLIST_STATUS_SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	for (const stmt of CHALLENGE_GIFT_SCHEMA_DDL) await env.DB.prepare(stmt).run()
+	for (const stmt of CHALLENGE_TOKEN_CLAIM_SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	for (const stmt of PROGRESSION_SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	for (const stmt of REWARD_STATUS_SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	for (const stmt of INVENTORY_SCHEMA_DDL) await env.DB.prepare(stmt).run()
@@ -5874,10 +5879,18 @@ describe('econ endpoints', () => {
 		// The client is told the moment the set is finished, rather than finding the box the
 		// next time it reads the gifts list. `Immediate` (31), from Coach (1).
 		const frames = await drainFrames()
-		expect(frames).toHaveLength(1)
-		expect(frames[0]?.accountId).toBe(74)
-		expect(frames[0]?.notificationType).toBe(NotificationType.GiftPackageReceivedImmediate)
-		expect(frames[0]?.payload).toEqual({
+		// Two balance frames ride along: 150 tokens for this challenge and the
+		// 500-token set bonus, each pushing the resulting total.
+		const balanceFrames = frames.filter(
+			(f) => f.notificationType === NotificationType.StorefrontBalanceUpdate
+		)
+		expect(balanceFrames).toHaveLength(2)
+		const giftFrames = frames.filter(
+			(f) => f.notificationType === NotificationType.GiftPackageReceivedImmediate
+		)
+		expect(giftFrames).toHaveLength(1)
+		expect(giftFrames[0]?.accountId).toBe(74)
+		expect(giftFrames[0]?.payload).toEqual({
 			Id: won[0]?.Id,
 			FromGiftDropId: 0,
 			FromPlayerId: 1,
@@ -5957,9 +5970,11 @@ describe('econ endpoints', () => {
 		// The frame announces what was ROLLED, not the box that promised it — so the client
 		// pops the item they actually won.
 		const frames = await drainFrames()
-		expect(frames).toHaveLength(1)
-		expect(frames[0]?.notificationType).toBe(NotificationType.GiftPackageReceivedImmediate)
-		expect(frames[0]?.payload).toMatchObject({
+		const giftFrames = frames.filter(
+			(f) => f.notificationType === NotificationType.GiftPackageReceivedImmediate
+		)
+		expect(giftFrames).toHaveLength(1)
+		expect(giftFrames[0]?.payload).toMatchObject({
 			Id: rolled?.Id,
 			FromPlayerId: 1,
 			GiftRarity: 30,

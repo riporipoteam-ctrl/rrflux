@@ -125,7 +125,7 @@ const CACHE_CONTROL = `public, max-age=${86400 * 30}, immutable`
  * v3: the 87 Flavor Cake preview was replaced — the old file showed a single
  * slice, the item is a whole cake — so cached copies of the slice must die.
  */
-const CACHE_VERSION = 3
+const CACHE_VERSION = 4
 
 /**
  * Allowed output dimensions. Restricting resizes to a small fixed set caps the
@@ -195,6 +195,25 @@ function parseTransform(
 const STORE_THUMBNAIL_KEY =
 	/^(avatar\/[a-z0-9]{25}|store\/consumable-previews\/[^/]+|store-backpack-[^/]+)\.png$/i
 const STORE_THUMBNAIL_WIDTH = 256
+
+/**
+ * Room thumbnails on Home/Play/Create tiles: bundled catalog art (`Name.jpg`),
+ * storage uploads (`<date>/<uuid>`, the template/UGC room images) and
+ * sharecamera photos used as room covers. Served full-size these are
+ * 50KB–2.7MB each and a carousel of them streams in for a minute — tiles
+ * render blank until the watch is reopened. Default them to tile size when
+ * the client asks for no size, exactly like store thumbnails; an explicit
+ * `?width=` still wins (the website photo page asks for more).
+ */
+const ROOM_THUMBNAIL_KEY =
+	/^\d{4}-\d{2}-\d{2}\/[0-9a-f-]{36}$|^sharecamera\/.+\.jpg$/i
+const ROOM_THUMBNAIL_WIDTH = 512
+
+/** Room ImageNames whose bytes never landed — serve a real image, not the 1x1. */
+const DEAD_ROOM_IMAGE_REMAP: Readonly<Record<string, string>> = {
+	'PaintballVR.jpg': 'Paintball.jpg',
+	'bjmya6o1ald5fv8qj83iyms2u.png': 'GoldenTrophy.jpg',
+}
 
 /** A transformed image and the type it was encoded as. */
 interface Transformed {
@@ -680,6 +699,7 @@ app.get(
 			return c.body(null, 400)
 		}
 		if (key.includes('..')) return c.body(null, 400)
+		key = DEAD_ROOM_IMAGE_REMAP[key] ?? key
 
 		// `?sig=p1` always answers with a Content-Signature header — the client needs
 		// one to be there — but by default the value is a cheap placeholder derived
@@ -701,7 +721,9 @@ app.get(
 			transform ??
 			(STORE_THUMBNAIL_KEY.test(key)
 				? { width: STORE_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
-				: null)
+				: ROOM_THUMBNAIL_KEY.test(key) || key in BUNDLED_ROOM_IMAGES
+					? { width: ROOM_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
+					: null)
 
 		// Room catalog thumbnails are immutable upstream assets. Keep the small
 		// recovered catalog set local so newly restored templates do not render as

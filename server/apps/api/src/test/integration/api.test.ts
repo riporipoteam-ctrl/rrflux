@@ -2270,10 +2270,17 @@ describe('public endpoints', () => {
 		expect(res.status).toBe(400)
 	})
 
-	test('GET /api/progressionEvents/active is the bare zero sentinel (no auth)', async () => {
+	test('GET /api/progressionEvents/active is the rotating weekly event id (no auth)', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/progressionEvents/active`)
 		expect(res.status).toBe(200)
-		expect(await res.json()).toBe(0)
+		const id = (await res.json()) as number
+		expect(Number.isInteger(id)).toBe(true)
+		expect(id).toBeGreaterThan(7000)
+		const event = await exports.default.fetch(`${ORIGIN}/api/progressionEvents/event/${id}`)
+		expect(event.status).toBe(200)
+		const body = (await event.json()) as { Name: string; StartTime: string; EndTime: string }
+		expect(body.Name.length).toBeGreaterThan(0)
+		expect(Date.parse(body.EndTime)).toBeGreaterThan(Date.now())
 	})
 
 	test('GET /api/players/v1/progression/xpEarnedToday is a bare integer', async () => {

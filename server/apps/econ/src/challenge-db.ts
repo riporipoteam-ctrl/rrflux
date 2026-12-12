@@ -178,3 +178,41 @@ export async function claimChallengeGift(
 		.first<{ granted_at: string }>()
 	return row !== null
 }
+
+/** Schema DDL (mirror of migrations/0026_challenge_token_claim.sql) — also builds the table in tests. */
+export const CHALLENGE_TOKEN_CLAIM_SCHEMA_DDL: string[] = [
+	`CREATE TABLE IF NOT EXISTS challenge_token_claim (
+		account_id INTEGER NOT NULL,
+		challenge_map_id INTEGER NOT NULL,
+		challenge_id INTEGER NOT NULL,
+		tokens INTEGER NOT NULL,
+		granted_at TEXT NOT NULL,
+		PRIMARY KEY (account_id, challenge_map_id, challenge_id)
+	)`,
+]
+
+/**
+ * Claim the one token payout a completed challenge owes, returning whether this
+ * call is the one that got it. Same at-most-once gate as {@link claimChallengeGift}:
+ * progress reports repeat after completion, so the claim row — not the report —
+ * decides who pays.
+ */
+export async function claimChallengeTokens(
+	db: D1Database,
+	accountId: number,
+	challengeMapId: number,
+	challengeId: number,
+	tokens: number,
+	now: Date = new Date()
+): Promise<boolean> {
+	const row = await db
+		.prepare(
+			`INSERT INTO challenge_token_claim (account_id, challenge_map_id, challenge_id, tokens, granted_at)
+			 VALUES (?1, ?2, ?3, ?4, ?5)
+			 ON CONFLICT (account_id, challenge_map_id, challenge_id) DO NOTHING
+			 RETURNING granted_at`
+		)
+		.bind(accountId, challengeMapId, challengeId, tokens, now.toISOString())
+		.first<{ granted_at: string }>()
+	return row !== null
+}

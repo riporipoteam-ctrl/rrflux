@@ -277,7 +277,12 @@ export async function getProgression(db: D1Database, accountId: number): Promise
 		.bind(accountId)
 		.first<{ level: number; xp: number }>()
 	if (row === null) return defaultProgression(accountId)
-	return { PlayerId: accountId, Level: normalizeLevel(row.level), XP: normalizeXp(row.xp) }
+	// Normalize on read: a stored row can lag the ladder (gift-open XP lands as raw
+	// xp before its level conversion, and older rows predate it). Every surface —
+	// watch, nametag, bulk cards — must read the SAME level, so derive it here
+	// rather than trusting the stored pair.
+	const leveled = applyLevelUps(row.level, row.xp)
+	return { PlayerId: accountId, Level: leveled.level, XP: leveled.xp }
 }
 
 /**
@@ -305,8 +310,8 @@ export async function getProgressions(
 	const stored = new Map(pages.flatMap((page) => page.results).map((r) => [r.account_id, r]))
 	return accountIds.map((id) => {
 		const row = stored.get(id)
-		return row === undefined
-			? defaultProgression(id)
-			: { PlayerId: id, Level: normalizeLevel(row.level), XP: normalizeXp(row.xp) }
+		if (row === undefined) return defaultProgression(id)
+		const leveled = applyLevelUps(row.level, row.xp)
+		return { PlayerId: id, Level: leveled.level, XP: leveled.xp }
 	})
 }
