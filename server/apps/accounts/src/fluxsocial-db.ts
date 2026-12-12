@@ -201,13 +201,12 @@ export interface FluxSocialPrivacy {
 
 /** Read the account's privacy toggles, creating the all-visible default row lazily. */
 export async function getPrivacy(db: D1Database, accountId: number): Promise<FluxSocialPrivacy> {
+	// SELECT * on purpose: prod's table predates show_inventions, and naming a
+	// missing column 500s every fluxsocial route. Missing toggles default visible.
 	const row = await db
-		.prepare(
-			`SELECT show_profile, show_rooms, show_photos, show_inventions
-			 FROM flux_social_privacy WHERE account_id = ?1`
-		)
+		.prepare(`SELECT * FROM flux_social_privacy WHERE account_id = ?1`)
 		.bind(accountId)
-		.first<{ show_profile: number; show_rooms: number; show_photos: number; show_inventions: number }>()
+		.first<Record<string, number>>()
 	if (!row) {
 		const now = Math.floor(Date.now() / 1000)
 		await db
@@ -217,10 +216,10 @@ export async function getPrivacy(db: D1Database, accountId: number): Promise<Flu
 		return { showProfile: true, showRooms: true, showPhotos: true, showInventions: true }
 	}
 	return {
-		showProfile: row.show_profile === 1,
-		showRooms: row.show_rooms === 1,
-		showPhotos: row.show_photos === 1,
-		showInventions: row.show_inventions === 1,
+		showProfile: row.show_profile !== 0,
+		showRooms: row.show_rooms !== 0,
+		showPhotos: row.show_photos !== 0,
+		showInventions: row.show_inventions !== 0,
 	}
 }
 
@@ -231,27 +230,50 @@ export async function setPrivacy(
 	privacy: FluxSocialPrivacy
 ): Promise<void> {
 	const now = Math.floor(Date.now() / 1000)
-	await db
-		.prepare(
-			`INSERT INTO flux_social_privacy
-			   (account_id, show_profile, show_rooms, show_photos, show_inventions, updated_at)
-			 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-			 ON CONFLICT (account_id) DO UPDATE SET
-			   show_profile = excluded.show_profile,
-			   show_rooms = excluded.show_rooms,
-			   show_photos = excluded.show_photos,
-			   show_inventions = excluded.show_inventions,
-			   updated_at = excluded.updated_at`
-		)
-		.bind(
-			accountId,
-			privacy.showProfile ? 1 : 0,
-			privacy.showRooms ? 1 : 0,
-			privacy.showPhotos ? 1 : 0,
-			privacy.showInventions ? 1 : 0,
-			now
-		)
-		.run()
+	try {
+		await db
+			.prepare(
+				`INSERT INTO flux_social_privacy
+				   (account_id, show_profile, show_rooms, show_photos, show_inventions, updated_at)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+				 ON CONFLICT (account_id) DO UPDATE SET
+				   show_profile = excluded.show_profile,
+				   show_rooms = excluded.show_rooms,
+				   show_photos = excluded.show_photos,
+				   show_inventions = excluded.show_inventions,
+				   updated_at = excluded.updated_at`
+			)
+			.bind(
+				accountId,
+				privacy.showProfile ? 1 : 0,
+				privacy.showRooms ? 1 : 0,
+				privacy.showPhotos ? 1 : 0,
+				privacy.showInventions ? 1 : 0,
+				now
+			)
+			.run()
+	} catch {
+		// Prod table predates show_inventions (see getPrivacy).
+		await db
+			.prepare(
+				`INSERT INTO flux_social_privacy
+				   (account_id, show_profile, show_rooms, show_photos, updated_at)
+				 VALUES (?1, ?2, ?3, ?4, ?5)
+				 ON CONFLICT (account_id) DO UPDATE SET
+				   show_profile = excluded.show_profile,
+				   show_rooms = excluded.show_rooms,
+				   show_photos = excluded.show_photos,
+				   updated_at = excluded.updated_at`
+			)
+			.bind(
+				accountId,
+				privacy.showProfile ? 1 : 0,
+				privacy.showRooms ? 1 : 0,
+				privacy.showPhotos ? 1 : 0,
+				now
+			)
+			.run()
+	}
 }
 
 /** Per-photo visibility for an in-game photo: public (on the Flux feed) or private (owner-only). */
