@@ -2,7 +2,11 @@
 # Shots: watch home (level), profile + badges/cheer picker, challenges,
 # create -> choose base room (templates), store backpack grid, Roomie search.
 # Login preamble proven takes 18-26. Tiles/JOIN need two clicks; TAB toggles.
-wait:30
+wait:20
+click:1122,676
+wait:10
+click:1122,676
+wait:20
 shot:pick
 click:1618,235
 wait:6
