@@ -449,7 +449,27 @@ const app = new Hono<App>()
 				} })
 			}
 
-			const audio = await synthesizeRoomieMp3(text)
+			let audio = await synthesizeRoomieMp3(text)
+			if (!audio) {
+				// Google Translate TTS is blocked from Workers IPs (live 502 Dec 12).
+				// Fall back to the built-in Workers AI voice in MP3 encoding.
+				try {
+					const r = await fetch(ROOMIE_DEFAULT_VOICE_URL, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ text, format: 'mp3' }),
+						signal: AbortSignal.timeout(60_000),
+					})
+					if (r.ok) {
+						const bytes = new Uint8Array(await r.arrayBuffer())
+						if (bytes.length > 0) audio = bytes
+					} else {
+						console.warn('roomie mp3 fallback failed', r.status)
+					}
+				} catch (err) {
+					console.warn('roomie mp3 fallback failed', String(err))
+				}
+			}
 			if (!audio) return c.json({ success: false, error: 'tts_unavailable' }, 502)
 			return new Response(audio, {
 				headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' },

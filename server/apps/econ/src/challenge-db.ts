@@ -205,6 +205,10 @@ export async function claimChallengeTokens(
 	tokens: number,
 	now: Date = new Date()
 ): Promise<boolean> {
+	// Lazy DDL: prod D1 schema drifts from migrations (Dec 12 fluxsocial 500s),
+	// and the caller swallows claim errors — a missing table would silently
+	// never pay. Creating it here makes the payout self-healing.
+	for (const ddl of CHALLENGE_TOKEN_CLAIM_SCHEMA_DDL) await db.prepare(ddl).run()
 	const row = await db
 		.prepare(
 			`INSERT INTO challenge_token_claim (account_id, challenge_map_id, challenge_id, tokens, granted_at)
