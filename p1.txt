@@ -1,4 +1,7 @@
 front
-click:1560,964
-wait:12
-shot:n3
+click:1350,530
+type:FluxNew0112
+wait:3
+click:1410,782
+wait:10
+shot:n4
