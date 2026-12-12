@@ -1,7 +1,6 @@
-# take 21 (2026-12-12, Bob): room re-entry repro. Take-20: clean account dorm
-# load 53.65s, no hang; PLAY opens the Play menu. User hangs at 25% entering
-# dorm. This take: login (dorm load 1) -> PLAY menu -> RecCenter tile (room
-# load 2) -> HOME (dorm re-entry, load 3), timed shots each leg.
+# take 22 (2026-12-12, Bob): badge picker + backpack grid + real room join/re-entry.
+# Take-21 nav failed (tile double-click opened detail, never joined). This take:
+# own profile shots, store backpack grid, PLAY -> tile -> JOIN PUBLIC ROOM -> HOME.
 wait:30
 shot:pick
 click:1618,235
@@ -30,21 +29,42 @@ front
 tap:TAB
 wait:12
 shot:watch_home
-# PLAY menu -> RecCenter tile (double-click, tiles need two)
+# Own profile (badge picker surface)
+click:215,1008
+wait:20
+shot:own_profile
+wait:20
+shot:own_profile_40
+# Store -> search -> Backpack Items
+click:969,1008
+wait:20
+shot:store_home
+click:960,120
+wait:3
+click:960,120
+wait:15
+shot:store_search
+click:778,152
+wait:15
+shot:backpack_15
+wait:45
+shot:backpack_60
+# PLAY menu -> RecCenter detail -> JOIN PUBLIC ROOM
 click:537,1008
 wait:20
 shot:play_menu
 click:820,275
-wait:3
-click:820,275
+wait:10
+shot:room_detail
+click:497,700
 wait:15
-shot:reccenter_15
+shot:join_15
 wait:30
-shot:reccenter_45
+shot:join_45
 wait:60
-shot:reccenter_105
+shot:join_105
 wait:60
-shot:reccenter_165
+shot:join_165
 # HOME -> dorm re-entry
 front
 tap:TAB
