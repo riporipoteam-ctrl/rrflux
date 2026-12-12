@@ -551,6 +551,15 @@ export const NOT_BLOCKED = {
  * "reporter" is the operator, and `details` is the reason they gave — so it IS shown, via
  * `TopMessageOverride`, which the client's block screen renders as the headline text.
  */
+/** Ban-screen footer: conduct/support/appeal links on the Flux site + appeal code. */
+export function banLinksMessage(reportId: number): string {
+	return (
+		`Code of conduct: https://flux.sitey.my/conduct\n` +
+		`Contact support: https://flux.sitey.my/support\n` +
+		`Appeal this ban: https://flux.sitey.my/appeal (appeal code: FLUX-${reportId})`
+	)
+}
+
 export function banBlockDetails(ban: ReportRow) {
 	const startedAtIso = ban.banned_at ?? ban.created_at
 	const startedAt = Date.parse(startedAtIso)
@@ -566,6 +575,10 @@ export function banBlockDetails(ban: ReportRow) {
 		IsBan: true,
 		Message: 'Rule violation',
 		TimeoutStartedAt: startedAtIso,
+		ShowCreatorCodeOfConduct: true,
+		// Ban-screen links land on the Flux site; the appeal code identifies
+		// this ban row on the appeal form.
+		BottomMessageOverride: banLinksMessage(ban.id),
 		// An admin ban's reason is shown on the block screen; player reports keep the
 		// default text (their reporter's words are never shown to the reported).
 		...(adminReason !== null ? { TopMessageOverride: adminReason } : {}),

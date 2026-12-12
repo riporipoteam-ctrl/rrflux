@@ -565,8 +565,9 @@ function redactInstanceForPresence(instance: RoomInstance) {
 /**
  * The SubscriptionUpdatePresence message a friend receives when the player changes rooms:
  * a presence snapshot of who, and the redacted instance they're now in (null when in no
- * room → `isOnline` false). `statusVisibility` is forced to 0 (Everyone) so the player
- * isn't hidden from friends. `appVersion` is the subject's own build (from their presence
+ * room → `isOnline` false). `statusVisibility` carries the player's REAL setting —
+ * forcing it to 0 (Everyone) made online-status changes invisible until a room
+ * change/restart re-read presence. `appVersion` is the subject's own build (from their presence
  * row) and MUST be a string — the client's presence DTO reads it with a string reader, and
  * a numeric value aborts the whole SignalR frame ("expected String Begin Token"), dropping
  * the room/presence update.
@@ -574,11 +575,12 @@ function redactInstanceForPresence(instance: RoomInstance) {
 function presenceUpdateMessage(
 	playerId: number,
 	instance: RoomInstance | null,
-	appVersion?: string | null
+	appVersion?: string | null,
+	statusVisibility = 0
 ) {
 	return {
 		playerId,
-		statusVisibility: 0,
+		statusVisibility,
 		deviceClass: 0,
 		vrMovementMode: 0,
 		roomInstance: instance ? redactInstanceForPresence(instance) : null,
@@ -599,15 +601,25 @@ function presenceUpdateMessage(
  * the same one the heartbeat replays. Best-effort: a hub or lookup failure is logged and
  * swallowed, so it never fails the matchmake that triggered it.
  */
-async function notifyFriendsPresence(c: Context<App>, playerId: number): Promise<void> {
+async function notifyFriendsPresence(
+	c: Context<App>,
+	playerId: number,
+	includeSelf = false
+): Promise<void> {
 	try {
 		const friendIds = await getFriendIds(c.env.DB, playerId)
-		if (friendIds.length === 0) return
+		const audience = includeSelf ? [...new Set([playerId, ...friendIds])] : friendIds
+		if (audience.length === 0) return
 		const presence = await getPresence<RoomInstance>(c.env.DB, playerId)
 		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayersEphemeral(
-			friendIds,
+			audience,
 			NotificationType.SubscriptionUpdatePresence,
-			presenceUpdateMessage(playerId, presence?.roomInstance ?? null, presence?.appVersion)
+			presenceUpdateMessage(
+				playerId,
+				presence?.roomInstance ?? null,
+				presence?.appVersion,
+				presence?.statusVisibility ?? 0
+			)
 		)
 	} catch (err) {
 		logger.error('failed to push SubscriptionUpdatePresence to friends', {
@@ -2239,6 +2251,9 @@ const app = new Hono<App>()
 				if (presence && !Number.isNaN(sv)) {
 					presence.statusVisibility = sv
 					await setPresence(c.env.DB, presence)
+					// Push live (self + friends) like subscribe sync — without this
+					// the change only appeared after a room change or restart.
+					await notifyFriendsPresence(c, id, true)
 				}
 			}
 			return c.body(null, 200)

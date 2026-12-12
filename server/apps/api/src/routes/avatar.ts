@@ -1574,6 +1574,8 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 				searchQuery: c.req.query('searchQuery'),
 				outfitTypes,
 				includeCoachItems,
+				creatorAccountId:
+					int('creatorAccountId') ?? int('CreatorAccountId') ?? int('creatorId') ?? int('accountId'),
 				minPrice: int('minPrice'),
 				maxPrice: int('maxPrice'),
 				skip: int('skip'),

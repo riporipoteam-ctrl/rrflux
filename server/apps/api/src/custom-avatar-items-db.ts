@@ -432,6 +432,8 @@ export interface CustomAvatarItemSearch {
 	 * between them, never as a superset.
 	 */
 	includeCoachItems?: boolean
+	/** Only items authored by this account (profile portfolio). */
+	creatorAccountId?: number
 	/** Lowest price to include, inclusive. */
 	minPrice?: number
 	/** Highest price to include, inclusive. */
@@ -507,6 +509,11 @@ export async function searchCustomAvatarItems(
 		where.push(`creator_account_id = ${bind(COACH_ACCOUNT_ID)}`)
 	} else if (search.includeCoachItems === false) {
 		where.push(`creator_account_id != ${bind(COACH_ACCOUNT_ID)}`)
+	}
+	// Portfolio/profile reads ask for one creator's items; ignoring this made a
+	// newly published shirt appear on EVERY player's profile.
+	if (search.creatorAccountId !== undefined) {
+		where.push(`creator_account_id = ${bind(search.creatorAccountId)}`)
 	}
 	if (search.minPrice !== undefined) where.push(`price >= ${bind(search.minPrice)}`)
 	if (search.maxPrice !== undefined) where.push(`price <= ${bind(search.maxPrice)}`)

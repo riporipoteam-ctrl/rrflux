@@ -197,11 +197,29 @@ interface AccountRow {
  */
 export const OWNER_ACCOUNT_ID = 1
 
+/**
+ * Identity badge bits in `identityFlags`. No enum survives in the repo; 384
+ * (128+256) is the value the accounts tests use for a flagged account, and
+ * the picker derives selectable identity badges from these bits — with
+ * identityFlags 0 a developer saw the badge (from `isDeveloper`) but
+ * clicking it did nothing. Overlay the bits from the role booleans on read
+ * so the badge is owned/selectable wherever the account is served.
+ */
+export const IDENTITY_FLAG_MODERATOR = 128
+export const IDENTITY_FLAG_DEVELOPER = 256
+
+function withIdentityBadges(account: Account): Account {
+	let identityFlags = account.identityFlags ?? 0
+	if (account.isModerator === true) identityFlags |= IDENTITY_FLAG_MODERATOR
+	if (account.isDeveloper === true) identityFlags |= IDENTITY_FLAG_DEVELOPER
+	if (identityFlags === account.identityFlags) return account
+	return { ...account, identityFlags }
+}
+
 /** Overlay the owner account's admin flags onto a loaded account (no DB write). */
 function withOwnerAdmin(account: Account): Account {
-	if (account.accountId !== OWNER_ACCOUNT_ID) return account
-	if (account.isDeveloper === true && account.isModerator === true) return account
-	return { ...account, isDeveloper: true, isModerator: true }
+	if (account.accountId !== OWNER_ACCOUNT_ID) return withIdentityBadges(account)
+	return withIdentityBadges({ ...account, isDeveloper: true, isModerator: true })
 }
 
 const parseOne = (row: AccountRow | null): Account | null => {

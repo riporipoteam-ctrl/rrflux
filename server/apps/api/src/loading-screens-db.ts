@@ -13,6 +13,15 @@ export interface LoadingScreen {
 	imageName: string
 	active: boolean
 	createdAt: string
+	/** ISO instant the screen stops rotating; null = permanent. */
+	expiresAt: string | null
+}
+
+/** True when the screen's duration has run out (lazy expiry, checked on read). */
+export function isLoadingScreenExpired(screen: LoadingScreen, now = Date.now()): boolean {
+	if (!screen.expiresAt) return false
+	const expiry = Date.parse(screen.expiresAt)
+	return Number.isFinite(expiry) && expiry <= now
 }
 
 async function ensureTable(db: D1Database): Promise<void> {
@@ -38,6 +47,7 @@ function parse(row: { data: string }): LoadingScreen | null {
 			imageName: d.imageName,
 			active: d.active !== false,
 			createdAt: d.createdAt ?? '',
+			expiresAt: typeof d.expiresAt === 'string' && d.expiresAt ? d.expiresAt : null,
 		}
 	} catch {
 		return null
@@ -56,7 +66,7 @@ export async function listLoadingScreens(db: D1Database): Promise<LoadingScreen[
 
 export async function createLoadingScreen(
 	db: D1Database,
-	input: { title: string; description: string; imageName: string }
+	input: { title: string; description: string; imageName: string; expiresAt?: string | null }
 ): Promise<LoadingScreen> {
 	await ensureTable(db)
 	const screen: LoadingScreen = {
@@ -66,6 +76,7 @@ export async function createLoadingScreen(
 		imageName: input.imageName,
 		active: true,
 		createdAt: new Date().toISOString(),
+		expiresAt: input.expiresAt ?? null,
 	}
 	await db
 		.prepare('INSERT INTO loading_screens (id, data, created_at) VALUES (?1, ?2, ?3)')

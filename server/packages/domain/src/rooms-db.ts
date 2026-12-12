@@ -1738,6 +1738,8 @@ function normalizeLegacyBooleanFields(
 function attachRoomDtoDefaults(room: Room): void {
 	normalizeLegacyBooleanFields(room, ROOM_BOOLEAN_FIELDS)
 	room.BoostCount ??= 0
+	room.BoostExpiresAt ??= null
+	room.BoostBadgeTier ??= 0
 	room.CurrentSnapshotId ??= null
 	room.CCU ??= null
 }
@@ -2981,7 +2983,15 @@ function hotScore(room: Room, stats: Map<number, RoomStats>): number {
 	const counts = stats.get(roomIdOf(room))
 	const stored = room.Stats as Record<string, unknown> | null | undefined
 	const visitors = typeof stored?.VisitorCount === 'number' ? stored.VisitorCount : 0
-	return (counts?.CheerCount ?? 0) * 3 + (counts?.FavoriteCount ?? 0) * 2 + visitors
+	// An unexpired Room Boost is paid visibility: it must actually move the
+	// room up discovery, or boosting does nothing. 25/boost while active.
+	const boostExpiresAt =
+		typeof room.BoostExpiresAt === 'string' ? Date.parse(room.BoostExpiresAt) : Number.NaN
+	const activeBoosts =
+		Number.isFinite(boostExpiresAt) && boostExpiresAt > Date.now()
+			? Math.max(0, typeof room.BoostCount === 'number' ? room.BoostCount : 0)
+			: 0
+	return (counts?.CheerCount ?? 0) * 3 + (counts?.FavoriteCount ?? 0) * 2 + visitors + activeBoosts * 25
 }
 
 /**
