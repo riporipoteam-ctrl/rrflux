@@ -25,10 +25,6 @@ shot:after_tos
 wait:60
 wait:60
 front
-# Ensure watch home loaded, then Backpack icon -> Tools tab -> Roomie
-click:381,1008
-wait:20
-shot:watch_home2
 click:1263,260
 wait:20
 shot:backpack_open
