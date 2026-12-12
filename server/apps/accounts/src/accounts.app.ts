@@ -1231,16 +1231,24 @@ const app = new Hono<App>()
 			if (!account || !storedHash || !(await verifyPassword(password, storedHash))) {
 				return c.body(null, 401)
 			}
-			await clearExchangeThrottle(c.env.DB, ip)
-			const token = await issueWebsiteSession(c.env.DB, account.accountId)
-			return c.json({
-				token,
-				accountId: account.accountId,
-				username: account.username,
-				displayName: account.displayName,
-				profileImage: account.profileImage,
-				linkedAt: new Date().toISOString(),
-			})
+			try {
+				await clearExchangeThrottle(c.env.DB, ip)
+				const token = await issueWebsiteSession(c.env.DB, account.accountId)
+				return c.json({
+					token,
+					accountId: account.accountId,
+					username: account.username,
+					displayName: account.displayName,
+					profileImage: account.profileImage,
+					linkedAt: new Date().toISOString(),
+				})
+			} catch (error) {
+				console.error('link-credentials session issue failed', error)
+				return c.json(
+					{ success: false, error: `session issue failed: ${String(error).slice(0, 200)}` },
+					500
+				)
+			}
 		}
 	)
 
