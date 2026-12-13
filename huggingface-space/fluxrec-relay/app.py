@@ -615,6 +615,11 @@ def _mount_roomie_routes(app) -> None:
     async def roomie_health_route():
         return {"ok": True, "peers": len(_roomie_pcs), "relay": STATUS.get("phase", "")}
 
+    # Gradio registers a catch-all first; move our routes to the front.
+    ours = [r for r in app.router.routes if getattr(r, "path", "") in ("/offer", "/health")]
+    for r in ours:
+        app.router.routes.remove(r)
+    app.router.routes[0:0] = ours
     log("roomie webrtc peer routes mounted (POST /offer, GET /health)")
 
 
