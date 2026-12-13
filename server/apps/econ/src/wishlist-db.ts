@@ -42,6 +42,8 @@ export function wishlistItemKey(fields: Record<string, unknown>): string | null 
 		if (typeof value === 'string' && value.trim() !== '') return `${field}:${value.trim()}`
 		if (typeof value === 'number' && Number.isFinite(value)) return `${field}:${value}`
 	}
+	const entries = Object.entries(fields).filter(([, v]) => v !== '' && v != null)
+	if (entries.length > 0) return `raw:${JSON.stringify(entries.sort())}`
 	return null
 }
 

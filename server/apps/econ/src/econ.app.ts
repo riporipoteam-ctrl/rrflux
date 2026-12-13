@@ -414,8 +414,12 @@ async function authedId(c: Context<App>): Promise<number | null> {
 
 /** Wishlist post fields: form or JSON, whichever the client sent. */
 async function wishlistFields(c: Context<App>): Promise<Record<string, unknown>> {
-	const json = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
-	if (json && typeof json === 'object' && !Array.isArray(json)) return json
+	const ct = c.req.header('content-type') ?? ''
+	if (ct.includes('application/json')) {
+		const json = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
+		if (json && typeof json === 'object' && !Array.isArray(json)) return json
+		return {}
+	}
 	const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
 	return form && typeof form === 'object' ? form : {}
 }
