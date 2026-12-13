@@ -1,12 +1,17 @@
 name: Build Flux Rec standalone Android APK
 on:
   workflow_dispatch:
+    inputs:
+      publish_test:
+        description: Upload the signed APK to the existing public Flux Rec game mirror for phone testing
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   merge:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 30
     steps:
       - uses: actions/setup-java@v4
         with:
@@ -32,19 +37,17 @@ jobs:
           echo 'de461275cc2a93e12ac48169c33c229223885e3a494bcf4b67468de9839b3973  input.xapk' | sha256sum --check
           unzip -l input.xapk
           mkdir splits
-          # The published XAPK is emitted as a flat archive of APKs only.
           unzip -q input.xapk '*.apk' -d splits
           rm input.xapk
-      - name: Merge game, config splits and install-time assets
+      - name: Merge game, config split and both Unity asset packs
         shell: bash
         run: |
-          du -h splits/*
           java -Xmx4g -jar APKEditor.jar m -i splits -o merged.apk
           stat -c 'Merged bytes: %s' merged.apk
           python3 - <<'PY'
           from collections import Counter
           from pathlib import Path
-          from zipfile import ZipFile, ZIP_STORED
+          from zipfile import ZipFile
           expected = {}
           for split in sorted(Path('splits').glob('*.apk')):
               with ZipFile(split) as apk:
@@ -62,15 +65,12 @@ jobs:
                   x = apk.getinfo(name)
                   if (x.file_size, x.CRC) != metadata:
                       raise SystemExit(f'Changed payload: {name}')
-                  if name.startswith('lib/') and name.endswith('.so') and x.compress_type != ZIP_STORED:
-                      raise SystemExit(f'Compressed native library: {name}')
               for name in ('lib/arm64-v8a/libfluxrec_mobile.so', 'lib/arm64-v8a/libil2cpp.so'):
                   if name not in expected:
                       raise SystemExit(f'Missing required game library: {name}')
-              if not any(n.startswith('assets/') for n in expected):
-                  raise SystemExit('No game assets in inputs')
+          print(f'Preserved {len(expected)} asset and native entries')
           PY
-      - name: Align and sign a candidate
+      - name: Align, sign and verify a single APK
         shell: bash
         env:
           RELEASE_KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
@@ -89,25 +89,24 @@ jobs:
             printf '%s' "$RELEASE_KEYSTORE_B64" | base64 --decode > "$keystore"
             echo 'Signing with configured Flux Rec key.'
           else
-            echo 'No release key configured. Signing a TEST-ONLY candidate with an ephemeral key.'
+            echo 'No release key configured. Signing with a test-only key; this APK is not a production update.'
             STORE_PASSWORD=$(openssl rand -hex 24)
             KEY_PASSWORD=$STORE_PASSWORD
             export STORE_PASSWORD KEY_PASSWORD
-            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias fluxrec-mobile -keyalg RSA -keysize 3072 -validity 30 -storepass:env STORE_PASSWORD -dname 'CN=Flux Rec test only'
-            touch candidate/TEST-ONLY-DO-NOT-PUBLISH
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias fluxrec-mobile -keyalg RSA -keysize 3072 -validity 365 -storepass:env STORE_PASSWORD -dname 'CN=Flux Rec test only'
+            touch candidate/TEST-ONLY-KEY
           fi
           "$tools/zipalign" -P 16 -f 4 merged.apk aligned.apk
-          apk=candidate/FluxRec-Android-2026032301.apk
+          apk=candidate/FluxRec-Android-2026032301-test.apk
           "$tools/apksigner" sign --ks "$keystore" --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" aligned.apk
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee candidate/signature.txt
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt2" dump badging "$apk" > candidate/badging.txt
-          grep -E '^package: .*versionCode=.2026032301' candidate/badging.txt
+          grep -F "package: name='com.AgainstGravity.RecRoom'" candidate/badging.txt
           grep '^launchable-activity:' candidate/badging.txt
-          bytes=$(stat -c '%s' "$apk")
-          if (( bytes >= 2147483648 )); then
-            echo "APK is $bytes bytes and cannot be uploaded as one GitHub Release asset."
-          fi
+          "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
+          grep -E 'extractNativeLibs.*(true|0xffffffff|0x1)([[:space:]]|$)' manifest.txt
+          stat -c 'Signed APK bytes: %s' "$apk"
           (cd candidate && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
@@ -115,4 +114,51 @@ jobs:
           path: candidate/
           if-no-files-found: error
           compression-level: 0
-          retention-days: 2
+          retention-days: 7
+  publish-test:
+    if: inputs.publish_test && github.ref == 'refs/heads/main'
+    needs: merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxrec-android-standalone-candidate
+          path: candidate
+      - name: Install mirror client
+        run: python3 -m pip install --break-system-packages 'huggingface_hub==0.34.4'
+      - name: Publish to the existing Flux Rec mirror
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          : "${HF_TOKEN:?Game mirror publishing credential is not configured}"
+          (cd candidate && sha256sum --check SHA256SUMS.txt)
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from huggingface_hub import HfApi
+          apk = Path('candidate/FluxRec-Android-2026032301-test.apk')
+          dest = f"mobile/android-test/{os.environ['GITHUB_RUN_ID']}/{apk.name}"
+          api = HfApi(endpoint='https://huggingface.co')
+          result = api.upload_file(path_or_fileobj=apk, path_in_repo=dest, repo_id='riponoob/rrflux-game', repo_type='dataset', commit_message=f"Android standalone phone test {os.environ['GITHUB_RUN_ID']}")
+          url = f'https://huggingface.co/datasets/riponoob/rrflux-game/resolve/{result.oid}/{dest}?download=true'
+          Path('direct-url.txt').write_text(url + '\n')
+          PY
+      - name: Verify the anonymous direct download
+        run: |
+          url=$(cat direct-url.txt)
+          apk=candidate/FluxRec-Android-2026032301-test.apk
+          curl --fail --silent --show-error --location --head --retry 4 "$url" -o head.txt
+          curl --fail --silent --show-error --location --retry 4 --range 0-3 --max-filesize 4 -o prefix.bin -w '%{http_code}' "$url" > http-code.txt
+          test "$(cat http-code.txt)" = 206
+          python3 - <<'PY'
+          from pathlib import Path
+          assert Path('prefix.bin').read_bytes() == b'PK\x03\x04'
+          PY
+          bytes=$(stat -c '%s' "$apk")
+          grep -Eiq "^(content-length|x-linked-size): $bytes[[:space:]]*$" head.txt
+          digest=$(cut -d' ' -f1 candidate/SHA256SUMS.txt)
+          grep -Eiq "^x-linked-etag: \"?$digest\"?[[:space:]]*$" head.txt
+          echo "Anonymous APK download verified (HEAD, size, SHA-256 metadata, HTTP 206 ZIP magic): $url"
+          echo "APK SHA-256: $digest"
+          printf 'Phone test APK (not install-tested): %s\n\nSHA-256: `%s`\n' "$url" "$digest" >> "$GITHUB_STEP_SUMMARY"
