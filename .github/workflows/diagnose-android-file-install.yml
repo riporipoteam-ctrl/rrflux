@@ -44,11 +44,13 @@ jobs:
           def adb(*args, check=True):
               return subprocess.run(['adb', *args], check=check, capture_output=True, text=True, timeout=20).stdout.strip()
 
+          def selected(predicate,nodes):
+              return predicate(nodes)
+
           def poll(predicate, seconds, stage):
-              n = 0
               until = time.monotonic() + seconds
               while time.monotonic() < until:
-                  n += 1
+                  adb('shell','rm','-f','/sdcard/flux-window.xml',check=False)
                   adb('shell','uiautomator','dump','/sdcard/flux-window.xml',check=False)
                   xml = adb('shell','cat','/sdcard/flux-window.xml',check=False)
                   if xml:
@@ -57,7 +59,8 @@ jobs:
                           nodes = list(ET.fromstring(xml).iter('node'))
                       except ET.ParseError:
                           nodes = []
-                      if match := predicate(nodes):
+                      match = selected(predicate,nodes)
+                      if match is not None:
                           return match
                   time.sleep(1)
               return None
@@ -72,6 +75,9 @@ jobs:
           def find_file(nodes):
               return next((n for n in nodes if 'FluxRec-Test.apk' in attrs(n)),None)
 
+          # Regression check: normal UI labels are leaf XML nodes.
+          leaf = ET.fromstring('<node text="FluxRec-Test.apk"/>')
+          assert selected(find_file,[leaf]) is leaf
           directory = 'content://com.android.externalstorage.documents/document/primary%3ADownload'
           print(adb('shell','am','start','-W','-a','android.intent.action.VIEW','-d',directory,'-t','vnd.android.document/directory',check=False),flush=True)
           file = poll(find_file, 10, 'files')
@@ -88,20 +94,24 @@ jobs:
           adb('shell','appops','set', source,'REQUEST_INSTALL_PACKAGES','allow')
           tap(file)
 
+          def installer_node(n):
+              return n.get('package','').endswith('packageinstaller')
+
           def find_prompt(nodes):
-              return next((n for n in nodes if n.get('package','').endswith('packageinstaller') and (n.get('text','').strip().lower() == 'install' and n.get('enabled') == 'true' or re.search(r'not installed|invalid|parsing|not allowed|unknown apps|blocked', n.get('text',''),re.I))),None)
+              return next((n for n in nodes if installer_node(n) and ((n.get('text','').strip().lower() == 'install' and n.get('enabled') == 'true') or re.search(r'not installed|invalid|parsing|not allowed|unknown apps|blocked', n.get('text',''),re.I))),None)
 
           prompt = poll(find_prompt, 65, 'prompt')
           if prompt is None:
               raise SystemExit('INCONCLUSIVE: no recognized confirmation or error dialog')
           if prompt.get('text','').strip().lower() != 'install':
               raise SystemExit('Installer dialog: '+prompt.get('text',''))
+          print('User confirmation reached; tapping Install.',flush=True)
           tap(prompt)
 
           def find_result(nodes):
               for n in nodes:
                   text = n.get('text','')
-                  if n.get('package','').endswith('packageinstaller') and re.search(r'app installed|not installed|invalid|parsing|blocked|incompatible',text,re.I):
+                  if installer_node(n) and re.search(r'app installed|not installed|invalid|parsing|blocked|incompatible',text,re.I):
                       return text
               return None
 
