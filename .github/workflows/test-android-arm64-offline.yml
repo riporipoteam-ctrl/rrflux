@@ -1,0 +1,113 @@
+name: Native ARM64 Android offline startup
+'on':
+  workflow_dispatch: {}
+permissions: {}
+concurrency:
+  group: native-arm64-android-offline
+  cancel-in-progress: false
+jobs:
+  native-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 9
+    env:
+      ANDROID_CONTAINER: fluxrec-native-android
+      REDROID_IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+    steps:
+      - name: Check native ARM64 host and Binder
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -a
+          test "$(uname -m)" = aarch64
+          test "$(getconf PAGESIZE)" = 4096
+          grep -E '^CONFIG_ANDROID_BINDER' "/boot/config-$(uname -r)" || true
+          if ! grep -qw binder /proc/filesystems; then
+            if ! sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; then
+              if ! timeout 90 sudo apt-get -o Acquire::Retries=0 -o DPkg::Lock::Timeout=15 install -y --no-install-recommends "linux-modules-extra-$(uname -r)"; then
+                echo '::error::The ARM64 runner has no usable Binder module or matching extra kernel modules package.'
+                exit 1
+              fi
+              sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
+            fi
+          fi
+          mountpoint=$(mktemp -d)
+          trap 'sudo umount "$mountpoint" 2>/dev/null || true; rmdir "$mountpoint"' EXIT
+          if ! sudo mount -t binder binder "$mountpoint" || ! sudo test -c "$mountpoint/binder-control"; then
+            echo '::error::The host cannot mount a usable Android Binder filesystem.'
+            exit 1
+          fi
+          echo 'Native ARM64 host and Binder are ready.'
+      - name: Boot isolated Android and verify native ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 110 docker pull --platform linux/arm64 "$REDROID_IMAGE"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$REDROID_IMAGE")" = linux/arm64
+          docker run --detach --name "$ANDROID_CONTAINER" --privileged --network none \
+            "$REDROID_IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$ANDROID_CONTAINER")" = none
+          for ((i=0; i<60; i++)); do
+            if ! test "$(docker inspect --format '{{.State.Running}}' "$ANDROID_CONTAINER")" = true; then
+              echo '::error::Android container exited before boot.'
+              exit 1
+            fi
+            if test "$(timeout 4 docker exec "$ANDROID_CONTAINER" getprop sys.boot_completed 2>/dev/null || true)" = 1; then
+              break
+            fi
+            sleep 2
+          done
+          if ! test "$(timeout 5 docker exec "$ANDROID_CONTAINER" getprop sys.boot_completed)" = 1; then
+            echo '::error::Native ARM64 Android did not finish booting.'
+            exit 1
+          fi
+          timeout 15 docker exec --user 2000 "$ANDROID_CONTAINER" pm path android | grep '^package:'
+          test "$(docker exec "$ANDROID_CONTAINER" uname -m)" = aarch64
+          abi=$(docker exec "$ANDROID_CONTAINER" getprop ro.product.cpu.abilist)
+          bridge=$(docker exec "$ANDROID_CONTAINER" getprop ro.dalvik.vm.native.bridge)
+          sdk=$(docker exec "$ANDROID_CONTAINER" getprop ro.build.version.sdk)
+          printf 'Android API: %s\nAndroid ABI: %s\nNative bridge: %s\n' "$sdk" "$abi" "${bridge:-none}"
+          test "$sdk" = 34
+          test "$abi" = arm64-v8a
+          case "$bridge" in ''|0) ;; *) echo '::error::A native bridge is configured.'; exit 1;; esac
+          echo 'Native ARM64 Android Android boot verified; no x86 translation.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Install exact original APK and check direct startup offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=$(mktemp "$RUNNER_TEMP/fluxrec.XXXXXXXX.apk")
+          trap 'rm -f "$apk"' EXIT
+          url='https://huggingface.co/datasets/riponoob/rrflux-game/resolve/b1af87a03cb493998eca2a2942438ef5394a0f44/mobile/android-test/49156493478/FluxRec-Android-2026032301-test.apk?download=true'
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --connect-timeout 15 --max-time 150 --retry 1 --retry-max-time 155 "$url" -o "$apk"
+          bytes=$(stat -c %s "$apk")
+          test "$bytes" = 2400477510
+          printf '%s  %s\n' add19bd18f02686090c379c5202115358de569d24305c7c35fc2c2e3e0682242 "$apk" | sha256sum --check
+          android() { docker exec --user 2000 "$ANDROID_CONTAINER" "$@"; }
+          timeout 120 docker exec -i --user 2000 "$ANDROID_CONTAINER" cmd package install -S "$bytes" < "$apk" | tee "$RUNNER_TEMP/flux-install.txt"
+          grep -qx Success "$RUNNER_TEMP/flux-install.txt"
+          echo 'The exact original APK installed via Package Manager on native ARM64 Android.' >> "$GITHUB_STEP_SUMMARY"
+          pkg=com.AgainstGravity.RecRoom
+          component=$(android cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$pkg" | tail -n 1)
+          case "$component" in "$pkg/"*) ;; *) echo '::error::No launcher activity resolved.'; exit 1;; esac
+          android logcat -b crash -c || true
+          launch_status=0
+          timeout 35 docker exec --user 2000 "$ANDROID_CONTAINER" am start -W -n "$component" || launch_status=$?
+          sleep 15
+          android logcat -b crash -d -v threadtime -t 120 || true
+          android dumpsys activity exit-info "$pkg" | sed -n '1,100p' || true
+          test "$launch_status" = 0
+          android pidof "$pkg"
+          android dumpsys activity activities > "$RUNNER_TEMP/flux-activities.txt"
+          grep -E 'topResumedActivity|mResumedActivity' "$RUNNER_TEMP/flux-activities.txt" | grep -F "$pkg/"
+          echo 'The game process and foreground activity survived a 15-second offline startup check. No Samsung install, login or gameplay claim.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect boot failure evidence
+        if: failure()
+        shell: bash
+        run: |
+          timeout 10 docker inspect --format '{{json .State}}' "$ANDROID_CONTAINER" || true
+          timeout 10 docker logs --tail 60 "$ANDROID_CONTAINER" || true
+          sudo dmesg | grep -Ei 'binder|avc:|out of memory' | tail -n 30 || true
+      - name: Remove isolated Android container and anonymous data
+        if: always()
+        shell: bash
+        run: docker rm --force --volumes "$ANDROID_CONTAINER" || true
