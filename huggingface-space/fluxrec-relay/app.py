@@ -625,5 +625,16 @@ def _mount_roomie_routes(app) -> None:
 
 demo.launch(server_name="0.0.0.0", server_port=7860, prevent_thread_lock=True)
 _mount_roomie_routes(demo.app)
+# Gradio catch-all swallows late routes; intercept /roomie/* at ASGI level.
+_orig_asgi = demo.app
+async def _roomie_asgi(scope, receive, send):
+    if scope.get("type") == "http" and scope.get("path", "").startswith("/roomie/"):
+        from fastapi import FastAPI as _F
+        _mini = _F()
+        _mount_roomie_routes(_mini)
+        await _mini(scope, receive, send)
+        return
+    await _orig_asgi(scope, receive, send)
+demo.app = _roomie_asgi
 import threading as _threading
 _threading.Event().wait()
