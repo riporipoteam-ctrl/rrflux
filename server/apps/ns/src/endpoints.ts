@@ -86,10 +86,14 @@ function parseOverrides(subdomains: string | undefined): Record<string, string> 
  */
 export function buildEndpoints(domain: string, subdomains?: string): Record<string, string> {
 	const overrides = parseOverrides(subdomains)
-	return Object.fromEntries(
+	const doc = Object.fromEntries(
 		Object.entries(SERVICE_SUBDOMAINS).map(([label, sub]) => [
 			label,
 			`https://${overrides[sub] ?? sub}.${domain}`,
 		])
 	)
+	// WWW is the photo share-link base; point it at the Flux social site so
+	// shared photos open there, not a dead www worker host.
+	doc.WWW = 'https://flux.sitey.my'
+	return doc
 }
