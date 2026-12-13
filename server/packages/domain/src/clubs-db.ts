@@ -444,6 +444,18 @@ export async function createClubAnnouncement(
 	return row?.announcement_id ?? 0
 }
 
+/** Delete one announcement, scoped to its club. */
+export async function deleteClubAnnouncement(
+	db: D1Database,
+	clubId: number,
+	announcementId: number
+): Promise<void> {
+	await db
+		.prepare('DELETE FROM club_announcement WHERE club_id = ?1 AND announcement_id = ?2')
+		.bind(clubId, announcementId)
+		.run()
+}
+
 /** One announcement by id, scoped to its club — null when it doesn't exist. */
 export async function getClubAnnouncement(
 	db: D1Database,

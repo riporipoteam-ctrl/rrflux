@@ -198,22 +198,22 @@ interface AccountRow {
 export const OWNER_ACCOUNT_ID = 1
 
 /**
- * Identity badge bits in `identityFlags`. No enum survives in the repo; 384
- * (128+256) is the value the accounts tests use for a flagged account, and
- * the picker derives selectable identity badges from these bits — with
- * identityFlags 0 a developer saw the badge (from `isDeveloper`) but
- * clicking it did nothing. Overlay the bits from the role booleans on read
- * so the badge is owned/selectable wherever the account is served.
+ * `identityFlags` is the player's OWN identity-badge selection (it sits next
+ * to `personalPronouns` in the DTO; the badges are pride/identity badges the
+ * player picks). It is NOT derived from role booleans: an earlier overlay
+ * invented bits 128/256 for moderator/developer (384 was only an arbitrary
+ * accounts-test value, no client enum evidence) and forced them on every
+ * dev/mod read — which put pride badges on those profiles permanently and
+ * made badge clicks appear to do nothing, because any PUT the client sent
+ * was re-overlaid on the next read. Serve the stored value verbatim; the
+ * client PUTs the exact bitmask it wants via /account/me/identityflags.
+ * Rows the overlay already healed to exactly 384 are cleared back to 0.
  */
-export const IDENTITY_FLAG_MODERATOR = 128
-export const IDENTITY_FLAG_DEVELOPER = 256
-
 function withIdentityBadges(account: Account): Account {
-	let identityFlags = account.identityFlags ?? 0
-	if (account.isModerator === true) identityFlags |= IDENTITY_FLAG_MODERATOR
-	if (account.isDeveloper === true) identityFlags |= IDENTITY_FLAG_DEVELOPER
-	if (identityFlags === account.identityFlags) return account
-	return { ...account, identityFlags }
+	if (account.identityFlags === 384 && (account.isDeveloper === true || account.isModerator === true)) {
+		return { ...account, identityFlags: 0 }
+	}
+	return account
 }
 
 /** Overlay the owner account's admin flags onto a loaded account (no DB write). */

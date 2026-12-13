@@ -896,6 +896,16 @@ async function withGlobalLoadingScreen<T extends object>(db: D1Database, room: T
 	}
 }
 
+/** Apply published loading screens to a list (bulk lookups are how the client
+ *  resolves rooms before joining, so screens must ride those too). */
+async function withGlobalLoadingScreens<T extends object>(db: D1Database, rooms: T[]): Promise<T[]> {
+	if (rooms.length === 0) return rooms
+	const first = await withGlobalLoadingScreen(db, rooms[0] as T & { LoadScreens?: unknown })
+	const screens = (first as { LoadScreens?: unknown }).LoadScreens
+	if (!Array.isArray(screens) || screens.length === 0) return rooms
+	return rooms.map((room) => ({ ...room, LoadScreens: screens }) as T)
+}
+
 /**
  * The same envelope for the ban write, whose `value` is the BAN rather than the room —
  * a ban isn't part of the room the client renders, so there is no updated room to send.
@@ -1384,14 +1394,13 @@ const app = new Hono<App>()
 				const ids = idParams.flatMap(allIds)
 				if (ids.length > MAX_BULK_ROOM_IDS) return tooManyIds(c)
 				const rooms = await getRoomsByIds(c.env.DB, ids)
-				return c.json(
-					excludePrivateRooms(c.req.query('excludePrivateRooms'))
-						? rooms.filter((r) => r.Accessibility === 1)
-						: rooms
-				)
+				const visible = excludePrivateRooms(c.req.query('excludePrivateRooms'))
+					? rooms.filter((r) => r.Accessibility === 1)
+					: rooms
+				return c.json(await withGlobalLoadingScreens(c.env.DB, visible))
 			}
 			const room = await getRoomByName(c.env.DB, nameParam ?? '')
-			return c.json(room ? [room] : [])
+			return c.json(room ? [await withGlobalLoadingScreen(c.env.DB, room)] : [])
 		}
 	)
 
@@ -1443,7 +1452,8 @@ const app = new Hono<App>()
 			const rooms = await getRoomsByIds(c.env.DB, ids)
 
 			const excludePrivate = excludePrivateRooms(field('excludePrivateRooms')[0])
-			return c.json(excludePrivate ? rooms.filter((r) => r.Accessibility === 1) : rooms)
+			const visible = excludePrivate ? rooms.filter((r) => r.Accessibility === 1) : rooms
+			return c.json(await withGlobalLoadingScreens(c.env.DB, visible))
 		}
 	)
 
@@ -4268,7 +4278,7 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const room = await getRoomById(c.env.DB, Number.parseInt(c.req.param('roomId'), 10))
-			return room ? c.json(room) : c.notFound()
+			return room ? c.json(await withGlobalLoadingScreen(c.env.DB, room)) : c.notFound()
 		}
 	)
 

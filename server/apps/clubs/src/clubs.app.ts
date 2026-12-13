@@ -10,6 +10,7 @@ import {
 	countClubsByCreator,
 	createClub,
 	createClubAnnouncement,
+	deleteClubAnnouncement,
 	deleteClub,
 	getAccount,
 	getClub,
@@ -533,11 +534,17 @@ const app = new Hono<App>()
 				)
 					.bind(id, accountId)
 					.first<{ v: number }>()) !== null
+			// Both casings: the 2026 client DTOs are PascalCase elsewhere;
+			// camelCase-only left subscriber UI reading defaults (0/false).
 			return c.json({
 				accountId,
 				clubId: accountId,
 				subscriberCount,
 				isSubscribed,
+				AccountId: accountId,
+				ClubId: accountId,
+				SubscriberCount: subscriberCount,
+				IsSubscribed: isSubscribed,
 			})
 		}
 	)
@@ -884,12 +891,16 @@ const app = new Hono<App>()
 			if (id === null) return c.body(null, 401)
 
 			const clubId = Number.parseInt(c.req.param('clubId'), 10)
-			const club = await getClub(c.env.DB, clubId)
-			if (club === null) return c.notFound()
-
-			const membership = await getMembership(c.env.DB, clubId, id)
-			if (membership < ClubMembershipType.Coowner) {
-				return c.json({ error: 'Insufficient permissions.', success: false, value: null }, 403)
+			// Profile announcements post to the player's own subscription club
+			// (clubId == accountId), which is synthetic — no club row exists.
+			// The owner may always announce there; real clubs need co-owner+.
+			if (clubId !== id) {
+				const club = await getClub(c.env.DB, clubId)
+				if (club === null) return c.notFound()
+				const membership = await getMembership(c.env.DB, clubId, id)
+				if (membership < ClubMembershipType.Coowner) {
+					return c.json({ error: 'Insufficient permissions.', success: false, value: null }, 403)
+				}
 			}
 
 			const body = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
@@ -946,6 +957,26 @@ const app = new Hono<App>()
 		}),
 		(c) => c.json({ error: '', success: true, value: null })
 	)
+
+	// Delete an announcement (manage). Owner of own subscription club, or
+	// co-owner+ of a real club.
+	.delete('/announcements/club/:clubId{[0-9]+}/:announcementId{[0-9]+}', async (c) => {
+		const id = await authedId(c)
+		if (id === null) return c.body(null, 401)
+		const clubId = Number.parseInt(c.req.param('clubId'), 10)
+		if (clubId !== id) {
+			const membership = await getMembership(c.env.DB, clubId, id)
+			if (membership < ClubMembershipType.Coowner) {
+				return c.json({ error: 'Insufficient permissions.', success: false, value: null }, 403)
+			}
+		}
+		await deleteClubAnnouncement(
+			c.env.DB,
+			clubId,
+			Number.parseInt(c.req.param('announcementId'), 10)
+		)
+		return c.json({ error: '', success: true, value: null })
+	})
 
 	// The clubs the player is a member of (GetMyMembershipClubs). Reads the caller's
 	// memberships from `club_member`. A caller with no valid token has no clubs, so
@@ -1395,11 +1426,14 @@ const app = new Hono<App>()
 			if (id === null) return c.body(null, 401)
 
 			const clubId = Number.parseInt(c.req.param('clubId'), 10)
-			const club = await getClub(c.env.DB, clubId)
-			if (club === null) return c.notFound()
-
-			const membership = await getMembership(c.env.DB, clubId, id)
-			if (membership < ClubMembershipType.Coowner) {
+			// Profile announcements post to the player's own subscription club
+			// (clubId == accountId), which is synthetic — no club row exists.
+			// The owner may always announce there; real clubs need co-owner+.
+			if (clubId !== id) {
+				const club = await getClub(c.env.DB, clubId)
+				if (club === null) return c.notFound()
+				const membership = await getMembership(c.env.DB, clubId, id)
+				if (membership < ClubMembershipType.Coowner) {
 				return c.json({ error: 'Insufficient permissions.', success: false, value: null }, 403)
 			}
 
@@ -1461,11 +1495,14 @@ const app = new Hono<App>()
 			if (id === null) return c.body(null, 401)
 
 			const clubId = Number.parseInt(c.req.param('clubId'), 10)
-			const club = await getClub(c.env.DB, clubId)
-			if (club === null) return c.notFound()
-
-			const membership = await getMembership(c.env.DB, clubId, id)
-			if (membership < ClubMembershipType.Coowner) {
+			// Profile announcements post to the player's own subscription club
+			// (clubId == accountId), which is synthetic — no club row exists.
+			// The owner may always announce there; real clubs need co-owner+.
+			if (clubId !== id) {
+				const club = await getClub(c.env.DB, clubId)
+				if (club === null) return c.notFound()
+				const membership = await getMembership(c.env.DB, clubId, id)
+				if (membership < ClubMembershipType.Coowner) {
 				return c.json({ error: 'Insufficient permissions.', success: false, value: null }, 403)
 			}
 
@@ -1548,11 +1585,14 @@ const app = new Hono<App>()
 			if (id === null) return c.body(null, 401)
 
 			const clubId = Number.parseInt(c.req.param('clubId'), 10)
-			const club = await getClub(c.env.DB, clubId)
-			if (club === null) return c.notFound()
-
-			const membership = await getMembership(c.env.DB, clubId, id)
-			if (membership < ClubMembershipType.Coowner) {
+			// Profile announcements post to the player's own subscription club
+			// (clubId == accountId), which is synthetic — no club row exists.
+			// The owner may always announce there; real clubs need co-owner+.
+			if (clubId !== id) {
+				const club = await getClub(c.env.DB, clubId)
+				if (club === null) return c.notFound()
+				const membership = await getMembership(c.env.DB, clubId, id)
+				if (membership < ClubMembershipType.Coowner) {
 				return c.json({ error: 'Insufficient permissions.', success: false, value: null }, 403)
 			}
 
@@ -1622,11 +1662,14 @@ const app = new Hono<App>()
 			if (id === null) return c.body(null, 401)
 
 			const clubId = Number.parseInt(c.req.param('clubId'), 10)
-			const club = await getClub(c.env.DB, clubId)
-			if (club === null) return c.notFound()
-
-			const membership = await getMembership(c.env.DB, clubId, id)
-			if (membership < ClubMembershipType.Coowner) {
+			// Profile announcements post to the player's own subscription club
+			// (clubId == accountId), which is synthetic — no club row exists.
+			// The owner may always announce there; real clubs need co-owner+.
+			if (clubId !== id) {
+				const club = await getClub(c.env.DB, clubId)
+				if (club === null) return c.notFound()
+				const membership = await getMembership(c.env.DB, clubId, id)
+				if (membership < ClubMembershipType.Coowner) {
 				return c.json({ error: 'Insufficient permissions.', success: false, value: null }, 403)
 			}
 
@@ -1806,11 +1849,14 @@ const app = new Hono<App>()
 			if (id === null) return c.body(null, 401)
 
 			const clubId = Number.parseInt(c.req.param('clubId'), 10)
-			const club = await getClub(c.env.DB, clubId)
-			if (club === null) return c.notFound()
-
-			const membership = await getMembership(c.env.DB, clubId, id)
-			if (membership < ClubMembershipType.Coowner) {
+			// Profile announcements post to the player's own subscription club
+			// (clubId == accountId), which is synthetic — no club row exists.
+			// The owner may always announce there; real clubs need co-owner+.
+			if (clubId !== id) {
+				const club = await getClub(c.env.DB, clubId)
+				if (club === null) return c.notFound()
+				const membership = await getMembership(c.env.DB, clubId, id)
+				if (membership < ClubMembershipType.Coowner) {
 				return c.json({ error: 'Insufficient permissions.', success: false, value: null }, 403)
 			}
 

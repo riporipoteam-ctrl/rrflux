@@ -624,9 +624,9 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 				BoostXpMultiplier: 1,
 				PurchasableXpBoostId: null,
 				ActiveExperiment: null,
-				ChallengesIconImageName: null,
-				RewardsPipImageName: null,
-				EventInfoImageName: null,
+				ChallengesIconImageName: 'GoldenTrophy.jpg',
+				RewardsPipImageName: 'GoldenTrophy.jpg',
+				EventInfoImageName: 'GoldenTrophy.jpg',
 				EventLeaderboardId: null,
 			})
 		}
