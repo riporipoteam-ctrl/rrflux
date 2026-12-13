@@ -47,7 +47,7 @@ jobs:
           grep -F "application-label:'Flux Rec'" evidence/badging.txt
           grep '^launchable-activity:' evidence/badging.txt
           python3 - <<'PY'
-          import hashlib, zipfile
+          import zipfile
           from pathlib import Path
           with zipfile.ZipFile('original.apk') as old, zipfile.ZipFile('candidate.apk') as new:
               payloads = [x for x in old.infolist() if x.filename.startswith(('assets/', 'lib/')) and not x.is_dir()]
@@ -66,45 +66,57 @@ jobs:
       - name: Boot Android and test transfer, installation, and launch separately
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           test -e /dev/kvm || exit 1
           sudo chmod a+rw /dev/kvm
           export ANDROID_AVD_HOME="$RUNNER_TEMP/flux-avds"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name flux-brand-test --path "$ANDROID_AVD_HOME/flux-brand-test.avd" --package 'system-images;android-34;google_apis;x86_64'
-          echo 'disk.dataPartition.size=8192M' >> "$ANDROID_AVD_HOME/flux-brand-test.avd/config.ini"
-          "$ANDROID_HOME/emulator/emulator" -avd flux-brand-test -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -partition-size 8192 > evidence/emulator.log 2>&1 &
+          echo 'disk.dataPartition.size=16384M' >> "$ANDROID_AVD_HOME/flux-brand-test.avd/config.ini"
+          "$ANDROID_HOME/emulator/emulator" -avd flux-brand-test -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -partition-size 16384 > evidence/emulator.log 2>&1 &
           timeout 240 adb wait-for-device || exit 1
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done' || exit 1
           adb shell getprop ro.product.cpu.abilist | tee evidence/abis.txt
           adb shell df -h /data | tee evidence/space.txt
+          df -h . | tee evidence/host-space.txt
           adb logcat -c
           echo 'TRANSFERRING APK'
-          timeout 180 adb push candidate.apk /data/local/tmp/fluxrec-test.apk > evidence/push.txt 2>&1
+          timeout 180 adb push -Z candidate.apk /data/local/tmp/fluxrec-test.apk > evidence/push.txt 2>&1
           push_status=$?
           cat evidence/push.txt
           echo "push_exit=$push_status" | tee evidence/result.txt
+          install_status=1
+          launch_status=1
           if [ "$push_status" -eq 0 ]; then
+            adb shell df -h /data | tee evidence/space-after-push.txt
             echo 'INSTALLING APK'
-            timeout 180 adb shell pm install -r /data/local/tmp/fluxrec-test.apk > evidence/install.txt 2>&1
+            timeout 240 adb shell pm install -r /data/local/tmp/fluxrec-test.apk > evidence/install.txt 2>&1
             install_status=$?
             cat evidence/install.txt
             echo "install_exit=$install_status" | tee -a evidence/result.txt
             if [ "$install_status" -eq 0 ] && grep -q '^Success' evidence/install.txt; then
-              adb shell monkey -p com.AgainstGravity.RecRoom -c android.intent.category.LAUNCHER 1 | tee evidence/launch.txt || true
-              sleep 30
-              adb shell pidof com.AgainstGravity.RecRoom | tee -a evidence/launch.txt || true
-              adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity|com.AgainstGravity' | tail -10 | tee -a evidence/launch.txt || true
-              adb exec-out screencap -p > evidence/launch.png || true
+              adb shell monkey -p com.AgainstGravity.RecRoom -c android.intent.category.LAUNCHER 1 | tee evidence/launch.txt
+              sleep 40
+              adb shell pidof com.AgainstGravity.RecRoom | tr -d '\r' | tee evidence/pid.txt
+              adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | tee evidence/resumed.txt
+              adb exec-out screencap -p > evidence/launch.png
+              if grep -Eq '^[0-9]+( [0-9]+)*$' evidence/pid.txt && grep -q 'com.AgainstGravity.RecRoom' evidence/resumed.txt; then launch_status=0; fi
+              echo "launch_process_and_foreground_exit=$launch_status" | tee -a evidence/result.txt
             fi
-          else
-            install_status=1
           fi
-          adb logcat -d -v brief | grep -E -i 'PackageManager|PackageInstaller|INSTALL_|AndroidRuntime|FATAL EXCEPTION|com.AgainstGravity|pairip' | tail -800 > evidence/android-log.txt || true
+          adb shell df -h /data | tee evidence/space-after.txt
+          df -h . | tee evidence/host-space-after.txt
+          adb logcat -d -v brief | grep -E -i 'PackageManager|PackageInstaller|INSTALL_|AndroidRuntime|FATAL EXCEPTION|com.AgainstGravity|pairip' | tail -800 > evidence/android-log.txt
           if [ "$push_status" -ne 0 ] || [ "$install_status" -ne 0 ] || ! grep -q '^Success' evidence/install.txt; then
             echo 'Internal test did not establish a successful install.'
             exit 1
           fi
+          if [ "$launch_status" -ne 0 ]; then
+            echo 'Installed, but foreground launch was not established.'
+            exit 1
+          fi
+          echo 'Foreground process observed on emulator only; gameplay and Samsung compatibility are not established.'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
