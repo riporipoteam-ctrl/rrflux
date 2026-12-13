@@ -1,0 +1,28 @@
+name: Read Android transfer and install evidence
+on:
+  workflow_dispatch: {}
+permissions:
+  actions: read
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-transfer-diagnostics
+          path: diagnostics
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 49164782583
+      - name: Show transfer and installer results
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '--- Transfer result ---'
+          cat diagnostics/push.txt diagnostics/result.txt
+          echo '--- Android installer output ---'
+          if [ -f diagnostics/install.txt ]; then cat diagnostics/install.txt; else echo 'No installer output captured'; fi
+          echo '--- Available diagnostic files ---'
+          ls -l diagnostics
+          if [ -f diagnostics/android-log.txt ]; then tail -150 diagnostics/android-log.txt; fi
