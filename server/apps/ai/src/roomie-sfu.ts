@@ -10,14 +10,14 @@ export async function createRoomieSfuSession(appId: string, secret: string, sdp:
 	const base = `https://rtc.live.cloudflare.com/v1/apps/${appId}`
 	const headers = { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' }
 	const created = await fetch(`${base}/sessions/new`, { method: 'POST', headers })
-	if (!created.ok) throw new Error('SFU session creation failed')
+	if (!created.ok) throw new Error(`SFU session creation failed ${created.status} ${(await created.text()).slice(0,300)}`)
 	const session = await created.json() as { sessionId?: string; errorCode?: string }
 	if (!session.sessionId || !/^[A-Za-z0-9_-]{1,128}$/.test(session.sessionId) || session.errorCode) throw new Error('SFU session creation failed')
 	const response = await fetch(`${base}/sessions/${session.sessionId}/tracks/new`, {
 		method: 'POST', headers,
 		body: JSON.stringify({ sessionDescription: { type: 'offer', sdp }, tracks: [{ location: 'local', mid, trackName: 'roomie-player-mic', bidirectionalMediaStream: true, kind: 'audio' }] }),
 	})
-	if (!response.ok) throw new Error('SFU negotiation failed')
+	if (!response.ok) throw new Error(`SFU negotiation failed ${response.status} ${(await response.text()).slice(0,300)}`)
 	const result = await response.json() as { sessionDescription?: { type?: string; sdp?: string }; tracks?: Array<{ errorCode?: string }>; errorCode?: string }
 	if (result.errorCode || !result.tracks?.length || result.tracks.some(track => track.errorCode) ||
 		result.sessionDescription?.type !== 'answer' || !result.sessionDescription.sdp) throw new Error('SFU negotiation failed')
