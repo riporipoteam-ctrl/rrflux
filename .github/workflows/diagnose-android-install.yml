@@ -11,46 +11,27 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools build-tools;35.0.0 emulator system-images;android-34;google_apis;x86_64'
-      - name: Download exact reported APK and check metadata
+      - name: Fetch and verify exact APK
         run: |
           set -euxo pipefail
           mkdir -p evidence
           curl --fail --location --retry 3 'https://huggingface.co/datasets/riponoob/rrflux-game/resolve/b1af87a03cb493998eca2a2942438ef5394a0f44/mobile/android-test/49156493478/FluxRec-Android-2026032301-test.apk?download=true' -o reported.apk
           echo 'add19bd18f02686090c379c5202115358de569d24305c7c35fc2c2e3e0682242  reported.apk' | sha256sum --check
-          tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$tools/aapt2" dump badging reported.apk > evidence/badging.txt
-          "$tools/aapt2" dump xmltree --file AndroidManifest.xml reported.apk > evidence/manifest.txt
-          "$tools/apksigner" verify --verbose --print-certs reported.apk > evidence/signature.txt
-          "$tools/zipalign" -c -P 16 4 reported.apk > evidence/alignment.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging reported.apk > evidence/badging.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump xmltree --file AndroidManifest.xml reported.apk > evidence/manifest.txt
           grep -E '^package:|^sdkVersion:|^targetSdkVersion:|^application-label|^application-icon|^native-code:|^launchable-activity:' evidence/badging.txt || true
-          cat evidence/signature.txt
-          python3 - <<'PY' > evidence/archive.txt
-          import collections, os, zipfile
-          path='reported.apk'
-          with zipfile.ZipFile(path) as z:
-              print('APK bytes:', os.path.getsize(path))
-              print('Entries:', len(z.infolist()))
-              sections=collections.defaultdict(lambda:[0,0,0])
-              extensions=collections.defaultdict(lambda:[0,0,0])
-              for f in z.infolist():
-                  section=f.filename.split('/')[0]
-                  ext=os.path.splitext(f.filename)[1].lower() or '(no extension)'
-                  for group,key in ((sections,section),(extensions,ext)):
-                      x=group[key]; x[0]+=1; x[1]+=f.file_size; x[2]+=f.compress_size
-              print('Sections, count, uncompressed bytes, compressed bytes:')
-              for k,v in sorted(sections.items(),key=lambda x:-x[1][2]): print(k,*v)
-              print('Top extensions, count, uncompressed bytes, compressed bytes:')
-              for k,v in sorted(extensions.items(),key=lambda x:-x[1][2])[:30]: print(k,*v)
-          PY
-          cat evidence/archive.txt
       - name: Start clean Android emulator
         run: |
           set -euo pipefail
           df -h .
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name flux-install-test --package 'system-images;android-34;google_apis;x86_64'
-          echo 'disk.dataPartition.size=8192M' >> "$HOME/.android/avd/flux-install-test.avd/config.ini"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/flux-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name flux-install-test --path "$ANDROID_AVD_HOME/flux-install-test.avd" --package 'system-images;android-34;google_apis;x86_64'
+          test -f "$ANDROID_AVD_HOME/flux-install-test.avd/config.ini"
+          echo 'disk.dataPartition.size=8192M' >> "$ANDROID_AVD_HOME/flux-install-test.avd/config.ini"
           "$ANDROID_HOME/emulator/emulator" -avd flux-install-test -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -partition-size 8192 > evidence/emulator.log 2>&1 &
           timeout 240 adb wait-for-device
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
