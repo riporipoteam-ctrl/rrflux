@@ -1,0 +1,118 @@
+name: Build Flux Rec standalone Android APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+      - name: Fetch and verify inputs
+        shell: bash
+        run: |
+          base=https://github.com/riporipoteam-ctrl/rrflux/releases/download/fluxrec-android-v1
+          curl --fail --location --retry 3 "$base/part-aa" -o part-aa
+          curl --fail --location --retry 3 "$base/part-ab" -o part-ab
+          curl --fail --location --retry 3 https://github.com/REAndroid/APKEditor/releases/download/V1.4.4/APKEditor-1.4.4.jar -o APKEditor.jar
+          sha256sum --check <<'SUMS'
+          901487efc3cf742a5ff140115f1d9416ada3bef70a84d69fcd0f749398a2c9ee  part-aa
+          d3a5f0ebcf59981b4f81ab49fb6152ce250b6747d12cd0c03f43a84a63dbe141  part-ab
+          304170a35c80594cc6a6cb57398c46fdcf75f1ec463b41dea94cb374703d12d1  APKEditor.jar
+          SUMS
+          cat part-aa part-ab > input.xapk
+          rm part-aa part-ab
+          echo 'de461275cc2a93e12ac48169c33c229223885e3a494bcf4b67468de9839b3973  input.xapk' | sha256sum --check
+          unzip -l input.xapk
+          mkdir splits
+          # The published XAPK is emitted as a flat archive of APKs only.
+          unzip -q input.xapk '*.apk' -d splits
+          rm input.xapk
+      - name: Merge game, config splits and install-time assets
+        shell: bash
+        run: |
+          du -h splits/*
+          java -Xmx4g -jar APKEditor.jar m -i splits -o merged.apk
+          stat -c 'Merged bytes: %s' merged.apk
+          python3 - <<'PY'
+          from collections import Counter
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_STORED
+          expected = {}
+          for split in sorted(Path('splits').glob('*.apk')):
+              with ZipFile(split) as apk:
+                  payloads = [x for x in apk.infolist() if not x.is_dir() and x.filename.startswith(('assets/', 'lib/'))]
+                  print(split.name, len(payloads), sum(x.file_size for x in payloads), flush=True)
+                  for x in payloads:
+                      identity = (x.file_size, x.CRC)
+                      if expected.setdefault(x.filename, identity) != identity:
+                          raise SystemExit(f'Conflicting split payload: {x.filename}')
+          with ZipFile('merged.apk') as apk:
+              names = Counter(apk.namelist())
+              for name, metadata in expected.items():
+                  if names[name] != 1:
+                      raise SystemExit(f'Missing or duplicated payload: {name}')
+                  x = apk.getinfo(name)
+                  if (x.file_size, x.CRC) != metadata:
+                      raise SystemExit(f'Changed payload: {name}')
+                  if name.startswith('lib/') and name.endswith('.so') and x.compress_type != ZIP_STORED:
+                      raise SystemExit(f'Compressed native library: {name}')
+              for name in ('lib/arm64-v8a/libfluxrec_mobile.so', 'lib/arm64-v8a/libil2cpp.so'):
+                  if name not in expected:
+                      raise SystemExit(f'Missing required game library: {name}')
+              if not any(n.startswith('assets/') for n in expected):
+                  raise SystemExit('No game assets in inputs')
+          PY
+      - name: Align and sign a candidate
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir candidate
+          umask 077
+          keystore=$(mktemp)
+          rm "$keystore"
+          trap 'rm -f "$keystore"' EXIT
+          if [[ -n "$RELEASE_KEYSTORE_B64" ]]; then
+            : "${STORE_PASSWORD:?Signing password is missing}"
+            KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            printf '%s' "$RELEASE_KEYSTORE_B64" | base64 --decode > "$keystore"
+            echo 'Signing with configured Flux Rec key.'
+          else
+            echo 'No release key configured. Signing a TEST-ONLY candidate with an ephemeral key.'
+            STORE_PASSWORD=$(openssl rand -hex 24)
+            KEY_PASSWORD=$STORE_PASSWORD
+            export STORE_PASSWORD KEY_PASSWORD
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias fluxrec-mobile -keyalg RSA -keysize 3072 -validity 30 -storepass:env STORE_PASSWORD -dname 'CN=Flux Rec test only'
+            touch candidate/TEST-ONLY-DO-NOT-PUBLISH
+          fi
+          "$tools/zipalign" -P 16 -f 4 merged.apk aligned.apk
+          apk=candidate/FluxRec-Android-2026032301.apk
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" aligned.apk
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee candidate/signature.txt
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt2" dump badging "$apk" > candidate/badging.txt
+          grep -E '^package: .*versionCode=.2026032301' candidate/badging.txt
+          grep '^launchable-activity:' candidate/badging.txt
+          bytes=$(stat -c '%s' "$apk")
+          if (( bytes >= 2147483648 )); then
+            echo "APK is $bytes bytes and cannot be uploaded as one GitHub Release asset."
+          fi
+          (cd candidate && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fluxrec-android-standalone-candidate
+          path: candidate/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
