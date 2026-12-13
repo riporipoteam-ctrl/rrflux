@@ -601,7 +601,7 @@ def _mount_roomie_routes(app) -> None:
         log(f"roomie peer routes not mounted (fastapi import failed: {e})")
         return
 
-    @app.post("/offer")
+    @app.post("/roomie/offer")
     async def roomie_offer_route(request: Request):
         try:
             params = await request.json()
@@ -611,12 +611,12 @@ def _mount_roomie_routes(app) -> None:
             traceback.print_exc()
             return JSONResponse({"error": "roomie peer unavailable", "detail": str(e)}, status_code=503)
 
-    @app.get("/health")
+    @app.get("/roomie/health")
     async def roomie_health_route():
         return {"ok": True, "peers": len(_roomie_pcs), "relay": STATUS.get("phase", "")}
 
     # Gradio registers a catch-all first; move our routes to the front.
-    ours = [r for r in app.router.routes if getattr(r, "path", "") in ("/offer", "/health")]
+    ours = [r for r in app.router.routes if getattr(r, "path", "") in ("/roomie/offer", "/roomie/health")]
     for r in ours:
         app.router.routes.remove(r)
     app.router.routes[0:0] = ours

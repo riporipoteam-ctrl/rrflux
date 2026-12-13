@@ -743,7 +743,7 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 	const webrtcUrl = c.env.ROOMIE_WEBRTC_URL === '' ? '' : c.env.ROOMIE_WEBRTC_URL || 'https://riponoob-fluxrec-relay.hf.space'
 	if (webrtcUrl) {
 		try {
-			const res = await fetch(`${webrtcUrl.replace(/\/$/, '')}/offer`, {
+			const res = await fetch(`${webrtcUrl.replace(/\/$/, '')}/roomie/offer`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ sdp, client_secret: token }),
