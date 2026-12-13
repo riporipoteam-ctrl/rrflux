@@ -1,0 +1,33 @@
+name: Read Android startup evidence
+on:
+  workflow_dispatch: {}
+permissions:
+  actions: read
+  contents: read
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-native-launch-diagnostics
+          path: original
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 49165751048
+      - uses: actions/download-artifact@v4
+        with:
+          name: compact-fluxrec-internal-evidence
+          path: compact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 49169023763
+      - name: Compare native loading and faults
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '--- Original startup: native runtime and loader ---'
+          grep -Ei 'FLUXREC|libfluxrec|libunity|libil2cpp|libmain|houdini|ndk_translation|NativeBridge|UnsatisfiedLinkError|Unable to start service.*splitinstall|Fatal signal|pairip' original/startup.log | head -90 || true
+          echo '--- Original captured fault ---'
+          grep -Ei 'ABI:|Abort message:|Fatal signal|#00|#01|#02' original/crash.log | head -30 || true
+          echo '--- Compact captured fault ---'
+          grep -Ei 'ABI:|Abort message:|Fatal signal|#00|#01|#02' compact/crash.log | head -30 || true
