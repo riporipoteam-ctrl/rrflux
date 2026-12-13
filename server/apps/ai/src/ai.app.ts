@@ -753,7 +753,7 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 		return c.json(session)
 	} catch (error) {
 		console.error(JSON.stringify({ event: 'roomie_sfu_offer_failed', error: String(error) }))
-		return c.json({ error: 'SFU session could not be established' }, 502)
+		return c.json({ error: 'SFU session could not be established', detail: String(error) }, 502)
 	}
 }
 
