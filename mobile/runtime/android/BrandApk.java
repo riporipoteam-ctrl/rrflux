@@ -2,11 +2,13 @@ package fluxrec.android;
 
 import com.reandroid.apk.ApkModule;
 import com.reandroid.archive.FileInputSource;
+import com.reandroid.archive.InputSource;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlElement;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.zip.ZipEntry;
 
 /** Internal APK branding experiment. The result is unsigned and must not be distributed. */
@@ -21,7 +23,7 @@ public final class BrandApk {
             manifest.setApplicationLabel("Flux Rec");
             ResXmlElement main = manifest.getMainActivity();
             if (main == null) throw new IllegalStateException("Missing launcher activity");
-            main.getOrCreateAndroidAttribute("label", 0x01010001).setDataAsString("Flux Rec");
+            main.getOrCreateAndroidAttribute("label", 0x01010001).setValueAsString("Flux Rec");
             int replaced = 0;
             for (String density : new String[]{"ldpi", "mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"}) {
                 for (String name : new String[]{"app_icon", "app_icon_round", "ic_launcher_background", "ic_launcher_foreground"}) {
@@ -36,7 +38,12 @@ public final class BrandApk {
                 }
             }
             apk.setApkSignatureBlock(null);
-            apk.removeDir("META-INF");
+            for (InputSource source : apk.getInputSources()) {
+                String path = source.getAlias();
+                String upper = path.toUpperCase(Locale.ROOT);
+                if (upper.startsWith("META-INF/") && (upper.endsWith(".SF") || upper.endsWith(".RSA") || upper.endsWith(".DSA") || upper.endsWith(".EC") || upper.equals("META-INF/MANIFEST.MF")))
+                    apk.removeInputSource(path);
+            }
             apk.refreshManifest();
             apk.writeApk(new File(args[2]));
             System.out.println("Replaced " + replaced + " icon resources and set application and launcher label");
