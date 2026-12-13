@@ -1,14 +1,8 @@
 # Flux Rec Android runtime patch
 
-This folder builds the native ARM64 hook used by a user-supplied 2025 Android Rec Room package. No Rec Room executable or asset is stored in this repository.
+This folder builds the experimental native ARM64 runtime for a user-supplied Android client. It is not the Unity game source. The runtime was originally written for the 2025 client; the 2026 client is not confirmed compatible. The split XAPK route below is not the standalone Android release path.
 
-The hook resolves IL2CPP classes and methods at runtime, so it does not depend on the encrypted 2025 `global-metadata.dat` file. It performs the three changes required to reach Flux Rec:
-
-- redirects `ns.rec.net` requests to `ns.ripo-ripoteam.workers.dev`;
-- supplies the Flux Rec Photon Realtime and Voice application IDs and fixes the region to `us`;
-- accepts the self-hosted RecNet TLS chain in BestHTTP.
-
-The Android launcher accepts a signed XAPK/ZIP containing all split APKs, installs them in one PackageInstaller session, and launches `com.AgainstGravity.RecRoom`.
+The runtime resolves IL2CPP classes and methods while the client is running. It redirects only HTTPS requests to the exact `ns.rec.net` authority to the configured Flux Rec name server and supplies Flux Rec's Photon settings. It leaves normal certificate validation intact. The configured name server must have a certificate chain trusted by the client and valid for that hostname.
 
 ## Build the native library
 
@@ -21,22 +15,8 @@ cmake -S . -B build -G Ninja `
 cmake --build build
 ```
 
-The result is `build/libfluxrec_mobile.so`. The package step must place it in the ARM64 split next to `libmain.so`, add `libfluxrec_mobile.so` as a `DT_NEEDED` dependency of `libmain.so`, then align and sign every split with the same certificate. The launcher will reject a bundle whose splits are missing or signed with different keys.
+The result is `build/libfluxrec_mobile.so`. For authorized local development with a split package, the package must include the complete split set, and all splits must use the same persistent signing certificate. A different signing certificate cannot update an app already installed under the same package name. Do not remove any installed game or its data to work around that mismatch.
 
-## Patch a split XAPK
+## Standalone Android releases
 
-Install the one packaging dependency and run the patcher with your persistent signing key:
-
-```powershell
-python -m pip install lief==0.17.3
-python patch_xapk.py `
-  --xapk C:\path\to\2025071801.xapk `
-  --hook build\libfluxrec_mobile.so `
-  --output C:\path\to\FluxRec-Android-2025071801.xapk `
-  --build-tools "$env:ANDROID_SDK_ROOT\build-tools\35.0.0" `
-  --keystore C:\safe\path\fluxrec-mobile.keystore
-```
-
-Keep the keystore. Android updates must use the same signing certificate. Copy the resulting XAPK to the phone, open Ripo Team Launcher, choose **Install game**, and select it.
-
-The hook is intended for packages the player is authorized to use. Distribution builds must not embed third-party game binaries.
+A public one-APK release needs a build authorized and signed by the game publisher, with the full game bundled and the original integrity controls intact. The standalone release workflow does not merge or re-sign the legacy XAPK, and publication remains disabled pending a confirmed Samsung install and direct game launch. Do not distribute third-party game binaries without authorization.
