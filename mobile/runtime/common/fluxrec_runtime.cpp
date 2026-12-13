@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #if defined(__ANDROID__)
@@ -124,12 +125,19 @@ bool bind_api() {
 
 std::vector<void *> all_classes() {
     std::vector<void *> out;
+    const void *domain = api.domain_get();
+    if (!domain) return out;
     size_t assembly_count = 0;
-    auto assemblies = api.domain_get_assemblies(api.domain_get(), &assembly_count);
+    auto assemblies = api.domain_get_assemblies(domain, &assembly_count);
+    if (!assemblies) return out;
     for (size_t a = 0; a < assembly_count; ++a) {
+        if (!assemblies[a]) continue;
         const void *image = api.assembly_get_image(assemblies[a]);
+        if (!image) continue;
         size_t count = api.image_get_class_count(image);
-        for (size_t i = 0; i < count; ++i) out.push_back(api.image_get_class(image, i));
+        for (size_t i = 0; i < count; ++i) {
+            if (void *klass = api.image_get_class(image, i)) out.push_back(klass);
+        }
     }
     return out;
 }
@@ -190,14 +198,34 @@ bool hook_method(const void *method, void *replacement, void **original, const c
     return true;
 }
 
-std::string managed_string(void *value) {
+std::string read_ascii_uri(void *value) {
     if (!value) return {};
-    int32_t length = *reinterpret_cast<int32_t *>(reinterpret_cast<uint8_t *>(value) + 0x10);
-    const uint16_t *chars = reinterpret_cast<const uint16_t *>(reinterpret_cast<uint8_t *>(value) + 0x14);
+    const auto *raw = static_cast<const uint8_t *>(value);
+    int32_t length = *reinterpret_cast<const int32_t *>(raw + 0x10);
+    if (length <= 0 || length > 8192) return {};
+    const auto *chars = reinterpret_cast<const uint16_t *>(raw + 0x14);
     std::string result;
-    result.reserve(length > 0 ? static_cast<size_t>(length) : 0);
-    for (int32_t i = 0; i < length; ++i) result.push_back(chars[i] < 0x80 ? static_cast<char>(chars[i]) : '?');
+    result.reserve(static_cast<size_t>(length));
+    for (int32_t i = 0; i < length; ++i) {
+        if (chars[i] <= 0x20 || chars[i] >= 0x7f) return {};
+        result.push_back(static_cast<char>(chars[i]));
+    }
     return result;
+}
+
+bool use_configured_name_server(std::string &url) {
+    constexpr std::string_view scheme = "https://";
+    constexpr std::string_view target = FLUXREC_SERVER_HOST;
+    if (url.compare(0, scheme.size(), scheme) != 0 || target.empty() ||
+        target.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-") != std::string_view::npos) {
+        return false;
+    }
+    const auto authority_end = url.find_first_of("/?#", scheme.size());
+    const auto authority = std::string_view(url).substr(scheme.size(), authority_end == std::string::npos
+                                                        ? std::string_view::npos : authority_end - scheme.size());
+    if (authority != "ns.rec.net" && authority != "ns.rec.net:443") return false;
+    url.replace(scheme.size(), authority.size(), target);
+    return true;
 }
 
 using HttpSend = void *(*)(void *);
@@ -214,13 +242,14 @@ void *hook_http_send(void *request) {
         if (uri) {
             void *exception = nullptr;
             void *text = api.runtime_invoke(uri_to_string, uri, nullptr, &exception);
-            std::string url = exception ? std::string() : managed_string(text);
-            const std::string official = "ns.rec.net";
-            size_t at = url.find(official);
-            if (at != std::string::npos) {
-                url.replace(at, official.size(), FLUXREC_SERVER_HOST);
+            std::string url = exception ? std::string() : read_ascii_uri(text);
+            if (use_configured_name_server(url)) {
                 void *new_uri = api.object_new(uri_class);
                 void *new_text = api.string_new(url.c_str());
+                if (!new_uri || !new_text) {
+                    LOGE("failed to allocate redirected System.Uri");
+                    return original_http_send(request);
+                }
                 void *args[] = {new_text};
                 exception = nullptr;
                 api.runtime_invoke(uri_ctor, new_uri, args, &exception);
@@ -263,12 +292,6 @@ void *hook_photon_factory(void *self) {
     return settings;
 }
 
-using NotifyCertificate = void (*)(void *, void *);
-NotifyCertificate original_notify_certificate;
-void hook_notify_certificate(void *, void *) {
-    LOGI("accepted self-hosted RecNet certificate");
-}
-
 const void *find_photon_factory(const std::vector<void *> &classes) {
     for (void *klass : classes) {
         void *iter = nullptr;
@@ -298,25 +321,21 @@ bool install_hooks() {
         uri_ctor = find_method(uri_class, ".ctor", 1);
     }
     const void *photon = find_photon_factory(classes);
-    void *tls = find_class(classes, "LegacyTlsAuthentication");
-    const void *notify = find_method(tls, "NotifyServerCertificate", 1);
 
-    // Do not partially arm a build and retry over already-hooked code. Unity loads
-    // assemblies in stages, so wait until every required target is visible first.
-    if (!send || !uri_field || !uri_class || !uri_to_string || !uri_ctor || !photon || !notify) return false;
+    // Unity loads assemblies in stages. Wait until the required targets are
+    // visible. Certificate validation stays entirely with the client.
+    if (!send || !uri_field || !uri_class || !uri_to_string || !uri_ctor || !photon) return false;
 
     bool http_ok = hook_method(send, reinterpret_cast<void *>(hook_http_send),
                                reinterpret_cast<void **>(&original_http_send), "BestHTTP.HTTPManager.SendRequest");
     bool photon_ok = hook_method(photon, reinterpret_cast<void *>(hook_photon_factory),
                                  reinterpret_cast<void **>(&original_photon_factory), "Photon AppSettings factory");
-    bool tls_ok = hook_method(notify, reinterpret_cast<void *>(hook_notify_certificate),
-                             reinterpret_cast<void **>(&original_notify_certificate), "LegacyTlsAuthentication.NotifyServerCertificate");
-    return http_ok && photon_ok && tls_ok;
+    return http_ok && photon_ok;
 }
 
 void *bootstrap(void *) {
     for (int attempt = 0; attempt < 300; ++attempt) {
-        if (bind_api() && api.domain_get() && install_hooks()) {
+        if (bind_api() && install_hooks()) {
             LOGI("Flux Rec mobile hooks active");
             return nullptr;
         }
