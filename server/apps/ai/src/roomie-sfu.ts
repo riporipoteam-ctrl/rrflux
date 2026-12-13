@@ -15,7 +15,7 @@ export async function createRoomieSfuSession(appId: string, secret: string, sdp:
 	if (!session.sessionId || !/^[A-Za-z0-9_-]{1,128}$/.test(session.sessionId) || session.errorCode) throw new Error('SFU session creation failed')
 	const response = await fetch(`${base}/sessions/${session.sessionId}/tracks/new`, {
 		method: 'POST', headers,
-		body: JSON.stringify({ sessionDescription: { type: 'offer', sdp }, tracks: [{ location: 'local', mid, trackName: 'roomie-player-mic', bidirectionalMediaStream: true, kind: 'audio' }] }),
+		body: JSON.stringify({ sessionDescription: { type: 'offer', sdp }, tracks: [{ location: 'local', mid, trackName: 'roomie-player-mic' }] }),
 	})
 	if (!response.ok) throw new Error(`SFU negotiation failed ${response.status} ${(await response.text()).slice(0,300)}`)
 	const result = await response.json() as { sessionDescription?: { type?: string; sdp?: string }; tracks?: Array<{ errorCode?: string }>; errorCode?: string }
@@ -73,7 +73,7 @@ export async function requestRoomieVoiceTrack(appId: string, secret: string, ses
 	if (!/^[a-f0-9]{32}$/i.test(appId) || !/^[A-Za-z0-9_-]{1,128}$/.test(sessionId) || !/^[A-Za-z0-9_-]{1,128}$/.test(voiceSessionId)) throw new Error('Invalid SFU session')
 	const response = await fetch(`https://rtc.live.cloudflare.com/v1/apps/${appId}/sessions/${sessionId}/tracks/new`, {
 		method: 'POST', headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
-		body: JSON.stringify({ tracks: [{ location: 'remote', sessionId: voiceSessionId, trackName: voiceTrackName, mid: '#roomie-player-mic', kind: 'audio' }] }),
+		body: JSON.stringify({ tracks: [{ location: 'remote', sessionId: voiceSessionId, trackName: voiceTrackName, mid: '#roomie-player-mic' }] }),
 	})
 	if (!response.ok) throw new Error('Voice subscription failed')
 	const result = await response.json() as { sessionDescription?: { type?: string; sdp?: string }; requiresImmediateRenegotiation?: boolean; tracks?: Array<{ errorCode?: string }>; errorCode?: string }
