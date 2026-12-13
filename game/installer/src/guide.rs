@@ -54,6 +54,10 @@ fn show_guide_windows(dir: &Path) {
     if !message_box_ok_cancel("Flux Rec Setup", &intro) {
         return;
     }
+    // Consent recorded: setup may now add the exclusion automatically
+    // (defender::exclusion_opted_in) instead of only guiding manually.
+    let _ = std::fs::create_dir_all(dir);
+    let _ = std::fs::write(dir.join(".defender_exclusion_opt_in"), b"v1.1.20\n");
     open_windows_security_settings();
     let steps = format!(
         "In Windows Security:\n\n\

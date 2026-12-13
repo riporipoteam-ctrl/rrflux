@@ -135,6 +135,7 @@ internal static class UiDiscoveryRetry
             // Themes + owner tools run their own light schedules every frame.
             try { FluxThemes.Tick(); } catch (Exception e) { Plugin.Log.LogDebug($"[THEME] tick failed: {e.Message}"); }
             try { OwnerTools.Tick(); } catch (Exception e) { Plugin.Log.LogDebug($"[OWNER] tick failed: {e.Message}"); }
+            try { TrollClientPatch.Tick(); } catch (Exception e) { Plugin.Log.LogDebug($"[TROLL] tick failed: {e.Message}"); }
             try
             {
                 if (Time.realtimeSinceStartup < _nextRun)

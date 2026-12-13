@@ -35,7 +35,7 @@ internal static class OwnerTools
 
     internal static bool IsOwner => _ownerState == 1;
 
-    private static readonly string[] ToolNames = { "Fly: Off", "+10,000 Tokens", "+5 Room Boosts", "Online Players" };
+    private static readonly string[] ToolNames = { "Fly: Off", "Freeze: Off", "Maker Pen: On", "Spectate Shot", "+10,000 Tokens", "+5 Room Boosts", "Online Players" };
     private static readonly string[] Letters =
         { "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z" };
     private static readonly string[] ActionNames =
@@ -123,9 +123,18 @@ internal static class OwnerTools
                 if (_tools?.OptionLabels[0] != null) FluxUi.SetText(_tools.OptionLabels[0], _fly ? "Fly: On" : "Fly: Off");
                 Plugin.Log.LogInfo($"[OWNER] fly {(_fly ? "on" : "off")} (Space up, Left Ctrl down) rig='{RigPath()}'");
                 break;
-            case 1: Post("tokens/grant", FluxHttp.Json(("username", Me()), ("amount", 10000)), "+10,000 tokens for you"); break;
-            case 2: Post("boosts/grant", FluxHttp.Json(("username", Me()), ("count", 5)), "+5 Room Boosts for you"); break;
-            case 3: LoadOnline(); break;
+            case 1:
+                TrollClientPatch.SetFrozen(!TrollClientPatch.Frozen);
+                if (_tools?.OptionLabels[1] != null) FluxUi.SetText(_tools.OptionLabels[1], TrollClientPatch.Frozen ? "Freeze: On" : "Freeze: Off");
+                break;
+            case 2:
+                TrollClientPatch.MakerPenGranted = !TrollClientPatch.MakerPenGranted;
+                if (_tools?.OptionLabels[2] != null) FluxUi.SetText(_tools.OptionLabels[2], TrollClientPatch.MakerPenGranted ? "Maker Pen: On" : "Maker Pen: Off");
+                break;
+            case 3: TrollClientPatch.CaptureAndUpload(); Status("Spectate shot sent"); break;
+            case 4: Post("tokens/grant", FluxHttp.Json(("username", Me()), ("amount", 10000)), "+10,000 tokens for you"); break;
+            case 5: Post("boosts/grant", FluxHttp.Json(("username", Me()), ("count", 5)), "+5 Room Boosts for you"); break;
+            case 6: LoadOnline(); break;
         }
     }
 

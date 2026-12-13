@@ -1,6 +1,6 @@
 [package]
 name = "fluxrec-installer"
-version = "1.1.19"
+version = "1.1.20"
 edition = "2021"
 description = "Installer for Flux Rec with automatic updates, file verification, and game launch."
 
@@ -45,3 +45,11 @@ windows = { version = "0.58", features = [
     "Win32_Security",
     "Win32_System_Threading",
 ] }
+
+# v1.1.20: smaller, faster-starting release binary. Thin LTO + one codegen
+# unit; symbols kept (stripped unsigned binaries read as more suspicious to
+# AV heuristics, and crash reports stay readable).
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

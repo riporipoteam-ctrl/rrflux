@@ -92,6 +92,22 @@ pub fn run_launcher(
         }
     }
 
+    // v1.1.20 parallel launch checks: local verification (loader, bypass,
+    // VC++, quarantine targets) runs on a side thread while the update
+    // check waits on the network, instead of serially after it.
+    let checks_thread = {
+        let dir_owned = dir.to_path_buf();
+        let ns_owned = ns_host.to_string();
+        std::thread::spawn(move || {
+            (
+                crate::bepinex::verify_for_launcher(&dir_owned),
+                crate::bypass::verify(&dir_owned),
+                crate::vcredist::is_installed(),
+                crate::defender::verify_quarantine_targets(&dir_owned, &ns_owned),
+            )
+        })
+    };
+
     // Update first, before expensive local component verification and repairs.
     // Reuse a recent successful
     // no-update result so repeated game launches do not block on GitHub.
@@ -152,8 +168,15 @@ pub fn run_launcher(
     // v0.2.6: BepInEx self-heal (FluxLoader removed). Verify the loader is
     // intact; if it is broken, repair it by re-running the BepInEx install
     // step.
-    {
-        let loader_state = crate::bepinex::verify_for_launcher(dir);
+    let (loader_state, bypass_state, vcredist_ok, av_problems) =
+            checks_thread.join().unwrap_or_else(|_| {
+                (
+                    crate::bepinex::verify_for_launcher(dir),
+                    crate::bypass::verify(dir),
+                    crate::vcredist::is_installed(),
+                    crate::defender::verify_quarantine_targets(dir, ns_host),
+                )
+            });
         if let Err(reason) = loader_state {
             println!("[launcher] 2025Patch broken ({reason}) — repairing.");
             progress.set_status("Repairing game launch support…", 8);
@@ -191,7 +214,6 @@ pub fn run_launcher(
             }
             println!("[launcher] 2025Patch repaired.");
         }
-    }
 
     // 1c. Plugin auto-update: keep RecNetPlugin.dll in sync with the HF
     // mirror on every launch (fail-soft — offline keeps the installed one).
@@ -206,9 +228,6 @@ pub fn run_launcher(
     // quarantined a game file on Armin's PC, hanging the game at
     // "Connecting to server...". Verify the quarantine-prone files too.
     {
-        let bypass_state = crate::bypass::verify(dir);
-        let vcredist_ok = crate::vcredist::is_installed();
-        let av_problems = crate::defender::verify_quarantine_targets(dir, ns_host);
         let broken_reason: Option<String> = match (&bypass_state, vcredist_ok) {
             (crate::bypass::BypassState::Ok(_), true) if av_problems.is_empty() => None,
             (crate::bypass::BypassState::Broken(r), _) => Some(r.clone()),

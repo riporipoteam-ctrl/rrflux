@@ -9,11 +9,11 @@ redirect plugin the client talks to the dead real backend and hangs at
 `FluxRec-Setup.exe` as "Unknown publisher" because we ship unsigned.
 
 ## What the installer now does automatically (game/installer/src/defender.rs)
-1. **Defender exclusion at install time** — the game dir goes into
-   `ExclusionPath` (+ `RecRoom.exe` / `FluxRecLauncher.exe` into
-   `ExclusionProcess`). Idempotent, verified, silent, fail-soft. Needs
-   admin (the installer already elevates); if Tamper Protection is on, the
-   call is denied and we log manual steps instead.
+1. **Defender exclusion, opt-in only (v1.1.20)** — silently adding
+   exclusions is itself a top AV-heuristic trigger, so the game dir goes
+   into `ExclusionPath` (+ process exclusions) only after the user
+   consents in the setup guide (`.defender_exclusion_opt_in` marker) or
+   sets `FLUXREC_DEFENDER_EXCLUSION=1`. Idempotent, verified, fail-soft.
 2. **Self-heal on every launch** — the launcher verifies the plugin DLL,
    the Steam bypass, and the `ns.rec.net` mapping, and repairs them
    automatically (re-download / re-apply hosts / re-add exclusion).

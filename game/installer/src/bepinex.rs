@@ -192,10 +192,18 @@ pub async fn sync_plugin_from_mirror(
 
     let dest_dll = game_dir.join("2025Patch.dll");
 
-    // Force-write the packaged DLL so --play cannot retain an older patch build.
-    match std::fs::write(&dest_dll, EMBEDDED_PATCH_DLL) {
+    // Sync the packaged DLL so --play cannot retain an older patch build.
+    // v1.1.20: skip the write when bytes already match (every rewrite
+    // re-triggers AV scanning and slows launch).
+    if std::fs::read(&dest_dll)
+        .map(|existing| existing.as_slice() == EMBEDDED_PATCH_DLL)
+        .unwrap_or(false)
+    {
+        println!("[2025Patch] embedded DLL already current");
+    } else { match std::fs::write(&dest_dll, EMBEDDED_PATCH_DLL) {
         Ok(_) => println!("[2025Patch] synced embedded 2025Patch.dll ({} bytes)", EMBEDDED_PATCH_DLL.len()),
         Err(e) => eprintln!("[2025Patch] failed to write DLL: {}", e),
+    }
     }
 
     // Remove the wrapper backup if it exists (cleanup)
@@ -253,11 +261,11 @@ pub(crate) fn install_patch2026_embedded(game_dir: &Path, ns_host: &str) -> Resu
             .map_err(|error| format!("write {name}: {error}"))?;
     }
     let existing = std::fs::read_to_string(game_dir.join("2026patch.ini")).ok();
-    std::fs::write(
-        game_dir.join("2026patch.ini"),
-        render_2026patch_ini(ns_host, existing.as_deref()),
-    )
-    .map_err(|error| format!("write 2026patch.ini: {error}"))?;
+    let rendered = render_2026patch_ini(ns_host, existing.as_deref());
+    if existing.as_deref() != Some(rendered.as_str()) {
+        std::fs::write(game_dir.join("2026patch.ini"), rendered)
+            .map_err(|error| format!("write 2026patch.ini: {error}"))?;
+    }
     let diagnostics = game_dir.join("Diagnostics");
     if std::fs::create_dir_all(&diagnostics).is_ok() {
         let _ = std::fs::write(diagnostics.join("READ-ME.txt"),

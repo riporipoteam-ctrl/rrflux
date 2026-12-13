@@ -36,6 +36,8 @@ fn main() {
     res.set("ProductName", "Flux Rec");
     res.set("CompanyName", "Ripo Team");
     res.set("LegalCopyright", "Copyright (c) 2026 Ripo Team");
+    res.set("LegalTrademarks", "Flux Rec and Ripo Team");
+    res.set("CompanyWebSite", "https://flux.sitey.my");
     res.set("InternalName", "FluxRec-Setup");
     res.set("OriginalFilename", "FluxRec-Setup.exe");
     res.set("ProductVersion", &pkg_version);

@@ -129,6 +129,7 @@ public class Plugin : BasePlugin
         // Developer flag force-on: retried from OnSceneLoaded until patched, since
         // SessionManager may not be loaded yet at plugin Load().
         Patches.DeveloperPatch.Apply();
+        Patches.TrollClientPatch.Apply();
 
         // Flux Rec Plus rebrand + token purchase: retried from OnSceneLoaded
         // until patched, since the commerce types may not be loaded yet.
@@ -224,6 +225,7 @@ public class Plugin : BasePlugin
 
         // Retry the developer flag force until patched (no-op once done).
         Patches.DeveloperPatch.Apply();
+        Patches.TrollClientPatch.Apply();
 
         // Retry the Flux Rec Plus patch until patched (no-op once done).
         Patches.FluxPlusPatch.Apply();

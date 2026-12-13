@@ -47,6 +47,14 @@ import {
 	parseTargetAccountIds,
 } from '../announcements-db'
 import {
+	enqueueClientCommand,
+	getClientScreenshot,
+	MAX_SCREENSHOT_BASE64_CHARS,
+	pollClientCommands,
+	storeClientScreenshot,
+	type ClientCommand,
+} from '../client-commands-db'
+import {
 	ADMIN_BAN_DETAILS_PREFIX,
 	adminBanReason,
 	banFromReport,
@@ -2066,10 +2074,11 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		return c.json({ success: true as const, deleted: removed.announcementId })
 	})
 	// ---- Troll page (owner only, same requireAdminKey gate) -------------------
-	// Real levers only: hub pushes the client already handles (announcement,
-	// moderation kick/warning, logout, refresh), voice-ban flag, gift mint.
-	// Fly / Maker Pen / freeze / takeover have no server lever — client-side
-	// movement and input; dev rank (ranks/set) is the closest real unlock.
+	// Hub pushes the client already handles (announcement, moderation
+	// kick/warning, logout, refresh), voice-ban flag, gift mint — plus the
+	// client-command channel below for effects with no server lever (fly,
+	// Maker Pen, freeze, screenshot, takeover-nudge): queued in D1, applied
+	// by the target's own client plugin on its 5s poll.
 	.post('/api/admin/v1/troll/action', async (c) => {
 		const denied = await requireAdminKey(c)
 		if (denied) return denied
@@ -2168,6 +2177,29 @@ export const adminRoutes = new Hono<App>({ strict: false })
 					detail = `gift box ${id} minted + pushed`
 					break
 				}
+				case 'fly_on':
+				case 'fly_off':
+				case 'makerpen_on':
+				case 'makerpen_off':
+				case 'freeze':
+				case 'unfreeze':
+				case 'screenshot':
+				case 'move': {
+					const command: ClientCommand = { action }
+					if (action === 'move') {
+						const clamp = (v: unknown, max: number) => {
+							const n = typeof v === 'number' ? v : Number(v)
+							return Number.isFinite(n) ? Math.max(-max, Math.min(max, n)) : 0
+						}
+						command.dx = clamp(body.dx, 100)
+						command.dy = clamp(body.dy, 100)
+						command.dz = clamp(body.dz, 100)
+						command.yaw = clamp(body.yaw, 360)
+					}
+					const commandId = await enqueueClientCommand(c.env.DB, account.accountId, command)
+					detail = `client command ${commandId} queued (${action}); target client applies on its next poll (~5s while in game)`
+					break
+				}
 				default:
 					return c.json({ success: false as const, error: `unknown troll action: ${action}` }, 400)
 			}
@@ -2210,6 +2242,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				return []
 			}
 		})
+		const shot = await getClientScreenshot(c.env.DB, account.accountId)
 		return c.json({
 			success: true as const,
 			username: account.username,
@@ -2217,6 +2250,37 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			online: presence !== null,
 			room: room ? { roomId: room.RoomId, name: room.Name, imageName: room.ImageName ?? null } : null,
 			photos,
-			note: 'Presence/room/photos only — no live screen stream exists server-side.',
+			// Latest still the target's client uploaded for a `screenshot`
+			// client-command (data URL for direct <img> use), or null.
+			screenshot: shot
+				? { imageDataUrl: `data:image/jpeg;base64,${shot.image}`, updatedAt: shot.updatedAt }
+				: null,
+			note: 'Presence/room/photos + latest requested screenshot still — no live screen stream exists server-side.',
 		})
+	})
+	// ---- Client-command channel (target client plugin, game auth) -----------
+	// Poll: hand out queued owner commands for the caller, marking them
+	// delivered. Flat { id, action, dx?, dy?, dz?, yaw? } objects — the
+	// plugin regex-scans the body (TrollClientPatch.PollCommands).
+	.get('/api/client-commands/poll', async (c) => {
+		const id = await authedId(c).catch(() => null)
+		if (id === null) return c.json({ success: false as const, error: 'unauthorized' }, 401)
+		const commands = await pollClientCommands(c.env.DB, id)
+		return c.json({ success: true as const, commands })
+	})
+	// Screenshot sink: { image: "<base64 jpeg>" } from the caller's client,
+	// stored as their latest spectate still (read via troll/spectate).
+	.post('/api/client-commands/screenshot', async (c) => {
+		const id = await authedId(c).catch(() => null)
+		if (id === null) return c.json({ success: false as const, error: 'unauthorized' }, 401)
+		const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+		let image = typeof body.image === 'string' ? body.image.trim() : ''
+		if (image.startsWith('data:')) image = image.slice(image.indexOf(',') + 1)
+		if (!image) return c.json({ success: false as const, error: 'image is required' }, 400)
+		if (image.length > MAX_SCREENSHOT_BASE64_CHARS)
+			return c.json({ success: false as const, error: 'image too large' }, 413)
+		if (!/^[A-Za-z0-9+/=\s]+$/.test(image))
+			return c.json({ success: false as const, error: 'image must be base64' }, 400)
+		const updatedAt = await storeClientScreenshot(c.env.DB, id, image.replace(/\s+/g, ''))
+		return c.json({ success: true as const, updatedAt })
 	})

@@ -272,11 +272,30 @@ pub(crate) fn file_ok(path: &Path, expected_md5: Option<&str>, expected_size: Op
         }
     }
     if let Some(h) = expected_md5 {
+        // v1.1.20 verified-stamp cache: hashing multi-MB bundles on every
+        // launch was pure startup latency. A sidecar stamp records
+        // size+mtime+md5 from the last successful hash; unchanged files
+        // skip the re-hash. Any size/mtime change forces a full re-check.
+        let mtime = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let stamp_path = path.with_extension("fluxrec-verified");
+        let stamp = format!("{}:{}:{}", meta.len(), mtime, h.to_lowercase());
+        if std::fs::read_to_string(&stamp_path)
+            .map(|s| s.trim() == stamp)
+            .unwrap_or(false)
+        {
+            return true;
+        }
         match md5_of_file(path) {
             Ok(got) => {
                 if !got.eq_ignore_ascii_case(h) {
                     return false;
                 }
+                let _ = std::fs::write(&stamp_path, &stamp);
             }
             Err(_) => return false,
         }

@@ -246,7 +246,20 @@ fn current_exclusions() -> Option<Vec<String>> {
 /// Note on Tamper Protection: when it is on, `Add-MpPreference` is denied
 /// even to administrators. That is expected and fine — the self-heal path
 /// will keep repairing quarantined files instead.
+/// v1.1.20: exclusions are opt-in only. Silently adding Defender
+/// exclusions is exactly the behavior AV heuristics flag hardest; the
+/// exclusion is applied only after the user consents in the setup guide
+/// (marker file) or sets FLUXREC_DEFENDER_EXCLUSION=1.
+pub fn exclusion_opted_in(dir: &Path) -> bool {
+    std::env::var("FLUXREC_DEFENDER_EXCLUSION").map(|v| v == "1").unwrap_or(false)
+        || dir.join(".defender_exclusion_opt_in").exists()
+}
+
 pub fn ensure_defender_exclusions(dir: &Path) {
+    if !exclusion_opted_in(dir) {
+        println!("[av] Defender exclusion not opted in; skipping (guide offers it).");
+        return;
+    }
     #[cfg(not(windows))]
     {
         let _ = dir;

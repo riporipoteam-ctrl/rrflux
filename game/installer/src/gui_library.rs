@@ -336,9 +336,9 @@ mod imp {
         bg: COLORREF(0x00140B05),        // #050B14
         bg_title: COLORREF(0x00140B05),  // seamless with the content area
         bg_side: COLORREF(0x00100904),   // #040910
-        bg_card: COLORREF(0x0026160A),   // #0A1626
-        bg_alt: COLORREF(0x00331E0E),    // #0E1E33
-        bg_hover: COLORREF(0x003F2813),  // #13283F
+        bg_card: COLORREF(0x00321C0D),   // #0D1C32 glass navy (v1.1.20 polish)
+        bg_alt: COLORREF(0x003E2410),    // #10243E
+        bg_hover: COLORREF(0x004E2F16),  // #162F4E
         text: COLORREF(0x00F9F5F2),      // #F2F5F9
         text_dim: COLORREF(0x00B8A38F),  // #8FA3B8
         nav_text: COLORREF(0x00F9F5F2),
@@ -352,9 +352,9 @@ mod imp {
         success: COLORREF(0x0099D334),   // #34D399
         shadow: COLORREF(0x000C0602),
         track: COLORREF(0x003F2813),
-        border: COLORREF(0x00472F1B),    // #1B2F47
+        border: COLORREF(0x005C3A1F),    // #1F3A5C glass edge
         banner_top: COLORREF(0x00F09B1D), // #1D9BF0
-        banner_bot: COLORREF(0x00A55F0B), // #0B5FA5
+        banner_bot: COLORREF(0x00C46A08), // #086AC4 deeper glass gradient
     };
 
     fn pal(theme: Theme) -> &'static Palette {
