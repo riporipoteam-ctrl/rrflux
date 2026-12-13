@@ -41,7 +41,7 @@ jobs:
           find build/android -name libfluxrec_mobile.so -print
       - name: Patch XAPK
         run: |
-          hook=$(find build/android -name libfluxrec_mobile.so -print -quit); xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-); keytool -genkeypair -v -keystore fluxrec.keystore -alias fluxrec -keyalg RSA -keysize 2048 -validity 10000 -storepass fluxrec-mobile -keypass fluxrec-mobile -dname "CN=Flux Rec Mobile"; python3 mobile/runtime/android/patch_xapk.py --xapk "$xapk" --hook "$hook" --output RecRoom_2026032301-fluxrec.xapk --build-tools $ANDROID_HOME/build-tools/35.0.0 --keystore fluxrec.keystore --password fluxrec-mobile
+          hook=$(find build/android -name libfluxrec_mobile.so -print -quit); xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-); keytool -genkeypair -v -keystore fluxrec.keystore -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -storepass fluxrec-mobile -keypass fluxrec-mobile -dname "CN=Flux Rec Mobile"; python3 mobile/runtime/android/patch_xapk.py --xapk "$xapk" --hook "$hook" --output RecRoom_2026032301-fluxrec.xapk --build-tools $ANDROID_HOME/build-tools/35.0.0 --keystore fluxrec.keystore --password fluxrec-mobile
       - name: Upload patched XAPK to release
         env:
           GH_TOKEN: ${{ github.token }}
