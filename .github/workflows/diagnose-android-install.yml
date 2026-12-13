@@ -1,0 +1,89 @@
+name: Diagnose standalone Android installation
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;35.0.0 emulator system-images;android-34;google_apis;x86_64'
+      - name: Download exact reported APK and check metadata
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          curl --fail --location --retry 3 'https://huggingface.co/datasets/riponoob/rrflux-game/resolve/b1af87a03cb493998eca2a2942438ef5394a0f44/mobile/android-test/49156493478/FluxRec-Android-2026032301-test.apk?download=true' -o reported.apk
+          echo 'add19bd18f02686090c379c5202115358de569d24305c7c35fc2c2e3e0682242  reported.apk' | sha256sum --check
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/aapt2" dump badging reported.apk > evidence/badging.txt
+          "$tools/aapt2" dump xmltree --file AndroidManifest.xml reported.apk > evidence/manifest.txt
+          "$tools/apksigner" verify --verbose --print-certs reported.apk > evidence/signature.txt
+          "$tools/zipalign" -c -P 16 4 reported.apk > evidence/alignment.txt
+          grep -E '^package:|^sdkVersion:|^targetSdkVersion:|^application-label|^application-icon|^native-code:|^launchable-activity:' evidence/badging.txt || true
+          cat evidence/signature.txt
+          python3 - <<'PY' > evidence/archive.txt
+          import collections, os, zipfile
+          path='reported.apk'
+          with zipfile.ZipFile(path) as z:
+              print('APK bytes:', os.path.getsize(path))
+              print('Entries:', len(z.infolist()))
+              sections=collections.defaultdict(lambda:[0,0,0])
+              extensions=collections.defaultdict(lambda:[0,0,0])
+              for f in z.infolist():
+                  section=f.filename.split('/')[0]
+                  ext=os.path.splitext(f.filename)[1].lower() or '(no extension)'
+                  for group,key in ((sections,section),(extensions,ext)):
+                      x=group[key]; x[0]+=1; x[1]+=f.file_size; x[2]+=f.compress_size
+              print('Sections, count, uncompressed bytes, compressed bytes:')
+              for k,v in sorted(sections.items(),key=lambda x:-x[1][2]): print(k,*v)
+              print('Top extensions, count, uncompressed bytes, compressed bytes:')
+              for k,v in sorted(extensions.items(),key=lambda x:-x[1][2])[:30]: print(k,*v)
+          PY
+          cat evidence/archive.txt
+      - name: Start clean Android emulator
+        run: |
+          set -euo pipefail
+          df -h .
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name flux-install-test --package 'system-images;android-34;google_apis;x86_64'
+          echo 'disk.dataPartition.size=8192M' >> "$HOME/.android/avd/flux-install-test.avd/config.ini"
+          "$ANDROID_HOME/emulator/emulator" -avd flux-install-test -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -partition-size 8192 > evidence/emulator.log 2>&1 &
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell input keyevent 82 || true
+          adb shell getprop ro.product.cpu.abilist | tee evidence/device-abis.txt
+          adb shell df -h /data | tee evidence/device-space.txt
+      - name: Reproduce installation and capture exact failure
+        run: |
+          set -uo pipefail
+          adb logcat -c
+          set +e
+          timeout 300 adb install -r reported.apk > evidence/install.txt 2>&1
+          install_status=$?
+          set -e
+          cat evidence/install.txt
+          printf 'adb_install_exit=%s\n' "$install_status" | tee evidence/result.txt
+          adb shell pm path com.AgainstGravity.RecRoom | tee evidence/package-path.txt || true
+          if [ "$install_status" -eq 0 ]; then
+            adb shell monkey -p com.AgainstGravity.RecRoom -c android.intent.category.LAUNCHER 1 | tee evidence/launch.txt || true
+            sleep 35
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity|com.AgainstGravity' | tail -15 | tee -a evidence/launch.txt || true
+            adb shell pidof com.AgainstGravity.RecRoom | tee -a evidence/launch.txt || true
+            adb exec-out screencap -p > evidence/launch.png || true
+          fi
+          adb logcat -d -v brief | grep -E -i 'PackageManager|PackageInstaller|INSTALL_|AndroidRuntime|FATAL EXCEPTION|com.AgainstGravity.RecRoom' | tail -1000 > evidence/android-log.txt || true
+          if [ "$install_status" -ne 0 ]; then
+            echo 'The reported APK failed Android installer reproduction.'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-install-diagnostics
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
