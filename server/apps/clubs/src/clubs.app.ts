@@ -1349,9 +1349,29 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const clubId = Number.parseInt(c.req.param('clubId'), 10)
-			const club = await getClub(c.env.DB, clubId)
-			if (club === null) return c.notFound()
-			const id = await authedId(c)
+			const id = await authedId(c).catch(() => null)
+			let club = await getClub(c.env.DB, clubId)
+			if (club === null) {
+				// Subscription club (keyed by creator account id, no club row):
+				// synthesize like GET /club/:id so details/permissions load.
+				club = {
+					ClubId: clubId,
+					Name: 'Subscription',
+					Description: '',
+					Category: 'Social',
+					Visibility: 1,
+					Joinability: 0,
+					AllowJuniors: true,
+					MainImageName: 'DefaultImgPurple',
+					ClubType: 1,
+					ClubhouseRoomId: null,
+					CreatorAccountId: clubId,
+					IsRRO: false,
+					MinLevel: 0,
+					State: 0,
+					MemberCount: await countSubscribers(c, clubId),
+				} as never
+			}
 			return c.json(await getClubDetails(c.env.DB, club, id))
 		}
 	)
