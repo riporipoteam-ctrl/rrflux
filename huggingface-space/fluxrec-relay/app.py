@@ -623,22 +623,7 @@ def _mount_roomie_routes(app) -> None:
     log("roomie webrtc peer routes mounted (POST /offer, GET /health)")
 
 
-demo.launch(server_name="0.0.0.0", server_port=7860, prevent_thread_lock=True)
+demo.launch(server_name="0.0.0.0", server_port=7860, prevent_thread_lock=True, ssr_mode=False)
 _mount_roomie_routes(demo.app)
-# Gradio catch-all swallows late routes; intercept /roomie/* via middleware.
-from starlette.middleware.base import BaseHTTPMiddleware as _BHM
-from fastapi.responses import JSONResponse as _JR
-async def _roomie_mw(request, call_next):
-    if request.url.path == "/roomie/health":
-        return _JR({"ok": True, "peers": len(_roomie_pcs)})
-    if request.url.path == "/roomie/offer" and request.method == "POST":
-        try:
-            params = await request.json()
-            return _JR(await _roomie_offer(params))
-        except Exception as e:
-            traceback.print_exc()
-            return _JR({"error": "roomie peer unavailable", "detail": str(e)}, status_code=503)
-    return await call_next(request)
-demo.app.add_middleware(_BHM, dispatch=_roomie_mw)
 import threading as _threading
 _threading.Event().wait()
