@@ -23,7 +23,7 @@ jobs:
           echo "INPUT=$input" >> "$GITHUB_ENV"
       - name: Build dylib
         run: |
-          cmake -S mobile/runtime -B build-ios -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=NO
+          cmake -S mobile/runtime/ios -B build-ios -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=NO
           cmake --build build-ios --config Release --target fluxrec_mobile -j3
           find build-ios -name 'libfluxrec_mobile.dylib' -print
       - name: Patch IPA
