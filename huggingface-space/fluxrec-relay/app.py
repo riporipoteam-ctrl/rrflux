@@ -602,9 +602,8 @@ def _mount_roomie_routes(app) -> None:
         return
 
     @app.post("/roomie/offer")
-    async def roomie_offer_route(request: Request):
+    async def roomie_offer_route(params: dict):
         try:
-            params = await request.json()
             return JSONResponse(await _roomie_offer(params))
         except Exception as e:
             print("roomie offer failed", e, flush=True)
