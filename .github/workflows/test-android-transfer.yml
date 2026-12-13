@@ -1,0 +1,67 @@
+name: Isolate Android APK transfer and install
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  isolate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;35.0.0 emulator system-images;android-34;google_apis;x86_64'
+      - name: Fetch and verify exact original APK
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl --fail --silent --show-error --location --retry 3 'https://huggingface.co/datasets/riponoob/rrflux-game/resolve/b1af87a03cb493998eca2a2942438ef5394a0f44/mobile/android-test/49156493478/FluxRec-Android-2026032301-test.apk?download=true' -o original.apk
+          echo 'add19bd18f02686090c379c5202115358de569d24305c7c35fc2c2e3e0682242  original.apk' | sha256sum --check
+      - name: Boot emulator
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/flux-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name flux-transfer-test --path "$ANDROID_AVD_HOME/flux-transfer-test.avd" --package 'system-images;android-34;google_apis;x86_64'
+          echo 'disk.dataPartition.size=8192M' >> "$ANDROID_AVD_HOME/flux-transfer-test.avd/config.ini"
+          "$ANDROID_HOME/emulator/emulator" -avd flux-transfer-test -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -partition-size 8192 > evidence/emulator.log 2>&1 &
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell getprop ro.product.cpu.abilist | tee evidence/abis.txt
+          adb shell df -h /data | tee evidence/space.txt
+      - name: Separate transfer from installer
+        shell: bash
+        run: |
+          set -uo pipefail
+          adb logcat -c
+          echo 'Attempting uncompressed device transfer'
+          timeout 150 adb push -Z original.apk /data/local/tmp/fluxrec-original.apk > evidence/push.txt 2>&1
+          transfer=$?
+          cat evidence/push.txt
+          echo "push_exit=$transfer" | tee evidence/result.txt
+          if [ "$transfer" -eq 0 ]; then
+            adb shell ls -l /data/local/tmp/fluxrec-original.apk | tee -a evidence/result.txt
+            echo 'Asking Android Package Manager to install the local APK'
+            timeout 150 adb shell pm install -r /data/local/tmp/fluxrec-original.apk > evidence/install.txt 2>&1
+            install=$?
+            cat evidence/install.txt
+            echo "install_exit=$install" | tee -a evidence/result.txt
+          else
+            install=1
+          fi
+          adb shell pm path com.AgainstGravity.RecRoom | tee evidence/package-path.txt || true
+          adb logcat -d -v brief | grep -E -i 'PackageManager|PackageInstaller|INSTALL_|AndroidRuntime|FATAL EXCEPTION|com.AgainstGravity' | tail -800 > evidence/android-log.txt || true
+          if [ "$transfer" -ne 0 ] || [ "$install" -ne 0 ] || ! grep -q '^Success' evidence/install.txt; then
+            echo 'No successful installation established.'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-transfer-diagnostics
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
