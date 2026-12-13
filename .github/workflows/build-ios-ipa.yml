@@ -16,8 +16,8 @@ jobs:
         run: python3 -m pip install --break-system-packages --upgrade pip 'lief==0.17.3'
       - name: Download original IPA
         run: |
-          curl -L --fail -o iOS-May-2026.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/iOS-May-2026/iOS-May-2026.zip
-          unzip -q iOS-May-2026.zip
+          curl -L --fail -o RecRoom_2026032301.ipa.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/iOS-May-2026/RecRoom_2026032301.ipa.zip
+          unzip -q RecRoom_2026032301.ipa.zip
           ls -lh
           input=$(find . -maxdepth 2 -name '*.ipa' | head -1)
           echo "INPUT=$input" >> "$GITHUB_ENV"
