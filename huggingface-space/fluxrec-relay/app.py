@@ -623,9 +623,7 @@ def _mount_roomie_routes(app) -> None:
     log("roomie webrtc peer routes mounted (POST /offer, GET /health)")
 
 
-from fastapi import FastAPI as _FastAPI
-import uvicorn as _uvicorn
-_root = _FastAPI()
-_mount_roomie_routes(_root)
-_root = gr.mount_gradio_app(_root, demo, path="/")
-_uvicorn.run(_root, host="0.0.0.0", port=7860)
+demo.launch(server_name="0.0.0.0", server_port=7860, prevent_thread_lock=True)
+_mount_roomie_routes(demo.app)
+import threading as _threading
+_threading.Event().wait()
