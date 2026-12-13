@@ -39,10 +39,16 @@ click:696,152
 wait:30
 shot:tools_tab
 click:1105,756
-wait:5
-shot:roomie_tile
-click:1105,756
 wait:30
 shot:roomie_spawned
+tap:Y
+wait:10
+shot:chat_open
+type:hello roomie
+wait:5
+shot:chat_typed
+tap:ENTER
 wait:30
 shot:roomie_chat
+wait:30
+shot:roomie_reply
