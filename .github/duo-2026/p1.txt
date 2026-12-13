@@ -38,10 +38,10 @@ wait:5
 click:696,152
 wait:30
 shot:tools_tab
-click:900,400
+click:1105,756
 wait:5
 shot:roomie_tile
-click:900,400
+click:1105,756
 wait:30
 shot:roomie_spawned
 wait:30
