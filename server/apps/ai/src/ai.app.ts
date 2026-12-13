@@ -700,10 +700,27 @@ app.get('/roomieai/sfu/audio', async (c) => {
 async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 	const authorization = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')?.[1]
 	const contentType = c.req.header('content-type') || ''
-	const rawBody = await c.req.text()
 	let bodyToken: string | undefined
-	let sdp = rawBody
-	if (contentType.toLowerCase().startsWith('application/x-www-form-urlencoded')) {
+	let sdp = ''
+	if (contentType.toLowerCase().startsWith('multipart/form-data')) {
+		// OpenAI GA realtime WebRTC (and Unity WWWForm) posts multipart:
+		// an `sdp` field plus a `session` JSON field. Reading it as raw text
+		// made every real client offer fail the v=0 check with a 400, which
+		// the game renders as "Roomie unavailable" right after session create.
+		try {
+			const form = await c.req.formData()
+			const sdpField = form.get('sdp') || form.get('offer')
+			sdp = typeof sdpField === 'string' ? sdpField : sdpField ? await sdpField.text() : ''
+			const secretField = form.get('client_secret') || form.get('ClientSecret')
+			if (typeof secretField === 'string') bodyToken = secretField
+			console.info(JSON.stringify({ event: 'roomie_sfu_offer', contentType: 'multipart/form-data',
+				fields: Array.from(form.keys()), bearerPresent: Boolean(authorization),
+				roomieCredentialFieldPresent: Boolean(bodyToken), sdpLength: sdp.length }))
+		} catch {
+			return c.body(null, 400)
+		}
+	} else if (contentType.toLowerCase().startsWith('application/x-www-form-urlencoded')) {
+		const rawBody = await c.req.text()
 		const fields = new URLSearchParams(rawBody)
 		// Unity's WebRTC call sends a form-encoded SDP offer and may put the
 		// short-lived credential returned by /realtime-session/create in the
@@ -714,6 +731,8 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 		sdp = fields.get('sdp') || fields.get('offer') || rawBody
 		console.info(JSON.stringify({ event: 'roomie_sfu_offer', contentType, fields: Array.from(fields.keys()),
 			bearerPresent: Boolean(authorization), roomieCredentialFieldPresent: Boolean(bodyToken), bodyLength: rawBody.length }))
+	} else {
+		sdp = await c.req.text()
 	}
 	const token = authorization || bodyToken
 	const claims = token ? await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), token) : null
@@ -732,7 +751,8 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 			return c.text(session.answer, 200, { 'Content-Type': 'application/sdp' })
 		}
 		return c.json(session)
-	} catch {
+	} catch (error) {
+		console.error(JSON.stringify({ event: 'roomie_sfu_offer_failed', error: String(error) }))
 		return c.json({ error: 'SFU session could not be established' }, 502)
 	}
 }
@@ -758,9 +778,15 @@ app.post('/roomieai/sfu/:step{ready|answer}', async (c) => {
 // WebSocket traffic here; the client secret and service credentials stay server-side.
 app.get('/v1/realtime', async (c) => {
 	if (c.req.header('upgrade')?.toLowerCase() !== 'websocket') return c.body(null, 426)
-	const match = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')
-	if (!match) return c.body(null, 401)
-	const claims = await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), match[1])
+	// OpenAI realtime clients authenticate the socket via Sec-WebSocket-Protocol
+	// (openai-insecure-api-key.<secret>) since browsers/Unity cannot always set
+	// an Authorization header on upgrade. Accept both, plus ?client_secret=.
+	const protocols = (c.req.header('sec-websocket-protocol') || '').split(',').map(v => v.trim())
+	const protocolSecret = protocols.find(v => v.startsWith('openai-insecure-api-key.'))?.slice('openai-insecure-api-key.'.length)
+	const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')?.[1]
+	const secret = bearer || protocolSecret || c.req.query('client_secret')
+	if (!secret) return c.body(null, 401)
+	const claims = await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), secret)
 	if (!claims) return c.body(null, 401)
 	const serviceToken = roomieServiceToken(c.env)
 	const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
