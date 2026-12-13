@@ -25,6 +25,13 @@ import type { App } from '../context'
 
 const PROGRESSION_REWARD_MAP_KEY = 'Lifecycle.PSF.Progression.RewardMap'
 
+// Cache policy: config blobs are static per deploy, so let the client/edge
+// reuse them instead of refetching on every startup/screen. The installer
+// version stays short so a new launcher release is seen quickly, and
+// gameconfigs varies by the caller's token build, so it is private + Vary.
+const STATIC_CACHE = 'public, max-age=3600, stale-while-revalidate=86400'
+const CONFIG_CACHE = 'public, max-age=300, stale-while-revalidate=3600'
+
 const gameConfigsV1All2026 = gameConfigsV1All2025.map((entry) => {
 	const override = gameConfigsV1All2026Overrides[
 		entry.Key as keyof typeof gameConfigsV1All2026Overrides
@@ -46,6 +53,14 @@ const gameConfigsV1All2026 = gameConfigsV1All2025.map((entry) => {
 
 // ---- Config / version ------------------------------------------------------
 export const configRoutes = new Hono<App>({ strict: false })
+	// Default: static config, cacheable. Routes below override where the
+	// answer is per-caller (gameconfigs) or must stay fresh (installer).
+	.use('*', async (c, next) => {
+		await next()
+		if (c.req.method === 'GET' && c.res.status === 200 && !c.res.headers.has('Cache-Control')) {
+			c.res.headers.set('Cache-Control', STATIC_CACHE)
+		}
+	})
 	.get(
 		'/api/config/v1/amplitude',
 		describeRoute({
@@ -120,8 +135,9 @@ export const configRoutes = new Hono<App>({ strict: false })
 				'deploy-time base domain so share links point at this deployment.',
 			responses: { 200: json(ApiConfigV2, 'The client config') },
 		}),
-		(c) =>
-			c.json({
+		(c) => {
+			c.header('Cache-Control', CONFIG_CACHE)
+			return c.json({
 				...apiConfigV2,
 				ShareBaseUrl: 'https://flux.sitey.my/{0}',
 				// All external/help buttons land on Flux social pages (public, no login).
@@ -133,6 +149,7 @@ export const configRoutes = new Hono<App>({ strict: false })
 				DownloadUrl: 'https://flux.sitey.my/download/',
 				WebsiteUrl: 'https://flux.sitey.my/',
 			})
+		}
 	)
 	.get(
 		'/api/versioncheck/v4',
@@ -145,13 +162,15 @@ export const configRoutes = new Hono<App>({ strict: false })
 				'client is on one of them, 1 when it is on some other build.',
 			responses: { 200: json(VersionCheck, 'Version status') },
 		}),
-		(c) =>
-			c.json({
+		(c) => {
+			c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+			return c.json({
 				VersionStatus: isSupportedGameVersion(c.req.query('v')) ? 0 : 1,
 				UpdateNotificationStage: 0,
 				IsVersionIslanded: false,
 				IsCrossPlayDisabled: false,
 			})
+		}
 	)
 	// Islanding splits players onto version-specific matchmaking pools. We serve every
 	// supported build from one pool, so the list is empty — the client reads it as
@@ -198,6 +217,8 @@ export const configRoutes = new Hono<App>({ strict: false })
 			responses: { 200: json(JsonObject, 'The game config catalog for the caller’s build') },
 		}),
 		async (c) => {
+			c.header('Cache-Control', 'private, max-age=300, stale-while-revalidate=3600')
+			c.header('Vary', 'Authorization')
 			const version = await validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get())
 			const newerThanTarget = version !== null && version > GAME_VERSION
 			return c.json(
@@ -257,5 +278,8 @@ export const configRoutes = new Hono<App>({ strict: false })
 				'checks this on startup to avoid GitHub API rate limits.',
 			responses: { 200: json(JsonObject, 'Version info') },
 		}),
-		(c) => c.json(installerVersion)
+		(c) => {
+			c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+			return c.json(installerVersion)
+		}
 	)

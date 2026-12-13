@@ -43,15 +43,16 @@ internal static class FluxUi
     // Every TMP label in loaded scenes (active or not), as interop objects.
     internal static List<object> AllLabels(bool includeInactive)
     {
-        var result = new List<object>();
+        List<object> result = null;
         var t = TmpType;
-        if (t == null) return result;
+        if (t == null) return new List<object>();
         try
         {
             var il2 = Il2CppType.From(t);
             var arr = includeInactive
                 ? Resources.FindObjectsOfTypeAll(il2)
                 : UnityEngine.Object.FindObjectsOfType(il2);
+            result = new List<object>(arr.Length);
             foreach (var o in arr)
             {
                 var comp = o.TryCast<Component>();
@@ -65,7 +66,7 @@ internal static class FluxUi
         {
             Plugin.Log.LogDebug($"[FLUXUI] label scan failed: {e.Message}");
         }
-        return result;
+        return result ?? new List<object>();
     }
 
     internal static string GetText(object tmp)

@@ -1834,7 +1834,9 @@ async function loadCachedStorefrontResponse(
 	}
 	const response = new Response(JSON.stringify(catalog), {
 		headers: {
-			'Cache-Control': 'public, max-age=300',
+			// Private: build/weekend-dependent, URL does not encode either.
+			'Cache-Control': STOREFRONT_CACHE,
+			Vary: 'Authorization, rn.ver',
 			'Content-Type': 'application/json; charset=utf-8',
 		},
 	})
@@ -3825,6 +3827,18 @@ async function falsePerAccount(req: Request): Promise<boolean[]> {
 		if (ids.length === 1 && String(ids[0]).includes(',')) ids = String(ids[0]).split(',')
 	}
 	return Array.isArray(ids) ? ids.map(() => false) : []
+}
+
+// Store catalog cache policy: the catalog a caller gets depends on their
+// client build (token rn.ver / rn.ver header) and weekend pricing, and the
+// URL does not encode either — so it must never sit in a shared cache under
+// a bare URL. Private + Vary lets the player's own client reuse it for a
+// minute (repeat Store opens) without serving another build's catalog.
+// Balances are realtime: no-store, always.
+const STOREFRONT_CACHE = 'private, max-age=60, stale-while-revalidate=300'
+function storefrontCacheHeaders(c: Context<App>) {
+	c.header('Cache-Control', STOREFRONT_CACHE)
+	c.header('Vary', 'Authorization, rn.ver')
 }
 
 // strict: false so trailing-slash routes (e.g. `/gifts/consume/`, which the client
@@ -6253,6 +6267,7 @@ const app = new Hono<App>({ strict: false })
 						intVar(c.env.STARTING_TOKENS, DEFAULT_STARTING_TOKENS)
 					)
 				: 0
+			c.header('Cache-Control', 'private, no-store, max-age=0')
 			return c.json([{ CurrencyType: currencyType, Platform: ALL_PLATFORMS, Balance: amount }])
 		}
 	)
@@ -6292,6 +6307,7 @@ const app = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
+			storefrontCacheHeaders(c)
 			const id = c.req.param('id')
 			// The 2026 Rec Center gets the generated rotation through the same loader used by
 			// purchases. Older builds retain their captured storefront response below.
@@ -6495,6 +6511,7 @@ app.get(
 		},
 	}),
 	async (c) => {
+		storefrontCacheHeaders(c)
 		const id = c.req.param('id')
 		// Consult the alias map first (e.g. 'Storefront_Watch' → '3') before parsing
 		// as a number — the alias is a string id, not a numeric type.
@@ -6555,6 +6572,7 @@ app
 			},
 		}),
 		async (c) => {
+			storefrontCacheHeaders(c)
 			const id = c.req.param('id')
 			// Keep the Rec Center's own captured storefront (sf2.json). Do not swap in
 			// the Watch-menu store: it is a different catalog with different item ids.
@@ -7295,14 +7313,20 @@ app
 	.get(
 		'/api/storefronts/v1/adcarouselitems',
 		listRoute('Storefront ad-carousel items', 'Featured carousel items'),
-		(c) => c.json(adCarouselItems)
+		(c) => {
+			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+			return c.json(adCarouselItems)
+		}
 	)
 
 	// Storefront objectives. The 2023 client lists api/storefronts/v1/objectives.
 	.get(
 		'/api/storefronts/v1/objectives',
 		listRoute('Storefront objectives', 'Store objectives for the 2023 client (empty)'),
-		(c) => c.json([])
+		(c) => {
+			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+			return c.json([])
+		}
 	)
 
 	// Storefront "top today" items. Serves the Rec Center storefront catalog (which is
@@ -7311,6 +7335,7 @@ app
 		'/api/storefronts/v1/toptoday',
 		listRoute('Storefront top-today items', 'Top today storefront'),
 		async (c) => {
+			storefrontCacheHeaders(c)
 			const storefront = await loadStorefront(c, 2)
 			if (!storefront) return c.notFound()
 			return c.json(storefront)

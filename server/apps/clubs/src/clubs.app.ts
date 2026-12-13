@@ -211,21 +211,25 @@ async function pushSubscriptionUpdate(
 	targetId: number
 ): Promise<void> {
 	try {
-		const target = await getAccount(c.env.DB, targetId)
+		const [target, subscriber] = await Promise.all([
+			getAccount(c.env.DB, targetId),
+			getAccount(c.env.DB, subscriberId),
+		])
 		if (target === null) return
 		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 		const publicDto = toSubscriptionAccountDto(target)
-		await hub.notifyPlayer(targetId, NotificationType.SubscriptionUpdateProfile, publicDto)
-		await hub.notifyPlayer(subscriberId, NotificationType.SubscriptionUpdateProfile, publicDto)
-		const subscriber = await getAccount(c.env.DB, subscriberId)
-		if (subscriber !== null) {
-			await hub.notifyPlayer(
-				subscriberId,
-				NotificationType.SubscriptionUpdateSelfProfile,
-				toSelfSubscriptionAccountDto(subscriber)
-			)
-		}
-		await hub.broadcast(NotificationType.SubscriptionUpdateProfile, publicDto)
+		await Promise.all([
+			hub.notifyPlayer(targetId, NotificationType.SubscriptionUpdateProfile, publicDto),
+			hub.notifyPlayer(subscriberId, NotificationType.SubscriptionUpdateProfile, publicDto),
+			subscriber !== null
+				? hub.notifyPlayer(
+						subscriberId,
+						NotificationType.SubscriptionUpdateSelfProfile,
+						toSelfSubscriptionAccountDto(subscriber)
+					)
+				: Promise.resolve(),
+			hub.broadcast(NotificationType.SubscriptionUpdateProfile, publicDto),
+		])
 	} catch (err) {
 		logger.error('failed to push subscription update notifications', {
 			subscriberId,

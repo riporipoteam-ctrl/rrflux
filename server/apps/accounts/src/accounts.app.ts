@@ -439,6 +439,7 @@ async function bulkAccounts(c: Context<App>) {
 	// Resolve stored accounts, synthesizing a default for any id not in the DB
 	// so every requested id is present in the response.
 	const stored = new Map((await getAccountsByIds(c.env.DB, ids)).map((a) => [a.accountId, a]))
+	c.header('Cache-Control', NO_STORE)
 	return c.json(ids.map((id) => toAccountDto(stored.get(id) ?? defaultAccount(id))))
 }
 
@@ -503,13 +504,16 @@ async function pushAccountUpdate(c: Context<App>, account: Account): Promise<voi
 	try {
 		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 		const publicDto = toAccountDto(account)
-		await hub.notifyPlayer(
-			account.accountId,
-			NotificationType.SubscriptionUpdateSelfProfile,
-			toSelfAccountDto(account)
-		)
-		await hub.notifyPlayer(account.accountId, NotificationType.SubscriptionUpdateProfile, publicDto)
-		await hub.broadcast(NotificationType.SubscriptionUpdateProfile, publicDto)
+		// Parallel: three sequential DO RPCs tripled toggle latency.
+		await Promise.all([
+			hub.notifyPlayer(
+				account.accountId,
+				NotificationType.SubscriptionUpdateSelfProfile,
+				toSelfAccountDto(account)
+			),
+			hub.notifyPlayer(account.accountId, NotificationType.SubscriptionUpdateProfile, publicDto),
+			hub.broadcast(NotificationType.SubscriptionUpdateProfile, publicDto),
+		])
 	} catch (err) {
 		logger.error('failed to push account update notifications', {
 			accountId: account.accountId,
@@ -531,6 +535,13 @@ const AUTHED = [{ bearerAuth: [] }]
  * separate scheme in the generated spec.
  */
 const WEBSITE_AUTHED = [{ fluxSocialAuth: [] }]
+
+// Cache policy: public account DTOs are read constantly (friends, profiles,
+// nametags) and change rarely, so a few seconds of edge cache absorbs the
+// burst without visibly stale profiles. Self/bulk stay no-store: toggles and
+// settings must reflect instantly, never from a cache.
+const PUBLIC_ACCOUNT_CACHE = 'public, max-age=5, s-maxage=15, stale-while-revalidate=30'
+const NO_STORE = 'private, no-store, max-age=0'
 
 const app = new Hono<App>()
 	.use(
@@ -580,7 +591,10 @@ const app = new Hono<App>()
 			].join(' '),
 			responses: { 200: json(WhitelistedEmojis, 'The whitelisted emoji, in picker order') },
 		}),
-		(c) => c.json(WHITELISTED_EMOJIS)
+		(c) => {
+			c.header('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
+			return c.json(WHITELISTED_EMOJIS)
+		}
 	)
 
 	// ---- Self account --------------------------------------------------------
@@ -604,6 +618,7 @@ const app = new Hono<App>()
 			if (id === null) return unauthorized(c)
 			// Load the stored account, falling back to a synthesized default.
 			const account = (await getAccount(c.env.DB, id)) ?? defaultAccount(id)
+			c.header('Cache-Control', NO_STORE)
 			return c.json(toSelfAccountDto(account))
 		}
 	)
@@ -632,6 +647,7 @@ const app = new Hono<App>()
 		async (c) => {
 			const name = c.req.query('name') ?? ''
 			const accounts = await searchAccounts(c.env.DB, name)
+			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
 			return c.json(accounts.map(toAccountDto))
 		}
 	)
@@ -669,6 +685,7 @@ const app = new Hono<App>()
 			if (Number.isNaN(accountId)) return c.body(null, 400)
 			// Bio is stored on the account JSON (set via PUT /account/me/bio).
 			const account = await getAccount(c.env.DB, accountId)
+			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
 			return c.json({ accountId, bio: account?.bio ?? '' })
 		}
 	)
@@ -697,6 +714,7 @@ const app = new Hono<App>()
 			const accountId = Number.parseInt(c.req.param('id'), 10)
 			if (Number.isNaN(accountId)) return c.body(null, 400)
 			// Load the stored account, falling back to a synthesized default.
+			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
 			return c.json(
 				toAccountDto((await getAccount(c.env.DB, accountId)) ?? defaultAccount(accountId))
 			)
@@ -771,6 +789,7 @@ const app = new Hono<App>()
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
+			c.header('Cache-Control', 'private, max-age=300')
 			return c.json({ accountId: id, disallowInAppPurchases: true })
 		}
 	)
@@ -916,7 +935,8 @@ const app = new Hono<App>()
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 			const { email } = c.req.valid('form')
-			await updateAccount(c.env.DB, id, { email })
+			const account = await updateAccount(c.env.DB, id, { email })
+			await pushAccountUpdate(c, account)
 			return c.json({ success: true })
 		}
 	)
@@ -940,7 +960,8 @@ const app = new Hono<App>()
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 			const { phone } = c.req.valid('form')
-			await updateAccount(c.env.DB, id, { phone })
+			const account = await updateAccount(c.env.DB, id, { phone })
+			await pushAccountUpdate(c, account)
 			return c.json({ success: true })
 		}
 	)

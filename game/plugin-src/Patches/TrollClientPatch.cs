@@ -22,7 +22,7 @@
 //    injection into the game's own control scheme); delta movement is.
 //
 // Command channel: this client polls GET {api}/api/client-commands/poll
-// every 5s while signed in and applies any commands addressed to it
+// every 2s while signed in (one in flight at a time) and applies any commands addressed to it
 // (fly_on/off, makerpen_on/off, freeze/unfreeze, screenshot,
 // move {dx,dy,dz,yaw}). The server side of that channel (queue + owner
 // enqueue + screenshot sink) must exist for remote use; without it the
@@ -44,10 +44,22 @@ internal static class TrollClientPatch
     internal static bool Frozen;
 
     private static bool _patched;
-    private static float _nextHideScan, _nextPoll;
+    private static float _nextHideScan, _nextPoll, _nextSlowScan;
     private static Vector3 _frozenAt;
     private static bool _frozenAtSet;
     private static bool _loggedHide;
+    private static bool _pollInFlight;
+    // Cached report-card targets + rig: the 1s full TMP-label scan
+    // (FindObjectsOfType over every label + a wrapper alloc per label) and
+    // per-frame Camera.main / GetComponentInChildren were a measurable
+    // frame hitch. Full scan now runs only while no live target is cached
+    // (profile not open yet, or its UI was destroyed); a cached target is
+    // re-hidden with a cheap activeSelf check, so pooled profile UI that
+    // reactivates on reopen is hidden the same frame it appears.
+    private static readonly System.Collections.Generic.List<GameObject> _hiddenTargets =
+        new System.Collections.Generic.List<GameObject>();
+    private static Transform _rig;
+    private static Rigidbody _rigBody;
 
     // ---- Harmony gates ------------------------------------------------------
     // Retried from Plugin.Load / OnSceneLoaded until both getters are found
@@ -102,9 +114,35 @@ internal static class TrollClientPatch
     internal static void Tick()
     {
         var now = Time.realtimeSinceStartup;
-        if (now >= _nextHideScan) { _nextHideScan = now + 1f; HideReportCard(); }
-        if (now >= _nextPoll) { _nextPoll = now + 5f; PollCommands(); }
+        // Cheap path first: re-hide cached targets (no scan, no allocs).
+        bool haveLiveTarget = RehideCached();
+        // Full scan: 2s cadence until a target is cached, then only a 10s
+        // sweep in case a different profile built a fresh report card while
+        // the pooled one is still alive.
+        if ((!haveLiveTarget && now >= _nextHideScan) || now >= _nextSlowScan)
+        {
+            _nextHideScan = now + 2f;
+            _nextSlowScan = now + 10f;
+            HideReportCard();
+        }
+        if (now >= _nextPoll) { _nextPoll = now + 2f; PollCommands(); }
         if (Frozen) FreezeTick();
+    }
+
+    // True while at least one cached target still exists (active or pooled
+    // inactive). Destroyed entries (Unity fake-null) are pruned; when the
+    // last one goes, Tick resumes the throttled full scan.
+    private static bool RehideCached()
+    {
+        bool live = false;
+        for (int i = _hiddenTargets.Count - 1; i >= 0; i--)
+        {
+            var t = _hiddenTargets[i];
+            if (t == null) { _hiddenTargets.RemoveAt(i); continue; }
+            live = true;
+            if (t.activeSelf) t.SetActive(false);
+        }
+        return live;
     }
 
     // ---- hide report card ---------------------------------------------------
@@ -128,6 +166,7 @@ internal static class TrollClientPatch
                     if (t.GetComponent<Button>() != null) { target = t.gameObject; break; }
                     if (t.name.IndexOf("ReportCard", StringComparison.OrdinalIgnoreCase) >= 0) target = t.gameObject;
                 }
+                if (!_hiddenTargets.Contains(target)) _hiddenTargets.Add(target);
                 if (target.activeSelf)
                 {
                     target.SetActive(false);
@@ -139,13 +178,24 @@ internal static class TrollClientPatch
     }
 
     // ---- freeze -------------------------------------------------------------
+    // Cached: Camera.main is a scene search, far too costly per frame.
+    // Invalidated by Unity fake-null when the rig is destroyed (room travel).
     private static Transform Rig()
     {
+        if (_rig != null) return _rig;
         var cam = Camera.main;
         if (cam == null) return null;
         var t = cam.transform;
         while (t.parent != null) t = t.parent;
+        _rig = t;
+        _rigBody = null;
         return t;
+    }
+
+    private static Rigidbody RigBody(Transform rig)
+    {
+        if (_rigBody == null && rig != null) _rigBody = rig.GetComponentInChildren<Rigidbody>();
+        return _rigBody;
     }
 
     internal static void SetFrozen(bool on)
@@ -163,8 +213,8 @@ internal static class TrollClientPatch
             if (rig == null) return;
             if (!_frozenAtSet) { _frozenAt = rig.position; _frozenAtSet = true; }
             rig.position = _frozenAt;
-            var rb = rig.GetComponentInChildren<Rigidbody>();
-            if (rb != null) rb.velocity = Vector3.zero;
+            var rb = RigBody(rig);
+            if (rb != null && rb.velocity != Vector3.zero) rb.velocity = Vector3.zero;
         }
         catch { }
     }
@@ -194,10 +244,15 @@ internal static class TrollClientPatch
 
     private static void PollCommands()
     {
+        if (_pollInFlight) return; // slow network must not stack polls up
         if (string.IsNullOrEmpty(SendRequestPatch.ConnectToRecNetPatch.LastAuthHeader)) return;
-        FluxHttp.Send("GET", FluxHttp.Api + "/api/client-commands/poll", null, null, (code, text) =>
+        _pollInFlight = true;
+        bool sent = FluxHttp.Send("GET", FluxHttp.Api + "/api/client-commands/poll", null, null, (code, text) =>
         {
+            _pollInFlight = false;
             if (code != 200 || string.IsNullOrEmpty(text)) return; // no channel yet: harmless
+            // Fast path: the common empty poll skips both regex scans.
+            if (text.IndexOf("\"action\"", StringComparison.Ordinal) < 0) return;
             foreach (Match m in ActionRx.Matches(text))
             {
                 switch (m.Groups[1].Value)
@@ -214,6 +269,7 @@ internal static class TrollClientPatch
                 Plugin.Log.LogInfo($"[TROLL] command applied: {m.Groups[1].Value}");
             }
         });
+        if (!sent) _pollInFlight = false;
     }
 
     private static void ApplyMove(string json)

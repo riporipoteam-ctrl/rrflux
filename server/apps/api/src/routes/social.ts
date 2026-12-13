@@ -121,8 +121,10 @@ async function notifyBoth(
 	change: RelationshipChange
 ): Promise<void> {
 	if (!change.changed) return
-	await notifyRelationship(c, playerId, change.self)
-	await notifyRelationship(c, otherId, change.other)
+	await Promise.all([
+		notifyRelationship(c, playerId, change.self),
+		notifyRelationship(c, otherId, change.other),
+	])
 }
 
 /**
@@ -496,18 +498,18 @@ export const socialRoutes = new Hono<App>({ strict: false })
 			const target = await targetPlayerId(c)
 			if (target === null || target === id) return c.json({ error: 'invalid player id' }, 400)
 			const change = await sendFriendRequest(c.env.DB, id, target)
-			await notifyBoth(c, id, target, change)
+			const notify = notifyBoth(c, id, target, change)
 			// A NEW request is what the target sees as a FriendInvite message (the reference
 			// sends it on exactly this outcome). A request that crosses one the target already
 			// had out auto-accepts instead — so the target hears their own request was accepted,
 			// as if they'd been accepted the ordinary way. A no-op re-send says nothing.
 			if (change.changed) {
 				if (change.self.RelationshipType === RelationshipType.FriendRequestSent) {
-					await pushFriendMessage(c, id, target, MessageType.FriendInvite)
+					await Promise.all([notify, pushFriendMessage(c, id, target, MessageType.FriendInvite)])
 				} else if (change.self.RelationshipType === RelationshipType.Friend) {
-					await pushFriendMessage(c, id, target, MessageType.FriendRequestAccepted)
-				}
-			}
+					await Promise.all([notify, pushFriendMessage(c, id, target, MessageType.FriendRequestAccepted)])
+				} else await notify
+			} else await notify
 			return c.json(change.self)
 		}
 	)
@@ -528,11 +530,13 @@ export const socialRoutes = new Hono<App>({ strict: false })
 			const target = await targetPlayerId(c)
 			if (target === null || target === id) return c.json({ error: 'invalid player id' }, 400)
 			const change = await acceptFriendRequest(c.env.DB, id, target)
-			await notifyBoth(c, id, target, change)
 			// The requester is told, as a FriendRequestAccepted message from the accepter.
-			if (change.changed) {
-				await pushFriendMessage(c, id, target, MessageType.FriendRequestAccepted)
-			}
+			await Promise.all([
+				notifyBoth(c, id, target, change),
+				change.changed
+					? pushFriendMessage(c, id, target, MessageType.FriendRequestAccepted)
+					: Promise.resolve(),
+			])
 			return c.json(change.self)
 		}
 	)

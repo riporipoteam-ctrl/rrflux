@@ -3368,10 +3368,12 @@ const app = new Hono<App>()
 			// Fallback: if the instance was swept (e.g., empty dorm), get-or-create the
 			// inviter's dorm instance so the invite isn't broken on first click — the
 			// payload then names the DORM instance (its id and name), not the dead request.
-			const instance =
+			const [instance, inviteType] = await Promise.all([
 				!Number.isNaN(roomInstanceId) && roomInstanceId > 0
-					? await getRoomInstance(c.env.DB, roomInstanceId)
-					: null
+					? getRoomInstance(c.env.DB, roomInstanceId)
+					: Promise.resolve(null),
+				gameInviteType(c),
+			])
 			let inviteInstanceId = roomInstanceIdStr
 			let inviteName = instance?.name ?? ''
 			let roomId: number | null = instance?.roomId ?? null
@@ -3409,7 +3411,7 @@ const app = new Hono<App>()
 					name: inviteName,
 					inviteId: invite.RoomInviteId,
 				},
-				await gameInviteType(c)
+				inviteType
 			)
 			return c.json(invite)
 		}

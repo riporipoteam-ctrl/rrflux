@@ -5,6 +5,7 @@ import { useWorkersLogger } from 'workers-tagged-logger'
 import { withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
 import { validateAndGetAccountId } from '@repo/jwt'
 
+import { NotificationType } from '../../notify/src/notification-types'
 import { DEFAULT_SETTINGS } from './default-settings'
 import {
 	AUTHED,
@@ -38,6 +39,23 @@ import type { App } from './context'
  */
 async function authedId(c: Context<App>): Promise<number | null> {
 	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+}
+
+/**
+ * Push `PlayerSettings.Refresh` to the player's live sockets the instant a
+ * setting changes, so toggles apply in realtime instead of on next page/room
+ * change. Ephemeral: a refresh queued for offline delivery is worthless (the
+ * client refetches settings on connect anyway). Best-effort.
+ */
+async function pushSettingsRefresh(c: Context<App>, id: number): Promise<void> {
+	try {
+		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').notifyPlayerEphemeral(
+			id,
+			NotificationType.PlayerSettingsRefresh
+		)
+	} catch {
+		// write already committed; next read is correct regardless
+	}
 }
 
 /** Results.Unauthorized() equivalent — 401 with empty body. */
@@ -217,6 +235,7 @@ const app = new Hono<App>()
 			for (const { key, value } of incoming) merged[key] = value
 
 			await c.env.RECFLARE_PLAYER_SETTINGS.put(kvKey, JSON.stringify(merged))
+			await pushSettingsRefresh(c, id)
 			return c.body(null, 200)
 		}
 	)
@@ -268,7 +287,10 @@ const app = new Hono<App>()
 					removed = true
 				}
 			}
-			if (removed) await c.env.RECFLARE_PLAYER_SETTINGS.put(kvKey, JSON.stringify(remaining))
+			if (removed) {
+				await c.env.RECFLARE_PLAYER_SETTINGS.put(kvKey, JSON.stringify(remaining))
+				await pushSettingsRefresh(c, id)
+			}
 
 			return c.body(null, 200)
 		}

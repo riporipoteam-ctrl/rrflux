@@ -32,6 +32,14 @@ internal static class OwnerTools
     private static readonly List<string> _found = new List<string>();
     private static string _selected = "";
     private static bool _fly;
+    private static bool _checkInFlight;
+    // Cached rig/camera/body for FlyTick: Camera.main (scene search) and
+    // GetComponentInChildren every frame were a steady frame cost while
+    // flying. Unity fake-null invalidates them on room travel.
+    private static Transform _rig, _camT;
+    private static Rigidbody _rigBody;
+    private static readonly Color SelectedColor = new Color(0.91f, 0.36f, 0.18f, 1f);
+    private static readonly Color UnselectedColor = new Color(0.33f, 0.33f, 0.33f, 1f);
 
     internal static bool IsOwner => _ownerState == 1;
 
@@ -47,15 +55,18 @@ internal static class OwnerTools
     {
         var now = Time.realtimeSinceStartup;
         if (_ownerState == 0 && now >= _nextCheck) { _nextCheck = now + 10f; CheckOwner(); }
-        if (_ownerState == 1 && now >= _nextCard) { _nextCard = now + 1f; EnsureCards(); }
+        if (_ownerState == 1 && now >= _nextCard) { _nextCard = now + 2.5f; EnsureCards(); }
         if (_fly) FlyTick();
     }
 
     private static void CheckOwner()
     {
+        if (_checkInFlight) return;
         if (string.IsNullOrEmpty(SendRequestPatch.ConnectToRecNetPatch.LastAuthHeader)) return;
-        FluxHttp.Send("GET", FluxHttp.Api + "/api/admin/v1/whoami", null, null, (code, text) =>
+        _checkInFlight = true;
+        bool sent = FluxHttp.Send("GET", FluxHttp.Api + "/api/admin/v1/whoami", null, null, (code, text) =>
         {
+            _checkInFlight = false;
             if (code == 200)
             {
                 _ownerState = 1;
@@ -65,6 +76,7 @@ internal static class OwnerTools
             }
             else if (code == 401 || code == 403) { _ownerState = -1; Plugin.Log.LogInfo("[OWNER] not an owner account"); }
         });
+        if (!sent) _checkInFlight = false;
     }
 
     // Re-check after an account switch.
@@ -188,14 +200,14 @@ internal static class OwnerTools
             opt.SetActive(has);
             if (has && _players.OptionLabels[i] != null) FluxUi.SetText(_players.OptionLabels[i], "@" + names[i]);
         }
-        FluxUi.SetSelected(_players, _found.IndexOf(_selected), new Color(0.91f, 0.36f, 0.18f, 1f), new Color(0.33f, 0.33f, 0.33f, 1f));
+        FluxUi.SetSelected(_players, _found.IndexOf(_selected), SelectedColor, UnselectedColor);
     }
 
     private static void OnPlayer(int i)
     {
         if (i >= _found.Count) return;
         _selected = _found[i];
-        FluxUi.SetSelected(_players, i, new Color(0.91f, 0.36f, 0.18f, 1f), new Color(0.33f, 0.33f, 0.33f, 1f));
+        FluxUi.SetSelected(_players, i, SelectedColor, UnselectedColor);
         Status($"Player Actions: @{_selected}");
     }
 
@@ -240,10 +252,14 @@ internal static class OwnerTools
     // this is a hover-style fly; it only moves YOUR rig locally like walking does.
     private static Transform Rig()
     {
+        if (_rig != null) return _rig;
         var cam = Camera.main;
         if (cam == null) return null;
-        var t = cam.transform;
+        _camT = cam.transform;
+        var t = _camT;
         while (t.parent != null) t = t.parent;
+        _rig = t;
+        _rigBody = null;
         return t;
     }
 
@@ -265,14 +281,15 @@ internal static class OwnerTools
             if (rig == null) return;
             float dt = Time.unscaledDeltaTime;
             var move = Vector3.zero;
-            if (Input.GetKey(KeyCode.Space)) move += Vector3.up;
-            if (Input.GetKey(KeyCode.LeftControl)) move += Vector3.down;
-            if (Input.GetKey(KeyCode.W)) move += Camera.main.transform.forward;
-            if (move == Vector3.zero) move = Vector3.up * 0.0f;
-            rig.position += move * 6f * dt;
+            if (Input.GetKey(KeyCode.Space)) move.y += 1f;
+            if (Input.GetKey(KeyCode.LeftControl)) move.y -= 1f;
+            if (Input.GetKey(KeyCode.W) && _camT != null) move += _camT.forward;
+            if (move != Vector3.zero) rig.position += move * 6f * dt;
             // Cancel falling while flying.
-            var rb = rig.GetComponentInChildren<Rigidbody>();
-            if (rb != null) rb.velocity = new Vector3(rb.velocity.x, Mathf.Max(0f, rb.velocity.y), rb.velocity.z);
+            if (_rigBody == null) _rigBody = rig.GetComponentInChildren<Rigidbody>();
+            var rb = _rigBody;
+            if (rb != null && rb.velocity.y < 0f)
+                rb.velocity = new Vector3(rb.velocity.x, 0f, rb.velocity.z);
         }
         catch { }
     }

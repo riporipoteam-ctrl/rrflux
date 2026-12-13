@@ -522,7 +522,15 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 			}
 
 			const reputation = await setSelectedCheer(c.env.DB, id, category)
-			await pushReputation(c, id, reputationFrame(reputation))
+			const frame = reputationFrame(reputation)
+			// Self (durable) + everyone online (ephemeral broadcast): the pinned
+			// badge shows next to their name on other clients too, instantly.
+			await Promise.all([
+				pushReputation(c, id, frame),
+				c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+					.broadcast(NotificationType.ReputationUpdate, { ...frame })
+					.catch(() => undefined),
+			])
 			return cheerResult(c)
 		}
 	)
