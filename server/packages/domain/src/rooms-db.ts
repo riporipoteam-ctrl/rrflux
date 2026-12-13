@@ -3441,6 +3441,12 @@ export async function getBaseRooms(db: D1Database, skip: number, take: number): 
 		CloningAllowed: true,
 		ExcludeFromLists: false,
 		ExcludeFromSearch: false,
+		IsRecRoomApproved: true,
+		Tags: (room.Tags as Array<{ Tag: string; Type: number }> | undefined)?.some(
+			(t) => t.Tag === 'template'
+		)
+			? room.Tags
+			: [...((room.Tags as Array<{ Tag: string; Type: number }> | undefined) ?? []), { Tag: 'template', Type: 0 }],
 	}))
 }
 

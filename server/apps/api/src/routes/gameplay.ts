@@ -28,6 +28,7 @@ import {
 	removeBlockedCharacters,
 } from '../sanitize'
 import { circuitChipList } from './circuit-chip-lists'
+import { ensureAnnouncementTable, parseTargetAccountIds } from '../announcements-db'
 
 import type { Context } from 'hono'
 import type { App } from '../context'
@@ -274,20 +275,29 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 		}),
 		async (c) => {
 			// Merge static announcements with player-created ones from D1.
+			// Targeted announcements only reach their named players.
 			try {
 				const db = c.env.DB
+				await ensureAnnouncementTable(db)
+				const callerId = await authedId(c).catch(() => null)
 				const rows = await db
 					.prepare(
 						`SELECT announcement_id as AnnouncementId, 1 as AnnouncementType, body as Body,
 							created_at as CreatedAt, COALESCE(image_name, '') as ImageName,
 							link_label as LinkButtonLabel,
-							'' as LinkName, 0 as LinkType, link_uri as LinkUri, 0 as Platform, title as Title
+							'' as LinkName, 0 as LinkType, link_uri as LinkUri, 0 as Platform, title as Title,
+							target_account_ids as TargetAccountIds
 						FROM announcement
 						WHERE expires_at IS NULL OR expires_at > datetime('now')
 						ORDER BY created_at DESC LIMIT 50`
 					)
-					.all()
-				const dynamic = (rows.results || []) as unknown[]
+					.all<Record<string, unknown>>()
+				const dynamic = (rows.results || [])
+					.filter((row) => {
+						const targets = parseTargetAccountIds(row.TargetAccountIds)
+						return targets === null || (callerId !== null && targets.includes(callerId))
+					})
+					.map(({ TargetAccountIds: _targets, ...row }) => row)
 				return c.json([...dynamic, ...announcements])
 			} catch {
 				// If the table doesn't exist yet, just serve static.

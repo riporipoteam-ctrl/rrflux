@@ -12,6 +12,24 @@ export interface OfficialAnnouncement {
 	imageName: string
 	createdBy: number
 	createdAt: string
+	/** null/empty = everybody; otherwise only these account ids see it. */
+	targetAccountIds: number[] | null
+}
+
+export function parseTargetAccountIds(raw: unknown): number[] | null {
+	if (raw === null || raw === undefined || raw === '') return null
+	let values: unknown[] = []
+	if (Array.isArray(raw)) values = raw
+	else if (typeof raw === 'string') {
+		try {
+			const parsed = JSON.parse(raw) as unknown
+			values = Array.isArray(parsed) ? parsed : raw.split(',')
+		} catch {
+			values = raw.split(',')
+		}
+	} else if (typeof raw === 'number') values = [raw]
+	const ids = [...new Set(values.map((v) => Number(v)).filter((v) => Number.isInteger(v) && v > 0))]
+	return ids.length > 0 ? ids.slice(0, 500) : null
 }
 
 export async function ensureAnnouncementTable(db: D1Database): Promise<void> {
@@ -27,10 +45,13 @@ export async function ensureAnnouncementTable(db: D1Database): Promise<void> {
 				link_label TEXT,
 				created_by INTEGER NOT NULL,
 				created_at TEXT NOT NULL DEFAULT (datetime('now')),
-				expires_at TEXT
+				expires_at TEXT,
+				target_account_ids TEXT
 			)`
 		)
 		.run()
+	// Prod table may predate targeting; add column lazily (drift-tolerant).
+	await db.prepare('ALTER TABLE announcement ADD COLUMN target_account_ids TEXT').run().catch(() => {})
 }
 
 export async function listAnnouncements(db: D1Database): Promise<OfficialAnnouncement[]> {
@@ -38,7 +59,7 @@ export async function listAnnouncements(db: D1Database): Promise<OfficialAnnounc
 	const rows = await db
 		.prepare(
 			`SELECT announcement_id, title, body, COALESCE(image_name, '') AS image_name,
-			        created_by, created_at
+			        created_by, created_at, target_account_ids
 			 FROM announcement ORDER BY created_at DESC LIMIT 100`
 		)
 		.all<{
@@ -48,6 +69,7 @@ export async function listAnnouncements(db: D1Database): Promise<OfficialAnnounc
 			image_name: string
 			created_by: number
 			created_at: string
+			target_account_ids: string | null
 		}>()
 	return (rows.results ?? []).map((r) => ({
 		announcementId: r.announcement_id,
@@ -56,6 +78,7 @@ export async function listAnnouncements(db: D1Database): Promise<OfficialAnnounc
 		imageName: r.image_name,
 		createdBy: r.created_by,
 		createdAt: r.created_at,
+		targetAccountIds: parseTargetAccountIds(r.target_account_ids),
 	}))
 }
 
@@ -67,7 +90,7 @@ export async function deleteAnnouncement(
 	const row = await db
 		.prepare(
 			`SELECT announcement_id, title, body, COALESCE(image_name, '') AS image_name,
-			        created_by, created_at
+			        created_by, created_at, target_account_ids
 			 FROM announcement WHERE announcement_id = ?1`
 		)
 		.bind(announcementId)
@@ -78,6 +101,7 @@ export async function deleteAnnouncement(
 			image_name: string
 			created_by: number
 			created_at: string
+			target_account_ids: string | null
 		}>()
 	if (!row) return null
 	await db.prepare('DELETE FROM announcement WHERE announcement_id = ?1').bind(announcementId).run()
@@ -88,5 +112,6 @@ export async function deleteAnnouncement(
 		imageName: row.image_name,
 		createdBy: row.created_by,
 		createdAt: row.created_at,
+		targetAccountIds: parseTargetAccountIds(row.target_account_ids),
 	}
 }

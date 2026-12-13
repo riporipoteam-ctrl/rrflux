@@ -123,6 +123,8 @@ export interface Account {
 	 * `runx admin grant-moderator`. Absent/false means no role.
 	 */
 	isModerator?: boolean
+	/** Volunteer moderator: badge + website mod menu, NO developer/dev tab. */
+	isVolunteerModerator?: boolean
 	/**
 	 * Whether this account may use screen-share. Operator-granted only, via
 	 * `runx admin grant-screenshare`. Absent/false means no screen-share: the

@@ -125,7 +125,7 @@ const CACHE_CONTROL = `public, max-age=${86400 * 30}, immutable`
  * v3: the 87 Flavor Cake preview was replaced — the old file showed a single
  * slice, the item is a whole cake — so cached copies of the slice must die.
  */
-const CACHE_VERSION = 4
+const CACHE_VERSION = 5
 
 /**
  * Allowed output dimensions. Restricting resizes to a small fixed set caps the

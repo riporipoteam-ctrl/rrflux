@@ -5,6 +5,7 @@ import { useWorkersLogger } from 'workers-tagged-logger'
 import {
 	Accessibility,
 	addPlayerListItem,
+	getBaseRooms,
 	getHotRooms,
 	getNewRooms,
 	getPlayerList,
@@ -211,6 +212,14 @@ const ROW_FEEDS: Record<string, RowFeed> = {
 	hangout_algoendpoint: tagRow('hangout'),
 	casual_algoendpoint: tagRow('casual'),
 	explore_algoendpoint: tagRow('explore'),
+	// Create-page base-room templates (also /rooms/base). Aliases for the
+	// slugs a create menu may ask for; without them the row fell back to
+	// canned entities and CREATE NEW ROOM showed empty.
+	base: (db) => getBaseRooms(db, 0, 100),
+	baserooms: (db) => getBaseRooms(db, 0, 100),
+	templates: (db) => getBaseRooms(db, 0, 100),
+	createtemplates: (db) => getBaseRooms(db, 0, 100),
+	roomtemplates: (db) => getBaseRooms(db, 0, 100),
 }
 
 /**

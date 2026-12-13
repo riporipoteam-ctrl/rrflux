@@ -1299,6 +1299,7 @@ const app = new Hono<App>()
 					profileImage: account.profileImage,
 					isDeveloper: account.isDeveloper === true,
 					isModerator: account.isModerator === true,
+					isVolunteerModerator: account.isVolunteerModerator === true,
 					privacy,
 				})
 			} catch (error) {

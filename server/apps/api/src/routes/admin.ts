@@ -44,6 +44,7 @@ import {
 	deleteAnnouncement,
 	ensureAnnouncementTable,
 	listAnnouncements,
+	parseTargetAccountIds,
 } from '../announcements-db'
 import {
 	ADMIN_BAN_DETAILS_PREFIX,
@@ -127,6 +128,42 @@ async function requireAdminKey(c: Context<App>): Promise<Response | null> {
 	return c.json({ success: false, error: 'unauthorized' }, 401)
 }
 
+/** Caller account via game token or website session, or null. */
+async function callerAccount(c: Context<App>) {
+	const id = await authedId(c).catch(() => null)
+	if (id !== null) {
+		const [a] = await getAccountsByIds(c.env.DB, [id]).catch(() => [])
+		if (a) return a
+	}
+	const authHeader = c.req.header('Authorization') ?? ''
+	if (authHeader.toLowerCase().startsWith('bearer ')) {
+		const token = authHeader.slice('bearer '.length).trim()
+		if (token) {
+			const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
+			const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+			const row = await c.env.DB.prepare('SELECT account_id FROM flux_social_links WHERE session_hash = ?1')
+				.bind(hash).first<{ account_id: number }>().catch(() => null)
+			if (row) {
+				const [a] = await getAccountsByIds(c.env.DB, [row.account_id]).catch(() => [])
+				if (a) return a
+			}
+		}
+	}
+	return null
+}
+async function requireVolunteerMod(c: Context<App>) {
+	const a = await callerAccount(c)
+	if (a && (a.isVolunteerModerator === true || OWNER_USERNAMES.has(a.username.toLowerCase()))) return a
+	return null
+}
+async function ensureBanProposals(db: D1Database) {
+	await db.prepare(`CREATE TABLE IF NOT EXISTS ban_proposals (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, proposer_id INTEGER NOT NULL,
+		target_id INTEGER NOT NULL, target_username TEXT NOT NULL, reason TEXT NOT NULL,
+		duration_minutes INTEGER NOT NULL DEFAULT 0, voice_ban INTEGER NOT NULL DEFAULT 0,
+		status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, reviewed_at TEXT)`).run()
+}
+
 /** Accounts allowed to use the admin tools from inside the game. */
 const OWNER_USERNAMES = new Set(['ripo6000', 'fluxrec'])
 
@@ -143,7 +180,7 @@ const AdminError = z.object({
 	error: z.string(),
 })
 
-const RankName = z.enum(['community_mod', 'developer', 'none']).describe(
+const RankName = z.enum(['volunteer_mod', 'community_mod', 'developer', 'none']).describe(
 	"The rank to set: 'community_mod' (moderator tools), 'developer' (dev tools), or 'none' (remove all ranks)"
 )
 
@@ -301,7 +338,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			if (username === '') {
 				return c.json({ success: false as const, error: 'username is required' }, 400)
 			}
-			if (rank !== 'community_mod' && rank !== 'developer' && rank !== 'none') {
+			if (rank !== 'volunteer_mod' && rank !== 'community_mod' && rank !== 'developer' && rank !== 'none') {
 				return c.json(
 					{
 						success: false as const,
@@ -315,8 +352,9 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				return c.json({ success: false as const, error: 'no such player' }, 404)
 			}
 			const updated = await updateAccount(c.env.DB, account.accountId, {
-				isModerator: rank === 'community_mod',
+				isModerator: rank === 'community_mod' || rank === 'volunteer_mod',
 				isDeveloper: rank === 'developer',
+				isVolunteerModerator: rank === 'volunteer_mod',
 			})
 			logger.info('admin rank set', {
 				targetAccountId: account.accountId,
@@ -1302,6 +1340,65 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		return c.json({ success: true, appeals: rows.results ?? [] })
 	})
 
+	// ---- Volunteer moderator menu (limited; bans need owner review) ----------
+	.get('/api/mod/v1/me', async (c) => {
+		const a = await requireVolunteerMod(c)
+		if (!a) return c.json({ success: false, error: 'unauthorized' }, 401)
+		return c.json({ success: true, username: a.username, isVolunteerModerator: a.isVolunteerModerator === true, isOwner: OWNER_USERNAMES.has(a.username.toLowerCase()) })
+	})
+	.get('/api/mod/v1/reports/list', async (c) => {
+		const a = await requireVolunteerMod(c)
+		if (!a) return c.json({ success: false, error: 'unauthorized' }, 401)
+		await ensureReportColumns(c.env.DB)
+		const rows = await c.env.DB.prepare('SELECT * FROM report ORDER BY id DESC LIMIT 200').all<Record<string, unknown>>().catch(() => ({ results: [] as Record<string, unknown>[] }))
+		return c.json({ success: true, reports: rows.results ?? [] })
+	})
+	.post('/api/mod/v1/ban-proposals/create', async (c) => {
+		const a = await requireVolunteerMod(c)
+		if (!a) return c.json({ success: false, error: 'unauthorized' }, 401)
+		const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+		const username = typeof body.username === 'string' ? body.username.trim() : ''
+		const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+		const duration = typeof body.duration_minutes === 'number' && Number.isInteger(body.duration_minutes) && body.duration_minutes >= 0 ? body.duration_minutes : 0
+		if (!username || !reason) return c.json({ success: false, error: 'username and reason required' }, 400)
+		const target = await getAccountByUsername(c.env.DB, username)
+		if (!target) return c.json({ success: false, error: 'no such player' }, 404)
+		if (OWNER_USERNAMES.has(target.username.toLowerCase())) return c.json({ success: false, error: 'cannot propose ban for owner' }, 400)
+		await ensureBanProposals(c.env.DB)
+		const res = await c.env.DB.prepare('INSERT INTO ban_proposals (proposer_id,target_id,target_username,reason,duration_minutes,voice_ban,created_at) VALUES (?1,?2,?3,?4,?5,?6,?7)')
+			.bind(a.accountId, target.accountId, target.username, reason.slice(0,500), duration, body.voice_ban === true ? 1 : 0, new Date().toISOString()).run()
+		return c.json({ success: true, id: res.meta?.last_row_id, status: 'pending', note: 'Owner must confirm before any ban applies.' })
+	})
+	.get('/api/admin/v1/ban-proposals/list', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		await ensureBanProposals(c.env.DB)
+		const rows = await c.env.DB.prepare("SELECT * FROM ban_proposals ORDER BY id DESC LIMIT 100").all()
+		return c.json({ success: true, proposals: rows.results ?? [] })
+	})
+	.post('/api/admin/v1/ban-proposals/review', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+		const id = typeof body.id === 'number' ? body.id : 0
+		const decision = body.decision === 'confirm' ? 'confirmed' : body.decision === 'decline' ? 'declined' : ''
+		if (!id || !decision) return c.json({ success: false, error: 'id and decision confirm|decline required' }, 400)
+		await ensureBanProposals(c.env.DB)
+		const prop = await c.env.DB.prepare('SELECT * FROM ban_proposals WHERE id=?1').bind(id).first<Record<string, unknown>>()
+		if (!prop) return c.json({ success: false, error: 'no such proposal' }, 404)
+		if (prop.status !== 'pending') return c.json({ success: false, error: 'already reviewed' }, 400)
+		await c.env.DB.prepare('UPDATE ban_proposals SET status=?1, reviewed_at=?2 WHERE id=?3').bind(decision, new Date().toISOString(), id).run()
+		if (decision === 'declined') return c.json({ success: true, status: 'declined', banned: false })
+		const targetId = prop.target_id as number
+		const duration = prop.duration_minutes as number
+		const report = await createReport(c.env.DB, { reporterPlayerId: OPERATOR_ACCOUNT_ID, reportedPlayerId: targetId, reportCategory: 6, details: `${ADMIN_BAN_DETAILS_PREFIX}${prop.reason as string}` })
+		const banExpires = duration === 0 ? null : new Date(Date.now() + duration * 60_000).toISOString()
+		await banFromReport(c.env.DB, report.id, { banned: true, banExpires, bannedBy: OPERATOR_ACCOUNT_ID })
+		if (prop.voice_ban === 1) await updateAccount(c.env.DB, targetId, { voiceBanUntil: duration === 0 ? NEVER_EXPIRES_ISO : (banExpires as string) })
+		const ejectedImmediately = await pushAdminBan(c, targetId, prop.reason as string, duration)
+		return c.json({ success: true, status: 'confirmed', banned: true, ejectedImmediately })
+	})
+
 	// ---- Game reports (Flux website admin Reports -> Flux Rec tab) --------------
 	// Every in-game report kind: player/room/image/club/event/invention/item/chat/
 	// bug/screenshare. Kind derived for pre-kind-column rows.
@@ -1806,6 +1903,14 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		if (title.length === 0 || title.length > 120 || body.length === 0 || body.length > 4000) {
 			return c.json({ success: false as const, error: 'title_or_body_invalid' }, 400)
 		}
+		// Optional targeting: JSON array / comma list of account ids. Absent = everybody.
+		const rawTargets = form.get('targetAccountIds') ?? form.get('target_account_ids')
+		const targetAccountIds = parseTargetAccountIds(
+			rawTargets === null ? null : String(rawTargets)
+		)
+		if (rawTargets !== null && String(rawTargets).trim() !== '' && targetAccountIds === null) {
+			return c.json({ success: false as const, error: 'target_account_ids_invalid' }, 400)
+		}
 
 		const image = form.get('image')
 		let imageName = ''
@@ -1856,10 +1961,18 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		try {
 			await ensureAnnouncementTable(c.env.DB)
 			await c.env.DB.prepare(
-				`INSERT INTO announcement (announcement_id, title, body, image_name, created_by, created_at)
-				 VALUES (?1, ?2, ?3, ?4, ?5, ?6)`
+				`INSERT INTO announcement (announcement_id, title, body, image_name, created_by, created_at, target_account_ids)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
 			)
-				.bind(announcementId, title, body, imageName || null, OPERATOR_ACCOUNT_ID, createdAt)
+				.bind(
+					announcementId,
+					title,
+					body,
+					imageName || null,
+					OPERATOR_ACCOUNT_ID,
+					createdAt,
+					targetAccountIds ? JSON.stringify(targetAccountIds) : null
+				)
 				.run()
 		} catch (error) {
 			logger.error('failed to store RipoBot announcement', {
@@ -1884,11 +1997,19 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		}
 		let delivered = 0
 		try {
-			const result = await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).broadcast(
-				NotificationType.AnnouncementUpdate,
-				{ ...payload }
-			)
-			delivered = result.delivered
+			const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+			if (targetAccountIds) {
+				// Instant per-player push; hub queues for offline targets.
+				const results = await Promise.allSettled(
+					targetAccountIds.map((accountId) =>
+						hub.notifyPlayer(accountId, NotificationType.AnnouncementUpdate, { ...payload })
+					)
+				)
+				delivered = results.filter((r) => r.status === 'fulfilled').length
+			} else {
+				const result = await hub.broadcast(NotificationType.AnnouncementUpdate, { ...payload })
+				delivered = result.delivered
+			}
 		} catch (error) {
 			logger.error('failed to push RipoBot announcement update', {
 				announcementId,
@@ -1896,7 +2017,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			})
 		}
 
-		return c.json({ success: true as const, ...payload, delivered })
+		return c.json({ success: true as const, ...payload, delivered, targetAccountIds })
 	})
 	.get('/api/admin/v1/announcements/list', async (c) => {
 		const denied = await requireAdminKey(c)
@@ -1924,5 +2045,178 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		if (removed.imageName.startsWith('announcements/')) {
 			await deleteBlobs(c.env, 'IMAGES', removed.imageName).catch(() => {})
 		}
+		try {
+			const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+			if (removed.targetAccountIds) {
+				await Promise.allSettled(
+					removed.targetAccountIds.map((accountId) =>
+						hub.notifyPlayer(accountId, NotificationType.AnnouncementDelete, {
+							AnnouncementId: removed.announcementId,
+						})
+					)
+				)
+			} else {
+				await hub.broadcast(NotificationType.AnnouncementDelete, {
+					AnnouncementId: removed.announcementId,
+				})
+			}
+		} catch {
+			/* best-effort instant removal */
+		}
 		return c.json({ success: true as const, deleted: removed.announcementId })
+	})
+	// ---- Troll page (owner only, same requireAdminKey gate) -------------------
+	// Real levers only: hub pushes the client already handles (announcement,
+	// moderation kick/warning, logout, refresh), voice-ban flag, gift mint.
+	// Fly / Maker Pen / freeze / takeover have no server lever — client-side
+	// movement and input; dev rank (ranks/set) is the closest real unlock.
+	.post('/api/admin/v1/troll/action', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+		const username = typeof body.username === 'string' ? body.username.trim() : ''
+		const action = typeof body.action === 'string' ? body.action : ''
+		const message = typeof body.message === 'string' ? body.message.trim().slice(0, 500) : ''
+		if (!username || !action)
+			return c.json({ success: false as const, error: 'username and action are required' }, 400)
+		const account = await getAccountByUsername(c.env.DB, username)
+		if (!account) return c.json({ success: false as const, error: 'no such player' }, 404)
+		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+		const presence = await getPresence<{ roomInstanceId?: number }>(c.env.DB, account.accountId)
+		let detail = ''
+		try {
+			switch (action) {
+				case 'jumpscare': {
+					const payload: AnnouncementPayload = {
+						AnnouncementId: Date.now() * 1024 + 7,
+						AnnouncementType: 1,
+						Title: message || 'BOO!',
+						Body: 'The owner is watching you...',
+						ImageName: '',
+						LinkType: 0,
+						LinkName: '',
+						LinkButtonLabel: '',
+						LinkUri: '',
+						Platform: 0,
+						CreatedAt: new Date().toISOString(),
+					}
+					await hub.notifyPlayer(account.accountId, NotificationType.AnnouncementUpdate, { ...payload })
+					detail = 'jumpscare announcement pushed to target only'
+					break
+				}
+				case 'warn':
+				case 'kick_dorm': {
+					const frame: ModerationKickPayload = {
+						ReportCategory: KickReportCategory.Moderator,
+						Duration: 0,
+						GameSessionId: presence?.roomInstance?.roomInstanceId ?? 0,
+						IsHostKick: false,
+						Message: message || (action === 'warn' ? 'Warning from the owner.' : 'Sent to your dorm by the owner.'),
+						PlayerIdReporter: OPERATOR_ACCOUNT_ID,
+						IsBan: false,
+						IsVoiceModAutoban: false,
+						IsWarning: action === 'warn',
+						VoteKickReason: message,
+						TimeoutStartedAt: new Date().toISOString(),
+					}
+					if (action === 'kick_dorm') await deletePresence(c.env.DB, account.accountId)
+					await hub.notifyPlayerEphemeral(account.accountId, NotificationType.ModerationKick, { ...frame })
+					detail = action === 'warn' ? 'warning pushed' : 'kick-to-dorm pushed, presence cleared'
+					break
+				}
+				case 'mute':
+					await updateAccount(c.env.DB, account.accountId, {
+						voiceBanUntil: new Date(Date.now() + 60 * 60_000).toISOString(),
+					})
+					detail = 'voice muted 60 minutes (applies on voice reconnect)'
+					break
+				case 'unmute':
+					await c.env.DB.prepare(
+						`UPDATE account SET data = json_remove(data, '$.voiceBanUntil') WHERE account_id = ?1`
+					).bind(account.accountId).run()
+					detail = 'voice mute removed'
+					break
+				case 'logout':
+					await hub.notifyPlayerEphemeral(account.accountId, NotificationType.Logout, {})
+					detail = 'logout pushed'
+					break
+				case 'refresh':
+					await hub.notifyPlayerEphemeral(account.accountId, NotificationType.RefreshLogin, {})
+					detail = 'login refresh pushed'
+					break
+				case 'gift_bomb': {
+					const { id } = await createGift(c.env.DB, account.accountId, {
+						FromPlayerId: OPERATOR_ACCOUNT_ID,
+						ConsumableItemDesc: '',
+						ConsumableCount: 0,
+						AvatarItemDesc: '',
+						AvatarItemType: 0,
+						EquipmentPrefabName: '',
+						EquipmentModificationGuid: '',
+						CurrencyType: 2,
+						Currency: 100,
+						Xp: 0,
+						PackageType: 0,
+						Message: message || 'Trolled by the owner',
+						GiftRarity: 0,
+						Platform: -1,
+						PlatformsToSpawnOn: -1,
+						BalanceType: 0,
+						GiftContext: 0,
+					})
+					await hub.notifyPlayer(account.accountId, NotificationType.GiftPackageReceived, { Id: id })
+					detail = `gift box ${id} minted + pushed`
+					break
+				}
+				default:
+					return c.json({ success: false as const, error: `unknown troll action: ${action}` }, 400)
+			}
+		} catch (err) {
+			logger.error('troll action failed', { action, accountId: account.accountId, error: err instanceof Error ? err.message : String(err) })
+			return c.json({ success: false as const, error: 'troll action failed' }, 503)
+		}
+		logger.info('troll action', { action, targetAccountId: account.accountId })
+		return c.json({
+			success: true as const,
+			action,
+			username: account.username,
+			accountId: account.accountId,
+			online: presence !== null,
+			detail,
+		})
+	})
+	// Spectate preview: presence + room + latest photos. No live screen feed
+	// exists server-side (client renders locally, nothing streams frames up).
+	.get('/api/admin/v1/troll/spectate', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const username = (c.req.query('username') ?? '').trim()
+		if (!username) return c.json({ success: false as const, error: 'username is required' }, 400)
+		const account = await getAccountByUsername(c.env.DB, username)
+		if (!account) return c.json({ success: false as const, error: 'no such player' }, 404)
+		const presence = await getPresence(c.env.DB, account.accountId)
+		const roomId = presence ? presenceRoomId(presence.roomInstance) : null
+		const room = roomId !== null ? await getRoomById(c.env.DB, roomId) : null
+		const { results } = await c.env.DB.prepare(
+			`SELECT data FROM image WHERE player_id = ?1 ORDER BY id DESC LIMIT 6`
+		).bind(account.accountId).all<{ data: string }>().catch(() => ({ results: [] as Array<{ data: string }> }))
+		const photos = results.flatMap((r) => {
+			try {
+				const img = JSON.parse(r.data) as { Id?: number; ImageName?: string; RoomId?: number | null; CreatedAt?: string }
+				return img.ImageName
+					? [{ id: img.Id ?? null, imageUrl: `https://img.ripo-ripoteam.workers.dev/${img.ImageName}`, roomId: img.RoomId ?? null, createdAt: img.CreatedAt ?? null }]
+					: []
+			} catch {
+				return []
+			}
+		})
+		return c.json({
+			success: true as const,
+			username: account.username,
+			accountId: account.accountId,
+			online: presence !== null,
+			room: room ? { roomId: room.RoomId, name: room.Name, imageName: room.ImageName ?? null } : null,
+			photos,
+			note: 'Presence/room/photos only — no live screen stream exists server-side.',
+		})
 	})

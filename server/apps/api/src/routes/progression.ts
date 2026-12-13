@@ -600,10 +600,10 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 		describeRoute({
 			tags: ['Progression'],
 			summary: 'Active progression event id',
-			description: 'The limited-time weekly progression event currently running.',
+			description: 'No limited-time event (removed); 0 = none active. Weekly challenges remain in econ.',
 			responses: { 200: json(BareInteger, 'The active event id') },
 		}),
-		(c) => c.json(currentProgressionEvent().id)
+		(c) => c.json(0) // limited-time events removed; 0 = no active event
 	)
 	.get(
 		'/api/progressionEvents/event/:eventId{[0-9]+}',

@@ -74,6 +74,21 @@ import type { PlayerEventResponsePayload } from '../../../notify/src/notificatio
 import type { App } from '../context'
 import type { EventAttendeeRow, EventInput, EventTag, PlayerEvent } from '../events-db'
 
+
+/** Event create/update body: JSON or form (client builds differ; form was
+ * silently ignored, creating "Untitled Event" in room 0). Content-type
+ * decides — reading JSON first would consume a form body. */
+async function eventBody(c: Context<App>): Promise<unknown> {
+	const ct = c.req.header('content-type') ?? ''
+	if (ct.includes('application/json')) return c.req.json<unknown>().catch(() => ({}))
+	const formBody = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
+	// Tags may arrive as JSON string in a form field.
+	if (typeof formBody.Tags === 'string') {
+		try { formBody.Tags = JSON.parse(formBody.Tags) } catch { /* keep string */ }
+	}
+	return formBody
+}
+
 /** The notifications hub is a single global DO instance (see the `notify` worker). */
 const HUB_INSTANCE = 'global'
 
@@ -709,8 +724,9 @@ export const eventRoutes = new Hono<App>({ strict: false })
 
 	// Create. The creator comes from the bearer token, never the body — posting someone
 	// else's `CreatorPlayerId` doesn't make it theirs.
-	.post(
-		'/api/playerevents/v2',
+	.on(
+		['POST'],
+		['/api/playerevents/v2', '/api/playerevents/v1/create', '/api/playerevents/v1'],
 		describeRoute({
 			tags: ['Events'],
 			summary: 'Create a player event',
@@ -745,7 +761,7 @@ export const eventRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			const body = await c.req.json<unknown>().catch(() => ({}))
+			const body = await eventBody(c)
 			const input = parseEventBody(body)
 			// The one thing this route isn't lenient about. Everything else here defaults a
 			// missing or unusable field, but a name or description past the stored length
@@ -883,7 +899,7 @@ export const eventRoutes = new Hono<App>({ strict: false })
 			if (existing === null) return c.body(null, 404)
 			if (existing.CreatorPlayerId !== id) return c.body(null, 403)
 
-			const body = await c.req.json<unknown>().catch(() => ({}))
+			const body = await eventBody(c)
 			const input = parseEventBody(body)
 			// The stored event is passed so the window rule resolves against the bound this
 			// post isn't moving: an edit that only shifts the start still has to land inside

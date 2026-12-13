@@ -120,7 +120,19 @@ export const configRoutes = new Hono<App>({ strict: false })
 				'deploy-time base domain so share links point at this deployment.',
 			responses: { 200: json(ApiConfigV2, 'The client config') },
 		}),
-		(c) => c.json({ ...apiConfigV2, ShareBaseUrl: 'https://flux.sitey.my/{0}' })
+		(c) =>
+			c.json({
+				...apiConfigV2,
+				ShareBaseUrl: 'https://flux.sitey.my/{0}',
+				// All external/help buttons land on Flux social pages (public, no login).
+				HelpUrl: 'https://flux.sitey.my/help/',
+				SupportUrl: 'https://flux.sitey.my/support/',
+				CodeOfConductUrl: 'https://flux.sitey.my/conduct/',
+				TermsOfServiceUrl: 'https://flux.sitey.my/terms/',
+				PrivacyPolicyUrl: 'https://flux.sitey.my/privacy/',
+				DownloadUrl: 'https://flux.sitey.my/download/',
+				WebsiteUrl: 'https://flux.sitey.my/',
+			})
 	)
 	.get(
 		'/api/versioncheck/v4',
