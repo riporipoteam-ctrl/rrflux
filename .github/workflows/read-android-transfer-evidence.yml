@@ -1,6 +1,15 @@
-name: Read Android transfer and install evidence
+name: Read Android diagnostic evidence (selected run)
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Workflow run id
+        required: true
+        type: string
+      artifact_name:
+        description: Evidence artifact name
+        required: true
+        type: string
 permissions:
   actions: read
   contents: read
@@ -11,18 +20,17 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: android-transfer-diagnostics
+          name: ${{ inputs.artifact_name }}
           path: diagnostics
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 49164782583
-      - name: Show transfer and installer results
+          run-id: ${{ inputs.run_id }}
+      - name: Show diagnostic results
         shell: bash
         run: |
           set -euo pipefail
-          echo '--- Transfer result ---'
-          cat diagnostics/push.txt diagnostics/result.txt
-          echo '--- Android installer output ---'
-          if [ -f diagnostics/install.txt ]; then cat diagnostics/install.txt; else echo 'No installer output captured'; fi
+          for file in result.txt install.txt push.txt space.txt space-before.txt space-after-push.txt space-after.txt host-space.txt host-space-before.txt host-space-after.txt launch.txt pid.txt resumed.txt; do
+            if [ -f "diagnostics/$file" ]; then echo "--- $file ---"; cat "diagnostics/$file"; fi
+          done
+          if [ -f diagnostics/android-log.txt ]; then echo '--- Selected Android log ---'; tail -120 diagnostics/android-log.txt; fi
           echo '--- Available diagnostic files ---'
           ls -l diagnostics
-          if [ -f diagnostics/android-log.txt ]; then tail -150 diagnostics/android-log.txt; fi
