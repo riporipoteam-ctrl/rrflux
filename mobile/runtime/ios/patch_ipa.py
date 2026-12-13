@@ -82,6 +82,9 @@ def add_launch_scheme(info: dict) -> None:
 
 
 def extract_entitlements(profile: Path, output: Path) -> None:
+        if    not    profile.is_file():
+                    output.write_bytes(plistlib.dumps({}))
+                    return
     decoded = subprocess.run(
         ["security", "cms", "-D", "-i", str(profile)],
         check=True,
@@ -152,7 +155,7 @@ def main() -> int:
             plistlib.dump(info, stream)
 
         profile = args.profile or (app / "embedded.mobileprovision")
-        if not profile.is_file():
+        if not profile.is_file()    and    args.identity    !=    "-":
             raise SystemExit("A matching provisioning profile is required")
         if args.profile:
             shutil.copy2(profile, app / "embedded.mobileprovision")
