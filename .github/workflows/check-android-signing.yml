@@ -1,0 +1,30 @@
+name: Check Android release signing readiness
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Validate configured key without exposing it
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ]; then
+            echo 'Release signing key or keystore password is not configured. Do not publish a release or promise upgrade compatibility.'
+            exit 1
+          fi
+          umask 077
+          keystore=$(mktemp)
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 --decode > "$keystore"
+          keytool -list -keystore "$keystore" -alias fluxrec-mobile -storepass:env STORE_PASSWORD > /dev/null
+          echo 'A keystore and the required alias are configured. Future updates must retain this same key.'
