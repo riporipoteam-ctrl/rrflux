@@ -1260,6 +1260,10 @@ function enrichWithThumbnails(items: StoreItem[], includeConsumablePreview = fal
 					next.ThumbnailImageName = consumableThumb
 					changed = true
 				}
+				if (!next.ImageName) {
+					next.ImageName = consumableThumb
+					changed = true
+				}
 			} else if (recovered2025Thumb && existingThumb !== recovered2025Thumb) {
 				next.ThumbnailImageName = recovered2025Thumb
 				changed = true
@@ -1786,7 +1790,7 @@ async function loadCachedStorefrontResponse(
 	// serving a cached pre-fix catalog under the same SENTRY_RELEASE value.
 	const cacheKey = new Request(
 		new URL(
-			`/__storefront-cache/v5/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(path)}`,
+			`/__storefront-cache/v6/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(path)}`,
 			c.req.url
 		),
 		{ method: 'GET' }
@@ -1816,7 +1820,7 @@ async function loadCachedStorefrontResponse(
 		// Same enrichment the listing routes apply (thumbnails + real catalog descs),
 		// so what is bought is what was browsed and the grant keys the inventory row
 		// by the catalog's AvatarItemDesc.
-		catalog.StoreItems = enrichWithThumbnails(catalog.StoreItems, path === '/sf3-2025.json')
+		catalog.StoreItems = enrichWithThumbnails(catalog.StoreItems, true)
 		if (path === '/sf3-2025.json') {
 			catalog.StoreItems = withFiveStarUniqueBox(catalog.StoreItems)
 		}

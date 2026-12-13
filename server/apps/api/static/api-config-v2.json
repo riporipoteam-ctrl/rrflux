@@ -369,7 +369,7 @@
 		"MicSpamSamplePercentageForForceMuteToEnd": 0.2,
 		"MicSpamWarningStateVolumeMultiplier": 0.25
 	},
-	"ShareBaseUrl": "https://www.rec.example.com/{0}",
+	"ShareBaseUrl": "https://flux.sitey.my/{0}",
 	"StorefrontConfig": {
 		"MinPlayerLevelForGifting": 5,
 		"LatestStoreBadgeDateTime": "2020-01-01T00:00:00Z"

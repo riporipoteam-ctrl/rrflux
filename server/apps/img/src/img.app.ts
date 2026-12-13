@@ -717,13 +717,16 @@ app.get(
 		// still wins. Every path below uses the effective transform, so a
 		// thumbnail is small whether it comes from static assets, the canonical
 		// host, or the blob store.
-		const effectiveTransform =
-			transform ??
+		// Loading screens are full-screen: never downscale, even if the
+		// client asks for a thumbnail width (that made them blurry).
+		const effectiveTransform = key.startsWith('loading-screens/')
+			? null
+			: (transform ??
 			(STORE_THUMBNAIL_KEY.test(key)
 				? { width: STORE_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
 				: ROOM_THUMBNAIL_KEY.test(key) || key in BUNDLED_ROOM_IMAGES
 					? { width: ROOM_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
-					: null)
+					: null))
 
 		// Room catalog thumbnails are immutable upstream assets. Keep the small
 		// recovered catalog set local so newly restored templates do not render as

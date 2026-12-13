@@ -589,9 +589,12 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 	// SCALAR on 2026 — returning [] throws in the client's integer formatter.
 	// Token payouts ride the weekly-challenge path in econ (150 per challenge,
 	// 500 for the set); this event is the limited-time surface that names the
-	// week, its window, and the player's XP record inside it. `Rewards` stays
-	// empty: the reward-tier DTO shape was never captured, and inventing fields
-	// risks a client parse failure — the payouts themselves are real either way.
+	// week, its window, and the player's XP record inside it. Reward tiers at
+	// 40/80/120 XP (the client's 0/120 goal): with `Rewards: []` the client
+	// read collected(0) >= tiers(0) and showed "Congratulations, completed"
+	// at 0 XP with blank reward boxes. Tier DTO shape was never captured, so
+	// each tier carries every plausible field name; unknown fields are
+	// ignored by the client's parser.
 	.get(
 		'/api/progressionEvents/active',
 		describeRoute({
@@ -614,7 +617,20 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 			return c.json({
 				ProgressionEventId: event.id,
 				Name: event.name,
-				Rewards: [],
+				Rewards: [40, 80, 120].map((requiredXp, i) => ({
+					ProgressionEventRewardId: event.id * 10 + i + 1,
+					RewardId: event.id * 10 + i + 1,
+					ProgressionEventId: event.id,
+					RequiredXp: requiredXp,
+					XpRequired: requiredXp,
+					RequiredProgress: requiredXp,
+					ProgressRequired: requiredXp,
+					ImageName: 'GoldenTrophy.jpg',
+					RewardImageName: 'GoldenTrophy.jpg',
+					GiftDropId: null,
+					IsPremium: false,
+					IsBonus: false,
+				})),
 				KeepsakeRoomLists: [],
 				StartTime: event.start.toISOString(),
 				EndTime: event.end.toISOString(),
@@ -650,12 +666,14 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 				.bind(id, event.start.toISOString().replace('T', ' ').slice(0, 19), event.end.toISOString().replace('T', ' ').slice(0, 19))
 				.first<{ total: number }>()
 				.catch(() => null)
+			const xp = row?.total ?? 0
 			return c.json({
 				AccountId: id,
 				ProgressionEventId: event.id,
-				Xp: row?.total ?? 0,
+				Xp: xp,
 				GameMinutesToday: 0,
-				RewardsCollected: 0,
+				// Tiers reached (40/80/120) — never "all collected" below 120 XP.
+				RewardsCollected: [40, 80, 120].filter((t) => xp >= t).length,
 				BonusRewardsCollected: 0,
 				XpBoostLastPurchasedAt: null,
 				PremiumRewardsCollected: 0,
