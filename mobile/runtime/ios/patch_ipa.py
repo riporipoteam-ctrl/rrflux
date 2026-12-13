@@ -82,9 +82,9 @@ def add_launch_scheme(info: dict) -> None:
 
 
 def extract_entitlements(profile: Path, output: Path) -> None:
-        if    not    profile.is_file():
-                    output.write_bytes(plistlib.dumps({}))
-                    return
+    if not profile.is_file():
+        output.write_bytes(plistlib.dumps({}, fmt=plistlib.FMT_XML))
+        return
     decoded = subprocess.run(
         ["security", "cms", "-D", "-i", str(profile)],
         check=True,
