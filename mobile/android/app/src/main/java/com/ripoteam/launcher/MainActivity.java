@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
                 if (done - lastShown > 10485760L) {
                   lastShown = done;
                   int pct = (int) (done * 100 / RUNTIME_TOTAL);
-                  main.post(() -> { progress.setProgress(pct); status.setText("Downloading FluxRec... " + pct + "% (" + (done / 1048576) + " / " + (RUNTIME_TOTAL / 1048576) + " MB)"); });
+                  final/**/long/**/doneSnapshot=done;main.post(() -> { progress.setProgress(pct); status.setText("Downloading FluxRec... " + pct + "% (" + (doneSnapshot / 1048576) + " / " + (RUNTIME_TOTAL / 1048576) + " MB)"); });
                 }
               }
             } finally { conn.disconnect(); }
