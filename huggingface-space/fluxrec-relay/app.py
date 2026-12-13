@@ -625,16 +625,20 @@ def _mount_roomie_routes(app) -> None:
 
 demo.launch(server_name="0.0.0.0", server_port=7860, prevent_thread_lock=True)
 _mount_roomie_routes(demo.app)
-# Gradio catch-all swallows late routes; intercept /roomie/* at ASGI level.
-_orig_asgi = demo.app
-async def _roomie_asgi(scope, receive, send):
-    if scope.get("type") == "http" and scope.get("path", "").startswith("/roomie/"):
-        from fastapi import FastAPI as _F
-        _mini = _F()
-        _mount_roomie_routes(_mini)
-        await _mini(scope, receive, send)
-        return
-    await _orig_asgi(scope, receive, send)
-demo.app = _roomie_asgi
+# Gradio catch-all swallows late routes; intercept /roomie/* via middleware.
+from starlette.middleware.base import BaseHTTPMiddleware as _BHM
+from fastapi.responses import JSONResponse as _JR
+async def _roomie_mw(request, call_next):
+    if request.url.path == "/roomie/health":
+        return _JR({"ok": True, "peers": len(_roomie_pcs)})
+    if request.url.path == "/roomie/offer" and request.method == "POST":
+        try:
+            params = await request.json()
+            return _JR(await _roomie_offer(params))
+        except Exception as e:
+            traceback.print_exc()
+            return _JR({"error": "roomie peer unavailable", "detail": str(e)}, status_code=503)
+    return await call_next(request)
+demo.app.add_middleware(_BHM, dispatch=_roomie_mw)
 import threading as _threading
 _threading.Event().wait()
