@@ -1442,6 +1442,23 @@ const app = new Hono<App>()
 				Number.isNaN(membershipType) ? undefined : membershipType,
 				c.req.query('sortBy')
 			)
+			// Subscription club: subscribers are the members (no club_member rows).
+			if (members.length === 0) {
+				const subs = await c.env.DB.prepare(
+					'SELECT subscriber_id AS a FROM player_subscription WHERE subscribed_to_id = ?1'
+				)
+					.bind(clubId)
+					.all<{ a: number }>()
+					.catch(() => ({ results: [] as Array<{ a: number }> }))
+				for (const r of subs.results ?? []) {
+					members.push({
+						ClubMemberId: r.a,
+						ClubId: clubId,
+						AccountId: r.a,
+						MembershipType: ClubMembershipType.Member,
+					} as never)
+				}
+			}
 			return c.json({ error: '', success: true, value: members })
 		}
 	)
