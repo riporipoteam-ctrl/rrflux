@@ -497,9 +497,25 @@ const app = new Hono<App>()
 			)
 				.bind(id)
 				.all<{ a: number; n: number }>()
-			return c.json(
-				(rows.results ?? []).map((r) => ({ AccountId: r.a, ClubId: r.a, SubscriberCount: r.n }))
-			)
+			const mine = (rows.results ?? []).map((r) => ({
+				AccountId: r.a,
+				ClubId: r.a,
+				SubscriberCount: r.n,
+				MembershipType: ClubMembershipType.Member,
+				MyMembershipType: ClubMembershipType.Member,
+			}))
+			// Own subscription club: caller is its Creator — without this row the
+			// client greys out New Announcement / Subscribers on own profile.
+			if (!mine.some((r) => r.AccountId === id)) {
+				mine.push({
+					AccountId: id,
+					ClubId: id,
+					SubscriberCount: await countSubscribers(c, id),
+					MembershipType: ClubMembershipType.Creator,
+					MyMembershipType: ClubMembershipType.Creator,
+				})
+			}
+			return c.json(mine)
 		}
 	)
 
@@ -545,6 +561,19 @@ const app = new Hono<App>()
 				ClubId: accountId,
 				SubscriberCount: subscriberCount,
 				IsSubscribed: isSubscribed,
+				MembershipType:
+					id === accountId
+						? ClubMembershipType.Creator
+						: isSubscribed
+							? ClubMembershipType.Member
+							: ClubMembershipType.None,
+				MyMembershipType:
+					id === accountId
+						? ClubMembershipType.Creator
+						: isSubscribed
+							? ClubMembershipType.Member
+							: ClubMembershipType.None,
+				IsCreator: id === accountId,
 			})
 		}
 	)
