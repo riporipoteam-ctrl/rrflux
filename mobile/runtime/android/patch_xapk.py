@@ -35,32 +35,46 @@ def run(*args: str) -> None:
 
 
 def copy_zip_without_signatures(source: Path, target: Path, replacements: dict[str, Path]) -> None:
-    with zipfile.ZipFile(source, "r") as incoming, zipfile.ZipFile(target, "w", allowZip64=True) as outgoing:
-        names = set()
-        for item in incoming.infolist():
-            upper = item.filename.upper()
-            if upper.startswith("META-INF/") and upper.endswith((".RSA", ".DSA", ".EC", ".SF", "MANIFEST.MF")):
-                continue
-            names.add(item.filename)
-            if item.filename in replacements:
-                replacement = replacements[item.filename]
+    # APK entries must have ordinary ZIP headers, even when the outer XAPK
+    # needs ZIP64. Do not copy stale ZIP64 or alignment extras from the input;
+    # zipfile writes fresh size/CRC fields, and zipalign adds fresh padding.
+    try:
+        with zipfile.ZipFile(source, "r") as incoming, zipfile.ZipFile(target, "w", allowZip64=False) as outgoing:
+            seen: set[str] = set()
+            for item in incoming.infolist():
+                upper = item.filename.upper()
+                if upper.startswith("META-INF/") and upper.endswith((".RSA", ".DSA", ".EC", ".SF", "MANIFEST.MF")):
+                    continue
+                if item.filename in seen:
+                    raise SystemExit(f"Duplicate APK entry in {source.name}: {item.filename}")
+                seen.add(item.filename)
+                replacement = replacements.get(item.filename)
                 info = zipfile.ZipInfo(item.filename, item.date_time)
-                info.compress_type = zipfile.ZIP_STORED
+                info.compress_type = item.compress_type if replacement is None else zipfile.ZIP_STORED
+                info.create_system = item.create_system
                 info.external_attr = item.external_attr
-                with replacement.open("rb") as src, outgoing.open(info, "w", force_zip64=True) as dst:
+                info.internal_attr = item.internal_attr
+                info.file_size = item.file_size if replacement is None else replacement.stat().st_size
+                if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                    raise SystemExit(f"Unsupported APK compression in {source.name}: {item.filename}")
+                if item.is_dir():
+                    outgoing.writestr(info, b"")
+                    continue
+                entry = incoming.open(item, "r") if replacement is None else replacement.open("rb")
+                with entry as src, outgoing.open(info, "w") as dst:
                     shutil.copyfileobj(src, dst, 1024 * 1024)
-                continue
-            with incoming.open(item, "r") as src, outgoing.open(item, "w", force_zip64=True) as dst:
-                shutil.copyfileobj(src, dst, 1024 * 1024)
 
-        for name, replacement in replacements.items():
-            if name in names:
-                continue
-            info = zipfile.ZipInfo(name)
-            info.compress_type = zipfile.ZIP_STORED
-            info.external_attr = 0o755 << 16
-            with replacement.open("rb") as src, outgoing.open(info, "w", force_zip64=True) as dst:
-                shutil.copyfileobj(src, dst, 1024 * 1024)
+            for name, replacement in replacements.items():
+                if name in seen:
+                    continue
+                info = zipfile.ZipInfo(name)
+                info.compress_type = zipfile.ZIP_STORED
+                info.external_attr = 0o755 << 16
+                info.file_size = replacement.stat().st_size
+                with replacement.open("rb") as src, outgoing.open(info, "w") as dst:
+                    shutil.copyfileobj(src, dst, 1024 * 1024)
+    except zipfile.LargeZipFile as exc:
+        raise SystemExit(f"Cannot write {source.name} with standard ZIP headers: {exc}") from exc
 
 
 def has_entry(apk: Path, entry: str) -> bool:
@@ -104,9 +118,14 @@ def patch(args: argparse.Namespace) -> None:
             apk_entries = [item for item in xapk.infolist() if not item.is_dir() and item.filename.lower().endswith(".apk")]
             if not apk_entries:
                 raise SystemExit("The selected XAPK contains no APK splits.")
+            split_names: set[str] = set()
             for item in apk_entries:
-                destination = split_dir / Path(item.filename).name
-                with xapk.open(item) as src, destination.open("wb") as dst:
+                basename = Path(item.filename).name
+                if basename.casefold() in split_names:
+                    raise SystemExit(f"Duplicate split APK filename: {basename}")
+                split_names.add(basename.casefold())
+                destination = split_dir / basename
+                with xapk.open(item) as src, destination.open("xb") as dst:
                     shutil.copyfileobj(src, dst, 1024 * 1024)
 
         arm_split = next((apk for apk in split_dir.glob("*.apk") if has_entry(apk, ARM_LIB)), None)
@@ -135,7 +154,7 @@ def patch(args: argparse.Namespace) -> None:
             signed = signed_dir / apk.name
             replacements = {ARM_LIB: patched_main, HOOK_LIB: hook} if apk == arm_split else {}
             copy_zip_without_signatures(apk, unsigned, replacements)
-            run(str(zipalign), "-f", "-p", "4", str(unsigned), str(aligned))
+            run(str(zipalign), "-P", "16", "-f", "4", str(unsigned), str(aligned))
             run(
                 str(apksigner), "sign", "--ks", str(args.keystore), "--ks-key-alias", "fluxrec-mobile",
                 "--ks-pass", f"pass:{args.password}", "--key-pass", f"pass:{args.password}",
@@ -143,6 +162,7 @@ def patch(args: argparse.Namespace) -> None:
                 "--out", str(signed), str(aligned),
             )
             run(str(apksigner), "verify", "--verbose", str(signed))
+            run(str(zipalign), "-c", "-P", "16", "4", str(signed))
 
         output.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED, allowZip64=True) as bundle:
