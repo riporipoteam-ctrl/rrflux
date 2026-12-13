@@ -200,6 +200,10 @@ export async function getMembership(
 	clubId: number,
 	accountId: number
 ): Promise<ClubMembershipType> {
+	// Subscription clubs are keyed by the creator's account id; the creator
+	// has no club_member row but is Creator by definition. Without this the
+	// client greys out New Announcement / Subscribers on own profile.
+	if (clubId === accountId) return ClubMembershipType.Creator
 	const row = await db
 		.prepare('SELECT membership_type AS t FROM club_member WHERE club_id = ?1 AND account_id = ?2')
 		.bind(clubId, accountId)
