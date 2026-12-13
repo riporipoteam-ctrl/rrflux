@@ -618,6 +618,7 @@ def _mount_roomie_routes(app) -> None:
     log("roomie webrtc peer routes mounted (POST /offer, GET /health)")
 
 
+demo.launch(server_name="0.0.0.0", server_port=7860, prevent_thread_lock=True)
 _mount_roomie_routes(demo.app)
-
-demo.launch(server_name="0.0.0.0", server_port=7860)
+import threading as _threading
+_threading.Event().wait()
