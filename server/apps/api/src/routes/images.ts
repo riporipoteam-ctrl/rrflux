@@ -310,11 +310,18 @@ export const imageRoutes = new Hono<App>({ strict: false })
 
 			// Record the image metadata (the `image` table the img worker owns), pulling
 			// the fields the client provided in imgMeta.
-			await createImage(c.env.DB, {
+			const created = await createImage(c.env.DB, {
 				imageName: name,
 				playerId: id,
 				type: savedImageType,
-				accessibility: num(meta.accessibility),
+				accessibility:
+					num(meta.accessibility) ??
+					num(meta.Accessibility) ??
+					(meta.isPublic === true || meta.IsPublic === true
+						? 1
+						: meta.isPublic === false || meta.IsPublic === false
+							? 0
+							: undefined),
 				roomId: roomId !== undefined && roomId > 0 ? roomId : null,
 				description: typeof meta.description === 'string' ? meta.description : null,
 				taggedPlayerIds: Array.isArray(meta.playerIds)
@@ -323,7 +330,9 @@ export const imageRoutes = new Hono<App>({ strict: false })
 				playerEventId: playerEventId !== undefined && playerEventId > 0 ? playerEventId : null,
 			})
 
-			return c.json({ ImageName: name })
+			// Full record incl. Id — client needs SavedImageId for the public/private
+			// toggle (modifyaccessibility) and share link; ImageName-only gave id 0.
+			return c.json({ ...created, SavedImageId: created.Id })
 		}
 	)
 
@@ -669,16 +678,49 @@ export const imageRoutes = new Hono<App>({ strict: false })
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 
-			const parsed = ModifyImageAccessibilityRequest.safeParse(await c.req.json().catch(() => null))
-			if (!parsed.success) return c.json({ error: 'SavedImageId and Accessibility are required' }, 400)
-			const { SavedImageId, Accessibility } = parsed.data
+			const ct = c.req.header('content-type') ?? ''
+			const raw: Record<string, unknown> = ct.includes('application/json')
+				? ((await c.req.json().catch(() => null)) as Record<string, unknown> | null) ?? {}
+				: ((await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>)
+			const toNum = (v: unknown): number | undefined => {
+				const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN
+				return Number.isInteger(n) ? n : undefined
+			}
+			let SavedImageId =
+				toNum(raw.SavedImageId) ?? toNum(raw.savedImageId) ?? toNum(raw.Id) ?? toNum(raw.id)
+			const imageName =
+				typeof raw.ImageName === 'string'
+					? raw.ImageName
+					: typeof raw.imageName === 'string'
+						? raw.imageName
+						: undefined
+			const Accessibility =
+				toNum(raw.Accessibility) ??
+				toNum(raw.accessibility) ??
+				(raw.isPublic === true || raw.IsPublic === true || raw.isPublic === 'true'
+					? 1
+					: raw.isPublic === false || raw.IsPublic === false || raw.isPublic === 'false'
+						? 0
+						: raw.visibility === 'public'
+							? 1
+							: raw.visibility === 'private'
+								? 0
+								: raw.visibility === 'friends'
+									? 2
+									: undefined)
+			if (Accessibility === undefined || (SavedImageId === undefined && !imageName))
+				return c.json({ error: 'SavedImageId and Accessibility are required' }, 400)
 
-			const image = await getImageById(c.env.DB, SavedImageId)
+			const image =
+				SavedImageId !== undefined
+					? await getImageById(c.env.DB, SavedImageId)
+					: await getImageByName(c.env.DB, imageName as string)
+			if (image) SavedImageId = image.Id
 			if (!image) return c.notFound()
 			if (image.PlayerId !== id) return c.json({ error: 'Not your photo' }, 403)
 
-			await setImageAccessibility(c.env.DB, SavedImageId, Accessibility)
-			const updated = (await getImageById(c.env.DB, SavedImageId)) ?? image
+			await setImageAccessibility(c.env.DB, image.Id, Accessibility)
+			const updated = (await getImageById(c.env.DB, image.Id)) ?? image
 			return c.json(updated)
 		}
 	)
