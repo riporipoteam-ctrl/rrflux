@@ -1,0 +1,62 @@
+name: Retest original APK with verified Downloads staging
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools emulator system-images;android-34;google_apis;x86_64'
+      - name: Stage exact original package and use Android Files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          sudo chmod a+rw /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/flux-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name flux-files-control --package 'system-images;android-34;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd flux-files-control -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 -partition-size 16384 > evidence/emulator.log 2>&1 &
+          curl --fail --silent --show-error --location --retry 2 'https://huggingface.co/datasets/riponoob/rrflux-game/resolve/b1af87a03cb493998eca2a2942438ef5394a0f44/mobile/android-test/49156493478/FluxRec-Android-2026032301-test.apk?download=true' -o original.apk
+          digest=add19bd18f02686090c379c5202115358de569d24305c7c35fc2c2e3e0682242
+          printf '%s  original.apk\n' "$digest" | sha256sum --check
+          timeout 150 adb wait-for-device
+          timeout 150 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell df -h /data | tee evidence/space.txt
+          target=/sdcard/Download/FluxRec-Test.apk
+          if ! timeout 120 adb push -Z original.apk "$target"; then
+            if ! adb shell stat -c %s "$target" | grep -Fx 2400477510; then
+              timeout 120 adb push -Z original.apk /data/local/tmp/fluxrec-control.apk
+              timeout 120 adb shell cp /data/local/tmp/fluxrec-control.apk "$target"
+              adb shell rm -f /data/local/tmp/fluxrec-control.apk
+            fi
+          fi
+          adb shell sha256sum "$target" | tee evidence/staged-hash.txt
+          grep -F "$digest" evidence/staged-hash.txt
+          adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$target"
+          python3 - <<'PY'
+          from pathlib import Path
+          from textwrap import dedent
+          workflow=Path('.github/workflows/diagnose-android-file-install.yml').read_text()
+          section=workflow.split('      - name: Tap the APK in Android Files and collect the installer result\n',1)[1]
+          source=dedent(section.partition("          python3 - <<'PY'\n")[2].partition('\n          PY\n')[0])
+          assert 'def find_result' in source
+          compile(source,'ui_install.py','exec')
+          Path('ui_install.py').write_text(source)
+          PY
+          adb logcat -b all -c
+          trap 'adb logcat -b main -b system -b events -d -v brief > evidence/installer.log; adb exec-out screencap -p > evidence/installer.png; grep -Ei "INSTALL_FAILED|INSTALL_PARSE|PackageInstaller|PackageManager.*(failed|invalid|stage|scan)|Staging failed" evidence/installer.log | tail -65 || true' EXIT
+          python3 ui_install.py | tee evidence/ui-install.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-files-original-control-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
