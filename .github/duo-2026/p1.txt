@@ -50,3 +50,4 @@ shot:watch_after
 click:1404,1008
 wait:20
 shot:chat_tab
+// retest
