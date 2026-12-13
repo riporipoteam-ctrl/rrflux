@@ -41,10 +41,16 @@ import {
 	setLoadingScreenActive,
 } from '../loading-screens-db'
 import {
+	deleteAnnouncement,
+	ensureAnnouncementTable,
+	listAnnouncements,
+} from '../announcements-db'
+import {
 	ADMIN_BAN_DETAILS_PREFIX,
 	adminBanReason,
 	banFromReport,
 	createReport,
+	ensureReportColumns,
 	getActiveBan,
 	getBansInForce,
 } from '../reports-db'
@@ -1296,6 +1302,82 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		return c.json({ success: true, appeals: rows.results ?? [] })
 	})
 
+	// ---- Game reports (Flux website admin Reports -> Flux Rec tab) --------------
+	// Every in-game report kind: player/room/image/club/event/invention/item/chat/
+	// bug/screenshare. Kind derived for pre-kind-column rows.
+	.get('/api/admin/v1/reports/list', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		await ensureReportColumns(c.env.DB)
+		const kind = c.req.query('kind') || null
+		const rows = await c.env.DB.prepare(
+			`SELECT * FROM report
+			 WHERE (?1 IS NULL OR COALESCE(report_kind,
+			   CASE WHEN event_id IS NOT NULL THEN 'event'
+			        WHEN invention_id IS NOT NULL THEN 'invention'
+			        WHEN custom_avatar_item_id IS NOT NULL THEN 'custom-avatar-item'
+			        WHEN chat_message_id IS NOT NULL THEN 'chat'
+			        ELSE 'player' END) = ?1)
+			 ORDER BY id DESC LIMIT 200`
+		)
+			.bind(kind)
+			.all<Record<string, unknown>>()
+			.catch(() => ({ results: [] as Record<string, unknown>[] }))
+		const reports = rows.results ?? []
+		const ids = [
+			...new Set(
+				reports.flatMap((r) => [r.reporter_player_id, r.reported_player_id] as number[])
+			),
+		]
+		const accounts = ids.length ? await getAccountsByIds(c.env.DB, ids).catch(() => []) : []
+		const byId = new Map(accounts.map((a) => [a.accountId, a.username]))
+		const derive = (r: Record<string, unknown>) =>
+			(r.report_kind as string | null) ??
+			(r.event_id != null
+				? 'event'
+				: r.invention_id != null
+					? 'invention'
+					: r.custom_avatar_item_id != null
+						? 'custom-avatar-item'
+						: r.chat_message_id != null
+							? 'chat'
+							: 'player')
+		return c.json({
+			success: true as const,
+			reports: reports.map((r) => ({
+				id: r.id,
+				kind: derive(r),
+				targetId:
+					(r.target_id as string | null) ??
+					(r.event_id ?? r.invention_id ?? r.custom_avatar_item_id ?? r.chat_message_id ?? null),
+				category: r.report_category,
+				details: r.details,
+				reporterId: r.reporter_player_id,
+				reporterUsername: byId.get(r.reporter_player_id as number) ?? `player:${r.reporter_player_id}`,
+				reportedId: r.reported_player_id,
+				reportedUsername: byId.get(r.reported_player_id as number) ?? `player:${r.reported_player_id}`,
+				roomId: r.room_id,
+				banned: r.banned === 1,
+				resolvedAt: (r.resolved_at as string | null) ?? null,
+				createdAt: r.created_at,
+			})),
+		})
+	})
+	.post('/api/admin/v1/reports/resolve', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		await ensureReportColumns(c.env.DB)
+		const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+		const id = typeof body.id === 'number' ? body.id : Number.parseInt(String(body.id ?? ''), 10)
+		if (!Number.isInteger(id) || id <= 0) {
+			return c.json({ success: false, error: 'id is required' }, 400)
+		}
+		await c.env.DB.prepare('UPDATE report SET resolved_at = ?2 WHERE id = ?1')
+			.bind(id, new Date().toISOString())
+			.run()
+		return c.json({ success: true as const })
+	})
+
 	// ---- Ban list ---------------------------------------------------------------
 	// Every account-wide ban currently in force, newest first. Feeds the Discord
 	// `/fluxbans` command and the NL "list bans". Timed bans that already expired
@@ -1772,6 +1854,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			Date.now() * 1024 + (crypto.getRandomValues(new Uint16Array(1))[0]! % 1024)
 		const createdAt = new Date().toISOString()
 		try {
+			await ensureAnnouncementTable(c.env.DB)
 			await c.env.DB.prepare(
 				`INSERT INTO announcement (announcement_id, title, body, image_name, created_by, created_at)
 				 VALUES (?1, ?2, ?3, ?4, ?5, ?6)`
@@ -1814,4 +1897,32 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		}
 
 		return c.json({ success: true as const, ...payload, delivered })
+	})
+	.get('/api/admin/v1/announcements/list', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const announcements = await listAnnouncements(c.env.DB)
+		return c.json({
+			success: true as const,
+			announcements: announcements.map((a) => ({
+				...a,
+				imageUrl: a.imageName
+					? `https://img.ripo-ripoteam.workers.dev/${a.imageName}`
+					: '',
+			})),
+		})
+	})
+	.post('/api/admin/v1/announcements/delete', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+		const id = typeof body.id === 'number' ? body.id : Number(body.id)
+		if (!Number.isFinite(id) || id <= 0)
+			return c.json({ success: false as const, error: 'id is required' }, 400)
+		const removed = await deleteAnnouncement(c.env.DB, id)
+		if (!removed) return c.json({ success: false as const, error: 'no such announcement' }, 404)
+		if (removed.imageName.startsWith('announcements/')) {
+			await deleteBlobs(c.env, 'IMAGES', removed.imageName).catch(() => {})
+		}
+		return c.json({ success: true as const, deleted: removed.announcementId })
 	})

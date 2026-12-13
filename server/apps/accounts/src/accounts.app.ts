@@ -179,21 +179,22 @@ interface ShopCatalogEntry {
 	boosts?: number
 }
 
-// Boost-pack prices mirror econ's with2026RoomBoostPrices (32322 → 1500 for 3,
-// 32323 → 4500 for 10). The purchase re-validates against econ's priceCheck,
+// Boost-pack prices mirror econ's with2026RoomBoostPrices after the Dec 13
+// price cut (32322: 1500 → 600 for 3, 32323: 4500 → 1800 for 10). The purchase
+// re-validates against econ's priceCheck,
 // so a drifted price here fails as 409 instead of over/undercharging.
 const SHOP_CATALOG: ShopCatalogEntry[] = [
 	{
 		id: 'plus',
 		name: 'Flux Rec+',
 		description: 'Flux Rec+ membership for 1 month — subscriber prices in the game store.',
-		price: 10000,
+		price: 4000,
 	},
 	{
 		id: 'roomBoost3',
 		name: 'Room Boost ×3',
 		description: '3 room boosts — boost a room’s visibility in the game.',
-		price: 1500,
+		price: 600,
 		purchasableItemId: 32322,
 		boosts: 3,
 	},
@@ -201,7 +202,7 @@ const SHOP_CATALOG: ShopCatalogEntry[] = [
 		id: 'roomBoost10',
 		name: 'Room Boost ×10',
 		description: '10 room boosts — boost a room’s visibility in the game.',
-		price: 4500,
+		price: 1800,
 		purchasableItemId: 32323,
 		boosts: 10,
 	},
@@ -209,9 +210,9 @@ const SHOP_CATALOG: ShopCatalogEntry[] = [
 
 /** Token packs bought with Flux Coins (site currency) — keep in sync with the site. */
 const TOKEN_PACKS: Record<string, { id: string; tokens: number; coins: number }> = {
-	tokens1000: { id: 'tokens1000', tokens: 1000, coins: 500 },
-	tokens5000: { id: 'tokens5000', tokens: 5000, coins: 2000 },
-	tokens15000: { id: 'tokens15000', tokens: 15000, coins: 5000 },
+	tokens1000: { id: 'tokens1000', tokens: 1000, coins: 200 },
+	tokens5000: { id: 'tokens5000', tokens: 5000, coins: 800 },
+	tokens15000: { id: 'tokens15000', tokens: 15000, coins: 2000 },
 }
 
 /** Whether the account’s Plus membership is currently active. */

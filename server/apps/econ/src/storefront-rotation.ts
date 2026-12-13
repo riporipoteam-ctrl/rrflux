@@ -333,21 +333,32 @@ function pickFromPool(pool: StoreItem[], count: number, rng: () => number): Stor
  * Generate the 5 items for the given day index: 2 avatar items, 2 consumables,
  * 1 gift box. Returns { items, nextUpdateMs }.
  */
-export function buildStorefrontRotation(nowMs: number = Date.now()): {
+export function buildStorefrontRotation(
+	nowMs: number = Date.now(),
+	options: { includeConsumables?: boolean } = {}
+): {
 	items: StoreItem[]
 	nextUpdateMs: number
 } {
 	const day = dayIndex(nowMs)
 	const rng = mulberry32(day * 2654435761)
 
-	// 2 avatar + 2 consumable + 1 box = 5 items.
-	// Consumable picks go through withTokenPrice so a rotation-drawn quest-currency
-	// item (e.g. an Explosive potion) lists at a token price players can actually pay.
-	const selected: StoreItem[] = [
-		...pickFromPool(POOLS.avatar, STOREFRONT_SIZE - CONSUMABLE_COUNT - BOX_COUNT, rng),
-		...pickFromPool(POOLS.consumable, CONSUMABLE_COUNT, rng).map(withTokenPrice),
-		...pickFromPool(POOLS.boxes, BOX_COUNT, rng),
-	]
+	// Storefront 2 is the Rec Center CLOTHING popup shop (outside the food
+	// court); food/backpack consumables have their own storefront (sf300, the
+	// food-court shop) and the general store (sf3). The rotation used to mix
+	// 2 consumables + every food/potion/film into sf2, so the clothing shop
+	// showed food. Default is now clothing only: 4 avatar + 1 box.
+	// includeConsumables restores the old mix for buy-by-id fallback lookups.
+	const selected: StoreItem[] = options.includeConsumables
+		? [
+				...pickFromPool(POOLS.avatar, STOREFRONT_SIZE - CONSUMABLE_COUNT - BOX_COUNT, rng),
+				...pickFromPool(POOLS.consumable, CONSUMABLE_COUNT, rng).map(withTokenPrice),
+				...pickFromPool(POOLS.boxes, BOX_COUNT, rng),
+			]
+		: [
+				...pickFromPool(POOLS.avatar, STOREFRONT_SIZE - BOX_COUNT, rng),
+				...pickFromPool(POOLS.boxes, BOX_COUNT, rng),
+			]
 
 	const items = selected.map((item, idx) => {
 		const isPlusExclusive = idx >= selected.length - PLUS_EXCLUSIVE_COUNT
@@ -377,12 +388,15 @@ export function buildStorefrontRotation(nowMs: number = Date.now()): {
  * potion/film/KO-icon consumables (always shown, not rotated) so players can
  * reliably buy them.
  */
-export function buildRecCenterStorefront(nowMs: number = Date.now()): Record<string, unknown> {
-	const { items, nextUpdateMs } = buildStorefrontRotation(nowMs)
-	// Append food items (always available, not part of rotation)
-	const foodItems = getFoodItems()
-	// Append potions, film, and KO icons (always available, not part of rotation)
-	const alwaysVisible = getAlwaysVisibleConsumables()
+export function buildRecCenterStorefront(
+	nowMs: number = Date.now(),
+	options: { includeConsumables?: boolean } = {}
+): Record<string, unknown> {
+	const { items, nextUpdateMs } = buildStorefrontRotation(nowMs, options)
+	// Food/potions/film/KO icons only in the fallback mix — see the rotation
+	// comment: sf2 is the clothing popup, food lives on sf300/sf3.
+	const foodItems = options.includeConsumables ? getFoodItems() : []
+	const alwaysVisible = options.includeConsumables ? getAlwaysVisibleConsumables() : []
 	// Dedupe: a rotation pick can also be an always-visible item (e.g. the seeded
 	// consumable/box roll lands on Supreme Pizza). The client would render it twice.
 	const seen = new Set(items.map((i) => i.PurchasableItemId))

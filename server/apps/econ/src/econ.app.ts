@@ -196,6 +196,13 @@ import {
 	updateRoomCurrency,
 } from './room-currency-db'
 import { buildRecCenterStorefront, repriceDeadCurrencyItems } from './storefront-rotation'
+import { applyPricePolicy, isWeekendUtc } from './pricing'
+import {
+	addToWishlist,
+	getWishlist,
+	isOnWishlistBulk,
+	removeFromWishlist,
+} from './wishlist-db'
 
 import type { Context } from 'hono'
 import type {
@@ -403,6 +410,14 @@ const adCarouselItems = [
  */
 async function authedId(c: Context<App>): Promise<number | null> {
 	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+}
+
+/** Wishlist post fields: form or JSON, whichever the client sent. */
+async function wishlistFields(c: Context<App>): Promise<Record<string, unknown>> {
+	const json = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
+	if (json && typeof json === 'object' && !Array.isArray(json)) return json
+	const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
+	return form && typeof form === 'object' ? form : {}
 }
 
 /**
@@ -849,10 +864,11 @@ const SUBSCRIPTION_LEVEL_GOLD = 0
  */
 function plusPriceTokens(env: Record<string, unknown>): number | null {
 	const raw = env.PLUS_PRICE_TOKENS
-	// Flux Rec Plus costs 10,000 tokens for 30 days, with a weekly discount to 6,500
+	// Flux Rec Plus costs 4,000 tokens for 30 days (cut from 10,000 Dec 13, 2026
+	// with the store-wide price cut), with a weekly discount
 	// every Saturday (UTC) — the price the in-game buy dialog shows. PLUS_PRICE_TOKENS
 	// overrides the regular price (0 disables token purchases); the discount scales with it.
-	const regular = raw === undefined || raw === null ? 10000 : intVar(raw, -1)
+	const regular = raw === undefined || raw === null ? 4000 : intVar(raw, -1)
 	if (regular < 0) return null
 	if (env.PLUS_WEEKLY_DISCOUNT === '0') return regular
 	return new Date().getUTCDay() === 6 ? Math.round((regular * 0.65) / 100) * 100 : regular
@@ -1728,8 +1744,10 @@ async function loadStorefront(
 		return Array.isArray(catalog.StoreItems)
 			? {
 					...catalog,
-					StoreItems: with2026CustomAvatarItemIds(
-						removeUnrenderable2026Items(enrichWithThumbnails(catalog.StoreItems, true))
+					StoreItems: applyPricePolicy(
+						with2026CustomAvatarItemIds(
+							removeUnrenderable2026Items(enrichWithThumbnails(catalog.StoreItems, true))
+						)
 					),
 				}
 			: null
@@ -1764,7 +1782,7 @@ async function loadCachedStorefrontResponse(
 	// serving a cached pre-fix catalog under the same SENTRY_RELEASE value.
 	const cacheKey = new Request(
 		new URL(
-			`/__storefront-cache/v4/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${encodeURIComponent(path)}`,
+			`/__storefront-cache/v5/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(path)}`,
 			c.req.url
 		),
 		{ method: 'GET' }
@@ -1802,6 +1820,9 @@ async function loadCachedStorefrontResponse(
 			catalog.StoreItems = with2026CustomAvatarItemIds(
 				removeUnrenderable2026Items(catalog.StoreItems)
 			)
+		// Price policy last, so every enrichment above (boost packs, RRO items,
+		// catalog wearables) is cut/saled the same way browse and buy see it.
+		catalog.StoreItems = applyPricePolicy(catalog.StoreItems)
 	}
 	const response = new Response(JSON.stringify(catalog), {
 		headers: {
@@ -1820,8 +1841,14 @@ async function loadCachedStorefrontResponse(
 }
 
 function recCenterFallbackItems(): StoreItem[] {
-	const catalog = buildRecCenterStorefront() as unknown as Storefront
-	return Array.isArray(catalog.StoreItems) ? enrichWithThumbnails(catalog.StoreItems, true) : []
+	// Buy-by-id fallback only: keep the consumables the clothing storefront no
+	// longer lists, so a food-court purchase naming storefront 2 still resolves.
+	const catalog = buildRecCenterStorefront(Date.now(), {
+		includeConsumables: true,
+	}) as unknown as Storefront
+	return Array.isArray(catalog.StoreItems)
+		? applyPricePolicy(enrichWithThumbnails(catalog.StoreItems, true))
+		: []
 }
 
 /**
@@ -4477,14 +4504,14 @@ const app = new Hono<App>({ strict: false })
 		}
 	)
 
-	// The caller's item wishlist. [Authorize]; empty — nothing stores wishlists yet.
+	// The caller's item wishlist. [Authorize]. Entries served as posted to /wishlist/add.
 	.get(
 		'/api/itemWishlists/v1/wishlist/me',
-		listRoute('The player’s item wishlist', 'Empty for now', true),
+		listRoute('The player’s item wishlist', 'Entries as posted to /wishlist/add', true),
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			return c.json([])
+			return c.json(await getWishlist(c.env.DB, id))
 		}
 	)
 
@@ -4524,7 +4551,78 @@ const app = new Hono<App>({ strict: false })
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			return c.json([])
+			return c.json(await getWishlist(c.env.DB, Number.parseInt(c.req.param('accountId'), 10)))
+		}
+	)
+
+	// Wish for an item. [Authorize]. Form (or JSON) naming the item by whichever
+	// id the store tile had; enveloped ack like the consume routes. This route
+	// was missing entirely — the store's wishlist button posted into a 404.
+	.post(
+		'/api/itemWishlists/v1/wishlist/add',
+		describeRoute({
+			tags: ['Econ'],
+			summary: 'Add an item to the caller’s wishlist',
+			security: AUTHED,
+			responses: {
+				200: json(JsonObject, 'Success envelope; value is the stored entry'),
+				401: UNAUTHORIZED_RESPONSE,
+			},
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return unauthorized(c)
+			const entry = await addToWishlist(c.env.DB, id, await wishlistFields(c))
+			return c.json({
+				success: entry !== null,
+				error: entry === null ? 'No item id in request' : '',
+				value: entry,
+			})
+		}
+	)
+
+	// Un-wish an item. [Authorize]. A POST, not DELETE (the client's shape).
+	.post(
+		'/api/itemWishlists/v1/wishlist/remove',
+		describeRoute({
+			tags: ['Econ'],
+			summary: 'Remove an item from the caller’s wishlist',
+			security: AUTHED,
+			responses: {
+				200: json(JsonObject, 'Success envelope'),
+				401: UNAUTHORIZED_RESPONSE,
+			},
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return unauthorized(c)
+			await removeFromWishlist(c.env.DB, id, await wishlistFields(c))
+			return c.json({ success: true, error: '', value: null })
+		}
+	)
+
+	// Per-player "has it wished for" booleans for one item. [Authorize]. Body
+	// names the item plus AccountIds/PlayerIds (JSON array or comma list).
+	.post(
+		'/api/itemWishlists/v1/isonwishlist/bulk',
+		describeRoute({
+			tags: ['Econ'],
+			summary: 'Which players have an item on their wishlist',
+			security: AUTHED,
+			responses: {
+				200: json(JsonArray, '[{AccountId, IsOnWishlist}] in request order'),
+				401: UNAUTHORIZED_RESPONSE,
+			},
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return unauthorized(c)
+			const fields = await wishlistFields(c)
+			const rawIds = fields.AccountIds ?? fields.PlayerIds ?? fields.accountIds ?? []
+			const accountIds = (Array.isArray(rawIds) ? rawIds : String(rawIds).split(','))
+				.map((v) => Number.parseInt(String(v), 10))
+				.filter((v) => Number.isInteger(v) && v > 0)
+			return c.json(await isOnWishlistBulk(c.env.DB, accountIds, fields))
 		}
 	)
 
@@ -6791,7 +6889,7 @@ app
 			const bagCatalog: Storefront | null =
 				catalogItems.length === 0
 					? storefront
-					: { StoreItems: [...(storefront?.StoreItems ?? []), ...catalogItems] }
+					: { StoreItems: [...(storefront?.StoreItems ?? []), ...applyPricePolicy(catalogItems)] }
 			// The bag may also name CUSTOM avatar items — a line whose id is a `Guid`, the item's
 			// `CustomAvatarItemId` — which resolve against the `custom_avatar_item` table rather than
 			// the catalog. One read for the items the bag names and one for which of them the buyer

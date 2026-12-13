@@ -137,6 +137,12 @@ export interface ReportRow {
 	 * reference.
 	 */
 	chat_message_id: number | null
+	/** player|room|image|club|event|invention|custom-avatar-item|chat|bug|screenshare (lazy column). */
+	report_kind: string | null
+	/** Target id as text (room/image/club id, image name...), lazy column. */
+	target_id: string | null
+	/** ISO instant a moderator dismissed/actioned it; null = open. Lazy column. */
+	resolved_at: string | null
 }
 
 /**
@@ -162,17 +168,41 @@ export interface NewReport {
 	customAvatarItemId?: string | null
 	/** Set only when reporting a CHAT MESSAGE; never set alongside the three above. */
 	chatMessageId?: number | null
+	reportKind?: string | null
+	targetId?: string | number | null
+}
+
+/** Lazy columns for report kinds beyond player/event/invention/item/chat. */
+export async function ensureReportColumns(db: D1Database): Promise<void> {
+	for (const ddl of [
+		'ALTER TABLE report ADD COLUMN report_kind TEXT',
+		'ALTER TABLE report ADD COLUMN target_id TEXT',
+		'ALTER TABLE report ADD COLUMN resolved_at TEXT',
+	]) {
+		await db.prepare(ddl).run().catch(() => undefined)
+	}
+}
+
+function deriveKind(input: NewReport): string {
+	if (input.reportKind) return input.reportKind
+	if (input.eventId != null) return 'event'
+	if (input.inventionId != null) return 'invention'
+	if (input.customAvatarItemId != null) return 'custom-avatar-item'
+	if (input.chatMessageId != null) return 'chat'
+	return 'player'
 }
 
 /** Record a submitted report, returning the stored row (with its assigned id). */
 export async function createReport(db: D1Database, input: NewReport): Promise<ReportRow> {
+	await ensureReportColumns(db)
 	const row = await db
 		.prepare(
 			`INSERT INTO report (
 				reporter_player_id, reported_player_id, report_category, details,
 				height_reporter, height_reported, room_id, room_instance_type, created_at,
-				event_id, invention_id, custom_avatar_item_id, chat_message_id
-			 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+				event_id, invention_id, custom_avatar_item_id, chat_message_id,
+				report_kind, target_id
+			 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
 			 RETURNING *`
 		)
 		.bind(
@@ -188,11 +218,11 @@ export async function createReport(db: D1Database, input: NewReport): Promise<Re
 			input.eventId ?? null,
 			input.inventionId ?? null,
 			input.customAvatarItemId ?? null,
-			input.chatMessageId ?? null
+			input.chatMessageId ?? null,
+			deriveKind(input),
+			input.targetId != null ? String(input.targetId) : null
 		)
 		.first<ReportRow>()
-	// RETURNING always yields the inserted row; the non-null assert keeps the caller
-	// from having to handle an impossible null.
 	return row!
 }
 
