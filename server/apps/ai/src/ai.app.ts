@@ -740,7 +740,7 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 	if (sdp.length > 100_000 || !sdp.startsWith('v=0')) return c.body(null, 400)
 	// No-SFU path: aiortc peer on HF Space terminates WebRTC, relays data
 	// channel + mic/TTS to this worker's /v1/realtime WebSocket.
-	const webrtcUrl = c.env.ROOMIE_WEBRTC_URL === '' ? '' : c.env.ROOMIE_WEBRTC_URL || 'https://riponoob-roomie-ai.hf.space'
+	const webrtcUrl = c.env.ROOMIE_WEBRTC_URL === '' ? '' : c.env.ROOMIE_WEBRTC_URL || 'https://riponoob-fluxrec-relay.hf.space'
 	if (webrtcUrl) {
 		try {
 			const res = await fetch(`${webrtcUrl.replace(/\/$/, '')}/offer`, {

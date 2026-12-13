@@ -14,6 +14,17 @@ every reconnect, so a supervisor loop here (rolling, overlapping tunnels — see
      heartbeats it every minute; a fresh tunnel is opened every 30 min while the old one
      still runs, so new joins always get the newest tunnel and there is no gap at expiry.
 
+Also hosts the Roomie WebRTC peer (no Cloudflare SFU): POST /offer terminates the
+game client's OpenAI-Realtime WebRTC call with aiortc (merged in from
+huggingface-space/roomie-webrtc — new Gradio Spaces are PRO-only, this Space already
+runs free). Data-channel events relay to the ai worker's /v1/realtime WebSocket
+(chat/STT/TTS live there); mic audio is buffered and committed on silence, TTS PCM
+deltas play back on the audio track. HF Spaces block raw UDP, so ICE uses public
+TURN relay candidates. aiortc/av/numpy are imported lazily inside the peer code so
+an import failure can never take the Tachyon supervisor down with it; /offer then
+answers 503 and the relay keeps running. Optional ROOMIE_AI_WS overrides the ai
+worker WebSocket URL.
+
 Space secrets: TACHYON_SERVER_KEY_B64 (server RSA keypair, never regenerated),
 TACHYON_RELAY_SIGNING_KEY (Ed25519 private key, base64 raw 32 bytes),
 optional TACHYON_PRESENCE_BASE / TACHYON_DATASET / MATCH_BASE.
@@ -403,10 +414,210 @@ def _status_plain() -> str:
 
 
 with gr.Blocks(title="Flux Rec relay") as demo:
-    gr.Markdown("**Flux Rec relay** — Tachyon room server behind a Pinggy UDP tunnel; address registered with match.")
+    gr.Markdown("**Flux Rec relay** — Tachyon room server behind a Pinggy UDP tunnel; address registered with match. Also hosts the Roomie WebRTC peer (POST /offer).")
     st = gr.Textbox(value=MSG, label="status", lines=30)
     btn = gr.Button("Refresh")
     btn.click(_status_plain, outputs=st)
     demo.load(_status_plain, outputs=st)
+
+
+# ---------------------------------------------------------------- Roomie WebRTC peer
+# Merged from huggingface-space/roomie-webrtc/app.py. Everything aiortc/av/numpy is
+# imported lazily (see module docstring): the relay supervisor above must keep
+# running even if the peer stack fails to import or a peer session crashes.
+
+ROOMIE_AI_WS = os.environ.get("ROOMIE_AI_WS", "wss://ai.ripo-ripoteam.workers.dev/v1/realtime")
+_roomie_pcs: set = set()
+_roomie_tts_track_cls = None
+
+
+def _roomie_tts_track_cls_lazy():
+    """Build (once) the TTS audio track class; needs aiortc/av/numpy present."""
+    global _roomie_tts_track_cls
+    if _roomie_tts_track_cls is not None:
+        return _roomie_tts_track_cls
+    import asyncio
+    from fractions import Fraction
+
+    import numpy as np
+    from aiortc.mediastreams import MediaStreamTrack
+    from av import AudioFrame
+
+    class TtsTrack(MediaStreamTrack):
+        kind = "audio"
+
+        def __init__(self):
+            super().__init__()
+            self.queue = asyncio.Queue()  # int16 mono 48k chunks
+            self.buf = np.zeros(0, dtype=np.int16)
+            self.pts = 0
+
+        def push_pcm24k(self, pcm: bytes):
+            a = np.frombuffer(pcm, dtype=np.int16)
+            up = np.repeat(a, 2)  # 24k -> 48k
+            self.queue.put_nowait(up)
+
+        async def recv(self):
+            while len(self.buf) < 960:
+                try:
+                    chunk = await asyncio.wait_for(self.queue.get(), timeout=0.02)
+                    self.buf = np.concatenate([self.buf, chunk])
+                except asyncio.TimeoutError:
+                    break
+            if len(self.buf) >= 960:
+                frame_data, self.buf = self.buf[:960], self.buf[960:]
+            else:
+                frame_data = np.zeros(960, dtype=np.int16)
+            frame = AudioFrame(format="s16", layout="mono", samples=960)
+            frame.planes[0].update(frame_data.tobytes())
+            frame.sample_rate = 48000
+            frame.pts = self.pts
+            self.pts += 960
+            frame.time_base = Fraction(1, 48000)
+            await asyncio.sleep(0.02)
+            return frame
+
+    _roomie_tts_track_cls = TtsTrack
+    return TtsTrack
+
+
+async def _roomie_offer(params: dict) -> dict:
+    """One Roomie realtime call: aiortc peer <-> ai worker /v1/realtime WS."""
+    import asyncio
+    import base64
+
+    import numpy as np
+    from aiohttp import ClientSession
+    from aiortc import RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSessionDescription
+
+    ice = RTCConfiguration(iceServers=[
+        RTCIceServer("stun:stun.l.google.com:19302"),
+        RTCIceServer("turn:openrelay.metered.ca:80", username="openrelayproject", credential="openrelayproject"),
+        RTCIceServer("turn:openrelay.metered.ca:443", username="openrelayproject", credential="openrelayproject"),
+        RTCIceServer("turns:openrelay.metered.ca:443", username="openrelayproject", credential="openrelayproject"),
+    ])
+    secret = params.get("client_secret", "")
+    pc = RTCPeerConnection(configuration=ice)
+    _roomie_pcs.add(pc)
+    tts = _roomie_tts_track_cls_lazy()()
+    pc.addTrack(tts)
+    state = {"ws": None, "mic": bytearray(), "last_voice": 0.0, "speaking": False}
+
+    async def ws_connect():
+        session = ClientSession()
+        try:
+            ws = await session.ws_connect(ROOMIE_AI_WS, headers={"Authorization": f"Bearer {secret}"})
+        except Exception:
+            await session.close()
+            raise
+        state["ws"] = ws
+        async for msg in ws:
+            if msg.type.name != "TEXT":
+                continue
+            ev = json.loads(msg.data)
+            if ev.get("type") == "response.output_audio.delta" and ev.get("delta"):
+                tts.push_pcm24k(base64.b64decode(ev["delta"]))
+            dc = state.get("dc")
+            if dc and dc.readyState == "open":
+                dc.send(msg.data)
+
+    async def ws_safe():
+        try:
+            await ws_connect()
+        except Exception as e:
+            print("roomie ws relay failed", e, flush=True)
+
+    asyncio.ensure_future(ws_safe())
+
+    async def commit_mic():
+        ws = state["ws"]
+        if not ws or len(state["mic"]) < 4800:
+            state["mic"] = bytearray()
+            return
+        pcm48 = np.frombuffer(bytes(state["mic"]), dtype=np.int16)
+        pcm24 = pcm48[::2].tobytes()
+        state["mic"] = bytearray()
+        await ws.send_json({"type": "input_audio_buffer.append", "audio": base64.b64encode(pcm24).decode()})
+        await ws.send_json({"type": "input_audio_buffer.commit"})
+        await ws.send_json({"type": "response.create"})
+
+    @pc.on("track")
+    def on_track(track):
+        if track.kind != "audio":
+            return
+
+        async def pump():
+            while True:
+                try:
+                    frame = await track.recv()
+                except Exception:
+                    return
+                a = frame.to_ndarray().flatten().astype(np.int16)
+                if frame.sample_rate == 48000:
+                    state["mic"] += a.tobytes()
+                if np.abs(a).mean() > 300:
+                    state["last_voice"] = time.time()
+                    state["speaking"] = True
+                elif state["speaking"] and time.time() - state["last_voice"] > 1.2:
+                    state["speaking"] = False
+                    asyncio.ensure_future(commit_mic())
+
+        asyncio.ensure_future(pump())
+
+    @pc.on("datachannel")
+    def on_dc(dc):
+        state["dc"] = dc
+
+        @dc.on("message")
+        def on_msg(message):
+            ws = state["ws"]
+            if ws and isinstance(message, str):
+                asyncio.ensure_future(ws.send_str(message))
+
+    @pc.on("connectionstatechange")
+    async def on_state():
+        if pc.connectionState in ("failed", "closed", "disconnected"):
+            _roomie_pcs.discard(pc)
+            await pc.close()
+
+    await pc.setRemoteDescription(RTCSessionDescription(sdp=params["sdp"], type="offer"))
+    answer = await pc.createAnswer()
+    await pc.setLocalDescription(answer)
+    # wait ICE gathering (TURN relay candidates) before answering
+    for _ in range(100):
+        if pc.iceGatheringState == "complete":
+            break
+        await asyncio.sleep(0.1)
+    return {"sdp": pc.localDescription.sdp, "type": "answer"}
+
+
+def _mount_roomie_routes(app) -> None:
+    """POST /offer + GET /health on Gradio's FastAPI app. Never raises: a peer
+    problem must not stop the relay UI/supervisor from starting."""
+    try:
+        from fastapi import Request
+        from fastapi.responses import JSONResponse
+    except Exception as e:  # pragma: no cover - gradio always ships fastapi
+        log(f"roomie peer routes not mounted (fastapi import failed: {e})")
+        return
+
+    @app.post("/offer")
+    async def roomie_offer_route(request: Request):
+        try:
+            params = await request.json()
+            return JSONResponse(await _roomie_offer(params))
+        except Exception as e:
+            print("roomie offer failed", e, flush=True)
+            traceback.print_exc()
+            return JSONResponse({"error": "roomie peer unavailable", "detail": str(e)}, status_code=503)
+
+    @app.get("/health")
+    async def roomie_health_route():
+        return {"ok": True, "peers": len(_roomie_pcs), "relay": STATUS.get("phase", "")}
+
+    log("roomie webrtc peer routes mounted (POST /offer, GET /health)")
+
+
+_mount_roomie_routes(demo.app)
 
 demo.launch(server_name="0.0.0.0", server_port=7860)
