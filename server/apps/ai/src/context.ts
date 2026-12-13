@@ -19,6 +19,8 @@ export type Env = SharedHonoEnv & {
 	ROOMIE_SFU_APP_ID?: string
 	ROOMIE_SFU_APP_SECRET?: string
 	ROOMIE_SFU_SOCKET_ORIGIN?: string
+	/** HF Space aiortc peer base URL; when set, realtime SDP proxies there instead of CF SFU. */
+	ROOMIE_WEBRTC_URL?: string
 	ROOMIE_SFU_BRIDGE?: DurableObjectNamespace
 	/** Workers AI (Roomie TTS + STT fallback in roomie-builtin.ts). */
 	AI?: { run(model: string, input: unknown, options?: unknown): Promise<unknown> }

@@ -737,8 +737,27 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 	const token = authorization || bodyToken
 	const claims = token ? await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), token) : null
 	if (!claims) return c.body(null, 401)
-	if (!c.env.ROOMIE_SFU_APP_ID || !c.env.ROOMIE_SFU_APP_SECRET || !c.env.ROOMIE_SFU_BRIDGE) return c.body(null, 503)
 	if (sdp.length > 100_000 || !sdp.startsWith('v=0')) return c.body(null, 400)
+	// No-SFU path: aiortc peer on HF Space terminates WebRTC, relays data
+	// channel + mic/TTS to this worker's /v1/realtime WebSocket.
+	const webrtcUrl = c.env.ROOMIE_WEBRTC_URL === '' ? '' : c.env.ROOMIE_WEBRTC_URL || 'https://riponoob-roomie-webrtc.hf.space'
+	if (webrtcUrl) {
+		try {
+			const res = await fetch(`${webrtcUrl.replace(/\/$/, '')}/offer`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ sdp, client_secret: token }),
+			})
+			if (!res.ok) return c.json({ error: 'Roomie WebRTC peer unavailable', detail: `peer ${res.status}` }, 502)
+			const answer = (await res.json()) as { sdp?: string }
+			if (!answer.sdp?.startsWith('v=0')) return c.json({ error: 'Roomie WebRTC peer bad answer' }, 502)
+			if (rawAnswer) return c.text(answer.sdp, 200, { 'Content-Type': 'application/sdp' })
+			return c.json({ answer: answer.sdp })
+		} catch (error) {
+			return c.json({ error: 'Roomie WebRTC peer unavailable', detail: String(error) }, 502)
+		}
+	}
+	if (!c.env.ROOMIE_SFU_APP_ID || !c.env.ROOMIE_SFU_APP_SECRET || !c.env.ROOMIE_SFU_BRIDGE) return c.body(null, 503)
 	try {
 		const session = await createRoomieSfuSession(c.env.ROOMIE_SFU_APP_ID, c.env.ROOMIE_SFU_APP_SECRET, sdp)
 		const stub = c.env.ROOMIE_SFU_BRIDGE.get(c.env.ROOMIE_SFU_BRIDGE.idFromName(claims.sid))

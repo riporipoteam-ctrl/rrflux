@@ -9,6 +9,7 @@ export default defineConfig({
 			miniflare: {
 				bindings: {
 					ENVIRONMENT: 'VITEST',
+					ROOMIE_WEBRTC_URL: '',
 					HF_TOKEN: 'test-hf-token',
 				},
 			},
