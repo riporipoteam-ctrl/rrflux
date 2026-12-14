@@ -1,0 +1,100 @@
+name: Verify the exact signed Flux Rec Android candidate
+'on':
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful standalone APK build run ID from main
+        type: string
+        required: true
+permissions:
+  actions: read
+jobs:
+  native-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    env:
+      CONTAINER: fluxrec-signed-verify
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PACKAGE_ID: com.AgainstGravity.RecRoom
+      APK_NAME: FluxRec-Android-2026032301.apk
+    steps:
+      - name: Confirm build provenance
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" | jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .repository.full_name == $repo and .head_repository.full_name == $repo and
+            .head_branch == "main" and .event == "workflow_dispatch" and
+            .path == ".github/workflows/build-android-standalone.yml" and .conclusion == "success"' > /dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxrec-android-signed-candidate-not-for-release
+          path: candidate
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify the signed candidate checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd candidate
+          read -r digest file < SHA256SUMS.txt
+          [[ "$digest" =~ ^[0-9a-f]{64}$ && "$file" == "$APK_NAME" ]]
+          printf '%s  %s\n' "$digest" "$APK_NAME" | sha256sum --check
+          grep -Fx 'Verifies' signature.txt
+          printf 'APK SHA-256: `%s`\n\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Boot Android 14 on native ARM64 without network access
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          test "$(getconf PAGESIZE)" = 4096
+          if ! grep -qw binder /proc/filesystems; then
+            sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
+          fi
+          timeout 110 docker pull --platform linux/arm64 "$IMAGE"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$IMAGE")" = linux/arm64
+          docker run --detach --name "$CONTAINER" --privileged --network none \
+            "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$CONTAINER")" = none
+          for ((i=0; i<60; i++)); do
+            if [[ "$(timeout 4 docker exec "$CONTAINER" getprop sys.boot_completed 2>/dev/null || true)" == 1 ]]; then
+              break
+            fi
+            sleep 2
+          done
+          test "$(timeout 5 docker exec "$CONTAINER" getprop sys.boot_completed)" = 1
+          test "$(docker exec "$CONTAINER" uname -m)" = aarch64
+          test "$(docker exec "$CONTAINER" getprop ro.product.cpu.abilist)" = arm64-v8a
+          bridge=$(docker exec "$CONTAINER" getprop ro.dalvik.vm.native.bridge)
+          [[ -z "$bridge" || "$bridge" == 0 ]]
+      - name: Install and open the signed APK directly
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="candidate/$APK_NAME"
+          bytes=$(stat -c %s "$apk")
+          android() { docker exec --user 2000 "$CONTAINER" "$@"; }
+          timeout 120 docker exec -i --user 2000 "$CONTAINER" cmd package install -S "$bytes" < "$apk" | tee install.txt
+          grep -qx Success install.txt
+          echo 'The exact signed APK installed on native ARM64 Android.' >> "$GITHUB_STEP_SUMMARY"
+          component=$(android cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PACKAGE_ID" | tail -n 1)
+          test "$component" = "$PACKAGE_ID/com.againstgravity.recroom.GooglePlayNativeActivity"
+          android logcat -b crash -c || true
+          status=0
+          timeout 35 docker exec --user 2000 "$CONTAINER" am start -W -n "$component" || status=$?
+          sleep 15
+          android logcat -b crash -d -v threadtime -t 120 || true
+          android dumpsys activity exit-info "$PACKAGE_ID" | tee exit-info.txt
+          test "$status" = 0
+          ! grep -Fq 'APP CRASH' exit-info.txt
+          android pidof "$PACKAGE_ID"
+          android dumpsys activity activities > activities.txt
+          grep -E 'topResumedActivity|mResumedActivity' activities.txt | grep -F "$PACKAGE_ID/"
+          echo 'The game activity remained in the foreground for the native ARM64 startup check. This does not verify a Samsung tap-to-install, login, gameplay, or a public download.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Clean up the isolated Android container
+        if: always()
+        run: docker rm --force --volumes "$CONTAINER" || true
