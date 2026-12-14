@@ -189,7 +189,7 @@ def fallback_install(adb):
         "ls -l " + base,
         "rm -rf /data/local/tmp/splits && mkdir -p /data/local/tmp/splits && unzip -o " + base + "/game.xapk -d /data/local/tmp/splits >/data/local/tmp/unzip.log 2>&1; echo unzip_exit=$?; tail -20 /data/local/tmp/unzip.log; ls -lh /data/local/tmp/splits",
         "mkdir -p /sdcard/Android/obb/com.AgainstGravity.RecRoom && cp /data/local/tmp/splits/*.obb /sdcard/Android/obb/com.AgainstGravity.RecRoom/ 2>/dev/null; echo obb_done; ls -lh /sdcard/Android/obb/com.AgainstGravity.RecRoom",
-        "cmd package install-multiple -r -i com.android.vending /data/local/tmp/splits/*.apk; echo cmd_pm_exit=$?; pm path com.AgainstGravity.RecRoom || { SID=$(pm install-create -i com.android.vending -r | sed -n 's/.*\[\([0-9]*\)\].*/\1/p'); echo session=$SID; for f in /data/local/tmp/splits/*.apk; do pm install-write -S $(stat -c%s $f) $SID $(basename $f) $f; done; pm install-commit $SID; echo commit_exit=$?; }",
+        "cmd package install-multiple -r -i com.android.vending /data/local/tmp/splits/*.apk; echo cmd_pm_exit=$?; pm path com.AgainstGravity.RecRoom || { SID=$(pm install-create -i com.android.vending -r | tr -cd '0-9'); echo session=$SID; for f in /data/local/tmp/splits/*.apk; do pm install-write -S $(stat -c%s $f) $SID $(basename $f) $f; done; pm install-commit $SID; echo commit_exit=$?; }",
     ]
     for cmd in cmds:
         out = adb.shell(cmd, timeout=900)
