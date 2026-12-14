@@ -86,7 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp mobile/android/app/build/outputs/apk/release/app-release.apk FluxRec-Installer.apk
-          notes='Install FluxRec-Installer.apk, then open Flux Rec. It auto-downloads the game on open (Range resume + retry, wake lock held, no buttons to tap), installs it, and auto-launches the game. If the game is already installed, opening Flux Rec launches it straight away.'
+          notes='Install FluxRec-Installer.apk, then open Flux Rec. It auto-downloads the game on open (Range resume + retry, wake lock held, no buttons to tap), installs it, and auto-launches the game. v0.5.1: installs with installer source com.android.vending (PairIP license check). If the game is already installed but its installer is not Google Play, Play reinstalls the same splits in place (data kept) to change the installer source; otherwise it launches straight away.'
           gh release create fluxrec-android-installer --title 'Flux Rec Android App' --notes "$notes" || true
           gh release edit fluxrec-android-installer --title 'Flux Rec Android App' --notes "$notes"
           gh release upload fluxrec-android-installer FluxRec-Installer.apk --clobber
