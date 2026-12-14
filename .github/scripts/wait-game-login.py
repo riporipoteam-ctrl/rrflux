@@ -182,6 +182,21 @@ def status_of(ui_texts):
     return " || ".join(hits)
 
 
+def fallback_install(adb):
+    print("FALLBACK INSTALL via shell unzip + pm", flush=True)
+    base = "/sdcard/Android/data/com.ripoteam.launcher/files"
+    cmds = [
+        "ls -l " + base,
+        "rm -rf /data/local/tmp/splits && mkdir -p /data/local/tmp/splits && unzip -o " + base + "/game.xapk -d /data/local/tmp/splits >/data/local/tmp/unzip.log 2>&1; echo unzip_exit=$?; tail -20 /data/local/tmp/unzip.log; ls -lh /data/local/tmp/splits",
+        "mkdir -p /sdcard/Android/obb/com.AgainstGravity.RecRoom && cp /data/local/tmp/splits/*.obb /sdcard/Android/obb/com.AgainstGravity.RecRoom/ 2>/dev/null; echo obb_done; ls -lh /sdcard/Android/obb/com.AgainstGravity.RecRoom",
+        "pm install-multiple -r -i com.android.vending /data/local/tmp/splits/*.apk; echo pm_exit=$?",
+    ]
+    for cmd in cmds:
+        out = adb.shell(cmd, timeout=900)
+        print(out[-3000:], flush=True)
+    return adb.game_installed()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--adb-host",
@@ -204,6 +219,7 @@ def main():
     login_hits = 0
     play_taps = 0
     last_play_tap = 0
+    fallback_tried = False
     reached = False
     foreground = "unknown"
     combined = ""
@@ -230,6 +246,13 @@ def main():
             time.sleep(10)
             continue
         login_hits = 0
+        if ("invalid cen" in " ".join(ui_texts).lower() and not fallback_tried):
+            fallback_tried = True
+            if fallback_install(adb):
+                print("fallback install ok; tap Play again", flush=True)
+                last_play_tap = 0
+                play_taps = 0
+            continue
         if (play_taps >= 3
                 and "failed" in " ".join(ui_texts).lower()):
             print("Play failed %d times; giving up early" % play_taps,
