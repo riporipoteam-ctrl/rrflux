@@ -89,6 +89,33 @@ jobs:
         id: smoke
         run: timeout -k 10 900 python3 .github/scripts/test-android-companion.py
 
+      - name: Install Play Store stub (redroid has no vending package)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          set -euxo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT="$(ls -d $SDK/build-tools/* | sort -V | tail -1)"
+          JAR="$(ls $SDK/platforms/android-*/android.jar | sort -V | tail -1)"
+          echo "build-tools=$BT jar=$JAR"
+          mkdir -p /tmp/vending-stub && cd /tmp/vending-stub
+          printf '%s' '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.android.vending"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/><application android:label="Play Store" android:hasCode="false"/></manifest>' > AndroidManifest.xml
+          "$BT/aapt2" link -o stub-unsigned.apk -I "$JAR" --manifest AndroidManifest.xml
+          "$BT/zipalign" -f 4 stub-unsigned.apk stub-aligned.apk
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out stub.apk stub-aligned.apk
+          ls -lh stub.apk
+          python3 - <<'PY'
+          import os
+          from adb_shell.adb_device import AdbDeviceTcp
+          from adb_shell.auth.sign_pythonrsa import PythonRSASigner
+          signers = [PythonRSASigner('', open('/tmp/adbkey').read())] if os.path.exists('/tmp/adbkey') else []
+          d = AdbDeviceTcp('127.0.0.1', 5555, default_transport_timeout_s=120)
+          d.connect(rsa_keys=signers, auth_timeout_s=30)
+          d.push('/tmp/vending-stub/stub.apk', '/data/local/tmp/vending-stub.apk')
+          print(d.shell('pm install -r /data/local/tmp/vending-stub.apk; pm path com.android.vending'))
+          PY
+
       - name: Wait for game download/install/launch to login screen
         id: game_login
         if: ${{ !cancelled() }}
