@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
+import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -55,6 +56,8 @@ import java.util.zip.ZipInputStream;
  */
 public final class MainActivity extends Activity {
     private static final String GAME_PACKAGE = FluxVpnService.GAME_PACKAGE;
+    // PairIP license check: installer source must be Google Play.
+    private static final String PLAY_STORE_PACKAGE = "com.android.vending";
     private static final String ORIGINAL_ZIP_URL =
         "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip";
     private static final long ORIGINAL_ZIP_BYTES = 1441285326L;
@@ -123,13 +126,13 @@ public final class MainActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
         page.addView(title);
-        TextView version = label("Companion v0.5.0  -  *.rec.net -> workers.dev", 13, Color.rgb(120, 200, 255));
+        TextView version = label("Companion v0.5.1  -  *.rec.net -> workers.dev", 13, Color.rgb(120, 200, 255));
         version.setGravity(Gravity.CENTER);
         version.setPadding(0, dp(4), 0, 0);
         page.addView(version);
 
         status = label(isGameInstalled()
-            ? "Game installed. Tap Play."
+            ? "Game installed. Tap Play (reinstalls in place if its installer is not Play)."
             : "Tap Play once. The game (1.4 GB) downloads and installs itself.", 15, Color.rgb(170, 185, 210));
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, dp(16), 0, dp(28));
@@ -173,11 +176,18 @@ public final class MainActivity extends Activity {
 
     private void onPlay() {
         play.setEnabled(false);
-        if (isGameInstalled()) {
+        if (isGameInstalled() && PLAY_STORE_PACKAGE.equals(gameInstallerPackage())) {
             setStatus("Game already installed - skipping download, starting VPN...");
             appendDnsLog("game already installed; download skipped");
             startVpnThenLaunch();
             return;
+        }
+        if (isGameInstalled()) {
+            // Already installed, but not by Play: PairIP redirects to Play.
+            // Reinstall the same splits in place (no uninstall, data kept)
+            // so the installer source becomes com.android.vending.
+            setStatus("Game installer is " + gameInstallerPackage() + ", not Google Play - reinstalling in place (data kept)...");
+            appendDnsLog("installer != com.android.vending; reinstalling splits in place, data kept");
         }
         if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
             setStatus("Allow Flux Rec to install the game, then tap Play again.");
@@ -273,7 +283,20 @@ public final class MainActivity extends Activity {
             PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(GAME_PACKAGE);
-            int sessionId = installer.createSession(params);
+            // PairIP license check: the game must look Play-installed, or it
+            // redirects to Google Play. Stock Android only lets privileged
+            // installers set another installer, so fall back if refused.
+            params.setInstallerPackageName("com.android.vending");
+            int sessionId;
+            try {
+                sessionId = installer.createSession(params);
+            } catch (SecurityException refused) {
+                appendDnsLog("Android refused Play installer source: " + refused.getMessage());
+                PackageInstaller.SessionParams fallback = new PackageInstaller.SessionParams(
+                        PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                fallback.setAppPackageName(GAME_PACKAGE);
+                sessionId = installer.createSession(fallback);
+            }
             try (PackageInstaller.Session session = installer.openSession(sessionId)) {
                 for (ZipEntry apk : apks) {
                     try (InputStream in = bundle.getInputStream(apk);
@@ -301,6 +324,7 @@ public final class MainActivity extends Activity {
                 Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (confirm != null) startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } else if (code == PackageInstaller.STATUS_SUCCESS) {
+                appendDnsLog("installer after install: " + gameInstallerPackage());
                 setStatus("Game installed. Starting Flux Rec…");
                 startVpnThenLaunch();
             } else {
@@ -471,6 +495,23 @@ public final class MainActivity extends Activity {
         play.setEnabled(true);
     }
 
+
+    /** Installer package recorded for the game, e.g. com.android.vending. */
+    private String gameInstallerPackage() {
+        try {
+            String installer;
+            if (Build.VERSION.SDK_INT >= 30) {
+                InstallSourceInfo info = getPackageManager().getInstallSourceInfo(GAME_PACKAGE);
+                installer = info.getInstallingPackageName();
+                if (installer == null) installer = info.getInitiatingPackageName();
+            } else {
+                installer = getPackageManager().getInstallerPackageName(GAME_PACKAGE);
+            }
+            return installer == null ? "unknown" : installer;
+        } catch (Exception e) {
+            return "unknown";
+        }
+    }
 
     private boolean isGameInstalled() {
         try {
