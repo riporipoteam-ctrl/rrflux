@@ -28,7 +28,7 @@ android {
                 storeFile = file(keystorePath)
                 storePassword = System.getenv("FLUXREC_KEYSTORE_PASSWORD")
                 keyAlias = "fluxrec-mobile"
-                keyPassword = System.getenv("FLUXREC_KEY_PASSWORD")
+                keyPassword = System.getenv("FLUXREC_KEYSTORE_PASSWORD")
             }
         }
     }
