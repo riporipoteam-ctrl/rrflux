@@ -47,7 +47,7 @@ def shell(device, command, timeout_s=60):
 
 
 def wait_boot():
-    for i in range(1, 61):
+    for i in range(1, 181):
         booted = ""
         try:
             device = connect(timeout_s=10)
@@ -56,8 +56,8 @@ def wait_boot():
             finally:
                 device.close()
         except Exception as exc:
-            print(f"boot poll {i}/60 connect failed: {exc}", flush=True)
-        print(f"boot poll {i}/60 sys.boot_completed={booted}", flush=True)
+            print(f"boot poll {i}/180 connect failed: {exc}", flush=True)
+        print(f"boot poll {i}/180 sys.boot_completed={booted}", flush=True)
         if booted == "1":
             return 0
         time.sleep(5)
