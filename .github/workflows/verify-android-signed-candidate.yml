@@ -3,13 +3,45 @@ name: Verify the exact signed Flux Rec Android candidate
   workflow_dispatch:
     inputs:
       build_run_id:
-        description: Successful standalone APK build run ID from main
+        description: Standalone APK build run ID from main (can still be running)
         type: string
         required: true
 permissions:
   actions: read
 jobs:
+  await-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Require this exact standalone build to succeed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
+          for ((attempt=0; attempt<60; attempt++)); do
+            run=$(timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID")
+            jq -e --arg repo "$GITHUB_REPOSITORY" --arg id "$BUILD_RUN_ID" '
+              (.id | tostring) == $id and .repository.full_name == $repo and
+              .head_repository.full_name == $repo and .head_branch == "main" and
+              .event == "workflow_dispatch" and .path == ".github/workflows/build-android-standalone.yml"' <<< "$run" > /dev/null
+            if [[ "$(jq -r '.status' <<< "$run")" == completed ]]; then
+              conclusion=$(jq -r '.conclusion' <<< "$run")
+              if [[ "$conclusion" == success ]]; then
+                echo "Build $BUILD_RUN_ID completed successfully."
+                exit 0
+              fi
+              echo "::error::Build $BUILD_RUN_ID did not succeed (conclusion: $conclusion). No APK was tested."
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "::error::Build $BUILD_RUN_ID did not finish in time. No APK was tested."
+          exit 1
   native-arm64:
+    needs: await-candidate
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     env:
@@ -18,18 +50,6 @@ jobs:
       PACKAGE_ID: com.AgainstGravity.RecRoom
       APK_NAME: FluxRec-Android-2026032301.apk
     steps:
-      - name: Confirm build provenance
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BUILD_RUN_ID: ${{ inputs.build_run_id }}
-        run: |
-          set -euo pipefail
-          [[ "$BUILD_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" | jq -e --arg repo "$GITHUB_REPOSITORY" '
-            .repository.full_name == $repo and .head_repository.full_name == $repo and
-            .head_branch == "main" and .event == "workflow_dispatch" and
-            .path == ".github/workflows/build-android-standalone.yml" and .conclusion == "success"' > /dev/null
       - uses: actions/download-artifact@v4
         with:
           name: fluxrec-android-signed-candidate-not-for-release
@@ -85,12 +105,14 @@ jobs:
           test "$component" = "$PACKAGE_ID/com.againstgravity.recroom.GooglePlayNativeActivity"
           android logcat -b crash -c || true
           status=0
-          timeout 35 docker exec --user 2000 "$CONTAINER" am start -W -n "$component" || status=$?
+          timeout 35 docker exec --user 2000 "$CONTAINER" am start -W -n "$component" | tee launch.txt || status=$?
           sleep 15
           android logcat -b crash -d -v threadtime -t 120 || true
           android dumpsys activity exit-info "$PACKAGE_ID" | tee exit-info.txt
-          test "$status" = 0
-          ! grep -Fq 'APP CRASH' exit-info.txt
+          if [[ "$status" != 0 ]] || ! grep -Fxq 'Status: ok' launch.txt || grep -Fq 'APP CRASH' exit-info.txt; then
+            echo '::error::The exact signed APK installed, but Android reported a launch failure or an app crash.'
+            exit 1
+          fi
           android pidof "$PACKAGE_ID"
           android dumpsys activity activities > activities.txt
           grep -E 'topResumedActivity|mResumedActivity' activities.txt | grep -F "$PACKAGE_ID/"
