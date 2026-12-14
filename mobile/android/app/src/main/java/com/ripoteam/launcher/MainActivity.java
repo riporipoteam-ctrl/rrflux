@@ -63,6 +63,7 @@ public final class MainActivity extends Activity {
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private TextView status;
+    private Button play;
     private TextView dnsLogView;
     private boolean pendingLaunch;
     private BroadcastReceiver vpnReceiver;
