@@ -1,0 +1,234 @@
+name: Test Android Companion (ARM64 Android 14)
+
+# GitHub-hosted ARM64 runners have no KVM and there is no Linux ARM64
+# Android emulator package, so this runs a native ARM64 Android 14
+# (API 34) ReDroid instance on an ARM64 runner. It gives the same
+# arm64-v8a / API 34 target as an ARM64 emulator, with adb install,
+# input tap, screencap and logcat.
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag containing the installer APK
+        required: true
+        default: fluxrec-android-installer
+        type: string
+      asset:
+        description: Release asset to install
+        required: true
+        default: FluxRec-Installer.apk
+        type: string
+      tap_play:
+        description: Tap the Play button if it appears
+        required: true
+        default: true
+        type: boolean
+      wait_after_play_seconds:
+        description: Seconds to observe after tapping Play
+        required: true
+        default: 90
+        type: number
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-android-companion
+  cancel-in-progress: false
+
+jobs:
+  companion:
+    name: ARM64 Android 14 companion
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      ASSET: ${{ inputs.asset }}
+      TAP_PLAY: ${{ inputs.tap_play }}
+      WAIT_AFTER_PLAY: ${{ inputs.wait_after_play_seconds }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download installer APK from release
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence apk
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --dir apk --clobber
+          ls -lh "apk/$ASSET"
+          sha256sum "apk/$ASSET" | tee evidence/apk-sha256.txt
+
+      - name: Install adb
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y adb
+          adb version
+          uname -m | tee evidence/runner-arch.txt
+          uname -a | tee evidence/runner-kernel.txt
+
+      - name: Boot ARM64 Android 14
+        timeout-minutes: 12
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence "$HOME/redroid-data"
+          sudo modprobe binder_linux devices="binder,hwbinder,vndbinder" || true
+          sudo modprobe ashmem_linux || true
+          ls -l /dev/binder* /dev/ashmem 2>/dev/null || true
+          docker pull redroid/redroid:14.0.0-latest
+          docker run -itd --privileged --name redroid -v "$HOME/redroid-data:/data" -p 5555:5555 redroid/redroid:14.0.0-latest androidboot.redroid_width=720 androidboot.redroid_height=1280 androidboot.redroid_dpi=320 androidboot.redroid_gpu_mode=guest androidboot.use_memfd=true
+          adb start-server
+          BOOTED=
+          for i in $(seq 1 36); do
+            timeout 10 adb connect localhost:5555 || true
+            BOOTED=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+            echo "boot poll $i/36 sys.boot_completed=$BOOTED container=$(docker inspect -f '{{.State.Status}}' redroid 2>/dev/null || echo missing)"
+            if [ "$BOOTED" = "1" ]; then break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' redroid 2>/dev/null || echo false)" != "true" ]; then break; fi
+            sleep 5
+          done
+          if [ "$BOOTED" != "1" ]; then
+            docker ps -a || true
+            docker logs --tail 300 redroid 2>&1 | tee evidence/redroid-boot.log || true
+            timeout 20 adb logcat -d -v threadtime > evidence/logcat-boot.txt 2>/dev/null || true
+            tail -n 100 evidence/logcat-boot.txt || true
+            echo "Android 14 did not finish booting"
+            exit 1
+          fi
+          {
+            echo "android_release=$(timeout 10 adb shell getprop ro.build.version.release | tr -d '\r')"
+            echo "sdk=$(timeout 10 adb shell getprop ro.build.version.sdk | tr -d '\r')"
+            echo "abi=$(timeout 10 adb shell getprop ro.product.cpu.abi | tr -d '\r')"
+            echo "abilist=$(timeout 10 adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
+            echo "model=$(timeout 10 adb shell getprop ro.product.model | tr -d '\r')"
+            echo "fingerprint=$(timeout 10 adb shell getprop ro.build.fingerprint | tr -d '\r')"
+          } | tee evidence/device-info.txt
+          grep -qx 'android_release=14' evidence/device-info.txt
+          grep -qx 'sdk=34' evidence/device-info.txt
+          grep -qx 'abi=arm64-v8a' evidence/device-info.txt
+          timeout 10 adb shell input keyevent 82 || true
+          timeout 10 adb shell wm dismiss-keyguard || true
+
+      - name: Install, launch, tap Play and capture evidence
+        id: test
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          mkdir -p evidence
+          PLAY_TAPPED=false
+          RESULT=PASS
+          REASON=ok
+          PKG=
+          capture() {
+            timeout 30 adb exec-out screencap -p > "evidence/$1" 2>/dev/null || true
+            ls -l "evidence/$1" || true
+          }
+          dump_ui() {
+            timeout 30 adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null 2>&1 || true
+            timeout 30 adb pull /sdcard/window_dump.xml "$1" >/dev/null 2>&1 || true
+          }
+          tap_text() {
+            local bounds x1 y1 x2 y2
+            bounds=$(grep -oiE "text=\"$2\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" "$1" 2>/dev/null | head -n 1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+            if [ -z "$bounds" ]; then return 1; fi
+            read -r x1 y1 x2 y2 <<< "$bounds"
+            echo "Tapping pattern $2 at $(( (x1 + x2) / 2 )),$(( (y1 + y2) / 2 )) bounds=$bounds"
+            timeout 10 adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
+          }
+          finish() {
+            capture screenshot-final.png
+            dump_ui evidence/ui-final.xml
+            timeout 30 adb logcat -d -v threadtime > evidence/logcat.txt 2>/dev/null || true
+            timeout 20 adb shell dumpsys window windows > evidence/dumpsys-window.txt 2>/dev/null || true
+            timeout 20 adb shell dumpsys activity top > evidence/dumpsys-activity-top.txt 2>/dev/null || true
+            {
+              echo "result=$RESULT"
+              echo "reason=$REASON"
+              echo "package=${PKG:-unknown}"
+              echo "play_tapped=$PLAY_TAPPED"
+              echo "release_tag=$RELEASE_TAG"
+              echo "asset=$ASSET"
+              cat evidence/device-info.txt 2>/dev/null || true
+            } | tee evidence/result.txt
+            {
+              echo "## Android companion test"
+              echo ""
+              echo "| Item | Value |"
+              echo "|---|---|"
+              echo "| Release | $RELEASE_TAG / $ASSET |"
+              echo "| Package | ${PKG:-unknown} |"
+              echo "| Play tapped | $PLAY_TAPPED |"
+              echo "| Result | $RESULT ($REASON) |"
+              echo ""
+              echo "Screenshot and logcat are in the workflow artifact."
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+          trap finish EXIT
+          timeout 20 adb shell pm list packages -3 2>/dev/null | tr -d '\r' | sed 's/^package://' | sort > evidence/packages-before.txt || true
+          timeout 10 adb logcat -c || true
+          timeout 180 adb install -r "apk/$ASSET" 2>&1 | tee evidence/install.txt
+          if ! grep -qi Success evidence/install.txt; then RESULT=FAIL; REASON=install-not-success; exit 1; fi
+          timeout 20 adb shell pm list packages -3 2>/dev/null | tr -d '\r' | sed 's/^package://' | sort > evidence/packages-after.txt || true
+          PKG=$(comm -13 evidence/packages-before.txt evidence/packages-after.txt | head -n 1)
+          if [ -z "$PKG" ]; then PKG=com.ripoteam.launcher; fi
+          echo "$PKG" | tee evidence/package.txt
+          timeout 20 adb shell pm path "$PKG" 2>/dev/null | tr -d '\r' | tee evidence/package-path.txt
+          if ! grep -q '^package:' evidence/package-path.txt; then RESULT=FAIL; REASON=package-not-installed; exit 1; fi
+          timeout 10 adb shell appops set --uid "$PKG" REQUEST_INSTALL_PACKAGES allow || true
+          timeout 10 adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow || true
+          timeout 10 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+          timeout 10 adb logcat -c || true
+          timeout 30 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 2>&1 | tee evidence/launch.txt
+          sleep 10
+          capture screenshot-launch.png
+          dump_ui evidence/ui-launch.xml
+          timeout 20 adb shell dumpsys window windows 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | tee evidence/foreground-launch.txt || true
+          if ! timeout 10 adb shell pidof "$PKG" >/dev/null 2>&1; then RESULT=FAIL; REASON=process-not-running-after-launch; exit 1; fi
+          if [ "$TAP_PLAY" = "true" ]; then
+            for i in $(seq 1 24); do
+              dump_ui evidence/ui-before-play.xml
+              if tap_text evidence/ui-before-play.xml '[^\"]*[Pp][Ll][Aa][Yy][^\"]*'; then PLAY_TAPPED=true; break; fi
+              echo "Play not visible yet ($i/24)"
+              sleep 5
+            done
+            capture screenshot-after-play-tap.png
+            if [ "$PLAY_TAPPED" != "true" ]; then RESULT=FAIL; REASON=play-button-not-found; exit 1; fi
+            END=$((SECONDS + WAIT_AFTER_PLAY))
+            while [ "$SECONDS" -lt "$END" ]; do
+              sleep 10
+              dump_ui evidence/ui-during-wait.xml
+              tap_text evidence/ui-during-wait.xml '[Oo][Kk]' || true
+              tap_text evidence/ui-during-wait.xml '[Aa]llow' || true
+              tap_text evidence/ui-during-wait.xml '[Ii]nstall' || true
+            done
+            capture screenshot-after-wait.png
+          fi
+          timeout 30 adb logcat -d -v threadtime > evidence/logcat.txt 2>/dev/null || true
+          if grep -A 5 'FATAL EXCEPTION' evidence/logcat.txt 2>/dev/null | grep -q "$PKG"; then RESULT=FAIL; REASON=fatal-exception; exit 1; fi
+          if ! timeout 10 adb shell pidof "$PKG" >/dev/null 2>&1; then echo "Companion process not running at end; it may have handed off to the game or installer." | tee evidence/process-end.txt; fi
+          capture screenshot.png
+          if [ ! -s evidence/screenshot.png ]; then RESULT=FAIL; REASON=screenshot-empty; exit 1; fi
+          if [ ! -s evidence/logcat.txt ]; then RESULT=FAIL; REASON=logcat-empty; exit 1; fi
+          exit 0
+
+      - name: Collect container log
+        if: always()
+        run: |
+          mkdir -p evidence
+          docker logs redroid > evidence/redroid-docker.log 2>&1 || true
+          docker rm -f redroid || true
+
+      - name: Upload screenshot and logcat artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-companion-arm64-android14
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Verify test result
+        if: always()
+        run: |
+          cat evidence/result.txt || true
+          test "${{ steps.test.outcome }}" = "success"
+          grep -qx 'result=PASS' evidence/result.txt
