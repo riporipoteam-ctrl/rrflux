@@ -1,0 +1,3 @@
+# Generated Flux Rec icons (build-android-installer.yml)
+app/src/main/res/mipmap-*/ic_launcher*.png
+app/src/main/res/drawable-nodpi/fluxrec_logo.png

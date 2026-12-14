@@ -10,8 +10,8 @@ android {
         applicationId = "com.ripoteam.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
 
         val firebaseKey = System.getenv("FIREBASE_WEB_API_KEY") ?: ""
         buildConfigField("String", "FIREBASE_WEB_API_KEY", "\"$firebaseKey\"")

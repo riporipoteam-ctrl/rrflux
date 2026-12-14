@@ -1,10 +1,12 @@
 package com.ripoteam.launcher;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
@@ -14,12 +16,17 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.net.VpnService;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.File;
@@ -55,6 +62,17 @@ public final class MainActivity extends Activity {
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private TextView status;
+    private TextView dnsLogView;
+    private boolean pendingLaunch;
+    private BroadcastReceiver vpnReceiver;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable vpnTimeout = () -> {
+        if (!pendingLaunch) return;
+        pendingLaunch = false;
+        setStatus("VPN not ready in time - game NOT launched. Tap Play to retry.");
+        appendDnsLog("VPN ready timeout; launch cancelled");
+        if (play != null) play.setEnabled(true);
+    };
     private Button play;
     private PowerManager.WakeLock wakeLock;
 
@@ -68,11 +86,17 @@ public final class MainActivity extends Activity {
         } else {
             registerReceiver(installReceiver, filter);
         }
+        registerVpnReceiver();
         showHome();
     }
 
     @Override
     protected void onDestroy() {
+        uiHandler.removeCallbacks(vpnTimeout);
+        if (vpnReceiver != null) {
+            try { unregisterReceiver(vpnReceiver); } catch (Exception ignored) {}
+            vpnReceiver = null;
+        }
         try { unregisterReceiver(installReceiver); } catch (IllegalArgumentException ignored) { }
         io.shutdownNow();
         super.onDestroy();
@@ -85,10 +109,23 @@ public final class MainActivity extends Activity {
         page.setPadding(dp(28), dp(28), dp(28), dp(28));
         page.setBackgroundColor(Color.rgb(8, 12, 24));
 
+        ImageView logo = new ImageView(this);
+        int logoId = getResources().getIdentifier("fluxrec_logo", "drawable", getPackageName());
+        if (logoId != 0) logo.setImageResource(logoId);
+        logo.setAdjustViewBounds(true);
+        logo.setContentDescription("Flux Rec logo");
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(168), dp(168));
+        logoParams.gravity = Gravity.CENTER_HORIZONTAL;
+        page.addView(logo, logoParams);
+
         TextView title = label("FLUX REC", 40, Color.WHITE);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
         page.addView(title);
+        TextView version = label("Companion v0.5.0  -  *.rec.net -> workers.dev", 13, Color.rgb(120, 200, 255));
+        version.setGravity(Gravity.CENTER);
+        version.setPadding(0, dp(4), 0, 0);
+        page.addView(version);
 
         status = label(isGameInstalled()
             ? "Game installed. Tap Play."
@@ -112,7 +149,25 @@ public final class MainActivity extends Activity {
         play.setLayoutParams(lp);
         play.setOnClickListener(v -> onPlay());
         page.addView(play);
-        setContentView(page);
+        TextView dnsTitle = label("DNS log", 14, Color.rgb(120, 200, 255));
+        dnsTitle.setPadding(0, dp(18), 0, dp(6));
+        page.addView(dnsTitle);
+        dnsLogView = label("*.rec.net queries will appear here.", 11, Color.rgb(170, 190, 210));
+        dnsLogView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        dnsLogView.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable logBg = new GradientDrawable();
+        logBg.setColor(Color.rgb(12, 20, 36));
+        logBg.setCornerRadius(dp(12));
+        dnsLogView.setBackground(logBg);
+        ScrollView logScroll = new ScrollView(this);
+        logScroll.addView(dnsLogView);
+        page.addView(logScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(180)));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Color.rgb(8, 12, 24));
+        scroll.addView(page);
+        setContentView(scroll);
     }
 
     private void onPlay() {
@@ -252,47 +307,167 @@ public final class MainActivity extends Activity {
         }
     };
 
+
     private void startVpnThenLaunch() {
+        // Kill any stale game process first: it may hold cached real
+        // rec.net DNS answers from before the VPN existed.
+        killStaleGame();
+        pendingLaunch = true;
+        if (play != null) play.setEnabled(false);
+        if (FluxVpnService.isVpnReady()) {
+            appendDnsLog("VPN already ready");
+            onVpnReady("VPN already ready");
+            return;
+        }
+        setStatus("Resolving workers.dev, then starting VPN...");
+        appendDnsLog("waiting for VPN ready before launching game");
+        uiHandler.removeCallbacks(vpnTimeout);
+        uiHandler.postDelayed(vpnTimeout, 30000);
         Intent consent = VpnService.prepare(this);
         if (consent != null) {
-            setStatus("Allow the Flux Rec connection, then the game launches.");
-            startActivityForResult(consent, VPN_CONSENT);
+            startActivityForResult(consent, VPN_REQUEST);
         } else {
-            startVpnAndLaunch();
+            startVpnService();
         }
     }
+
+    private void startVpnService() {
+        Intent svc = new Intent(this, FluxVpnService.class)
+                .setAction(FluxVpnService.ACTION_START);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
+        else startService(svc);
+        setStatus("Starting VPN - game launches only when VPN is ready...");
+    }
+
+    private void onVpnReady(String msg) {
+        if (!pendingLaunch) {
+            setStatus(msg);
+            return;
+        }
+        pendingLaunch = false;
+        uiHandler.removeCallbacks(vpnTimeout);
+        setStatus(msg + "\nLaunching game...");
+        appendDnsLog(msg);
+        // Kill again right before launch so the fresh process resolves
+        // *.rec.net through the VPN, then give it a moment to die.
+        killStaleGame();
+        uiHandler.postDelayed(this::launchGame, 700);
+    }
+
+    private void killStaleGame() {
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (am != null) am.killBackgroundProcesses(GAME_PACKAGE);
+            Log.i("FluxRec", "Killed stale game process: " + GAME_PACKAGE);
+            appendDnsLog("killed stale game process " + GAME_PACKAGE);
+        } catch (Exception e) {
+            Log.w("FluxRec", "killBackgroundProcesses failed", e);
+        }
+    }
+
+    private void registerVpnReceiver() {
+        if (vpnReceiver != null) return;
+        vpnReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                String msg = intent.getStringExtra(FluxVpnService.EXTRA_MESSAGE);
+                if (msg == null) msg = "";
+                String action = intent.getAction();
+                if (FluxVpnService.ACTION_VPN_READY.equals(action)) {
+                    onVpnReady(msg);
+                } else if (FluxVpnService.ACTION_VPN_FAILED.equals(action)) {
+                    pendingLaunch = false;
+                    uiHandler.removeCallbacks(vpnTimeout);
+                    setStatus(msg);
+                    appendDnsLog(msg);
+                    if (play != null) play.setEnabled(true);
+                } else if (FluxVpnService.ACTION_DNS_LOG.equals(action)) {
+                    appendDnsLog(msg);
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(FluxVpnService.ACTION_VPN_READY);
+        filter.addAction(FluxVpnService.ACTION_VPN_FAILED);
+        filter.addAction(FluxVpnService.ACTION_DNS_LOG);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(vpnReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(vpnReceiver, filter);
+        }
+    }
+
+    private void appendDnsLog(String msg) {
+        Log.i("FluxRec", "DNS " + msg);
+        if (dnsLogView == null) return;
+        runOnUiThread(() -> {
+            String cur = dnsLogView.getText().toString();
+            if (cur.startsWith("*.rec.net queries")) cur = "";
+            String next = cur.isEmpty() ? msg : cur + "\n" + msg;
+            String[] lines = next.split("\n");
+            if (lines.length > 80) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = lines.length - 80; i < lines.length; i++) {
+                    if (sb.length() > 0) sb.append('\n');
+                    sb.append(lines[i]);
+                }
+                next = sb.toString();
+            }
+            dnsLogView.setText(next);
+        });
+    }
+
+
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == VPN_CONSENT) {
-            if (resultCode == RESULT_OK) startVpnAndLaunch();
-            else {
+        if (requestCode == VPN_REQUEST) {
+            if (resultCode == RESULT_OK) {
+                // Consent granted: start VPN, but launch only on VPN_READY.
+                startVpnService();
+            } else {
+                pendingLaunch = false;
+                uiHandler.removeCallbacks(vpnTimeout);
                 setStatus("Connection permission denied. Tap Play and allow it.");
+                appendDnsLog("VPN consent denied; game not launched");
                 play.setEnabled(true);
             }
         }
     }
 
+
+
+    /** Kept for compatibility: starts VPN and waits for VPN_READY. */
     private void startVpnAndLaunch() {
-        startService(new Intent(this, FluxVpnService.class)
-            .setAction(FluxVpnService.ACTION_START));
-        setStatus("Launching game…");
-        io.execute(() -> {
-            try { Thread.sleep(1500); } catch (InterruptedException ignored) { }
-            runOnUiThread(this::launchGame);
-        });
+        pendingLaunch = true;
+        uiHandler.removeCallbacks(vpnTimeout);
+        uiHandler.postDelayed(vpnTimeout, 30000);
+        startVpnService();
     }
 
+
+
     private void launchGame() {
+        if (!FluxVpnService.isVpnReady()) {
+            setStatus("VPN not ready - game NOT launched.");
+            appendDnsLog("launch blocked: VPN not ready");
+            if (play != null) play.setEnabled(true);
+            return;
+        }
+        killStaleGame();
         Intent launch = getPackageManager().getLaunchIntentForPackage(GAME_PACKAGE);
         if (launch == null) {
-            setStatus("Game not found. Tap Play to install.");
+            setStatus("Game installed but no launch screen found.");
             play.setEnabled(true);
             return;
         }
-        startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        setStatus("VPN ready - launching game...");
+        appendDnsLog("launching " + GAME_PACKAGE + " with VPN ready");
+        startActivity(launch);
+        play.setEnabled(true);
     }
+
 
     private boolean isGameInstalled() {
         try {

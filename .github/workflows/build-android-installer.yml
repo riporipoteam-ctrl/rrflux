@@ -18,6 +18,42 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Generate Flux Rec launcher icons
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          import os
+          src = "game/installer/assets/fluxrec-logo-transparent-v2.png"
+          logo = Image.open(src).convert("RGBA")
+          bbox = logo.getbbox()
+          if bbox:
+              logo = logo.crop(bbox)
+          res = "mobile/android/app/src/main/res"
+          os.makedirs(f"{res}/drawable-nodpi", exist_ok=True)
+          ui = logo.copy()
+          ui.thumbnail((512, 512), Image.LANCZOS)
+          ui.save(f"{res}/drawable-nodpi/fluxrec_logo.png")
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          for density, size in sizes.items():
+              for name, round_icon in [("ic_launcher", False), ("ic_launcher_round", True)]:
+                  if round_icon:
+                      mask = Image.new("L", (size, size), 0)
+                      ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+                      canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+                      canvas.paste(Image.new("RGBA", (size, size), (8, 12, 24, 255)), (0, 0), mask)
+                  else:
+                      canvas = Image.new("RGBA", (size, size), (8, 12, 24, 255))
+                  inner = int(size * 0.82)
+                  icon = logo.copy()
+                  icon.thumbnail((inner, inner), Image.LANCZOS)
+                  canvas.alpha_composite(icon, ((size - icon.width) // 2, (size - icon.height) // 2))
+                  outdir = f"{res}/mipmap-{density}"
+                  os.makedirs(outdir, exist_ok=True)
+                  canvas.save(f"{outdir}/{name}.png")
+          print("Generated Flux Rec icons from", src)
+          PY
+          find mobile/android/app/src/main/res -name 'ic_launcher*.png' -o -name 'fluxrec_logo.png' | sort
       - name: Build Flux Rec APK
         working-directory: mobile/android
         run: gradle :app:assembleRelease --no-daemon

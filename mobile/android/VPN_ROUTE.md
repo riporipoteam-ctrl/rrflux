@@ -46,3 +46,29 @@ CI-proven). So the game is installed **untouched, original signature intact**.
 - Original bundle asset verified: size 1,441,285,326 bytes, direct
   download URL returns the zip.
 - NOT yet proven: install + launch + login on a real device.
+
+## v0.5.0 companion fix
+
+- ALL `*.rec.net` DNS (apex and every subdomain, not only `ns.rec.net`)
+  is answered locally with every IPv4 address of
+  `ns.ripo-ripoteam.workers.dev`. A queries get those IPs; AAAA/HTTPS/
+  other types get an empty NOERROR so clients fall back to A.
+  `rec.net` queries are NEVER forwarded to an upstream resolver
+  (SERVFAIL if no workers.dev IPs are known, still not forwarded).
+  Non-rec.net queries are forwarded to 1.1.1.1 as before.
+- The workers.dev IPs are resolved BEFORE the VPN TUN is established,
+  so resolution cannot be captured by our own DNS interceptor.
+  If resolution fails, the VPN does not start and the game is not launched.
+- The game launches only after the VPN broadcasts ready
+  (resolved + TUN established + pump running), with a 30s timeout
+  that cancels the launch. No blind timed launch.
+- Any stale game process is killed (`killBackgroundProcesses`,
+  `KILL_BACKGROUND_PROCESSES`) before starting the VPN and again
+  right before launch, so it cannot keep cached real rec.net answers.
+- Every DNS query is logged (Logcat tag `FluxVpn`, `DNS ...`) and
+  shown in the companion's dark UI DNS log panel.
+- Dark UI with the Flux Rec logo; launcher/round icons and the UI logo
+  are generated in `build-android-installer.yml` from
+  `game/installer/assets/fluxrec-logo-transparent-v2.png`
+  (mipmap-*/ic_launcher*.png, drawable-nodpi/fluxrec_logo.png).
+  Generated icons are not committed; local builds need that step first.
