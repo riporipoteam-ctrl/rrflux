@@ -83,7 +83,7 @@ jobs:
           docker logs redroid | tail -n 100 || true
 
       - name: Wait for Android boot
-        run: timeout -k 10 600 python3 .github/scripts/test-android-companion.py --wait-boot
+        run: timeout -k 10 1200 python3 .github/scripts/test-android-companion.py --wait-boot
 
       - name: Install companion, open it, tap Play
         id: smoke
