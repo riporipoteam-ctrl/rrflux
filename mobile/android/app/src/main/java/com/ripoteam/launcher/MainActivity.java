@@ -15,6 +15,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.net.VpnService;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -173,6 +174,8 @@ public final class MainActivity extends Activity {
     private void onPlay() {
         play.setEnabled(false);
         if (isGameInstalled()) {
+            setStatus("Game already installed - skipping download, starting VPN...");
+            appendDnsLog("game already installed; download skipped");
             startVpnThenLaunch();
             return;
         }
@@ -325,7 +328,7 @@ public final class MainActivity extends Activity {
         uiHandler.postDelayed(vpnTimeout, 30000);
         Intent consent = VpnService.prepare(this);
         if (consent != null) {
-            startActivityForResult(consent, VPN_REQUEST);
+            startActivityForResult(consent, VPN_CONSENT);
         } else {
             startVpnService();
         }
@@ -421,7 +424,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == VPN_REQUEST) {
+        if (requestCode == VPN_CONSENT) {
             if (resultCode == RESULT_OK) {
                 // Consent granted: start VPN, but launch only on VPN_READY.
                 startVpnService();

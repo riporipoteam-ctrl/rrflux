@@ -215,7 +215,8 @@ public final class FluxVpnService extends VpnService {
 
     /** Returns a full IPv4/UDP response packet, or null to drop. */
 
-    private byte[] handleDns(byte[] p, int off, int len) {
+    private byte[] handleDns(byte[] p, int len) {
+        int off = 0;
         if (len < 12) return null;
         int qd = u16(p, off + 4);
         if (qd < 1) return null;
@@ -373,6 +374,23 @@ public final class FluxVpnService extends VpnService {
 
     private static int u16(byte[] p, int off) {
         return ((p[off] & 0xff) << 8) | (p[off + 1] & 0xff);
+    }
+
+    private Notification buildNotification(String text) {
+        String channelId = "flux_vpn";
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null && android.os.Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(new NotificationChannel(channelId, "Flux Rec VPN", NotificationManager.IMPORTANCE_LOW));
+        }
+        Notification.Builder b = android.os.Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, channelId)
+                : new Notification.Builder(this);
+        int icon = getResources().getIdentifier("ic_launcher", "mipmap", getPackageName());
+        return b.setContentTitle("Flux Rec")
+                .setContentText(text)
+                .setSmallIcon(icon != 0 ? icon : android.R.drawable.stat_sys_download_done)
+                .setOngoing(true)
+                .build();
     }
 
     private void stopVpn() {

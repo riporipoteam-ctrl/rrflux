@@ -21,9 +21,20 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("FLUXREC_KEYSTORE_PATH")
+            if (keystorePath != null && keystorePath.isNotBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("FLUXREC_KEYSTORE_PASSWORD")
+                keyAlias = "fluxrec-mobile"
+                keyPassword = System.getenv("FLUXREC_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
-signingConfig= signingConfigs.getByName("debug")
+signingConfig = signingConfigs.getByName(if (System.getenv("FLUXREC_KEYSTORE_PATH").isNullOrBlank()) "debug" else "release")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

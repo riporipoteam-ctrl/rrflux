@@ -54,9 +54,33 @@ jobs:
           print("Generated Flux Rec icons from", src)
           PY
           find mobile/android/app/src/main/res -name 'ic_launcher*.png' -o -name 'fluxrec_logo.png' | sort
+      - name: Restore stable Android signing key
+        env:
+          FLUXREC_ANDROID_KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          FLUXREC_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FLUXREC_ANDROID_KEYSTORE_B64" ] || [ -z "$FLUXREC_ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Missing stable signing secrets; refusing to publish a differently-signed APK"
+            exit 1
+          fi
+          echo "$FLUXREC_ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fluxrec.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/fluxrec.keystore" -storepass "$FLUXREC_ANDROID_KEYSTORE_PASSWORD" -alias fluxrec-mobile
       - name: Build Flux Rec APK
         working-directory: mobile/android
+        env:
+          FLUXREC_KEYSTORE_PATH: ${{ runner.temp }}/fluxrec.keystore
+          FLUXREC_KEYSTORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          FLUXREC_KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
         run: gradle :app:assembleRelease --no-daemon
+      - name: Verify APK package and signer
+        run: |
+          set -euo pipefail
+          APK=mobile/android/app/build/outputs/apk/release/app-release.apk
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK"
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
+          "$AAPT" dump badging "$APK" | head -5
       - name: Publish Flux Rec APK
         env:
           GH_TOKEN: ${{ github.token }}
