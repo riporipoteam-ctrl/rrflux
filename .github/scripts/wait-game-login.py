@@ -37,7 +37,7 @@ OCR_ACCEPT = ["accept", "agree", "continue", "confirm", "allow", "ok"]
 LOGIN_WORDS = ["log in", "login", "sign in"]
 LOADING_WORDS = ["downloading", "installing", "loading", "logging in",
                  "connecting", "updating", "please wait"]
-BUSY_WORDS = ["downloading", "installing", "preparing", "launching",
+BUSY_WORDS = ["downloading game", "installing game", "preparing", "launching game",
               "starting vpn", "%"]
 STATUS_HINTS = ["failed", "downloading", "installing", "game",
                 "tap play", "error", "vpn", "launch"]
@@ -194,6 +194,7 @@ def fallback_install(adb):
     for cmd in cmds:
         out = adb.shell(cmd, timeout=900)
         print(out[-3000:], flush=True)
+    print(adb.shell("pm set-installer com.AgainstGravity.RecRoom com.android.vending; echo set_installer_exit=$?; dumpsys package com.AgainstGravity.RecRoom | grep -i installer"), flush=True)
     return adb.game_installed()
 
 
