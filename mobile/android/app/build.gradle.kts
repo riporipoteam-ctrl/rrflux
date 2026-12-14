@@ -10,14 +10,21 @@ android {
         applicationId = "com.ripoteam.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
+
+        val firebaseKey = System.getenv("FIREBASE_WEB_API_KEY") ?: ""
+        buildConfigField("String", "FIREBASE_WEB_API_KEY", "\"$firebaseKey\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
