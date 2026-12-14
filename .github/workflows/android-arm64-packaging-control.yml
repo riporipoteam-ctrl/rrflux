@@ -1,9 +1,10 @@
 name: Offline ARM64 packaging control
-on: workflow\_dispatch
+'on':
+  workflow_dispatch: {}
 permissions: {}
 jobs:
   control:
-    if: github.ref == 'refs/heads/main' &amp;&amp; github.repository == 'riporipoteam-ctrl/rrflux'
+    if: github.ref == 'refs/heads/main' && github.repository == 'riporipoteam-ctrl/rrflux'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 12
     env:
@@ -15,9 +16,9 @@ jobs:
         run: |
           set -euo pipefail
           for part in part-aa part-ab; do
-            curl -fsSL --retry 2 "[https://github.com/riporipoteam-ctrl/rrflux/releases/download/fluxrec-android-v1/$part](https://github.com/riporipoteam-ctrl/rrflux/releases/download/fluxrec-android-v1/$part)" -o "$part"
+            curl -fsSL --retry 2 "https://github.com/riporipoteam-ctrl/rrflux/releases/download/fluxrec-android-v1/$part" -o "$part"
           done
-          cat part-aa part-ab &gt; input.xapk
+          cat part-aa part-ab > input.xapk
           echo 'de461275cc2a93e12ac48169c33c229223885e3a494bcf4b67468de9839b3973  input.xapk' | sha256sum -c -
           rm part-aa part-ab
           mkdir splits
@@ -30,15 +31,15 @@ jobs:
           set -euo pipefail
           test "$(uname -m)" = aarch64
           test "$(getconf PAGESIZE)" = 4096
-          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder\_linux devices=binder,hwbinder,vndbinder; fi
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
           docker pull --platform linux/arm64 "$IMAGE"
-          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use\_memfd=true androidboot.redroid\_gpu\_mode=guest
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
           test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' control)" = none
           for i in {1..60}; do
-            if \[\[ $(docker exec control getprop sys.boot\_completed || true) == 1 \]\]; then break; fi
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
             sleep 2
           done
-          test "$(docker exec control getprop sys.boot\_completed)" = 1
+          test "$(docker exec control getprop sys.boot_completed)" = 1
           test "$(docker exec control getprop ro.product.cpu.abilist)" = arm64-v8a
       - name: Compare unmerged split installation and direct startup
         shell: bash
@@ -46,26 +47,26 @@ jobs:
           set -euo pipefail
           os() { docker exec --user 2000 control "$@"; }
           files=(splits/*.apk)
-          (( ${#files\[@\]} &gt;= 3 ))
-          session=$(os cmd package install-create | sed -n 's/.*\[$$[0-9]*$$\].*/\\1/p')
-          \[\[* $$session =~ ^[0-9]+$$ *\]\]
-          for file in "${files\[@\]}"; do
-            docker exec -i --user 2000 control cmd package install-write -S "*$$(stat -c %s "$$*file")" "$session" "${file##*/}" - &lt; "$file" | tee write.log
+          (( ${#files[@]} >= 3 ))
+          session=$(os cmd package install-create | sed -n 's/.*\[\([0-9]*\)\].*/\1/p')
+          [[ $session =~ ^[0-9]+$ ]]
+          for file in "${files[@]}"; do
+            docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s "$file")" "$session" "${file##*/}" - < "$file" | tee write.log
             grep -q '^Success' write.log
           done
           os cmd package install-commit "$session" | tee install.log
           grep -qx Success install.log
           os pm path "$PKG"
-          os logcat -c -b all
+          os logcat -c -b all || true
           timeout 35 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee start.log || true
           sleep 20
           os logcat -d -b crash | grep -E 'Fatal signal|Process uptime|Cmdline:|#00 pc|FATAL EXCEPTION' || true
-          os logcat -d -b main -b system | grep -Ei 'FATAL EXCEPTION|UnsatisfiedLinkError|dlopen failed|Resources$NotFoundException|Failed to load asset|SSLHandshakeException|CertificateException|Unable to instantiate|Unable to start activity|Fatal signal|Start proc .\*AgainstGravity.RecRoom|Process com.AgainstGravity.RecRoom .\*has died' | cut -c1-240 || true
+          os logcat -d -b main -b system | grep -Ei 'FATAL EXCEPTION|UnsatisfiedLinkError|dlopen failed|Resources\$NotFoundException|Failed to load asset|SSLHandshakeException|CertificateException|Unable to instantiate|Unable to start activity|Fatal signal|Start proc .*AgainstGravity.RecRoom|Process com.AgainstGravity.RecRoom .*has died' | cut -c1-240 || true
           os dumpsys activity exit-info "$PKG" | tee exit.log
           if grep -Fq 'APP CRASH' exit.log; then echo '::error::Unmerged input also crashed; standalone conversion is not necessary to reproduce a crash.'; exit 1; fi
           grep -Fxq 'Status: ok' start.log
           os pidof "$PKG"
-          os dumpsys activity activities &gt; activities.log
+          os dumpsys activity activities > activities.log
           grep -E 'topResumedActivity|mResumedActivity' activities.log | grep -F "$PKG/"
           echo 'Foreground only; no login proof.'
       - if: always()
