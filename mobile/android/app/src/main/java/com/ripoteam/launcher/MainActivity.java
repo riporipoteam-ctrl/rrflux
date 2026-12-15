@@ -1,38 +1,31 @@
 package com.ripoteam.launcher;
 
 import android.app.Activity;
-import android.app.ActivityManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
-import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.net.VpnService;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -44,7 +37,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-import java.util.zip.ZipInputStream;
 
 /**
  * Flux Rec companion. One tap:
@@ -56,8 +48,6 @@ import java.util.zip.ZipInputStream;
  */
 public final class MainActivity extends Activity {
     private static final String GAME_PACKAGE = FluxVpnService.GAME_PACKAGE;
-    // PairIP license check: installer source must be Google Play.
-    private static final String PLAY_STORE_PACKAGE = "com.android.vending";
     private static final String ORIGINAL_ZIP_URL =
         "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip";
     private static final long ORIGINAL_ZIP_BYTES = 1441285326L;
@@ -67,17 +57,7 @@ public final class MainActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private TextView status;
     private Button play;
-    private TextView dnsLogView;
-    private boolean pendingLaunch;
-    private BroadcastReceiver vpnReceiver;
-    private final Handler uiHandler = new Handler(Looper.getMainLooper());
-    private final Runnable vpnTimeout = () -> {
-        if (!pendingLaunch) return;
-        pendingLaunch = false;
-        setStatus("VPN not ready in time - game NOT launched. Tap Play to retry.");
-        appendDnsLog("VPN ready timeout; launch cancelled");
-        if (play != null) play.setEnabled(true);
-    };
+    private ProgressBar progress;
     private PowerManager.WakeLock wakeLock;
 
     @Override
@@ -90,17 +70,11 @@ public final class MainActivity extends Activity {
         } else {
             registerReceiver(installReceiver, filter);
         }
-        registerVpnReceiver();
         showHome();
     }
 
     @Override
     protected void onDestroy() {
-        uiHandler.removeCallbacks(vpnTimeout);
-        if (vpnReceiver != null) {
-            try { unregisterReceiver(vpnReceiver); } catch (Exception ignored) {}
-            vpnReceiver = null;
-        }
         try { unregisterReceiver(installReceiver); } catch (IllegalArgumentException ignored) { }
         io.shutdownNow();
         super.onDestroy();
@@ -109,85 +83,87 @@ public final class MainActivity extends Activity {
     private void showHome() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setGravity(Gravity.CENTER);
-        page.setPadding(dp(28), dp(28), dp(28), dp(28));
-        page.setBackgroundColor(Color.rgb(8, 12, 24));
+        page.setGravity(Gravity.CENTER_HORIZONTAL);
+        page.setPadding(dp(28), dp(48), dp(28), dp(28));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{Color.rgb(4,10,28), Color.rgb(8,24,52), Color.rgb(6,12,30)});
+        page.setBackground(bg);
 
         ImageView logo = new ImageView(this);
-        int logoId = getResources().getIdentifier("fluxrec_logo", "drawable", getPackageName());
-        if (logoId != 0) logo.setImageResource(logoId);
-        logo.setAdjustViewBounds(true);
-        logo.setContentDescription("Flux Rec logo");
-        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(168), dp(168));
-        logoParams.gravity = Gravity.CENTER_HORIZONTAL;
-        page.addView(logo, logoParams);
+        logo.setImageResource(R.drawable.fluxrec_logo);
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(150), dp(150));
+        logoLp.gravity = Gravity.CENTER_HORIZONTAL;
+        logo.setLayoutParams(logoLp);
+        page.addView(logo);
 
-        TextView title = label("FLUX REC", 40, Color.WHITE);
+        TextView title = label("FLUX REC", 42, Color.WHITE);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setLetterSpacing(0.12f);
         title.setGravity(Gravity.CENTER);
         page.addView(title);
-        TextView version = label("Companion v0.5.1  -  *.rec.net -> workers.dev", 13, Color.rgb(120, 200, 255));
-        version.setGravity(Gravity.CENTER);
-        version.setPadding(0, dp(4), 0, 0);
-        page.addView(version);
+
+        TextView sub = label("The public Rec Room revival", 15, Color.rgb(125,190,255));
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, dp(6), 0, dp(36));
+        page.addView(sub);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(22), dp(22), dp(22), dp(22));
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(Color.argb(235, 13, 27, 52));
+        cardBg.setCornerRadius(dp(24));
+        cardBg.setStroke(dp(1), Color.argb(90, 70, 160, 255));
+        card.setBackground(cardBg);
+        card.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         status = label(isGameInstalled()
-            ? "Game installed. Tap Play (reinstalls in place if its installer is not Play)."
-            : "Tap Play once. The game (1.4 GB) downloads and installs itself.", 15, Color.rgb(170, 185, 210));
+            ? "Ready. Tap Play and you're in."
+            : "First launch downloads the game (1.4 GB) and installs it automatically.", 16, Color.rgb(205,220,242));
         status.setGravity(Gravity.CENTER);
-        status.setPadding(0, dp(16), 0, dp(28));
-        page.addView(status);
+        status.setPadding(0, 0, 0, dp(18));
+        card.addView(status);
+
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        progress.setVisibility(android.view.View.GONE);
+        LinearLayout.LayoutParams progLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(10));
+        progLp.bottomMargin = dp(18);
+        progress.setLayoutParams(progLp);
+        card.addView(progress);
 
         play = new Button(this);
-        play.setText("Play");
+        play.setText("▶  Play");
         play.setTextColor(Color.WHITE);
         play.setAllCaps(false);
         play.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        play.setTextSize(20);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.rgb(29, 155, 240));
-        bg.setCornerRadius(dp(100));
-        play.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(64));
-        play.setLayoutParams(lp);
+        play.setTextSize(22);
+        GradientDrawable btn = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[]{Color.rgb(0,140,255), Color.rgb(0,200,255)});
+        btn.setCornerRadius(dp(100));
+        play.setBackground(btn);
+        play.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(66)));
         play.setOnClickListener(v -> onPlay());
-        page.addView(play);
-        TextView dnsTitle = label("DNS log", 14, Color.rgb(120, 200, 255));
-        dnsTitle.setPadding(0, dp(18), 0, dp(6));
-        page.addView(dnsTitle);
-        dnsLogView = label("*.rec.net queries will appear here.", 11, Color.rgb(170, 190, 210));
-        dnsLogView.setTypeface(android.graphics.Typeface.MONOSPACE);
-        dnsLogView.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable logBg = new GradientDrawable();
-        logBg.setColor(Color.rgb(12, 20, 36));
-        logBg.setCornerRadius(dp(12));
-        dnsLogView.setBackground(logBg);
-        ScrollView logScroll = new ScrollView(this);
-        logScroll.addView(dnsLogView);
-        page.addView(logScroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(180)));
+        card.addView(play);
+        page.addView(card);
 
+        TextView foot = label("Flux Rec v0.5.2 · flux.sitey.my", 12, Color.rgb(110,135,170));
+        foot.setGravity(Gravity.CENTER);
+        foot.setPadding(0, dp(28), 0, 0);
+        page.addView(foot);
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.rgb(8, 12, 24));
         scroll.addView(page);
         setContentView(scroll);
     }
 
     private void onPlay() {
         play.setEnabled(false);
-        if (isGameInstalled() && PLAY_STORE_PACKAGE.equals(gameInstallerPackage())) {
-            setStatus("Game already installed - skipping download, starting VPN...");
-            appendDnsLog("game already installed; download skipped");
+        if (isGameInstalled()) {
             startVpnThenLaunch();
             return;
-        }
-        if (isGameInstalled()) {
-            // Already installed, but not by Play: PairIP redirects to Play.
-            // Reinstall the same splits in place (no uninstall, data kept)
-            // so the installer source becomes com.android.vending.
-            setStatus("Game installer is " + gameInstallerPackage() + ", not Google Play - reinstalling in place (data kept)...");
-            appendDnsLog("installer != com.android.vending; reinstalling splits in place, data kept");
         }
         if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
             setStatus("Allow Flux Rec to install the game, then tap Play again.");
@@ -239,7 +215,9 @@ public final class MainActivity extends Activity {
                         done += read;
                         if (done - lastUi > 16L * 1024 * 1024) {
                             lastUi = done;
-                            setStatus("Downloading game… " + (done * 100 / ORIGINAL_ZIP_BYTES) + "%");
+                            long pct = done * 100 / ORIGINAL_ZIP_BYTES;
+                            setStatus("Downloading game… " + pct + "%");
+                            runOnUiThread(() -> { if (progress != null) { progress.setVisibility(android.view.View.VISIBLE); progress.setProgress((int) pct); } });
                         }
                     }
                 }
@@ -255,18 +233,24 @@ public final class MainActivity extends Activity {
     }
 
     private File extractXapk(File zip, File dir) throws Exception {
-        try (ZipInputStream in = new ZipInputStream(new FileInputStream(zip))) {
-            ZipEntry entry;
-            while ((entry = in.getNextEntry()) != null) {
-                if (entry.getName().toLowerCase().endsWith(".xapk")) {
-                    File xapk = new File(dir, "game.xapk");
-                    try (OutputStream out = new FileOutputStream(xapk)) {
-                        byte[] buf = new byte[1024 * 1024];
-                        int read;
-                        while ((read = in.read(buf)) != -1) out.write(buf, 0, read);
-                    }
-                    return xapk;
+        File xapk = new File(dir, "game.xapk");
+        // ZipFile (random access), NOT ZipInputStream: the 1.44 GB bundle is
+        // zip64 and streaming it dies with "invalid CEN header (bad
+        // signature)" - that was the emulator install failure. The cached
+        // zip/xapk are reused as-is, so fixing this never re-downloads.
+        try (ZipFile outer = new ZipFile(zip)) {
+            java.util.Enumeration<? extends ZipEntry> entries = outer.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (!entry.getName().toLowerCase().endsWith(".xapk")) continue;
+                if (xapk.exists() && xapk.length() == entry.getSize()) return xapk;
+                try (InputStream in = outer.getInputStream(entry);
+                     OutputStream out = new FileOutputStream(xapk)) {
+                    byte[] buf = new byte[1024 * 1024];
+                    int read;
+                    while ((read = in.read(buf)) != -1) out.write(buf, 0, read);
                 }
+                return xapk;
             }
         }
         throw new IllegalStateException("No .xapk inside downloaded zip");
@@ -283,20 +267,7 @@ public final class MainActivity extends Activity {
             PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(GAME_PACKAGE);
-            // PairIP license check: the game must look Play-installed, or it
-            // redirects to Google Play. Stock Android only lets privileged
-            // installers set another installer, so fall back if refused.
-            params.setInstallerPackageName("com.android.vending");
-            int sessionId;
-            try {
-                sessionId = installer.createSession(params);
-            } catch (SecurityException refused) {
-                appendDnsLog("Android refused Play installer source: " + refused.getMessage());
-                PackageInstaller.SessionParams fallback = new PackageInstaller.SessionParams(
-                        PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                fallback.setAppPackageName(GAME_PACKAGE);
-                sessionId = installer.createSession(fallback);
-            }
+            int sessionId = installer.createSession(params);
             try (PackageInstaller.Session session = installer.openSession(sessionId)) {
                 for (ZipEntry apk : apks) {
                     try (InputStream in = bundle.getInputStream(apk);
@@ -324,7 +295,6 @@ public final class MainActivity extends Activity {
                 Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (confirm != null) startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } else if (code == PackageInstaller.STATUS_SUCCESS) {
-                appendDnsLog("installer after install: " + gameInstallerPackage());
                 setStatus("Game installed. Starting Flux Rec…");
                 startVpnThenLaunch();
             } else {
@@ -334,183 +304,88 @@ public final class MainActivity extends Activity {
         }
     };
 
-
     private void startVpnThenLaunch() {
-        // Kill any stale game process first: it may hold cached real
-        // rec.net DNS answers from before the VPN existed.
-        killStaleGame();
-        pendingLaunch = true;
-        if (play != null) play.setEnabled(false);
-        if (FluxVpnService.isVpnReady()) {
-            appendDnsLog("VPN already ready");
-            onVpnReady("VPN already ready");
-            return;
-        }
-        setStatus("Resolving workers.dev, then starting VPN...");
-        appendDnsLog("waiting for VPN ready before launching game");
-        uiHandler.removeCallbacks(vpnTimeout);
-        uiHandler.postDelayed(vpnTimeout, 30000);
         Intent consent = VpnService.prepare(this);
         if (consent != null) {
+            setStatus("Allow the Flux Rec connection, then the game launches.");
             startActivityForResult(consent, VPN_CONSENT);
         } else {
-            startVpnService();
+            startVpnAndLaunch();
         }
     }
-
-    private void startVpnService() {
-        Intent svc = new Intent(this, FluxVpnService.class)
-                .setAction(FluxVpnService.ACTION_START);
-        if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
-        else startService(svc);
-        setStatus("Starting VPN - game launches only when VPN is ready...");
-    }
-
-    private void onVpnReady(String msg) {
-        if (!pendingLaunch) {
-            setStatus(msg);
-            return;
-        }
-        pendingLaunch = false;
-        uiHandler.removeCallbacks(vpnTimeout);
-        setStatus(msg + "\nLaunching game...");
-        appendDnsLog(msg);
-        // Kill again right before launch so the fresh process resolves
-        // *.rec.net through the VPN, then give it a moment to die.
-        killStaleGame();
-        uiHandler.postDelayed(this::launchGame, 700);
-    }
-
-    private void killStaleGame() {
-        try {
-            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-            if (am != null) am.killBackgroundProcesses(GAME_PACKAGE);
-            Log.i("FluxRec", "Killed stale game process: " + GAME_PACKAGE);
-            appendDnsLog("killed stale game process " + GAME_PACKAGE);
-        } catch (Exception e) {
-            Log.w("FluxRec", "killBackgroundProcesses failed", e);
-        }
-    }
-
-    private void registerVpnReceiver() {
-        if (vpnReceiver != null) return;
-        vpnReceiver = new BroadcastReceiver() {
-            @Override public void onReceive(Context context, Intent intent) {
-                String msg = intent.getStringExtra(FluxVpnService.EXTRA_MESSAGE);
-                if (msg == null) msg = "";
-                String action = intent.getAction();
-                if (FluxVpnService.ACTION_VPN_READY.equals(action)) {
-                    onVpnReady(msg);
-                } else if (FluxVpnService.ACTION_VPN_FAILED.equals(action)) {
-                    pendingLaunch = false;
-                    uiHandler.removeCallbacks(vpnTimeout);
-                    setStatus(msg);
-                    appendDnsLog(msg);
-                    if (play != null) play.setEnabled(true);
-                } else if (FluxVpnService.ACTION_DNS_LOG.equals(action)) {
-                    appendDnsLog(msg);
-                }
-            }
-        };
-        IntentFilter filter = new IntentFilter();
-        filter.addAction(FluxVpnService.ACTION_VPN_READY);
-        filter.addAction(FluxVpnService.ACTION_VPN_FAILED);
-        filter.addAction(FluxVpnService.ACTION_DNS_LOG);
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(vpnReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(vpnReceiver, filter);
-        }
-    }
-
-    private void appendDnsLog(String msg) {
-        Log.i("FluxRec", "DNS " + msg);
-        if (dnsLogView == null) return;
-        runOnUiThread(() -> {
-            String cur = dnsLogView.getText().toString();
-            if (cur.startsWith("*.rec.net queries")) cur = "";
-            String next = cur.isEmpty() ? msg : cur + "\n" + msg;
-            String[] lines = next.split("\n");
-            if (lines.length > 80) {
-                StringBuilder sb = new StringBuilder();
-                for (int i = lines.length - 80; i < lines.length; i++) {
-                    if (sb.length() > 0) sb.append('\n');
-                    sb.append(lines[i]);
-                }
-                next = sb.toString();
-            }
-            dnsLogView.setText(next);
-        });
-    }
-
-
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == VPN_CONSENT) {
-            if (resultCode == RESULT_OK) {
-                // Consent granted: start VPN, but launch only on VPN_READY.
-                startVpnService();
-            } else {
-                pendingLaunch = false;
-                uiHandler.removeCallbacks(vpnTimeout);
+            if (resultCode == RESULT_OK) startVpnAndLaunch();
+            else {
                 setStatus("Connection permission denied. Tap Play and allow it.");
-                appendDnsLog("VPN consent denied; game not launched");
                 play.setEnabled(true);
             }
         }
     }
 
-
-
-    /** Kept for compatibility: starts VPN and waits for VPN_READY. */
     private void startVpnAndLaunch() {
-        pendingLaunch = true;
-        uiHandler.removeCallbacks(vpnTimeout);
-        uiHandler.postDelayed(vpnTimeout, 30000);
-        startVpnService();
+        setStatus("Connecting to Flux Rec servers…");
+        io.execute(() -> {
+            // 1. Resolve every redirect target BEFORE the game can ask.
+            java.util.List<String> ips = new java.util.ArrayList<>();
+            for (java.util.Map.Entry<String,String> e : FluxVpnService.HOST_MAP.entrySet()) {
+                try {
+                    for (java.net.InetAddress a : java.net.InetAddress.getAllByName(e.getValue()))
+                        if (a.getAddress().length == 4) { ips.add(e.getKey() + "=" + a.getHostAddress()); break; }
+                } catch (Exception ignored) { }
+            }
+            if (!ips.toString().contains("ns=")) {
+                setStatus("No connection to Flux Rec servers. Check internet, tap Play again.");
+                runOnUiThread(() -> play.setEnabled(true));
+                return;
+            }
+            // 2. Kill any stale game process so it cannot reuse cached real DNS.
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                am.killBackgroundProcesses(GAME_PACKAGE);
+            } catch (Exception ignored) { }
+            // 3. Start VPN with IPs preloaded, wait until it reports ready.
+            FluxVpnService.ready = false;
+            startService(new Intent(this, FluxVpnService.class)
+                .setAction(FluxVpnService.ACTION_START)
+                .putExtra("ips", ips.toArray(new String[0])));
+            long deadline = System.currentTimeMillis() + 10000;
+            while (!FluxVpnService.ready && System.currentTimeMillis() < deadline) {
+                try { Thread.sleep(100); } catch (InterruptedException ignored) { }
+            }
+            if (!FluxVpnService.ready) {
+                setStatus("Connection didn't start. Tap Play and allow the VPN permission.");
+                runOnUiThread(() -> play.setEnabled(true));
+                return;
+            }
+            setStatus("Launching Flux Rec…");
+            runOnUiThread(this::launchGame);
+        });
     }
 
-
-
     private void launchGame() {
-        if (!FluxVpnService.isVpnReady()) {
-            setStatus("VPN not ready - game NOT launched.");
-            appendDnsLog("launch blocked: VPN not ready");
-            if (play != null) play.setEnabled(true);
-            return;
-        }
-        killStaleGame();
         Intent launch = getPackageManager().getLaunchIntentForPackage(GAME_PACKAGE);
         if (launch == null) {
-            setStatus("Game installed but no launch screen found.");
+            setStatus("Game not found. Tap Play to install.");
             play.setEnabled(true);
             return;
         }
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        setStatus("VPN ready - launching game...");
-        appendDnsLog("launching " + GAME_PACKAGE + " with VPN ready");
-        startActivity(launch);
-        play.setEnabled(true);
-    }
-
-
-    /** Installer package recorded for the game, e.g. com.android.vending. */
-    private String gameInstallerPackage() {
+        // CLEAR_TASK: never resume a stale game task that already resolved
+        // real rec.net / already decided "update required" (-> Play).
+        // Log who installed the game: if Play still appears with DNS logs
+        // showing redirects, it is the installer-source check, and the fix
+        // is NOT reinstalling (that forces a whole-game re-download).
         try {
-            String installer;
-            if (Build.VERSION.SDK_INT >= 30) {
-                InstallSourceInfo info = getPackageManager().getInstallSourceInfo(GAME_PACKAGE);
-                installer = info.getInstallingPackageName();
-                if (installer == null) installer = info.getInitiatingPackageName();
-            } else {
-                installer = getPackageManager().getInstallerPackageName(GAME_PACKAGE);
-            }
-            return installer == null ? "unknown" : installer;
-        } catch (Exception e) {
-            return "unknown";
-        }
+            String installer = android.os.Build.VERSION.SDK_INT >= 30
+                ? getPackageManager().getInstallSourceInfo(GAME_PACKAGE).getInstallingPackageName()
+                : getPackageManager().getInstallerPackageName(GAME_PACKAGE);
+            android.util.Log.i("FluxRecVPN", "game installer: " + installer);
+        } catch (Exception ignored) { }
+        startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+            | Intent.FLAG_ACTIVITY_CLEAR_TASK));
     }
 
     private boolean isGameInstalled() {

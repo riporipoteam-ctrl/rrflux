@@ -1,8 +1,5 @@
 package com.ripoteam.launcher;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.content.Intent;
 import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
@@ -15,10 +12,6 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.nio.ByteBuffer;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
 import java.util.Arrays;
 
 /**
@@ -36,31 +29,32 @@ public final class FluxVpnService extends VpnService {
     private static final String TAG = "FluxRecVPN";
     public static final String ACTION_START = "com.ripoteam.launcher.VPN_START";
     public static final String ACTION_STOP = "com.ripoteam.launcher.VPN_STOP";
-    public static final String ACTION_VPN_READY = "com.ripoteam.launcher.VPN_READY";
-    public static final String ACTION_VPN_FAILED = "com.ripoteam.launcher.VPN_FAILED";
-    public static final String ACTION_DNS_LOG = "com.ripoteam.launcher.DNS_LOG";
-    public static final String EXTRA_MESSAGE = "message";
-    // ALL of rec.net (apex and every subdomain) is answered locally with
-    // the workers.dev IPs. rec.net queries are NEVER forwarded upstream.
-    private static final String REC_NET = "rec.net";
     static final String GAME_PACKAGE = "com.AgainstGravity.RecRoom";
-    private static final String REDIRECT_HOST = "ns.rec.net";
-    private static final String WORKER_HOST = "ns.ripo-ripoteam.workers.dev";
+    /** rec.net subdomain -> Flux Rec host whose IP answers for it. */
+    public static final java.util.Map<String,String> HOST_MAP = new java.util.LinkedHashMap<>();
+    static {
+        String w = ".ripo-ripoteam.workers.dev";
+        for (String sub : new String[]{"ns","accounts","ai","api","auth","bugreporting","cards",
+            "cdn","chat","clubs","cms","commerce","data","datacollection","discovery","econ",
+            "gamelogs","geo","img","leaderboard","link","lists","match","moderation","notify",
+            "platformnotifications","playersettings","roomcomments","rooms","storage","strings",
+            "strings-cdn","studio","thorn","videos"})
+            HOST_MAP.put(sub, sub + w);
+        HOST_MAP.put("images", "img" + w);
+        HOST_MAP.put("matchmaking", "match" + w);
+        HOST_MAP.put("notifications", "notify" + w);
+        HOST_MAP.put("www", "flux.sitey.my");
+    }
+    /** True only once TUN is up AND redirect IPs are loaded. Launch waits for this. */
+    public static volatile boolean ready;
+    public static volatile String lastQuery = "";
     private static final String TUN_ADDRESS = "10.0.0.2";
     private static final String DNS_ADDRESS = "10.0.0.1";
 
     private ParcelFileDescriptor tun;
     private Thread worker;
     private volatile boolean running;
-    private volatile List<byte[]> workerIps = Collections.emptyList();
-    private volatile boolean starting;
-    private static volatile boolean vpnReady;
-
-    /** True only after worker IPs resolved AND the TUN is established. */
-    public static boolean isVpnReady() {
-        return vpnReady;
-    }
-
+    private final java.util.Map<String,byte[]> redirectIps = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -69,137 +63,59 @@ public final class FluxVpnService extends VpnService {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (tun != null && vpnReady) {
-            Log.i(TAG, "VPN already ready; re-announcing readiness");
-            broadcast(ACTION_VPN_READY, "VPN already ready: *.rec.net -> " + WORKER_HOST);
-            return START_STICKY;
-        }
-        if (starting) {
-            Log.i(TAG, "VPN start already in progress");
-            return START_STICKY;
-        }
-        starting = true;
-        startForeground(1, buildNotification("Resolving " + WORKER_HOST + " before VPN..."));
-        new Thread(this::startVpn, "flux-vpn-start").start();
-        return START_STICKY;
-    }
-
-    private void startVpn() {
-        try {
-            if (!resolveWorkerIpsBeforeVpn()) {
-                failStart("Could not resolve " + WORKER_HOST + " before VPN; not launching game");
-                return;
+        if (intent != null && intent.hasExtra("ips")) {
+            for (String kv : intent.getStringArrayExtra("ips")) {
+                int eq = kv.indexOf('=');
+                if (eq > 0) try { redirectIps.put(kv.substring(0,eq),
+                    InetAddress.getByName(kv.substring(eq+1)).getAddress()); } catch (Exception ignored) {}
             }
-            Builder builder = new Builder();
-            builder.setSession("Flux Rec");
-            builder.addAddress(TUN_ADDRESS, 32);
-            builder.addDnsServer(DNS_ADDRESS);
-            builder.addRoute(DNS_ADDRESS, 32);
-            builder.setMtu(1500);
+            Log.i(TAG, "redirect IPs loaded: " + redirectIps.keySet());
+        }
+        if (running) { ready = !redirectIps.isEmpty(); return START_STICKY; }
+        try {
+            Builder builder = new Builder()
+                .setSession("Flux Rec")
+                .setMtu(1500)
+                .addAddress(TUN_ADDRESS, 32)
+                .addDnsServer(DNS_ADDRESS)
+                .addRoute(DNS_ADDRESS, 32)
+                // Intercept DNS sent straight to public resolvers too:
+                // routing only 10.0.0.1 let hardcoded-resolver queries
+                // (8.8.8.8 etc.) bypass the redirect and reach real rec.net,
+                // which answers update-required -> Google Play.
+                .addRoute("8.8.8.8", 32).addRoute("8.8.4.4", 32)
+                .addRoute("1.1.1.1", 32).addRoute("1.0.0.1", 32)
+                .addRoute("9.9.9.9", 32).addRoute("149.112.112.112", 32)
+                .addRoute("208.67.222.222", 32).addRoute("208.67.220.220", 32);
+            try {
+                // IPv6 DNS server on the TUN as well: on IPv6 networks the
+                // system resolver otherwise keeps using the real v6 DNS and
+                // *.rec.net resolves to the real servers (Play redirect).
+                builder.addAddress("fd00:464c:5558::2", 128)
+                    .addDnsServer("fd00:464c:5558::1")
+                    .addRoute("fd00:464c:5558::1", 128);
+            } catch (Exception e) {
+                Log.w(TAG, "IPv6 TUN setup failed, IPv4 only", e);
+            }
             try {
                 builder.addAllowedApplication(GAME_PACKAGE);
             } catch (Exception e) {
-                Log.w(TAG, "addAllowedApplication failed", e);
+                Log.w(TAG, "game package not installed yet, VPN applies to all apps", e);
             }
             tun = builder.establish();
-            if (tun == null) {
-                failStart("VPN establish() returned null; not launching game");
-                return;
-            }
-            running = true;
-            worker = new Thread(this::pump, "flux-vpn-pump");
-            worker.start();
-            vpnReady = true;
-            String msg = "VPN ready: *.rec.net -> " + WORKER_HOST + " " + workerIpString();
-            Log.i(TAG, msg);
-            dnsLog(msg);
-            startForeground(1, buildNotification("*.rec.net -> " + WORKER_HOST));
-            broadcast(ACTION_VPN_READY, msg);
+            if (tun == null) throw new IOException("VPN establish returned null");
         } catch (Exception e) {
             Log.e(TAG, "VPN start failed", e);
-            failStart("VPN start failed: " + e.getMessage());
-        } finally {
-            starting = false;
+            stopSelf();
+            return START_NOT_STICKY;
         }
+        running = true;
+        worker = new Thread(this::pump, "fluxrec-dns-vpn");
+        worker.start();
+        ready = !redirectIps.isEmpty();
+        Log.i(TAG, "VPN established, ready=" + ready);
+        return START_STICKY;
     }
-
-    private void failStart(String msg) {
-        Log.e(TAG, msg);
-        vpnReady = false;
-        running = false;
-        broadcast(ACTION_VPN_FAILED, msg);
-        dnsLog(msg);
-        stopVpn();
-        stopSelf();
-    }
-
-    private void broadcast(String action, String msg) {
-        Intent i = new Intent(action);
-        i.setPackage(getPackageName());
-        i.putExtra(EXTRA_MESSAGE, msg);
-        sendBroadcast(i);
-    }
-
-    private void dnsLog(String msg) {
-        Log.i(TAG, "DNS " + msg);
-        broadcast(ACTION_DNS_LOG, msg);
-    }
-
-    private String workerIpString() {
-        StringBuilder sb = new StringBuilder();
-        for (byte[] ip : workerIps) {
-            if (sb.length() > 0) sb.append(',');
-            sb.append(ip[0] & 0xff).append('.').append(ip[1] & 0xff)
-              .append('.').append(ip[2] & 0xff).append('.').append(ip[3] & 0xff);
-        }
-        return sb.toString();
-    }
-
-
-
-    /** Resolve every IPv4 of workers.dev BEFORE Builder.establish(). */
-    private boolean resolveWorkerIpsBeforeVpn() {
-        for (int attempt = 1; attempt <= 5; attempt++) {
-            try {
-                Log.i(TAG, "Resolving " + WORKER_HOST + " before VPN (attempt " + attempt + ")");
-                InetAddress[] all = InetAddress.getAllByName(WORKER_HOST);
-                List<byte[]> ips = new ArrayList<>();
-                for (InetAddress a : all) {
-                    byte[] raw = a.getAddress();
-                    if (raw != null && raw.length == 4 && !containsIp(ips, raw)) {
-                        ips.add(raw);
-                        Log.i(TAG, "  " + WORKER_HOST + " -> " + a.getHostAddress());
-                    }
-                }
-                if (!ips.isEmpty()) {
-                    workerIps = Collections.unmodifiableList(ips);
-                    dnsLog("resolved " + WORKER_HOST + " before VPN: " + workerIpString());
-                    return true;
-                }
-                Log.w(TAG, "No IPv4 address for " + WORKER_HOST);
-            } catch (Exception e) {
-                Log.w(TAG, "Resolve " + WORKER_HOST + " failed (attempt " + attempt + ")", e);
-            }
-            try { Thread.sleep(1000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; }
-        }
-        workerIps = Collections.emptyList();
-        return false;
-    }
-
-    private static boolean containsIp(List<byte[]> ips, byte[] raw) {
-        for (byte[] ip : ips) {
-            if (java.util.Arrays.equals(ip, raw)) return true;
-        }
-        return false;
-    }
-
-    static boolean isRecNet(String qname) {
-        if (qname == null) return false;
-        String n = qname.trim().toLowerCase(Locale.ROOT);
-        while (n.endsWith(".")) n = n.substring(0, n.length() - 1);
-        return n.equals(REC_NET) || n.endsWith("." + REC_NET);
-    }
-
 
     private void pump() {
         byte[] packet = new byte[32767];
@@ -216,37 +132,86 @@ public final class FluxVpnService extends VpnService {
         }
     }
 
-    /** Returns a full IPv4/UDP response packet, or null to drop. */
-
+    /** Returns a full IP/UDP response packet, or null to drop. */
     private byte[] handleDns(byte[] p, int len) {
-        int off = 0;
-        if (len < 12) return null;
-        int qd = u16(p, off + 4);
-        if (qd < 1) return null;
-        String qname = parseQname(p, off, len);
-        int qnameLen = qname == null ? 0 : qnameWireLen(qname);
-        if (qname == null || qnameLen <= 0 || 12 + qnameLen + 4 > len) return null;
-        int qtype = u16(p, off + 12 + qnameLen);
-        // ALL *.rec.net (and rec.net itself): local answer, NEVER forward.
-        if (isRecNet(qname)) {
-            if (qtype == 1) {
-                List<byte[]> ips = workerIps;
-                if (ips.isEmpty()) {
-                    dnsLog(qname + " A -> SERVFAIL (no workers.dev IPs; NOT forwarded upstream)");
-                    return buildEmptyAnswer(p, off, len, 2);
-                }
-                dnsLog(qname + " A -> " + workerIpString() + " (" + WORKER_HOST + ", local, not forwarded)");
-                return buildAnswer(p, off, len, ips);
-            }
-            dnsLog(qname + " type" + qtype + " -> empty (rec.net never forwarded upstream)");
-            return buildEmptyAnswer(p, off, len, 0);
-        }
-        dnsLog(qname + " type" + qtype + " -> forward 1.1.1.1");
-        byte[] resp = forward(p, off, len);
-        dnsLog(qname + " type" + qtype + " <- " + (resp == null ? "no upstream answer" : resp.length + " bytes from 1.1.1.1"));
-        return resp;
+        int version = (p[0] >> 4) & 0x0f;
+        if (version == 6) return handleDns6(p, len);
+        if (len < 28 || version != 4 || p[9] != 17) return null; // IPv4 + UDP only
+        int ihl = (p[0] & 0x0f) * 4;
+        int udp = ihl;
+        if ((u16(p, udp + 2)) != 53) return null; // only DNS enters TUN by design
+        int dnsOff = udp + 8;
+        int dnsLen = len - dnsOff;
+        byte[] dnsResponse = dnsRespond(p, dnsOff, dnsLen);
+        if (dnsResponse == null) return null;
+        return wrapUdp(p, ihl, dnsResponse);
     }
 
+    private byte[] handleDns6(byte[] p, int len) {
+        if (len < 48 || p[6] != 17) return null; // IPv6 + UDP (no ext headers)
+        if (u16(p, 42) != 53) return null;
+        byte[] dnsResponse = dnsRespond(p, 48, len - 48);
+        if (dnsResponse == null) return null;
+        int total = 40 + 8 + dnsResponse.length;
+        ByteBuffer b = ByteBuffer.allocate(total);
+        b.putInt(0x60000000);
+        b.putShort((short) (8 + dnsResponse.length));
+        b.put((byte) 17); b.put((byte) 64);
+        b.put(p, 24, 16); // dst = original src
+        b.put(p, 8, 16);  // src = original dst
+        b.put(p, 42, 2);  // src port 53
+        b.put(p, 40, 2);  // dst port = original src port
+        b.putShort((short) (8 + dnsResponse.length));
+        b.putShort((short) 0); // checksum filled below (mandatory for IPv6)
+        b.put(dnsResponse);
+        byte[] pkt = b.array();
+        long sum = 0;
+        for (int i = 8; i < 40; i += 2) sum += u16(pkt, i);
+        sum += 8 + dnsResponse.length + 17;
+        for (int i = 40; i + 1 < total; i += 2) sum += u16(pkt, i);
+        if ((total & 1) == 1) sum += (pkt[total - 1] & 0xff) << 8;
+        while ((sum >> 16) != 0) sum = (sum & 0xffff) + (sum >> 16);
+        int cksum = (int) (~sum & 0xffff);
+        pkt[46] = (byte) (cksum >> 8); pkt[47] = (byte) cksum;
+        return pkt;
+    }
+
+    private byte[] dnsRespond(byte[] p, int dnsOff, int dnsLen) {
+        if (dnsLen < 12) return null;
+        String qname = parseQname(p, dnsOff, dnsLen);
+        if (qname == null) return null;
+        int qtype = u16(p, dnsOff + 12 + qnameWireLen(qname));
+
+        byte[] dnsResponse;
+        String lower = qname.toLowerCase(java.util.Locale.ROOT);
+        boolean recNet = lower.equals("rec.net") || lower.endsWith(".rec.net");
+        lastQuery = qname + " type=" + qtype;
+        if (recNet) {
+            // NEVER forward rec.net upstream: real servers answer with an
+            // update-required response that sends the game to Google Play.
+            String sub = lower.equals("rec.net") ? "ns"
+                : lower.substring(0, lower.length() - ".rec.net".length());
+            // Multi-level names (a.b.rec.net) map by their last label.
+            if (sub.contains(".") && !redirectIps.containsKey(sub))
+                sub = sub.substring(sub.lastIndexOf('.') + 1);
+            byte[] ip = redirectIps.get(sub);
+            if (ip == null) ip = redirectIps.get("ns");
+            if (qtype == 1 && ip != null) {
+                dnsResponse = buildAnswer(p, dnsOff, dnsLen, ip);
+                Log.i(TAG, "DNS " + qname + " A -> " + ip[0] + "." + (ip[1]&0xff) + "." + (ip[2]&0xff) + "." + (ip[3]&0xff) + " (redirect)");
+            } else if (qtype == 1) {
+                dnsResponse = buildServfail(p, dnsOff, dnsLen);
+                Log.w(TAG, "DNS " + qname + " A -> SERVFAIL (no redirect IP loaded)");
+            } else {
+                dnsResponse = buildEmptyAnswer(p, dnsOff, dnsLen); // AAAA etc: force IPv4 redirect path
+                Log.i(TAG, "DNS " + qname + " type=" + qtype + " -> empty");
+            }
+        } else {
+            Log.i(TAG, "DNS " + qname + " type=" + qtype + " -> forward");
+            dnsResponse = forward(p, dnsOff, dnsLen);
+        }
+        return dnsResponse;
+    }
 
     private byte[] forward(byte[] p, int off, int len) {
         try (DatagramSocket socket = new DatagramSocket()) {
@@ -302,37 +267,6 @@ public final class FluxVpnService extends VpnService {
         return b.array();
     }
 
-
-    private static byte[] buildAnswer(byte[] p, int off, int len, List<byte[]> ips) {
-        int qnameLen = qnameWireLen(parseQname(p, off, len));
-        int questionLen = 12 + qnameLen + 4;
-        byte[] out = new byte[questionLen + ips.size() * 16];
-        System.arraycopy(p, off, out, 0, questionLen);
-        out[2] = (byte) 0x81;
-        out[3] = (byte) 0x80;
-        out[6] = (byte) (ips.size() >> 8);
-        out[7] = (byte) ips.size();
-        out[8] = 0; out[9] = 0; out[10] = 0; out[11] = 0;
-        int pos = questionLen;
-        for (byte[] ip : ips) {
-            out[pos++] = (byte) 0xc0;
-            out[pos++] = 0x0c;
-            out[pos++] = 0; out[pos++] = 1;
-            out[pos++] = 0; out[pos++] = 1;
-            out[pos++] = 0; out[pos++] = 0; out[pos++] = 0; out[pos++] = 60;
-            out[pos++] = 0; out[pos++] = 4;
-            System.arraycopy(ip, 0, out, pos, 4);
-            pos += 4;
-        }
-        return out;
-    }
-
-    private static byte[] buildEmptyAnswer(byte[] p, int off, int len, int rcode) {
-        byte[] out = buildEmptyAnswer(p, off, len);
-        if (out != null && out.length >= 4) out[3] = (byte) (0x80 | (rcode & 0x0f));
-        return out;
-    }
-
     private static byte[] buildEmptyAnswer(byte[] p, int off, int len) {
         int questionLen = 12 + qnameWireLen(parseQname(p, off, len)) + 4;
         ByteBuffer b = ByteBuffer.allocate(questionLen);
@@ -341,6 +275,15 @@ public final class FluxVpnService extends VpnService {
         b.putShort(6, (short) 0);
         b.putShort(8, (short) 0);
         b.putShort(10, (short) 0);
+        return b.array();
+    }
+
+    private static byte[] buildServfail(byte[] p, int off, int len) {
+        int questionLen = 12 + qnameWireLen(parseQname(p, off, len)) + 4;
+        ByteBuffer b = ByteBuffer.allocate(questionLen);
+        b.put(p, off, questionLen);
+        b.putShort(2, (short) 0x8182); // QR + RD + RA + SERVFAIL
+        b.putShort(6, (short) 0); b.putShort(8, (short) 0); b.putShort(10, (short) 0);
         return b.array();
     }
 
@@ -379,26 +322,9 @@ public final class FluxVpnService extends VpnService {
         return ((p[off] & 0xff) << 8) | (p[off + 1] & 0xff);
     }
 
-    private Notification buildNotification(String text) {
-        String channelId = "flux_vpn";
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (nm != null && android.os.Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(new NotificationChannel(channelId, "Flux Rec VPN", NotificationManager.IMPORTANCE_LOW));
-        }
-        Notification.Builder b = android.os.Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(this, channelId)
-                : new Notification.Builder(this);
-        int icon = getResources().getIdentifier("ic_launcher", "mipmap", getPackageName());
-        return b.setContentTitle("Flux Rec")
-                .setContentText(text)
-                .setSmallIcon(icon != 0 ? icon : android.R.drawable.stat_sys_download_done)
-                .setOngoing(true)
-                .build();
-    }
-
     private void stopVpn() {
-        vpnReady = false;
         running = false;
+        ready = false;
         if (worker != null) worker.interrupt();
         if (tun != null) {
             try { tun.close(); } catch (IOException ignored) { }

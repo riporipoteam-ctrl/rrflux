@@ -10,8 +10,8 @@ android {
         applicationId = "com.ripoteam.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.5.1"
+        versionCode = 7
+        versionName = "0.5.2"
 
         val firebaseKey = System.getenv("FIREBASE_WEB_API_KEY") ?: ""
         buildConfigField("String", "FIREBASE_WEB_API_KEY", "\"$firebaseKey\"")
@@ -21,20 +21,9 @@ android {
         buildConfig = true
     }
 
-    signingConfigs {
-        create("release") {
-            val keystorePath = System.getenv("FLUXREC_KEYSTORE_PATH")
-            if (keystorePath != null && keystorePath.isNotBlank()) {
-                storeFile = file(keystorePath)
-                storePassword = System.getenv("FLUXREC_KEYSTORE_PASSWORD")
-                keyAlias = "fluxrec-mobile"
-                keyPassword = System.getenv("FLUXREC_KEYSTORE_PASSWORD")
-            }
-        }
-    }
     buildTypes {
         release {
-signingConfig = signingConfigs.getByName(if (System.getenv("FLUXREC_KEYSTORE_PATH").isNullOrBlank()) "debug" else "release")
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
