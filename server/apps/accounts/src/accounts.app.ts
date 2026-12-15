@@ -1399,6 +1399,8 @@ const app = new Hono<App>()
 					username: account.username,
 					displayName: account.displayName,
 					profileImage: account.profileImage,
+					isJunior: account.isJunior === true,
+					setup: accountSetup(account),
 					linkedAt: new Date().toISOString(),
 				})
 			} catch (error) {
@@ -1439,8 +1441,8 @@ const app = new Hono<App>()
 					displayName: account.displayName,
 					profileImage: account.profileImage,
 					isJunior: account.isJunior === true,
-				setup: accountSetup(account),
-				isDeveloper: account.isDeveloper === true,
+					setup: accountSetup(account),
+					isDeveloper: account.isDeveloper === true,
 					isModerator: account.isModerator === true,
 					isVolunteerModerator: account.isVolunteerModerator === true,
 					privacy,
