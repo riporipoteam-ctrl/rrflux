@@ -68,14 +68,19 @@ export async function recordObjectiveProgress(
 	hasClaimedReward: boolean
 ): Promise<void> {
 	const now = new Date().toISOString()
+	// Anticheat: forward-only, bounded delta; completion needs prior progress.
+	const clamped = Math.max(0, Math.min(progress, 100000))
 	await db
 		.prepare(
 			`INSERT INTO objective_status (account_id, objective_group, objective_index, progress, is_completed, has_claimed_reward, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?)
+			 VALUES (?, ?, ?, MIN(?, 10), 0, ?, ?)
 			 ON CONFLICT (account_id, objective_group, objective_index)
-			 DO UPDATE SET progress = excluded.progress, is_completed = excluded.is_completed, has_claimed_reward = excluded.has_claimed_reward, updated_at = excluded.updated_at`
+			 DO UPDATE SET progress = MAX(objective_status.progress, MIN(excluded.progress, objective_status.progress + 10)),
+			   is_completed = MAX(objective_status.is_completed, CASE WHEN ? = 1 AND objective_status.progress > 0 THEN 1 ELSE 0 END),
+			   has_claimed_reward = MAX(objective_status.has_claimed_reward, excluded.has_claimed_reward),
+			   updated_at = excluded.updated_at`
 		)
-		.bind(accountId, group, index, progress, isCompleted ? 1 : 0, hasClaimedReward ? 1 : 0, now)
+		.bind(accountId, group, index, clamped, hasClaimedReward ? 1 : 0, now, isCompleted ? 1 : 0)
 		.run()
 }
 
@@ -164,12 +169,9 @@ export async function clearObjectiveGroup(
 	accountId: number,
 	group: number
 ): Promise<void> {
+	// Anticheat: display-reset only; completion/claim survive (no re-farm loop).
 	await db
-		.prepare(`DELETE FROM objective_status WHERE account_id = ? AND objective_group = ?`)
-		.bind(accountId, group)
-		.run()
-	await db
-		.prepare(`DELETE FROM objective_group_status WHERE account_id = ? AND objective_group = ?`)
-		.bind(accountId, group)
+		.prepare(`UPDATE objective_group_status SET cleared_at = ? WHERE account_id = ? AND objective_group = ?`)
+		.bind(new Date().toISOString(), accountId, group)
 		.run()
 }

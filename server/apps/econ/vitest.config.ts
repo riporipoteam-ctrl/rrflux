@@ -8,6 +8,8 @@ export default defineConfig({
 			miniflare: {
 				bindings: {
 					ENVIRONMENT: 'VITEST',
+					ANTICHEAT_CHALLENGE_DWELL_MS: '0',
+					ANTICHEAT_REWARD_GLOBAL_COOLDOWN_MS: '0',
 				},
 				// The worker's RECFLARE_NOTIFICATIONS_HUB binding points at the `notify`
 				// worker's DO (script_name: "notify"). That worker isn't part of this

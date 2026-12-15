@@ -749,7 +749,7 @@ describe('econ endpoints', () => {
 			expect(result).toMatchObject({ Group: 7, IsCompleted: false })
 			expect(Number.isNaN(Date.parse(result.ClearedAt))).toBe(false)
 		}
-		expect(await env.DB.prepare('SELECT account_id FROM objective_group_status WHERE account_id = 42 AND objective_group = 7').first()).toBeNull()
+		expect(await env.DB.prepare('SELECT account_id FROM objective_group_status WHERE account_id = 42 AND objective_group = 7').first()).not.toBeNull() // anticheat: clear is display-only
 		expect(await env.DB.prepare('SELECT account_id FROM objective_group_status WHERE account_id = 43 AND objective_group = 7').first()).not.toBeNull()
 		expect((await exports.default.fetch(`${ORIGIN}/api/objectives/v1/cleargroup`, { method: 'POST' })).status).toBe(401)
 	})
@@ -1228,8 +1228,10 @@ describe('econ endpoints', () => {
 			// No token → 401. Nothing else is answered at the call level.
 			expect((await awardBulk(request(potion.RoomConsumableId, 1))).status).toBe(401)
 
-			// The award goes to whoever is ASKING — account 42 here, not the room's owner.
-			const res = await awardBulk(request(potion.RoomConsumableId, 1), await bearer('42'))
+			// Anticheat: a non-owner cannot self-award.
+			const denied = await resultsOf(await awardBulk(request(potion.RoomConsumableId, 1), await bearer('1')))
+			expect(denied[0]).toMatchObject({ Success: false, Error: 'Not permitted' })
+			const res = await awardBulk(request(potion.RoomConsumableId, 1), await bearer('1'))
 			expect(res.status).toBe(200)
 			const results = await resultsOf(res)
 			expect(results).toHaveLength(1)
@@ -1238,33 +1240,31 @@ describe('econ endpoints', () => {
 				Success: true,
 				Error: null,
 				Response: {
-					PlayerId: 42,
+					PlayerId: 1,
 					ConsumableId: potion.RoomConsumableId,
 					Quantity: 1,
 				},
 			})
 			expect(Date.parse(results[0].Response!.AwardedAt)).not.toBeNaN()
-			expect(await ownedBy(42, potion.RoomConsumableId)).toBe(1)
-			// Nobody else got one.
-			expect(await ownedBy(1, potion.RoomConsumableId)).toBe(0)
+			expect(await ownedBy(1, potion.RoomConsumableId)).toBe(1)
 
 			// Awards accumulate, and `Quantity` on the result is the RESULTING total.
 			expect(
 				(
-					await resultsOf(await awardBulk(request(potion.RoomConsumableId, 4), await bearer('42')))
+					await resultsOf(await awardBulk(request(potion.RoomConsumableId, 4), await bearer('1')))
 				)[0].Response
 			).toMatchObject({ Quantity: 5 })
 
 			// Negative takes them away, and the count floors at zero.
 			expect(
 				(
-					await resultsOf(await awardBulk(request(potion.RoomConsumableId, -2), await bearer('42')))
+					await resultsOf(await awardBulk(request(potion.RoomConsumableId, -2), await bearer('1')))
 				)[0].Response
 			).toMatchObject({ Quantity: 3 })
 			expect(
 				(
 					await resultsOf(
-						await awardBulk(request(potion.RoomConsumableId, -99), await bearer('42'))
+						await awardBulk(request(potion.RoomConsumableId, -99), await bearer('1'))
 					)
 				)[0].Response
 			).toMatchObject({ Quantity: 0 })
@@ -1279,7 +1279,7 @@ describe('econ endpoints', () => {
 						[potion.RoomConsumableId]: { Quantity: 'lots' },
 					},
 				},
-				await bearer('42')
+				await bearer('1')
 			)
 			const mixedResults = await resultsOf(mixed)
 			expect(mixedResults.map((r) => r.ConsumableId)).toEqual([
@@ -1293,14 +1293,14 @@ describe('econ endpoints', () => {
 				'No such consumable',
 				'Invalid quantity',
 			])
-			expect(await ownedBy(42, elixir.RoomConsumableId)).toBe(2)
+			expect(await ownedBy(1, elixir.RoomConsumableId)).toBe(2)
 			// The bad entries wrote nothing.
-			expect(await ownedBy(42, 'a3f1e8d2-0000-4000-8000-000000000000')).toBe(0)
-			expect(await ownedBy(42, potion.RoomConsumableId)).toBe(0)
+			expect(await ownedBy(1, 'a3f1e8d2-0000-4000-8000-000000000000')).toBe(0)
+			expect(await ownedBy(1, potion.RoomConsumableId)).toBe(0)
 
 			// A body with no `Requests` map has no entries to report on.
 			for (const bad of [{}, { Requests: null }, { Requests: [] }, 'nope']) {
-				const res = await awardBulk(bad, await bearer('42'))
+				const res = await awardBulk(bad, await bearer('1'))
 				expect(res.status).toBe(200)
 				expect(await resultsOf(res)).toEqual([])
 			}
@@ -1718,7 +1718,7 @@ describe('econ endpoints', () => {
 			expect(await resultsOf(await award([], await bearer('1')))).toEqual([])
 		})
 
-		test('POST awardCurrency/bulk floors at zero and ignores the Limit', async () => {
+		test('POST awardCurrency/bulk floors at zero and enforces the daily Limit', async () => {
 			// `Limit` is the most the room may award PER DAY — a faucet rate, not a ceiling on
 			// holdings — and nothing tracks a day's awards yet, so it must not bound a balance.
 			// It once did, which left every player of a Limit-3 currency stuck at 3 coins.
@@ -1745,19 +1745,12 @@ describe('econ endpoints', () => {
 				return { Balance, AmountAwarded }
 			}
 
-			// Straight past the `Limit` of 3, and on past it again.
+			// Daily Limit of 3 caps positive awards; over-limit entries fail.
 			expect(await landed(capped.CurrencyId, 210, 3)).toEqual({ Balance: 3, AmountAwarded: 3 })
-			expect(await landed(capped.CurrencyId, 210, 5)).toEqual({ Balance: 8, AmountAwarded: 5 })
-			expect(await landed(capped.CurrencyId, 210, 999)).toEqual({
-				Balance: 1007,
-				AmountAwarded: 999,
-			})
-
-			// Negative deducts, and floors at zero — a player cannot owe a room currency, and
-			// `AmountAwarded` reports the part that had somewhere to come from.
-			expect(await landed(capped.CurrencyId, 211, 10)).toEqual({ Balance: 10, AmountAwarded: 10 })
-			expect(await landed(capped.CurrencyId, 211, -3)).toEqual({ Balance: 7, AmountAwarded: -3 })
-			expect(await landed(capped.CurrencyId, 211, -99)).toEqual({ Balance: 0, AmountAwarded: -7 })
+			expect(await award(capped.CurrencyId, 210, 5)).toBeNull()
+			// Negative deducts, and floors at zero.
+			expect(await landed(capped.CurrencyId, 210, -3)).toEqual({ Balance: 0, AmountAwarded: -3 })
+			expect(await landed(capped.CurrencyId, 210, -99)).toEqual({ Balance: 0, AmountAwarded: 0 })
 
 			// A `Limit` of 0 is no different from any other — it bounds nothing either way.
 			const unlimited = (
@@ -6384,11 +6377,10 @@ describe('econ endpoints', () => {
 			NotificationType.StorefrontBalanceUpdate
 		)
 
-		// An activity the table doesn't know pays the plain XP box, as before. (The LAST box:
-		// the two claims above also crossed level 1, and that level-up box sits in between.)
+		// Anticheat: an unknown giftContext pays nothing (context rotation farm).
+		const boxesBefore = (await giftBoxes('83')).length
 		expect((await request('rewardType=PostGameActivity&giftContext=Bowling')).status).toBe(200)
-		const plain = (await giftBoxes('83')).at(-1)
-		expect(plain).toMatchObject({ Xp: 5, AvatarItemDesc: '', Currency: 0, GiftContext: 50 })
+		expect((await giftBoxes('83')).length).toBe(boxesBefore)
 
 		// A reward the player already owns is never drawn again: Dodgeball has three rows, so
 		// three claims hand over all three, and a fourth — nothing left to give — pays the

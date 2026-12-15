@@ -58,6 +58,7 @@ export interface ChallengeProgress {
 /** What a stored row holds for one challenge, as `getCurrent` overwrites it onto the catalog. */
 export interface ChallengeStatus {
 	complete: boolean
+	firstReportedAt?: string | null
 	/** The last tree the client posted; null means it never posted one — serve the static tree. */
 	config: string | null
 }
@@ -73,15 +74,20 @@ export interface ChallengeStatus {
  * `CASE`s can compare the stored `challenge_map_id` with the incoming one while the same
  * statement overwrites it.
  */
+let dwellEnsured=false
+async function ensureDwellColumns(db:D1Database):Promise<void>{if(dwellEnsured)return;for(const col of ['first_reported_at TEXT','completed_at TEXT']){await db.prepare(`ALTER TABLE challenge_status ADD COLUMN ${col}`).run().catch(()=>{})}dwellEnsured=true}
+
 export async function recordChallengeProgress(
 	db: D1Database,
 	accountId: number,
 	progress: ChallengeProgress
 ): Promise<ChallengeStatus> {
+	await ensureDwellColumns(db)
+	const nowIso=new Date().toISOString()
 	const row = await db
 		.prepare(
-			`INSERT INTO challenge_status (account_id, challenge_id, challenge_map_id, complete, config, updated_at)
-			 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+			`INSERT INTO challenge_status (account_id, challenge_id, challenge_map_id, complete, config, updated_at, first_reported_at, completed_at)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, CASE WHEN ?4=1 THEN ?6 ELSE NULL END)
 			 ON CONFLICT (account_id, challenge_id) DO UPDATE SET
 			   complete = CASE
 			     WHEN challenge_status.challenge_map_id = excluded.challenge_map_id
@@ -93,9 +99,11 @@ export async function recordChallengeProgress(
 			     THEN COALESCE(excluded.config, challenge_status.config)
 			     ELSE excluded.config
 			   END,
+			   first_reported_at = CASE WHEN challenge_status.challenge_map_id=excluded.challenge_map_id THEN COALESCE(challenge_status.first_reported_at,excluded.first_reported_at) ELSE excluded.first_reported_at END,
+			   completed_at = CASE WHEN challenge_status.challenge_map_id<>excluded.challenge_map_id THEN excluded.completed_at WHEN excluded.complete=1 AND challenge_status.complete=0 THEN excluded.updated_at ELSE challenge_status.completed_at END,
 			   challenge_map_id = excluded.challenge_map_id,
 			   updated_at = excluded.updated_at
-			 RETURNING complete, config`
+			 RETURNING complete, config, first_reported_at`
 		)
 		.bind(
 			accountId,
@@ -103,10 +111,10 @@ export async function recordChallengeProgress(
 			progress.challengeMapId,
 			progress.complete ? 1 : 0,
 			progress.config,
-			new Date().toISOString()
+			nowIso
 		)
-		.first<{ complete: number; config: string | null }>()
-	return { complete: row?.complete === 1, config: row?.config ?? null }
+		.first<{complete:number;config:string|null;first_reported_at:string|null}>()
+	return {complete:row?.complete===1,config:row?.config??null,firstReportedAt:row?.first_reported_at??null}
 }
 
 /**
@@ -125,16 +133,15 @@ export async function getChallengeStatuses(
 	accountId: number,
 	challengeMapId: number
 ): Promise<Map<number, ChallengeStatus>> {
+	await ensureDwellColumns(db)
 	const { results } = await db
 		.prepare(
-			`SELECT challenge_id, complete, config FROM challenge_status
+			`SELECT challenge_id, complete, config, first_reported_at FROM challenge_status
 			 WHERE account_id = ?1 AND challenge_map_id = ?2`
 		)
 		.bind(accountId, challengeMapId)
-		.all<{ challenge_id: number; complete: number; config: string | null }>()
-	return new Map(
-		results.map((r) => [r.challenge_id, { complete: r.complete === 1, config: r.config }])
-	)
+		.all<{challenge_id:number;complete:number;config:string|null;first_reported_at:string|null}>()
+	return new Map(results.map((r)=>[r.challenge_id,{complete:r.complete===1,config:r.config,firstReportedAt:r.first_reported_at}]))
 }
 
 /** Schema DDL (mirror of migrations 0011_challenge_gift.sql) — also builds the table in tests. */

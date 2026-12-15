@@ -179,6 +179,15 @@ import {
 	UpdateRoomCurrencyRequest,
 	UpsertRoomConsumableRequest,
 } from './openapi'
+import {
+	challengePayoutsLastHour,
+	claimConsumableAward,
+	claimObjectiveGroupReward,
+	claimRewardSlot,
+	completeRoomCurrencyTx,
+	releaseRewardSlot,
+	reserveRoomCurrencyTx,
+} from './anticheat-db'
 import { claimReward } from './reward-db'
 import {
 	awardRoomConsumable,
@@ -3600,6 +3609,12 @@ function challengesRequiredForGift(rotation: WeeklyChallengeRotation): number {
 const CHALLENGE_TOKEN_REWARD = 150
 /** Extra tokens for finishing the set (paid with the gift, once per rotation). */
 const CHALLENGE_SET_TOKEN_BONUS = 500
+/** Anticheat: payout needs dwell since first report + velocity cap. */
+const challengeDwellMs = (c: Context<App>) =>
+	intVar(c.env.ANTICHEAT_CHALLENGE_DWELL_MS, 5 * 60 * 1000)
+const dwellSatisfied = (c: Context<App>, firstReportedAt?: string | null) =>
+	firstReportedAt != null &&
+	Date.now() - Date.parse(firstReportedAt) >= challengeDwellMs(c)
 
 /** Credit game tokens and push the new balance, seeding the signup grant first. */
 async function payChallengeTokens(
@@ -3624,9 +3639,10 @@ async function awardChallengeGift(c: Context<App>, accountId: number): Promise<v
 	try {
 		if (rotation.Challenges.length === 0) return
 		const statuses = await getChallengeStatuses(c.env.DB, accountId, rotation.ChallengeMapId)
-		const done = rotation.Challenges.filter(
-			(ch) => statuses.get(ch.ChallengeId)?.complete === true
-		).length
+		const done = rotation.Challenges.filter((ch) => {
+			const st = statuses.get(ch.ChallengeId)
+			return st?.complete === true && dwellSatisfied(c, st.firstReportedAt)
+		}).length
 		if (done < challengesRequiredForGift(rotation)) return
 		// Claim first: this is what stops the next report paying out a second time.
 		const claimed = await claimChallengeGift(c.env.DB, accountId, rotation.ChallengeMapId)
@@ -4258,8 +4274,23 @@ const app = new Hono<App>({ strict: false })
 				.json<{ Group?: string | number; group?: string | number }>()
 				.catch(() => ({}) as Record<string, never>)
 			const group = Number(body.Group ?? body.group) || 0
-			// Mark as completed (returns true if first time)
-			const wasFirst = await completeObjectiveGroup(c.env.DB, accountId, group)
+			// Anticheat: group must exist in server config and every objective
+			// in it must be complete in stored progress; reward claim is
+			// once per UTC day and survives cleargroup.
+			const groupObjectives = (myProgress.Objectives as Array<Record<string, unknown>>).filter(
+				(o) => Number(o.Group) === group
+			)
+			const statuses = await getObjectiveStatuses(c.env.DB, accountId)
+			const allComplete =
+				groupObjectives.length > 0 &&
+				groupObjectives.every(
+					(o) => statuses.get(`${group}:${Number(o.Index)}`)?.isCompleted === true
+				)
+			if (!allComplete) {
+				return c.json({ group, isCompleted: false, rewardGranted: false, message: 'Objectives not complete' })
+			}
+			await completeObjectiveGroup(c.env.DB, accountId, group)
+			const wasFirst = await claimObjectiveGroupReward(c.env.DB, accountId, group)
 			if (!wasFirst) {
 				return c.json({
 					group,
@@ -4331,6 +4362,13 @@ const app = new Hono<App>({ strict: false })
 			const progress = Number(body.Progress) || 0
 			const isCompleted = body.IsCompleted === true
 			const hasClaimedReward = body.HasClaimedReward === true
+			// Anticheat: only server-configured objectives exist.
+			const known = (myProgress.Objectives as Array<Record<string, unknown>>).some(
+				(o) => Number(o.Group) === group && Number(o.Index) === index
+			)
+			if (!known) {
+				return c.json({ group, isCompleted: false, clearedAt: new Date().toISOString() })
+			}
 			// Persist the objective progress
 			await recordObjectiveProgress(
 				c.env.DB,
@@ -4347,9 +4385,17 @@ const app = new Hono<App>({ strict: false })
 			// If the client says this objective is complete, check if the group is done.
 			let groupCompleted = false
 			let clearedAt: string | null = null
-			if (isCompleted) {
-				// Mark group as completed (completeObjectiveGroup returns true if first time)
-				const wasFirst = await completeObjectiveGroup(c.env.DB, accountId, group)
+			const groupObjectives = (myProgress.Objectives as Array<Record<string, unknown>>).filter(
+				(o) => Number(o.Group) === group
+			)
+			const objStatuses = await getObjectiveStatuses(c.env.DB, accountId)
+			const allComplete =
+				groupObjectives.length > 0 &&
+				groupObjectives.every(
+					(o) => objStatuses.get(`${group}:${Number(o.Index)}`)?.isCompleted === true
+				)
+			if (allComplete) {
+				await completeObjectiveGroup(c.env.DB, accountId, group)
 				groupCompleted = true
 				const groupStatuses = await getObjectiveGroupStatuses(c.env.DB, accountId)
 				clearedAt = groupStatuses.get(group)?.clearedAt ?? new Date().toISOString()
@@ -5079,9 +5125,7 @@ const app = new Hono<App>({ strict: false })
 				'`Quantity` may be negative, which takes items away; a player’s count floors at zero.',
 				'`Quantity` on the result is the RESULTING total owned, never the change.',
 				'',
-				'NOTE: this awards to whoever is asking, and nothing is spent for it — no room',
-				'currency is debited and no room membership is checked. It is a self-service faucet',
-				'until a purchase flow sits in front of it.',
+				'Positive awards are gated to the room creator/co-owner and daily-capped (anticheat).',
 			].join('\n'),
 			security: AUTHED,
 			requestBody: jsonBody(AwardRoomConsumablesRequest, 'The consumables to give the caller'),
@@ -5135,6 +5179,18 @@ const app = new Hono<App>({ strict: false })
 					continue
 				}
 
+				// Anticheat: positive awards only by room creator/co-owner, capped.
+				if (quantity > 0) {
+					const canManage = await canManageRoomById(c.env.DB, consumable.RoomId, accountId)
+					if (!canManage) {
+						results.push({ ConsumableId: consumableId, Success: false, Error: 'Not permitted', Response: null })
+						continue
+					}
+					if (quantity > 10 || !(await claimConsumableAward(c.env.DB, accountId, consumableId, quantity))) {
+						results.push({ ConsumableId: consumableId, Success: false, Error: 'Daily limit exceeded', Response: null })
+						continue
+					}
+				}
 				const owned = await awardRoomConsumable(c.env.DB, accountId, consumableId, quantity)
 				results.push({
 					ConsumableId: consumableId,
@@ -5641,9 +5697,7 @@ const app = new Hono<App>({ strict: false })
 				'— a faucet rate, not a ceiling on holdings — and nothing tracks a day’s awards yet,',
 				'so no award is refused for it.',
 				'',
-				'`TransactionId` is the client’s id for an award so that a retry is the same award.',
-				'It is accepted and validated, but NOT yet deduplicated — replaying a request',
-				'currently awards twice. That needs a table of its own.',
+				'`TransactionId` deduplicates retries; the currency Limit caps positive awards per UTC day.',
 			].join('\n'),
 			security: AUTHED,
 			requestBody: jsonBody(
@@ -5712,12 +5766,31 @@ const app = new Hono<App>({ strict: false })
 					continue
 				}
 
+				const txId =
+					typeof entry?.TransactionId === 'string' && entry.TransactionId.trim() !== ''
+						? entry.TransactionId.trim()
+						: crypto.randomUUID()
+				const tx = await reserveRoomCurrencyTx(
+					c.env.DB, accountId, txId, currency.CurrencyId, playerId, amount, currency.Limit
+				)
+				if (tx.kind === 'daily-limit') {
+					results.push(fail('Daily limit exceeded'))
+					continue
+				}
+				if (tx.kind === 'duplicate') {
+					results.push({
+						AccountId: playerId, CurrencyId: currency.CurrencyId, Success: true, Error: null,
+						Response: { AccountId: playerId, CurrencyId: currency.CurrencyId, Balance: tx.balance ?? 0, AmountAwarded: tx.amountAwarded ?? 0, AwardedAt: new Date().toISOString() },
+					})
+					continue
+				}
 				const { Balance, AmountAwarded } = await awardRoomCurrency(
 					c.env.DB,
 					currency.CurrencyId,
 					playerId,
 					amount
 				)
+				await completeRoomCurrencyTx(c.env.DB, accountId, txId, Balance, AmountAwarded)
 				results.push({
 					AccountId: playerId,
 					CurrencyId: currency.CurrencyId,
@@ -7454,7 +7527,11 @@ app
 				// Each finished challenge pays tokens once per rotation; the claim
 				// row gates repeats. Only challenges the live rotation publishes pay.
 				const rotation = buildRotation(new Date())
-				if (rotation.Challenges.some((ch) => ch.ChallengeId === challengeId)) {
+				if (
+					rotation.Challenges.some((ch) => ch.ChallengeId === challengeId) &&
+					dwellSatisfied(c, stored.firstReportedAt) &&
+					(await challengePayoutsLastHour(c.env.DB, id)) < 3
+				) {
 					const claimedTokens = await claimChallengeTokens(
 						c.env.DB,
 						id,
@@ -7539,12 +7616,21 @@ app
 			if (id === null) return unauthorized(c)
 			const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>)
 			const rewardType = typeof body.rewardType === 'string' ? body.rewardType : ''
-			// No type, nothing to gate: don't write a row keyed on an empty string.
-			if (rewardType === '') return c.json([])
+			// Anticheat allowlists: unknown types/contexts pay nothing.
+			const KNOWN_REWARD_TYPES = new Set(['FirstActivityOfDay', 'PostGameActivity'])
+			if (!KNOWN_REWARD_TYPES.has(rewardType)) return c.json([])
 			const giftContext = typeof body.giftContext === 'string' ? body.giftContext : ''
+			if (giftContext !== '' && !(giftContext in questRewards)) return c.json([])
+			const slot = await claimRewardSlot(
+				c.env.DB, id, rewardType, giftContext,
+				intVar(c.env.ANTICHEAT_REWARD_GLOBAL_COOLDOWN_MS, 10 * 60 * 1000)
+			)
+			if (slot === null) return c.json([])
 			const claimed = await claimReward(c.env.DB, id, rewardType, giftContext)
-			// On cooldown: nothing was claimed, so nothing is paid and nothing is announced.
-			if (claimed === null) return c.json([])
+			if (claimed === null) {
+				await releaseRewardSlot(c.env.DB, slot)
+				return c.json([])
+			}
 			const message =
 				typeof body.Message === 'string' && body.Message !== ''
 					? body.Message

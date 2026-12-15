@@ -33,6 +33,8 @@ export type Env = SharedHonoEnv & {
 	PLUS_PRICE_TOKENS?: string | number
 	// "0" turns off the Saturday Flux Rec Plus discount (tests pin the price with it).
 	PLUS_WEEKLY_DISCOUNT?: string
+	ANTICHEAT_CHALLENGE_DWELL_MS?: string | number
+	ANTICHEAT_REWARD_GLOBAL_COOLDOWN_MS?: string | number
 }
 
 /** Variables can be extended */
