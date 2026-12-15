@@ -171,6 +171,53 @@ export interface Account {
 	 * player-facing flow reads or writes it.
 	 */
 	voiceBanUntil?: string
+	/** ISO date (YYYY-MM-DD) from the neutral birthday step; absent until set. Never public. */
+	birthday?: string
+	/** Separate first-run setup flags so website-created accounts skip only the
+	 * steps they already finished (username/password) and still do the rest
+	 * (birthday if unset, avatar customisation, Orientation). */
+	setup?: AccountSetup
+}
+
+export interface AccountSetup {
+	credentials: boolean
+	birthday: boolean
+	avatar: boolean
+	orientationSeeded: boolean
+}
+
+/** Parse a YYYY-MM-DD birthday; null when malformed, future, or age > 120. */
+export function parseBirthday(value: unknown, now = new Date()): string | null {
+	if (typeof value !== 'string') return null
+	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim())
+	if (!m) return null
+	const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3])
+	const date = new Date(Date.UTC(y, mo - 1, d))
+	if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null
+	if (date.getTime() > now.getTime()) return null
+	if (ageOnBirthday(m[0], now) > 120) return null
+	return m[0]
+}
+
+export function ageOnBirthday(birthday: string, now = new Date()): number {
+	const [y, mo, d] = birthday.split('-').map(Number)
+	let age = now.getUTCFullYear() - y
+	if (now.getUTCMonth() + 1 < mo || (now.getUTCMonth() + 1 === mo && now.getUTCDate() < d)) age--
+	return age
+}
+
+/** Under-13 accounts are junior (locked chat/DMs/uploads). */
+export function isJuniorBirthday(birthday: string, now = new Date()): boolean {
+	return ageOnBirthday(birthday, now) < 13
+}
+
+export function accountSetup(account: Pick<Account, 'setup' | 'birthday' | 'username'>): AccountSetup {
+	return {
+		credentials: account.setup?.credentials ?? Boolean(account.username),
+		birthday: account.setup?.birthday ?? Boolean(account.birthday),
+		avatar: account.setup?.avatar ?? false,
+		orientationSeeded: account.setup?.orientationSeeded ?? false,
+	}
 }
 
 interface AccountRow {

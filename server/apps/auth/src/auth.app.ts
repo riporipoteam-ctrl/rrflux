@@ -15,6 +15,8 @@ import {
 	getPasswordHash,
 	getRoomById,
 	hashPassword,
+	isJuniorBirthday,
+	parseBirthday,
 	RoomInstanceType,
 	setLastLoginTime,
 	setLoginContext,
@@ -1074,6 +1076,49 @@ const app = new Hono<App>()
 					chosenUsername = postedSignupUsername
 				}
 
+				// Neutral birthday step (COPPA): every game signup is asked, with no
+				// hint of the cutoff. Under 13 => junior account (locked chat/DMs/
+				// uploads, BanVChat/BanRmChat claims). Absent => birthday setup flag
+				// stays false so the client still prompts on first sign-in.
+				const postedBirthday =
+					typeof body.birthday === 'string' ? body.birthday
+					: typeof body.date_of_birth === 'string' ? body.date_of_birth
+					: typeof body.dateOfBirth === 'string' ? body.dateOfBirth : ''
+				let birthday: string | undefined
+				if (postedBirthday.trim() !== '') {
+					const parsed = parseBirthday(postedBirthday)
+					if (!parsed) {
+						return c.json(
+							{ error: 'invalid_grant', error_description: 'invalid birthday' },
+							400
+						)
+					}
+					birthday = parsed
+				}
+				const postedDisplayName =
+					typeof body.display_name === 'string' ? body.display_name.trim()
+					: typeof body.displayName === 'string' ? body.displayName.trim() : ''
+				if (postedDisplayName.length > 32 || /[\u0000-\u001f\u007f]/.test(postedDisplayName)) {
+					return c.json(
+						{ error: 'invalid_grant', error_description: 'invalid display name' },
+						400
+					)
+				}
+				const postedEmail = typeof body.email === 'string' ? body.email.trim() : ''
+				if (postedEmail !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(postedEmail)) {
+					return c.json(
+						{ error: 'invalid_grant', error_description: 'invalid email' },
+						400
+					)
+				}
+				const postedPassword = typeof body.password === 'string' ? body.password : ''
+				if (postedPassword !== '' && postedPassword.length < 6) {
+					return c.json(
+						{ error: 'invalid_grant', error_description: 'password must be at least 6 characters' },
+						400
+					)
+				}
+
 				// Bind the platform identity ONLY when the platform proved it (a Steam ticket or
 				// a Meta-validated nonce). A password/anonymous create_account (no platform)
 				// binds nothing. The account blob keeps this first identity as its PRIMARY one
@@ -1081,7 +1126,17 @@ const app = new Hono<App>()
 				// below is what a later cached login is actually authorized against.
 				const account = await createAccount(c.env.DB, {
 					username: chosenUsername,
-					displayName: chosenUsername,
+					displayName: postedDisplayName || chosenUsername,
+					email: postedEmail || undefined,
+					birthday,
+					isJunior: birthday ? isJuniorBirthday(birthday) : false,
+					profileImage: 'DefaultProfileImage.jpg',
+					setup: {
+						credentials: Boolean(chosenUsername && postedPassword),
+						birthday: Boolean(birthday),
+						avatar: false,
+						orientationSeeded: false,
+					},
 					platforms: platformInt || 0,
 					platform: verifiedPlatform ?? undefined,
 					platformId: verifiedPlatformId ?? undefined,
@@ -1114,6 +1169,9 @@ const app = new Hono<App>()
 				// Place the new player in Orientation (they don't explicitly matchmake into it).
 				try {
 					await placeNewPlayerInOrientation(c.env, account.accountId, deviceClass)
+					await updateAccount(c.env.DB, account.accountId, {
+						setup: { ...(account.setup!), orientationSeeded: true },
+					})
 				} catch (err) {
 					logger.error('failed to seed new account in Orientation', {
 						accountId: account.accountId,
