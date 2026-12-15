@@ -1,0 +1,51 @@
+name: Test winget local manifest
+on:
+  push:
+    branches: [ci/winget-test]
+    paths: [".github/workflows/test-winget.yml", "winget-test/**"]
+  workflow_dispatch:
+jobs:
+  winget-install:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Winget version and enable local manifests
+        shell: pwsh
+        run: |
+          winget --version
+          winget settings --enable LocalManifestFiles
+          winget validate --manifest winget-test/manifests/r/RipoTeam/FluxRec/1.1.21
+      - name: Install FluxRec from local manifest (silent)
+        shell: pwsh
+        run: |
+          $log = "winget-install.log"
+          winget install --manifest winget-test/manifests/r/RipoTeam/FluxRec/1.1.21 --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | Tee-Object $log
+          "winget exit: $LASTEXITCODE" | Tee-Object -Append $log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: SmartScreen / install evidence
+        if: always()
+        shell: pwsh
+        run: |
+          "=== SmartScreen-related processes (expect none) ===" | Tee-Object evidence.log
+          Get-Process | Where-Object { $_.ProcessName -match 'SmartScreen|smartscreen' } | Tee-Object -Append evidence.log
+          "=== Installed Flux Rec files ===" | Tee-Object -Append evidence.log
+          Get-ChildItem "C:\Program Files" -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object Name -match 'FluxRec|Ripo' | Select-Object FullName | Tee-Object -Append evidence.log
+          "=== ARP entries ===" | Tee-Object -Append evidence.log
+          Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* -ErrorAction SilentlyContinue | Where-Object DisplayName -match 'Flux' | Select-Object DisplayName,DisplayVersion | Tee-Object -Append evidence.log
+          try {
+            Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+            $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height
+            $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+            $bmp.Save("$PWD\desktop.png"); "screenshot saved" | Tee-Object -Append evidence.log
+          } catch { "screenshot failed: $_" | Tee-Object -Append evidence.log }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: winget-test-evidence
+          path: |
+            winget-install.log
+            evidence.log
+            desktop.png
+          if-no-files-found: warn
