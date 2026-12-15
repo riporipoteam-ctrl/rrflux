@@ -1256,11 +1256,11 @@ const app = new Hono<App>()
 	)
 
 
-	// Website signup: ONE account everywhere. Flux Social collects birthday
-	// first (neutral step), then username/display name/email/password, and
-	// this mints the actual Flux Rec game account — same credentials sign in
-	// to the game, where username/password/birthday fields are skipped
-	// (setup flags) and only avatar customisation + Orientation remain.
+	// Website signup: ONE account everywhere. Flux Social collects
+	// username/display name/email/password only — NO birthday on the website.
+	// Birthday is asked in the game only (junior/normal there). Same
+	// credentials sign in to the game, where username/password fields are
+	// skipped (setup flags); birthday + avatar + Orientation remain.
 	// Rate-limited per IP via the exchange throttle; username uniqueness and
 	// all field validation are server-side.
 	.post('/fluxsocial/signup', async (c) => {
@@ -1272,8 +1272,6 @@ const app = new Hono<App>()
 		const displayName = (await requestField(c, 'displayName')).trim()
 		const email = (await requestField(c, 'email')).trim()
 		const password = await requestField(c, 'password')
-		const birthday = parseBirthday(await requestField(c, 'birthday'))
-		if (!birthday) return c.json({ success: false, error: 'Enter a valid birthday.' }, 400)
 		if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
 			return c.json({ success: false, error: 'Username must be 3-20 characters of letters, numbers, or underscore.' }, 400)
 		}
@@ -1289,24 +1287,23 @@ const app = new Hono<App>()
 		if (await getAccountByUsername(c.env.DB, username)) {
 			return c.json({ success: false, error: 'That username is already taken.' }, 409)
 		}
-		const isJunior = isJuniorBirthday(birthday)
+		const isJunior = false
 		const account = await createAccount(c.env.DB, {
 			username,
 			displayName,
 			email,
-			birthday,
 			isJunior,
 			profileImage: 'DefaultProfileImage.jpg',
 			signupIp: ip === 'unknown' ? undefined : ip,
 			lastLoginIp: ip === 'unknown' ? undefined : ip,
-			setup: { credentials: true, birthday: true, avatar: false, orientationSeeded: false },
+			setup: { credentials: true, birthday: false, avatar: false, orientationSeeded: false },
 		})
 		await setPasswordHash(c.env.DB, account.accountId, await hashPassword(password))
 		// Orientation works from day one: seed presence like a game signup.
 		try {
 			await seedNewAccountInOrientation(c.env.DB, account.accountId, 0, 2, GAME_VERSION)
 			await updateAccount(c.env.DB, account.accountId, {
-				setup: { credentials: true, birthday: true, avatar: false, orientationSeeded: true },
+				setup: { credentials: true, birthday: false, avatar: false, orientationSeeded: true },
 			})
 		} catch (err) {
 			logger.error('failed to seed website signup in Orientation', {
@@ -1324,13 +1321,13 @@ const app = new Hono<App>()
 			displayName: account.displayName,
 			profileImage: account.profileImage,
 			isJunior,
-			setup: { credentials: true, birthday: true, avatar: false, orientationSeeded: true },
+			setup: { credentials: true, birthday: false, avatar: false, orientationSeeded: true },
 			linkedAt: new Date().toISOString(),
 		})
 	})
 
-	// Neutral birthday step for game signups (and website accounts missing
-	// it). Set-once: a birthday can never be edited afterwards, so a junior
+	// Birthday step IN THE GAME ONLY (game signups + website accounts on
+	// first game sign-in). Never on the website. Set-once: a birthday can never be edited afterwards, so a junior
 	// cannot age themselves up. Under 13 => junior (locked chat/DMs/uploads).
 	.post('/account/me/birthday', async (c) => {
 		const id = await authedId(c)
