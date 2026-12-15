@@ -15,7 +15,15 @@ jobs:
         run: |
           winget --version
           winget settings --enable LocalManifestFiles
-          winget validate --manifest winget-test/manifests/r/RipoTeam/FluxRec/1.1.21
+          $output = & winget validate --manifest winget-test/manifests/r/RipoTeam/FluxRec/1.1.21 | Out-String
+          $code = $LASTEXITCODE
+          Write-Host $output
+          Write-Host "winget validate exit code: $code"
+          if ($output -match 'Manifest validation succeeded') {
+            if ($code -ne 0) { Write-Host "::warning::winget validate exited $code (warnings only); continuing" }
+            exit 0
+          }
+          exit $code
       - name: Install FluxRec from local manifest (silent)
         shell: pwsh
         run: |
