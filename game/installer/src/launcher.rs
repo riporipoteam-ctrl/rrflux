@@ -333,7 +333,7 @@ pub fn run_launcher(
     // 2b. Flux account linking prompt (v0.6.13). Offer once: the choice is
     // persisted in %LOCALAPPDATA%\FluxRec\flux_link.txt and never asked
     // again. Fail-soft: any error skips the prompt and launches the game.
-    prompt_flux_account_link();
+    // Account linking is available on flux.sitey.my; launch never prompts.
 
     // 3. Launch the game.
     launch_game(dir, &progress);

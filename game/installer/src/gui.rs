@@ -83,8 +83,8 @@ mod imp {
     // Window dimensions (client area == window area: WS_POPUP has no frame).
     const SETUP_W: i32 = 1240;
     const SETUP_H: i32 = 780;
-    const LAUNCH_W: i32 = 1040;
-    const LAUNCH_H: i32 = 620;
+    const LAUNCH_W: i32 = 760;
+    const LAUNCH_H: i32 = 428;
     const CORNER: i32 = 24; // round-rect ellipse diameter for the window
     const TITLE_H: i32 = 46;
 
@@ -188,8 +188,12 @@ mod imp {
         // content uses these client dimensions for its card and progress layout.
         let sx = GetSystemMetrics(SM_CXSCREEN);
         let sy = GetSystemMetrics(SM_CYSCREEN);
-        let win_w = preferred_w.min((sx - 48).max(880));
-        let win_h = preferred_h.min((sy - 80).max(620));
+        let (min_w, min_h) = match mode {
+            GuiMode::Setup => (880, 620),
+            GuiMode::Launcher => (640, 360),
+        };
+        let win_w = preferred_w.min((sx - 48).max(min_w));
+        let win_h = preferred_h.min((sy - 80).max(min_h));
         let class_name: PCWSTR = match mode {
             GuiMode::Setup => w!("FluxRecSetupGui"),
             GuiMode::Launcher => w!("FluxRecLauncherGui"),
@@ -588,25 +592,13 @@ mod imp {
                         x: loword(lparam.0),
                         y: hiword(lparam.0),
                     };
-                    let (min_r, close_r, mode) = {
+                    let (min_r, close_r) = {
                         let state = &*ptr;
                         let (min_r, close_r) = title_buttons(state);
-                        (min_r, close_r, state.mode)
+                        (min_r, close_r)
                     };
                     if pt_in(pt, close_r) {
-                        let (title, body) = match mode {
-                            GuiMode::Setup => (
-                                w!("Ripo Team Launcher Setup"),
-                                w!("Close this window? Setup will continue in the background."),
-                            ),
-                            GuiMode::Launcher => (
-                                w!("Ripo Team Launcher"),
-                                w!("Close this window? Flux Rec will continue starting in the background."),
-                            ),
-                        };
-                        if MessageBoxW(hwnd, body, title, MB_YESNO | MB_ICONINFORMATION) == IDYES {
-                            let _ = DestroyWindow(hwnd);
-                        }
+                        let _ = DestroyWindow(hwnd);
                     } else if pt_in(pt, min_r) {
                         let _ = ShowWindow(hwnd, SW_MINIMIZE);
                     }
@@ -1027,7 +1019,9 @@ mod imp {
             let _ = DeleteObject(bg);
         }
 
-        draw_titlebar(hdc, s);
+        if s.mode == GuiMode::Setup {
+            draw_titlebar(hdc, s);
+        }
         match s.mode {
             GuiMode::Setup => draw_setup(hdc, s),
             GuiMode::Launcher => draw_launcher_redesigned(hdc, s),
@@ -1709,162 +1703,138 @@ mod imp {
         text_at(hdc, s.f_tiny, DIM, &footer, content_x + 24, s.win_h - 31);
     }
 
+    /// Small Fortnite-style launch splash: full-bleed in-game artwork,
+    /// Flux Rec identity, Referee anti-cheat badge, and live progress.
     unsafe fn draw_launcher_redesigned(hdc: HDC, s: &GuiState) {
-        // Reuse setup's split-screen frame so the update check feels like the
-        // same branded product flow, with less copy and a tighter checklist.
-        let margin = 30;
-        let top = TITLE_H + 24;
-        let bottom = s.win_h - 28;
-        let panel_h = bottom - top;
-        let gap = 20;
-        let content_w = s.win_w - margin * 2;
-        let art_w = ((content_w - gap) * 46 / 100).clamp(390, 500);
-        let panel_x = margin + art_w + gap;
-        let panel_w = s.win_w - margin - panel_x;
+        draw_game_art(hdc, s, 0, 0, s.win_w, s.win_h);
 
-        draw_game_art(hdc, s, margin, top, art_w, panel_h);
-        rr_fill(hdc, margin + 22, top + 20, 112, 30, 15, GAME_ORANGE);
-        text_center(hdc, s.f_tiny, PURE_WHITE, "FLUX REC", margin + 78, top + 25, 100, 20);
-        if !crate::gui_aa::gradient_v(hdc, &RECT { left: margin, top: bottom - 210, right: margin + art_w, bottom }, COLORREF(0x000E0A07), 0, COLORREF(0x000E0A07), 225) {
-            rr_fill(hdc, margin, bottom - 150, art_w, 150, 0, COLORREF(0x00241A13));
-        }
-        draw_logo(hdc, s, margin + 24, bottom - 116, 58);
-        text_at(hdc, s.f_h2, PURE_WHITE, "Flux Rec", margin + 94, bottom - 114);
-        text_at(hdc, s.f_tiny, COLORREF(0x00F1E5D8), "Explore. Play. Create together.", margin + 96, bottom - 82);
-        let team_x = margin + art_w - 76;
-        draw_team_logo(hdc, s, team_x, bottom - 112, 42);
-        text_center(hdc, s.f_tiny, COLORREF(0x00F1E5D8), "RIPO TEAM", team_x + 21, bottom - 64, 76, 18);
-        text_at(hdc, s.f_tiny, COLORREF(0x00F1E5D8), "Automatic update check before launch", margin + 24, bottom - 30);
-        let _ = crate::gui_aa::round_corners_mask(hdc, &RECT { left: margin, top, right: margin + art_w, bottom: top + panel_h }, 18, BG);
-        rr_outline(hdc, margin, top, art_w, panel_h, 18, BORDER);
-
-        rr_fill(hdc, panel_x, top, panel_w, panel_h, 18, BG_CARD);
-        rr_outline(hdc, panel_x, top, panel_w, panel_h, 18, BORDER);
-        let pad = 28;
-        let inner_x = panel_x + pad;
-        let inner_w = panel_w - pad * 2;
-        rr_fill(hdc, inner_x, top + 16, inner_w, 4, 2, BLUE);
-        text_at(hdc, s.f_tiny, BLUE, "AUTOMATIC UPDATE", inner_x, top + 34);
-        let update_badge_w = 112;
-        let update_badge_x = panel_x + panel_w - pad - update_badge_w;
-        let update_ready = s.finished;
-        rr_fill(
+        // Darken the lower third so identity/progress stay readable on
+        // any screenshot, without hiding the in-game picture.
+        let shade_top = s.win_h - 190;
+        if !crate::gui_aa::gradient_v(
             hdc,
-            update_badge_x,
-            top + 26,
-            update_badge_w,
-            28,
-            14,
-            if update_ready { COLORREF(0x00284A1A) } else { BLUE_DIM },
+            &RECT { left: 0, top: shade_top, right: s.win_w, bottom: s.win_h },
+            COLORREF(0x000E0A07),
+            0,
+            COLORREF(0x000E0A07),
+            235,
+        ) {
+            rr_fill(hdc, 0, shade_top + 70, s.win_w, 120, 0, COLORREF(0x000E0A07));
+        }
+
+        // Window controls float over the artwork (no title bar).
+        let (min_r, close_r) = title_buttons(s);
+        draw_win_button(hdc, min_r, s.hover_btn == 1, false);
+        draw_win_button(hdc, close_r, s.hover_btn == 2, true);
+
+        // Flux Rec logo + name, lower-left like a game splash.
+        let base = s.win_h - 118;
+        draw_logo(hdc, s, 34, base - 34, 72);
+        text_at(hdc, s.f_big, PURE_WHITE, "Flux Rec", 122, base - 38);
+        text_at(
+            hdc,
+            s.f_small,
+            COLORREF(0x00F1E5D8),
+            "RIPO TEAM",
+            124,
+            base + 12,
         );
-        text_center(
+
+        // Referee anti-cheat badge, lower-right.
+        let badge_w = 218;
+        let badge_x = s.win_w - badge_w - 30;
+        let badge_y = base - 30;
+        rr_fill(hdc, badge_x, badge_y, badge_w, 58, 16, COLORREF(0x00140B05));
+        rr_outline(hdc, badge_x, badge_y, badge_w, 58, 16, BLUE_DIM);
+        draw_shield(hdc, badge_x + 16, badge_y + 10, 34, 38, BLUE);
+        text_at(hdc, s.f_h2, PURE_WHITE, "Referee", badge_x + 62, badge_y + 7);
+        text_at(
             hdc,
             s.f_tiny,
-            if update_ready { GREEN } else { BLUE },
-            if update_ready {
-                "READY"
-            } else if s.percent == 0 {
-                "CHECKING"
-            } else {
-                "UPDATING"
-            },
-            update_badge_x + update_badge_w / 2,
-            top + 31,
-            update_badge_w - 12,
-            18,
+            BLUE,
+            "ANTI-CHEAT",
+            badge_x + 63,
+            badge_y + 34,
         );
-        let state = if s.finished {
-            "Update complete"
+
+        // Stage + percent above a full-width progress bar.
+        let stage = if s.finished {
+            "Launching Flux Rec…"
         } else if s.stage.is_empty() {
-            "Checking game files…"
+            "Checking for updates…"
         } else {
             s.stage.as_str()
         };
-        text_ellipsis(
-            hdc,
-            s.f_title,
-            WHITE,
-            state,
-            RECT { left: inner_x, top: top + 62, right: panel_x + panel_w - pad, bottom: top + 108 },
-        );
         let display_percent = if s.finished { 100 } else { s.percent };
-        let percent = format!("{display_percent}%");
-        let _ = SelectObject(hdc, s.f_big);
-        let percent_w = text_width(hdc, &percent);
-        text_at(hdc, s.f_tiny, BLUE, "UPDATE PROGRESS", inner_x, top + 137);
-        text_at(
-            hdc,
-            s.f_big,
-            if s.finished { GREEN } else { BLUE },
-            &percent,
-            panel_x + panel_w - pad - percent_w,
-            top + 114,
-        );
-        let bar_y = top + 164;
-        if display_percent == 0 && !s.finished {
-            draw_shimmer_bar(hdc, s, inner_x, bar_y, inner_w, 14);
-        } else {
-            draw_progress_bar(hdc, inner_x, bar_y, inner_w, 14, display_percent);
-        }
-        let detail = if !s.detail.is_empty() {
-            s.detail.as_str()
-        } else if s.finished {
-            "Starting Flux Rec now…"
-        } else {
-            "The game opens as soon as the update check finishes."
-        };
         text_ellipsis(
             hdc,
             s.f_small,
-            GRAY,
-            detail,
-            RECT { left: inner_x, top: bar_y + 24, right: panel_x + panel_w - pad, bottom: bar_y + 48 },
+            PURE_WHITE,
+            stage,
+            RECT {
+                left: 34,
+                top: s.win_h - 58,
+                right: s.win_w - 110,
+                bottom: s.win_h - 34,
+            },
         );
-
-        // Match setup's vertical progress rail. The active stage stays legible
-        // even when the installer reports a long filename or operation string.
-        let steps = [
-            ("Check files", "Compare the installed build with the latest release"),
-            ("Apply update", "Download and verify changed files when needed"),
-            ("Start game", "Open Flux Rec when checks finish"),
-        ];
-        let step_y = top + 250;
-        let step_spacing = ((panel_h - 350) / steps.len() as i32).clamp(58, 72);
-        for (i, (label, description)) in steps.iter().enumerate() {
-            let y = step_y + i as i32 * step_spacing;
-            let threshold = [0, 35, 85][i];
-            let next_threshold = [35, 85, 100][i];
-            let step = if s.finished || s.percent >= next_threshold {
-                StepState::Done
-            } else if i == 0 || s.percent >= threshold {
-                StepState::Active
-            } else {
-                StepState::Todo
-            };
-            draw_step(hdc, s, inner_x + 14, y, (i + 1) as i32, label, description, step);
-            if i < steps.len() - 1 {
-                let line_x = inner_x + 14;
-                let line_y = y + 46;
-                rr_fill(hdc, line_x - 1, line_y, 2, (step_spacing - 42).max(8), 1, TRACK);
-            }
+        let pct = format!("{display_percent}%");
+        let _ = SelectObject(hdc, s.f_small);
+        let pct_w = text_width(hdc, &pct);
+        text_at(
+            hdc,
+            s.f_small,
+            BLUE,
+            &pct,
+            s.win_w - 34 - pct_w,
+            s.win_h - 54,
+        );
+        if display_percent == 0 && !s.finished {
+            draw_shimmer_bar(hdc, s, 34, s.win_h - 28, s.win_w - 68, 8);
+        } else {
+            draw_progress_bar(hdc, 34, s.win_h - 28, s.win_w - 68, 8, display_percent);
         }
-        let footer_y = bottom - 30;
-        text_at(
-            hdc,
-            s.f_tiny,
-            DIM,
-            &format!("Launcher v{}", env!("CARGO_PKG_VERSION")),
-            inner_x,
-            footer_y,
-        );
-        text_at(
-            hdc,
-            s.f_tiny,
-            DIM,
-            "Updates are checked automatically",
-            panel_x + panel_w - pad - 196,
-            footer_y,
-        );
     }
+
+    /// Simple shield mark for the Referee anti-cheat badge.
+    unsafe fn draw_shield(hdc: HDC, x: i32, y: i32, w: i32, h: i32, color: COLORREF) {
+        let points = [
+            POINT { x: x + w / 2, y },
+            POINT { x: x + w, y: y + h / 5 },
+            POINT { x: x + w, y: y + h / 2 },
+            POINT { x: x + w / 2, y: y + h },
+            POINT { x, y: y + h / 2 },
+            POINT { x, y: y + h / 5 },
+        ];
+        let brush = CreateSolidBrush(color);
+        let pen = CreatePen(PS_SOLID, 2, PURE_WHITE);
+        if brush.is_invalid() || pen.is_invalid() {
+            if !brush.is_invalid() {
+                let _ = DeleteObject(brush);
+            }
+            if !pen.is_invalid() {
+                let _ = DeleteObject(pen);
+            }
+            return;
+        }
+        let old_brush = SelectObject(hdc, brush);
+        let old_pen = SelectObject(hdc, pen);
+        let _ = Polygon(hdc, &points);
+        // Check mark.
+        let check = CreatePen(PS_SOLID, 3, PURE_WHITE);
+        if !check.is_invalid() {
+            let old_check = SelectObject(hdc, check);
+            let _ = MoveToEx(hdc, x + w / 4, y + h / 2, None);
+            let _ = LineTo(hdc, x + w * 2 / 5, y + h * 2 / 3);
+            let _ = LineTo(hdc, x + w * 3 / 4, y + h / 3);
+            let _ = SelectObject(hdc, old_check);
+            let _ = DeleteObject(check);
+        }
+        let _ = SelectObject(hdc, old_brush);
+        let _ = SelectObject(hdc, old_pen);
+        let _ = DeleteObject(brush);
+        let _ = DeleteObject(pen);
+    }
+
 }
 

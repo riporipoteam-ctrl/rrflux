@@ -2371,74 +2371,26 @@ pub(crate) fn spawn_gui_launcher(
     })
 }
 
-/// Native Win32 message box. `error` selects the error vs warning icon.
-/// A failed install must NEVER look successful — this is how v0.1.7's
-/// problems went undiagnosed. Non-Windows: no-op (callers also eprintln).
-#[cfg(windows)]
+/// Installer/update notices are rendered in the launcher window and log.
+/// Native modal popups were removed in v1.1.21 so setup, repair, and
+/// automatic updates never wait behind a dialog.
 pub(crate) fn message_box(title: &str, text: &str, error: bool) {
-    use windows::core::{HSTRING, PCWSTR};
-    use windows::Win32::UI::WindowsAndMessaging::{
-        MessageBoxW, MB_ICONERROR, MB_ICONWARNING, MB_OK,
-    };
-    let title_h = HSTRING::from(title);
-    let text_h = HSTRING::from(text);
-    let style = MB_OK | if error { MB_ICONERROR } else { MB_ICONWARNING };
-    unsafe {
-        MessageBoxW(
-            None,
-            PCWSTR(text_h.as_ptr()),
-            PCWSTR(title_h.as_ptr()),
-            style,
-        );
+    if error {
+        eprintln!("[{title}] {text}");
+    } else {
+        println!("[{title}] {text}");
     }
 }
 
-/// OK/Cancel variant. Returns true when the user pressed OK.
-#[cfg(windows)]
-pub(crate) fn message_box_ok_cancel(title: &str, text: &str) -> bool {
-    use windows::core::{HSTRING, PCWSTR};
-    use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, IDOK, MB_ICONWARNING, MB_OKCANCEL};
-    let title_h = HSTRING::from(title);
-    let text_h = HSTRING::from(text);
-    unsafe {
-        MessageBoxW(
-            None,
-            PCWSTR(text_h.as_ptr()),
-            PCWSTR(title_h.as_ptr()),
-            MB_OKCANCEL | MB_ICONWARNING,
-        ) == IDOK
-    }
-}
-
-#[cfg(not(windows))]
-pub(crate) fn message_box(_title: &str, _text: &str, _error: bool) {}
-
-#[cfg(not(windows))]
+/// Legacy confirmation call sites now continue without a popup. Actions
+/// that need operating-system consent still use the OS prompt itself.
 pub(crate) fn message_box_ok_cancel(_title: &str, _text: &str) -> bool {
     true
 }
 
-/// YES/NO variant. Returns true when the user pressed YES.
-/// Non-Windows: no-op returning true.
-#[cfg(windows)]
-pub(crate) fn message_box_yes_no(title: &str, text: &str) -> bool {
-    use windows::core::{HSTRING, PCWSTR};
-    use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, IDYES, MB_ICONQUESTION, MB_YESNO};
-    let title_h = HSTRING::from(title);
-    let text_h = HSTRING::from(text);
-    unsafe {
-        MessageBoxW(
-            None,
-            PCWSTR(text_h.as_ptr()),
-            PCWSTR(title_h.as_ptr()),
-            MB_YESNO | MB_ICONQUESTION,
-        ) == IDYES
-    }
-}
-
-#[cfg(not(windows))]
+/// Legacy optional-offer call sites default to "no" without a popup.
 pub(crate) fn message_box_yes_no(_title: &str, _text: &str) -> bool {
-    true
+    false
 }
 
 fn main() {
@@ -2560,16 +2512,8 @@ fn main() {
     let had_game_install = find_game_exe(&dir).is_some();
 
     // Install mode: pretty window + hidden console from here on.
-    //
-    // v0.1.17: one-time guided Windows Security exclusion setup, BEFORE any
-    // download. Windows Security quarantined installer files on Armin's PC;
-    // the installer never changes security settings itself, so it walks the
-    // user through adding the folder exclusion manually instead. Pure UI,
-    // fail-soft, shown once per install dir. Skipped with --silent (v0.1.18):
-    // a modal dialog in a headless/scripted install would hang it forever.
-    if !silent_mode {
-        guide::maybe_show_defender_guide(&dir);
-    }
+    // No Windows Security tutorial or modal prompt is shown.
+    let _ = silent_mode;
 
     println!("Flux Rec setup — installing to {}", dir.display());
     let (progress, rx) = progress::channel();

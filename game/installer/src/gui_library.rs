@@ -270,8 +270,8 @@ mod imp {
         SIDE_W + 28
     }
 
-    const SPLASH_W: i32 = 480;
-    const SPLASH_H: i32 = 320;
+    const SPLASH_W: i32 = 760;
+    const SPLASH_H: i32 = 428;
 
     const TIMER_ID: usize = 1;
     const TIMER_MS: u32 = 100;
@@ -447,6 +447,7 @@ mod imp {
         verifying_files: bool,
         verification_message: String,
         verification_repaired: bool,
+        uninstall_armed: bool,
     }
 
     // Button rects (computed per paint).
@@ -555,6 +556,7 @@ mod imp {
                 verifying_files: false,
                 verification_message: String::new(),
                 verification_repaired: false,
+                uninstall_armed: false,
             });
 
             // v1.0.4: decode screenshots for the carousel (fail-soft).
@@ -766,6 +768,10 @@ mod imp {
                 theme,
                 t: 0,
                 logo_bitmap: png_to_bitmap(FLUXREC_LOGO_PNG, 128, 128),
+                art_bitmap: SCREENSHOTS
+                    .first()
+                    .map(|jpeg| jpeg_to_bitmap(jpeg, SPLASH_W, SPLASH_H))
+                    .unwrap_or(HBITMAP(std::ptr::null_mut())),
             });
             let ptr = Box::into_raw(st);
 
@@ -834,6 +840,7 @@ mod imp {
         theme: Theme,
         t: u32,
         logo_bitmap: HBITMAP,
+        art_bitmap: HBITMAP,
     }
 
     // ------------------------------------------------------------------
@@ -2850,11 +2857,15 @@ mod imp {
                 &rects.uninstall,
                 if st.install_required {
                     "Not installed"
+                } else if st.uninstall_armed {
+                    "Click again to uninstall"
                 } else {
                     "Uninstall"
                 },
                 if st.install_required {
                     "Install first to enable"
+                } else if st.uninstall_armed {
+                    "This deletes local game files"
                 } else {
                     "Remove local game files"
                 },
@@ -2946,7 +2957,7 @@ mod imp {
         let play_label = if st.install_required { "Install" } else if st.update_available { "Update & Play" } else { "Play" };
         draw_play_button(hdc, play, play_label, st.hover == Hot::Play, p)?;
         if !st.install_required {
-            draw_glass_button(hdc, &rects.uninstall, "Uninstall", st.hover == Hot::Uninstall)?;
+            draw_glass_button(hdc, &rects.uninstall, if st.uninstall_armed { "Click again to uninstall" } else { "Uninstall" }, st.hover == Hot::Uninstall)?;
         }
 
         // Three quiet facts under the card.
@@ -3243,7 +3254,7 @@ mod imp {
             }
             draw_text(
                 hdc,
-                "Uninstall",
+                if st.uninstall_armed { "Click again" } else { "Uninstall" },
                 un.left,
                 un.top + 6,
                 un.right - un.left,
@@ -3898,6 +3909,8 @@ mod imp {
     // ------------------------------------------------------------------
     // Splash paint
     // ------------------------------------------------------------------
+    /// Fortnite-style launch splash: full-bleed in-game picture, Flux Rec
+    /// logo/name, Referee anti-cheat badge, and animated progress.
     unsafe fn splash_paint(hwnd: HWND, st: &mut SplashState) -> Silent {
         let p = pal(st.theme);
         let mut ps = PAINTSTRUCT::default();
@@ -3917,56 +3930,56 @@ mod imp {
             return Err(());
         }
         let old = SelectObject(mem, bmp);
+        let white = COLORREF(0x00FFFFFF);
 
-        let full = RECT {
-            left: 0,
-            top: 0,
-            right: SPLASH_W,
-            bottom: SPLASH_H,
-        };
-        fill_gradient(mem, &full, p.bg_title, p.bg)?;
-
-        // Big logo with a subtle pulse.
-        let pulse = ((st.t as f32 * 0.06).sin() * 4.0) as i32;
-        if draw_logo_bitmap(mem, st.logo_bitmap, SPLASH_W / 2 - 48, 52 + pulse / 2, 96).is_err() {
-            draw_logo(mem, SPLASH_W / 2 - 48, 52 + pulse / 2, 96, p.accent)?;
+        // In-game artwork fills the whole splash.
+        let full = RECT { left: 0, top: 0, right: SPLASH_W, bottom: SPLASH_H };
+        fill_gradient(mem, &full, p.banner_top, p.bg)?;
+        if !st.art_bitmap.is_invalid() {
+            let art_dc = CreateCompatibleDC(mem);
+            if !art_dc.is_invalid() {
+                let old_art = SelectObject(art_dc, st.art_bitmap);
+                let _ = BitBlt(mem, 0, 0, SPLASH_W, SPLASH_H, art_dc, 0, 0, SRCCOPY);
+                SelectObject(art_dc, old_art);
+                DeleteDC(art_dc);
+            }
         }
-        draw_text(
-            mem, "FLUX REC", 0, 168, SPLASH_W, 40, p.text, 30, true, true,
-        )?;
-        draw_text(
-            mem,
-            "Launching game…",
-            0,
-            208,
-            SPLASH_W,
-            26,
-            p.text_dim,
-            15,
-            false,
-            true,
-        )?;
+        // Lower shade for readable identity/progress over the picture.
+        let shade = RECT { left: 0, top: SPLASH_H - 170, right: SPLASH_W, bottom: SPLASH_H };
+        let _ = crate::gui_aa::gradient_v(mem, &shade, COLORREF(0x000E0A07), 0, COLORREF(0x000E0A07), 235);
 
-        // Indeterminate loading bar: a sliding highlight.
-        let bar = RECT {
-            left: 90,
-            top: 252,
-            right: SPLASH_W - 90,
-            bottom: 264,
+        // Flux Rec logo + name, lower-left.
+        let base = SPLASH_H - 118;
+        if draw_logo_bitmap(mem, st.logo_bitmap, 34, base - 34, 72).is_err() {
+            draw_logo(mem, 34, base - 34, 72, p.accent)?;
+        }
+        draw_text(mem, "Flux Rec", 122, base - 38, 300, 48, white, 38, true, false)?;
+        draw_text(mem, "RIPO TEAM", 124, base + 14, 200, 22, COLORREF(0x00F1E5D8), 13, true, false)?;
+
+        // Referee anti-cheat badge, lower-right.
+        let badge = RECT {
+            left: SPLASH_W - 248,
+            top: base - 30,
+            right: SPLASH_W - 30,
+            bottom: base + 28,
         };
-        round_rect_path(mem, &bar, 12, p.track)?;
+        round_rect_path(mem, &badge, 16, COLORREF(0x00140B05))?;
+        round_rect_outline(mem, &badge, 16, p.accent_soft)?;
+        draw_referee_shield(mem, badge.left + 16, badge.top + 10, 34, 38, p.accent);
+        draw_text(mem, "Referee", badge.left + 62, badge.top + 6, 140, 28, white, 20, true, false)?;
+        draw_text(mem, "ANTI-CHEAT", badge.left + 63, badge.top + 34, 140, 18, p.accent, 11, true, false)?;
+
+        // Launch status + animated progress along the bottom edge.
+        draw_text(mem, "Launching Flux Rec…", 34, SPLASH_H - 58, 420, 24, white, 15, false, false)?;
+        let bar = RECT { left: 34, top: SPLASH_H - 28, right: SPLASH_W - 34, bottom: SPLASH_H - 20 };
+        round_rect_path(mem, &bar, 8, p.track)?;
         let bw = bar.right - bar.left;
-        let slide = ((st.t * 7) % (bw as u32 + 120)) as i32 - 60;
+        let slide = ((st.t * 9) % (bw as u32 + 180)) as i32 - 90;
         let seg_l = (bar.left + slide).max(bar.left);
-        let seg_r = (bar.left + slide + 120).min(bar.right);
+        let seg_r = (bar.left + slide + 180).min(bar.right);
         if seg_r > seg_l {
-            let seg = RECT {
-                left: seg_l + 2,
-                top: bar.top + 2,
-                right: seg_r - 2,
-                bottom: bar.bottom - 2,
-            };
-            fill_gradient(mem, &seg, p.accent, p.accent_dark)?;
+            let seg = RECT { left: seg_l, top: bar.top, right: seg_r, bottom: bar.bottom };
+            round_rect_path(mem, &seg, 8, p.accent)?;
         }
 
         BitBlt(hdc, 0, 0, SPLASH_W, SPLASH_H, mem, 0, 0, SRCCOPY);
@@ -3975,6 +3988,40 @@ mod imp {
         DeleteDC(mem);
         EndPaint(hwnd, &ps);
         Ok(())
+    }
+
+    unsafe fn draw_referee_shield(hdc: HDC, x: i32, y: i32, w: i32, h: i32, color: COLORREF) {
+        let points = [
+            POINT { x: x + w / 2, y },
+            POINT { x: x + w, y: y + h / 5 },
+            POINT { x: x + w, y: y + h / 2 },
+            POINT { x: x + w / 2, y: y + h },
+            POINT { x, y: y + h / 2 },
+            POINT { x, y: y + h / 5 },
+        ];
+        let brush = CreateSolidBrush(color);
+        let pen = CreatePen(PS_SOLID, 2, COLORREF(0x00FFFFFF));
+        if brush.is_invalid() || pen.is_invalid() {
+            if !brush.is_invalid() { DeleteObject(brush); }
+            if !pen.is_invalid() { DeleteObject(pen); }
+            return;
+        }
+        let old_brush = SelectObject(hdc, brush);
+        let old_pen = SelectObject(hdc, pen);
+        let _ = Polygon(hdc, &points);
+        let check = CreatePen(PS_SOLID, 3, COLORREF(0x00FFFFFF));
+        if !check.is_invalid() {
+            let old_check = SelectObject(hdc, check);
+            let _ = MoveToEx(hdc, x + w / 4, y + h / 2, None);
+            let _ = LineTo(hdc, x + w * 2 / 5, y + h * 2 / 3);
+            let _ = LineTo(hdc, x + w * 3 / 4, y + h / 3);
+            SelectObject(hdc, old_check);
+            DeleteObject(check);
+        }
+        SelectObject(hdc, old_brush);
+        SelectObject(hdc, old_pen);
+        DeleteObject(brush);
+        DeleteObject(pen);
     }
 
     // ------------------------------------------------------------------
@@ -4237,15 +4284,13 @@ mod imp {
                 }
             }
             Hot::Uninstall if !st.install_required => {
-                // Confirm via a native dialog (simple + reliable).
-                let ans = MessageBoxW(
-                    hwnd,
-                    w!("Are you sure you want to uninstall Flux Rec?\n\nThis will delete the game files."),
-                    w!("Ripo Team Launcher"),
-                    MB_YESNO | MB_ICONWARNING,
-                );
-                if ans == IDYES {
+                // Inline two-click confirmation; no modal popup.
+                if st.uninstall_armed {
+                    st.uninstall_armed = false;
                     let _ = st.cmd_tx.send(LibCmd::Uninstall);
+                } else {
+                    st.uninstall_armed = true;
+                    let _ = InvalidateRect(hwnd, None, false);
                 }
             }
             Hot::Uninstall => {}
