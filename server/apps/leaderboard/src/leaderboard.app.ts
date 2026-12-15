@@ -299,7 +299,7 @@ const app = new Hono<App>()
 			logger.info('CheckAndSetStat', { accountId, body })
 
 			const target = board(body)
-			if (target.roomId !== 0 && typeof body.StatValue === 'number') {
+			if (target.roomId !== 0 && typeof body.StatValue === 'number' && Number.isFinite(body.StatValue) && Math.abs(body.StatValue) <= 10000000) {
 				const expected = typeof body.CurrentStatValue === 'number' ? body.CurrentStatValue : null
 				const written = await checkAndSetStat(
 					c.env.DB,

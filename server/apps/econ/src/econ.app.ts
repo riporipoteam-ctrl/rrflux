@@ -22,7 +22,7 @@ import {
 	setOutfit,
 } from '@repo/domain'
 import { intVar, logger, withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
-import { validateAndGetAccountId, validateAndGetPlus, validateAndGetVersion } from '@repo/jwt'
+import { validateAndGetAccountId, validateAndGetPlus, validateAndGetVersion, validateServiceScope } from '@repo/jwt'
 
 import {
 	getCustomAvatarItems,
@@ -7742,6 +7742,7 @@ app
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
+			if (!(await validateServiceScope(c.req.raw, await c.env.JWT_SECRET.get(), 'fluxsocial:credit-tokens'))) return unauthorized(c)
 			const body = (await c.req.json().catch(() => null)) as {
 				amount?: unknown
 				idempotencyKey?: unknown
@@ -7749,7 +7750,7 @@ app
 			const amount = body?.amount
 			const idempotencyKey =
 				typeof body?.idempotencyKey === 'string' ? body.idempotencyKey.trim() : ''
-			if (!Number.isInteger(amount) || (amount as number) <= 0 || !idempotencyKey) {
+			if (!Number.isInteger(amount) || (amount as number) <= 0 || (amount as number) > 100000 || !idempotencyKey) {
 				return c.json(
 					{ error: 'invalid_request', error_description: 'amount and idempotencyKey required' },
 					400

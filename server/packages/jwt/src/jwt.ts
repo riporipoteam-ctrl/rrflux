@@ -281,8 +281,16 @@ export async function generateToken(
 export async function mintServiceToken(
 	accountId: number,
 	secret: string,
-	ttlSeconds = 60
+	ttlSeconds = 60,
+	scope = 'service'
 ): Promise<string> {
 	const now = Math.floor(Date.now() / 1000)
-	return sign({ sub: String(accountId), exp: now + ttlSeconds }, secret, 'HS256')
+	return sign({ sub: String(accountId), exp: now + ttlSeconds, svc: scope }, secret, 'HS256')
+}
+
+/** Anticheat: internal endpoints require a scoped service token, never a player JWT. */
+export async function validateServiceScope(request: Request, secret: string, scope: string): Promise<boolean> {
+	const h = request.headers.get('Authorization')
+	if (!h || !h.toLowerCase().startsWith('bearer ')) return false
+	try { const p = await verify(h.slice(7), secret, 'HS256'); return p.svc === scope } catch { return false }
 }

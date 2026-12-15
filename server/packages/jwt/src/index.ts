@@ -6,6 +6,7 @@ export {
 	generateToken,
 	generatePhotonAuthToken,
 	mintServiceToken,
+	validateServiceScope,
 	TOKEN_TTL_SECONDS,
 } from './jwt'
 export type { PhotonAuthClaims } from './jwt'

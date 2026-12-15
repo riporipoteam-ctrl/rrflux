@@ -241,7 +241,7 @@ async function econFetch(
 ): Promise<Response> {
 	const secret = await c.env.JWT_SECRET.get()
 	if (secret === '') throw new Error('JWT_SECRET is empty')
-	const token = await mintServiceToken(accountId, secret)
+	const token = await mintServiceToken(accountId, secret, 60, path.includes('credit-tokens') ? 'fluxsocial:credit-tokens' : 'service')
 	const headers = new Headers(init?.headers)
 	headers.set('Authorization', `Bearer ${token}`)
 	if (init?.body !== undefined && !headers.has('Content-Type')) {
