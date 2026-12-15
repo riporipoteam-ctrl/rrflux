@@ -1,0 +1,78 @@
+name: Build Quest APK
+
+"on":
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools ndk;27.2.12479018 build-tools;35.0.0"
+      - name: Install lief
+        run: python3 -m pip install --break-system-packages --upgrade pip 'lief==0.17.3'
+      - name: Download Quest APK and OBB
+        run: |
+          set -euo pipefail
+          curl -L --fail -o RecRoomQuest.apk https://github.com/itsidoz61/RecRoomFiles/releases/download/Quest-May-2026/RecRoomQuest.apk
+          curl -L --fail -o RRQuestOBB.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Quest-May-2026/RRQuestOBB.zip
+          ls -lh RecRoomQuest.apk RRQuestOBB.zip
+          sha256sum RecRoomQuest.apk RRQuestOBB.zip
+      - name: Build mobile runtime hook
+        run: |
+          export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018
+          cmake -S mobile/runtime/android -B build/android -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/android -j2
+          find build/android -name libfluxrec_mobile.so -print
+      - name: Restore stable Android signing key
+        env:
+          FLUXREC_ANDROID_KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          FLUXREC_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FLUXREC_ANDROID_KEYSTORE_B64" ] || [ -z "$FLUXREC_ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Missing stable signing secrets; refusing to publish a differently-signed APK"
+            exit 1
+          fi
+          echo "$FLUXREC_ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fluxrec.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/fluxrec.keystore" -storepass "$FLUXREC_ANDROID_KEYSTORE_PASSWORD" -alias fluxrec-mobile
+      - name: Patch Quest APK
+        env:
+          FLUXREC_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          FLUXREC_ANDROID_KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          hook=$(find build/android -name libfluxrec_mobile.so -print -quit)
+          python3 mobile/runtime/android/patch_quest.py \
+            --apk RecRoomQuest.apk \
+            --hook "$hook" \
+            --output FluxRec-Quest-2026032301.apk \
+            --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
+            --keystore "$RUNNER_TEMP/fluxrec.keystore" \
+            --password "$FLUXREC_ANDROID_KEYSTORE_PASSWORD" \
+            --key-password "${FLUXREC_ANDROID_KEY_PASSWORD:-$FLUXREC_ANDROID_KEYSTORE_PASSWORD}"
+          sha256sum RRQuestOBB.zip > RRQuestOBB.zip.sha256
+          ls -lh FluxRec-Quest-2026032301.apk FluxRec-Quest-2026032301.apk.sha256 RRQuestOBB.zip RRQuestOBB.zip.sha256
+      - name: Upload Quest APK and OBB to prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes="Flux Rec Quest standalone beta (personal test, untested on headset). Build 2026032301, same 2026 build as PC/Android/iOS. Install: Developer Mode on, unzip RRQuestOBB.zip and copy the .obb to Headset/Android/obb/com.AgainstGravity.RecRoom/ (do not rename), install FluxRec-Quest-2026032301.apk via SideQuest, launch from Library > Unknown Sources, screenshot the login screen. Unproven: Meta entitlement/app-id check, TLS/Photon redirect on Quest, login."
+          if gh release view fluxrec-quest-v1 >/dev/null 2>&1; then
+            gh release upload fluxrec-quest-v1 FluxRec-Quest-2026032301.apk FluxRec-Quest-2026032301.apk.sha256 RRQuestOBB.zip RRQuestOBB.zip.sha256 --clobber
+          else
+            gh release create fluxrec-quest-v1 FluxRec-Quest-2026032301.apk FluxRec-Quest-2026032301.apk.sha256 RRQuestOBB.zip RRQuestOBB.zip.sha256 --prerelease --title 'FluxRec Quest v1 (beta)' --notes "$notes"
+          fi
+          gh release view fluxrec-quest-v1 --json url,assets --jq '{url: .url, assets: [.assets[] | {name: .name, size: .size, url: .url}]}'
