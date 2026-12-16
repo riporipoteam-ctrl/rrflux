@@ -1,5 +1,3 @@
-# Take 34 (2026-12-16): perf-batch2 verify on launcher v1.1.25.
-# Shots: watch, challenges (Daily default, no Limited Time tab), profile (no Get Report Card).
 wait:30
 shot:pick
 click:1618,235
@@ -47,3 +45,15 @@ shot:visuals_ultra
 tap:TAB
 wait:15
 shot:watch_official
+# HOME -> public Rec Center; poll log provides same-room timing.
+click:381,1020
+wait:6
+click:1542,332
+wait:15
+shot:rc_15
+wait:45
+shot:rc_60
+wait:60
+shot:rc_120
+wait:60
+shot:rc_180
