@@ -1,4 +1,4 @@
-# Take 33 (2026-12-16): perf-batch2 verify on launcher v1.1.24.
+# Take 34 (2026-12-16): perf-batch2 verify on launcher v1.1.25.
 # Shots: watch, challenges (Daily default, no Limited Time tab), profile (no Get Report Card).
 wait:30
 shot:pick
