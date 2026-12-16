@@ -1102,3 +1102,5 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 }
 
 export default app
+
+// Deploy trigger for perf swarm 634324b (workflow_dispatch unavailable via connector).
