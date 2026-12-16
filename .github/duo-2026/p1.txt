@@ -1,7 +1,5 @@
-# Take 27 (2026-12-12): owner says nothing worked — visual proof pass.
-# Shots: watch home (level), profile + badges/cheer picker, challenges,
-# create -> choose base room (templates), store backpack grid, Roomie search.
-# Login preamble proven takes 18-26. Tiles/JOIN need two clicks; TAB toggles.
+# Take 32 (2026-12-16): perf-batch2 verify on launcher v1.1.23.
+# Shots: watch, challenges (Daily default, no Limited Time tab), profile (no Get Report Card).
 wait:30
 shot:pick
 click:1618,235
@@ -27,18 +25,16 @@ wait:60
 front
 click:960,540
 tap:TAB
-wait:60
+wait:45
 shot:watch_loaded
-click:1263,260
-wait:15
-shot:backpack
-click:696,152
-wait:3
-click:696,152
-wait:15
-shot:tools
-click:1105,756
-wait:30
-shot:roomie_spawned
-wait:30
-shot:roomie_look
+click:1100,260
+wait:20
+shot:challenges_daily
+tap:TAB
+wait:5
+tap:TAB
+wait:20
+shot:watch_again
+click:215,1000
+wait:25
+shot:profile_noreportcard
