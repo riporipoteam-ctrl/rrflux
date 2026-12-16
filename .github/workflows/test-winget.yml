@@ -15,7 +15,7 @@ jobs:
         run: |
           winget --version
           winget settings --enable LocalManifestFiles
-          $output = & winget validate --manifest winget-test/manifests/r/RipoTeam/FluxRec/1.1.21 | Out-String
+          $output = & winget validate --manifest winget-test/manifests/r/RipoTeam/FluxRec/1.1.22 | Out-String
           $code = $LASTEXITCODE
           Write-Host $output
           Write-Host "winget validate exit code: $code"
@@ -28,7 +28,7 @@ jobs:
         shell: pwsh
         run: |
           $log = "winget-install.log"
-          winget install --manifest winget-test/manifests/r/RipoTeam/FluxRec/1.1.21 --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | Tee-Object $log
+          winget install --manifest winget-test/manifests/r/RipoTeam/FluxRec/1.1.22 --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | Tee-Object $log
           "winget exit: $LASTEXITCODE" | Tee-Object -Append $log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: SmartScreen / install evidence
