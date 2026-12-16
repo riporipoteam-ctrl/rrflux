@@ -19,7 +19,12 @@
  * picked up today. See @repo/domain's inventory-invention-db.ts.
  */
 import { getBlob, headBlob } from '@repo/blob-store'
-import { getInventionAcquisitionCounts, getOwnedInventionIds } from '@repo/domain'
+import {
+	bindPlaceholders,
+	chunkForBinds,
+	getInventionAcquisitionCounts,
+	getOwnedInventionIds,
+} from '@repo/domain'
 
 import type { BlobStoreEnv } from '@repo/blob-store'
 
@@ -682,7 +687,7 @@ export async function searchInventions(
 	skip: number,
 	take: number
 ): Promise<SavedInvention[]> {
-	const limit = Math.max(take, 0)
+	const limit = Math.min(Math.max(take, 0), 200)
 	const offset = Math.max(skip, 0)
 	if (limit === 0) return []
 
@@ -796,10 +801,18 @@ export async function getFeaturedInventions(
 	skip: number,
 	take: number
 ): Promise<SavedInvention[]> {
-	const featured = await publicInventions(db, true)
-	return featured
-		.sort((a, b) => b.CreatedAt.localeCompare(a.CreatedAt) || b.InventionId - a.InventionId)
-		.slice(skip, skip + take)
+	const limit = Math.min(Math.max(take, 0), 200)
+	if (limit === 0) return []
+	const { results } = await db
+		.prepare(
+			`SELECT data FROM invention
+			 WHERE ${VISIBLE_IN_FEEDS.join(' AND ')} AND is_featured = 1
+			 ORDER BY json_extract(data, '$.CreatedAt') DESC, id DESC
+			 LIMIT ?1 OFFSET ?2`
+		)
+		.bind(limit, Math.max(skip, 0))
+		.all<InventionRow>()
+	return results.map((r) => JSON.parse(r.data) as SavedInvention)
 }
 
 /**
@@ -1136,17 +1149,18 @@ export interface InventionTagFilters {
  * With no published, tagged inventions this is empty, which just means no chips.
  */
 export async function getInventionTagFilters(db: D1Database): Promise<InventionTagFilters> {
-	const counts = new Map<string, number>()
-	for (const invention of await publicInventions(db)) {
-		for (const tag of invention.Tags ?? []) {
-			counts.set(tag.Tag, (counts.get(tag.Tag) ?? 0) + 1)
-		}
-	}
-
-	const popular = [...counts.entries()]
-		.sort(([tagA, countA], [tagB, countB]) => countB - countA || tagA.localeCompare(tagB))
-		.slice(0, 20)
-		.map(([tag]) => tag)
+	// Aggregate in SQL: this used to load and JSON.parse EVERY public invention
+	// to count its tags, on a browse-screen open. Tags is a JSON array in the
+	// blob, so json_each walks it server-side; only the top 20 cross the wire.
+	const { results } = await db
+		.prepare(
+			`SELECT json_extract(tag.value, '$.Tag') AS tag, COUNT(*) AS n
+			 FROM invention, json_each(invention.data, '$.Tags') AS tag
+			 WHERE ${VISIBLE_IN_FEEDS.join(' AND ')}
+			 GROUP BY tag ORDER BY n DESC, tag ASC LIMIT 20`
+		)
+		.all<{ tag: string; n: number }>()
+	const popular = results.map((r) => r.tag).filter((tag) => typeof tag === 'string' && tag !== '')
 
 	return {
 		PinnedFilters: popular.slice(0, 5),
@@ -1166,14 +1180,18 @@ export async function getInventionsByIds(
 	inventionIds: number[]
 ): Promise<SavedInvention[]> {
 	if (inventionIds.length === 0) return []
-	const placeholders = inventionIds.map((_, i) => `?${i + 1}`).join(', ')
-	const { results } = await db
-		.prepare(`SELECT data FROM invention WHERE id IN (${placeholders})`)
-		.bind(...inventionIds)
-		.all<InventionRow>()
-
+	// Chunked for the D1 100-bind cap (mine/top/lineage lists exceed it on real
+	// accounts and 500'd); distinct ids fetched once, chunks in parallel.
+	const pages = await Promise.all(
+		chunkForBinds([...new Set(inventionIds)]).map((chunk) =>
+			db
+				.prepare(`SELECT data FROM invention WHERE id IN (${bindPlaceholders(chunk)})`)
+				.bind(...chunk)
+				.all<InventionRow>()
+		)
+	)
 	const byId = new Map<number, SavedInvention>()
-	for (const row of results) {
+	for (const row of pages.flatMap((page) => page.results)) {
 		const invention = JSON.parse(row.data) as SavedInvention
 		byId.set(invention.InventionId, invention)
 	}
@@ -1192,18 +1210,19 @@ export async function getInventionsByRoom(
 	skip: number,
 	take: number
 ): Promise<SavedInvention[]> {
+	const limit = Math.min(Math.max(take, 0), 200)
+	if (limit === 0) return []
 	const { results } = await db
 		.prepare(
 			`SELECT data FROM invention
 			 WHERE json_extract(data, '$.CreationRoomId') = ?1
-			   AND ${VISIBLE_IN_FEEDS.join(' AND ')}`
+			   AND ${VISIBLE_IN_FEEDS.join(' AND ')}
+			 ORDER BY json_extract(data, '$.CreatedAt') DESC, id DESC
+			 LIMIT ?2 OFFSET ?3`
 		)
-		.bind(roomId)
+		.bind(roomId, limit, Math.max(skip, 0))
 		.all<InventionRow>()
-	return results
-		.map((r) => JSON.parse(r.data) as SavedInvention)
-		.sort((a, b) => b.CreatedAt.localeCompare(a.CreatedAt) || b.InventionId - a.InventionId)
-		.slice(skip, skip + take)
+	return results.map((r) => JSON.parse(r.data) as SavedInvention)
 }
 
 /**

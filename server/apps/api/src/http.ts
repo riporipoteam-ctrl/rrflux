@@ -9,7 +9,12 @@ import type { App } from './context'
  * the token is invalid, or the `sub` claim isn't an integer.
  */
 export async function authedId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	let memo = c.get('authedIdMemo')
+	if (!memo) {
+		memo = (async () => validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get()))()
+		c.set('authedIdMemo', memo)
+	}
+	return memo
 }
 
 /**
@@ -19,7 +24,12 @@ export async function authedId(c: Context<App>): Promise<number | null> {
  * empty array means a valid token with no roles. Shaped to mirror {@link authedId}.
  */
 export async function authedRoles(c: Context<App>): Promise<string[] | null> {
-	return validateAndGetRoles(c.req.raw, await c.env.JWT_SECRET.get())
+	let memo = c.get('authedRolesMemo')
+	if (!memo) {
+		memo = (async () => validateAndGetRoles(c.req.raw, await c.env.JWT_SECRET.get()))()
+		c.set('authedRolesMemo', memo)
+	}
+	return memo
 }
 
 /** Results.Unauthorized() equivalent — 401 with empty body. */

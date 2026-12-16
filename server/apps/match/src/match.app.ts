@@ -48,7 +48,7 @@ import {
 	subRoomDataBlob,
 } from '@repo/domain'
 import { logger, withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
-import { generatePhotonAuthToken, validateAndGetAccountId, validateAndGetVersion } from '@repo/jwt'
+import { generatePhotonAuthToken, validateAndGetIdAndVersion } from '@repo/jwt'
 
 // The account-wide ban lives on a `report` row, whose table the api worker owns; its
 // db module is plain D1 queries with no runtime deps, so it imports cleanly here (the
@@ -359,17 +359,20 @@ function playerPayload(
  * auth-header check. Returns `null` when the header is missing,
  * the token is invalid, or the `sub` claim isn't an integer.
  */
-async function authedId(c: Context<App>): Promise<number | null> {
-	// Memoized per request: the /matchmake/* ban gate resolves the caller, then
-	// the handler asks again — without this each ask is a Secrets Store read
-	// plus an HS256 verify on the join path.
-	let memo = c.get('authedIdMemo')
+function authedClaims(c: Context<App>) {
+	// Memoized per request AND single-verify: the /matchmake/* ban gate, the
+	// handler, resolve and enterRoom ask for id and/or build — previously two
+	// memos meant two Secrets Store reads + two HS256 verifies per join.
+	let memo = c.get('authedClaimsMemo')
 	if (!memo) {
-		memo = (async () =>
-			validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get()))()
-		c.set('authedIdMemo', memo)
+		memo = (async () => validateAndGetIdAndVersion(c.req.raw, await c.env.JWT_SECRET.get()))()
+		c.set('authedClaimsMemo', memo)
 	}
 	return memo
+}
+
+async function authedId(c: Context<App>): Promise<number | null> {
+	return (await authedClaims(c)).accountId
 }
 
 /**
@@ -406,13 +409,7 @@ function unauthorized(c: Context<App>) {
  * stored row; this token says nothing about them.
  */
 async function callerVersion(c: Context<App>): Promise<string | null> {
-	let memo = c.get('callerVersionMemo')
-	if (!memo) {
-		memo = (async () =>
-			validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get()))()
-		c.set('callerVersionMemo', memo)
-	}
-	return memo
+	return (await authedClaims(c)).version
 }
 
 /**

@@ -254,7 +254,12 @@ async function countSubscribers(c: Context<App>, accountId: number): Promise<num
 }
 
 async function authedId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	let memo = c.get('authedIdMemo')
+	if (!memo) {
+		memo = (async () => validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get()))()
+		c.set('authedIdMemo', memo)
+	}
+	return memo
 }
 
 /**
@@ -1101,6 +1106,10 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const count = Number.parseInt(c.req.query('count') ?? '', 10)
+			// Public browse, identical for every caller: short edge TTL absorbs
+			// repeat club-page opens. (No Cache-Control anywhere in this worker
+			// before, so every public read hit D1.)
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(
 				await searchClubs(
 					c.env.DB,
@@ -1122,7 +1131,10 @@ const app = new Hono<App>()
 			description: 'The fixed set of categories a club can be filed under.',
 			responses: { 200: json(CategoryTags, 'The category list') },
 		}),
-		(c) => c.json(['Social', 'Creative', 'Competitive', 'Casual', 'Entertainment'])
+		(c) => {
+			c.header('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
+			return c.json(['Social', 'Creative', 'Competitive', 'Casual', 'Entertainment'])
+		}
 	)
 
 	// Create a club. The client posts a form to `/club/create` with lowercase fields
@@ -1463,6 +1475,7 @@ const app = new Hono<App>()
 					} as never)
 				}
 			}
+			c.header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60')
 			return c.json({ error: '', success: true, value: members })
 		}
 	)

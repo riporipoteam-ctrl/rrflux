@@ -17,6 +17,7 @@
  * relational table rather than a JSON blob.
  */
 
+import { bindPlaceholders, chunkForBinds } from '@repo/domain'
 import {
 	glyphLength,
 	MAX_EVENT_DESCRIPTION_LENGTH,
@@ -43,6 +44,10 @@ export const SCHEMA_DDL: string[] = [
 	`CREATE INDEX IF NOT EXISTS idx_event_club ON event (club_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_event_room ON event (room_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_event_start ON event (start_time)`,
+	// Browse/live/room feeds filter on end_time and order by start_time; without
+	// this every feed scan walks the whole event table. NOTE: DDL mirror only —
+	// ship the same CREATE INDEX as a new api migration or prod never gets it.
+	`CREATE INDEX IF NOT EXISTS idx_event_end_start ON event (end_time, start_time, id)`,
 	`CREATE TABLE IF NOT EXISTS event_attendee (
 		event_id INTEGER NOT NULL,
 		player_id INTEGER NOT NULL,
@@ -869,13 +874,19 @@ export async function getEventById(db: D1Database, eventId: number): Promise<Pla
  */
 export async function getEventsByIds(db: D1Database, ids: number[]): Promise<PlayerEvent[]> {
 	if (ids.length === 0) return []
-	const placeholders = ids.map((_, i) => `?${i + 1}`).join(', ')
-	const { results } = await db
-		.prepare(`SELECT data FROM event WHERE id IN (${placeholders})`)
-		.bind(...ids)
-		.all<EventRow>()
+	// D1 caps a statement at 100 binds: an unchunked bulk list over that 500s
+	// instead of answering. Fetch each distinct id once, chunks in parallel.
+	const unique = [...new Set(ids)]
+	const pages = await Promise.all(
+		chunkForBinds(unique).map((chunk) =>
+			db
+				.prepare(`SELECT data FROM event WHERE id IN (${bindPlaceholders(chunk)})`)
+				.bind(...chunk)
+				.all<EventRow>()
+		)
+	)
 	const byId = new Map<number, PlayerEvent>()
-	for (const r of results) {
+	for (const r of pages.flatMap((page) => page.results)) {
 		const event = JSON.parse(r.data) as PlayerEvent
 		byId.set(event.PlayerEventId, event)
 	}
@@ -891,10 +902,12 @@ export async function getEventsByCreator(
 	creatorPlayerId: number
 ): Promise<PlayerEvent[]> {
 	const { results } = await db
-		.prepare('SELECT data FROM event WHERE creator_player_id = ?1')
+		.prepare(
+			'SELECT data FROM event WHERE creator_player_id = ?1 ORDER BY start_time ASC, id ASC LIMIT 500'
+		)
 		.bind(creatorPlayerId)
 		.all<EventRow>()
-	return results.map((r) => JSON.parse(r.data) as PlayerEvent).sort(bySoonest)
+	return results.map((r) => JSON.parse(r.data) as PlayerEvent)
 }
 
 /**
@@ -904,12 +917,24 @@ export async function getEventsByCreator(
  */
 export async function getEventsByClubs(db: D1Database, clubIds: number[]): Promise<PlayerEvent[]> {
 	if (clubIds.length === 0) return []
-	const placeholders = clubIds.map((_, i) => `?${i + 1}`).join(', ')
-	const { results } = await db
-		.prepare(`SELECT data FROM event WHERE club_id IN (${placeholders})`)
-		.bind(...clubIds)
-		.all<EventRow>()
-	return results.map((r) => JSON.parse(r.data) as PlayerEvent).sort(bySoonest)
+	// Chunked for the D1 bind cap; upcoming only + soonest-first cap, since this
+	// backs a shelf, not an archive (finished club events were served before —
+	// if a club page ever needs history, page it explicitly).
+	const pages = await Promise.all(
+		chunkForBinds([...new Set(clubIds)], 1).map((chunk) =>
+			db
+				.prepare(
+					`SELECT data FROM event WHERE club_id IN (${bindPlaceholders(chunk)}) AND end_time >= ?${chunk.length + 1} ORDER BY start_time ASC, id ASC LIMIT 200`
+				)
+				.bind(...chunk, eventTime(Date.now()))
+				.all<EventRow>()
+		)
+	)
+	return pages
+		.flatMap((page) => page.results)
+		.map((r) => JSON.parse(r.data) as PlayerEvent)
+		.sort(bySoonest)
+		.slice(0, 200)
 }
 
 /**
@@ -931,10 +956,12 @@ export async function getEventsByRoom(
 	now = Date.now()
 ): Promise<PlayerEvent[]> {
 	const { results } = await db
-		.prepare('SELECT data FROM event WHERE room_id = ?1 AND end_time >= ?2')
+		.prepare(
+			'SELECT data FROM event WHERE room_id = ?1 AND end_time >= ?2 ORDER BY start_time ASC, id ASC LIMIT 200'
+		)
 		.bind(roomId, eventTime(now))
 		.all<EventRow>()
-	return results.map((r) => JSON.parse(r.data) as PlayerEvent).sort(bySoonest)
+	return results.map((r) => JSON.parse(r.data) as PlayerEvent)
 }
 
 /**
@@ -945,10 +972,12 @@ export async function getEventsByRoom(
 export async function getLiveEvents(db: D1Database, now = Date.now()): Promise<PlayerEvent[]> {
 	const at = eventTime(now)
 	const { results } = await db
-		.prepare('SELECT data FROM event WHERE start_time <= ?1 AND end_time >= ?1')
+		.prepare(
+			'SELECT data FROM event WHERE start_time <= ?1 AND end_time >= ?1 ORDER BY start_time ASC, id ASC LIMIT 200'
+		)
 		.bind(at)
 		.all<EventRow>()
-	return results.map((r) => JSON.parse(r.data) as PlayerEvent).sort(bySoonest)
+	return results.map((r) => JSON.parse(r.data) as PlayerEvent)
 }
 
 /** Soonest start first; ties broken by id so paging is stable. */
@@ -981,35 +1010,44 @@ export async function searchEvents(
 	skip: number,
 	take: number
 ): Promise<PlayerEvent[]> {
+	// Clamp here, not just in the route: take arrives from the query string and
+	// an unclamped value used to size the whole response.
+	const limit = Math.min(Math.max(take, 0), 200)
+	const offset = Math.max(skip, 0)
+	if (limit === 0) return []
 	const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 	// A `#` prefix makes a term a tag; the rest are matched against the text. A bare `#`
 	// is dropped rather than treated as a tag nothing can carry.
-	const tags = terms.filter((t) => t.startsWith('#')).map((t) => t.slice(1))
+	const wanted = terms.filter((t) => t.startsWith('#')).map((t) => t.slice(1)).filter(Boolean)
 	const textTerms = terms.filter((t) => !t.startsWith('#'))
 
-	// end_time is a generated column of an ISO-8601 UTC string, so it compares
-	// lexicographically — that filter stays in SQL, and so does the tag one: an event
-	// has to carry EVERY tag asked for, which is the count of matching tag rows.
-	const wanted = tags.filter(Boolean)
-	const sql =
-		wanted.length === 0
-			? 'SELECT data FROM event WHERE end_time >= ?1'
-			: `SELECT data FROM event WHERE end_time >= ?1 AND (
-					SELECT COUNT(DISTINCT tag) FROM event_tag
-					WHERE event_tag.event_id = event.id
-					  AND tag IN (${wanted.map((_, i) => `?${i + 2}`).join(', ')})
-				) = ${wanted.length}`
-	const { results } = await db
-		.prepare(sql)
-		.bind(eventTime(Date.now()), ...wanted)
-		.all<EventRow>()
-	let events = results.map((r) => JSON.parse(r.data) as PlayerEvent)
-
-	for (const term of textTerms) {
-		events = events.filter(
-			(e) => e.Name.toLowerCase().includes(term) || e.Description.toLowerCase().includes(term)
+	// Filter, order and page IN SQL. This used to load EVERY unfinished event,
+	// JSON.parse it, text-filter in memory and slice — so the default Events
+	// page (take=50, no query) cost O(all future events) per open, uncached.
+	// Name/Description live in the JSON blob, reached with json_extract, the
+	// same pattern searchInventions uses; %/_ in a term are escaped.
+	const where = ['end_time >= ?1']
+	const binds: Array<string | number> = [eventTime(Date.now())]
+	const bind = (v: string | number): string => `?${binds.push(v)}`
+	if (wanted.length > 0) {
+		const placeholders = wanted.map((tag) => bind(tag)).join(', ')
+		where.push(
+			`(SELECT COUNT(DISTINCT tag) FROM event_tag WHERE event_tag.event_id = event.id AND tag IN (${placeholders})) = ${wanted.length}`
 		)
 	}
-
-	return events.sort(bySoonest).slice(skip, skip + take)
+	for (const term of textTerms) {
+		const escaped = term.replace(/[\\%_]/g, (ch) => `\\${ch}`)
+		const pattern = bind(`%${escaped}%`)
+		where.push(
+			`(lower(json_extract(data, '$.Name')) LIKE ${pattern} ESCAPE '\\'` +
+				` OR lower(json_extract(data, '$.Description')) LIKE ${pattern} ESCAPE '\\')`
+		)
+	}
+	const { results } = await db
+		.prepare(
+			`SELECT data FROM event WHERE ${where.join(' AND ')} ORDER BY start_time ASC, id ASC LIMIT ${bind(limit)} OFFSET ${bind(offset)}`
+		)
+		.bind(...binds)
+		.all<EventRow>()
+	return results.map((r) => JSON.parse(r.data) as PlayerEvent)
 }

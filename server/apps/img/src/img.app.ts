@@ -112,7 +112,7 @@ async function fetchCanonicalImage(c: Context<App>, key: string): Promise<Respon
  * key: a new image simply uses a new one, so there is nothing for a browser to revalidate
  * inside the window.
  */
-const CACHE_CONTROL = `public, max-age=${86400 * 30}, immutable`
+const CACHE_CONTROL = `public, max-age=${86400 * 30}, immutable, stale-while-revalidate=86400, stale-if-error=604800`
 
 /**
  * Edge-cache key version. The edge cache is keyed by full URL with a 30-day
@@ -125,17 +125,17 @@ const CACHE_CONTROL = `public, max-age=${86400 * 30}, immutable`
  * v3: the 87 Flavor Cake preview was replaced — the old file showed a single
  * slice, the item is a whole cake — so cached copies of the slice must die.
  */
-const CACHE_VERSION = 5
+const CACHE_VERSION = 6
 
 /**
  * Allowed output dimensions. Restricting resizes to a small fixed set caps the
  * number of distinct variants an attacker can request, so they can't blow past
  * the edge cache and force the (expensive) WASM resize on every hit.
  */
-const ALLOWED_DIMENSIONS = new Set([128, 256, 512, 1024])
+const ALLOWED_DIMENSIONS = [128, 256, 512, 1024, 2048]
 
 /** JPEG quality used when re-encoding a resized image. */
-const RESIZE_JPEG_QUALITY = 90
+const RESIZE_JPEG_QUALITY = 82
 
 /** The eight-byte PNG signature. */
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
@@ -161,8 +161,12 @@ interface Transform {
 function parseDimension(value: string | undefined): number | undefined {
 	if (value === undefined) return undefined
 	const n = Number(value)
-	if (!Number.isInteger(n) || !ALLOWED_DIMENSIONS.has(n)) return undefined
-	return n
+	if (!Number.isFinite(n) || n <= 0) return undefined
+	// Snap UP to the next allowed size instead of ignoring the request: an
+	// unlisted width (the client/website ask for 300/384/720 in places) used
+	// to fall through to the full-size original, which is the slowest possible
+	// answer. Snapping keeps the variant count bounded for the edge cache.
+	return ALLOWED_DIMENSIONS.find((d) => d >= n) ?? ALLOWED_DIMENSIONS[ALLOWED_DIMENSIONS.length - 1]
 }
 
 /** Build a `Transform` from the request query, or `null` when none is requested. */
@@ -193,8 +197,36 @@ function parseTransform(
  * small, so the backpack tab looks empty for far longer than the store.
  */
 const STORE_THUMBNAIL_KEY =
-	/^(avatar\/[a-z0-9]{25}|store\/consumable-previews\/[^/]+|store-backpack-[^/]+)\.png$/i
+	/^((avatar\/)?[A-Za-z0-9_-]{22,25}|store\/consumable-previews\/[^/]+|store-backpack-[^/]+)\.png$/i
 const STORE_THUMBNAIL_WIDTH = 256
+
+/**
+ * Profile photos (`profile/<date>/<uuid>.jpg`) render in ~100-256px slots but
+ * had NO default size, so every bare request (people lists, profile cards,
+ * the website avatar) shipped the full upload (~150KB measured live) instead
+ * of a ~13KB tile. Outfit/invention thumbnails are the same shape.
+ */
+const PROFILE_THUMBNAIL_KEY = /^(profile|outfit|invention)\//i
+const PROFILE_THUMBNAIL_WIDTH = 256
+
+/**
+ * Flat catalog art (`Crescendo.jpg`, `Orientation.jpg`, …): only the 36 keys
+ * in the bundled room-image map got the 512px room default; the other static
+ * catalog images were served full-size bare (Crescendo: 519KB of PNG bytes
+ * under a .jpg name, measured live). Default every flat image to tile size
+ * except known full-screen art.
+ */
+const FLAT_CATALOG_KEY = /^[^/]+\.(jpe?g|png)$/i
+const FULL_SCREEN_KEY = /^(flux-rec-(loading|auth)|tip\.)/i
+
+/**
+ * Photo keys whose PNG source is an opaque photograph, not alpha art: room
+ * covers, sharecamera/profile photos and flat catalog .jpgs. Re-encoding
+ * those as PNG cost 145-196KB at 512px live; JPEG is ~25KB. Store/avatar
+ * thumbnails keep PNG — their alpha is real.
+ */
+const PHOTO_KEY =
+	/^(sharecamera|profile|room)\/|^\d{4}-\d{2}-\d{2}\//i
 
 /**
  * Room thumbnails on Home/Play/Create tiles: bundled catalog art (`Name.jpg`),
@@ -206,7 +238,7 @@ const STORE_THUMBNAIL_WIDTH = 256
  * `?width=` still wins (the website photo page asks for more).
  */
 const ROOM_THUMBNAIL_KEY =
-	/^\d{4}-\d{2}-\d{2}\/[0-9a-f-]{36}$|^sharecamera\/.+\.jpg$/i
+	/^\d{4}-\d{2}-\d{2}\/[0-9a-f-]{36}$|^(sharecamera|room|none)\/.+\.(jpe?g|png)$/i
 const ROOM_THUMBNAIL_WIDTH = 512
 
 /** Room ImageNames whose bytes never landed — serve a real image, not the 1x1. */
@@ -229,9 +261,21 @@ interface Transformed {
  * anything else becomes JPEG. Runs the Photon WASM codec in-isolate; edge caching
  * (see `wrangler.jsonc`) means each variant only pays this cost once.
  */
-function resizeImage(input: Uint8Array, transform: Transform): Transformed {
-	const png = isPng(input)
+function resizeImage(input: Uint8Array, transform: Transform, forceJpeg = false): Transformed | null {
+	const png = isPng(input) && !forceJpeg
 	let img = PhotonImage.new_from_byteslice(input)
+	// Already at/under the requested size and no crop: serve the stored bytes
+	// untouched. Re-encoding a native 256px backpack PNG at width=256 only
+	// burned Photon CPU and made the file bigger (33KB -> 36KB live).
+	if (
+		!transform.cropSquare &&
+		(transform.width === undefined || img.get_width() <= transform.width) &&
+		(transform.height === undefined || img.get_height() <= transform.height) &&
+		!forceJpeg
+	) {
+		img.free()
+		return null
+	}
 	// Every PhotonImage we allocate (source + each stage) must be freed.
 	const owned = [img]
 	try {
@@ -249,6 +293,9 @@ function resizeImage(input: Uint8Array, transform: Transform): Transformed {
 		if (width !== undefined || height !== undefined) {
 			const srcW = img.get_width()
 			const srcH = img.get_height()
+			// Never upscale: a 256px source asked at 1024 stays 256px.
+			if (width !== undefined) width = Math.min(width, srcW)
+			if (height !== undefined) height = Math.min(height, srcH)
 			if (width !== undefined && height === undefined) {
 				height = Math.max(1, Math.round((srcH / srcW) * width))
 			} else if (height !== undefined && width === undefined) {
@@ -423,17 +470,18 @@ const resizedImages = new Map<string, { bytes: Uint8Array; contentType: string }
 let resizedImageBytes = 0
 const RESIZE_CACHE_BYTES = 16 * 1024 * 1024
 
-async function cachedResize(bytes: ArrayBuffer, transform: Transform) {
+async function cachedResize(bytes: ArrayBuffer, transform: Transform, forceJpeg = false) {
 	// Key by actual content, so overwriting an image never serves an old resize.
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-	const key = Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') + JSON.stringify(transform)
+	const key = Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') + JSON.stringify(transform) + (forceJpeg ? ':jpg' : '')
 	const cached = resizedImages.get(key)
 	if (cached) {
 		resizedImages.delete(key)
 		resizedImages.set(key, cached)
 		return cached
 	}
-	const output = resizeImage(new Uint8Array(bytes), transform)
+	const output = resizeImage(new Uint8Array(bytes), transform, forceJpeg)
+	if (!output) return null
 	if (output.bytes.byteLength <= RESIZE_CACHE_BYTES / 2) {
 		while (resizedImages.size && (resizedImageBytes + output.bytes.byteLength > RESIZE_CACHE_BYTES || resizedImages.size >= 32)) {
 			const oldest = resizedImages.keys().next().value!
@@ -451,17 +499,21 @@ async function finalizeImage(
 	bytes: ArrayBuffer,
 	headers: Headers,
 	transform: Transform | null,
-	signing: Signing
+	signing: Signing,
+	forceJpeg = false
 ): Promise<Response> {
 	let body: BufferSource = bytes
 	if (transform) {
-		const out = await cachedResize(bytes, transform)
-		body = out.bytes
-		// The output is re-encoded (PNG stays PNG, everything else is JPEG), and the
-		// source etag no longer describes the body.
-		headers.set('content-type', out.contentType)
-		headers.delete('etag')
+		const out = await cachedResize(bytes, transform, forceJpeg)
+		if (out) {
+			body = out.bytes
+			// The output is re-encoded (PNG stays PNG, everything else is JPEG), and the
+			// source etag no longer describes the body.
+			headers.set('content-type', out.contentType)
+			headers.delete('etag')
+		}
 	}
+	headers.set('content-length', String((body as ArrayBuffer).byteLength ?? (body as Uint8Array).byteLength))
 
 	if (signing.mode === 'rsa') {
 		const signature = await signImage(env, body)
@@ -481,17 +533,22 @@ async function serveStaticAsset(
 	env: Env,
 	asset: Response,
 	transform: Transform | null,
-	signing: Signing
+	signing: Signing,
+	forceJpeg = false
 ): Promise<Response> {
 	const headers = new Headers()
 	const contentType = asset.headers.get('content-type')
 	if (contentType) headers.set('content-type', contentType)
+	const contentLength = asset.headers.get('content-length')
+	if (contentLength && !transform) headers.set('content-length', contentLength)
+	const assetEtag = asset.headers.get('etag')
+	if (assetEtag && !transform) headers.set('etag', assetEtag)
 	headers.set('cache-control', CACHE_CONTROL)
 	applyStubSignature(headers, signing)
 
 	if (needsBody(transform, signing)) {
 		const bytes = await asset.arrayBuffer()
-		return finalizeImage(env, bytes, headers, transform, signing)
+		return finalizeImage(env, bytes, headers, transform, signing, forceJpeg)
 	}
 
 	return new Response(asset.body, { headers })
@@ -722,11 +779,17 @@ app.get(
 		const effectiveTransform = key.startsWith('loading-screens/')
 			? null
 			: (transform ??
-			(STORE_THUMBNAIL_KEY.test(key)
+			(STORE_THUMBNAIL_KEY.test(key) || PROFILE_THUMBNAIL_KEY.test(key)
 				? { width: STORE_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
-				: ROOM_THUMBNAIL_KEY.test(key) || key in BUNDLED_ROOM_IMAGES
+				: ROOM_THUMBNAIL_KEY.test(key) ||
+					  key in BUNDLED_ROOM_IMAGES ||
+					  (FLAT_CATALOG_KEY.test(key) && !FULL_SCREEN_KEY.test(key))
 					? { width: ROOM_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
 					: null))
+		const forceJpeg =
+			effectiveTransform !== null &&
+			(PHOTO_KEY.test(key) || key in BUNDLED_ROOM_IMAGES || /\.jpe?g$/i.test(key)) &&
+			!STORE_THUMBNAIL_KEY.test(key)
 
 		// Room catalog thumbnails are immutable upstream assets. Keep the small
 		// recovered catalog set local so newly restored templates do not render as
@@ -739,7 +802,8 @@ app.get(
 				c.env,
 				new Response(bytes, { headers: { 'content-type': 'image/png' } }),
 				effectiveTransform,
-				signing
+				signing,
+				forceJpeg
 			)
 		}
 
@@ -755,7 +819,8 @@ app.get(
 					c.env,
 					new Response(staticAsset.body, { headers }),
 					effectiveTransform,
-					signing
+					signing,
+					forceJpeg
 				)
 			}
 		}
@@ -769,10 +834,11 @@ app.get(
 		// can never match one: skip the assets subrequest for those instead of
 		// paying it on every room-thumbnail request.
 		const { binding, objectKey } = resolveObject(key)
-		if (binding === 'IMAGES') {
+		const mayBeStatic = !key.includes('/') || key.startsWith('store/') || key.startsWith('room-images/')
+		if (binding === 'IMAGES' && mayBeStatic) {
 			const staticAsset = await c.env.ASSETS.fetch(new URL(`/${key}`, c.req.url))
 			if (staticAsset.ok) {
-				return serveStaticAsset(c.env, staticAsset, effectiveTransform, signing)
+				return serveStaticAsset(c.env, staticAsset, effectiveTransform, signing, forceJpeg)
 			}
 		}
 
@@ -794,7 +860,8 @@ app.get(
 					await canonicalImage.arrayBuffer(),
 					headers,
 					effectiveTransform,
-					signing
+					signing,
+					forceJpeg
 				)
 			}
 			return canonicalImage
@@ -826,6 +893,11 @@ app.get(
 				// cache it as immutable, or clients keep the wrong image for 30 days after
 				// the real upload lands under this key.
 				headers.set('cache-control', 'no-store')
+				// Edge-only negative cache (see edgeCached): dead keys (1,133 of
+				// 4,063 storefront thumbnails are bare hashes that resolve to
+				// this 1x1) otherwise pay ASSETS + canonical + Firestore on
+				// EVERY request, forever. The client still sees no-store.
+				headers.set('x-negative-cache', '60')
 				applyStubSignature(headers, signing)
 				// This 1×1 image is deliberately only a missing-object placeholder. Passing
 				// it through Photon for the client's common `?width=256&sig=p1` request
@@ -904,7 +976,7 @@ app.get(
 		applyStubSignature(headers, signing)
 
 		if (needsBody(effectiveTransform, signing)) {
-			return finalizeImage(c.env, read.data, headers, effectiveTransform, signing)
+			return finalizeImage(c.env, read.data, headers, effectiveTransform, signing, forceJpeg)
 		}
 
 		// A `Range` applies only to the untouched stream. Resizing decodes the whole
@@ -946,32 +1018,87 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 	if (req.method !== 'GET' || req.headers.has('range')) return produce()
 	const cache = (caches as unknown as { default?: Cache }).default
 	if (!cache) return produce()
-	// Version the key (see CACHE_VERSION): entries cached before a serving
-	// fix must never match again, or grids keep getting the old bytes.
+	// Normalize the cache key: parameter order, `sig`, and bare-vs-explicit
+	// default width used to be distinct entries, so the same thumbnail paid
+	// the Firestore + Photon origin cost once per spelling per colo (measured
+	// live: ?width=256&sig=p1 and ?sig=p1&width=256 were two ~2s misses).
+	// The signature header is re-derived per request on a hit instead.
+	const reqUrl = new URL(req.url)
+	let keyPath = reqUrl.pathname.slice(1)
+	try { keyPath = decodeURIComponent(keyPath) } catch { /* keep raw */ }
+	keyPath = DEAD_ROOM_IMAGE_REMAP[keyPath] ?? keyPath
+	const asked = parseTransform(
+		reqUrl.searchParams.get('width') ?? undefined,
+		reqUrl.searchParams.get('height') ?? undefined,
+		reqUrl.searchParams.get('cropSquare') ?? undefined
+	)
+	const eff = keyPath.startsWith('loading-screens/')
+		? null
+		: (asked ??
+			(STORE_THUMBNAIL_KEY.test(keyPath) || PROFILE_THUMBNAIL_KEY.test(keyPath)
+				? { width: STORE_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
+				: ROOM_THUMBNAIL_KEY.test(keyPath) ||
+					  keyPath in BUNDLED_ROOM_IMAGES ||
+					  (FLAT_CATALOG_KEY.test(keyPath) && !FULL_SCREEN_KEY.test(keyPath))
+					? { width: ROOM_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
+					: null))
 	const keyUrl = new URL(req.url)
+	keyUrl.search = ''
 	keyUrl.searchParams.set('cv', String(CACHE_VERSION))
+	if (eff?.width) keyUrl.searchParams.set('w', String(eff.width))
+	if (eff?.height) keyUrl.searchParams.set('h', String(eff.height))
+	if (eff?.cropSquare) keyUrl.searchParams.set('crop', '1')
 	const key = new Request(keyUrl.toString(), { method: 'GET' })
+	const wantsSig = reqUrl.searchParams.get('sig') === 'p1'
+	const fixSignature = (res: Response): Response => {
+		const headers = new Headers(res.headers)
+		headers.delete('x-negative-cache')
+		// Real RSA signing (IMG_SIGNING_ENABLED) signs the exact bytes; never
+		// overwrite that with the stub. The stub is a pure function of the key.
+		if (c.env?.IMG_SIGNING_ENABLED === true) return new Response(res.body, { status: res.status, headers })
+		if (wantsSig) headers.set('content-signature', signatureHeader(stubSignature(keyPath)))
+		else headers.delete('content-signature')
+		return new Response(res.body, { status: res.status, headers })
+	}
 	try {
 		const hit = await cache.match(key)
 		if (hit) {
 			const inm = req.headers.get('if-none-match')?.replace(/"/g, '')
 			const etag = hit.headers.get('etag')?.replace(/"/g, '')
 			if (inm && etag && inm === etag) return new Response(null, { status: 304, headers: hit.headers })
-			return hit
+			// Negative-cache hit: still answer no-store so clients recheck
+			// promptly once the real upload lands.
+			if (hit.headers.get('x-negative-cache')) {
+				const headers = new Headers(hit.headers)
+				headers.set('cache-control', 'no-store')
+				return fixSignature(new Response(hit.body, { status: hit.status, headers }))
+			}
+			return fixSignature(hit)
 		}
 	} catch {
 		// cache unavailable: serve normally
 	}
 	const res = await produce()
 	const cc = res.headers.get('cache-control') ?? ''
-	if (res.status === 200 && /max-age=\d/.test(cc) && !/no-store|private/.test(cc)) {
+	const negativeTtl = res.headers.get('x-negative-cache')
+	if (res.status === 200 && (/max-age=\d/.test(cc) && !/no-store|private/.test(cc) || negativeTtl)) {
 		try {
-			c.executionCtx.waitUntil(cache.put(key, res.clone()))
+			const stored = res.clone()
+			const headers = new Headers(stored.headers)
+			if (negativeTtl) headers.set('cache-control', `public, max-age=${negativeTtl}`)
+			// Synthesize a stable etag for transformed/static responses that
+			// carry none, so client revalidation can answer 304 at the edge
+			// instead of re-downloading the whole image.
+			if (!headers.get('etag')) {
+				const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(keyUrl.toString()))
+				headers.set('etag', [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join(''))
+			}
+			c.executionCtx.waitUntil(cache.put(key, new Response(stored.body, { status: stored.status, headers })))
 		} catch {
 			// no execution context (tests)
 		}
 	}
-	return res
+	return fixSignature(res)
 }
 
 export default app

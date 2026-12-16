@@ -49,6 +49,20 @@ import avatarItemCatalog from '../static/db/avatar-items.json'
 import defaultAvatarItems from '../static/default-avatar-items.json'
 import defaultAvatar from '../static/default-avatar.json'
 import defaultBaseAvatarItems from '../static/default-base-avatar-items.json'
+
+// Bundled catalogs are deploy-time constants: serialize once per isolate
+// instead of c.json() re-stringifying thousands of items on every Store /
+// Backpack open, and let the edge cache them (they only change on deploy).
+const DEFAULT_AVATAR_ITEMS_JSON = JSON.stringify(defaultAvatarItems)
+const DEFAULT_BASE_AVATAR_ITEMS_JSON = JSON.stringify(defaultBaseAvatarItems)
+const STATIC_CATALOG_CACHE = 'public, max-age=3600, stale-while-revalidate=86400'
+const DEFAULT_AVATAR_ITEMS_V4 = (defaultAvatarItems as unknown as Array<Record<string, unknown>>).map(
+	toAvatarItemV4
+)
+const staticCatalogResponse = (body: string) =>
+	new Response(body, {
+		headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': STATIC_CATALOG_CACHE },
+	})
 import myProgress from '../static/my-progress.json'
 import questRewards from '../static/quest-rewards.json'
 import { getAvatar, setAvatar } from './avatar-db'
@@ -418,7 +432,12 @@ const adCarouselItems = [
  * missing, the token is invalid, or the `sub` claim isn't an integer.
  */
 async function authedId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	let memo = c.get('authedIdMemo')
+	if (!memo) {
+		memo = (async () => validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get()))()
+		c.set('authedIdMemo', memo)
+	}
+	return memo
 }
 
 /** Wishlist post fields: form or JSON, whichever the client sent. */
@@ -467,8 +486,21 @@ function storefrontBuildNumber(version: string | null): number | null {
  * returned; it does not grant access to any protected data or action.
  */
 async function storefrontBuild(c: Context<App>): Promise<number | null> {
-	const version = await validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get())
-	return storefrontBuildNumber(version) ?? storefrontBuildNumber(c.req.header('rn.ver') ?? null)
+	// Memoized per request, and the rn.ver header short-circuits: it carries the
+	// same build the token claim does, so when it parses there is nothing to
+	// verify. loadStorefront + the route both ask, and each unmemoized ask was
+	// a Secrets Store read plus an HS256 verify before the catalog even loaded.
+	let memo = c.get('storefrontBuildMemo')
+	if (!memo) {
+		memo = (async () => {
+			const fromHeader = storefrontBuildNumber(c.req.header('rn.ver') ?? null)
+			if (fromHeader !== null) return fromHeader
+			const version = await validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get())
+			return storefrontBuildNumber(version)
+		})()
+		c.set('storefrontBuildMemo', memo)
+	}
+	return memo
 }
 
 /** Results.Unauthorized() equivalent — 401 with empty body. */
@@ -4025,7 +4057,7 @@ const app = new Hono<App>({ strict: false })
 	.get(
 		'/api/avatar/v1/defaultunlocked',
 		listRoute('Default-unlocked avatar items', 'The bundled default avatar-item catalog'),
-		(c) => c.json(defaultAvatarItems)
+		() => staticCatalogResponse(DEFAULT_AVATAR_ITEMS_JSON)
 	)
 
 	// The base items UGC clothing is built on top of — served from bundled static JSON,
@@ -4033,7 +4065,7 @@ const app = new Hono<App>({ strict: false })
 	.get(
 		'/api/avatar/v1/defaultbaseavataritems',
 		listRoute('Default base avatar items', 'The bundled base items UGC clothing builds on'),
-		(c) => c.json(defaultBaseAvatarItems)
+		() => staticCatalogResponse(DEFAULT_BASE_AVATAR_ITEMS_JSON)
 	)
 
 	// The player's avatar items — the items they've bought (from `buyItem`, stored in
@@ -4060,7 +4092,10 @@ const app = new Hono<App>({ strict: false })
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 			const owned = await getInventory(c.env.DB, id)
-			return c.json([...owned, ...defaultAvatarItems].map(toAvatarItemV4))
+			// Default half is a constant projection — computed once per isolate
+			// (see DEFAULT_AVATAR_ITEMS_V4) instead of remapping the whole bundled
+			// catalog behind every player's owned list.
+			return c.json([...owned.map(toAvatarItemV4), ...DEFAULT_AVATAR_ITEMS_V4])
 		}
 	)
 
@@ -4094,13 +4129,27 @@ const app = new Hono<App>({ strict: false })
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 			// Legacy purchases predate CAI ownership: own each legacy item's mapped CAI too, so
-			// the 2026 Backpack and store see them as owned.
-			const legacy = await getInventory(c.env.DB, id)
+			// the 2026 Backpack and store see them as owned. Only MISSING rows are
+			// written: this used to INSERT OR IGNORE the player's whole legacy set
+			// in serial 50-row batches on EVERY owned read (a write transaction
+			// per Backpack/Store open, growing with their inventory). The existing
+			// ids are read in parallel with the legacy inventory, so the common
+			// already-backfilled case is two parallel reads and no writes.
+			const [legacy, existingRows] = await Promise.all([
+				getInventory(c.env.DB, id),
+				c.env.DB.prepare(
+					'SELECT custom_avatar_item_id FROM inventory_custom WHERE account_id = ?1'
+				)
+					.bind(id)
+					.all<{ custom_avatar_item_id: string }>()
+					.catch(() => ({ results: [] as Array<{ custom_avatar_item_id: string }> })),
+			])
+			const existing = new Set((existingRows.results ?? []).map((r) => r.custom_avatar_item_id))
 			const backfill = [
 				...new Set(
 					legacy
 						.map((item) => LEGACY_DESC_TO_CAI[item.AvatarItemDesc as string])
-						.filter((cai): cai is string => typeof cai === 'string')
+						.filter((cai): cai is string => typeof cai === 'string' && !existing.has(cai))
 				),
 			]
 			if (backfill.length) {
@@ -6440,6 +6489,50 @@ const app = new Hono<App>({ strict: false })
 		}
 	)
 
+interface PurchasableItemMaps {
+	itemsByPurchasableId: Map<number, StoreItem>
+	itemsByGiftDropId: Map<number, StoreItem>
+}
+let purchasableMapsCache: { key: string; expiresAt: number; maps: PurchasableItemMaps } | null = null
+
+async function purchasableItemMaps(c: Context<App>): Promise<PurchasableItemMaps | null> {
+	const build = await storefrontBuild(c)
+	const key = `${c.env.SENTRY_RELEASE}/${build !== null && build >= CLIENT_2026_BUILD ? '2026' : 'other'}/${isWeekendUtc() ? 'weekend' : 'weekday'}`
+	if (purchasableMapsCache?.key === key && purchasableMapsCache.expiresAt > Date.now()) {
+		return purchasableMapsCache.maps
+	}
+	const catalog = await loadStorefront(c, 3, { defaultToCurrentForPublicBrowse: true })
+	if (!catalog || !Array.isArray(catalog.StoreItems)) return null
+	const itemsByPurchasableId = new Map<number, StoreItem>()
+	const itemsByGiftDropId = new Map<number, StoreItem>()
+	const add = (item: StoreItem, onlyIfAbsent: boolean) => {
+		if (!item || typeof item !== 'object') return
+		if (!onlyIfAbsent || !itemsByPurchasableId.has(item.PurchasableItemId)) {
+			itemsByPurchasableId.set(item.PurchasableItemId, item)
+		}
+		const giftId = item.GiftDrop?.GiftDropId
+		if (typeof giftId === 'number' && (!onlyIfAbsent || !itemsByGiftDropId.has(giftId))) {
+			itemsByGiftDropId.set(giftId, item)
+		}
+	}
+	for (const item of catalog.StoreItems) add(item, false)
+	// Room shop displays use the original activity storefront ids, whereas
+	// the Watch catalog can assign new ids to copies of those same items.
+	const roomCatalogs = await Promise.all(
+		[2, 100, 101, 102, 103, 300, 400, 401, 402, 403, 404, 405, 406, 500, 600, 2000, 2001, 2002, 2003, 2004].map(
+			(id) => loadStorefront(c, id).catch(() => null)
+		)
+	)
+	for (const roomCatalog of roomCatalogs) {
+		for (const item of Array.isArray(roomCatalog?.StoreItems) ? roomCatalog.StoreItems : []) {
+			add(item, true)
+		}
+	}
+	const maps = { itemsByPurchasableId, itemsByGiftDropId }
+	purchasableMapsCache = { key, expiresAt: Date.now() + 60_000, maps }
+	return maps
+}
+
 // Resolve the 2026 store's batched listing lookups against the exact catalog used by browse
 // and purchase. The client zips this bare response array to the requested ids by position;
 // an omitted row faults the whole Store refresh, so preserve order and include a safe fallback
@@ -6483,37 +6576,16 @@ app.post(
 		}
 		if (requestedIds.length === 0) return c.json([])
 
-		const catalog = await loadStorefront(c, 3, { defaultToCurrentForPublicBrowse: true })
-		if (!catalog || !Array.isArray(catalog.StoreItems)) {
+		// Id->item maps over the main + room catalogs, memoized per isolate for
+		// 60s. Unmemoized, every Store refresh re-parsed the multi-MB main
+		// catalog to rebuild these maps, and ONE unknown id additionally loaded
+		// and parsed all 20 room catalogs — the common case, since room-shop
+		// ids are exactly what the main catalog misses.
+		const maps = await purchasableItemMaps(c)
+		if (!maps) {
 			return c.json({ error: 'Store catalog is temporarily unavailable' }, 503)
 		}
-		const itemsByPurchasableId = new Map<number, StoreItem>()
-		const itemsByGiftDropId = new Map<number, StoreItem>()
-		for (const item of catalog.StoreItems) {
-			if (!item || typeof item !== 'object') continue
-			itemsByPurchasableId.set(item.PurchasableItemId, item)
-			if (typeof item.GiftDrop?.GiftDropId === 'number') {
-				itemsByGiftDropId.set(item.GiftDrop.GiftDropId, item)
-			}
-		}
-
-		// Room shop displays use the original activity storefront ids, whereas
-		// the Watch catalog can assign new ids to copies of those same items.
-		const lookup = byGiftDropId ? itemsByGiftDropId : itemsByPurchasableId
-		if (requestedIds.some(id => !lookup.has(id))) {
-			const roomCatalogs = await Promise.all(
-				[2, 100, 101, 102, 103, 300, 400, 401, 402, 403, 404, 405, 406, 500, 600, 2000, 2001, 2002, 2003, 2004]
-					.map(id => loadStorefront(c, id).catch(() => null))
-			)
-			for (const roomCatalog of roomCatalogs) {
-				for (const item of Array.isArray(roomCatalog?.StoreItems) ? roomCatalog.StoreItems : []) {
-					if (!item || typeof item !== 'object') continue
-					if (!itemsByPurchasableId.has(item.PurchasableItemId)) itemsByPurchasableId.set(item.PurchasableItemId, item)
-					const giftId = item.GiftDrop?.GiftDropId
-					if (typeof giftId === 'number' && !itemsByGiftDropId.has(giftId)) itemsByGiftDropId.set(giftId, item)
-				}
-			}
-		}
+		const { itemsByPurchasableId, itemsByGiftDropId } = maps
 
 		return c.json(
 			requestedIds.map((id) => {

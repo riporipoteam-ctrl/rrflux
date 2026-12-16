@@ -23,7 +23,9 @@ export type Env = SharedHonoEnv & {
 }
 
 /** Variables can be extended */
-export type Variables = SharedHonoVariables
+export type Variables = SharedHonoVariables & {
+	authedIdMemo?: Promise<number | null>
+}
 
 export interface App extends HonoApp {
 	Bindings: Env

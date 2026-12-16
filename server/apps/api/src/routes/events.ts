@@ -253,6 +253,16 @@ function parseEventAccessibility(value: unknown): number | undefined {
  * the multi-club form, paged envelope for the single-club one) and the client chokes
  * if they're unified.
  */
+// Public browse feeds are identical for every caller and change only when an
+// event is created/edited/RSVP'd. A short edge TTL absorbs repeat Events-page
+// opens (the client refetches on every watch open) without hiding a new event
+// for long. Auth-scoped reads (all/respond/create) stay uncached.
+const EVENT_FEED_CACHE = 'public, max-age=15, stale-while-revalidate=60'
+const clampPage = (c: Context<App>, defaultTake: number) => ({
+	skip: Math.max(0, Number.parseInt(c.req.query('skip') ?? '', 10) || 0),
+	take: Math.min(200, Math.max(1, Number.parseInt(c.req.query('take') ?? '', 10) || defaultTake)),
+})
+
 export const eventRoutes = new Hono<App>({ strict: false })
 	// The player-events browse feed — everything upcoming or running, soonest first. Same
 	// query `/search` runs with no text, but its own projection: the feed serves the client's
@@ -276,9 +286,9 @@ export const eventRoutes = new Hono<App>({ strict: false })
 			responses: { 200: json(PlayerEventBaseDto.array(), 'The events that have not ended') },
 		}),
 		async (c) => {
-			const skip = Number.parseInt(c.req.query('skip') ?? '', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '', 10) || 50
+			const { skip, take } = clampPage(c, 50)
 			const events = await searchEvents(c.env.DB, '', skip, take)
+			c.header('Cache-Control', EVENT_FEED_CACHE)
 			return c.json(events.map(toEventBase))
 		}
 	)
@@ -330,6 +340,8 @@ export const eventRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
+			// Static list behind auth: let the client reuse it for an hour.
+			c.header('Cache-Control', 'private, max-age=3600')
 			return c.json({
 				PinnedFilters: [
 					'workshops',
@@ -374,7 +386,10 @@ export const eventRoutes = new Hono<App>({ strict: false })
 			parameters: [intQuery('id', 'Repeatable club id')],
 			responses: { 200: json(PlayerEventDto.array(), 'The clubs’ events') },
 		}),
-		async (c) => c.json(await getEventsByClubs(c.env.DB, queryIds(c)))
+		async (c) => {
+			c.header('Cache-Control', EVENT_FEED_CACHE)
+			return c.json(await getEventsByClubs(c.env.DB, queryIds(c)))
+		}
 	)
 
 	// The same feed for a single club (`/club/1`) — the form the reference serves,
@@ -394,6 +409,7 @@ export const eventRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			const clubId = Number.parseInt(c.req.param('clubId'), 10)
 			const events = await getEventsByClubs(c.env.DB, [clubId])
+			c.header('Cache-Control', EVENT_FEED_CACHE)
 			return c.json({ ContinuationToken: '', Events: events })
 		}
 	)
@@ -429,6 +445,7 @@ export const eventRoutes = new Hono<App>({ strict: false })
 		}),
 		async (c) => {
 			const events = await getEventsByRoom(c.env.DB, Number.parseInt(c.req.param('roomId'), 10))
+			c.header('Cache-Control', EVENT_FEED_CACHE)
 			return c.json(events.map(toEventBase))
 		}
 	)
@@ -445,7 +462,10 @@ export const eventRoutes = new Hono<App>({ strict: false })
 				'started and not yet ended, soonest first. A bare array.',
 			responses: { 200: json(PlayerEventDto.array(), 'The events running right now') },
 		}),
-		async (c) => c.json(await getLiveEvents(c.env.DB))
+		async (c) => {
+			c.header('Cache-Control', EVENT_FEED_CACHE)
+			return c.json(await getLiveEvents(c.env.DB))
+		}
 	)
 
 	// Event search — the browse query. Text is matched term by term against name and
@@ -478,8 +498,8 @@ export const eventRoutes = new Hono<App>({ strict: false })
 			responses: { 200: json(PlayerEventDto.array(), 'The matching events') },
 		}),
 		async (c) => {
-			const skip = Number.parseInt(c.req.query('skip') ?? '', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '', 10) || 50
+			const { skip, take } = clampPage(c, 50)
+			c.header('Cache-Control', EVENT_FEED_CACHE)
 			return c.json(await searchEvents(c.env.DB, c.req.query('query') ?? '', skip, take))
 		}
 	)

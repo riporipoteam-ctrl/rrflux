@@ -68,6 +68,37 @@ export async function validateAndGetAccountId(
  * role being present; the shape mirrors {@link validateAndGetAccountId} so a handler can
  * ask for the id or the roles the same way.
  */
+/**
+ * Validate once and return BOTH the account id and the `rn.ver` build claim.
+ * Matchmaking needs the pair on every join; asking validateAndGetAccountId
+ * and validateAndGetVersion separately is two Secrets Store reads (at the
+ * call site) and two HS256 verifies for one token.
+ */
+export async function validateAndGetIdAndVersion(
+	request: Request,
+	secret: string
+): Promise<{ accountId: number | null; version: string | null }> {
+	const authHeader = request.headers.get('Authorization')
+	if (!authHeader || !authHeader.toLowerCase().startsWith('bearer ')) {
+		return { accountId: null, version: null }
+	}
+	try {
+		const payload = await verify(authHeader.slice('bearer '.length), secret, 'HS256')
+		const sub = typeof payload.sub === 'string' ? payload.sub : null
+		const accountId =
+			sub !== null && /^[1-9]\d*$/.test(sub) && Number.isSafeInteger(Number(sub))
+				? Number(sub)
+				: null
+		const version =
+			typeof payload['rn.ver'] === 'string' && payload['rn.ver'] !== ''
+				? (payload['rn.ver'] as string)
+				: null
+		return { accountId, version }
+	} catch {
+		return { accountId: null, version: null }
+	}
+}
+
 export async function validateAndGetRoles(
 	request: Request,
 	secret: string

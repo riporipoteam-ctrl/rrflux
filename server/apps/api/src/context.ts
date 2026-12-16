@@ -79,7 +79,12 @@ export type Env = SharedHonoEnv &
 }
 
 /** Variables can be extended */
-export type Variables = SharedHonoVariables
+export type Variables = SharedHonoVariables & {
+	/** Per-request memos: handlers + helpers both ask; each unmemoized ask is a
+	 * Secrets Store read plus an HS256 verify. */
+	authedIdMemo?: Promise<number | null>
+	authedRolesMemo?: Promise<string[] | null>
+}
 
 export interface App extends HonoApp {
 	Bindings: Env

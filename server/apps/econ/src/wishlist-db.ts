@@ -47,8 +47,15 @@ export function wishlistItemKey(fields: Record<string, unknown>): string | null 
 	return null
 }
 
+// DDL ran before EVERY wishlist read/write — an extra serial D1 round trip on
+// the store page's wishlist check, forever, for a table migration 0027 already
+// creates. Run it once per DB binding per isolate (WeakSet keyed by the
+// binding object, so tests handing in a fresh fake DB still get their table).
+const ensuredDbs = new WeakSet<object>()
 async function ensureTable(db: D1Database): Promise<void> {
+	if (ensuredDbs.has(db)) return
 	for (const ddl of ITEM_WISHLIST_SCHEMA_DDL) await db.prepare(ddl).run()
+	ensuredDbs.add(db)
 }
 
 /** Add (or refresh) one wishlist entry. Returns the stored entry. */
@@ -123,13 +130,20 @@ export async function isOnWishlistBulk(
 	if (key === null || accountIds.length === 0) {
 		return accountIds.map((AccountId) => ({ AccountId, IsOnWishlist: false }))
 	}
-	const placeholders = accountIds.map(() => '?').join(',')
-	const { results } = await db
-		.prepare(
-			`SELECT account_id FROM item_wishlist WHERE item_key = ? AND account_id IN (${placeholders})`
-		)
-		.bind(key, ...accountIds)
-		.all<{ account_id: number }>()
-	const has = new Set(results.map((r) => r.account_id))
+	// Chunked under the D1 100-bind cap (key spends one): a long account list
+	// used to 500 the whole bulk check.
+	const has = new Set<number>()
+	const unique = [...new Set(accountIds)]
+	for (let i = 0; i < unique.length; i += 99) {
+		const chunk = unique.slice(i, i + 99)
+		const placeholders = chunk.map(() => '?').join(',')
+		const { results } = await db
+			.prepare(
+				`SELECT account_id FROM item_wishlist WHERE item_key = ? AND account_id IN (${placeholders})`
+			)
+			.bind(key, ...chunk)
+			.all<{ account_id: number }>()
+		for (const r of results) has.add(r.account_id)
+	}
 	return accountIds.map((AccountId) => ({ AccountId, IsOnWishlist: has.has(AccountId) }))
 }

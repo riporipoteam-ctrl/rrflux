@@ -107,6 +107,10 @@ export const ROOM_SCHEMA_DDL: string[] = [
 		PRIMARY KEY (room_id, banned_player_id)
 	)`,
 	`CREATE INDEX IF NOT EXISTS idx_room_ban_player ON room_ban (banned_player_id)`,
+	// Feed ranking aggregates `interaction` BY room (getRoomStats/attachStats);
+	// the PK leads with player_id, so without this every feed open full-scans it.
+	// Migration 0028.
+	`CREATE INDEX IF NOT EXISTS idx_interaction_room ON interaction (room_id, cheered, favorited)`,
 	// Room bans that have ENDED (migrations/0019_room_ban_history.sql). `room_ban` above holds
 	// only the ban in force — one row per (room, player), deleted on unban and overwritten on
 	// re-ban — so without this a lifted or lapsed ban leaves no trace. A row is written here
@@ -1936,11 +1940,9 @@ function groupTags(rows: RoomTagRow[]): Map<number, RoomTag[]> {
  * empty `IN ()` isn't valid SQL, and "no rooms asked about" must not come to mean "all of
  * them".
  *
- * Two shapes, because the callers are two different questions. A page slice fits D1's
- * 100-parameter cap and is fetched by id. Attaching tags to EVERY room does not fit — and
- * chunking it would mean ceil(n/100) round trips to answer what one unfiltered read
- * answers, on a table of three small columns. So past the cap this reads the whole table
- * and narrows in memory.
+ * Past D1's 100-parameter cap the id list is chunked into parallel IN queries
+ * (one wave), never a whole-table read: dorm/private rooms' tags are not feed
+ * data and must not cross the wire on every watch open.
  *
  * This is what the D1 error "variable number must be between ?1 and ?100" was: the hot feed
  * attaches tags to every room, so the bound list grew with the database and the query blew
@@ -1953,11 +1955,17 @@ async function tagsByRoom(db: D1Database, roomIds: number[]): Promise<Map<number
 	if (ids.length === 0) return new Map()
 
 	if (ids.length > MAX_BOUND_PARAMS) {
-		const { results } = await db
-			.prepare('SELECT room_id, tag, type, is_primary_genre FROM room_tag ORDER BY tag')
-			.all<RoomTagRow>()
-		const wanted = new Set(ids)
-		return groupTags(results.filter((row) => wanted.has(row.room_id)))
+		// Chunked IN queries in one parallel wave — reading the WHOLE table here
+		// also dragged in every dorm/private room's tags on each feed open once
+		// the candidate set passed the bind cap.
+		const results = await selectInChunks<RoomTagRow>(
+			db,
+			ids,
+			(placeholders) =>
+				`SELECT room_id, tag, type, is_primary_genre FROM room_tag
+				 WHERE room_id IN (${placeholders}) ORDER BY tag`
+		)
+		return groupTags(results)
 	}
 
 	const placeholders = ids.map((_, i) => `?${i + 1}`).join(',')
@@ -2062,6 +2070,11 @@ async function parseSubRoomRows(db: D1Database, rows: SubRoomRow[]): Promise<Sub
 	return subs
 }
 
+interface SubRoomWithSaveRow extends SubRoomRow {
+	save_id: number | null
+	save_data: string | null
+}
+
 /** Attach each room's `SubRooms` array from the subroom table (one batched query). */
 async function attachSubRooms(db: D1Database, rooms: Room[]): Promise<void> {
 	const ids = rooms.map((r) => Number(r.RoomId)).filter((n) => Number.isFinite(n))
@@ -2070,21 +2083,36 @@ async function attachSubRooms(db: D1Database, rooms: Room[]): Promise<void> {
 		return
 	}
 	// Chunked by ROOM, so all of a room's subrooms land in one chunk and stay ordered
-	// relative to each other — the grouping below depends on that.
-	const results = await selectInChunks<SubRoomRow>(
+	// relative to each other — the grouping below depends on that. The current
+	// save is JOINed in the same query (PK lookup, at most one row per subroom):
+	// resolving it afterwards was a second sequential D1 wave inside every
+	// hydrateRooms, i.e. on every feed page, bulk lookup and room read. A
+	// dangling current_save_id LEFT JOINs to null, as attachCurrentSaves served.
+	const results = await selectInChunks<SubRoomWithSaveRow>(
 		db,
 		ids,
 		(placeholders) =>
-			`SELECT ${SUBROOM_COLUMNS} FROM subroom
-			 WHERE room_id IN (${placeholders}) ORDER BY sub_room_id`
+			`SELECT s.sub_room_id, s.room_id, s.data, s.current_save_id, s.staged_save_id,
+			        sv.sub_room_data_save_id AS save_id, sv.data AS save_data
+			 FROM subroom s
+			 LEFT JOIN subroom_save sv ON sv.sub_room_data_save_id = s.current_save_id
+			 WHERE s.room_id IN (${placeholders}) ORDER BY s.sub_room_id`
 	)
-	const subs = await parseSubRoomRows(db, results)
 	const byRoom = new Map<number, SubRoom[]>()
-	results.forEach((r, i) => {
+	for (const r of results) {
+		const sub = parseSubRoomRow(r)
+		sub.CurrentSave =
+			r.save_id != null && r.save_data != null
+				? parseSubRoomSaveRow({
+						sub_room_data_save_id: r.save_id,
+						sub_room_id: r.sub_room_id,
+						data: r.save_data,
+					})
+				: null
 		const list = byRoom.get(r.room_id) ?? []
-		list.push(subs[i]!)
+		list.push(sub)
 		byRoom.set(r.room_id, list)
-	})
+	}
 	for (const room of rooms) room.SubRooms = byRoom.get(Number(room.RoomId)) ?? []
 }
 
@@ -2156,8 +2184,13 @@ export async function getRoomStats(
 	const byRoom = new Map<number, RoomStats>()
 	if (roomIds && roomIds.length === 0) return byRoom
 	const ids = roomIds && roomIds.length <= STATS_ID_LIMIT ? roomIds : []
+	// No id list means a feed ranking its candidates, which are exactly the
+	// listable rooms — restrict in SQL so dorm/private interactions (the bulk
+	// of the table as players accumulate) are never aggregated per feed open.
 	const where =
-		ids.length > 0 ? `WHERE room_id IN (${ids.map((_, i) => `?${i + 1}`).join(',')})` : ''
+		ids.length > 0
+			? `WHERE room_id IN (${ids.map((_, i) => `?${i + 1}`).join(',')})`
+			: `WHERE room_id IN (SELECT room_id FROM room WHERE ${LISTABLE_WHERE})`
 	const { results } = await db
 		.prepare(
 			`SELECT room_id, SUM(cheered) AS cheers, SUM(favorited) AS favorites
@@ -2744,11 +2777,14 @@ export async function getFavoritedRooms(
 			 FROM interaction i
 			 JOIN room r ON r.room_id = i.room_id
 			 WHERE i.player_id = ?1 AND i.favorited = 1
-			 ORDER BY i.last_visited_at DESC`
+			 ORDER BY i.last_visited_at DESC
+			 LIMIT ?2 OFFSET ?3`
 		)
-		.bind(playerId)
+		.bind(playerId, Math.max(0, take), Math.max(0, skip))
 		.all<RoomRow>()
-	return hydrateRooms(db, parseAll(results).slice(skip, skip + take))
+	// LIMIT in SQL: slicing in JS first fetched and JSON-parsed every
+	// favorited/visited room blob the player has ever accumulated.
+	return hydrateRooms(db, parseAll(results))
 }
 
 /**
@@ -2769,11 +2805,14 @@ export async function getVisitedRooms(
 			 FROM interaction i
 			 JOIN room r ON r.room_id = i.room_id
 			 WHERE i.player_id = ?1 AND i.last_visited_at IS NOT NULL
-			 ORDER BY i.last_visited_at DESC`
+			 ORDER BY i.last_visited_at DESC
+			 LIMIT ?2 OFFSET ?3`
 		)
-		.bind(playerId)
+		.bind(playerId, Math.max(0, take), Math.max(0, skip))
 		.all<RoomRow>()
-	return hydrateRooms(db, parseAll(results).slice(skip, skip + take))
+	// LIMIT in SQL: slicing in JS first fetched and JSON-parsed every
+	// favorited/visited room blob the player has ever accumulated.
+	return hydrateRooms(db, parseAll(results))
 }
 
 /** A player's interaction state with a room. */
@@ -2997,14 +3036,29 @@ export async function autocompleteRoomSearch(
 	const q = query.trim().toLowerCase()
 	if (q === '' || take <= 0) return []
 
-	const { results } = await db
-		.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${PUBLIC_WHERE}`)
-		.all<RoomRow>()
-	// Tags attached up front: suggestions are drawn from them, and this reads every candidate
-	// room for its NAME regardless, so the tags cost one extra query rather than a second scan.
-	const rooms = (await parseAllWithTags(db, results)).filter(
-		(r) => r.IsDorm !== true && r.Accessibility === 1
-	)
+	// Projection only: this ran per keystroke yet fetched and JSON-parsed every
+	// public room blob (plus every tag row) to suggest at most `take` strings.
+	// Names come off the generated column, tags off the tag index joined to
+	// public rooms, in one parallel wave. The json_type guard keeps the strict
+	// JS `Accessibility === 1` test (a stored "1" string must not suggest a
+	// room search would then filter out).
+	const [nameRows, tagRows] = await Promise.all([
+		db
+			.prepare(
+				`SELECT name FROM room
+				 WHERE ${PUBLIC_WHERE} AND json_type(data, '$.Accessibility') = 'integer'
+				   AND name IS NOT NULL`
+			)
+			.all<{ name: string }>(),
+		db
+			.prepare(
+				`SELECT DISTINCT t.tag AS tag FROM room_tag t
+				 JOIN room r ON r.room_id = t.room_id
+				 WHERE r.is_dorm IS NOT 1 AND r.accessibility = 1
+				   AND json_type(r.data, '$.Accessibility') = 'integer'`
+			)
+			.all<{ tag: string }>(),
+	])
 
 	const tagQuery = q.startsWith('#')
 	const term = tagQuery ? q.slice(1) : q
@@ -3018,16 +3072,17 @@ export async function autocompleteRoomSearch(
 		if (existing === undefined || existing[0] > rank) found.set(key, [rank, value])
 	}
 
-	for (const room of rooms) {
-		if (!tagQuery && typeof room.Name === 'string') {
-			const name = room.Name.toLowerCase()
-			if (name.startsWith(term)) offer(room.Name, 0)
-			else if (name.includes(term)) offer(room.Name, 1)
+	if (!tagQuery) {
+		for (const { name } of nameRows.results) {
+			if (typeof name !== 'string') continue
+			const lower = name.toLowerCase()
+			if (lower.startsWith(term)) offer(name, 0)
+			else if (lower.includes(term)) offer(name, 1)
 		}
-		for (const tag of roomTags(room)) {
-			if (tag.startsWith(term)) offer(`#${tag}`, tagQuery ? 0 : 2)
-			else if (tag.includes(term)) offer(`#${tag}`, tagQuery ? 1 : 3)
-		}
+	}
+	for (const { tag } of tagRows.results) {
+		if (tag.startsWith(term)) offer(`#${tag}`, tagQuery ? 0 : 2)
+		else if (tag.includes(term)) offer(`#${tag}`, tagQuery ? 1 : 3)
 	}
 
 	return [...found.entries()]
@@ -3395,31 +3450,47 @@ export const FEATURED_ROOM_LIMIT = 10
  * same handful of rooms forever and make the shuffle cosmetic.
  */
 export async function getFeaturedRooms(db: D1Database): Promise<FeaturedRoomGroup> {
+	// Projection + SQL-side sample: this fetched and parsed every listable room
+	// blob to serve ten six-field rows. json_type guards preserve the strict
+	// JS tests (`=== true`, string-or-'') the in-memory version applied.
 	const { results } = await db
-		.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`)
-		.all<RoomRow>()
-	const rooms = parseAll(results).filter(isListable)
-	// Fisher–Yates shuffle so the feed varies between requests.
-	for (let i = rooms.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1))
-		;[rooms[i], rooms[j]] = [rooms[j], rooms[i]]
-	}
-	rooms.length = Math.min(rooms.length, FEATURED_ROOM_LIMIT)
-
-	const str = (v: unknown): string => (typeof v === 'string' ? v : '')
-	const num = (v: unknown): number => (typeof v === 'number' ? v : 0)
+		.prepare(
+			`SELECT room_id,
+			        CASE WHEN json_type(data, '$.Name') = 'text'
+			             THEN json_extract(data, '$.Name') ELSE '' END AS name,
+			        CASE WHEN json_type(data, '$.ImageName') = 'text'
+			             THEN json_extract(data, '$.ImageName') ELSE '' END AS image_name,
+			        json_type(data, '$.IsRecRoomApproved') = 'true' AS approved,
+			        json_type(data, '$.ExcludeFromLists') = 'true' AS exclude_lists,
+			        json_type(data, '$.ExcludeFromSearch') = 'true' AS exclude_search
+			 FROM room
+			 WHERE ${LISTABLE_WHERE} AND json_type(data, '$.Accessibility') = 'integer'
+			   AND json_type(data, '$.IsDorm') IS NOT 'true'
+			   AND (json_type(data, '$.ExcludeFromLists') IS NOT 'true'
+			        OR room_id IN (52815862, 52815871))
+			 ORDER BY RANDOM() LIMIT ?1`
+		)
+		.bind(FEATURED_ROOM_LIMIT)
+		.all<{
+			room_id: number
+			name: string
+			image_name: string
+			approved: number
+			exclude_lists: number
+			exclude_search: number
+		}>()
 	return {
 		FeaturedRoomGroupId: 1,
 		name: 'Featured Rooms',
 		StartAt: '2025-12-01T11:01:00Z',
 		EndAt: '9999-12-08T11:00:00Z',
-		Rooms: rooms.map((r) => ({
-			RoomId: num(r.RoomId),
-			RoomName: str(r.Name),
-			ImageName: str(r.ImageName),
-			IsRecRoomApproved: r.IsRecRoomApproved === true,
-			ExcludeFromLists: r.ExcludeFromLists === true,
-			ExcludeFromSearch: r.ExcludeFromSearch === true,
+		Rooms: results.map((r) => ({
+			RoomId: typeof r.room_id === 'number' ? r.room_id : 0,
+			RoomName: r.name,
+			ImageName: r.image_name,
+			IsRecRoomApproved: r.approved === 1,
+			ExcludeFromLists: r.exclude_lists === 1,
+			ExcludeFromSearch: r.exclude_search === 1,
 		})),
 	}
 }
@@ -3447,15 +3518,17 @@ export async function getSimilarRooms(
 	)
 	if (targetTags.size === 0) return empty
 
+	// Narrow in SQL to rooms sharing ANY target tag (one tag set = any-of):
+	// scanning every listable blob + all their tags to keep the sharers was
+	// the whole feed cost for a rail that is usually a handful of rooms.
+	const { sql, binds } = roomsByTagsQuery([[...targetTags]], LISTABLE_WHERE)
 	const [{ results }, stats] = await Promise.all([
-		db.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`).all<RoomRow>(),
+		db.prepare(sql).bind(...binds).all<RoomRow>(),
 		getRoomStats(db),
 	])
 	const sharedCount = (r: Room): number => roomTags(r).filter((t) => targetTags.has(t)).length
 
-	// Ranking is by SHARED TAG COUNT, so every candidate needs its tags before the sort —
-	// not a filter one tag can narrow, since "shares any tag with the target" is the whole
-	// candidate set.
+	// Ranking is by SHARED TAG COUNT, so every candidate needs its tags before the sort.
 	const scored = (await parseAllWithTags(db, results))
 		.filter(
 			(r) =>

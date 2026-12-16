@@ -209,6 +209,21 @@ function excludePrivateRooms(value: string | undefined): boolean {
 	return (value ?? '').toLowerCase() === 'true'
 }
 
+/**
+ * skip/take for the paged feeds, clamped. Unclamped, `take=100000` (or a
+ * negative take slicing from the end) made one request hydrate and serialize
+ * every room in the database — the 107KB hot feed at take=100 scales linearly.
+ * 100 is the client's own largest page and the bulk-lookup cap.
+ */
+function pageSkipTake(c: Context<App>, defaultTake: number): { skip: number; take: number } {
+	const skip = Number.parseInt(c.req.query('skip') ?? '0', 10)
+	const take = Number.parseInt(c.req.query('take') ?? '', 10)
+	return {
+		skip: Number.isNaN(skip) || skip < 0 ? 0 : skip,
+		take: Number.isNaN(take) || take <= 0 ? defaultTake : Math.min(take, 100),
+	}
+}
+
 function allIds(idParam: string): number[] {
 	return idParam
 		.split(',')
@@ -881,7 +896,22 @@ interface GlobalLoadScreen {
  * {@link applyGlobalLoadingScreens}; a missing table degrades to the legacy
  * read, then to null, exactly as the sequential version did.
  */
-async function globalLoadingScreens(db: D1Database): Promise<GlobalLoadScreen[] | null> {
+// Isolate memo: loading screens change only when staff publish one, yet this
+// D1 query rode every /rooms, /rooms/bulk and room read (the join path).
+// 15s bounds publish delay; in-flight requests share one query.
+let loadingScreensMemo: { at: number; value: Promise<GlobalLoadScreen[] | null> } | null = null
+
+function globalLoadingScreens(db: D1Database): Promise<GlobalLoadScreen[] | null> {
+	const now = Date.now()
+	if (loadingScreensMemo && now - loadingScreensMemo.at < 15_000) {
+		return loadingScreensMemo.value
+	}
+	const value = readGlobalLoadingScreens(db)
+	loadingScreensMemo = { at: now, value }
+	return value
+}
+
+async function readGlobalLoadingScreens(db: D1Database): Promise<GlobalLoadScreen[] | null> {
 	try {
 		const rows = await db
 			.prepare(
@@ -1110,8 +1140,9 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const query = c.req.query('query') ?? ''
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '30', 10) || 30
+			const { skip, take } = pageSkipTake(c, 30)
+			// Public results, identical for everyone — same edge window as /rooms/hot.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(await searchRooms(c.env.DB, query, skip, take))
 		}
 	)
@@ -1151,11 +1182,12 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const take = Number.parseInt(c.req.query('take') ?? '', 10)
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(
 				await autocompleteRoomSearch(
 					c.env.DB,
 					c.req.query('query') ?? '',
-					Number.isNaN(take) ? DEFAULT_SUGGESTION_COUNT : take
+					Number.isNaN(take) || take <= 0 ? DEFAULT_SUGGESTION_COUNT : Math.min(take, 50)
 				)
 			)
 		}
@@ -1193,8 +1225,7 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const tag = c.req.query('tag') ?? ''
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const { skip, take } = pageSkipTake(c, 100)
 			// Public feed, identical for everyone: let the edge absorb repeat
 			// watch opens instead of re-ranking 45 rooms per player per open.
 			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
@@ -1250,8 +1281,7 @@ const app = new Hono<App>()
 			responses: { 200: json(PagedRooms, 'The carousel page') },
 		}),
 		async (c) => {
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const { skip, take } = pageSkipTake(c, 100)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
@@ -1286,8 +1316,7 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const slug = c.req.param('slug').toLowerCase()
-			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
-			const take = Math.max(0, Number.parseInt(c.req.query('take') ?? '100', 10) || 100)
+			const { skip, take } = pageSkipTake(c, 100)
 			const categoryTags: Record<string, string> = {
 				battle_algoendpoint: 'battle',
 				casual_algoendpoint: 'casual',
@@ -1338,8 +1367,7 @@ const app = new Hono<App>()
 			responses: { 200: json(RoomDto.array(), 'The template rooms') },
 		}),
 		async (c) => {
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const { skip, take } = pageSkipTake(c, 100)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
@@ -1369,8 +1397,7 @@ const app = new Hono<App>()
 			responses: { 200: json(RoomDto.array(), 'The recommended rooms') },
 		}),
 		async (c) => {
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const { skip, take } = pageSkipTake(c, 100)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
@@ -1416,10 +1443,11 @@ const app = new Hono<App>()
 			},
 		}),
 		async (c) => {
-			const accountId = await authedAccountId(c)
+			// One wave: each helper re-reads JWT_SECRET and re-verifies the same
+			// token, so sequential awaits paid that twice per featured open.
+			const [accountId, version] = await Promise.all([authedAccountId(c), authedGameVersion(c)])
 			if (accountId === null) return unauthorized(c)
 
-			const version = await authedGameVersion(c)
 			if (version === null || !FEATURED_ROOMS_VERSIONS.has(version)) {
 				logger.info('featured rooms withheld: unsupported client build', { accountId, version })
 				return c.notFound()
@@ -1684,8 +1712,12 @@ const app = new Hono<App>()
 			],
 			responses: { 200: json(RoomDto.array(), 'That account’s public rooms') },
 		}),
-		async (c) =>
-			c.json(await getPublicRoomsByCreator(c.env.DB, Number.parseInt(c.req.param('accountId'), 10)))
+		async (c) => {
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			return c.json(
+				await getPublicRoomsByCreator(c.env.DB, Number.parseInt(c.req.param('accountId'), 10))
+			)
+		}
 	)
 
 	// A player's showcased rooms — the hand-picked rail the client draws on a profile,
@@ -1708,7 +1740,10 @@ const app = new Hono<App>()
 			parameters: [playerIdParam],
 			responses: { 200: json(ShowcasedRooms, 'An empty list') },
 		}),
-		(c) => c.json([])
+		(c) => {
+			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+			return c.json([])
+		}
 	)
 
 	// Rooms the caller has favorited (from the interaction table). Auth-gated.
@@ -1731,8 +1766,7 @@ const app = new Hono<App>()
 		async (c) => {
 			const accountId = await authedAccountId(c)
 			if (accountId === null) return unauthorized(c)
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const { skip, take } = pageSkipTake(c, 100)
 			return c.json(await getFavoritedRooms(c.env.DB, accountId, skip, take))
 		}
 	)
@@ -1755,8 +1789,7 @@ const app = new Hono<App>()
 		async (c) => {
 			const accountId = await authedAccountId(c)
 			if (accountId === null) return unauthorized(c)
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const { skip, take } = pageSkipTake(c, 100)
 			return c.json(await getVisitedRooms(c.env.DB, accountId, skip, take))
 		}
 	)
@@ -1794,8 +1827,7 @@ const app = new Hono<App>()
 			if (playerId !== accountId && !(await areFriends(c.env.DB, accountId, playerId))) {
 				return c.body(null, 403)
 			}
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const { skip, take } = pageSkipTake(c, 100)
 			return c.json(await getVisitedRooms(c.env.DB, playerId, skip, take))
 		}
 	)
@@ -4265,8 +4297,7 @@ const app = new Hono<App>()
 			responses: { 200: json(PagedRooms, 'The similar rooms') },
 		}),
 		async (c) => {
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const { skip, take } = pageSkipTake(c, 100)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')

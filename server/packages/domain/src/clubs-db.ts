@@ -517,36 +517,48 @@ export async function searchClubs(
 	sort: string | undefined,
 	count: number
 ): Promise<ClubSearchResult> {
-	const { results } = await db
-		.prepare(
-			`SELECT data FROM club
-			 WHERE visibility = ?1
-			   AND json_extract(data, '$.ClubType') != ?2`
-		)
-		.bind(ClubVisibility.Public, SUBSCRIPTION_CLUB_TYPE)
-		.all<ClubRow>()
-
-	const stored = results.map((r) => JSON.parse(r.data) as StoredClub)
+	// Filter/order/page in SQL (count+total in parallel). This used to load and
+	// JSON.parse EVERY public club, filter and sort in memory, then slice 30 —
+	// club browse cost grew with the whole club table per open.
 	const term = query.trim().toLowerCase()
 	const wanted = category.trim().toLowerCase()
-
-	const matched = stored.filter((club) => {
-		if (wanted !== '' && club.Category.toLowerCase() !== wanted) return false
-		if (term === '') return true
-		return club.Name.toLowerCase().includes(term) || club.Description.toLowerCase().includes(term)
-	})
-
-	const byNewest = (a: StoredClub, b: StoredClub) => b.CreatedAt.localeCompare(a.CreatedAt)
-	matched.sort((a, b) => {
-		if (sort === '1') return byNewest(a, b)
-		if (sort === '2') return a.Name.localeCompare(b.Name)
-		return b.MemberCount - a.MemberCount || byNewest(a, b)
-	})
-
+	const where = [
+		'visibility = ?1',
+		"json_extract(data, '$.ClubType') != ?2",
+	]
+	const binds: Array<string | number> = [ClubVisibility.Public, SUBSCRIPTION_CLUB_TYPE]
+	const bind = (v: string | number): string => `?${binds.push(v)}`
+	if (wanted !== '') where.push(`lower(json_extract(data, '$.Category')) = ${bind(wanted)}`)
+	if (term !== '') {
+		const pattern = bind(`%${term.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`)
+		where.push(
+			`(lower(json_extract(data, '$.Name')) LIKE ${pattern} ESCAPE '\\'` +
+				` OR lower(json_extract(data, '$.Description')) LIKE ${pattern} ESCAPE '\\')`
+		)
+	}
+	const order =
+		sort === '1'
+			? "json_extract(data, '$.CreatedAt') DESC"
+			: sort === '2'
+				? "json_extract(data, '$.Name') ASC"
+				: "json_extract(data, '$.MemberCount') DESC, json_extract(data, '$.CreatedAt') DESC"
+	const pageSize = Math.min(Math.max(count, 1), 100)
+	const [page, total] = await Promise.all([
+		db
+			.prepare(
+				`SELECT data FROM club WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${bind(pageSize)}`
+			)
+			.bind(...binds)
+			.all<ClubRow>(),
+		db
+			.prepare(`SELECT COUNT(*) AS n FROM club WHERE ${where.join(' AND ')}`)
+			.bind(...binds.slice(0, -1))
+			.first<{ n: number }>(),
+	])
 	return {
-		Clubs: matched.slice(0, count).map(toDto),
+		Clubs: page.results.map((r) => toDto(JSON.parse(r.data) as StoredClub)),
 		ContinuationToken: null,
-		TotalClubs: matched.length,
+		TotalClubs: total?.n ?? 0,
 	}
 }
 
