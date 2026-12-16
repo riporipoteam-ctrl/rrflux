@@ -797,6 +797,7 @@ interface PublicAccount {
 	displayName: string
 	profileImage: string
 	bannerImage: string
+	bio?: string
 	createdAt: string
 }
 
@@ -822,16 +823,23 @@ async function searchPlayers(query: string): Promise<PublicAccount[]> {
 	return call<PublicAccount[]>(`${where().accounts}/account/search?name=${encodeURIComponent(query.trim())}`)
 }
 
-const fetchPublicAccount = (username: string): Promise<PublicAccount | null> =>
-	searchPlayers(username).then(
-		(matches) => matches.find((m) => m.username.toLowerCase() === username.toLowerCase()) ?? null
-	)
+interface PublicProfile {
+	account: PublicAccount | null
+	rooms: PublicRoom[]
+	photos: PublicPhoto[]
+}
 
+/**
+ * The whole profile in one same-origin request (www `/api/profile/:username`).
+ * Replaces the old waterfall — accounts prefix-search, then rooms + photos on
+ * two other origins — and needs no /api/config hostnames to start.
+ */
+const fetchPublicProfile = (username: string): Promise<PublicProfile> =>
+	call<PublicProfile>(`/api/profile/${encodeURIComponent(username)}`)
+
+/** A player's public photos by id — the signed-in "My photos" grid. */
 const fetchPublicPhotos = (accountId: number): Promise<PublicPhoto[]> =>
 	call<PublicPhoto[]>(`${where().api}/api/images/v4/player/${accountId}`)
-
-const fetchPublicRooms = (accountId: number): Promise<PublicRoom[]> =>
-	call<PublicRoom[]>(`${where().rooms}/rooms/ownedby/${accountId}`)
 
 /** The `/u/<username>` path, or null for any other path. */
 function usernameFromPath(path: string): string | null {
@@ -972,15 +980,18 @@ function PlayerPage({ username, navigate }: { username: string; navigate: Naviga
 		setAccount(undefined)
 		setRooms(null)
 		setPhotos(null)
-		void fetchPublicAccount(username)
-			.then((a) => {
-				setAccount(a)
-				if (a) {
-					void fetchPublicRooms(a.accountId).then(setRooms).catch(() => setRooms([]))
-					void fetchPublicPhotos(a.accountId).then(setPhotos).catch(() => setPhotos([]))
-				}
+		void fetchPublicProfile(username)
+			.then((profile) => {
+				setAccount(profile.account)
+				setRooms(profile.rooms)
+				setPhotos(profile.photos)
 			})
-			.catch((e) => setError(e instanceof Error ? e.message : String(e)))
+			.catch((e) => {
+				// A 404 aggregate arrives as a thrown call() error with no
+				// account in it — that is "no such player", not a failure.
+				if (e instanceof Error && /404|no player/i.test(e.message)) setAccount(null)
+				else setError(e instanceof Error ? e.message : String(e))
+			})
 	}, [username])
 
 	if (error) {
@@ -1021,6 +1032,7 @@ function PlayerPage({ username, navigate }: { username: string; navigate: Naviga
 							@{account.username}
 							{!Number.isNaN(created.getTime()) && ` · joined ${created.toLocaleDateString()}`}
 						</p>
+						{account.bio && <p className="bio">{account.bio}</p>}
 					</div>
 				</div>
 			</section>

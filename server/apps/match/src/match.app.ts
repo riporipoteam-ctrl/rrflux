@@ -360,7 +360,30 @@ function playerPayload(
  * the token is invalid, or the `sub` claim isn't an integer.
  */
 async function authedId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	// Memoized per request: the /matchmake/* ban gate resolves the caller, then
+	// the handler asks again — without this each ask is a Secrets Store read
+	// plus an HS256 verify on the join path.
+	let memo = c.get('authedIdMemo')
+	if (!memo) {
+		memo = (async () =>
+			validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get()))()
+		c.set('authedIdMemo', memo)
+	}
+	return memo
+}
+
+/**
+ * Run best-effort follow-up work after the response is sent (`waitUntil`), so
+ * it never adds latency to a join. The task must swallow its own errors.
+ * Falls back to fire-and-forget when there is no execution context (unit
+ * harnesses calling `app.fetch` without one) — the work still runs.
+ */
+function defer(c: Context<App>, task: Promise<void>): void {
+	try {
+		c.executionCtx.waitUntil(task)
+	} catch {
+		void task
+	}
 }
 
 /** Results.Unauthorized() equivalent — 401 with empty body. */
@@ -383,7 +406,13 @@ function unauthorized(c: Context<App>) {
  * stored row; this token says nothing about them.
  */
 async function callerVersion(c: Context<App>): Promise<string | null> {
-	return validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get())
+	let memo = c.get('callerVersionMemo')
+	if (!memo) {
+		memo = (async () =>
+			validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get()))()
+		c.set('callerVersionMemo', memo)
+	}
+	return memo
 }
 
 /**
@@ -642,8 +671,12 @@ async function notifyFriendsPresence(
  * only happens on that no-presence path; a normal matchmake carries `prev` forward.
  */
 async function enterRoom(c: Context<App>, id: number, roomInstance: RoomInstance): Promise<void> {
-	const postedLock = await readLoginLock(c)
-	const prev = await getPresence<RoomInstance>(c.env.DB, id)
+	// Independent reads, one round-trip deep instead of three.
+	const [postedLock, prev, tokenVersion] = await Promise.all([
+		readLoginLock(c),
+		getPresence<RoomInstance>(c.env.DB, id),
+		callerVersion(c),
+	])
 	const account = prev ? null : await getAccount(c.env.DB, id)
 	const loginLock = postedLock ?? prev?.loginLock
 	const loginSessions = { ...(prev?.loginSessions ?? {}) }
@@ -660,40 +693,41 @@ async function enterRoom(c: Context<App>, id: number, roomInstance: RoomInstance
 		// The token's build wins over the stored one: the token belongs to the session
 		// making this call, while `prev` can be a row left by an earlier session on an
 		// older build.
-		appVersion: (await callerVersion(c)) ?? prev?.appVersion ?? GAME_VERSION,
+		appVersion: tokenVersion ?? prev?.appVersion ?? GAME_VERSION,
 		loginLock,
 		loginSessions,
 	})
 
-	// Count the visit. Every matchmake route funnels through here with the instance the
-	// player landed in, and a matchmake is the only way into a room, so this is the one
-	// place a visit can be recorded once — whether they got here by room id, by subroom,
-	// by following a friend, from a club's clubhouse, or into their own dorm. Bumps the
-	// room's `visits` column, which is served as `Stats.VisitCount`. Best-effort: a
-	// counter is not worth failing the matchmake over.
-	try {
-		await recordRoomVisit(c.env.DB, roomInstance.roomId)
-	} catch (err) {
-		logger.error('failed to record room visit', {
-			roomId: roomInstance.roomId,
-			error: err instanceof Error ? err.message : String(err),
-		})
-	}
-
-	// Keep the destination instance's is_full flag in sync with live presence (the
-	// player's own presence, just written, is counted). Then re-evaluate the
-	// instance they left — its head-count dropped — so a full room frees up when
-	// players move on. Both no-op for the synthetic dorm/orientation instances.
-	await refreshInstanceFullness(c.env.DB, roomInstance.roomInstanceId)
 	const leftId = prev?.roomInstance?.roomInstanceId
-	if (leftId != null && leftId !== roomInstance.roomInstanceId) {
-		await refreshInstanceFullness(c.env.DB, leftId)
-	}
+	// Everything below is best-effort follow-up, so it runs after the response
+	// (`waitUntil`) instead of serially in front of it: counting the visit
+	// (every matchmake route funnels through here, so this is the one place a
+	// visit is recorded once; bumps `visits`, served as `Stats.VisitCount`),
+	// freeing the instance they left (stale-full only routes the next joiner
+	// elsewhere — the safe direction), and telling online friends where they
+	// went (reads back the presence just stored). None of it may fail or delay
+	// the join; each arm swallows its own errors.
+	defer(
+		c,
+		Promise.all([
+			recordRoomVisit(c.env.DB, roomInstance.roomId).catch((err) =>
+				logger.error('failed to record room visit', {
+					roomId: roomInstance.roomId,
+					error: err instanceof Error ? err.message : String(err),
+				})
+			),
+			leftId != null && leftId !== roomInstance.roomInstanceId
+				? refreshInstanceFullness(c.env.DB, leftId).catch(() => null)
+				: Promise.resolve(null),
+			notifyFriendsPresence(c, id),
+		]).then(() => undefined)
+	)
 
-	// The player's presence changed — tell their online friends where they went, reading
-	// the instance back from the presence we just stored. Best-effort; never blocks or
-	// fails the matchmake.
-	await notifyFriendsPresence(c, id)
+	// The DESTINATION instance's is_full flag stays awaited: getJoinableInstance
+	// selects on it, so it must reflect this player's presence before the next
+	// matchmake can be handed a just-filled instance. No-op for the synthetic
+	// dorm/orientation instances.
+	await refreshInstanceFullness(c.env.DB, roomInstance.roomInstanceId)
 }
 
 /** Returned when a room isn't in the DB — and for every other opaque refusal. */
@@ -1557,7 +1591,17 @@ async function resolveRoomInstance(
 	// ban: the Photon room id only ever reaches a player through a matchmake, so
 	// refusing here means they have no coordinates to join or interact with. Handled
 	// before any instance is created or reused so a ban can't spawn one.
-	if (await isPlayerBannedFromRoom(c.env.DB, f.roomId, ownerId)) {
+	// Independent reads in parallel; the refusals below still apply in the
+	// same order, before any instance is created or reused. The presence read
+	// is the public path's current-instance exclusion (see below).
+	const [roomBanned, tokenVersion, currentPresence] = await Promise.all([
+		isPlayerBannedFromRoom(c.env.DB, f.roomId, ownerId),
+		callerVersion(c),
+		isPrivate
+			? Promise.resolve(null)
+			: getPresence<RoomInstance>(c.env.DB, ownerId),
+	])
+	if (roomBanned) {
 		logger.info('matchmake refused: player banned from room', { roomId: f.roomId, ownerId })
 		return { instance: null, errorCode: BANNED_FROM_ROOM }
 	}
@@ -1565,7 +1609,6 @@ async function resolveRoomInstance(
 	// The build this player is on, from their token. A 2023 client can't load a scene
 	// saved at a newer persistence version, so it is refused the room outright (see
 	// persistenceVersionRefusal) before any instance is created or reused.
-	const tokenVersion = await callerVersion(c)
 	const tooNew = persistenceVersionRefusal(room, tokenVersion)
 	if (tooNew !== null) {
 		logger.info('matchmake refused: room persistence version too new for client build', {
@@ -1583,9 +1626,7 @@ async function resolveRoomInstance(
 	// search, which pushes them to another live instance if one exists or forces a
 	// fresh one below. (Only the public path reuses instances, so only it needs the
 	// read; a private matchmake always gets a fresh instance.)
-	const currentInstanceId = isPrivate
-		? undefined
-		: (await getPresence<RoomInstance>(c.env.DB, ownerId))?.roomInstance?.roomInstanceId
+	const currentInstanceId = currentPresence?.roomInstance?.roomInstanceId
 	// The same build, with GAME_VERSION standing in for a token that names none. It scopes
 	// the search below and is stamped on the instance when one is created, which is what
 	// keeps a session to a single client version.
@@ -1651,8 +1692,13 @@ async function matchmakeIntoRoom(c: Context<App>) {
 	)
 	if (!instance) return matchmakeResult(c, errorCode, null)
 	await enterRoom(c, id, instance)
-	// Pull the caller's party (AdditionalPlayerIds) into the instance they landed in.
-	await inviteParty(c, id, additionalPlayerIds, instance)
+	// Pull the caller's party (AdditionalPlayerIds) into the instance they
+	// landed in — after the response: members join off the invite frame, which
+	// inviteParty sends only after recording its row, so ordering is preserved
+	// without making the leader wait on the fan-out.
+	if (additionalPlayerIds.length > 0) {
+		defer(c, inviteParty(c, id, additionalPlayerIds, instance).catch(() => undefined))
+	}
 	return matchmakeResult(c, 0, instance)
 }
 
@@ -1920,13 +1966,20 @@ const app = new Hono<App>()
 				const instanceId = presence?.roomInstance?.roomInstanceId
 				if (presence && instanceId !== ORIENTATION_INSTANCE_ID) {
 					await deletePresence(c.env.DB, id)
-					// The instance they were in lost a player — recompute its fullness so a
-					// full room frees up. No-op for the synthetic dorm/orientation instances.
-					if (instanceId != null) await refreshInstanceFullness(c.env.DB, instanceId)
-					// Their presence changed — tell online friends they went offline. Presence
-					// is already cleared, so notifyFriendsPresence reads null and sends the
-					// offline snapshot (roomInstance null, isOnline false).
-					await notifyFriendsPresence(c, id)
+					// After the ack: recompute the left instance's fullness so a full
+					// room frees up (no-op for synthetic dorm/orientation), and tell
+					// online friends they went offline — presence is already cleared,
+					// so notifyFriendsPresence reads null and sends the offline
+					// snapshot (roomInstance null, isOnline false).
+					defer(
+						c,
+						Promise.all([
+							instanceId != null
+								? refreshInstanceFullness(c.env.DB, instanceId).catch(() => null)
+								: Promise.resolve(null),
+							notifyFriendsPresence(c, id),
+						]).then(() => undefined)
+					)
 				}
 			}
 			return c.body(null, 200)
@@ -2253,7 +2306,8 @@ const app = new Hono<App>()
 					await setPresence(c.env.DB, presence)
 					// Push live (self + friends) like subscribe sync — without this
 					// the change only appeared after a room change or restart.
-					await notifyFriendsPresence(c, id, true)
+					// Presence is already stored; the push rides waitUntil.
+					defer(c, notifyFriendsPresence(c, id, true))
 				}
 			}
 			return c.body(null, 200)
@@ -2468,7 +2522,9 @@ const app = new Hono<App>()
 			)
 			if (!instance) return matchmakeResult(c, errorCode, null)
 			await enterRoom(c, id, instance)
-			await inviteParty(c, id, additionalPlayerIds, instance)
+			if (additionalPlayerIds.length > 0) {
+				defer(c, inviteParty(c, id, additionalPlayerIds, instance).catch(() => undefined))
+			}
 			return matchmakeResult(c, 0, instance)
 		}
 	)

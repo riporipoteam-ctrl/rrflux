@@ -6,7 +6,7 @@ import {
 	waitOnExecutionContext,
 } from 'cloudflare:test'
 import { exports } from 'cloudflare:workers'
-import { beforeAll, describe, expect, test } from 'vitest'
+import { beforeAll, describe, expect, test, vi } from 'vitest'
 
 import {
 	countPlayersInInstance,
@@ -41,6 +41,15 @@ declare module 'cloudflare:test' {
 }
 
 const ORIGIN = 'https://example.com'
+
+/**
+ * Poll an assertion until it holds. Visit counting, friend presence pushes,
+ * party invites and the left instance's fullness now run in `waitUntil`
+ * after the matchmake response, so tests observe them eventually, not
+ * synchronously with the response.
+ */
+const eventually = (assert: () => Promise<void>) =>
+	vi.waitFor(assert, { timeout: 2000, interval: 20 })
 
 /** What a matchmake answers with when the request named no `CorrelationId`. */
 const EMPTY_CORRELATION_ID = '00000000-0000-0000-0000-000000000000'
@@ -740,15 +749,15 @@ describe('public endpoints', () => {
 		// room form and the subroom form both land in room 77.
 		const before = await visits(77)
 		await enter('/matchmake/room/77', '94')
-		expect(await visits(77)).toBe(before + 1)
+		await eventually(async () => expect(await visits(77)).toBe(before + 1))
 		await enter('/matchmake/room/77/35', '95')
-		expect(await visits(77)).toBe(before + 2)
+		await eventually(async () => expect(await visits(77)).toBe(before + 2))
 
 		// Same player entering again is another visit (VisitCount is visits, not visitors),
 		// and it's the entered room that's counted — not every room.
 		const otherBefore = await visits(2)
 		await enter('/matchmake/room/77', '94')
-		expect(await visits(77)).toBe(before + 3)
+		await eventually(async () => expect(await visits(77)).toBe(before + 3))
 		expect(await visits(2)).toBe(otherBefore)
 
 		// A refused matchmake counts nothing: an unknown room has no row to bump.
@@ -2187,7 +2196,9 @@ describe('auth-gated endpoints', () => {
 		const solo = await matchmakeInto('5', '823')
 		expect((await getRoomInstance(env.DB, solo))?.isFull).toBe(true)
 		await matchmakeInto('2', '823')
-		expect((await getRoomInstance(env.DB, solo))?.isFull).toBe(false)
+		await eventually(async () =>
+			expect((await getRoomInstance(env.DB, solo))?.isFull).toBe(false)
+		)
 	})
 
 	test('the cron sweep purges expired presence and frees the instance those players were in', async () => {
@@ -2886,8 +2897,11 @@ describe('auth-gated endpoints', () => {
 		expect(res.status).toBe(200)
 		const mm = (await res.json()) as { roomInstance: { roomInstanceId: number } }
 
-		const sent = (await (await hub().fetch('http://do/all')).json()) as Batch[]
-		expect(sent).toHaveLength(1)
+		let sent: Batch[] = []
+		await eventually(async () => {
+			sent = (await (await hub().fetch('http://do/all')).json()) as Batch[]
+			expect(sent).toHaveLength(1)
+		})
 		const batch = sent[0]
 		// Delivered to the two friends (in both graph directions), not the pending-request
 		// player (9703).
@@ -2954,8 +2968,11 @@ describe('auth-gated endpoints', () => {
 		expect(res.status).toBe(200)
 
 		// The friend gets an offline presence snapshot: no room, isOnline false.
-		const batch = await sent()
-		expect(batch).toHaveLength(1)
+		let batch: Batch[] = []
+		await eventually(async () => {
+			batch = await sent()
+			expect(batch).toHaveLength(1)
+		})
 		expect(batch[0].playerIds).toEqual([9901])
 		expect(batch[0].notificationType).toBe('PresenceUpdate') // SubscriptionUpdatePresence
 		expect(batch[0].data).toMatchObject({ playerId: 9900, isOnline: false, roomInstance: null })
@@ -3159,8 +3176,11 @@ describe('auth-gated endpoints', () => {
 		const instance = ((await res.json()) as { roomInstance: { roomInstanceId: number } })
 			.roomInstance
 
-		const invites = await sent()
-		expect(invites).toHaveLength(1)
+		let invites: Invite[] = []
+		await eventually(async () => {
+			invites = await sent()
+			expect(invites).toHaveLength(1)
+		})
 		expect(invites[0].playerId).toBe(153) // delivered to the party member
 		expect(invites[0].notificationType).toBe(2) // NotificationType.MessageReceived
 		expect(invites[0].data).toMatchObject({
@@ -3185,8 +3205,11 @@ describe('auth-gated endpoints', () => {
 		await matchmake(
 			'AdditionalPlayerIds=153&AdditionalPlayerIds=154&AdditionalPlayerIds=153&AdditionalPlayerIds=9850&JoinMode=0'
 		)
-		const many = await sent()
-		expect(many.map((i) => i.playerId).sort((a, b) => a - b)).toEqual([153, 154])
+		let many: Invite[] = []
+		await eventually(async () => {
+			many = await sent()
+			expect(many.map((i) => i.playerId).sort((a, b) => a - b)).toEqual([153, 154])
+		})
 
 		// No AdditionalPlayerIds → nobody is invited.
 		await reset()
@@ -3219,8 +3242,12 @@ describe('auth-gated endpoints', () => {
 		const leader = (await res.json()) as { RoomInstance: { RoomInstanceId: number } }
 
 		// The party member's frame is a v2 invite naming a REAL row id.
-		const frames = (await (await hub().fetch('http://do/all')).json()) as Sent[]
-		const invite = frames.find((f) => f.playerId === 9861)
+		let invite: Sent | undefined
+		await eventually(async () => {
+			const frames = (await (await hub().fetch('http://do/all')).json()) as Sent[]
+			invite = frames.find((f) => f.playerId === 9861)
+			expect(invite).toBeDefined()
+		})
 		expect(invite?.data.Type).toBe(6) // MessageType.GameInviteV2
 		const { InviteId } = JSON.parse(invite?.data.Data ?? '{}') as { InviteId: number }
 		expect(InviteId).toBeGreaterThan(0)

@@ -2271,17 +2271,17 @@ describe('public endpoints', () => {
 		expect(res.status).toBe(400)
 	})
 
-	test('GET /api/progressionEvents/active is the rotating weekly event id (no auth)', async () => {
+	test('GET /api/progressionEvents/active is 0 — limited-time event removed (no auth)', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/progressionEvents/active`)
 		expect(res.status).toBe(200)
-		const id = (await res.json()) as number
-		expect(Number.isInteger(id)).toBe(true)
-		expect(id).toBeGreaterThan(7000)
-		const event = await exports.default.fetch(`${ORIGIN}/api/progressionEvents/event/${id}`)
+		// Scalar 0 = no active event, so the client builds no limited-time tab.
+		expect(await res.json()).toBe(0)
+		// A stale client holding a cached event id still gets a well-formed event.
+		const event = await exports.default.fetch(`${ORIGIN}/api/progressionEvents/event/7001`)
 		expect(event.status).toBe(200)
 		const body = (await event.json()) as { Name: string; StartTime: string; EndTime: string }
 		expect(body.Name.length).toBeGreaterThan(0)
-		expect(Date.parse(body.EndTime)).toBeGreaterThan(Date.now())
+		expect(Date.parse(body.EndTime)).toBeGreaterThan(Date.parse(body.StartTime))
 	})
 
 	test('GET /api/players/v1/progression/xpEarnedToday is a bare integer', async () => {

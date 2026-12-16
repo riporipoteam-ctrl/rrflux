@@ -1,7 +1,9 @@
 import { Hono } from 'hono'
 import { useWorkersLogger } from 'workers-tagged-logger'
 
-import { getAccount, updateAccount } from '@repo/domain/src/accounts-db'
+import { getAccount, getAccountByUsername, updateAccount } from '@repo/domain/src/accounts-db'
+import { getImagesByPlayer, toImagesPlayer } from '@repo/domain/src/images-db'
+import { getRoomStats } from '@repo/domain/src/rooms-db'
 import { PlatformType } from '@repo/domain/src/enums'
 import { countOnlinePlayers } from '@repo/domain/src/presence-db'
 import { getStatSeries } from '@repo/domain/src/stats-db'
@@ -233,6 +235,73 @@ const app = new Hono<App>()
 			peak: buckets.reduce((max, b) => Math.max(max, b.peak), 0),
 			average: samples === 0 ? 0 : buckets.reduce((sum, b) => sum + b.sum, 0) / samples,
 			points: buckets.map((b) => ({ t: b.t, players: b.peak })),
+		})
+	})
+
+	// ---- Public profile aggregate -------------------------------------------
+	// One same-origin request for `/u/:username`, replacing the SPA waterfall:
+	// accounts prefix-search (up to 20 full account blobs, exact match filtered
+	// client-side) -> rooms ownedby (full hydrated Room DTOs) + api images, on
+	// three origins and gated on /api/config for their hostnames. Exact
+	// username lookup (indexed), then rooms/photos in parallel against the
+	// shared D1, projected to only the fields the page renders. Same public
+	// exposure as the three endpoints it replaces.
+	.get('/api/profile/:username', async (c) => {
+		const account = await getAccountByUsername(c.env.DB, c.req.param('username'))
+		if (!account) return c.json({ account: null, rooms: [], photos: [] }, 404)
+		const [roomRows, images] = await Promise.all([
+			c.env.DB.prepare(
+				'SELECT data, visits FROM room WHERE creator_account_id = ? ORDER BY visits DESC LIMIT 100'
+			)
+				.bind(account.accountId)
+				.all<{ data: string; visits: number | null }>(),
+			getImagesByPlayer(c.env.DB, account.accountId, 0, 0, 100),
+		])
+		const rooms = (roomRows.results ?? [])
+			.map((r) => {
+				try {
+					const d = JSON.parse(r.data)
+					// Public listability, as rooms' ownedby/:id: public, non-dorm,
+					// not opted out of lists.
+					if (d.Accessibility !== 1 || d.IsDorm === true || d.ExcludeFromLists === true)
+						return null
+					return {
+						RoomId: d.RoomId,
+						Name: d.Name,
+						ImageName: d.ImageName,
+						Stats: {
+							VisitCount: r.visits ?? d.Visits ?? 0,
+							CheerCount: 0,
+							FavoriteCount: 0,
+						},
+					}
+				} catch {
+					return null
+				}
+			})
+			.filter((r) => r !== null)
+		const stats = await getRoomStats(
+			c.env.DB,
+			rooms.map((r) => r.RoomId)
+		)
+		for (const room of rooms) {
+			const counts = stats.get(room.RoomId)
+			room.Stats.CheerCount = counts?.CheerCount ?? 0
+			room.Stats.FavoriteCount = counts?.FavoriteCount ?? 0
+		}
+		c.header('Cache-Control', 'public, max-age=5, s-maxage=15, stale-while-revalidate=30')
+		return c.json({
+			account: {
+				accountId: account.accountId,
+				username: account.username,
+				displayName: account.displayName,
+				profileImage: account.profileImage,
+				bannerImage: account.bannerImage ?? '',
+				bio: account.bio ?? '',
+				createdAt: account.createdAt,
+			},
+			rooms,
+			photos: images.map(toImagesPlayer),
 		})
 	})
 

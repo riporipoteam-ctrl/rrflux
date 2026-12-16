@@ -1060,10 +1060,14 @@ fn do_play(
         }
     }
 
-    // Update check on PLAY: ALWAYS check live (v1.0.7 fix).
-    // The 1-hour cache is for the background worker at startup, but when the
-    // user explicitly presses PLAY, they expect a fresh check. The old code
-    // skipped the check if the worker had run recently, so updates were missed.
+    // Update check on PLAY: reuse a successful "up to date" result for up to
+    // five minutes (updater::check_for_updates_cached, same as --launch-game),
+    // so repeat launches don't sit on a GitHub round-trip behind the splash.
+    // Only a no-update result is cached — an available update or a failed
+    // check is never cached and is re-checked live here — and the explicit
+    // "Check for updates" button plus the startup worker still check live,
+    // so a new release is surfaced within minutes, not missed for an hour
+    // (the v1.0.7 bug this replaces the always-live check for).
     {
         send(82, "Checking for updates…");
         let rt = tokio::runtime::Builder::new_current_thread()
@@ -1071,7 +1075,7 @@ fn do_play(
             .build();
         if let Ok(r) = rt {
             let (p, _rx) = crate::progress::channel();
-            match r.block_on(crate::updater::check_for_updates(dir, &p)) {
+            match r.block_on(crate::updater::check_for_updates_cached(dir, &p)) {
                 crate::updater::UpdateDecision::Available {
                     version,
                     download_url,

@@ -127,6 +127,10 @@ export type Variables = SharedHonoVariables & {
 	 * which for a stale row is a public room the ban must keep them out of.
 	 */
 	bannedToDorm?: boolean
+	/** Per-request memo of `authedId` — the ban gate and the handler both ask. */
+	authedIdMemo?: Promise<number | null>
+	/** Per-request memo of `callerVersion` — resolve + enterRoom both ask. */
+	callerVersionMemo?: Promise<string | null>
 }
 
 export interface App extends HonoApp {

@@ -269,11 +269,6 @@ function progressionEventById(id: number): { id: number; name: string; start: Da
 	}
 }
 
-function currentProgressionEvent(): { id: number; name: string; start: Date; end: Date } {
-	const week = Math.floor((Date.now() - EVENT_EPOCH_MS) / EVENT_WEEK_MS)
-	return progressionEventById(EVENT_ID_BASE + Math.max(0, week))
-}
-
 // ---- Reputation / progression ----------------------------------------------
 export const progressionRoutes = new Hono<App>({ strict: false })
 	.get(
@@ -340,7 +335,13 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 			if (!Number.isSafeInteger(id)) return c.json({ error: 'invalid player id' }, 404)
 			c.header('Cache-Control', 'private, no-store, max-age=0')
 			const progression = await getProgression(c.env.DB, id)
-			await pushProgression(c, progression)
+			// Best-effort hub push (errors already swallowed inside): don't make
+			// the profile read wait on a Durable Object RPC round trip.
+			try {
+				c.executionCtx.waitUntil(pushProgression(c, progression))
+			} catch {
+				void pushProgression(c, progression)
+			}
 			return c.json(progression)
 		}
 	)
@@ -592,12 +593,12 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 		async (c) => c.json(await getProgressions(c.env.DB, await parseFormIds(c)))
 	)
 
-	// Limited-time progression event: a real rotating weekly event (same
-	// Wednesday 21:00 UTC reset as the weekly challenges). The active id is a
-	// SCALAR on 2026 — returning [] throws in the client's integer formatter.
-	// Token payouts ride the weekly-challenge path in econ (150 per challenge,
-	// 500 for the set); this event is the limited-time surface that names the
-	// week, its window, and the player's XP record inside it. Reward tiers at
+	// Limited-time progression event: REMOVED (owner mandate). /active answers
+	// the scalar 0 ("none active" — returning [] throws in the 2026 client's
+	// integer formatter), so the client builds no limited-time challenges tab;
+	// Daily (objectives) and Weekly (econ rotation) remain. The event/record
+	// routes below stay only so a stale client holding a cached event id gets
+	// a well-formed answer instead of an error surface. Reward tiers at
 	// 40/80/120 XP (the client's 0/120 goal): with `Rewards: []` the client
 	// read collected(0) >= tiers(0) and showed "Congratulations, completed"
 	// at 0 XP with blank reward boxes. Tier DTO shape was never captured, so

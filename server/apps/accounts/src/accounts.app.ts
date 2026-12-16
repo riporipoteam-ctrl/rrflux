@@ -157,6 +157,66 @@ async function photoRows(db: D1Database, accountId: number): Promise<Array<{ dat
 	return rows.results ?? []
 }
 
+/** Narrow room cards for a profile (the `/fluxsocial/rooms` projection). */
+async function roomCards(db: D1Database, accountId: number, publicOnly: boolean) {
+	const rows = await db
+		.prepare('SELECT data FROM room WHERE creator_account_id = ? ORDER BY visits DESC LIMIT 100')
+		.bind(accountId)
+		.all<{ data: string }>()
+	return (rows.results ?? [])
+		.map((r) => {
+			try {
+				const d = JSON.parse(r.data)
+				// Public profile: same listability rule as rooms' ownedby/:id
+				// (public, non-dorm, not opted out of lists).
+				if (publicOnly && (d.Accessibility !== 1 || d.IsDorm === true || d.ExcludeFromLists === true))
+					return null
+				return {
+					roomId: d.RoomId,
+					name: d.Name,
+					description: d.Description,
+					imageName: d.ImageName,
+					visits: d.Visits ?? 0,
+					isPrivate: d.Accessibility === 2,
+					isRRO: d.IsRRO ?? false,
+				}
+			} catch {
+				return null
+			}
+		})
+		.filter((r) => r !== null)
+}
+
+/** Public-visibility photo cards for a profile (the photos/public projection). */
+async function publicPhotoCards(db: D1Database, accountId: number) {
+	// Independent reads: visibilities and rows in one wave, not two.
+	const [visibilities, rows] = await Promise.all([
+		getPhotoVisibilities(db, accountId).catch(
+			() => new Map<number, 'public' | 'private'>()
+		),
+		photoRows(db, accountId),
+	])
+	return rows
+		.map((r) => {
+			try {
+				const d = JSON.parse(r.data)
+				if (visibilities.get(d.Id) !== 'public') return null
+				return {
+					imageId: d.Id,
+					id: d.Id,
+					imageName: d.ImageName,
+					imageUrl: d.ImageName ? `https://img.ripo-ripoteam.workers.dev/${d.ImageName}` : null,
+					roomId: d.RoomId,
+					takenAt: d.CreatedAt ?? null,
+					visibility: 'public' as const,
+				}
+			} catch {
+				return null
+			}
+		})
+		.filter((photo) => photo !== null)
+}
+
 /**
  * Resolve the caller for Flux Social routes that accept EITHER credential: the
  * game client's Bearer JWT or the website's opaque session token. The token
@@ -556,6 +616,37 @@ const WEBSITE_AUTHED = [{ fluxSocialAuth: [] }]
 // settings must reflect instantly, never from a cache.
 const PUBLIC_ACCOUNT_CACHE = 'public, max-age=5, s-maxage=15, stale-while-revalidate=30'
 const NO_STORE = 'private, no-store, max-age=0'
+
+/**
+ * Public profile aggregate: everything a Flux profile page renders, in ONE
+ * request. Replaces the page's waterfall of `/account/:id` + `/account/:id/bio`
+ * + `/fluxsocial/photos/public/:id` + `/fluxsocial/tokens/public/:id` (+ a
+ * rooms list) — each a separate browser RTT, tokens hopping accounts→econ.
+ * Wave 1: account + privacy in parallel. Wave 2: rooms, photos and the econ
+ * balance in parallel (tokens degrade to null instead of 502ing the page).
+ * Same exposure as the endpoints it replaces: public account DTO + bio,
+ * public rooms/photos gated by their privacy toggles, public token balance.
+ */
+async function publicProfile(c: Context<App>, accountId: number, stored?: Account | null) {
+	const [accountRow, privacy] = await Promise.all([
+		stored !== undefined ? Promise.resolve(stored) : getAccount(c.env.DB, accountId),
+		getPrivacy(c.env.DB, accountId),
+	])
+	if (!accountRow) return c.json({ success: false, error: 'no such player' }, 404)
+	const [rooms, photos, tokens] = await Promise.all([
+		privacy.showRooms ? roomCards(c.env.DB, accountId, true) : Promise.resolve([]),
+		privacy.showPhotos ? publicPhotoCards(c.env.DB, accountId) : Promise.resolve([]),
+		econTokenBalance(c, accountId),
+	])
+	c.header('Cache-Control', 'public, max-age=5, stale-while-revalidate=30')
+	return c.json({
+		account: { ...toAccountDto(accountRow), bio: accountRow.bio ?? '' },
+		privacy,
+		rooms,
+		photos,
+		tokens,
+	})
+}
 
 const app = new Hono<App>()
 	.use(
@@ -1430,8 +1521,11 @@ const app = new Hono<App>()
 			try {
 				const id = await websiteSessionId(c)
 				if (id === null) return unauthorized(c)
-				const account = (await getAccount(c.env.DB, id)) ?? defaultAccount(id)
-				const privacy = await getPrivacy(c.env.DB, id)
+				const [stored, privacy] = await Promise.all([
+					getAccount(c.env.DB, id),
+					getPrivacy(c.env.DB, id),
+				])
+				const account = stored ?? defaultAccount(id)
 				return c.json({
 					accountId: account.accountId,
 					username: account.username,
@@ -1471,8 +1565,10 @@ const app = new Hono<App>()
 		async (c) => {
 			const id = await fluxAccountId(c)
 			if (id === null) return unauthorized(c)
-			const linked = await hasWebsiteSession(c.env.DB, id)
-			const privacy = await getPrivacy(c.env.DB, id)
+			const [linked, privacy] = await Promise.all([
+				hasWebsiteSession(c.env.DB, id),
+				getPrivacy(c.env.DB, id),
+			])
 			return c.json({ linked, privacy })
 		}
 	)
@@ -1497,29 +1593,7 @@ const app = new Hono<App>()
 			if (id === null) return unauthorized(c)
 			const privacy = await getPrivacy(c.env.DB, id)
 			if (!privacy.showRooms) return c.json({ rooms: [] })
-			const rows = await c.env.DB.prepare(
-				'SELECT data FROM room WHERE creator_account_id = ? ORDER BY visits DESC LIMIT 100'
-			)
-				.bind(id)
-				.all<{ data: string }>()
-			const rooms = (rows.results ?? []).map((r) => {
-				try {
-					const d = JSON.parse(r.data)
-					return {
-						roomId: d.RoomId,
-						name: d.Name,
-						description: d.Description,
-						imageName: d.ImageName,
-						visits: d.Visits ?? 0,
-						isPrivate: d.Accessibility === 2,
-						isRRO: d.IsRRO ?? false,
-					}
-				} catch {
-					return null
-				}
-			})
-				.filter((r) => r !== null)
-			return c.json({ rooms })
+			return c.json({ rooms: await roomCards(c.env.DB, id, false) })
 		}
 	)
 
@@ -1544,10 +1618,12 @@ const app = new Hono<App>()
 			if (id === null) return unauthorized(c)
 			const privacy = await getPrivacy(c.env.DB, id)
 			if (!privacy.showPhotos) return c.json({ photos: [] })
-			const visibilities = await getPhotoVisibilities(c.env.DB, id).catch(
-				() => new Map<number, 'public' | 'private'>()
-			)
-			const rows = await photoRows(c.env.DB, id)
+			const [visibilities, rows] = await Promise.all([
+				getPhotoVisibilities(c.env.DB, id).catch(
+					() => new Map<number, 'public' | 'private'>()
+				),
+				photoRows(c.env.DB, id),
+			])
 			const photos = rows.map((r) => {
 				try {
 					const d = JSON.parse(r.data)
@@ -1606,30 +1682,44 @@ const app = new Hono<App>()
 			const accountId = Number(c.req.param('accountId'))
 			const privacy = await getPrivacy(c.env.DB, accountId)
 			if (!privacy.showPhotos) return c.json({ photos: [] })
-			const visibilities = await getPhotoVisibilities(c.env.DB, accountId).catch(
-				() => new Map<number, 'public' | 'private'>()
-			)
-			const rows = await photoRows(c.env.DB, accountId)
-			const photos = rows
-				.map((r) => {
-					try {
-						const d = JSON.parse(r.data)
-						if (visibilities.get(d.Id) !== 'public') return null
-						return {
-							imageId: d.Id,
-							id: d.Id,
-							imageName: d.ImageName,
-							imageUrl: d.ImageName ? `https://img.ripo-ripoteam.workers.dev/${d.ImageName}` : null,
-							roomId: d.RoomId,
-							takenAt: d.CreatedAt ?? null,
-							visibility: 'public',
-						}
-					} catch {
-						return null
-					}
-				})
-				.filter((p) => p !== null)
-			return c.json({ photos })
+			return c.json({ photos: await publicPhotoCards(c.env.DB, accountId) })
+		}
+	)
+
+	.get(
+		'/fluxsocial/profile/public/:accountId{[0-9]+}',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: 'Public profile aggregate by account id',
+			description:
+				'Account + bio + privacy + public rooms + public photos + token balance ' +
+				'in one request, for the Flux profile page. Rooms/photos respect their ' +
+				'privacy toggles; tokens is null when econ is unreachable.',
+			responses: {
+				200: json(JsonObject, 'The public profile aggregate'),
+				404: { description: 'No such player' },
+			},
+		}),
+		(c) => publicProfile(c, Number(c.req.param('accountId')))
+	)
+
+	// Username form: exact indexed lookup, so a profile URL needs no
+	// prefix-search round trip (and no client-side exact-match filtering).
+	.get(
+		'/fluxsocial/profile/public/by-username/:username',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: 'Public profile aggregate by username',
+			description: 'Same aggregate as profile/public/:accountId, resolved by exact username.',
+			responses: {
+				200: json(JsonObject, 'The public profile aggregate'),
+				404: { description: 'No such player' },
+			},
+		}),
+		async (c) => {
+			const account = await getAccountByUsername(c.env.DB, c.req.param('username'))
+			if (!account) return c.json({ success: false, error: 'no such player' }, 404)
+			return publicProfile(c, account.accountId, account)
 		}
 	)
 

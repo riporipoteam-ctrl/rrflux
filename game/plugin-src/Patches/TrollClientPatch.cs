@@ -2,9 +2,15 @@
 // where they actually live: in the target's own client.
 //
 // What is real here:
-//  - Hide "report card" UI on player profiles (label/GameObject scan, the
-//    same discovery pattern FluxUi uses for settings cards). Reporting
-//    itself is untouched — only the report-CARD entry point is hidden.
+//  - Hide "Get Report Card" UI on player profiles, hide the "Limited Time"
+//    challenges tab, and make "Daily" the default challenges page (clicked
+//    once each time the tab row becomes active, never fought while open).
+//    All three are event-driven off a TMP_Text.set_text Harmony postfix —
+//    the old periodic full-label scan (FindObjectsOfType over every TMP
+//    label) was a profile-open hitch and is now only a fallback if the
+//    set_text patch cannot be applied. Reporting itself is untouched.
+//    NOTE: this plugin runs on the 2023 client only; the 2026 client gets
+//    the same three fixes natively in patch-2026 Themes.inc TextFix.
 //  - Fly + Maker Pen gates: the client's own role checks
 //    (RecRoom.Systems.PlayerRoles.GameRole.get_CanFly / get_CanUseMakerPen,
 //    verified in the 20230414 interop Assembly-CSharp) are forced true
@@ -44,20 +50,25 @@ internal static class TrollClientPatch
     internal static bool Frozen;
 
     private static bool _patched;
+    private static bool _uiPatched;
     private static float _nextHideScan, _nextPoll, _nextSlowScan;
     private static Vector3 _frozenAt;
     private static bool _frozenAtSet;
-    private static bool _loggedHide;
+    private static bool _loggedHide, _loggedLimitedHide, _loggedDailyClick;
     private static bool _pollInFlight;
-    // Cached report-card targets + rig: the 1s full TMP-label scan
-    // (FindObjectsOfType over every label + a wrapper alloc per label) and
-    // per-frame Camera.main / GetComponentInChildren were a measurable
-    // frame hitch. Full scan now runs only while no live target is cached
-    // (profile not open yet, or its UI was destroyed); a cached target is
-    // re-hidden with a cheap activeSelf check, so pooled profile UI that
-    // reactivates on reopen is hidden the same frame it appears.
+    // Cached hidden targets + rig. A cached target is re-hidden with a cheap
+    // activeSelf check, so pooled profile/tab UI that reactivates on reopen
+    // is hidden the same frame it appears — no label scan needed.
     private static readonly System.Collections.Generic.List<GameObject> _hiddenTargets =
         new System.Collections.Generic.List<GameObject>();
+    // Labels queued by the set_text postfix, applied on the next Tick (outside
+    // the text/activation pass). Kind: 0 = report card, 1 = limited time.
+    private static readonly System.Collections.Generic.List<(object label, int kind)> _pendingHides =
+        new System.Collections.Generic.List<(object, int)>();
+    private static object _dailyLabel;
+    private static GameObject _dailyGo;
+    private static Component _dailyComp;
+    private static bool _dailyIsToggle, _dailyWasActive, _dailyClickedThisOpen;
     private static Transform _rig;
     private static Rigidbody _rigBody;
 
@@ -66,6 +77,7 @@ internal static class TrollClientPatch
     // (declaring type may not be loaded yet), same pattern as DeveloperPatch.
     internal static void Apply()
     {
+        ApplyUiTextHook();
         if (_patched) return;
         try
         {
@@ -114,24 +126,24 @@ internal static class TrollClientPatch
     internal static void Tick()
     {
         var now = Time.realtimeSinceStartup;
-        // Cheap path first: re-hide cached targets (no scan, no allocs).
+        ProcessPendingHides();
         bool haveLiveTarget = RehideCached();
-        // Full scan: 2s cadence until a target is cached, then only a 10s
-        // sweep in case a different profile built a fresh report card while
-        // the pooled one is still alive.
-        if ((!haveLiveTarget && now >= _nextHideScan) || now >= _nextSlowScan)
+        DailyTick();
+        // Fallback only: if the set_text postfix could not be applied, keep
+        // the old throttled scan (2s until a target is cached, then a 10s
+        // sweep). With the postfix live there is NO periodic label scan.
+        if (!_uiPatched && ((!haveLiveTarget && now >= _nextHideScan) || now >= _nextSlowScan))
         {
-            _nextHideScan = now + 1f;
+            _nextHideScan = now + 2f;
             _nextSlowScan = now + 10f;
-            HideReportCard();
+            HideReportCardScan();
         }
         if (now >= _nextPoll) { _nextPoll = now + 10f; PollCommands(); }
         if (Frozen) FreezeTick();
     }
 
     // True while at least one cached target still exists (active or pooled
-    // inactive). Destroyed entries (Unity fake-null) are pruned; when the
-    // last one goes, Tick resumes the throttled full scan.
+    // inactive). Destroyed entries (Unity fake-null) are pruned.
     private static bool RehideCached()
     {
         bool live = false;
@@ -145,32 +157,202 @@ internal static class TrollClientPatch
         return live;
     }
 
-    // ---- hide report card ---------------------------------------------------
-    private static void HideReportCard()
+    // ---- UiFix: report card / limited time / Daily default ------------------
+    // Harmony postfix on TMP_Text.set_text (resolved via FluxUi.TmpType, the
+    // same reflection route FluxUi uses for labels). __0 is the positional
+    // string argument; obfuscated parameter names shift between builds.
+    private static void ApplyUiTextHook()
+    {
+        if (_uiPatched) return;
+        try
+        {
+            var tmp = FluxUi.TmpType;
+            var setter = tmp?.GetMethod("set_text",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            if (setter == null) return; // retry on next scene load; scan fallback covers us
+            var harmony = new Harmony("com.fluxrec.trollclient.ui");
+            harmony.Patch(setter, postfix: new HarmonyMethod(
+                typeof(TrollClientPatch).GetMethod(nameof(TmpSetTextPostfix),
+                    BindingFlags.NonPublic | BindingFlags.Static)));
+            _uiPatched = true;
+            Plugin.Log.LogInfo("[TROLL] TMP_Text.set_text UiFix hook applied (no label scans)");
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.LogWarning($"[TROLL] UiFix hook failed, scan fallback stays: {e.Message}");
+        }
+    }
+
+    private static void TmpSetTextPostfix(object __instance, string __0)
+    {
+        try
+        {
+            var text = Normalize(__0);
+            if (text.Length == 0) return;
+            if (text.Contains("report card") || text.Contains("get report"))
+                QueueHide(__instance, 0);
+            else if (text.Contains("limited time"))
+                QueueHide(__instance, 1);
+            else if ((text == "daily" || text == "daily challenges") && !ReferenceEquals(__instance, _dailyLabel))
+            {
+                _dailyLabel = __instance;
+                _dailyGo = null;
+                _dailyComp = null;
+                _dailyWasActive = false;
+                _dailyClickedThisOpen = false;
+            }
+        }
+        catch { }
+    }
+
+    // Lowercase, strip <rich-text> tags, collapse non-alphanumeric runs to one
+    // space: "Get Report\nCard" / "<b>GET REPORT-CARD</b>" -> "get report card".
+    private static string Normalize(string s)
+    {
+        if (string.IsNullOrEmpty(s) || s.Length > 48) return "";
+        var sb = new System.Text.StringBuilder(s.Length);
+        bool inTag = false, pendingSpace = false;
+        foreach (char raw in s)
+        {
+            if (raw == '<') { inTag = true; continue; }
+            if (raw == '>') { inTag = false; continue; }
+            if (inTag) continue;
+            char ch = char.ToLowerInvariant(raw);
+            if (!char.IsLetterOrDigit(ch)) { pendingSpace = sb.Length > 0; continue; }
+            if (pendingSpace) sb.Append(' ');
+            pendingSpace = false;
+            sb.Append(ch);
+        }
+        return sb.ToString();
+    }
+
+    private static void QueueHide(object label, int kind)
+    {
+        foreach (var p in _pendingHides)
+            if (ReferenceEquals(p.label, label) && p.kind == kind) return;
+        _pendingHides.Add((label, kind));
+    }
+
+    // Nearest ancestor (label's own GameObject first, up to 6 levels) carrying
+    // a Button, else a Toggle — deactivate/click that, not just the text, so
+    // no invisible clickable remains.
+    private static GameObject ClickableAncestor(object label, out Component comp, out bool isToggle)
+    {
+        comp = null;
+        isToggle = false;
+        var t = FluxUi.GoOf(label)?.transform;
+        for (int i = 0; t != null && i < 6; i++, t = t.parent)
+        {
+            var btn = t.GetComponent<Button>();
+            if (btn != null) { comp = btn; return t.gameObject; }
+            var tog = t.GetComponent<Toggle>();
+            if (tog != null) { comp = tog; isToggle = true; return t.gameObject; }
+        }
+        return null;
+    }
+
+    // True when an ancestor within 4 levels also holds a label starting with
+    // `other` ("weekly"/"daily") — i.e. this label sits in the challenges tab row.
+    private static bool HasTabContext(object label, string other)
+    {
+        var t = FluxUi.GoOf(label)?.transform;
+        for (int i = 0; t != null && i < 4; i++, t = t.parent)
+            foreach (var l in FluxUi.LabelsUnder(t))
+            {
+                var text = Normalize(FluxUi.GetText(l));
+                if (text == other || text.StartsWith(other + " ")) return true;
+            }
+        return false;
+    }
+
+    private static void ProcessPendingHides()
+    {
+        if (_pendingHides.Count == 0) return;
+        try
+        {
+            foreach (var (label, kind) in _pendingHides)
+            {
+                var go = FluxUi.GoOf(label);
+                if (go == null) continue;
+                // Limited Time only inside the challenges tab row (a Weekly or
+                // Daily sibling label nearby) — never a store badge elsewhere.
+                if (kind == 1 && !HasTabContext(label, "weekly") && !HasTabContext(label, "daily"))
+                    continue;
+                var target = ClickableAncestor(label, out _, out _) ?? go;
+                if (!_hiddenTargets.Contains(target)) _hiddenTargets.Add(target);
+                if (target.activeSelf)
+                {
+                    target.SetActive(false);
+                    if (kind == 0 && !_loggedHide)
+                    { _loggedHide = true; Plugin.Log.LogInfo("[TROLL] report card button hidden"); }
+                    if (kind == 1 && !_loggedLimitedHide)
+                    { _loggedLimitedHide = true; Plugin.Log.LogInfo("[TROLL] limited-time challenges tab hidden"); }
+                }
+            }
+        }
+        catch { }
+        _pendingHides.Clear();
+    }
+
+    // Daily default: resolve the tab once (requiring a Weekly sibling so a
+    // random "Daily" button elsewhere is never clicked), then click it on
+    // each inactive -> active transition of the tab row (page open). While
+    // the page stays open the user can switch to Weekly freely.
+    private static void DailyTick()
+    {
+        try
+        {
+            if (_dailyLabel != null && _dailyGo == null)
+            {
+                if (FluxUi.GoOf(_dailyLabel) == null || !HasTabContext(_dailyLabel, "weekly"))
+                {
+                    _dailyLabel = null;
+                }
+                else
+                {
+                    _dailyGo = ClickableAncestor(_dailyLabel, out _dailyComp, out _dailyIsToggle);
+                    if (_dailyGo == null)
+                    {
+                        Plugin.Log.LogInfo("[TROLL] Daily tab has no Button/Toggle ancestor; cannot make it default");
+                        _dailyLabel = null;
+                    }
+                }
+            }
+            if (_dailyGo == null) return;
+            if (_dailyComp == null) { _dailyGo = null; _dailyLabel = null; _dailyWasActive = false; return; }
+            bool active = _dailyGo.activeInHierarchy;
+            if (active && !_dailyWasActive) _dailyClickedThisOpen = false;
+            if (active && !_dailyClickedThisOpen)
+            {
+                _dailyClickedThisOpen = true;
+                if (_dailyIsToggle) ((Toggle)_dailyComp).isOn = true;
+                else ((Button)_dailyComp).onClick.Invoke();
+                if (!_loggedDailyClick)
+                { _loggedDailyClick = true; Plugin.Log.LogInfo("[TROLL] Daily made the default challenges page"); }
+            }
+            _dailyWasActive = active;
+        }
+        catch { }
+    }
+
+    // Fallback scan (only while the set_text hook is not applied).
+    private static void HideReportCardScan()
     {
         try
         {
             foreach (var label in FluxUi.AllLabels(false))
             {
-                var text = FluxUi.GetText(label);
+                var text = Normalize(FluxUi.GetText(label));
                 var go = FluxUi.GoOf(label);
-                bool hit = text.IndexOf("report card", StringComparison.OrdinalIgnoreCase) >= 0 || text.IndexOf("get report", StringComparison.OrdinalIgnoreCase) >= 0
+                bool hit = text.Contains("report card") || text.Contains("get report")
                            || go.name.IndexOf("ReportCard", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (!hit) continue;
-                // Deactivate the clickable ancestor (the button/card), not
-                // just the text, so no invisible button remains.
-                var t = go.transform;
-                GameObject target = go;
-                for (int i = 0; t != null && i < 6; i++, t = t.parent)
-                {
-                    if (t.GetComponent<Button>() != null) { target = t.gameObject; break; }
-                    if (t.name.IndexOf("ReportCard", StringComparison.OrdinalIgnoreCase) >= 0) target = t.gameObject;
-                }
+                var target = ClickableAncestor(label, out _, out _) ?? go;
                 if (!_hiddenTargets.Contains(target)) _hiddenTargets.Add(target);
                 if (target.activeSelf)
                 {
                     target.SetActive(false);
-                    if (!_loggedHide) { _loggedHide = true; Plugin.Log.LogInfo($"[TROLL] report card hidden ('{text}' on {target.name})"); }
+                    if (!_loggedHide) { _loggedHide = true; Plugin.Log.LogInfo($"[TROLL] report card hidden (scan, on {target.name})"); }
                 }
             }
         }
