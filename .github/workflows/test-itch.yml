@@ -1,0 +1,140 @@
+name: Test itch app distribution mechanism
+on:
+  push:
+    branches: [ci/itch-test]
+    paths: [".github/workflows/test-itch.yml", "itch-test/**"]
+  workflow_dispatch:
+jobs:
+  itch-mechanism:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build harmless unsigned test exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force build | Out-Null
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /out:build\HarmlessTest.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll itch-test\HarmlessTest.cs
+          "csc exit: $LASTEXITCODE" | Tee-Object evidence.log
+          Get-AuthenticodeSignature build\HarmlessTest.exe | Format-List Status,StatusMessage | Tee-Object -Append evidence.log
+          (Get-FileHash build\HarmlessTest.exe -Algorithm SHA256).Hash | Tee-Object -Append evidence.log
+          Compress-Archive -Path build\HarmlessTest.exe -DestinationPath build\HarmlessTest.zip -Force
+          Get-ChildItem build | Tee-Object -Append evidence.log
+
+      - name: Install real itch app and screenshot login wall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $urls = @(
+            'https://itch.io/app/download?platform=windows',
+            'https://broth.itch.ovh/itch/windows-amd64/LATEST/itch-setup.exe'
+          )
+          foreach ($u in $urls) {
+            try {
+              "trying $u" | Tee-Object -Append evidence.log
+              Invoke-WebRequest -Uri $u -OutFile itch-setup.exe -UseBasicParsing -TimeoutSec 120
+              if ((Get-Item itch-setup.exe).Length -gt 100000) { break }
+            } catch { "download failed: $_" | Tee-Object -Append evidence.log }
+          }
+          if (Test-Path itch-setup.exe) {
+            Get-Item itch-setup.exe | Select-Object Length | Tee-Object -Append evidence.log
+            Get-AuthenticodeSignature itch-setup.exe | Format-List Status | Tee-Object -Append evidence.log
+            $p = Start-Process .\itch-setup.exe -ArgumentList '--silent' -PassThru
+            if (-not $p.WaitForExit(120000)) { "itch-setup timeout, killing" | Tee-Object -Append evidence.log; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+            else { "itch-setup exit: $($p.ExitCode)" | Tee-Object -Append evidence.log }
+          }
+          Start-Sleep 5
+          $itch = Get-ChildItem "$env:LOCALAPPDATA\itch" -Recurse -Filter 'itch.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $itch) { $itch = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Depth 4 -Filter 'itch.exe' -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          if ($itch) {
+            "itch.exe: $($itch.FullName)" | Tee-Object -Append evidence.log
+            Get-ChildItem (Split-Path $itch.FullName) -Recurse -Depth 3 -ErrorAction SilentlyContinue |
+              Where-Object Name -match 'butler' | Select-Object FullName | Tee-Object -Append evidence.log
+            Start-Process $itch.FullName
+            Start-Sleep 20
+          } else { "itch.exe NOT FOUND after setup" | Tee-Object -Append evidence.log }
+          Get-Process | Where-Object ProcessName -match 'itch|butler|smartscreen' |
+            Select-Object ProcessName,Id,MainWindowTitle | Tee-Object -Append evidence.log
+
+      - name: Screenshot itch app
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+          $bmp.Save("$PWD\itch-app.png"); "itch-app.png saved" | Tee-Object -Append evidence.log
+
+      - name: "A client-written extract (butler-style, no MOTW) launch"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          # A client process (itch/butler) downloads and extracts; files it writes
+          # carry no Zone.Identifier. Simulate that extraction step exactly:
+          # a non-browser process expands the zip. No browser is involved.
+          New-Item -ItemType Directory -Force client-install | Out-Null
+          Expand-Archive -Path build\HarmlessTest.zip -DestinationPath client-install -Force
+          "=== A streams (expect NO Zone.Identifier) ===" | Tee-Object -Append evidence.log
+          Get-Item client-install\HarmlessTest.exe -Stream * | Tee-Object -Append evidence.log
+          $hasMotw = [bool](Get-Item client-install\HarmlessTest.exe -Stream Zone.Identifier -ErrorAction SilentlyContinue)
+          "A has MOTW: $hasMotw" | Tee-Object -Append evidence.log
+          Remove-Item client-install\launched.txt -ErrorAction SilentlyContinue
+          Start-Process "$PWD\client-install\HarmlessTest.exe"
+          Start-Sleep 8
+          "A launched.txt exists: $(Test-Path client-install\launched.txt)" | Tee-Object -Append evidence.log
+          if (Test-Path client-install\launched.txt) { Get-Content client-install\launched.txt | Tee-Object -Append evidence.log }
+          Get-Process | Where-Object ProcessName -match 'HarmlessTest|smartscreen' |
+            Select-Object ProcessName,Id,MainWindowTitle | Tee-Object -Append evidence.log
+
+      - name: Screenshot A client launch
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+          $bmp.Save("$PWD\A-client-launch.png"); "A-client-launch.png saved" | Tee-Object -Append evidence.log
+          Stop-Process -Name HarmlessTest -Force -ErrorAction SilentlyContinue
+          Start-Sleep 2
+
+      - name: "B control same exe with browser MOTW launch"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force browser-download | Out-Null
+          Copy-Item build\HarmlessTest.exe browser-download\HarmlessTest.exe -Force
+          Set-Content -Path browser-download\HarmlessTest.exe -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`n"
+          "=== B streams (expect Zone.Identifier ZoneId=3) ===" | Tee-Object -Append evidence.log
+          Get-Item browser-download\HarmlessTest.exe -Stream * | Tee-Object -Append evidence.log
+          Get-Content browser-download\HarmlessTest.exe -Stream Zone.Identifier | Tee-Object -Append evidence.log
+          Remove-Item browser-download\launched.txt -ErrorAction SilentlyContinue
+          Start-Process "$PWD\browser-download\HarmlessTest.exe"
+          Start-Sleep 10
+          "B launched.txt exists (expect False if SmartScreen blocks): $(Test-Path browser-download\launched.txt)" | Tee-Object -Append evidence.log
+          Get-Process | Where-Object ProcessName -match 'HarmlessTest|smartscreen' |
+            Select-Object ProcessName,Id,MainWindowTitle | Tee-Object -Append evidence.log
+
+      - name: Screenshot B MOTW control
+        if: always()
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+          $bmp.Save("$PWD\B-motw-control.png"); "B-motw-control.png saved" | Tee-Object -Append evidence.log
+          Get-Content evidence.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: itch-test-evidence
+          path: |
+            evidence.log
+            itch-app.png
+            A-client-launch.png
+            B-motw-control.png
+          if-no-files-found: warn
