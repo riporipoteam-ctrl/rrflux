@@ -44,3 +44,10 @@ $ini = Join-Path $env:GAME_DIR '2026patch.ini'
 if (Test-Path $ini) { Copy-Item $ini (Join-Path $dst '2026patch.ini') -Force }
 Get-ChildItem Env: | Where-Object { $_.Name -match '^(FLUX|RIPO|RR2026|RR_PATCH|RECROOM).*' -and $_.Name -match '(DISABLE|ENABLE|ULTRA|UIFIX|PATCH|KILL)' -and $_.Name -notmatch '(TOKEN|PASS|SECRET|KEY|AUTH)' } |
   Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" } | Set-Content (Join-Path $env:OUT 'patch-switch-environment.txt')
+
+# A summary of activation and UI actions is evidence to inspect, not an automatic UI pass.
+$nativeLog = Join-Path $dst 'FluxRec_2026patch.log'
+if (Test-Path $nativeLog) {
+  Select-String -Path $nativeLog -Pattern '\[Build\]|\[Config\]|\[UiRuntime\]|\[UiFix\]|\[Ultra\]|activation=|Daily|Report Card' |
+    ForEach-Object { $_.Line } | Set-Content (Join-Path $env:OUT 'patch-ui-diagnostics.txt')
+}
