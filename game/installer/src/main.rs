@@ -2364,11 +2364,15 @@ pub(crate) fn spawn_gui(
 pub(crate) fn spawn_gui_launcher(
     rx: std::sync::mpsc::Receiver<gui::GuiMsg>,
 ) -> std::thread::JoinHandle<()> {
-    std::thread::spawn(|| {
+    let (ready_tx, ready_rx) = std::sync::mpsc::channel();
+    let thread = std::thread::spawn(move || {
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            gui::run_gui_launcher(rx)
+            gui::run_gui_launcher(rx, ready_tx)
         }));
-    })
+    });
+    // Sender drop also releases this wait if window creation fails.
+    let _ = ready_rx.recv();
+    thread
 }
 
 /// Installer/update notices are rendered in the launcher window and log.
@@ -2651,6 +2655,15 @@ fn main() {
             _ => {}
         }
     }
+    // Paint before resolving state or doing any verification/network work.
+    let startup = if play_mode || launch_game_mode || updated_mode {
+        let (progress, rx) = progress::channel();
+        let gui = spawn_gui_launcher(rx);
+        progress.set_status("Opening Flux Rec…", 0);
+        Some((progress, gui))
+    } else {
+        None
+    };
     // --dir always wins when explicitly passed; otherwise fall back to the
     // dir persisted by the last successful install, then the default. This
     // resolution happens before --play/--updated dispatch so the launcher
@@ -2665,25 +2678,18 @@ fn main() {
     let photon_voice = resolve_value(voice_arg, "FLUXREC_PHOTON_VOICE", PHOTON_VOICE_DEFAULT);
     let photon_chat = resolve_value(chat_arg, "FLUXREC_PHOTON_CHAT", PHOTON_CHAT_DEFAULT);
 
-    // Matchmaking assigns public clients the provisioned shared server.
-    // Only that host needs the local readiness gate and Playit agent; other
-    // players can launch immediately without a 180-second server sync.
-    if (play_mode || launch_game_mode)
-        && find_game_exe(&dir).is_some()
-        && tachyon::is_provisioned_host(&dir)
-    {
-        tachyon::ensure_server_ready(&dir, &tachyon::match_presence_base(&ns_host));
-        tachyon::kick_off(&dir);
-    }
-
     // The game shortcut checks and installs updates, then starts Flux Rec.
     // The Ripo Team shortcut opens the game store/library UI.
     if launch_game_mode {
-        launcher::run_launcher(&dir, &ns_host, &photon_rt, &photon_voice, &photon_chat);
+        launcher::run_launcher(
+            &dir, &ns_host, &photon_rt, &photon_voice, &photon_chat, startup.unwrap(),
+        );
     }
     // Never returns.
     if play_mode {
-        library::run_library(&dir, &ns_host, &photon_rt, &photon_voice, &photon_chat);
+        library::run_library(
+            &dir, &ns_host, &photon_rt, &photon_voice, &photon_chat, startup.unwrap(),
+        );
     }
 
     // v1.1.22 WINGET / SILENT INSTALL: truly non-interactive.
@@ -2723,8 +2729,11 @@ fn main() {
                     // player: launch the already-installed game instead of
                     // dying here. (UAC cancel also lands in this arm.)
                     eprintln!("[updated] elevation unavailable ({e}) — launching installed game.");
-                    let (progress, rx) = progress::channel();
-                    let gui_thread = spawn_gui_launcher(rx);
+                    let (progress, gui_thread) = startup.unwrap();
+                    if let Some(server) = tachyon::prepare_after_gui(&dir, &ns_host) {
+                        progress.set_status("Waiting for local room server…", 92);
+                        let _ = server.join();
+                    }
                     launcher::launch_game(&dir, &progress);
                     progress.done();
                     let _ = gui_thread.join();
@@ -2756,8 +2765,15 @@ fn main() {
     // Install mode: pretty window + hidden console from here on.
     // No Windows Security tutorial or modal prompt is shown.
     println!("Flux Rec setup — installing to {}", dir.display());
-    let (progress, rx) = progress::channel();
-    let gui_thread = spawn_gui(rx);
+    let (progress, gui_thread) = startup.unwrap_or_else(|| {
+        let (progress, rx) = progress::channel();
+        (progress, spawn_gui(rx))
+    });
+    let server = if updated_mode {
+        tachyon::prepare_after_gui(&dir, &ns_host)
+    } else {
+        None
+    };
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -2792,6 +2808,10 @@ fn main() {
     if updated_mode {
         // Spawned by the launcher for an update: the update is fully
         // installed now, so launch the game before exiting.
+        if let Some(server) = server {
+            progress.set_status("Waiting for local room server…", 96);
+            let _ = server.join();
+        }
         launcher::launch_game(&dir, &progress);
     } else {
         progress.set_status("Install complete!", 100);

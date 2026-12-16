@@ -43,6 +43,8 @@ pub enum Theme {
 
 /// Config for the library window.
 pub struct LibraryConfig {
+    /// First paint completed; dropping this sender also releases failed startup.
+    pub ready: Sender<()>,
     pub theme: Theme,
     pub version: String,
     pub install_dir: PathBuf,
@@ -119,6 +121,7 @@ mod release_label_tests {
 // ---------------------------------------------------------------------------
 #[cfg(not(windows))]
 pub fn run_library_gui(_config: LibraryConfig, rx: Receiver<crate::library::LibMsg>) {
+    let _ = _config.ready.send(());
     while rx.recv().is_ok() {}
 }
 
@@ -609,6 +612,9 @@ mod imp {
             }
 
             SetTimer(hwnd, TIMER_ID, TIMER_MS, None);
+
+            let _ = UpdateWindow(hwnd);
+            let _ = config.ready.send(());
 
             // Pump LibMsg on the timer; run the message loop.
             let mut msg = MSG::default();

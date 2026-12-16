@@ -438,6 +438,7 @@ pub fn run_library(
     photon_rt: &str,
     photon_voice: &str,
     photon_chat: &str,
+    startup: (crate::progress::Progress, std::thread::JoinHandle<()>),
 ) -> ! {
     let (cmd_tx, cmd_rx): (Sender<LibCmd>, Receiver<LibCmd>) = mpsc::channel();
     let (msg_tx, msg_rx): (Sender<LibMsg>, Receiver<LibMsg>) = mpsc::channel();
@@ -448,7 +449,9 @@ pub fn run_library(
     let mut install_dir_generation = 0u64;
 
     // GUI thread: the library window.
+    let (ready_tx, ready_rx) = mpsc::channel();
     let gui_config = gui_library::LibraryConfig {
+        ready: ready_tx,
         theme,
         version: version.clone(),
         install_dir: install_dir.clone(),
@@ -458,6 +461,10 @@ pub fn run_library(
     let gui_thread = std::thread::spawn(move || {
         gui_library::run_library_gui(gui_config, msg_rx);
     });
+
+    let _ = ready_rx.recv();
+    startup.0.done();
+    let _ = startup.1.join();
 
     // Worker thread: fast pre-launch checks + player count.
     let dir_w = install_dir.clone();
@@ -582,17 +589,15 @@ fn worker_checks(dir: &Path, _ns_host: &str, generation: u64, msg_tx: &Sender<Li
         return;
     }
 
-    // Do the update check on a current-thread runtime.  Availability is never
-    // cached: otherwise a launcher opened shortly after a new release can
-    // incorrectly say it is up to date for an hour.  The request itself has a
-    // short timeout, so this does not hold up the library UI.
+    // Refresh expired update metadata on this worker, sharing the five-minute
+    // no-update cache with Play. Explicit update actions still check live.
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build();
     let decision = match rt {
         Ok(r) => {
             let (progress, _rx) = crate::progress::channel();
-            r.block_on(crate::updater::check_for_updates(dir, &progress))
+            r.block_on(crate::updater::check_for_updates_cached(dir, &progress))
         }
         Err(_) => crate::updater::UpdateDecision::CheckFailed,
     };
@@ -941,7 +946,7 @@ fn verify_and_repair_core_files(
 }
 
 /// PLAY was clicked: run the full pre-launch sequence (verify, repair,
-/// update, launch), then show the splash and start the game.
+/// update, launch) behind the progress splash.
 fn do_play(
     dir: &Path,
     ns_host: &str,
@@ -950,6 +955,21 @@ fn do_play(
     photon_chat: &str,
     msg_tx: &Sender<LibMsg>,
 ) -> ! {
+    let (splash_progress, splash_rx) = crate::progress::channel();
+    let splash_gui = crate::spawn_gui_launcher(splash_rx);
+    let server = crate::tachyon::prepare_after_gui(dir, ns_host);
+    let _ = msg_tx.send(LibMsg::CloseGui);
+    let (launch_tx, launch_rx) = mpsc::channel();
+    let forwarded_progress = splash_progress.clone();
+    std::thread::spawn(move || {
+        for message in launch_rx {
+            if let LibMsg::Progress { percent, stage, detail } = message {
+                forwarded_progress.set_status(&stage, percent);
+                forwarded_progress.set_detail(detail);
+            }
+        }
+    });
+    let msg_tx = &launch_tx;
     let send = |percent: u8, stage: &str| {
         let _ = msg_tx.send(LibMsg::Progress {
             percent,
@@ -1065,7 +1085,8 @@ fn do_play(
     // so repeat launches don't sit on a GitHub round-trip behind the splash.
     // Only a no-update result is cached — an available update or a failed
     // check is never cached and is re-checked live here — and the explicit
-    // "Check for updates" button plus the startup worker still check live,
+    // "Check for updates" button still checks live. The startup worker shares
+    // this TTL,
     // so a new release is surfaced within minutes, not missed for an hour
     // (the v1.0.7 bug this replaces the always-live check for).
     {
@@ -1165,24 +1186,15 @@ fn do_play(
     //     }
     // }
 
-    // Launch!
+    if let Some(server) = server {
+        send(92, "Waiting for local room server…");
+        let _ = server.join();
+    }
     send(95, "Launching Flux Rec…");
-    let _ = msg_tx.send(LibMsg::CloseGui);
-    std::thread::sleep(Duration::from_millis(400));
-
-    // Show the splash, then start the game.
-    let (splash_tx, splash_rx) = mpsc::channel();
-    let theme = load_theme();
-    std::thread::spawn(move || {
-        gui_library::run_splash_gui(theme, splash_rx);
-    });
-
-    let (progress, _rx) = crate::progress::channel();
-    crate::launcher::launch_game(dir, &progress);
-
-    // Give the game a moment to start, then close the splash.
+    crate::launcher::launch_game(dir, &splash_progress);
     std::thread::sleep(Duration::from_secs(4));
-    let _ = splash_tx.send(());
+    splash_progress.done();
+    let _ = splash_gui.join();
     std::process::exit(0);
 }
 

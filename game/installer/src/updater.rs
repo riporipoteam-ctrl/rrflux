@@ -499,13 +499,24 @@ mod tests {
     }
 
     #[test]
-    fn last_check_record_is_written_and_parseable() {
+    fn launch_cache_requires_current_version_and_unexpired_timestamp() {
         let d = std::env::temp_dir().join("fluxrec-upd-test");
         let _ = std::fs::create_dir_all(&d);
         stamp_cache(&d);
         let txt = std::fs::read_to_string(cache_path(&d)).unwrap();
-        let then: u64 = txt.trim().parse().expect("timestamp must parse");
+        let fields: Vec<_> = txt.split_whitespace().collect();
+        assert_eq!(fields.len(), 2);
+        assert_eq!(parse_version(fields[0]), Some(current_version()));
+        let then: u64 = fields[1].parse().expect("timestamp must parse");
         assert!(then > 0 && then <= now_secs());
+        assert!(launch_check_is_fresh(&d));
+        std::fs::write(
+            cache_path(&d),
+            format!("{} {}", fields[0], now_secs() - LAUNCH_CHECK_CACHE_SECS),
+        ).unwrap();
+        assert!(!launch_check_is_fresh(&d));
+        std::fs::write(cache_path(&d), format!("0.0.0 {}", now_secs())).unwrap();
+        assert!(!launch_check_is_fresh(&d));
         let _ = std::fs::remove_dir_all(&d);
     }
 }
