@@ -57,9 +57,10 @@ pub fn run_launcher(
     photon_rt: &str,
     photon_voice: &str,
     photon_chat: &str,
+    startup: (Progress, std::thread::JoinHandle<()>),
 ) -> ! {
-    let (progress, rx) = crate::progress::channel();
-    let gui_thread = crate::spawn_gui_launcher(rx);
+    let (progress, gui_thread) = startup;
+    let server = crate::tachyon::prepare_after_gui(dir, ns_host);
     ensure_recnet_hosts_entry();
 
     let rt = tokio::runtime::Builder::new_current_thread()
@@ -336,6 +337,10 @@ pub fn run_launcher(
     // Account linking is available on flux.sitey.my; launch never prompts.
 
     // 3. Launch the game.
+    if let Some(server) = server {
+        progress.set_status("Waiting for local room server…", 92);
+        let _ = server.join();
+    }
     launch_game(dir, &progress);
     progress.done();
     std::thread::sleep(Duration::from_millis(500));
