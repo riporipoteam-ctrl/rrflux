@@ -1,7 +1,9 @@
 import { Hono } from 'hono'
 import { useWorkersLogger } from 'workers-tagged-logger'
 
+import { officialMessages } from '@repo/domain/src/official-messages'
 import { withNotFound, withOnError } from '@repo/hono-helpers'
+import { validateAndGetAccountId } from '@repo/jwt'
 
 import type { App } from './context'
 
@@ -19,9 +21,14 @@ const app = new Hono<App>()
 	.onError(withOnError())
 	.notFound(withNotFound())
 
-	// In-app message channels (Announcements, ...). No messages are authored on this server;
-	// an empty list is the client's "nothing new" and stops InAppMessages retrying a 404.
-	.get('/iam/me/channels/:channel', (c) => c.json([]))
+	// IAM supplies the watch Official tab, independently of home-screen banners.
+	.get('/iam/me/channels/:channel', async (c) => {
+		c.header('Cache-Control', 'private, no-store')
+		if (c.req.param('channel') !== 'Announcements') return c.json([])
+		const id = await (async () =>
+			validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get()))().catch(() => null)
+		return c.json(await officialMessages(c.env.DB, id))
+	})
 
 	.get('/', async (c) => {
 		return c.text('hello, world!')

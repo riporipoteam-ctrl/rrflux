@@ -8,6 +8,7 @@ export type Env = SharedHonoEnv & {
 	 * `auth` verify here.
 	 */
 	JWT_SECRET: SecretsStoreSecret
+	DB: D1Database
 }
 
 /** Variables can be extended */
