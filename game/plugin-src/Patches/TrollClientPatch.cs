@@ -121,11 +121,11 @@ internal static class TrollClientPatch
         // the pooled one is still alive.
         if ((!haveLiveTarget && now >= _nextHideScan) || now >= _nextSlowScan)
         {
-            _nextHideScan = now + 2f;
+            _nextHideScan = now + 1f;
             _nextSlowScan = now + 10f;
             HideReportCard();
         }
-        if (now >= _nextPoll) { _nextPoll = now + 2f; PollCommands(); }
+        if (now >= _nextPoll) { _nextPoll = now + 10f; PollCommands(); }
         if (Frozen) FreezeTick();
     }
 
@@ -154,7 +154,7 @@ internal static class TrollClientPatch
             {
                 var text = FluxUi.GetText(label);
                 var go = FluxUi.GoOf(label);
-                bool hit = text.IndexOf("report card", StringComparison.OrdinalIgnoreCase) >= 0
+                bool hit = text.IndexOf("report card", StringComparison.OrdinalIgnoreCase) >= 0 || text.IndexOf("get report", StringComparison.OrdinalIgnoreCase) >= 0
                            || go.name.IndexOf("ReportCard", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (!hit) continue;
                 // Deactivate the clickable ancestor (the button/card), not

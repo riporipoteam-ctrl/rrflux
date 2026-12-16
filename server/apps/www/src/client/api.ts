@@ -142,11 +142,22 @@ interface CallOptions {
 	refusal?: string
 }
 
+const getCache = new Map<string, { at: number; data: unknown }>()
+const inflight = new Map<string, Promise<unknown>>()
 /** Call a worker. Returns the parsed body, or throws with something worth showing. */
 export async function call<T = Record<string, unknown>>(
 	url: string,
 	opts: CallOptions = {}
 ): Promise<T> {
+	const isGet = (opts.method ?? (opts.form || opts.json !== undefined || opts.multipart ? 'POST' : 'GET')) === 'GET'
+	const cacheKey = isGet && !opts.authed ? url : null
+	if (cacheKey) {
+		const hit = getCache.get(cacheKey)
+		if (hit && Date.now() - hit.at < 60_000) return hit.data as T
+		const pending = inflight.get(cacheKey)
+		if (pending) return pending as Promise<T>
+	}
+	const run = async (): Promise<T> => {
 	const headers: Record<string, string> = {}
 	if (opts.authed && token) headers.authorization = `Bearer ${token}`
 	let body: string | FormData | undefined
@@ -180,7 +191,13 @@ export async function call<T = Record<string, unknown>>(
 		}
 		throw new Error(errorMessage(data, res.status))
 	}
+	if (cacheKey) getCache.set(cacheKey, { at: Date.now(), data })
 	return data as T
+	}
+	if (!cacheKey) return run()
+	const promise = run().finally(() => inflight.delete(cacheKey))
+	inflight.set(cacheKey, promise)
+	return promise
 }
 
 /** Small hook wrapping a submit handler with pending/error/success state. */

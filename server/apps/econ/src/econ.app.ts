@@ -4188,8 +4188,10 @@ const app = new Hono<App>({ strict: false })
 			const accountId = await authedId(c)
 			if (accountId === null) return c.json(myProgress)
 			// Merge stored progress over the static default
-			const statuses = await getObjectiveStatuses(c.env.DB, accountId)
-			const groupStatuses = await getObjectiveGroupStatuses(c.env.DB, accountId)
+			const [statuses, groupStatuses] = await Promise.all([
+				getObjectiveStatuses(c.env.DB, accountId),
+				getObjectiveGroupStatuses(c.env.DB, accountId),
+			])
 			if (statuses.size === 0 && groupStatuses.size === 0) return c.json(myProgress)
 			return c.json({
 				Objectives: (myProgress.Objectives as Array<Record<string, unknown>>).map((obj) => {
@@ -7441,9 +7443,9 @@ app
 			responses: { 200: json(JsonObject, 'The current weekly challenge') },
 		}),
 		async (c) => {
-			const rotation = withWeeklyGift(buildRotation(new Date()), await loadEquipmentGiftPool(c))
-			const id = await authedId(c)
-			if (id === null) return c.json(rotation)
+			const [pool, id] = await Promise.all([loadEquipmentGiftPool(c), authedId(c)])
+			const rotation = withWeeklyGift(buildRotation(new Date()), pool)
+			if (id === null) { c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300'); return c.json(rotation) }
 			const statuses = await getChallengeStatuses(c.env.DB, id, rotation.ChallengeMapId)
 			if (statuses.size === 0) return c.json(rotation)
 			// Rebuild rather than mutate: the generated rotation is cached module state shared

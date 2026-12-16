@@ -153,6 +153,7 @@ const app = new Hono<App>()
 	// one build works for any operator. The site key is public (it ships in the widget
 	// markup either way); the secret never leaves the worker.
 	.get('/api/config', async (c) => {
+		c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
 		const [keys, discord] = await Promise.all([turnstileKeys(c.env), discordConfig(c.env)])
 		return c.json({
 			signupEnabled: keys !== null,
@@ -187,6 +188,7 @@ const app = new Hono<App>()
 	// a field rather than off HTTP 200, and so a real health signal can replace the
 	// constant without changing the payload's shape.
 	.get('/server-status', withDefaultCors(), async (c) => {
+		c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 		return c.json({
 			status: 'online',
 			// One presence row per account, expired rows excluded — see countOnlinePlayers.
