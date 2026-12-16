@@ -2811,6 +2811,20 @@ describe('econ endpoints', () => {
 		expect(legacy.StoreItems.find((item) => item.PurchasableItemId === 32322)?.Prices).toEqual([])
 	})
 
+	test('website storefront pages preserve full-catalog purchase identities and prices', async () => {
+		const full = await exports.default.fetch(`${ORIGIN}/api/storefronts/v3/3`)
+		const page = await exports.default.fetch(`${ORIGIN}/api/storefronts/v3/3?view=web&skip=48&take=10`)
+		expect(full.status).toBe(200)
+		expect(page.status).toBe(200)
+		const original = await full.json() as any
+		const compact = await page.json() as any
+		expect(compact.TotalResults).toBe(original.StoreItems.length)
+		expect(compact.StoreItems).toHaveLength(10)
+		expect(compact.StoreItems[0].PurchasableItemId).toBe(original.StoreItems[48].PurchasableItemId)
+		expect(compact.StoreItems[0].Prices).toEqual(original.StoreItems[48].Prices)
+		expect(compact.StoreItems[0].GiftDrop.AvatarItemDesc).toEqual(original.StoreItems[48].GiftDrop.AvatarItemDesc)
+	})
+
 	// Room storefronts (v4/room/{id}): the 2023 client calls this when opening the
 	// store in a room. Room ids map to their storefront catalogs; room 2 (Rec Center)
 	// gets the dynamic rotation.

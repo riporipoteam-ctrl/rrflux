@@ -14,6 +14,7 @@ import { withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
 
 import { imageBytes, json, ServiceStatus } from './openapi'
 import { EMBEDDED_PREVIEWS } from './embedded-previews'
+import recoveredStoreThumbnails from '../static/recovered-store-thumbnails.json'
 import bundledRoomImages from '../static/room-image-assets.json'
 
 import type { BlobBinding, BlobRead } from '@repo/blob-store'
@@ -43,6 +44,7 @@ async function fetchCanonicalImage(c: Context<App>, key: string): Promise<Respon
 	if (url.origin === CANONICAL_IMAGE_ORIGIN) return null
 	url.protocol = 'https:'
 	url.host = new URL(CANONICAL_IMAGE_ORIGIN).host
+	url.pathname = `/${key}`
 
 	// Edge cache: thumbnails used to be re-fetched upstream on EVERY request (store grids,
 	// backpack, profile photos fire dozens in parallel), which is why photos/thumbnails
@@ -243,6 +245,7 @@ const ROOM_THUMBNAIL_WIDTH = 512
 
 /** Room ImageNames whose bytes never landed — serve a real image, not the 1x1. */
 const DEAD_ROOM_IMAGE_REMAP: Readonly<Record<string, string>> = {
+	...recoveredStoreThumbnails,
 	'PaintballVR.jpg': 'Paintball.jpg',
 	'bjmya6o1ald5fv8qj83iyms2u.png': 'GoldenTrophy.jpg',
 }
@@ -892,11 +895,11 @@ app.get(
 				// The fallback is a stand-in for a missing key, not the real object: never
 				// cache it as immutable, or clients keep the wrong image for 30 days after
 				// the real upload lands under this key.
-				headers.set('cache-control', 'no-store')
+				headers.set('cache-control', 'public, max-age=60')
 				// Edge-only negative cache (see edgeCached): dead keys (1,133 of
 				// 4,063 storefront thumbnails are bare hashes that resolve to
 				// this 1x1) otherwise pay ASSETS + canonical + Firestore on
-				// EVERY request, forever. The client still sees no-store.
+				// EVERY request, forever. Clients recheck after 60 seconds.
 				headers.set('x-negative-cache', '60')
 				applyStubSignature(headers, signing)
 				// This 1×1 image is deliberately only a missing-object placeholder. Passing
@@ -1009,7 +1012,7 @@ app.get(
  * Whole-response edge cache for GET /:key. A miss pays the blob-store read (a
  * Firestore round trip), the optional WASM resize and signing; a hit is one local
  * cache lookup. Only full 200 answers that are themselves cacheable are stored
- * (never the no-store fallback, a 503, a 304 or a ranged 206), keyed by the full
+ * (never a 503, a 304 or a ranged 206; missing images expire after 60 seconds), keyed by the full
  * URL so every width/sig variant caches separately. Watch/store thumbnails were
  * re-resized per isolate before (the in-memory resize cache holds 32 entries).
  */
@@ -1048,6 +1051,7 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 	if (eff?.width) keyUrl.searchParams.set('w', String(eff.width))
 	if (eff?.height) keyUrl.searchParams.set('h', String(eff.height))
 	if (eff?.cropSquare) keyUrl.searchParams.set('crop', '1')
+	keyUrl.searchParams.set('__imageCacheVersion', '2')
 	const key = new Request(keyUrl.toString(), { method: 'GET' })
 	const wantsSig = reqUrl.searchParams.get('sig') === 'p1'
 	const fixSignature = (res: Response): Response => {
@@ -1066,11 +1070,10 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 			const inm = req.headers.get('if-none-match')?.replace(/"/g, '')
 			const etag = hit.headers.get('etag')?.replace(/"/g, '')
 			if (inm && etag && inm === etag) return new Response(null, { status: 304, headers: hit.headers })
-			// Negative-cache hit: still answer no-store so clients recheck
-			// promptly once the real upload lands.
+			// A missing object may be cached for only 60 seconds, never immutable.
 			if (hit.headers.get('x-negative-cache')) {
 				const headers = new Headers(hit.headers)
-				headers.set('cache-control', 'no-store')
+				headers.set('cache-control', 'public, max-age=60')
 				return fixSignature(new Response(hit.body, { status: hit.status, headers }))
 			}
 			return fixSignature(hit)
@@ -1090,8 +1093,8 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 			// carry none, so client revalidation can answer 304 at the edge
 			// instead of re-downloading the whole image.
 			if (!headers.get('etag')) {
-				const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(keyUrl.toString()))
-				headers.set('etag', [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join(''))
+				const digest = await crypto.subtle.digest('SHA-256', await stored.clone().arrayBuffer())
+				headers.set('etag', `"${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')}"`)
 			}
 			c.executionCtx.waitUntil(cache.put(key, new Response(stored.body, { status: stored.status, headers })))
 		} catch {

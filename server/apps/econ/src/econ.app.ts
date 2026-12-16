@@ -65,6 +65,7 @@ const staticCatalogResponse = (body: string) =>
 	})
 import myProgress from '../static/my-progress.json'
 import questRewards from '../static/quest-rewards.json'
+import { webStorefront } from './web-storefront'
 import { getAvatar, setAvatar } from './avatar-db'
 import {
 	ALL_PLATFORMS,
@@ -6672,6 +6673,11 @@ app.get(
 		})
 		if (!catalog) {
 			return c.json({ success: false, error: { message: 'not found' } }, 404)
+		}
+		if (c.req.query('view') === 'web') {
+			return c.json(
+				webStorefront(catalog as unknown as Record<string, unknown>, c.req.query('skip'), c.req.query('take'))
+			)
 		}
 		// Paginate store items if requested (skip/take or offset/limit).
 		// Defaults to full catalog for backward compatibility.
