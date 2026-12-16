@@ -51,29 +51,17 @@ use the accounts routes; those are separate persistence paths. API photo-tagging
 (`routes/images.ts`) does directly read/write the shared KV bag; it is a separate
 existing writer and does not use these strong-store RPCs.
 
-## Official tab: investigated, intentionally unchanged
+## Official tab: follow-up implementation
 
-Both stubs return `[]` for every channel, without authentication/storage:
+The initial investigation found empty IAM stubs on both API and Cards and no
+client DTO in the checkout. The follow-up recovered the real 2026 metadata and
+native Utf8Json formatter from historical GitHub artifact 15892617213. Both IAM
+routes now read D1 announcements and return verified InAppMessageDTO records,
+with JSON text in Content. Cards adds a shared D1 binding. No Firebase document
+or channel creation is needed; production already contains two custom messages.
 
-- `server/apps/api/src/routes/account.ts`: `/iam/me/channels/:type`
-- `server/apps/cards/src/cards.app.ts`: `/iam/me/channels/:channel`
-
-`server/apps/ns/src/endpoints.ts` advertises Cards on the **cards** worker.
-HANDOFF.md also records the 2026 client requesting the route on cards. Fixing only
-API would therefore miss the actual host. No channel-card DTO, nonempty fixture,
-or alternate backed IAM channel handler exists in this checkout. The existing
-announcement DTO is a banner DTO, not evidence of the IAM card contract. Per
-Router's instruction, this branch does not invent a client payload.
-
-Smallest safe follow-up once a captured response/client DTO is available: a
-read-only SELECT of active announcement rows, reuse target-account filtering and
-int32 ID mapping from API gameplay announcements, serialize with the verified
-IAM DTO, and serve Announcements on cards (plus API alias) with private/no-store.
-Keep unknown channels `[]`; unauthenticated callers must never see targeted rows;
-missing tables/storage should return `[]`. Cards currently lacks a DB binding
-and JWT validation dependency: it needs shared D1 + auth wiring, or a service
-binding to an authenticated API read handler. Avoid the lazy-DDL admin listing
-helper on this read-only route. Deploy **cards and api** for that follow-up, not
-playersettings alone. Verify `/iam/me/channels/Announcements` on the advertised
-Cards host, then verify a published custom announcement in-game. Client shape and
-Official-tab rendering remain unverified and unresolved by this settings patch.
+See [Official announcements](../../../docs/official-announcements.md) for client
+contract provenance, production settings SignalR evidence (refresh at 606 ms),
+publication flow, and Router deployment/visual acceptance steps. Deploy the
+announcements follow-up with `workers=cards,api`; settings itself is already
+live (notify + playersettings, Deploy #275, per Router).
