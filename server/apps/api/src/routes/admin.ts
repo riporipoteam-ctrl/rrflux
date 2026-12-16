@@ -41,6 +41,7 @@ import {
 	setLoadingScreenActive,
 } from '../loading-screens-db'
 import {
+	clientAnnouncementId,
 	deleteAnnouncement,
 	ensureAnnouncementTable,
 	listAnnouncements,
@@ -1991,7 +1992,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		}
 
 		const payload: AnnouncementPayload = {
-			AnnouncementId: announcementId,
+			AnnouncementId: clientAnnouncementId(announcementId),
 			AnnouncementType: 1,
 			Title: title,
 			Body: body,
@@ -2059,13 +2060,13 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				await Promise.allSettled(
 					removed.targetAccountIds.map((accountId) =>
 						hub.notifyPlayer(accountId, NotificationType.AnnouncementDelete, {
-							AnnouncementId: removed.announcementId,
+							AnnouncementId: clientAnnouncementId(removed.announcementId),
 						})
 					)
 				)
 			} else {
 				await hub.broadcast(NotificationType.AnnouncementDelete, {
-					AnnouncementId: removed.announcementId,
+					AnnouncementId: clientAnnouncementId(removed.announcementId),
 				})
 			}
 		} catch {
@@ -2097,7 +2098,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			switch (action) {
 				case 'jumpscare': {
 					const payload: AnnouncementPayload = {
-						AnnouncementId: Date.now() * 1024 + 7,
+						AnnouncementId: clientAnnouncementId(Date.now() * 1024 + 7),
 						AnnouncementType: 1,
 						Title: message || 'BOO!',
 						Body: 'The owner is watching you...',

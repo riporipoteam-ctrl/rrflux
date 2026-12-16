@@ -33,7 +33,14 @@ export async function fetchPageSource(c: Context<App>, type: string): Promise<Re
 	// Forwarding the original request keeps its conditional headers, so the binding
 	// answers 304 on a match; only the URL is rewritten to the asset's path.
 	const res = await c.env.ASSETS.fetch(new Request(new URL(`/${type}.json`, c.req.url), c.req.raw))
-	return res.ok || res.status === 304 ? res : null
+	if (!res.ok && res.status !== 304) return null
+	// The asset binding stamps `max-age=0, must-revalidate`, so every watch
+	// open revalidated the layout. Layouts only change on deploy and the etag
+	// still guards correctness: let clients/edge hold one for 5 minutes and
+	// serve stale while revalidating after that.
+	const headers = new Headers(res.headers)
+	headers.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+	return new Response(res.body, { status: res.status, headers })
 }
 
 /**
@@ -61,12 +68,28 @@ export type SectionRow = Record<string, unknown>
  * the FILE's etag get a bodiless 304 — wrong for a response that is a subset of the file
  * rather than the file itself.
  */
-export async function readSections(c: Context<App>, name: string): Promise<SectionRow[] | null> {
-	if (!SAFE_NAME.test(name)) return null
+// Parsed section files, memoized per isolate: they are deploy-time static
+// assets, so re-fetching + re-parsing the catalogue (and up to 8 store pages)
+// on every /sections/bulk was pure repeat work. A miss/failure is NOT cached
+// (a file published by the next deploy must not stay 404 in a warm isolate
+// that predates it — though a new deploy gets fresh isolates anyway).
+const parsedSections = new Map<string, Promise<SectionRow[] | null>>()
 
-	const res = await c.env.ASSETS.fetch(new URL(`/${name}.json`, c.req.url))
-	if (!res.ok) return null
-
-	const rows: unknown = await res.json()
-	return Array.isArray(rows) ? (rows as SectionRow[]) : null
+export function readSections(c: Context<App>, name: string): Promise<SectionRow[] | null> {
+	if (!SAFE_NAME.test(name)) return Promise.resolve(null)
+	let cached = parsedSections.get(name)
+	if (!cached) {
+		cached = (async () => {
+			const res = await c.env.ASSETS.fetch(new URL(`/${name}.json`, c.req.url))
+			if (!res.ok) return null
+			const rows: unknown = await res.json()
+			return Array.isArray(rows) ? (rows as SectionRow[]) : null
+		})().catch(() => null)
+		parsedSections.set(name, cached)
+		// Don't pin a miss/failure for the isolate's life.
+		void cached.then((rows) => {
+			if (rows === null && parsedSections.get(name) === cached) parsedSections.delete(name)
+		})
+	}
+	return cached
 }

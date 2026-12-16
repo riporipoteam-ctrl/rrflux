@@ -2213,11 +2213,15 @@ async function hydrateRoom(db: D1Database, room: Room | null): Promise<Room | nu
 async function hydrateRooms(
 	db: D1Database,
 	rooms: Room[],
-	stats?: Map<number, RoomStats>
+	stats?: Map<number, RoomStats>,
+	// Feeds that ranked on tags already attached them to every candidate
+	// (parseAllWithTags); re-reading the page slice's tags is a wasted D1
+	// round trip on every watch/discovery open.
+	tagsAttached = false
 ): Promise<Room[]> {
 	await Promise.all([
 		attachSubRooms(db, rooms),
-		attachTags(db, rooms),
+		tagsAttached ? Promise.resolve() : attachTags(db, rooms),
 		attachStats(db, rooms, stats),
 	])
 	return rooms
@@ -2301,6 +2305,64 @@ export async function getSubRoomSaves(
 		.bind(subRoomId)
 		.all<SubRoomSaveRow>()
 	return results.map(parseSubRoomSaveRow)
+}
+
+/**
+ * One page of a subroom's save history plus the full count, newest first.
+ * The join path asks for a page (often just the newest save) — paging in SQL
+ * means the rest of the history's scene blobs never cross D1 or get parsed,
+ * where reading the whole history and slicing in memory made every room
+ * entry slower the more often the room had ever been saved. `take` undefined
+ * = everything from `skip` (the routes' no-take default). Page and count run
+ * in parallel: one round-trip deep, not two.
+ */
+export async function getSubRoomSavesPage(
+	db: D1Database,
+	subRoomId: number,
+	skip: number,
+	take?: number
+): Promise<{ saves: SubRoomDataSave[]; total: number }> {
+	const [page, count] = await Promise.all([
+		db
+			.prepare(
+				`SELECT sub_room_data_save_id, sub_room_id, data FROM subroom_save
+				 WHERE sub_room_id = ?1 ORDER BY sub_room_data_save_id DESC
+				 LIMIT ?2 OFFSET ?3`
+			)
+			.bind(subRoomId, take ?? -1, skip)
+			.all<SubRoomSaveRow>(),
+		db
+			.prepare('SELECT COUNT(*) AS n FROM subroom_save WHERE sub_room_id = ?1')
+			.bind(subRoomId)
+			.first<{ n: number }>(),
+	])
+	return { saves: page.results.map(parseSubRoomSaveRow), total: count?.n ?? 0 }
+}
+
+/**
+ * The two facts the subroom-saves gate needs — the room's creator and whether
+ * the subroom belongs to it — in ONE indexed query. The gate used to hydrate
+ * the whole room (blob + subrooms + current saves + tags + stats, 4-5
+ * queries) just to read `CreatorAccountId` and check the subroom exists, on
+ * the room-entry path. Null when the room doesn't exist.
+ */
+export async function getRoomSaveAccess(
+	db: D1Database,
+	roomId: number,
+	subRoomId: number
+): Promise<{ creatorAccountId: number | null; hasSubRoom: boolean } | null> {
+	const row = await db
+		.prepare(
+			`SELECT creator_account_id AS creator,
+			        EXISTS (SELECT 1 FROM subroom
+			                WHERE subroom.room_id = room.room_id
+			                  AND subroom.sub_room_id = ?2) AS has_sub
+			 FROM room WHERE room_id = ?1`
+		)
+		.bind(roomId, subRoomId)
+		.first<{ creator: number | null; has_sub: number }>()
+	if (!row) return null
+	return { creatorAccountId: row.creator, hasSubRoom: row.has_sub === 1 }
 }
 
 /**
@@ -2901,7 +2963,7 @@ export async function searchRooms(
 	}
 
 	return {
-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take)),
+		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), undefined, true),
 		TotalResults: rooms.length,
 	}
 }
@@ -3087,6 +3149,11 @@ export async function getHotRooms(
 		isPseudo ? [] : [[t, ...(TAG_ALIASES[t] ?? [])]],
 		LISTABLE_WHERE
 	)
+	// Independent reads in ONE wave: the candidate rooms (+their tags), live
+	// head-counts and engagement stats don't depend on each other. Sequentially
+	// this was 4 D1 round trips before hydration even started, on every watch
+	// open. `new` ranks on neither players nor stats, so it doesn't ask.
+	const ranking = t === NEW_TAG ? null : Promise.all([countPlayersByRoom(db), getRoomStats(db)])
 	const { results } = await db
 		.prepare(sql)
 		.bind(...binds)
@@ -3100,7 +3167,7 @@ export async function getHotRooms(
 			.filter((r) => !isRRO(r))
 			.sort((a, b) => createdAt(b) - createdAt(a) || roomIdOf(b) - roomIdOf(a))
 		return {
-			Results: await hydrateRooms(db, fresh.slice(skip, skip + take)),
+			Results: await hydrateRooms(db, fresh.slice(skip, skip + take), undefined, true),
 			TotalResults: fresh.length,
 		}
 	}
@@ -3112,9 +3179,8 @@ export async function getHotRooms(
 	}
 	if (isRroFilter) rooms = rooms.filter(isRRO)
 
-	const players = await countPlayersByRoom(db)
+	const [players, stats] = await ranking!
 	const playerCount = (r: Room): number => players.get(roomIdOf(r)) ?? 0
-	const stats = await getRoomStats(db)
 	rooms.sort(
 		(a, b) =>
 			playerCount(b) - playerCount(a) ||
@@ -3122,7 +3188,7 @@ export async function getHotRooms(
 			roomIdOf(a) - roomIdOf(b)
 	)
 	return {
-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), stats),
+		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), stats, true),
 		TotalResults: rooms.length,
 	}
 }
@@ -3180,12 +3246,12 @@ export async function getRecentlyUpdatedRooms(
 	skip: number,
 	take: number
 ): Promise<{ Results: Room[]; TotalResults: number }> {
-	const { results } = await db
-		.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`)
-		.all<RoomRow>()
+	const [{ results }, published] = await Promise.all([
+		db.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`).all<RoomRow>(),
+		lastPublishedAtByRoom(db),
+	])
 	const rooms = parseAll(results).filter((r) => isListable(r) && isPlayerMade(r))
 
-	const published = await lastPublishedAtByRoom(db)
 	const updatedAt = (r: Room): number => published.get(roomIdOf(r)) ?? createdAt(r)
 	rooms.sort((a, b) => updatedAt(b) - updatedAt(a) || roomIdOf(b) - roomIdOf(a))
 
@@ -3238,10 +3304,10 @@ export async function getRecommendedRooms(
 	skip: number,
 	take: number
 ): Promise<Room[]> {
-	const { results } = await db
-		.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`)
-		.all<RoomRow>()
-	const stats = await getRoomStats(db)
+	const [{ results }, stats] = await Promise.all([
+		db.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`).all<RoomRow>(),
+		getRoomStats(db),
+	])
 	return hydrateRooms(
 		db,
 		parseAll(results)
@@ -3269,14 +3335,16 @@ export async function getTrendingRooms(
 	skip: number,
 	take: number
 ): Promise<{ Results: Room[]; TotalResults: number }> {
-	const players = await countPlayersByRoom(db)
-	// Nobody anywhere: nothing can be trending, and the room table needn't be read at all.
+	// One wave, not three sequential reads. The old early exit (nobody online
+	// => skip the room table) saved a query but cost two extra round trips
+	// whenever anyone WAS online — the case the carousel is drawn for.
+	const [players, { results }, stats] = await Promise.all([
+		countPlayersByRoom(db),
+		db.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`).all<RoomRow>(),
+		getRoomStats(db),
+	])
 	if (players.size === 0) return { Results: [], TotalResults: 0 }
 
-	const { results } = await db
-		.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`)
-		.all<RoomRow>()
-	const stats = await getRoomStats(db)
 	const playerCount = (r: Room): number => players.get(roomIdOf(r)) ?? 0
 	const rooms = parseAll(results)
 		.filter((r) => isListable(r) && playerCount(r) > 0)
@@ -3371,16 +3439,19 @@ export async function getSimilarRooms(
 	take: number
 ): Promise<{ Results: Room[]; TotalResults: number }> {
 	const empty = { Results: [] as Room[], TotalResults: 0 }
-	const target = await getRoomById(db, roomId)
-	if (!target) return empty
-	const targetTags = new Set(roomTags(target))
+	// Only the target's TAGS rank the rail — reading them straight from
+	// room_tag is one query, where hydrating the whole target room was 4-5.
+	// An unknown room has no tag rows, so it lands in the same empty answer.
+	const targetTags = new Set(
+		((await tagsByRoom(db, [roomId])).get(roomId) ?? []).map((t) => t.Tag.toLowerCase())
+	)
 	if (targetTags.size === 0) return empty
 
-	const { results } = await db
-		.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`)
-		.all<RoomRow>()
+	const [{ results }, stats] = await Promise.all([
+		db.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`).all<RoomRow>(),
+		getRoomStats(db),
+	])
 	const sharedCount = (r: Room): number => roomTags(r).filter((t) => targetTags.has(t)).length
-	const stats = await getRoomStats(db)
 
 	// Ranking is by SHARED TAG COUNT, so every candidate needs its tags before the sort —
 	// not a filter one tag can narrow, since "shares any tag with the target" is the whole
@@ -3404,7 +3475,7 @@ export async function getSimilarRooms(
 	)
 	const rooms = scored.map((x) => x.room)
 	return {
-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), stats),
+		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), stats, true),
 		TotalResults: rooms.length,
 	}
 }

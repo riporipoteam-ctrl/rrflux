@@ -112,6 +112,8 @@ const app = new Hono<App>()
 
 			const wanted = new Set(ids)
 			const seen = new Set<string>()
+			// Static layout rows, same for every player (see page-sources).
+			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
 			return c.json(
 				[...sections, ...storePages.flatMap((page) => page ?? [])].filter((section) => {
 					const id = section.id ?? section.Id

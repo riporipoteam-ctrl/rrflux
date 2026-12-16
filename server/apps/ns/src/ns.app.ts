@@ -15,6 +15,8 @@ import type { App } from './context'
  * deploy time (see `run-wrangler-deploy`) and defaults in `wrangler.jsonc` for
  * local dev.
  */
+let endpointsCache: { key: string; body: string } | null = null
+
 const app = new Hono<App>()
 	.use(
 		'*',
@@ -29,8 +31,23 @@ const app = new Hono<App>()
 	.onError(withOnError())
 	.notFound(withNotFound())
 
-	// Endpoints document, derived from the deploy-time base domain.
-	.get('/', (c) => c.json(buildEndpoints(c.env.DOMAIN, c.env.SUBDOMAINS)))
+	// Endpoints document, derived from the deploy-time base domain. This is
+	// the FIRST fetch of every game start and it only changes on deploy:
+	// memoize the serialized body per (domain, overrides) and let the client
+	// hold it — a stale copy still names the same hosts.
+	.get('/', (c) => {
+		const key = `${c.env.DOMAIN}\n${c.env.SUBDOMAINS ?? ''}`
+		if (endpointsCache?.key !== key) {
+			endpointsCache = {
+				key,
+				body: JSON.stringify(buildEndpoints(c.env.DOMAIN, c.env.SUBDOMAINS)),
+			}
+		}
+		return c.body(endpointsCache.body, 200, {
+			'Content-Type': 'application/json',
+			'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
+		})
+	})
 
 /**
  * The 2025 client's orientation flow looks rooms up on the ns host itself

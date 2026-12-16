@@ -24,16 +24,34 @@ export function isLoadingScreenExpired(screen: LoadingScreen, now = Date.now()):
 	return Number.isFinite(expiry) && expiry <= now
 }
 
-async function ensureTable(db: D1Database): Promise<void> {
-	await db
-		.prepare(
-			`CREATE TABLE IF NOT EXISTS loading_screens (
-				id TEXT PRIMARY KEY,
-				data TEXT NOT NULL,
-				created_at TEXT NOT NULL
-			)`
-		)
-		.run()
+// Once per isolate (see announcements-db): the DDL is idempotent, paying a
+// round trip for it on every list/create/delete is not. Failure clears the
+// memo so the next call retries.
+let tableReady: Promise<void> | null = null
+
+function ensureTable(db: D1Database): Promise<void> {
+	if (tableReady === null) {
+		tableReady = db
+			.prepare(
+				`CREATE TABLE IF NOT EXISTS loading_screens (
+					id TEXT PRIMARY KEY,
+					data TEXT NOT NULL,
+					created_at TEXT NOT NULL
+				)`
+			)
+			.run()
+			.then(() => undefined)
+			.catch((err: unknown) => {
+				tableReady = null
+				throw err
+			})
+	}
+	return tableReady
+}
+
+/** Test hook: forget that the table was created (each test file may get a fresh DB). */
+export function resetLoadingScreensTableCache(): void {
+	tableReady = null
 }
 
 function parse(row: { data: string }): LoadingScreen | null {

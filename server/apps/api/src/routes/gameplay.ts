@@ -28,7 +28,7 @@ import {
 	removeBlockedCharacters,
 } from '../sanitize'
 import { circuitChipList } from './circuit-chip-lists'
-import { ensureAnnouncementTable, parseTargetAccountIds } from '../announcements-db'
+import { clientAnnouncementId, ensureAnnouncementTable, parseTargetAccountIds } from '../announcements-db'
 
 import type { Context } from 'hono'
 import type { App } from '../context'
@@ -90,6 +90,13 @@ export function charadesWordsFor(now: Date = new Date()) {
 	const isAprilFools = now.getUTCMonth() === 3 && now.getUTCDate() === 1
 	return isAprilFools ? charadesAprilWords : charadesWords
 }
+
+// Videos are filtered out of the community board: the static blob carries
+// Ripo Team promotional videos (YouTube links), not authentic Rec Room board
+// content. The user explicitly requested videos not appear on boards. Served
+// as empty rather than deleting the static data — computed once here.
+const { Videos: _videos, ...communityBoardRest } = communityBoard as Record<string, unknown>
+const COMMUNITY_BOARD = { ...communityBoardRest, Videos: [] }
 
 // Text sanitization, keepsakes, objectives/events/rewards, and the misc analytics
 // sinks the client hits during load.
@@ -164,7 +171,12 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 			parameters: [stringParam('activity', 'Activity name, e.g. `Charades`. Not matched on.')],
 			responses: { 200: json(JsonArray, 'The word list') },
 		}),
-		(c) => c.json(charadesWordsFor())
+		(c) => {
+			// Static word bank (April-1 swap is by UTC date): a day of cache
+			// still lands the swap within the stale window's revalidation.
+			c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
+			return c.json(charadesWordsFor())
+		}
 	)
 
 	// Keepsakes (room mementos). Stubbed empty.
@@ -178,8 +190,14 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 				'feature reports as enabled, but nothing stores keepsakes yet.',
 			responses: { 200: json(KeepsakeConfig, 'The keepsake config') },
 		}),
-		(c) =>
-			c.json({ KeepsakeFeatureEnabled: true, KeepsakeRoomLimit: 10, SocialXpBoostEnabled: false })
+		(c) => {
+			c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
+			return c.json({
+				KeepsakeFeatureEnabled: true,
+				KeepsakeRoomLimit: 10,
+				SocialXpBoostEnabled: false,
+			})
+		}
 	)
 	.get(
 		'/api/keepsakes/rooms/:roomId',
@@ -229,12 +247,11 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 			responses: { 200: json(JsonObject, 'The community board') },
 		}),
 		(c) => {
-			// Videos are filtered out: the static blob carries Ripo Team promotional
-			// videos (YouTube links), not authentic Rec Room board content. The user
-			// explicitly requested videos not appear on boards. Served as empty
-			// rather than deleting the static data.
-			const { Videos, ...rest } = communityBoard as Record<string, unknown>
-			return c.json({ ...rest, Videos: [] })
+			// Static for every player until the next deploy: cacheable, so
+			// repeat watch/home opens don't re-fetch it. Body precomputed
+			// once at module load (below), not re-spread per request.
+			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+			return c.json(COMMUNITY_BOARD)
 		}
 	)
 	// Circuit chip lists — the palettes the Maker Pen's circuit board groups its chips into
@@ -276,28 +293,42 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			// Merge static announcements with player-created ones from D1.
 			// Targeted announcements only reach their named players.
+			// Never cache: the answer is per-caller (targeting) and a publish/delete
+			// must show on the client's next fetch (watch Official tab). Without
+			// this, configRoutes' static-cache middleware stamps
+			// `public, max-age=3600, stale-while-revalidate=86400` on this GET, so
+			// new announcements stay invisible for up to an hour (and a targeted
+			// one could be served from a shared cache to everyone).
+			c.header('Cache-Control', 'private, no-store')
 			try {
 				const db = c.env.DB
+				// Caller identity and the rows are independent: resolve both in
+				// one wave instead of auth-then-query (ensure is memoized per
+				// isolate, so it no longer serializes ahead of either).
+				const callerPromise = authedId(c).catch(() => null)
 				await ensureAnnouncementTable(db)
-				const callerId = await authedId(c).catch(() => null)
-				const rows = await db
+				const rowsPromise = db
 					.prepare(
 						`SELECT announcement_id as AnnouncementId, 1 as AnnouncementType, body as Body,
 							created_at as CreatedAt, COALESCE(image_name, '') as ImageName,
-							link_label as LinkButtonLabel,
-							'' as LinkName, 0 as LinkType, link_uri as LinkUri, 0 as Platform, title as Title,
+							COALESCE(link_label, '') as LinkButtonLabel,
+							'' as LinkName, 0 as LinkType, COALESCE(link_uri, '') as LinkUri, 0 as Platform, title as Title,
 							target_account_ids as TargetAccountIds
 						FROM announcement
 						WHERE expires_at IS NULL OR expires_at > datetime('now')
 						ORDER BY created_at DESC LIMIT 50`
 					)
 					.all<Record<string, unknown>>()
+				const [callerId, rows] = await Promise.all([callerPromise, rowsPromise])
 				const dynamic = (rows.results || [])
 					.filter((row) => {
 						const targets = parseTargetAccountIds(row.TargetAccountIds)
 						return targets === null || (callerId !== null && targets.includes(callerId))
 					})
-					.map(({ TargetAccountIds: _targets, ...row }) => row)
+					.map(({ TargetAccountIds: _targets, ...row }) => ({
+						...row,
+						AnnouncementId: clientAnnouncementId(Number(row.AnnouncementId)),
+					}))
 				return c.json([...dynamic, ...announcements])
 			} catch {
 				// If the table doesn't exist yet, just serve static.
@@ -359,7 +390,7 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 
 			return c.json({
 				success: true,
-				AnnouncementId: announcementId,
+				AnnouncementId: clientAnnouncementId(announcementId),
 				Title: title,
 				Body: text,
 				CreatedAt: now,

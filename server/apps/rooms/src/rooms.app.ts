@@ -41,8 +41,9 @@ import {
 	getRoomsByIds,
 	getSimilarRooms,
 	getSubRoomPermissions,
+	getRoomSaveAccess,
 	getSubRoomSaveById,
-	getSubRoomSaves,
+	getSubRoomSavesPage,
 	getTrendingRooms,
 	getVisitedRooms,
 	inviteRoomRole,
@@ -312,10 +313,20 @@ function photonAccessToken(
  * permissions + token.
  */
 async function handlePhotonAccessToken(c: Context<App>) {
-	const accountId = await authedAccountId(c)
+	// Spawn-into-room path: identity, roles and presence are independent
+	// reads — one wave instead of three sequential ones. Presence is keyed
+	// by the token's account, so it starts once identity lands, alongside
+	// the roles verify rather than after it.
+	const accountPromise = authedAccountId(c)
+	const rolesPromise = (async () =>
+		(await validateAndGetRoles(c.req.raw, await c.env.JWT_SECRET.get())) ?? [])()
+	const accountId = await accountPromise
 	if (accountId === null) return unauthorized(c)
-	const roles = (await validateAndGetRoles(c.req.raw, await c.env.JWT_SECRET.get())) ?? []
-	const instance = (await getPresence<PresenceView>(c.env.DB, accountId))?.roomInstance
+	const [roles, presence] = await Promise.all([
+		rolesPromise,
+		getPresence<PresenceView>(c.env.DB, accountId),
+	])
+	const instance = presence?.roomInstance
 	// The permission overrides are the ones saved on the subroom the caller is standing in.
 	// A player in no instance — sitting in the lobby, or an instance predating subroom
 	// tracking — gets the default table untouched.
@@ -338,17 +349,38 @@ async function handlePhotonAccessToken(c: Context<App>) {
  * expired ones don't read back). Co-owners get nothing extra from being co-owners — a
  * co-owner standing in the room passes because of where they are, not what they hold.
  *
- * The presence read only happens for a non-creator, so the owner's own path stays one query.
+ * The gate facts come from `getRoomSaveAccess` (one indexed query: creator +
+ * subroom-exists) rather than a hydrated room, and identity + access resolve
+ * in one wave — this is on the room-entry path, where the old shape paid
+ * auth, a 4-5 query room hydration, presence, then the saves, sequentially.
  */
+async function savesGate(c: Context<App>, roomId: number, subRoomId: number) {
+	const [accountId, access] = await Promise.all([
+		authedAccountId(c),
+		getRoomSaveAccess(c.env.DB, roomId, subRoomId),
+	])
+	return { accountId, access }
+}
+
 async function canReadSaves(
 	c: Context<App>,
-	room: Record<string, unknown>,
+	creatorAccountId: number | null,
 	roomId: number,
 	accountId: number
 ): Promise<boolean> {
-	if (room.CreatorAccountId === accountId) return true
+	if (creatorAccountId === accountId) return true
 	const instance = (await getPresence<PresenceView>(c.env.DB, accountId))?.roomInstance
 	return instance?.roomId === roomId
+}
+
+/** skip/take for the saves lists: absent/invalid take = the whole history. */
+function savesPageParams(c: Context<App>): { skip: number; take?: number } {
+	const skip = Number.parseInt(c.req.query('skip') ?? '', 10)
+	const take = Number.parseInt(c.req.query('take') ?? '', 10)
+	return {
+		skip: Number.isNaN(skip) || skip < 0 ? 0 : skip,
+		take: Number.isNaN(take) || take < 0 ? undefined : take,
+	}
 }
 
 /** The Bearer token's account id (`sub`), or null when there's no valid token. */
@@ -830,16 +862,37 @@ function roomEnvelope(c: Context<App>, value: unknown, error = '') {
 	return c.json({ success: error === '', error, value })
 }
 
-/** Apply the operator's published loading screens without changing room saves.
- *  Every active screen is served in LoadScreens; the client rotates between
- *  them while switching rooms. Falls back to the legacy singleton row. */
-async function withGlobalLoadingScreen<T extends object>(db: D1Database, room: T): Promise<T> {
+/** One published loading screen in the client's `LoadScreens` shape. */
+interface GlobalLoadScreen {
+	ImageName: string
+	Title: string
+	Subtitle: string
+}
+
+/**
+ * The operator's published loading screens, or null when none is active.
+ * Every active screen is served; the client rotates between them while
+ * switching rooms. Falls back to the legacy singleton row.
+ *
+ * ONE query for both tables (they used to be read sequentially — screens,
+ * then the singleton when that came back empty — after the room read, on
+ * every room lookup/bulk/detail the join path makes). Callers start this
+ * CONCURRENTLY with the room read and apply the result with
+ * {@link applyGlobalLoadingScreens}; a missing table degrades to the legacy
+ * read, then to null, exactly as the sequential version did.
+ */
+async function globalLoadingScreens(db: D1Database): Promise<GlobalLoadScreen[] | null> {
 	try {
 		const rows = await db
-			.prepare('SELECT data FROM loading_screens ORDER BY created_at DESC')
-			.all<{ data: string }>()
+			.prepare(
+				`SELECT data, 0 AS legacy FROM loading_screens
+				 UNION ALL
+				 SELECT data, 1 AS legacy FROM global_loading_screen WHERE id = 1`
+			)
+			.all<{ data: string; legacy: number }>()
 		const now = Date.now()
 		const screens = (rows.results ?? [])
+			.filter((r) => r.legacy === 0)
 			.map((r) => {
 				try {
 					return JSON.parse(r.data) as Record<string, unknown>
@@ -848,61 +901,65 @@ async function withGlobalLoadingScreen<T extends object>(db: D1Database, room: T
 				}
 			})
 			.filter(
-				(s): s is Record<string, unknown> =>
-					s !== null &&
-					s.active !== false &&
-					typeof s.imageName === 'string' &&
-					s.imageName.trim() !== '' &&
+				(screen): screen is Record<string, unknown> =>
+					screen !== null &&
+					screen.active !== false &&
+					typeof screen.imageName === 'string' &&
+					screen.imageName.trim() !== '' &&
 					// Lazy expiry: screens past their duration stop rotating.
 					!(
-						typeof s.expiresAt === 'string' &&
-						s.expiresAt !== '' &&
-						Number.isFinite(Date.parse(s.expiresAt)) &&
-						Date.parse(s.expiresAt) <= now
+						typeof screen.expiresAt === 'string' &&
+						screen.expiresAt !== '' &&
+						Number.isFinite(Date.parse(screen.expiresAt)) &&
+						Date.parse(screen.expiresAt) <= now
 					)
 			)
-			.map((s) => ({
-				ImageName: s.imageName as string,
-				Title: typeof s.title === 'string' ? s.title : '',
-				Subtitle: typeof s.description === 'string' ? s.description : '',
+			.map((screen) => ({
+				ImageName: screen.imageName as string,
+				Title: typeof screen.title === 'string' ? screen.title : '',
+				Subtitle: typeof screen.description === 'string' ? screen.description : '',
 			}))
-		if (screens.length > 0) {
-			return { ...room, LoadScreens: screens } as T
-		}
+		if (screens.length > 0) return screens
+		const legacy = (rows.results ?? []).find((r) => r.legacy === 1)
+		if (!legacy) return null
+		const screen = JSON.parse(legacy.data) as Record<string, unknown>
+		if (typeof screen.ImageName !== 'string' || screen.ImageName.trim() === '') return null
+		return [
+			{
+				ImageName: screen.ImageName,
+				Title: typeof screen.Title === 'string' ? screen.Title : '',
+				Subtitle: typeof screen.Subtitle === 'string' ? screen.Subtitle : '',
+			},
+		]
 	} catch {
-		// Table not created yet — fall through to the legacy singleton.
-	}
-	const row = await db
-		.prepare('SELECT data FROM global_loading_screen WHERE id = 1')
-		.first<{ data: string }>()
-		.catch(() => null)
-	if (!row) return room
-
-	try {
-		const screen = JSON.parse(row.data) as Record<string, unknown>
-		if (typeof screen.ImageName !== 'string' || screen.ImageName.trim() === '') return room
-		return {
-			...room,
-			LoadScreens: [
+		// A table not created yet — try the legacy singleton alone, as before.
+		const row = await db
+			.prepare('SELECT data FROM global_loading_screen WHERE id = 1')
+			.first<{ data: string }>()
+			.catch(() => null)
+		if (!row) return null
+		try {
+			const screen = JSON.parse(row.data) as Record<string, unknown>
+			if (typeof screen.ImageName !== 'string' || screen.ImageName.trim() === '') return null
+			return [
 				{
 					ImageName: screen.ImageName,
 					Title: typeof screen.Title === 'string' ? screen.Title : '',
 					Subtitle: typeof screen.Subtitle === 'string' ? screen.Subtitle : '',
 				},
-			],
-		} as T
-	} catch {
-		return room
+			]
+		} catch {
+			return null
+		}
 	}
 }
 
-/** Apply published loading screens to a list (bulk lookups are how the client
- *  resolves rooms before joining, so screens must ride those too). */
-async function withGlobalLoadingScreens<T extends object>(db: D1Database, rooms: T[]): Promise<T[]> {
-	if (rooms.length === 0) return rooms
-	const first = await withGlobalLoadingScreen(db, rooms[0] as T & { LoadScreens?: unknown })
-	const screens = (first as { LoadScreens?: unknown }).LoadScreens
-	if (!Array.isArray(screens) || screens.length === 0) return rooms
+/** Stamp published loading screens onto room(s) without changing room saves. */
+function applyGlobalLoadingScreens<T extends object>(
+	rooms: T[],
+	screens: GlobalLoadScreen[] | null
+): T[] {
+	if (!screens || screens.length === 0) return rooms
 	return rooms.map((room) => ({ ...room, LoadScreens: screens }) as T)
 }
 
@@ -1012,13 +1069,15 @@ const app = new Hono<App>()
 			if (!idParam && !nameParam) {
 				return c.json("Either 'id' or 'name' query parameter is required", 400)
 			}
+			// Room + loading screens in one wave (join resolves rooms here).
+			const screensPromise = globalLoadingScreens(c.env.DB)
 			if (idParam) {
 				const id = firstId(idParam)
 				const room = id === undefined ? null : await getRoomById(c.env.DB, id)
-				return c.json(room ? await withGlobalLoadingScreen(c.env.DB, room) : {})
+				return c.json(room ? applyGlobalLoadingScreens([room], await screensPromise)[0] : {})
 			}
 			const room = await getRoomByName(c.env.DB, nameParam ?? '')
-			return c.json(room ? await withGlobalLoadingScreen(c.env.DB, room) : {})
+			return c.json(room ? applyGlobalLoadingScreens([room], await screensPromise)[0] : {})
 		}
 	)
 
@@ -1160,7 +1219,10 @@ const app = new Hono<App>()
 			].join(' '),
 			responses: { 200: json(CuratedPlaylists, 'Always an empty list') },
 		}),
-		(c) => c.json([])
+		(c) => {
+			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+			return c.json([])
+		}
 	)
 
 	// The `rising` carousel — the discovery pages fill a `CarouselEndpoint` section by
@@ -1190,6 +1252,9 @@ const app = new Hono<App>()
 		async (c) => {
 			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
 			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			// Public feed, identical for everyone — same edge-cache window as
+			// /rooms/hot, so repeat watch opens don't re-rank per player.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(await getTrendingRooms(c.env.DB, skip, take))
 		}
 	)
@@ -1233,6 +1298,9 @@ const app = new Hono<App>()
 				roleplay_algoendpoint: 'roleplay',
 			}
 
+			// Public feed, identical for everyone — same edge-cache window as
+			// /rooms/hot, so repeat watch opens don't re-rank per player.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			if (slug === 'rising') return c.json(await getTrendingRooms(c.env.DB, skip, take))
 			if (slug === 'recentlyupdated') {
 				return c.json(await getRecentlyUpdatedRooms(c.env.DB, skip, take))
@@ -1272,6 +1340,9 @@ const app = new Hono<App>()
 		async (c) => {
 			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
 			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			// Public feed, identical for everyone — same edge-cache window as
+			// /rooms/hot, so repeat watch opens don't re-rank per player.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(await getBaseRooms(c.env.DB, skip, take))
 		}
 	)
@@ -1300,6 +1371,9 @@ const app = new Hono<App>()
 		async (c) => {
 			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
 			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			// Public feed, identical for everyone — same edge-cache window as
+			// /rooms/hot, so repeat watch opens don't re-rank per player.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(await getRecommendedRooms(c.env.DB, skip, take))
 		}
 	)
@@ -1351,6 +1425,7 @@ const app = new Hono<App>()
 				return c.notFound()
 			}
 
+			c.header('Cache-Control', 'private, max-age=30, stale-while-revalidate=120')
 			return c.json(await getFeaturedRooms(c.env.DB))
 		}
 	)
@@ -1393,14 +1468,20 @@ const app = new Hono<App>()
 			if (idParams.length > 0) {
 				const ids = idParams.flatMap(allIds)
 				if (ids.length > MAX_BULK_ROOM_IDS) return tooManyIds(c)
-				const rooms = await getRoomsByIds(c.env.DB, ids)
+				const [rooms, screens] = await Promise.all([
+					getRoomsByIds(c.env.DB, ids),
+					globalLoadingScreens(c.env.DB),
+				])
 				const visible = excludePrivateRooms(c.req.query('excludePrivateRooms'))
 					? rooms.filter((r) => r.Accessibility === 1)
 					: rooms
-				return c.json(await withGlobalLoadingScreens(c.env.DB, visible))
+				return c.json(applyGlobalLoadingScreens(visible, screens))
 			}
-			const room = await getRoomByName(c.env.DB, nameParam ?? '')
-			return c.json(room ? [await withGlobalLoadingScreen(c.env.DB, room)] : [])
+			const [room, screens] = await Promise.all([
+				getRoomByName(c.env.DB, nameParam ?? ''),
+				globalLoadingScreens(c.env.DB),
+			])
+			return c.json(room ? applyGlobalLoadingScreens([room], screens) : [])
 		}
 	)
 
@@ -1449,11 +1530,14 @@ const app = new Hono<App>()
 			// accepted here too so one body shape doesn't have to be guessed at.
 			const ids = field('id').flatMap(allIds)
 			if (ids.length > MAX_BULK_ROOM_IDS) return tooManyIds(c)
-			const rooms = await getRoomsByIds(c.env.DB, ids)
+			const [rooms, screens] = await Promise.all([
+				getRoomsByIds(c.env.DB, ids),
+				globalLoadingScreens(c.env.DB),
+			])
 
 			const excludePrivate = excludePrivateRooms(field('excludePrivateRooms')[0])
 			const visible = excludePrivate ? rooms.filter((r) => r.Accessibility === 1) : rooms
-			return c.json(await withGlobalLoadingScreens(c.env.DB, visible))
+			return c.json(applyGlobalLoadingScreens(visible, screens))
 		}
 	)
 
@@ -3489,25 +3573,24 @@ const app = new Hono<App>()
 			},
 		}),
 		async (c) => {
-			const accountId = await authedAccountId(c)
-			if (accountId === null) return unauthorized(c)
-
 			const roomId = Number.parseInt(c.req.param('roomId'), 10)
 			const subRoomId = Number.parseInt(c.req.param('subRoomId'), 10)
 			// Scoped through the room so a subroom id from another room can't read its saves.
-			const room = await getRoomById(c.env.DB, roomId)
-			if (!room || !findSubRoom(room, subRoomId)) {
+			const { accountId, access } = await savesGate(c, roomId, subRoomId)
+			if (accountId === null) return unauthorized(c)
+			if (!access || !access.hasSubRoom) {
 				return c.json({ Results: [], TotalResults: 0, TotalCount: 0 })
 			}
-			if (!(await canReadSaves(c, room, roomId, accountId))) return c.body(null, 403)
-			const saves = await getSubRoomSaves(c.env.DB, subRoomId)
-
-			const skip = Number.parseInt(c.req.query('skip') ?? '', 10)
-			const take = Number.parseInt(c.req.query('take') ?? '', 10)
-			const from = Number.isNaN(skip) || skip < 0 ? 0 : skip
-			const page = saves.slice(from, Number.isNaN(take) || take < 0 ? undefined : from + take)
-
-			return c.json({ Results: page, TotalResults: saves.length, TotalCount: saves.length })
+			// Presence check and the page read in one wave; the page is
+			// discarded unread on a 403. Paged in SQL — the whole history's
+			// scene blobs no longer load to serve one page of it.
+			const { skip, take } = savesPageParams(c)
+			const [allowed, { saves, total }] = await Promise.all([
+				canReadSaves(c, access.creatorAccountId, roomId, accountId),
+				getSubRoomSavesPage(c.env.DB, subRoomId, skip, take),
+			])
+			if (!allowed) return c.body(null, 403)
+			return c.json({ Results: saves, TotalResults: total, TotalCount: total })
 		}
 	)
 
@@ -3552,30 +3635,26 @@ const app = new Hono<App>()
 			},
 		}),
 		async (c) => {
-			const accountId = await authedAccountId(c)
-			if (accountId === null) return unauthorized(c)
-
 			const roomId = Number.parseInt(c.req.param('roomId'), 10)
 			const subRoomId = Number.parseInt(c.req.param('subRoomId'), 10)
 			// Scoped through the room so a subroom id from another room can't read its saves.
-			const room = await getRoomById(c.env.DB, roomId)
-			if (!room || !findSubRoom(room, subRoomId)) {
+			const { accountId, access } = await savesGate(c, roomId, subRoomId)
+			if (accountId === null) return unauthorized(c)
+			if (!access || !access.hasSubRoom) {
 				return c.json({ Results: [], TotalResults: 0, TotalCount: 0 })
 			}
-			if (!(await canReadSaves(c, room, roomId, accountId))) return c.body(null, 403)
-			const saves = await getSubRoomSaves(c.env.DB, subRoomId)
-
-			const skip = Number.parseInt(c.req.query('skip') ?? '', 10)
-			const take = Number.parseInt(c.req.query('take') ?? '', 10)
-			const from = Number.isNaN(skip) || skip < 0 ? 0 : skip
-			const page = saves.slice(from, Number.isNaN(take) || take < 0 ? undefined : from + take)
-
+			const { skip, take } = savesPageParams(c)
+			const [allowed, { saves, total }] = await Promise.all([
+				canReadSaves(c, access.creatorAccountId, roomId, accountId),
+				getSubRoomSavesPage(c.env.DB, subRoomId, skip, take),
+			])
+			if (!allowed) return c.body(null, 403)
 			// `TotalResults` counts the whole history, not the page — that is what the client
 			// pages against.
 			return c.json({
-				Results: page.map(toSaveWithoutUnityAssets),
-				TotalResults: saves.length,
-				TotalCount: saves.length,
+				Results: saves.map(toSaveWithoutUnityAssets),
+				TotalResults: total,
+				TotalCount: total,
 			})
 		}
 	)
@@ -3609,20 +3688,20 @@ const app = new Hono<App>()
 			},
 		}),
 		async (c) => {
-			const accountId = await authedAccountId(c)
-			if (accountId === null) return unauthorized(c)
-
 			const roomId = Number.parseInt(c.req.param('roomId'), 10)
 			const subRoomId = Number.parseInt(c.req.param('subRoomId'), 10)
 			const saveId = Number.parseInt(c.req.param('saveId'), 10)
 
 			// Scoped through the room, like the list, so a subroom id from another room can't
 			// be used to read its saves.
-			const room = await getRoomById(c.env.DB, roomId)
-			if (!room || !findSubRoom(room, subRoomId)) return c.notFound()
-			if (!(await canReadSaves(c, room, roomId, accountId))) return c.body(null, 403)
-
-			const save = await getSubRoomSaveById(c.env.DB, subRoomId, saveId)
+			const { accountId, access } = await savesGate(c, roomId, subRoomId)
+			if (accountId === null) return unauthorized(c)
+			if (!access || !access.hasSubRoom) return c.notFound()
+			const [allowed, save] = await Promise.all([
+				canReadSaves(c, access.creatorAccountId, roomId, accountId),
+				getSubRoomSaveById(c.env.DB, subRoomId, saveId),
+			])
+			if (!allowed) return c.body(null, 403)
 			return save ? c.json(toSaveResponse(save)) : c.notFound()
 		}
 	)
@@ -4188,6 +4267,9 @@ const app = new Hono<App>()
 		async (c) => {
 			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
 			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			// Public feed, identical for everyone — same edge-cache window as
+			// /rooms/hot, so repeat watch opens don't re-rank per player.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(
 				await getSimilarRooms(c.env.DB, Number.parseInt(c.req.param('roomId'), 10), skip, take)
 			)
@@ -4277,8 +4359,11 @@ const app = new Hono<App>()
 			responses: { 200: json(RoomDto, 'The room'), 404: { description: 'No such room' } },
 		}),
 		async (c) => {
-			const room = await getRoomById(c.env.DB, Number.parseInt(c.req.param('roomId'), 10))
-			return room ? c.json(await withGlobalLoadingScreen(c.env.DB, room)) : c.notFound()
+			const [room, screens] = await Promise.all([
+				getRoomById(c.env.DB, Number.parseInt(c.req.param('roomId'), 10)),
+				globalLoadingScreens(c.env.DB),
+			])
+			return room ? c.json(applyGlobalLoadingScreens([room], screens)[0]) : c.notFound()
 		}
 	)
 
