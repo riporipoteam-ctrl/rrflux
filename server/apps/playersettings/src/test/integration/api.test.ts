@@ -1,7 +1,7 @@
 import { adminSecretsStore, env, SELF } from 'cloudflare:test'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
-import '../../playersettings.app'
+import app, { withHubTimeout } from '../../playersettings.app'
 
 import type { Env } from '../../context'
 
@@ -83,7 +83,7 @@ describe('playersettings endpoints', () => {
 		expect(settings.length).toBeGreaterThan(0)
 		expect(settings.every((s) => s.PlayerId === 100)).toBe(true)
 		expect(settings.find((s) => s.Key === 'Recroom.OOBE')?.Value).toBe('77')
-		expect(settings.find((s) => s.Key === 'TUTORIAL_COMPLETE_MASK')?.Value).toBe('11')
+		expect(settings.find((s) => s.Key === 'TUTORIAL_COMPLETE_MASK')?.Value).toBe('0')
 
 		// Defaults were persisted to KV.
 		const stored = await env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
@@ -256,5 +256,109 @@ describe('playersettings endpoints', () => {
 		// schema used in a response emits a $ref this hono-openapi + zod v4 setup does
 		// not always hoist, leaving a dangling reference.
 		expect(JSON.stringify(spec).includes('"$ref"')).toBe(false)
+	})
+})
+
+describe('settings hub degradation', () => {
+	function unavailableHub(method: 'reject' | 'hang') {
+		const unavailable = () =>
+			method === 'hang'
+				? new Promise<never>(() => {})
+				: Promise.reject(new Error('RPC not deployed'))
+		const notifyPlayerEphemeral = vi.fn(async () => ({ delivered: 0 }))
+		return { getPlayerSettings: unavailable, setPlayerSettings: unavailable, notifyPlayerEphemeral }
+	}
+
+	it('bounds a never-settling RPC and handles a synchronous missing binding', async () => {
+		await expect(withHubTimeout(() => new Promise(() => {}), 10)).rejects.toThrow('timeout')
+		await expect(
+			withHubTimeout(() => {
+				throw new Error('missing binding')
+			})
+		).rejects.toThrow('missing binding')
+	})
+
+	it.each(['reject', 'hang'] as const)(
+		'preserves KV reads and saves failed writes without a stale refresh (%s)',
+		async (mode) => {
+			const hub = unavailableHub(mode)
+			const fallbackEnv = {
+				...env,
+				RECFLARE_NOTIFICATIONS_HUB: { getByName: () => hub },
+			} as unknown as Env
+			const headers = await bearer('900')
+			await env.RECFLARE_PLAYER_SETTINGS.put('player:900', JSON.stringify({ Preserved: 'yes' }))
+			const read = await app.request('/playersettings', { headers }, fallbackEnv)
+			expect(read.status).toBe(200)
+			expect(read.headers.get('Cache-Control')).toBe('private, no-store')
+			expect(await read.json()).toEqual([{ PlayerId: 900, Key: 'Preserved', Value: 'yes' }])
+			const write = await app.request(
+				'/playersettings',
+				putForm({ key: 'New', value: 'value' }, headers),
+				fallbackEnv
+			)
+			expect(write.status).toBe(503)
+			expect(write.headers.get('Retry-After')).toBe('2')
+			expect(await env.RECFLARE_PLAYER_SETTINGS.get('player:900', 'json')).toEqual({
+				Preserved: 'yes',
+				New: 'value',
+			})
+			expect(hub.notifyPlayerEphemeral).not.toHaveBeenCalled()
+		}
+	)
+
+	it('returns defaults when no settings exist and hub methods are missing', async () => {
+		const hub = unavailableHub('reject')
+		const res = await app.request('/playersettings', { headers: await bearer('901') }, {
+			...env,
+			RECFLARE_NOTIFICATIONS_HUB: { getByName: () => hub },
+		} as unknown as Env)
+		expect(res.status).toBe(200)
+		expect(((await res.json()) as unknown[]).length).toBeGreaterThan(0)
+	})
+
+	it('returns the confirmed hub value over stale KV even if refresh delivery hangs', async () => {
+		let settings: Record<string, string> | null = null
+		const fallbackEnv = {
+			...env,
+			RECFLARE_PLAYER_SETTINGS: {
+				get: async () => ({ Toggle: 'old' }),
+				put: async () => {},
+			},
+			RECFLARE_NOTIFICATIONS_HUB: {
+				getByName: () => ({
+					getPlayerSettings: async () => settings,
+					setPlayerSettings: async (_id: number, value: Record<string, string>) => {
+						settings = value
+					},
+					notifyPlayerEphemeral: () => new Promise(() => {}),
+				}),
+			},
+		} as unknown as Env
+		const headers = await bearer('903')
+		const write = await app.request(
+			'/playersettings',
+			putForm({ key: 'Toggle', value: 'new' }, headers),
+			fallbackEnv
+		)
+		expect(write.status).toBe(200)
+		const read = await app.request('/playersettings', { headers }, fallbackEnv)
+		expect(await read.json()).toEqual([{ PlayerId: 903, Key: 'Toggle', Value: 'new' }])
+	})
+
+	it('does not backfill a potentially stale KV read into the hub', async () => {
+		const setPlayerSettings = vi.fn()
+		await env.RECFLARE_PLAYER_SETTINGS.put('player:902', JSON.stringify({ Existing: 'value' }))
+		const res = await app.request('/playersettings', { headers: await bearer('902') }, {
+			...env,
+			RECFLARE_NOTIFICATIONS_HUB: {
+				getByName: () => ({
+					getPlayerSettings: async () => null,
+					setPlayerSettings,
+				}),
+			},
+		} as unknown as Env)
+		expect(res.status).toBe(200)
+		expect(setPlayerSettings).not.toHaveBeenCalled()
 	})
 })

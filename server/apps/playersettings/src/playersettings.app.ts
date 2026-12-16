@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { describeRoute, openAPIRouteHandler } from 'hono-openapi'
+import { HTTPException } from 'hono/http-exception'
 import { useWorkersLogger } from 'workers-tagged-logger'
 
 import { withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
@@ -41,65 +42,67 @@ async function authedId(c: Context<App>): Promise<number | null> {
 	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
 }
 
-/**
- * Push `PlayerSettings.Refresh` to the player's live sockets the instant a
- * setting changes, so toggles apply in realtime instead of on next page/room
- * change. Ephemeral: a refresh queued for offline delivery is worthless (the
- * client refetches settings on connect anyway). Best-effort.
- */
-/**
- * Read the player's settings map read-your-write: the hub DO is strongly
- * consistent, KV is not (a PUT then the refresh-echo refetch returned the old
- * map and flipped toggles back). KV remains the migration source / backup:
- * a DO miss falls back to KV and backfills the DO.
- */
-async function readSettings(
-	c: Context<App>,
-	id: number
-): Promise<Record<string, string> | null> {
+/** Bound optional hub RPCs: an undeployed/overloaded notify worker must not hang reads. */
+export async function withHubTimeout<T>(operation: () => Promise<T>, timeoutMs = 1000): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined
 	try {
-		const fromHub = await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(
-			'global'
-		).getPlayerSettings(id)
-		if (fromHub && Object.keys(fromHub).length > 0) return fromHub
-	} catch {
-		// hub unavailable: KV below is still correct, just eventually consistent
+		return await Promise.race([
+			Promise.resolve().then(operation),
+			new Promise<never>((_, reject) => {
+				timer = setTimeout(() => reject(new Error('Settings hub timeout')), timeoutMs)
+			}),
+		])
+	} finally {
+		clearTimeout(timer)
 	}
-	const fromKv = await c.env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
-		`player:${id}`,
-		'json'
-	)
-	if (fromKv && Object.keys(fromKv).length > 0) {
-		await writeSettings(c, id, fromKv).catch(() => {})
-		return fromKv
-	}
-	return fromKv
 }
 
+/** Strong reads when available; KV remains readable without a deployed settings RPC. */
+async function readSettings(c: Context<App>, id: number): Promise<Record<string, string> | null> {
+	try {
+		const fromHub = await withHubTimeout(() =>
+			c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').getPlayerSettings(id)
+		)
+		// An empty map is an existing value (e.g. after deleting the last setting).
+		if (fromHub !== null) return fromHub
+	} catch {
+		// KV fallback remains eventually consistent; do not treat it as a strong read.
+	}
+	// Do not backfill the hub here: a slow KV read can overwrite a concurrent PUT.
+	return c.env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(`player:${id}`, 'json')
+}
+
+/**
+ * Persist the fallback FIRST. Only acknowledge a mutation after the strong store
+ * also confirms it; otherwise tell the client to retry, without a stale refresh echo.
+ * A timed-out RPC cannot be cancelled and may still finish: retries are idempotent.
+ */
 async function writeSettings(
 	c: Context<App>,
 	id: number,
 	settings: Record<string, string>
 ): Promise<void> {
-	await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').setPlayerSettings(
-		id,
-		settings
-	)
-	// KV backup (best-effort; DO above is the read-your-write source)
-	await c.env.RECFLARE_PLAYER_SETTINGS.put(
-		`player:${id}`,
-		JSON.stringify(settings)
-	).catch(() => {})
+	await c.env.RECFLARE_PLAYER_SETTINGS.put(`player:${id}`, JSON.stringify(settings))
+	try {
+		await withHubTimeout(() =>
+			c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').setPlayerSettings(id, settings)
+		)
+	} catch {
+		c.header('Retry-After', '2')
+		throw new HTTPException(503, { message: 'Settings hub unavailable; retry the write' })
+	}
 }
 
 async function pushSettingsRefresh(c: Context<App>, id: number): Promise<void> {
 	try {
-		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').notifyPlayerEphemeral(
-			id,
-			NotificationType.PlayerSettingsRefresh
+		await withHubTimeout(() =>
+			c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').notifyPlayerEphemeral(
+				id,
+				NotificationType.PlayerSettingsRefresh
+			)
 		)
 	} catch {
-		// write already committed; next read is correct regardless
+		// Both stores committed; socket delivery is best-effort.
 	}
 }
 
@@ -186,11 +189,13 @@ const app = new Hono<App>()
 	.use(
 		'*',
 		// middleware
-		(c, next) =>
-			useWorkersLogger(c.env.NAME, {
+		(c, next) => {
+			c.header('Cache-Control', 'private, no-store')
+			return useWorkersLogger(c.env.NAME, {
 				environment: c.env.ENVIRONMENT,
 				release: c.env.SENTRY_RELEASE,
 			})(c, next)
+		}
 	)
 
 	.onError(withOnError())
@@ -234,7 +239,10 @@ const app = new Hono<App>()
 			let stored = await readSettings(c, id)
 			if (!stored || Object.keys(stored).length === 0) {
 				stored = Object.fromEntries(DEFAULT_SETTINGS.map((s) => [s.Key, s.Value]))
-				await writeSettings(c, id, stored)
+				// Seeding is best-effort; defaults remain readable without the hub.
+				await writeSettings(c, id, stored).catch(() => {
+					c.header('Retry-After', undefined)
+				})
 			}
 
 			return c.json(Object.entries(stored).map(([Key, Value]) => ({ PlayerId: id, Key, Value })))
@@ -260,6 +268,9 @@ const app = new Hono<App>()
 			requestBody: formOrJson(SettingFormWrite, SettingJsonWrite, 'The setting(s) to write'),
 			responses: {
 				200: { description: 'Applied, or nothing parseable to apply (empty body)' },
+				503: {
+					description: 'KV saved but strong store unavailable; retry without refreshing settings',
+				},
 				401: UNAUTHORIZED_RESPONSE,
 			},
 		}),
@@ -302,6 +313,9 @@ const app = new Hono<App>()
 			requestBody: formOrJson(SettingFormDelete, SettingJsonDelete, 'The setting(s) to remove'),
 			responses: {
 				200: { description: 'Removed, or nothing to remove (empty body)' },
+				503: {
+					description: 'KV saved but strong store unavailable; retry without refreshing settings',
+				},
 				401: UNAUTHORIZED_RESPONSE,
 			},
 		}),
