@@ -23,7 +23,7 @@ on:
       launcher_tag:
         description: 'Ripo Team launcher release tag (FluxRec-Setup.exe)'
         required: true
-        default: 'ripo-team-launcher-v1.1.28'
+        default: 'ripo-team-launcher-v1.1.29'
       theme_p1:
         description: "Theme for player 1 (Default, Light, Dark, Flux Rec, Animated, Purple, Green, Pink)"
         required: false
@@ -102,7 +102,7 @@ jobs:
             account_id: 24
             other_id: 21
     env:
-      LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.1.28' }}
+      LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.1.29' }}
       DUO_PASS: ${{ secrets.DUO_PASSWORD }}
       DUO_USER: ${{ matrix.username }}
       MY_ID: ${{ matrix.account_id }}
@@ -185,9 +185,9 @@ jobs:
           $got = (Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower()
           Write-Host "sha256 want=$want got=$got"
           if (-not $want -or $want -ne $got) { throw "FluxRec-Setup.exe hash mismatch" }
-          if ($env:LAUNCHER_TAG -eq 'ripo-team-launcher-v1.1.28' -and
-              ($got -ne '8cd4c6240d156a40ea351721e02751ed37a2d5c53589c47140e85ee970ed72ce' -or
-               (Get-Item D:\FluxRec-Setup.exe).Length -ne 23180800)) { throw 'v1.1.28 release differs from verified v1.1.28 asset' }
+          if ($env:LAUNCHER_TAG -eq 'ripo-team-launcher-v1.1.29' -and
+              ($got -ne 'e7658ef099d3532c83bfb09875d0bdb1b7f1789f7b4f184a1ed3c5c99d4098d7' -or
+               (Get-Item D:\FluxRec-Setup.exe).Length -ne 23194624)) { throw 'v1.1.29 release differs from verified v1.1.29 asset' }
 
       # The 4.5 GB client archive from the HF mirror is the slow part. Cache the
       # exact archive the installer downloads (same path, same verification:

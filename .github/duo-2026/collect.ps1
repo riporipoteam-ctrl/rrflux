@@ -34,3 +34,13 @@ if (Test-Path $pl) {
     ForEach-Object { $_.Line.Substring(0, [Math]::Min(300, $_.Line.Length)) } | Set-Content (Join-Path $env:OUT 'room-digest.txt')
   if ($Summary) { Get-Content (Join-Path $env:OUT 'room-digest.txt') | Select-Object -Last 60 | Write-Host }
 }
+
+# Preserve installed patch identity/configuration without collecting unrelated environment secrets.
+$patch = Join-Path $env:GAME_DIR '2026patch.dll'
+if (Test-Path $patch) {
+  "2026patch.dll sha256=$((Get-FileHash $patch -Algorithm SHA256).Hash.ToLower()) bytes=$((Get-Item $patch).Length)" | Set-Content (Join-Path $env:OUT 'patch-identity.txt')
+}
+$ini = Join-Path $env:GAME_DIR '2026patch.ini'
+if (Test-Path $ini) { Copy-Item $ini (Join-Path $dst '2026patch.ini') -Force }
+Get-ChildItem Env: | Where-Object { $_.Name -match '^(FLUX|RIPO|RR2026|RR_PATCH|RECROOM).*' -and $_.Name -match '(DISABLE|ENABLE|ULTRA|UIFIX|PATCH|KILL)' -and $_.Name -notmatch '(TOKEN|PASS|SECRET|KEY|AUTH)' } |
+  Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" } | Set-Content (Join-Path $env:OUT 'patch-switch-environment.txt')

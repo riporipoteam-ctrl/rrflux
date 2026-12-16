@@ -34,7 +34,7 @@ tap:TAB
 wait:20
 shot:watch_again
 click:215,1000
-wait:25
+wait:60
 shot:profile_noreportcard
 click:1760,1010
 wait:15
@@ -48,6 +48,9 @@ shot:visuals_ultra_pressed
 tap:TAB
 wait:15
 shot:watch_official
+tap:TAB
+wait:10
+shot:home_before_room
 # HOME -> public Rec Center; poll log provides same-room timing.
 click:381,1020
 wait:6
