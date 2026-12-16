@@ -12,6 +12,7 @@ import {
 	ServiceStatus,
 } from './openapi'
 import { fetchPageSource, readSections, SECTIONS_CATALOGUE } from './page-sources'
+import { sectionsCache } from './sections-cache'
 
 import type { App } from './context'
 
@@ -35,6 +36,8 @@ const app = new Hono<App>()
 				release: c.env.SENTRY_RELEASE,
 			})(c, next)
 	)
+
+	.use('*', sectionsCache)
 
 	.onError(withOnError())
 	.notFound(withNotFound())

@@ -65,6 +65,7 @@ const staticCatalogResponse = (body: string) =>
 	})
 import myProgress from '../static/my-progress.json'
 import questRewards from '../static/quest-rewards.json'
+import { storefrontBytes } from './storefront-bytes'
 import { webStorefront } from './web-storefront'
 import { getAvatar, setAvatar } from './avatar-db'
 import {
@@ -1812,6 +1813,51 @@ async function loadStorefront(
 }
 
 /**
+ * Cache variant for a storefront listing: every input the served catalog
+ * varies by, as a memo key, plus the asset path/build needed to load it.
+ * Null for the dynamic 2026 Rec Center storefront (type 2 on a 2026
+ * build), whose daily rotation is generated per request and must not be
+ * memoized. Identity is not an input: the catalog is the same for every
+ * caller on the same build class, which is why bytes can be shared
+ * in-isolate while the wire response stays `private`.
+ */
+async function storefrontCacheVariant(
+	c: Context<App>,
+	storefrontType: number,
+	options: { defaultToCurrentForPublicBrowse?: boolean } = {}
+): Promise<{ key: string; path: string; build: number | null } | null> {
+	const build = await storefrontBuild(c)
+	if (storefrontType === 2 && build !== null && build >= CLIENT_2026_BUILD) return null
+	const defaultToCurrentForPublicBrowse =
+		options.defaultToCurrentForPublicBrowse === true &&
+		c.req.header('Authorization') === undefined &&
+		c.req.header('rn.ver') === undefined
+	const path = storefrontAssetPath(String(storefrontType), build, defaultToCurrentForPublicBrowse)
+	const key = [
+		encodeURIComponent(c.env.SENTRY_RELEASE),
+		path,
+		build !== null && build >= CLIENT_2026_BUILD ? '2026' : 'other',
+		isWeekendUtc() ? 'weekend' : 'weekday',
+	].join('/')
+	return { key, path, build }
+}
+
+/**
+ * Serialized full-catalog body for a listing, memoized in-isolate.
+ * Skips the per-open `response.json()` parse + `c.json()` stringify of
+ * the multi-megabyte catalog (see storefront-bytes.ts).
+ */
+async function loadStorefrontBody(
+	c: Context<App>,
+	variant: { key: string; path: string; build: number | null }
+): Promise<string | null> {
+	return storefrontBytes.getOrSet(`${variant.key}/full`, async () => {
+		const response = await loadCachedStorefrontResponse(c, variant.path, variant.build)
+		return response ? await response.text() : null
+	})
+}
+
+/**
  * Read and normalize a static storefront catalog through the Workers Cache API.
  * The 2025 main store is several megabytes and is requested repeatedly by the Watch
  * store and purchase routes. Cache the normalized JSON at the edge per deployed
@@ -1876,9 +1922,14 @@ async function loadCachedStorefrontResponse(
 	}
 	const response = new Response(JSON.stringify(catalog), {
 		headers: {
-			// Private: build/weekend-dependent, URL does not encode either.
-			'Cache-Control': STOREFRONT_CACHE,
-			Vary: 'Authorization, rn.ver',
+			// Internal Cache API entry only: this response is parsed or
+			// served as bytes by the listing route, which sets its own
+			// private wire headers. The synthetic key already encodes
+			// release/build-class/weekend/path, so the entry itself must
+			// be storable — `private` + `Vary: Authorization` here could
+			// make cache.put/match silently never hit, re-running ASSETS
+			// + enrichment (incl. D1) on every store open.
+			'Cache-Control': 'public, max-age=0, s-maxage=60',
 			'Content-Type': 'application/json; charset=utf-8',
 		},
 	})
@@ -6469,7 +6520,15 @@ const app = new Hono<App>({ strict: false })
 				c.req.query('take') === undefined &&
 				c.req.query('limit') === undefined
 			) {
-				return response
+				// Internal catalog response carries storable Cache API
+				// headers; never forward them to the wire.
+				return new Response(response.body, {
+					headers: {
+						'Cache-Control': STOREFRONT_CACHE,
+						Vary: 'Authorization, rn.ver',
+						'Content-Type': 'application/json',
+					},
+				})
 			}
 			const catalog = (await response.json()) as { StoreItems?: StoreItem[] }
 			if (Array.isArray(catalog.StoreItems)) {
@@ -6668,33 +6727,89 @@ app.get(
 		if (!Number.isFinite(storefrontType)) {
 			return c.json({ success: false, error: { message: 'not found' } }, 404)
 		}
-		const catalog = await loadStorefront(c, storefrontType, {
+		// Serve serialized bytes from the in-isolate memo when the catalog
+		// variant is cacheable; only a memo miss parses the catalog (for
+		// view/pagination slices) or reads it from the Cache API (full).
+		// Wire headers stay private/build-varying via storefrontCacheHeaders.
+		const variant = await storefrontCacheVariant(c, storefrontType, {
 			defaultToCurrentForPublicBrowse: true,
 		})
-		if (!catalog) {
-			return c.json({ success: false, error: { message: 'not found' } }, 404)
-		}
+		const notFound = () => c.json({ success: false, error: { message: 'not found' } }, 404)
+		const serveBody = (body: string) =>
+			c.body(body, 200, { 'Content-Type': 'application/json' })
 		if (c.req.query('view') === 'web') {
-			return c.json(
-				webStorefront(catalog as unknown as Record<string, unknown>, c.req.query('skip'), c.req.query('take'))
-			)
+			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
+			const takeRaw = Number.parseInt(c.req.query('take') ?? '', 10)
+			const take = Number.isNaN(takeRaw) || takeRaw <= 0 ? 48 : Math.min(takeRaw, 100)
+			const compute = async () => {
+				const catalog = await loadStorefront(c, storefrontType, {
+					defaultToCurrentForPublicBrowse: true,
+				})
+				return catalog
+					? JSON.stringify(
+							webStorefront(
+								catalog as unknown as Record<string, unknown>,
+								String(skip),
+								String(take)
+							)
+						)
+					: null
+			}
+			const body =
+				variant && skip <= 20_000
+					? await storefrontBytes.getOrSet(`${variant.key}/web/${skip}/${take}`, compute)
+					: await compute()
+			return body === null ? notFound() : serveBody(body)
 		}
 		// Paginate store items if requested (skip/take or offset/limit).
 		// Defaults to full catalog for backward compatibility.
-		const _items = (catalog as any)?.StoreItems
-		if (Array.isArray(_items)) {
-			const _skip = Math.max(
-				0,
-				Number.parseInt(c.req.query('skip') ?? c.req.query('offset') ?? '0', 10) || 0
-			)
-			const _takeRaw = c.req.query('take') ?? c.req.query('limit') ?? ''
-			const _take =
-				_takeRaw === '' ? _items.length : Math.max(0, Number.parseInt(_takeRaw, 10) || 0)
-			if (_skip !== 0 || _take !== _items.length) {
-				return c.json({ ...(catalog as any), StoreItems: _items.slice(_skip, _skip + _take) })
-			}
+		const hasPageParams =
+			c.req.query('skip') !== undefined ||
+			c.req.query('offset') !== undefined ||
+			c.req.query('take') !== undefined ||
+			c.req.query('limit') !== undefined
+		if (!hasPageParams && variant) {
+			const body = await loadStorefrontBody(c, variant)
+			return body === null ? notFound() : serveBody(body)
 		}
-		return c.json(catalog)
+		const computePage = async () => {
+			const catalog = await loadStorefront(c, storefrontType, {
+				defaultToCurrentForPublicBrowse: true,
+			})
+			if (!catalog) return null
+			const _items = (catalog as any)?.StoreItems
+			if (Array.isArray(_items)) {
+				const _skip = Math.max(
+					0,
+					Number.parseInt(c.req.query('skip') ?? c.req.query('offset') ?? '0', 10) || 0
+				)
+				const _takeRaw = c.req.query('take') ?? c.req.query('limit') ?? ''
+				const _take =
+					_takeRaw === '' ? _items.length : Math.max(0, Number.parseInt(_takeRaw, 10) || 0)
+				if (_skip !== 0 || _take !== _items.length) {
+					return JSON.stringify({
+						...(catalog as any),
+						StoreItems: _items.slice(_skip, _skip + _take),
+					})
+				}
+			}
+			return JSON.stringify(catalog)
+		}
+		const _skipKey = Math.max(
+			0,
+			Number.parseInt(c.req.query('skip') ?? c.req.query('offset') ?? '0', 10) || 0
+		)
+		const _takeKeyRaw = c.req.query('take') ?? c.req.query('limit') ?? ''
+		const _takeKey =
+			_takeKeyRaw === '' ? 'all' : String(Math.max(0, Number.parseInt(_takeKeyRaw, 10) || 0))
+		const pageBody =
+			variant && _skipKey <= 20_000 && (_takeKey === 'all' || Number(_takeKey) <= 20_000)
+				? await storefrontBytes.getOrSet(
+						`${variant.key}/page/${_skipKey}/${_takeKey}`,
+						computePage
+					)
+				: await computePage()
+		return pageBody === null ? notFound() : serveBody(pageBody)
 	}
 )
 
@@ -6777,7 +6892,15 @@ app
 				c.req.query('take') === undefined &&
 				c.req.query('limit') === undefined
 			) {
-				return response
+				// Internal catalog response carries storable Cache API
+				// headers; never forward them to the wire.
+				return new Response(response.body, {
+					headers: {
+						'Cache-Control': STOREFRONT_CACHE,
+						Vary: 'Authorization, rn.ver',
+						'Content-Type': 'application/json',
+					},
+				})
 			}
 			const catalog = (await response.json()) as { StoreItems?: StoreItem[] }
 			if (Array.isArray(catalog.StoreItems)) {
