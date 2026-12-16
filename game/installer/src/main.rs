@@ -2393,6 +2393,223 @@ pub(crate) fn message_box_yes_no(_title: &str, _text: &str) -> bool {
     false
 }
 
+/// Append one line to the silent-install log (%TEMP%\FluxRec-Setup.log)
+/// and echo it to stdout. Fail-soft: logging never fails the install.
+fn silent_log(line: &str) {
+    println!("{line}");
+    let log = std::env::temp_dir().join("FluxRec-Setup.log");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&log) {
+        use std::io::Write as _;
+        let _ = writeln!(f, "{line}");
+    }
+}
+
+/// Run a command hidden, non-interactively, with a hard timeout so a
+/// stuck child (reg.exe / PowerShell) can never hang a silent install.
+#[cfg(windows)]
+fn run_hidden_timeout(program: &str, args: &[&str], timeout_secs: u64) -> bool {
+    let mut child = match stealth::hidden_command(program).args(args).spawn() {
+        Ok(c) => c,
+        Err(_) => return false,
+    };
+    let deadline = std::time::Instant::now() + Duration::from_secs(timeout_secs);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.success(),
+            Ok(None) => {
+                if std::time::Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return false;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            Err(_) => return false,
+        }
+    }
+}
+
+/// Write the Add/Remove Programs entry winget uses to detect the install.
+/// HKLM first (machine scope / elevated), HKCU fallback (per-user).
+/// Fail-soft but logged; returns true when an entry was written.
+fn write_arp_entry(dir: &Path, launcher_exe: &Path) -> bool {
+    #[cfg(not(windows))]
+    {
+        let _ = (dir, launcher_exe);
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        let uninstall = format!("\"{}\" --uninstall", launcher_exe.display());
+        let values: [(&str, &str, String); 6] = [
+            ("DisplayName", "REG_SZ", "Flux Rec".to_string()),
+            ("DisplayVersion", "REG_SZ", env!("CARGO_PKG_VERSION").to_string()),
+            ("Publisher", "REG_SZ", "Ripo Team".to_string()),
+            ("InstallLocation", "REG_SZ", dir.display().to_string()),
+            ("UninstallString", "REG_SZ", uninstall),
+            ("NoModify", "REG_DWORD", "1".to_string()),
+        ];
+        for hive in ["HKLM", "HKCU"] {
+            let key = format!(
+                "{hive}\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\RipoTeam.FluxRec"
+            );
+            let mut ok = true;
+            for (name, ty, value) in &values {
+                if !run_hidden_timeout(
+                    "reg.exe",
+                    &["add", &key, "/v", name, "/t", ty, "/d", value, "/f"],
+                    10,
+                ) {
+                    ok = false;
+                    break;
+                }
+            }
+            if ok {
+                silent_log(&format!("[silent] ARP entry written under {hive}."));
+                return true;
+            }
+        }
+        silent_log("[silent] WARNING: could not write ARP entry (HKLM and HKCU failed).");
+        false
+    }
+}
+
+/// Truly silent, non-interactive install for winget / scripted installs.
+/// No GUI, no elevation prompt, no game download: installs the launcher,
+/// shortcuts and ARP entry, then exits. Game files download on first
+/// launch from the library Install state. Returns the process exit code.
+fn run_silent_install(dir: &Path) -> i32 {
+    silent_log(&format!(
+        "[silent] Flux Rec {} silent install to {}",
+        env!("CARGO_PKG_VERSION"),
+        dir.display()
+    ));
+    if let Err(e) = std::fs::create_dir_all(dir) {
+        silent_log(&format!("[silent] ERROR: create install dir: {e}"));
+        return 1;
+    }
+    // Probe writability up front: fail fast with a clear code instead of
+    // prompting for elevation nobody can approve.
+    let probe = dir.join(".fluxrec-write-probe");
+    match std::fs::write(&probe, b"ok") {
+        Ok(()) => {
+            let _ = std::fs::remove_file(&probe);
+        }
+        Err(e) => {
+            silent_log(&format!(
+                "[silent] ERROR: install dir is not writable ({e}). \
+                 Run elevated or pass --dir <writable path>."
+            ));
+            return 2;
+        }
+    }
+    let launcher_exe = dir.join("RipoTeamLauncher.exe");
+    match std::env::current_exe() {
+        Ok(me) => {
+            let same = me
+                .canonicalize()
+                .ok()
+                .zip(launcher_exe.canonicalize().ok())
+                .map(|(a, b)| a == b)
+                .unwrap_or(false);
+            if !same {
+                if let Err(e) = copy_launcher_with_retry(&me, &launcher_exe) {
+                    silent_log(&format!("[silent] ERROR: launcher copy failed: {e}"));
+                    return 1;
+                }
+            }
+            defender::unblock_file(&launcher_exe);
+            silent_log(&format!("[silent] launcher installed: {}", launcher_exe.display()));
+        }
+        Err(e) => {
+            silent_log(&format!("[silent] ERROR: current_exe unavailable: {e}"));
+            return 1;
+        }
+    }
+    // Icons + shortcuts, fail-soft, no PowerShell folder lookup (that
+    // extra child process is a needless hang risk in silent mode).
+    let team_icon = dir.join("ripo-team.ico");
+    let _ = assets::write_ripo_team_icon_ico(&team_icon);
+    let game_icon = dir.join("fluxrec.ico");
+    let _ = assets::write_icon_ico(&game_icon);
+    #[cfg(windows)]
+    {
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            let start_menu = PathBuf::from(format!(
+                "{appdata}\\Microsoft\\Windows\\Start Menu\\Programs\\Ripo Team Launcher.lnk"
+            ));
+            if let Some(parent) = start_menu.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            match create_shortcut(&start_menu, &launcher_exe, "--play", dir, Some(&team_icon)) {
+                Ok(()) => silent_log("[silent] Start Menu shortcut created."),
+                Err(e) => silent_log(&format!("[silent] WARNING: shortcut failed: {e}")),
+            }
+        }
+        if let Ok(profile) = std::env::var("USERPROFILE") {
+            let desktop = PathBuf::from(format!("{profile}\\Desktop\\Flux Rec.lnk"));
+            match create_shortcut(&desktop, &launcher_exe, "--launch-game", dir, Some(&game_icon)) {
+                Ok(()) => silent_log("[silent] Desktop shortcut created."),
+                Err(e) => silent_log(&format!("[silent] WARNING: desktop shortcut failed: {e}")),
+            }
+        }
+    }
+    write_arp_entry(dir, &launcher_exe);
+    persist_install_dir(dir);
+    let _ = std::fs::write(
+        dir.join("fluxrec-install.json"),
+        format!(
+            "{{\"version\":\"{}\",\"silent\":true,\"gameInstalled\":{}}}\n",
+            env!("CARGO_PKG_VERSION"),
+            find_game_exe(dir).is_some()
+        ),
+    );
+    silent_log("[silent] DONE — launcher installed; game downloads on first launch.");
+    0
+}
+
+/// Silent uninstall for winget: remove ARP entry + shortcuts, then the
+/// install tree (best effort; the running launcher exe may survive until
+/// reboot, which winget tolerates once ARP is gone). Exit code returned.
+fn run_silent_uninstall(dir: &Path) -> i32 {
+    silent_log(&format!("[silent] Flux Rec silent uninstall from {}", dir.display()));
+    #[cfg(windows)]
+    {
+        for hive in ["HKLM", "HKCU"] {
+            let key = format!(
+                "{hive}\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\RipoTeam.FluxRec"
+            );
+            let _ = run_hidden_timeout("reg.exe", &["delete", &key, "/f"], 10);
+        }
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            let _ = std::fs::remove_file(format!(
+                "{appdata}\\Microsoft\\Windows\\Start Menu\\Programs\\Ripo Team Launcher.lnk"
+            ));
+        }
+        if let Ok(profile) = std::env::var("USERPROFILE") {
+            let _ = std::fs::remove_file(format!("{profile}\\Desktop\\Flux Rec.lnk"));
+        }
+    }
+    // Remove install tree contents except this running exe.
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        let me = std::env::current_exe().ok();
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if me.as_deref() == Some(path.as_path()) {
+                continue;
+            }
+            if path.is_dir() {
+                let _ = std::fs::remove_dir_all(&path);
+            } else {
+                let _ = std::fs::remove_file(&path);
+            }
+        }
+    }
+    silent_log("[silent] uninstall DONE.");
+    0
+}
+
+
 fn main() {
     stealth::init_console(); // first: GUI subsystem, no console window ever
     let mut dir = default_install_dir();
@@ -2405,6 +2622,7 @@ fn main() {
     let mut launch_game_mode = false;
     let mut updated_mode = false;
     let mut silent_mode = false;
+    let mut uninstall_mode = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -2423,7 +2641,13 @@ fn main() {
             // v0.1.18: skip all interactive prompts (the Defender exclusion
             // guide). For scripted/headless installs where no one can click
             // a dialog — a modal prompt there hangs the install forever.
-            "--silent" => silent_mode = true,
+            // Winget passes the manifest Silent switch; accept the common
+            // spellings too so any package manager gets the same fast,
+            // non-interactive path.
+            "--silent" | "/silent" | "-silent" | "/S" | "--quiet" | "/quiet" => {
+                silent_mode = true
+            }
+            "--uninstall" => uninstall_mode = true,
             _ => {}
         }
     }
@@ -2460,6 +2684,24 @@ fn main() {
     // Never returns.
     if play_mode {
         library::run_library(&dir, &ns_host, &photon_rt, &photon_voice, &photon_chat);
+    }
+
+    // v1.1.22 WINGET / SILENT INSTALL: truly non-interactive.
+    // Root cause of the winget hang: --silent was parsed then discarded
+    // (`let _ = silent_mode`), so a "silent" run still spawned the GUI,
+    // could relaunch elevated (UAC prompt nobody can click in CI/winget),
+    // and downloaded + extracted the full ~4.5 GB game client before
+    // exiting — winget sat on a spinner for 22+ minutes.
+    // Silent mode now installs ONLY the launcher (copy of this exe,
+    // shortcuts, ARP entry, persisted install dir), writes a log, and
+    // exits 0 in seconds with no window and no elevation prompt. The
+    // game itself downloads on first launch: the library already shows
+    // Install state and runs run_install when no game exe exists.
+    if uninstall_mode {
+        std::process::exit(run_silent_uninstall(&dir));
+    }
+    if silent_mode && !play_mode && !launch_game_mode && !updated_mode {
+        std::process::exit(run_silent_install(&dir));
     }
 
     // Install mode needs administrator rights: the VC++ runtime silent
@@ -2513,8 +2755,6 @@ fn main() {
 
     // Install mode: pretty window + hidden console from here on.
     // No Windows Security tutorial or modal prompt is shown.
-    let _ = silent_mode;
-
     println!("Flux Rec setup — installing to {}", dir.display());
     let (progress, rx) = progress::channel();
     let gui_thread = spawn_gui(rx);
