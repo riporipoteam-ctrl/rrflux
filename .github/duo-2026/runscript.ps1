@@ -45,6 +45,8 @@ foreach($action in ($Script -split "[;`n]")){ $action=$action.Trim();if(-not $ac
 'hold'{$hp=$arg -split ',';Hold-Key $hp[0].Trim() $hp[1].Trim();Start-Sleep -Seconds 1}
 'tap'{Hold-Key $arg.Trim() 0.15;Start-Sleep -Seconds 1}
 'scroll'{$sp=$arg -split ',';$o=Client-Origin;Focus-Game;[System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point(($o.X+[int]$sp[0]),($o.Y+[int]$sp[1]));Start-Sleep -Milliseconds 300;for($i=0;$i -lt [int]$sp[2];$i++){[WX]::mouse_event(0x0800,0,0,[uint32]4294967176,[UIntPtr]::Zero);Start-Sleep -Milliseconds 150};Start-Sleep -Seconds 2}
+
+'minimize'{$h=Hwnd;$before=[bool](GameProc);$t=(Get-Date).ToUniversalTime().ToString('o');[WX]::ShowWindow($h,6)|Out-Null;Start-Sleep -Seconds ([int]$arg);$alive=[bool](GameProc);"$t minimize pid=$ProcId seconds=$arg alive_before=$before alive_after=$alive" | Tee-Object -FilePath "$env:OUT\minimize-evidence.txt" -Append | Write-Host;Focus-Game;if(-not $alive){throw 'Game exited while minimized during loading'}}
 'wait'{Start-Sleep -Seconds ([int]$arg)}
 'shot'{Shot $arg.Trim()}
 'front'{Focus-Game}

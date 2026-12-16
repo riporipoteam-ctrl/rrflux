@@ -42,6 +42,9 @@ shot:settings
 click:790,145
 wait:10
 shot:visuals_ultra
+click:1510,421
+wait:5
+shot:visuals_ultra_pressed
 tap:TAB
 wait:15
 shot:watch_official
