@@ -19,8 +19,8 @@
 //! machine (see `provision_host_secret`).
 //!
 //! Startup ordering (v1.0.80): the server lifecycle — sync, spawn,
-//! wait-until-listening — runs through the synchronous readiness gate
-//! `ensure_server_ready` on the play path, NOT on a detached thread.
+//! wait-until-listening — runs on a launcher worker after the GUI paints.
+//! The play path joins that worker before spawning the client.
 //! A client handed `127.0.0.1:7777` before anything listens there
 //! does not fall back to solo play; it retries the voice/room
 //! connection and the load hangs (v1.0.78 shipped exactly that race:
@@ -1805,6 +1805,7 @@ mod tests {
     use super::{
         budget_remaining, format_utc_from_unix, gate_log, image_name_is_server,
         image_path_is_our_server, install_pending_server, listen_wait_allowance,
+        listener_warrants_replace, play_launch_should_bounce_listener,
         parse_netstat_udp_owner, parse_server_pid, parse_sidecar_hash, parse_spawned_hash,
         parse_tasklist_image_name, parse_udp_owner_pids, port_free_wait_allowance,
         port_owner_action, port_owner_action_for_stale, read_server_pid, read_spawned_hash,
@@ -2676,4 +2677,19 @@ mod tests {
             TakeoverAction::KeepRunning
         );
     }
+}
+
+/// Run host readiness alongside launcher work, after a window has painted.
+/// Keep the host-only readiness gate before spawning the game: launching a
+/// localhost client before its listener exists causes room/voice hangs.
+pub(crate) fn prepare_after_gui(dir: &Path, ns_host: &str) -> Option<std::thread::JoinHandle<()>> {
+    if !is_provisioned_host(dir) {
+        return None;
+    }
+    let dir = dir.to_path_buf();
+    let presence = match_presence_base(ns_host);
+    Some(std::thread::spawn(move || {
+        ensure_server_ready(&dir, &presence);
+        kick_off(&dir);
+    }))
 }

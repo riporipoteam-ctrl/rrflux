@@ -48,8 +48,13 @@ pub fn run_gui(rx: Receiver<GuiMsg>) {
 }
 
 #[cfg(not(windows))]
-pub fn run_gui_launcher(rx: Receiver<GuiMsg>) {
-    while rx.recv().is_ok() {}
+pub fn run_gui_launcher(rx: Receiver<GuiMsg>, ready: std::sync::mpsc::Sender<()>) {
+    let _ = ready.send(());
+    while let Ok(message) = rx.recv() {
+        if message.stage == "done" {
+            break;
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -59,12 +64,12 @@ pub fn run_gui_launcher(rx: Receiver<GuiMsg>) {
 pub fn run_gui(rx: Receiver<GuiMsg>) {
     // The install must never die or stall because of the GUI: any failure
     // below is swallowed and the installer proceeds headless/hidden.
-    let _ = imp::run(rx, GuiMode::Setup);
+    let _ = imp::run(rx, GuiMode::Setup, None);
 }
 
 #[cfg(windows)]
-pub fn run_gui_launcher(rx: Receiver<GuiMsg>) {
-    let _ = imp::run(rx, GuiMode::Launcher);
+pub fn run_gui_launcher(rx: Receiver<GuiMsg>, ready: std::sync::mpsc::Sender<()>) {
+    let _ = imp::run(rx, GuiMode::Launcher, Some(ready));
 }
 
 #[cfg(windows)]
@@ -175,11 +180,19 @@ mod imp {
         rx: Receiver<GuiMsg>,
     }
 
-    pub(super) fn run(rx: Receiver<GuiMsg>, mode: GuiMode) -> Silent {
-        unsafe { run_inner(rx, mode) }
+    pub(super) fn run(
+        rx: Receiver<GuiMsg>,
+        mode: GuiMode,
+        ready: Option<std::sync::mpsc::Sender<()>>,
+    ) -> Silent {
+        unsafe { run_inner(rx, mode, ready) }
     }
 
-    unsafe fn run_inner(rx: Receiver<GuiMsg>, mode: GuiMode) -> Silent {
+    unsafe fn run_inner(
+        rx: Receiver<GuiMsg>,
+        mode: GuiMode,
+        ready: Option<std::sync::mpsc::Sender<()>>,
+    ) -> Silent {
         let (preferred_w, preferred_h) = match mode {
             GuiMode::Setup => (SETUP_W, SETUP_H),
             GuiMode::Launcher => (LAUNCH_W, LAUNCH_H),
@@ -329,7 +342,11 @@ mod imp {
         }
 
         let _ = ShowWindow(hwnd, SW_SHOW);
+        let _ = InvalidateRect(hwnd, None, false);
         let _ = UpdateWindow(hwnd);
+        if let Some(ready) = ready {
+            let _ = ready.send(());
+        }
         SetTimer(hwnd, TIMER_ID, TIMER_MS, None);
 
         let mut msg = MSG::default();
@@ -339,6 +356,7 @@ mod imp {
         }
 
         KillTimer(hwnd, TIMER_ID);
+        let _ = UnregisterClassW(class_name, hinstance);
         // The state box (with its fonts and the logo bitmap) was freed in
         // WM_DESTROY; only the class background brush remains to be freed.
         let _ = DeleteObject(bg_brush);
