@@ -68,6 +68,34 @@ beforeEach(async () => {
 })
 
 describe('img endpoints', () => {
+	it('briefly caches public missing placeholders on misses and hits', async () => {
+		for (let i = 0; i < 2; i++) {
+			const res = await unsignedFetch(`${ORIGIN}/perf-missing/placeholder.png?sig=p1`)
+			expect(res.status).toBe(200)
+			expect(res.headers.get('cache-control')).toBe('public, max-age=60')
+			expect(res.headers.get('x-negative-cache')).toBeNull()
+			expect(res.headers.get('content-signature')).toBeTruthy()
+			expect(new Uint8Array(await res.arrayBuffer())).toHaveLength(67)
+		}
+	})
+
+	it('recovers an exact-ID dead store thumbnail from its verified target', async () => {
+		const target = 'avatar/03o3a54ctosrg7imcnpivpinq.png'
+		const asset = await env.ASSETS.fetch(`${ORIGIN}/store-backpack-camera.png`)
+		const storedPng = new Uint8Array(await asset.arrayBuffer())
+		await putBlob(env, 'IMAGES', target, storedPng.buffer, { contentType: 'image/png' })
+		const mockFetch = vi.fn(async () => new Response(null, { status: 404 }))
+		vi.stubGlobal('fetch', mockFetch)
+		try {
+			const res = await unsignedFetch(`${ORIGIN}/egsz5bap153w61sfwpsx9tgjw.png`)
+			expect(res.status).toBe(200)
+			expect(jpegSize(new Uint8Array(await res.arrayBuffer())).width).toBe(256)
+			if (mockFetch.mock.calls.length) {
+				expect(String((mockFetch.mock.calls[0] as unknown as [Request])[0].url)).toContain(`/${target}`)
+			}
+		} finally { vi.unstubAllGlobals() }
+	})
+
 	it('GET / reports service status', async () => {
 		const res = await SELF.fetch(`${ORIGIN}/`)
 		expect(res.status).toBe(200)
@@ -95,7 +123,7 @@ describe('img endpoints', () => {
 
 	// Real images use the CDN's 30-day immutable cache, while a missing-key
 	// fallback expires quickly so a later uploaded thumbnail is not hidden.
-	it('caches real images but never caches missing-image fallbacks', async () => {
+	it('caches real images and briefly caches missing-image fallbacks', async () => {
 		const CACHE_CONTROL = `public, max-age=${86400 * 30}, immutable`
 
 		// The stored object and a static asset.
@@ -106,7 +134,7 @@ describe('img endpoints', () => {
 		}
 		const fallback = await SELF.fetch(`${ORIGIN}/does-not-exist-anywhere.jpg`)
 		expect(fallback.status).toBe(200)
-		expect(fallback.headers.get('cache-control')).toBe('no-store')
+		expect(fallback.headers.get('cache-control')).toBe('public, max-age=60')
 		expect(fallback.headers.get('cache-control')).not.toContain('immutable')
 
 		// And the transformed variant, which is rebuilt rather than streamed. Uses a real
@@ -526,7 +554,7 @@ describe('img endpoints', () => {
 		const res = await SELF.fetch(`${ORIGIN}/missing.png`)
 		expect(res.status).toBe(200)
 		expect(res.headers.get('content-type')).toMatch(/^image\/png/)
-		expect(res.headers.get('cache-control')).toBe('no-store')
+		expect(res.headers.get('cache-control')).toBe('public, max-age=60')
 		const body = new Uint8Array(await res.arrayBuffer())
 		// The blob-store miss falls through to a generated 1x1 transparent PNG —
 		// an honest "no image", not a branded placeholder.

@@ -10,3 +10,9 @@ declare namespace Cloudflare {
 		mainModule: MainModule
 	}
 }
+
+// Vite raw SQL fixtures used by the room integration suite.
+declare module '*.sql?raw' {
+	const content: string
+	export default content
+}

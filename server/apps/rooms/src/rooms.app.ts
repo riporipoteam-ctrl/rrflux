@@ -166,6 +166,8 @@ import {
 import type { Context } from 'hono'
 import type { RoomBan, RoomBanRecord, RoomPermission } from '@repo/domain'
 import type { MessageReceivedPayload } from '../../notify/src/notification-payloads'
+import { publicFeed } from './public-feed'
+
 import type { App } from './context'
 
 /**
@@ -1056,6 +1058,7 @@ const app = new Hono<App>()
 	// hostile page can't read another origin's stored token, so there is no ambient
 	// credential for `*` to expose. Do not add cookie auth without narrowing it.
 	.use('*', withDefaultCors())
+	.use('*', publicFeed)
 
 	.onError(withOnError())
 	.notFound(withNotFound())
