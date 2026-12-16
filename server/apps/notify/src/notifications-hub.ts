@@ -153,6 +153,10 @@ export class NotificationsHub extends DurableObject<Env> {
 					playerId INTEGER NOT NULL
 				);
 				CREATE INDEX IF NOT EXISTS idx_owner_player ON connection_owner(playerId);
+				CREATE TABLE IF NOT EXISTS player_settings (
+					playerId INTEGER PRIMARY KEY,
+					settings TEXT NOT NULL
+				);
 			`)
 				this.pruneDeadConnections()
 			})
@@ -438,6 +442,40 @@ export class NotificationsHub extends DurableObject<Env> {
 	 * Send a notification to a player's connections, queueing it if the player
 	 * isn't currently connected (mirrors `SendNotificationToPlayer`).
 	 */
+	/**
+	 * Strongly-consistent per-player settings map. KV is eventually consistent:
+	 * a settings PUT followed by the PlayerSettings.Refresh echo made the client
+	 * refetch the OLD map and flip the toggle back until a manual refresh.
+	 * This DO is already the single global hub, so read-your-write here is exact.
+	 * Returns null when the player has no stored map yet (caller seeds/migrates).
+	 */
+	async getPlayerSettings(playerId: number): Promise<Record<string, string> | null> {
+		const row = this.ctx.storage.sql
+			.exec<{ settings: string }>(
+				'SELECT settings FROM player_settings WHERE playerId = ?',
+				playerId
+			)
+			.toArray()[0]
+		if (!row) return null
+		try {
+			return JSON.parse(row.settings) as Record<string, string>
+		} catch {
+			return null
+		}
+	}
+
+	async setPlayerSettings(
+		playerId: number,
+		settings: Record<string, string>
+	): Promise<void> {
+		this.ctx.storage.sql.exec(
+			'INSERT INTO player_settings (playerId, settings) VALUES (?, ?) ' +
+				'ON CONFLICT(playerId) DO UPDATE SET settings = excluded.settings',
+			playerId,
+			JSON.stringify(settings)
+		)
+	}
+
 	async notifyPlayer(
 		playerId: number,
 		notificationType: string | number,

@@ -47,6 +47,51 @@ async function authedId(c: Context<App>): Promise<number | null> {
  * change. Ephemeral: a refresh queued for offline delivery is worthless (the
  * client refetches settings on connect anyway). Best-effort.
  */
+/**
+ * Read the player's settings map read-your-write: the hub DO is strongly
+ * consistent, KV is not (a PUT then the refresh-echo refetch returned the old
+ * map and flipped toggles back). KV remains the migration source / backup:
+ * a DO miss falls back to KV and backfills the DO.
+ */
+async function readSettings(
+	c: Context<App>,
+	id: number
+): Promise<Record<string, string> | null> {
+	try {
+		const fromHub = await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(
+			'global'
+		).getPlayerSettings(id)
+		if (fromHub && Object.keys(fromHub).length > 0) return fromHub
+	} catch {
+		// hub unavailable: KV below is still correct, just eventually consistent
+	}
+	const fromKv = await c.env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
+		`player:${id}`,
+		'json'
+	)
+	if (fromKv && Object.keys(fromKv).length > 0) {
+		await writeSettings(c, id, fromKv).catch(() => {})
+		return fromKv
+	}
+	return fromKv
+}
+
+async function writeSettings(
+	c: Context<App>,
+	id: number,
+	settings: Record<string, string>
+): Promise<void> {
+	await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').setPlayerSettings(
+		id,
+		settings
+	)
+	// KV backup (best-effort; DO above is the read-your-write source)
+	await c.env.RECFLARE_PLAYER_SETTINGS.put(
+		`player:${id}`,
+		JSON.stringify(settings)
+	).catch(() => {})
+}
+
 async function pushSettingsRefresh(c: Context<App>, id: number): Promise<void> {
 	try {
 		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').notifyPlayerEphemeral(
@@ -186,11 +231,10 @@ const app = new Hono<App>()
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 
-			const kvKey = `player:${id}`
-			let stored = await c.env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(kvKey, 'json')
+			let stored = await readSettings(c, id)
 			if (!stored || Object.keys(stored).length === 0) {
 				stored = Object.fromEntries(DEFAULT_SETTINGS.map((s) => [s.Key, s.Value]))
-				await c.env.RECFLARE_PLAYER_SETTINGS.put(kvKey, JSON.stringify(stored))
+				await writeSettings(c, id, stored)
 			}
 
 			return c.json(Object.entries(stored).map(([Key, Value]) => ({ PlayerId: id, Key, Value })))
@@ -226,15 +270,11 @@ const app = new Hono<App>()
 			const incoming = await parseSettings(c)
 			if (incoming.length === 0) return c.body(null, 200)
 
-			const kvKey = `player:${id}`
-			const existing = await c.env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
-				kvKey,
-				'json'
-			)
+			const existing = await readSettings(c, id)
 			const merged: Record<string, string> = { ...existing }
 			for (const { key, value } of incoming) merged[key] = value
 
-			await c.env.RECFLARE_PLAYER_SETTINGS.put(kvKey, JSON.stringify(merged))
+			await writeSettings(c, id, merged)
 			await pushSettingsRefresh(c, id)
 			return c.body(null, 200)
 		}
@@ -272,11 +312,7 @@ const app = new Hono<App>()
 			const keys = await parseDeleteKeys(c)
 			if (keys.length === 0) return c.body(null, 200)
 
-			const kvKey = `player:${id}`
-			const existing = await c.env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
-				kvKey,
-				'json'
-			)
+			const existing = await readSettings(c, id)
 			if (!existing) return c.body(null, 200)
 
 			const remaining = { ...existing }
@@ -288,7 +324,7 @@ const app = new Hono<App>()
 				}
 			}
 			if (removed) {
-				await c.env.RECFLARE_PLAYER_SETTINGS.put(kvKey, JSON.stringify(remaining))
+				await writeSettings(c, id, remaining)
 				await pushSettingsRefresh(c, id)
 			}
 

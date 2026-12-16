@@ -24,6 +24,8 @@ export default defineConfig({
 								async notifyPlayerEphemeral() { return { delivered: 0 } }
 								async notifyPlayer() { return { delivered: 0, queued: true } }
 								async broadcast() { return { delivered: 0 } }
+								async getPlayerSettings(id) { const r = await this.ctx.storage.get('settings:' + id); return r ?? null }
+								async setPlayerSettings(id, settings) { await this.ctx.storage.put('settings:' + id, settings) }
 							}
 							export default { fetch() { return new Response('ok') } }
 						`,
