@@ -3707,3 +3707,5 @@ export async function getOrCreateDormRoom(db: D1Database, accountId: number): Pr
 	}
 	throw new Error(`Failed to get or create dorm room for account ${accountId} after retries`)
 }
+
+// Deploy trigger for perf swarm 634324b: packages change selects all workers.
