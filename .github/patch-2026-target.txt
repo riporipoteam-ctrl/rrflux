@@ -1,2 +1,1 @@
-5cbf8e142baa5fc4c192f0efd7d27494699369ce
-# v1.1.13 (patch-2026 main): Themes card and Flux Rec Plus card removed from Settings; stock colours only. (2026-12-06 15:05 CET)
+036f6362f4ff13e985903f76c0b677cf01be3350
