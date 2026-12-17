@@ -553,9 +553,22 @@ const SNOOZED_INDEFINITELY = '9999-12-31T23:59:59Z'
  */
 async function memberIds(c: Context<App>): Promise<number[]> {
 	const raw = [...(c.req.queries('ids') ?? [])]
-	const form = await c.req.formData().catch(() => null)
-	if (form !== null) raw.push(...form.getAll('ids').map(String))
-	return raw.map((value) => Number.parseInt(value, 10)).filter((id) => Number.isInteger(id))
+	const ct = (c.req.header('content-type') || '').toLowerCase()
+	if (ct.includes('json')) {
+		// Newer client builds post these requests as JSON instead of a form.
+		try {
+			const body = (await c.req.json()) as Record<string, unknown>
+			for (const key of ['ids', 'memberIds', 'playerIds', 'members', 'member_ids', 'Ids']) {
+				const value = body[key]
+				if (Array.isArray(value)) raw.push(...value.map(String))
+				else if (typeof value === 'string' || typeof value === 'number') raw.push(...String(value).split(','))
+			}
+		} catch { /* not JSON after all */ }
+	} else {
+		const form = await c.req.formData().catch(() => null)
+		if (form !== null) raw.push(...form.getAll('ids').map(String))
+	}
+	return raw.map((value) => Number.parseInt(String(value).trim(), 10)).filter((id) => Number.isInteger(id))
 }
 
 /** A form boolean as the client spells it (`True`/`False`), tolerant of the variants. */
@@ -567,6 +580,21 @@ async function formBool(c: Context<App>, name: string): Promise<boolean> {
 /** A single form field, or the query param of the same name. Hono caches the body, so
  * this is safe to call alongside `memberIds`. */
 async function formField(c: Context<App>, name: string): Promise<string | undefined> {
+	const ct = (c.req.header('content-type') || '').toLowerCase()
+	if (ct.includes('json')) {
+		// Newer client builds post these requests as JSON instead of a form. Match
+		try {
+			const body = (await c.req.json()) as Record<string, unknown>
+			const lower = name.toLowerCase()
+			for (const [key, value] of Object.entries(body)) {
+				if (key.toLowerCase() !== lower) continue
+				if (typeof value === 'string') return value
+				if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+				if (value !== null && value !== undefined) return JSON.stringify(value)
+			}
+		} catch { /* not JSON after all */ }
+		return c.req.query(name)
+	}
 	const form = await c.req.formData().catch(() => null)
 	const value = form?.get(name)
 	return typeof value === 'string' ? value : c.req.query(name)

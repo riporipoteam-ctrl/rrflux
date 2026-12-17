@@ -23,10 +23,17 @@ describe('sections bulk cache', () => {
 		const second = await request('/sections/bulk?id=A&id=B')
 		expect(second.headers.get('x-sections-cache')).toBe('HIT')
 		expect(calls).toBe(1)
+		// Signed-in game requests carry Authorization on every call; the bulk
+		// answer is identity-independent so they share the same cached entry.
+		const authed = await request('/sections/bulk?id=A&id=B', {
+			headers: { Authorization: 'Bearer test' },
+		})
+		expect(authed.headers.get('x-sections-cache')).toBe('HIT')
+		expect(calls).toBe(1)
 		for (const [path, init] of [
 			['/sections/bulk', undefined],
 			['/sections/bulk?id=../etc', undefined],
-			['/sections/bulk?id=A', { headers: { Authorization: 'Bearer test' } }],
+			['/sections/bulk?id=A', { headers: { Cookie: 'session=test' } }],
 			['/sections/pagesource/WatchHome', undefined],
 		] as const) {
 			const res = await request(path, init)

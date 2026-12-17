@@ -776,6 +776,17 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 		} catch {
 			return c.body(null, 400)
 		}
+	} else if (contentType.toLowerCase().startsWith('application/json')) {
+		// Some OpenAI Realtime SDKs send the WebRTC offer as JSON: { sdp, client_secret }.
+		try {
+			const payload = (await c.req.json()) as { sdp?: unknown; offer?: unknown; client_secret?: unknown; ClientSecret?: unknown }
+			sdp = typeof payload.sdp === 'string' ? payload.sdp : typeof payload.offer === 'string' ? payload.offer : ''
+			const secretValue = payload.client_secret ?? payload.ClientSecret
+			if (typeof secretValue === 'string') bodyToken = secretValue
+			else if (secretValue && typeof secretValue === 'object' && typeof (secretValue as { value?: unknown }).value === 'string') bodyToken = (secretValue as { value: string }).value
+		} catch {
+			return c.body(null, 400)
+		}
 	} else if (contentType.toLowerCase().startsWith('application/x-www-form-urlencoded')) {
 		const rawBody = await c.req.text()
 		const fields = new URLSearchParams(rawBody)
@@ -836,6 +847,11 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 app.post('/roomieai/sfu/session', c => roomieSfuOffer(c, false))
 // The 2026 client contains this route; raw SDP compatibility requires live validation.
 app.post('/v1/realtime/calls', c => roomieSfuOffer(c, true))
+// OpenAI Realtime (2024-12 preview) WebRTC clients POST the SDP offer straight to
+// `/v1/realtime?model=...` with an ephemeral credential, and the patch redirects
+// that URI here. Without a POST route this fell through to 404/405, which the
+// game shows as "RoomieAI is currently unavailable" right after session create.
+app.post('/v1/realtime', c => roomieSfuOffer(c, true))
 
 // Called after the player has applied the initial SDP answer and connected.
 app.post('/roomieai/sfu/:step{ready|answer}', async (c) => {
