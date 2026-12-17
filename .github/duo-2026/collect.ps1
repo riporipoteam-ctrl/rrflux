@@ -48,6 +48,14 @@ Get-ChildItem Env: | Where-Object { $_.Name -match '^(FLUX|RIPO|RR2026|RR_PATCH|
 # A summary of activation and UI actions is evidence to inspect, not an automatic UI pass.
 $nativeLog = Join-Path $dst 'FluxRec_2026patch.log'
 if (Test-Path $nativeLog) {
-  Select-String -Path $nativeLog -Pattern '\[Build\]|\[Config\]|\[UiRuntime\]|\[UiFix\]|\[Ultra\]|activation=|Daily|Report Card' |
+  Select-String -Path $nativeLog -Pattern '\[Build\]|\[Config\]|\[UiRuntime\]|\[UiFix\]|\[Ultra\]|\[Radio\]|activation=|Daily|Report Card' |
     ForEach-Object { $_.Line } | Set-Content (Join-Path $env:OUT 'patch-ui-diagnostics.txt')
 }
+
+# Radio Update 50 digest: every [Radio] line from any collected patch log.
+$radioLines = Get-ChildItem $dst -File -ErrorAction SilentlyContinue | ForEach-Object {
+  Select-String -Path $_.FullName -Pattern '\[Radio\]' -ErrorAction SilentlyContinue
+} | ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) }
+if ($radioLines) { $radioLines | Set-Content (Join-Path $env:OUT 'radio-digest.txt') }
+else { 'no [Radio] lines in collected logs' | Set-Content (Join-Path $env:OUT 'radio-digest.txt') }
+if ($Summary) { Get-Content (Join-Path $env:OUT 'radio-digest.txt') | Select-Object -Last 80 | Write-Host }
