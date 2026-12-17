@@ -33,7 +33,7 @@ function Home {
     } else { Hold-Key TAB 0.15; Start-Sleep -Seconds 8 }
     $r=Capture 'home_verified'
     if ($r.text -match 'Announcement Details') { Click-At 354 194; continue }
-    if ($r.text -match 'Challenges' -and $r.text -match 'Rec Center') { return $r }
+    if ($r.text -match 'Challenges' -and $r.text -match 'Rec\s*Cente') { return $r }
   }
   throw 'Could not verify watch Home screen'
 }
@@ -60,7 +60,11 @@ if ($env:PLAYER -eq '1') {
     Click-At 400 102; Click-At 400 102
     Start-Sleep -Seconds 30
     $s=Capture 'profile_actual'
-    if ($s.text -notmatch 'Portfolio|Badges') { throw 'Actual profile not reached' }
+    if ($s.text -notmatch 'Portfolio|Badges') { throw 'Profile navigation tabs not reached' }
+    Click-Word $s '^Profile$' 100 350
+    Start-Sleep -Seconds 15
+    $s=Capture 'profile_selected_actual'
+    if ($s.text -notmatch 'Portfolio|Badges' -or $s.text -notmatch 'Level|Bio|Cheer|Friend|Subscribe') { throw 'Loaded Profile tab not proven' }
     if ($s.text -match 'Get Report Card') { throw 'Get Report Card remains visible' }
   }
   Feature 'ultra_pressable' {
@@ -71,20 +75,35 @@ if ($env:PLAYER -eq '1') {
     Start-Sleep -Seconds 10
     $s=Capture 'visuals_before'
     $u=$s.words | Where-Object { $_.text -match '^Ultra$' -and $_.y -gt 250 -and $_.y -lt 500 } | Select-Object -First 1
-    $h=$s.words | Where-Object { $_.text -match '^High$' -and $_.y -gt 250 -and $_.y -lt 500 } | Select-Object -First 1
-    if (-not $u -or -not $h -or $u.x -le $h.x) { throw 'Ultra option right of High missing' }
+    $options=@($s.words | Where-Object { $_.text -match '^(Low|Medium|High|Ultra)$' -and $_.y -gt 250 -and $_.y -lt 500 })
+    if (-not $u -or @($options | Where-Object text -eq 'High').Count -ne 0 -or @($options | Where-Object text -eq 'Ultra').Count -ne 1 -or $options.Count -ne 3) { throw 'Expected exactly Low / Medium / Ultra native options' }
+    # Force a real selection transition even if the native High preset was already active.
+    Click-Word $s '^Low$' 250 500
+    Start-Sleep -Seconds 5
+    $s=Capture 'visuals_low_selected'
     Click-Word $s '^Ultra$' 250 500
-    Start-Sleep -Seconds 8
+    Start-Sleep -Seconds 30
     Capture 'visuals_ultra_pressed' | Out-Null
-    # A click alone is not proof of activation: require the patch's selection diagnostic.
     $log=Get-Content "$env:GAME_DIR\2026patch.log" -Raw
-    if ($log -notmatch '(?im)\[Ultra\].*(selected=1|selected.*Ultra|Ultra.*selected|applied)') { throw 'Ultra click captured; selection diagnostic absent' }
+    $log -split "`r?`n" | Where-Object { $_ -match '\[Ultra\]' } | Set-Content "$env:OUT\ultra-effective-readbacks.txt"
+    if ($log -notmatch 'native-High-before-Ultra' -or $log -notmatch 'Ultra-after-apply') { throw 'Ultra before/after effective readbacks absent' }
+    # Match the released native diagnostic format/targets before enabling dispatch.
+    if ($log -notmatch 'Ultra-after-apply.*requestedScale=1\.00 factors=1\.000/1\.000.*tier=0') { throw 'Ultra full render scale and tier zero not proven' }
+    foreach ($knob in @('antiAliasing','pixelLightCount','shadowDistance','lodBias','vSyncCount','targetFrameRate')) {
+      if ($log -notmatch "effective $knob=.*readable=1") { throw "Ultra readback missing: $knob" }
+    }
   }
   $r=Home
   # Two clicks: the first can focus a world-space tile. Retry until actual room load.
   for ($i=0; $i -lt 3; $i++) {
     Click-At 1542 332; Click-At 1542 332
-    Start-Sleep -Seconds 60
+    # Do not reopen the watch or interrupt an in-flight room transition.
+    $deadline=(Get-Date).AddMinutes(3)
+    do {
+      Start-Sleep -Seconds 10
+      $pl=Get-Content "$env:GAME_DIR\Diagnostics\Player.log" -Raw
+      if ($pl -match 'Player joined \^RecCenter in scene "Rec Center"') { break }
+    } while ((Get-Date) -lt $deadline)
     $pl=Get-Content "$env:GAME_DIR\Diagnostics\Player.log" -Raw
     if ($pl -match 'Player joined \^RecCenter in scene "Rec Center"') { break }
     $r=Home
