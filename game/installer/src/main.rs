@@ -2625,6 +2625,7 @@ fn main() {
     let mut play_mode = false;
     let mut launch_game_mode = false;
     let mut updated_mode = false;
+    let mut updated_inline = false;
     let mut silent_mode = false;
     let mut uninstall_mode = false;
     let mut args = std::env::args().skip(1);
@@ -2642,6 +2643,12 @@ fn main() {
             "--play" => play_mode = true,
             "--launch-game" => launch_game_mode = true,
             "--updated" => updated_mode = true,
+            // Spawned by the launcher while it keeps its own window open on
+            // the install; run headless so no second window appears.
+            "--updated-inline" => {
+                updated_mode = true;
+                updated_inline = true;
+            }
             // v0.1.18: skip all interactive prompts (the Defender exclusion
             // guide). For scripted/headless installs where no one can click
             // a dialog — a modal prompt there hangs the install forever.
@@ -2656,11 +2663,16 @@ fn main() {
         }
     }
     // Paint before resolving state or doing any verification/network work.
-    let startup = if play_mode || launch_game_mode || updated_mode {
+    let startup = if play_mode || launch_game_mode || (updated_mode && !updated_inline) {
         let (progress, rx) = progress::channel();
         let gui = spawn_gui_launcher(rx);
         progress.set_status("Opening Flux Rec…", 0);
         Some((progress, gui))
+    } else if updated_mode && updated_inline {
+        // Headless update driven by the already-open launcher window.
+        let (progress, _rx) = progress::channel();
+        progress.set_status("Installing update…", 0);
+        Some((progress, std::thread::spawn(|| {})))
     } else {
         None
     };

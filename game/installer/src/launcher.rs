@@ -354,9 +354,9 @@ pub fn run_launcher(
 /// The setup displays its own progress and launches the game after installing.
 /// v1.0.0: made pub(crate) for the library flow.
 pub(crate) fn spawn_update(dest: &Path, dir_s: &str, progress: &Progress) -> bool {
-    let child =
+    let mut child =
         match crate::stealth::hidden_command(dest.to_str().unwrap_or("FluxRec-Setup-update.exe"))
-            .args(["--updated", "--dir", dir_s])
+            .args(["--updated", "--updated-inline", "--dir", dir_s])
             // The launcher normally starts in the live game directory. A
             // child that inherits that working directory keeps Windows from
             // renaming the directory during the final installation swap.
@@ -369,10 +369,26 @@ pub(crate) fn spawn_update(dest: &Path, dir_s: &str, progress: &Progress) -> boo
                 return false;
             }
         };
-    progress.set_status("Update setup started\u{2026}", 91);
-    // Dropping Child does not terminate the process; it only detaches it.
-    drop(child);
-    true
+    // Keep the caller's window alive and its progress bar moving while the
+    // headless installer updates the game in place.
+    progress.set_status("Installing update in the launcher…", 91);
+    let mut pct: u8 = 91;
+    loop {
+        match child.try_wait() {
+            Ok(Some(_status)) => {
+                progress.set_status("Update installed — launching Flux Rec…", 99);
+                return true;
+            }
+            Ok(None) => {
+                if pct < 98 {
+                    pct += 1;
+                }
+                progress.set_status("Installing update in the launcher…", pct);
+                std::thread::sleep(std::time::Duration::from_millis(350));
+            }
+            Err(_) => return false,
+        }
+    }
 }
 
 /// v0.6.13: Offer to link the Flux Rec account with the Flux social media

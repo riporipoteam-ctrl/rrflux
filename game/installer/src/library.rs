@@ -955,17 +955,21 @@ fn do_play(
     photon_chat: &str,
     msg_tx: &Sender<LibMsg>,
 ) -> ! {
-    let (splash_progress, splash_rx) = crate::progress::channel();
-    let splash_gui = crate::spawn_gui_launcher(splash_rx);
+    // Keep the library window as the single surface: progress, update install
+    // and launch all stay inside the launcher instead of opening splash or
+    // updater windows.
+    let gui_tx = msg_tx.clone();
+    let (splash_progress, _splash_rx) = crate::progress::channel();
     let server = crate::tachyon::prepare_after_gui(dir, ns_host);
-    let _ = msg_tx.send(LibMsg::CloseGui);
     let (launch_tx, launch_rx) = mpsc::channel();
     let forwarded_progress = splash_progress.clone();
+    let gui_progress = msg_tx.clone();
     std::thread::spawn(move || {
         for message in launch_rx {
             if let LibMsg::Progress { percent, stage, detail } = message {
                 forwarded_progress.set_status(&stage, percent);
-                forwarded_progress.set_detail(detail);
+                forwarded_progress.set_detail(detail.clone());
+                let _ = gui_progress.send(LibMsg::Progress { percent, stage, detail });
             }
         }
     });
@@ -1061,7 +1065,10 @@ fn do_play(
     }
 
     // Apply Flux Rec logo bundles (overwrites wrong logos in place).
-    // Fail-soft: the game launches even if this fails.
+    // Fail-soft: the game launches even if this fails. Cache the success so
+    // repeat launches skip this network pass (faster starts).
+    let branding_marker = dir.join(".fluxrec_branding_ok");
+    if !branding_marker.is_file() {
     send(80, "Applying Flux Rec branding…");
     {
         let rt = tokio::runtime::Builder::new_current_thread()
@@ -1075,9 +1082,12 @@ fn do_play(
                 let (p, _rx) = crate::progress::channel();
                 if let Err(e) = r.block_on(crate::apply_logo_bundle(&c, dir, &p)) {
                     eprintln!("[library] logo bundle failed ({}); continuing.", e);
+                } else {
+                    let _ = std::fs::write(&branding_marker, "1");
                 }
             }
         }
+    }
     }
 
     // Update check on PLAY: reuse a successful "up to date" result for up to
@@ -1130,11 +1140,21 @@ fn do_play(
                     if downloaded {
                         // The fresh setup installs and launches the game itself.
                         let dir_s = dir.to_string_lossy().to_string();
-                        send(91, "Installing update…");
-                        let _ = msg_tx.send(LibMsg::CloseGui);
-                        std::thread::sleep(Duration::from_millis(300));
-                        let (p3, _rx3) = crate::progress::channel();
+                        send(91, "Installing update in the launcher…");
+                        let (p3, rx3) = crate::progress::channel();
+                        let fwd_tx = msg_tx.clone();
+                        std::thread::spawn(move || {
+                            for m in rx3 {
+                                let _ = fwd_tx.send(LibMsg::Progress {
+                                    percent: m.percent,
+                                    stage: m.stage,
+                                    detail: m.detail,
+                                });
+                            }
+                        });
                         if crate::launcher::spawn_update(&dest, &dir_s, &p3) {
+                            std::thread::sleep(Duration::from_secs(2));
+                            let _ = gui_tx.send(LibMsg::CloseGui);
                             std::process::exit(0);
                         }
                         // Never strand a player because the downloaded setup
@@ -1192,9 +1212,8 @@ fn do_play(
     }
     send(95, "Launching Flux Rec…");
     crate::launcher::launch_game(dir, &splash_progress);
-    std::thread::sleep(Duration::from_secs(4));
-    splash_progress.done();
-    let _ = splash_gui.join();
+    std::thread::sleep(Duration::from_millis(800));
+    let _ = gui_tx.send(LibMsg::CloseGui);
     std::process::exit(0);
 }
 
