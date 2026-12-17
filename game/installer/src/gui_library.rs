@@ -262,12 +262,12 @@ mod imp {
     }
 
     // Window size.
-    const WIN_W: i32 = 1440;
-    const WIN_H: i32 = 880;
-    // Epic-style shell: dark left rail for navigation, content on the right.
-    const TITLE_H: i32 = 72;
-    const SIDE_W: i32 = 248;
-    const CORNER: i32 = 22;
+    const WIN_W: i32 = 1480;
+    const WIN_H: i32 = 900;
+    // Aurora shell: compact glass side rail, spacious content canvas.
+    const TITLE_H: i32 = 78;
+    const SIDE_W: i32 = 224;
+    const CORNER: i32 = 28;
 
     fn content_left(_win_w: i32) -> i32 {
         SIDE_W + 28
@@ -308,56 +308,58 @@ mod imp {
     // v1.0.99 redesign: one calm neutral base, one brand accent (the Ripo
     // Team sky blue from the logo ring), green only for "ready" states.
     // COLORREF is stored as 0x00BBGGRR.
+    // v1.1.45: Lavender Mist — soft violet-white canvas, ink-violet rail,
+    // electric violet accent.
     const LIGHT: Palette = Palette {
-        bg: COLORREF(0x00F7F3F0),        // #F0F3F7
-        bg_title: COLORREF(0x00F7F3F0),  // seamless with the content area
-        bg_side: COLORREF(0x00271B13),   // #131B27 navy rail
+        bg: COLORREF(0x00FFF1F4),        // #F4F1FF
+        bg_title: COLORREF(0x00FFF1F4),
+        bg_side: COLORREF(0x0038141A),   // #1A1438
         bg_card: COLORREF(0x00FFFFFF),
-        bg_alt: COLORREF(0x00F4EEE9),    // #E9EEF4
-        bg_hover: COLORREF(0x00EDE4DC),  // #DCE4ED
-        text: COLORREF(0x002A1B12),      // #121B2A
-        text_dim: COLORREF(0x007D6B5E),  // #5E6B7D
-        nav_text: COLORREF(0x00F9F5F2),
-        nav_text_dim: COLORREF(0x00B0A193), // #93A1B0
-        nav_card: COLORREF(0x00523519),  // #193552 active rail item
-        accent: COLORREF(0x00F09B1D),    // #1D9BF0 Flux blue
-        accent_dark: COLORREF(0x00D67F0F), // #0F7FD6
-        accent_soft: COLORREF(0x00FBEEDB), // #DBEEFB
-        game_accent: COLORREF(0x00C9810A), // #0A81C9 eyebrow labels
-        game_accent_soft: COLORREF(0x00FBEEDB),
-        success: COLORREF(0x00539B16),   // #169B53
-        shadow: COLORREF(0x00EAE3DD),
-        track: COLORREF(0x00E9E1DA),
-        border: COLORREF(0x00E7DED6),    // #D6DEE7
-        banner_top: COLORREF(0x00F09B1D), // #1D9BF0
-        banner_bot: COLORREF(0x00A55F0B), // #0B5FA5
+        bg_alt: COLORREF(0x00FFE8EC),    // #ECE8FF
+        bg_hover: COLORREF(0x00FFD7DE),  // #DED7FF
+        text: COLORREF(0x002E1217),      // #17122E
+        text_dim: COLORREF(0x0090636A),  // #6A6390
+        nav_text: COLORREF(0x00FFFFFF),
+        nav_text_dim: COLORREF(0x00E0B2B9), // #B9B2E0
+        nav_card: COLORREF(0x00722332),  // #322372 active rail item
+        accent: COLORREF(0x00ED3A7C),    // #7C3AED
+        accent_dark: COLORREF(0x00B6215B), // #5B21B6
+        accent_soft: COLORREF(0x00FFE5ED), // #EDE5FF
+        game_accent: COLORREF(0x00D69B0E), // #0E9BD6
+        game_accent_soft: COLORREF(0x00FFF0DB),
+        success: COLORREF(0x005AA316),   // #16A35A
+        shadow: COLORREF(0x00F5DCE2),
+        track: COLORREF(0x00F5D5DD),
+        border: COLORREF(0x00F2CCD5),    // #D5CCF2
+        banner_top: COLORREF(0x00ED3A7C), // #7C3AED
+        banner_bot: COLORREF(0x00D326C0), // #C026D3
     };
 
-    // v1.1.17: Flux v15 palette, matching flux.sitey.my (deep blue-black
-    // #050B14, glass navy cards, Flux blue #1D9BF0 accent).
+    // v1.1.45: Midnight Neon — deep violet ink, glass plum cards, hot pink
+    // accent with cyan highlights.
     const DARK: Palette = Palette {
-        bg: COLORREF(0x00140B05),        // #050B14
-        bg_title: COLORREF(0x00140B05),  // seamless with the content area
-        bg_side: COLORREF(0x00100904),   // #040910
-        bg_card: COLORREF(0x00321C0D),   // #0D1C32 glass navy (v1.1.20 polish)
-        bg_alt: COLORREF(0x003E2410),    // #10243E
-        bg_hover: COLORREF(0x004E2F16),  // #162F4E
-        text: COLORREF(0x00F9F5F2),      // #F2F5F9
-        text_dim: COLORREF(0x00B8A38F),  // #8FA3B8
-        nav_text: COLORREF(0x00F9F5F2),
-        nav_text_dim: COLORREF(0x00A8917C), // #7C91A8
-        nav_card: COLORREF(0x00472A0E),  // #0E2A47 active rail item
-        accent: COLORREF(0x00F09B1D),    // #1D9BF0 Flux blue
-        accent_dark: COLORREF(0x00D67F0F), // #0F7FD6
-        accent_soft: COLORREF(0x00452B0C), // #0C2B45
-        game_accent: COLORREF(0x00F9C063), // #63C0F9 eyebrow labels
-        game_accent_soft: COLORREF(0x00452B0C),
-        success: COLORREF(0x0099D334),   // #34D399
-        shadow: COLORREF(0x000C0602),
-        track: COLORREF(0x003F2813),
-        border: COLORREF(0x005C3A1F),    // #1F3A5C glass edge
-        banner_top: COLORREF(0x00F09B1D), // #1D9BF0
-        banner_bot: COLORREF(0x00C46A08), // #086AC4 deeper glass gradient
+        bg: COLORREF(0x00180A0A),        // #0A0A18
+        bg_title: COLORREF(0x00180A0A),
+        bg_side: COLORREF(0x001E0B0D),   // #0D0B1E
+        bg_card: COLORREF(0x00301215),   // #151230
+        bg_alt: COLORREF(0x0040181C),    // #1C1840
+        bg_hover: COLORREF(0x00522026),  // #262052
+        text: COLORREF(0x00FFF2F5),      // #F5F2FF
+        text_dim: COLORREF(0x00D0A0A9),  // #A9A0D0
+        nav_text: COLORREF(0x00FFF2F5),
+        nav_text_dim: COLORREF(0x00C08B94), // #948BC0
+        nav_card: COLORREF(0x0070212B),  // #2B2170 active rail item
+        accent: COLORREF(0x008B3DFF),    // #FF3D8B hot pink
+        accent_dark: COLORREF(0x006E1ED2), // #D21E6E
+        accent_soft: COLORREF(0x003A1433), // #33143A
+        game_accent: COLORREF(0x00FFE133), // #33E1FF cyan
+        game_accent_soft: COLORREF(0x004A3310),
+        success: COLORREF(0x008AE02B),   // #2BE08A
+        shadow: COLORREF(0x000D0405),
+        track: COLORREF(0x004E1D24),     // #241D4E
+        border: COLORREF(0x00662A32),    // #322A66
+        banner_top: COLORREF(0x008B3DFF), // #FF3D8B
+        banner_bot: COLORREF(0x00D61F7A), // #7A1FD6
     };
 
     fn pal(theme: Theme) -> &'static Palette {
@@ -1316,8 +1318,8 @@ mod imp {
             nav_store: nav_row(0),
             nav_library: nav_row(1),
             nav_downloads: nav_row(2),
-            nav_account: nav_row(3),
-            nav_settings: nav_row(4),
+            nav_account: RECT { left: 0, top: 0, right: 0, bottom: 0 },
+            nav_settings: nav_row(3),
             // Home hero.
             card: RECT {
                 left: content_x,
@@ -1526,9 +1528,6 @@ mod imp {
         if !onboarding_screen && pt_in(&rects.nav_settings, x, y) {
             return Hot::NavSettings;
         }
-        if !onboarding_screen && pt_in(&rects.nav_account, x, y) {
-            return Hot::NavAccount;
-        }
         match view {
             View::Welcome => {
                 if pt_in(&rects.welcome_login, x, y) {
@@ -1705,14 +1704,13 @@ mod imp {
                 (&rects.nav_store, "Store", matches!(st.view, View::Store | View::Detail), Hot::NavStore),
                 (&rects.nav_library, "Library", st.view == View::Library, Hot::NavLibrary),
                 (&rects.nav_downloads, "Downloads", st.view == View::Downloads, Hot::NavDownloads),
-                (&rects.nav_account, "Account", st.view == View::Account, Hot::NavAccount),
                 (&rects.nav_settings, "Settings", st.view == View::Settings, Hot::NavSettings),
             ] {
                 draw_nav(mem, rect, label, active, st.hover == hot, p)?;
             }
         } else {
             draw_text(mem, "WELCOME", 28, TITLE_H + 62, SIDE_W - 56, 16, p.nav_text_dim, 11, true, false)?;
-            draw_text(mem, "Set up your account, then jump into Flux Rec.", 28, TITLE_H + 86, SIDE_W - 56, 44, p.nav_text_dim, 12, false, false)?;
+            draw_text(mem, "One home for your games, installs and updates.", 28, TITLE_H + 86, SIDE_W - 56, 44, p.nav_text_dim, 12, false, false)?;
         }
 
         // Rail footer: one quiet card with the game state and launcher version.
@@ -3462,7 +3460,7 @@ mod imp {
         draw_text(hdc, "Settings", left + 2, 18, 360, 40, p.text, 30, true, false)?;
         draw_text_ellipsis(
             hdc,
-            "Manage Flux Rec installation, repairs and launcher appearance.",
+            "Personalize the launcher, manage the install and keep Flux Rec up to date.",
             left,
             TITLE_H + 30,
             right - left,
@@ -3478,10 +3476,10 @@ mod imp {
             bottom: TITLE_H + 258,
         };
         draw_surface(hdc, &theme_card, p, 18)?;
-        draw_card_header(hdc, &theme_card, "Appearance", "Settings", p)?;
+        draw_card_header(hdc, &theme_card, "Look & feel", "01", p)?;
         draw_text(
             hdc,
-            "Choose a color theme for this launcher.",
+            "Pick the palette that fits your setup. Changes apply instantly.",
             left + 22,
             theme_card.top + 48,
             theme_card.right - left - 44,
@@ -3545,7 +3543,7 @@ mod imp {
             bottom: TITLE_H + 258,
         };
         draw_surface(hdc, &install_card, p, 18)?;
-        draw_card_header(hdc, &install_card, "Flux Rec install", "Library", p)?;
+        draw_card_header(hdc, &install_card, "Install location", "02", p)?;
         draw_text_ellipsis(
             hdc,
             &st.install_dir,
@@ -3611,7 +3609,7 @@ mod imp {
             bottom: tools_bottom,
         };
         draw_surface(hdc, &tools_card, p, 18)?;
-        draw_card_header(hdc, &tools_card, "Game files & updates", "Downloads", p)?;
+        draw_card_header(hdc, &tools_card, "Maintenance & updates", "03", p)?;
         for (r, label, hot, primary) in [
             (
                 &rects.check_updates,
@@ -4201,7 +4199,7 @@ mod imp {
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::NavAccount => {
-                st.view = View::Account;
+                st.view = View::Settings;
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::WelcomeLogin => {

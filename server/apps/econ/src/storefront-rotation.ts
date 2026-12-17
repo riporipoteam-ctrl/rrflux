@@ -393,10 +393,13 @@ export function buildRecCenterStorefront(
 	options: { includeConsumables?: boolean } = {}
 ): Record<string, unknown> {
 	const { items, nextUpdateMs } = buildStorefrontRotation(nowMs, options)
-	// Food/potions/film/KO icons only in the fallback mix — see the rotation
-	// comment: sf2 is the clothing popup, food lives on sf300/sf3.
-	const foodItems = options.includeConsumables ? getFoodItems() : []
-	const alwaysVisible = options.includeConsumables ? getAlwaysVisibleConsumables() : []
+	// The Rec Center room storefront (id 2) must carry its always-available
+	// food, potions, film and KO icons so the pop-up shop and backpack show
+	// edible/usable items. Default ON; pass includeConsumables: false for a
+	// clothing-only rotation.
+	const includeConsumables = options.includeConsumables !== false
+	const foodItems = includeConsumables ? getFoodItems() : []
+	const alwaysVisible = includeConsumables ? getAlwaysVisibleConsumables() : []
 	// Dedupe: a rotation pick can also be an always-visible item (e.g. the seeded
 	// consumable/box roll lands on Supreme Pizza). The client would render it twice.
 	const seen = new Set(items.map((i) => i.PurchasableItemId))
