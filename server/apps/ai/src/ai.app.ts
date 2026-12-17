@@ -742,7 +742,7 @@ const roomieRealtimeSessionCreate = async (c: Context<App>) => {
 		value: secret,
 		session: { type: 'realtime', id: sessionId, model: 'ripo-roomie-realtime', voice: 'af_heart', instructions: options.Instructions || '' },
 	})
-})
+}
 app.post('/v1/realtime/sessions', roomieRealtimeSessionCreate)
 app.post('/v1/realtime/client_secrets', roomieRealtimeSessionCreate)
 
