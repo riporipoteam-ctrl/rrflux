@@ -262,12 +262,12 @@ mod imp {
     }
 
     // Window size.
-    const WIN_W: i32 = 1480;
-    const WIN_H: i32 = 900;
-    // Aurora shell: compact glass side rail, spacious content canvas.
-    const TITLE_H: i32 = 78;
-    const SIDE_W: i32 = 224;
-    const CORNER: i32 = 28;
+    const WIN_W: i32 = 1500;
+    const WIN_H: i32 = 920;
+    // Flux Arena shell: floating navigation rail, airy content canvas.
+    const TITLE_H: i32 = 84;
+    const SIDE_W: i32 = 244;
+    const CORNER: i32 = 30;
 
     fn content_left(_win_w: i32) -> i32 {
         SIDE_W + 28
@@ -305,61 +305,57 @@ mod imp {
         banner_bot: COLORREF,
     }
 
-    // v1.0.99 redesign: one calm neutral base, one brand accent (the Ripo
-    // Team sky blue from the logo ring), green only for "ready" states.
-    // COLORREF is stored as 0x00BBGGRR.
-    // v1.1.45: Lavender Mist — soft violet-white canvas, ink-violet rail,
-    // electric violet accent.
+    // v1.1.46 Flux Arena: the classic Flux blue is back as the one brand
+    // accent. Light = crisp sky canvas with a deep navy rail; Dark = midnight
+    // blue-black with glass navy cards and blue glow. COLORREF is 0x00BBGGRR.
     const LIGHT: Palette = Palette {
-        bg: COLORREF(0x00FFF1F4),        // #F4F1FF
-        bg_title: COLORREF(0x00FFF1F4),
-        bg_side: COLORREF(0x0038141A),   // #1A1438
+        bg: COLORREF(0x00FAF5F1),        // #F1F5FA
+        bg_title: COLORREF(0x00FAF5F1),
+        bg_side: COLORREF(0x002D1B0F),   // #0F1B2D navy rail
         bg_card: COLORREF(0x00FFFFFF),
-        bg_alt: COLORREF(0x00FFE8EC),    // #ECE8FF
-        bg_hover: COLORREF(0x00FFD7DE),  // #DED7FF
-        text: COLORREF(0x002E1217),      // #17122E
-        text_dim: COLORREF(0x0090636A),  // #6A6390
-        nav_text: COLORREF(0x00FFFFFF),
-        nav_text_dim: COLORREF(0x00E0B2B9), // #B9B2E0
-        nav_card: COLORREF(0x00722332),  // #322372 active rail item
-        accent: COLORREF(0x00ED3A7C),    // #7C3AED
-        accent_dark: COLORREF(0x00B6215B), // #5B21B6
-        accent_soft: COLORREF(0x00FFE5ED), // #EDE5FF
-        game_accent: COLORREF(0x00D69B0E), // #0E9BD6
-        game_accent_soft: COLORREF(0x00FFF0DB),
-        success: COLORREF(0x005AA316),   // #16A35A
-        shadow: COLORREF(0x00F5DCE2),
-        track: COLORREF(0x00F5D5DD),
-        border: COLORREF(0x00F2CCD5),    // #D5CCF2
-        banner_top: COLORREF(0x00ED3A7C), // #7C3AED
-        banner_bot: COLORREF(0x00D326C0), // #C026D3
+        bg_alt: COLORREF(0x00F8F0E9),    // #E9F0F8
+        bg_hover: COLORREF(0x00F5E8DC),  // #DCE8F5
+        text: COLORREF(0x002B1A0E),      // #0E1A2B
+        text_dim: COLORREF(0x00856F5D),  // #5D6F85
+        nav_text: COLORREF(0x00FFF9F5),
+        nav_text_dim: COLORREF(0x00C8B09D), // #9DB0C8
+        nav_card: COLORREF(0x0058351B),  // #1B3558 active rail item
+        accent: COLORREF(0x00F09B1D),    // #1D9BF0 Flux blue
+        accent_dark: COLORREF(0x00D67B0B), // #0B7BD6
+        accent_soft: COLORREF(0x00FCEBD6), // #D6EBFC
+        game_accent: COLORREF(0x00C9810A), // #0A81C9
+        game_accent_soft: COLORREF(0x00FBEEDB),
+        success: COLORREF(0x00539B16),   // #169B53
+        shadow: COLORREF(0x00F0E3D8),
+        track: COLORREF(0x00F3E7DC),
+        border: COLORREF(0x00EEDFD2),    // #D2DFEE
+        banner_top: COLORREF(0x00F09B1D), // #1D9BF0
+        banner_bot: COLORREF(0x00A55F0B), // #0B5FA5
     };
 
-    // v1.1.45: Midnight Neon — deep violet ink, glass plum cards, hot pink
-    // accent with cyan highlights.
     const DARK: Palette = Palette {
-        bg: COLORREF(0x00180A0A),        // #0A0A18
-        bg_title: COLORREF(0x00180A0A),
-        bg_side: COLORREF(0x001E0B0D),   // #0D0B1E
-        bg_card: COLORREF(0x00301215),   // #151230
-        bg_alt: COLORREF(0x0040181C),    // #1C1840
-        bg_hover: COLORREF(0x00522026),  // #262052
-        text: COLORREF(0x00FFF2F5),      // #F5F2FF
-        text_dim: COLORREF(0x00D0A0A9),  // #A9A0D0
-        nav_text: COLORREF(0x00FFF2F5),
-        nav_text_dim: COLORREF(0x00C08B94), // #948BC0
-        nav_card: COLORREF(0x0070212B),  // #2B2170 active rail item
-        accent: COLORREF(0x008B3DFF),    // #FF3D8B hot pink
-        accent_dark: COLORREF(0x006E1ED2), // #D21E6E
-        accent_soft: COLORREF(0x003A1433), // #33143A
-        game_accent: COLORREF(0x00FFE133), // #33E1FF cyan
-        game_accent_soft: COLORREF(0x004A3310),
-        success: COLORREF(0x008AE02B),   // #2BE08A
-        shadow: COLORREF(0x000D0405),
-        track: COLORREF(0x004E1D24),     // #241D4E
-        border: COLORREF(0x00662A32),    // #322A66
-        banner_top: COLORREF(0x008B3DFF), // #FF3D8B
-        banner_bot: COLORREF(0x00D61F7A), // #7A1FD6
+        bg: COLORREF(0x00140B05),        // #050B14
+        bg_title: COLORREF(0x00140B05),
+        bg_side: COLORREF(0x00100904),   // #040910
+        bg_card: COLORREF(0x00321C0D),   // #0D1C32 glass navy
+        bg_alt: COLORREF(0x003E2410),    // #10243E
+        bg_hover: COLORREF(0x004E2F16),  // #162F4E
+        text: COLORREF(0x00F9F5F2),      // #F2F5F9
+        text_dim: COLORREF(0x00B8A38F),  // #8FA3B8
+        nav_text: COLORREF(0x00F9F5F2),
+        nav_text_dim: COLORREF(0x00A8917C), // #7C91A8
+        nav_card: COLORREF(0x00472A0E),  // #0E2A47 active rail item
+        accent: COLORREF(0x00F09B1D),    // #1D9BF0 Flux blue
+        accent_dark: COLORREF(0x00D67F0F), // #0F7FD6
+        accent_soft: COLORREF(0x00452B0C), // #0C2B45
+        game_accent: COLORREF(0x00F9C063), // #63C0F9
+        game_accent_soft: COLORREF(0x00452B0C),
+        success: COLORREF(0x0099D334),   // #34D399
+        shadow: COLORREF(0x000C0602),
+        track: COLORREF(0x003F2813),
+        border: COLORREF(0x005C3A1F),    // #1F3A5C
+        banner_top: COLORREF(0x00F09B1D), // #1D9BF0
+        banner_bot: COLORREF(0x00C46A08), // #086AC4
     };
 
     fn pal(theme: Theme) -> &'static Palette {
@@ -453,6 +449,18 @@ mod imp {
         verification_message: String,
         verification_repaired: bool,
         uninstall_armed: bool,
+        // v1.1.46 Flux Arena motion
+        view_age: u32,
+        mouse_down: bool,
+    }
+
+    impl State {
+        fn set_view(&mut self, view: View) {
+            if self.view != view {
+                self.view = view;
+                self.view_age = 0;
+            }
+        }
     }
 
     // Button rects (computed per paint).
@@ -562,6 +570,8 @@ mod imp {
                 verification_message: String::new(),
                 verification_repaired: false,
                 uninstall_armed: false,
+                view_age: 0,
+                mouse_down: false,
             });
 
             // v1.0.4: decode screenshots for the carousel (fail-soft).
@@ -699,7 +709,7 @@ mod imp {
                                     st.percent = 100;
                                     st.stage.clear();
                                     st.detail.clear();
-                                    st.view = View::Settings;
+                                    st.set_view(View::Settings);
                                 }
                                 LibMsg::PlayerCount(c) => {
                                     st.players = c;
@@ -711,7 +721,7 @@ mod imp {
                                     detail,
                                 } => {
                                     if !st.verifying_files {
-                                        st.view = View::Working;
+                                        st.set_view(View::Working);
                                     }
                                     st.percent = percent;
                                     if !stage.is_empty() {
@@ -1221,8 +1231,8 @@ mod imp {
         let content_w = (content_right - content_x).max(420);
         let nav_left = 14;
         let nav_right = SIDE_W - 14;
-        let nav_item_h = 44;
-        let nav_gap = 4;
+        let nav_item_h = 50;
+        let nav_gap = 8;
         let nav_top = TITLE_H + 92;
         // v1.0.99: the Store hero and Library card are full-width artwork with
         // the primary action anchored bottom-left on the art.
@@ -1678,42 +1688,61 @@ mod imp {
         }
         let old_bmp = SelectObject(mem, bmp);
 
-        // Background.
-        let full = RECT {
-            left: 0,
-            top: 0,
-            right: paint_w,
-            bottom: paint_h,
-        };
+        // Background: clean canvas with a soft ambient accent wash.
         fill_rect(mem, &full, p.bg)?;
+        let wash = RECT { left: SIDE_W, top: 0, right: paint_w, bottom: 320 };
+        let _ = crate::gui_aa::gradient_v(mem, &wash, p.accent_soft, 70, p.bg, 0);
+        let glow_r = 280;
+        let _ = crate::gui_aa::ellipse_fill(
+            mem,
+            paint_w - glow_r,
+            -glow_r,
+            paint_w + glow_r / 2,
+            glow_r / 2 + 120,
+            p.accent,
+            16,
+        );
 
-        // v1.0.99 shell: a full-height navigation rail on the left (brand on
-        // top, live game status at the bottom) and a seamless content area.
-        let side_r = RECT { left: 0, top: 0, right: SIDE_W, bottom: paint_h };
-        fill_rect(mem, &side_r, p.bg_side)?;
-        let rail_rule = RECT { left: SIDE_W - 1, top: 0, right: SIDE_W, bottom: paint_h };
-        fill_rect(mem, &rail_rule, if st.theme == Theme::Dark { p.border } else { p.bg_side })?;
-        if draw_logo_bitmap(mem, st.team_logo_bitmap, 22, 18, 42).is_err() {
-            draw_text(mem, "RT", 22, 28, 42, 24, p.accent, 16, true, true)?;
+        // Floating navigation rail with rounded corners and a soft shadow.
+        let rail = RECT { left: 12, top: 12, right: SIDE_W - 12, bottom: paint_h - 12 };
+        let rail_shadow = RECT { left: rail.left + 2, top: rail.top + 5, right: rail.right + 4, bottom: rail.bottom + 6 };
+        let _ = crate::gui_aa::round_fill(mem, &rail_shadow, 26, p.shadow, 90);
+        round_rect_path(mem, &rail, 26, p.bg_side)?;
+        let _ = crate::gui_aa::round_outline(mem, &rail, 26, p.accent, 44);
+        if draw_logo_bitmap(mem, st.team_logo_bitmap, 28, 24, 46).is_err() {
+            draw_text(mem, "RT", 28, 34, 46, 26, p.accent, 17, true, true)?;
         }
-        draw_text(mem, "Ripo Team", 76, 19, SIDE_W - 90, 24, p.nav_text, 17, true, false)?;
-        draw_text(mem, "LAUNCHER", 77, 43, SIDE_W - 90, 16, p.accent, 11, true, false)?;
+        draw_text(mem, "Ripo Team", 84, 24, SIDE_W - 100, 24, p.nav_text, 17, true, false)?;
+        draw_text(mem, "FLUX LAUNCHER", 85, 49, SIDE_W - 100, 16, p.accent, 10, true, false)?;
+        let brand_line = RECT { left: 26, top: 82, right: SIDE_W - 26, bottom: 84 };
+        fill_gradient(mem, &brand_line, p.accent, p.game_accent)?;
         if !matches!(st.view, View::Welcome | View::Onboarding) {
-            draw_text(mem, "MENU", 28, TITLE_H + 62, SIDE_W - 56, 16, p.nav_text_dim, 11, true, false)?;
+            draw_text(mem, "NAVIGATION", 30, TITLE_H + 58, SIDE_W - 60, 16, p.nav_text_dim, 10, true, false)?;
             for (rect, label, active, hot) in [
                 (&rects.nav_store, "Store", matches!(st.view, View::Store | View::Detail), Hot::NavStore),
                 (&rects.nav_library, "Library", st.view == View::Library, Hot::NavLibrary),
                 (&rects.nav_downloads, "Downloads", st.view == View::Downloads, Hot::NavDownloads),
                 (&rects.nav_settings, "Settings", st.view == View::Settings, Hot::NavSettings),
             ] {
-                draw_nav(mem, rect, label, active, st.hover == hot, p)?;
+                draw_nav(mem, rect, label, active, st.hover == hot, p, st.anim_t)?;
             }
         } else {
-            draw_text(mem, "WELCOME", 28, TITLE_H + 62, SIDE_W - 56, 16, p.nav_text_dim, 11, true, false)?;
-            draw_text(mem, "One home for your games, installs and updates.", 28, TITLE_H + 86, SIDE_W - 56, 44, p.nav_text_dim, 12, false, false)?;
+            draw_text(mem, "WELCOME", 30, TITLE_H + 58, SIDE_W - 60, 16, p.nav_text_dim, 10, true, false)?;
+            draw_text(
+                mem,
+                "Your games, installs and updates in one calm place.",
+                30,
+                TITLE_H + 82,
+                SIDE_W - 64,
+                54,
+                p.nav_text_dim,
+                12,
+                false,
+                false,
+            )?;
         }
 
-        // Rail footer: one quiet card with the game state and launcher version.
+        // Rail footer: frosted game-state card with a live pulse.
         let game_state = if st.install_required {
             "Flux Rec not installed"
         } else if st.update_available {
@@ -1725,8 +1754,9 @@ mod imp {
         } else {
             "Flux Rec ready"
         };
-        let rail_card = RECT { left: 16, top: paint_h - 88, right: SIDE_W - 16, bottom: paint_h - 18 };
-        round_rect_path(mem, &rail_card, 16, if st.theme == Theme::Dark { p.bg_card } else { COLORREF(0x00382619) })?;
+        let rail_card = RECT { left: 24, top: paint_h - 104, right: SIDE_W - 24, bottom: paint_h - 28 };
+        let _ = crate::gui_aa::round_fill(mem, &rail_card, 18, p.nav_card, 230);
+        let _ = crate::gui_aa::round_outline(mem, &rail_card, 18, p.accent, 70);
         draw_status_pulse(
             mem,
             rail_card.left + 22,
@@ -1734,12 +1764,12 @@ mod imp {
             st.anim_t,
             if st.update_available || st.install_required { p.accent } else if st.check_error.is_empty() { p.success } else { p.nav_text_dim },
         )?;
-        draw_text_ellipsis(mem, game_state, rail_card.left + 38, rail_card.top + 13, rail_card.right - rail_card.left - 50, 22, p.nav_text, 12)?;
+        draw_text_ellipsis(mem, game_state, rail_card.left + 38, rail_card.top + 13, rail_card.right - rail_card.left - 50, 24, p.nav_text, 12)?;
         draw_text(
             mem,
-            &format!("Launcher v{}  ·  auto-updates on", st.version.trim_start_matches('v')),
+            &format!("v{}  ·  auto-updates on", st.version.trim_start_matches('v')),
             rail_card.left + 18,
-            rail_card.top + 40,
+            rail_card.top + 42,
             rail_card.right - rail_card.left - 30,
             18,
             p.nav_text_dim,
@@ -1751,9 +1781,10 @@ mod imp {
         // Window buttons (top right of the content area).
         let close_hover = st.hover == Hot::Close;
         if close_hover {
-            round_rect_path(mem, &rects.close, 10, COLORREF(0x004040E0))?;
-        } else if st.hover == Hot::Minimize {
-            round_rect_path(mem, &rects.minimize, 10, p.bg_hover)?;
+            round_rect_path(mem, &rects.close, 18, COLORREF(0x004D48E5))?;
+        }
+        if st.hover == Hot::Minimize {
+            round_rect_path(mem, &rects.minimize, 18, p.bg_hover)?;
         }
         draw_window_glyph(mem, &rects.close, true, if close_hover { COLORREF(0x00FFFFFF) } else { p.text_dim })?;
         draw_window_glyph(mem, &rects.minimize, false, if st.hover == Hot::Minimize { p.text } else { p.text_dim })?;
@@ -1771,12 +1802,21 @@ mod imp {
             "Up to date"
         };
         if paint_w >= 1180 && !matches!(st.view, View::Welcome | View::Onboarding) {
-            let top_status = RECT { left: paint_w - 330, top: 18, right: paint_w - 112, bottom: 52 };
-            round_rect_path(mem, &top_status, 34, p.bg_card)?;
-            round_rect_outline(mem, &top_status, 34, p.border)?;
+            let top_status = RECT { left: paint_w - 340, top: 18, right: paint_w - 116, bottom: 54 };
             let attention = st.update_available || st.install_required;
-            draw_status_pulse(mem, top_status.left + 20, top_status.top + 17, st.anim_t, if attention { p.accent } else if st.check_error.is_empty() { p.success } else { p.text_dim })?;
-            draw_text_ellipsis(mem, live_label, top_status.left + 36, top_status.top + 6, top_status.right - top_status.left - 48, 22, if attention { p.accent } else { p.text }, 12)?;
+            let _ = crate::gui_aa::round_fill(mem, &top_status, 18, if attention { p.accent_soft } else { p.bg_card }, 255);
+            round_rect_outline(mem, &top_status, 18, if attention { p.accent } else { p.border })?;
+            draw_status_pulse(mem, top_status.left + 22, top_status.top + 18, st.anim_t, if attention { p.accent } else if st.check_error.is_empty() { p.success } else { p.text_dim })?;
+            draw_text_ellipsis(mem, live_label, top_status.left + 38, top_status.top + 8, top_status.right - top_status.left - 50, 22, if attention { p.accent_dark } else { p.text }, 12)?;
+        }
+
+        // Page-change sweep: a blue streak glides across the top edge.
+        if st.view_age < 10 {
+            let total = (paint_w - SIDE_W - 36).max(1);
+            let frac = (10 - st.view_age.min(10)) as f32 / 10.0;
+            let sweep_w = (total as f32 * (1.0 - frac * frac)) as i32;
+            let sweep = RECT { left: SIDE_W + 20, top: 0, right: SIDE_W + 20 + sweep_w.max(1), bottom: 3 };
+            fill_gradient(mem, &sweep, p.accent, p.game_accent)?;
         }
 
         // Content.
@@ -1807,28 +1847,52 @@ mod imp {
         active: bool,
         hover: bool,
         p: &Palette,
+        tick: u32,
     ) -> Silent {
+        let h = r.bottom - r.top;
         if active {
-            round_rect_path(hdc, r, 14, p.nav_card)?;
-            let marker = RECT { left: r.left + 6, top: r.top + 12, right: r.left + 9, bottom: r.bottom - 12 };
-            round_rect_path(hdc, &marker, 3, p.accent)?;
+            let _ = crate::gui_aa::round_fill(hdc, r, 16, p.nav_card, 255);
+            let _ = crate::gui_aa::round_outline(hdc, r, 16, p.accent, 95);
+            let pulse = (160u32 + (tick % 20) * 4).min(235) as u8;
+            let marker = RECT { left: r.left + 4, top: r.top + 12, right: r.left + 8, bottom: r.bottom - 12 };
+            if !crate::gui_aa::round_fill(hdc, &marker, 2, p.accent, pulse) {
+                round_rect_path(hdc, &marker, 2, p.accent)?;
+            }
         } else if hover {
-            round_rect_path(hdc, r, 14, COLORREF(0x0033251B))?;
+            lets_fallback(hdc, r, p)?;
         }
-        let icon_color = if active { p.accent } else { p.nav_text_dim };
-        draw_nav_icon(hdc, label, r.left + 18, r.top + 12, icon_color)?;
+        let tile = RECT {
+            left: r.left + 18,
+            top: r.top + (h - 30) / 2,
+            right: r.left + 48,
+            bottom: r.top + (h - 30) / 2 + 30,
+        };
+        let tile_alpha = if active { 60 } else if hover { 28 } else { 0 };
+        if tile_alpha > 0 {
+            let _ = crate::gui_aa::round_fill(hdc, &tile, 10, p.accent, tile_alpha);
+        }
+        let icon_color = if active { p.accent } else if hover { p.nav_text } else { p.nav_text_dim };
+        draw_nav_icon(hdc, label, tile.left + 5, tile.top + 5, icon_color)?;
         draw_text(
             hdc,
             label,
-            r.left + 50,
-            r.top + 12,
-            r.right - r.left - 58,
+            r.left + 60,
+            r.top + (h - 22) / 2,
+            r.right - r.left - 68,
             22,
             if active || hover { p.nav_text } else { p.nav_text_dim },
             14,
             active,
             false,
         )?;
+        Ok(())
+    }
+
+    unsafe fn lets_fallback(hdc: HDC, r: &RECT, p: &Palette) -> Silent {
+        if !crate::gui_aa::round_fill(hdc, r, 16, p.accent, 24) {
+            round_rect_path(hdc, r, 16, p.nav_card)?;
+        }
+        let _ = crate::gui_aa::round_outline(hdc, r, 16, p.accent, 40);
         Ok(())
     }
 
@@ -1855,58 +1919,49 @@ mod imp {
         Ok(())
     }
 
-    /// 1.1.1 icon set ("star-cut", matching the Ripo Team R-star logo): filled, anti-aliased
-    /// glyphs on a 20x20 grid (GDI+), each with one angled cut or star accent. Returns false when
-    /// GDI+ is unavailable so the caller falls back to the plain GDI line icons below.
+    /// v1.1.46 Flux icon set: rounded, filled glyphs on a 20x20 grid (GDI+).
+    /// Returns false when GDI+ is unavailable so the caller falls back.
     unsafe fn draw_nav_icon_aa(hdc: HDC, label: &str, x: i32, y: i32, color: COLORREF) -> bool {
         use crate::gui_aa::{ellipse_fill, ellipse_outline, polygon_fill, round_fill};
         let (fx, fy) = (x as f32, y as f32);
         let rr = |l: i32, t: i32, r: i32, b: i32| RECT { left: x + l, top: y + t, right: x + r, bottom: y + b };
         let white = COLORREF(0x00FFFFFF);
-        // Five-point star centred at (cx, cy) with outer radius ro.
-        let star = |cx: f32, cy: f32, ro: f32| -> Vec<(f32, f32)> {
-            (0..10)
-                .map(|i| {
-                    let r = if i % 2 == 0 { ro } else { ro * 0.45 };
-                    let a = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::PI / 5.0;
-                    (fx + cx + r * a.cos(), fy + cy + r * a.sin())
-                })
-                .collect()
+        let star = |cx: f32, cy: f32, ro: f32| -> [(f32, f32); 8] {
+            let mut pts = [(0.0f32, 0.0f32); 8];
+            for i in 0..8 {
+                let rad = if i % 2 == 0 { ro } else { ro * 0.42 };
+                let a = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::PI / 4.0;
+                pts[i] = (fx + cx + rad * a.cos(), fy + cy + rad * a.sin());
+            }
+            pts
         };
         match label {
             "Store" => {
-                // Storefront: slanted awning, body, door cut-out and a star on the awning.
-                polygon_fill(hdc, &[(fx + 1.0, fy + 7.0), (fx + 4.0, fy + 1.0), (fx + 19.0, fy + 1.0), (fx + 19.0, fy + 7.0)], color, 255)
-                    && round_fill(hdc, &rr(2, 8, 18, 20), 3, color, 200)
-                    && round_fill(hdc, &rr(8, 12, 12, 20), 2, white, 110)
-                    && polygon_fill(hdc, &star(12.0, 4.0, 2.6), white, 200)
+                // Tote bag with a sparkle.
+                let mut ok = ellipse_outline(hdc, x + 5, y + 1, x + 15, y + 10, 1.8, color, 230);
+                ok = ok && round_fill(hdc, &rr(2, 6, 18, 19), 4, color, 245);
+                ok = ok && round_fill(hdc, &rr(8, 10, 12, 15), 2, white, 190);
+                let sparkle = star(15.5, 4.5, 2.7);
+                ok && polygon_fill(hdc, &sparkle, white, 230)
             }
             "Library" => {
-                // Three stacked game cards fanned out, front card carries a play triangle.
-                round_fill(hdc, &rr(5, 1, 19, 13), 4, color, 90)
-                    && round_fill(hdc, &rr(3, 4, 17, 16), 4, color, 160)
-                    && round_fill(hdc, &rr(1, 7, 15, 19), 4, color, 255)
-                    && polygon_fill(hdc, &[(fx + 6.0, fy + 10.0), (fx + 6.0, fy + 16.0), (fx + 11.0, fy + 13.0)], white, 220)
+                // Four rounded game tiles, one bright.
+                round_fill(hdc, &rr(1, 1, 9, 9), 2, color, 150)
+                    && round_fill(hdc, &rr(11, 1, 19, 9), 2, color, 235)
+                    && round_fill(hdc, &rr(1, 11, 9, 19), 2, color, 235)
+                    && round_fill(hdc, &rr(11, 11, 19, 19), 2, color, 150)
             }
             "Downloads" => {
-                // Cloud with a bold arrow cutting down through it.
-                ellipse_fill(hdc, x + 1, y + 6, x + 10, y + 15, color, 200)
-                    && ellipse_fill(hdc, x + 6, y + 2, x + 17, y + 13, color, 200)
-                    && round_fill(hdc, &rr(3, 9, 19, 15), 3, color, 200)
-                    && round_fill(hdc, &rr(8, 6, 12, 15), 2, color, 255)
-                    && polygon_fill(hdc, &[(fx + 4.0, fy + 13.0), (fx + 16.0, fy + 13.0), (fx + 10.0, fy + 20.0)], color, 255)
-            }
-            "Account" => {
-                // Avatar in a ring, with a small star badge (signed-in profile).
-                ellipse_outline(hdc, x + 1, y + 1, x + 19, y + 19, 1.8, color, 160)
-                    && ellipse_fill(hdc, x + 7, y + 4, x + 13, y + 10, color, 255)
-                    && polygon_fill(hdc, &[(fx + 4.5, fy + 16.5), (fx + 7.0, fy + 11.5), (fx + 13.0, fy + 11.5), (fx + 15.5, fy + 16.5)], color, 255)
-                    && polygon_fill(hdc, &star(16.0, 4.0, 3.4), color, 255)
+                // Ring, downward arrow and tray line.
+                let mut ok = ellipse_outline(hdc, x + 1, y + 1, x + 19, y + 19, 1.8, color, 220);
+                ok = ok && round_fill(hdc, &rr(9, 4, 12, 12), 1, color, 255);
+                ok = ok && polygon_fill(hdc, &[(fx + 5.5, fy + 10.0), (fx + 14.5, fy + 10.0), (fx + 10.0, fy + 15.5)], color, 255);
+                ok
             }
             _ => {
-                // Settings: three slider tracks with offset knobs.
+                // Modern sliders with round knobs.
                 let mut ok = true;
-                for (i, k) in [(0i32, 13i32), (1, 5), (2, 10)] {
+                for (i, k) in [(0i32, 13i32), (1, 6), (2, 11)] {
                     let ty = 3 + i * 6;
                     ok = ok
                         && round_fill(hdc, &rr(1, ty, 19, ty + 2), 1, color, 150)
@@ -1929,27 +1984,25 @@ mod imp {
         let old_brush = SelectObject(hdc, GetStockObject(NULL_BRUSH));
         match label {
             "Store" => {
-                let _ = Rectangle(hdc, x + 1, y + 3, x + 19, y + 19);
-                let _ = MoveToEx(hdc, x + 1, y + 7, None);
-                let _ = LineTo(hdc, x + 19, y + 7);
+                let _ = Rectangle(hdc, x + 2, y + 6, x + 18, y + 19);
+                let _ = MoveToEx(hdc, x + 6, y + 6, None);
+                let _ = LineTo(hdc, x + 7, y + 2);
+                let _ = LineTo(hdc, x + 13, y + 2);
+                let _ = LineTo(hdc, x + 14, y + 6);
             }
             "Library" => {
-                let _ = Rectangle(hdc, x + 1, y + 2, x + 19, y + 20);
-                let _ = MoveToEx(hdc, x + 10, y + 2, None);
-                let _ = LineTo(hdc, x + 10, y + 20);
+                let _ = Rectangle(hdc, x + 1, y + 2, x + 9, y + 10);
+                let _ = Rectangle(hdc, x + 11, y + 2, x + 19, y + 10);
+                let _ = Rectangle(hdc, x + 1, y + 12, x + 9, y + 20);
+                let _ = Rectangle(hdc, x + 11, y + 12, x + 19, y + 20);
             }
             "Downloads" => {
-                let _ = MoveToEx(hdc, x + 10, y + 1, None);
-                let _ = LineTo(hdc, x + 10, y + 14);
-                let _ = LineTo(hdc, x + 5, y + 9);
-                let _ = MoveToEx(hdc, x + 10, y + 14, None);
-                let _ = LineTo(hdc, x + 15, y + 9);
-                let _ = MoveToEx(hdc, x + 3, y + 19, None);
-                let _ = LineTo(hdc, x + 17, y + 19);
-            }
-            "Account" => {
-                let _ = Ellipse(hdc, x + 6, y, x + 15, y + 9);
-                let _ = Arc(hdc, x + 2, y + 7, x + 20, y + 23, x + 2, y + 23, x + 20, y + 23);
+                let _ = Ellipse(hdc, x + 1, y + 1, x + 19, y + 19);
+                let _ = MoveToEx(hdc, x + 10, y + 4, None);
+                let _ = LineTo(hdc, x + 10, y + 13);
+                let _ = LineTo(hdc, x + 6, y + 9);
+                let _ = MoveToEx(hdc, x + 10, y + 13, None);
+                let _ = LineTo(hdc, x + 14, y + 9);
             }
             _ => {
                 let _ = Ellipse(hdc, x + 3, y + 3, x + 17, y + 17);
@@ -1972,24 +2025,25 @@ mod imp {
     /// Card header used by the Settings page: a thin accent strip along the card's top
     /// edge, a rounded icon badge (the nav icon set, tinted) and the bold title beside it.
     unsafe fn draw_card_header(hdc: HDC, card: &RECT, title: &str, icon: &str, p: &Palette) -> Silent {
-        let strip = RECT { left: card.left + 18, top: card.top, right: card.right - 18, bottom: card.top + 3 };
-        fill_gradient(hdc, &strip, p.accent, p.game_accent)?;
-        let badge = RECT { left: card.left + 20, top: card.top + 14, right: card.left + 50, bottom: card.top + 44 };
-        if !crate::gui_aa::round_fill(hdc, &badge, 9, p.accent_soft, 255) {
-            round_rect_path(hdc, &badge, 9, p.accent_soft)?;
-        }
-        draw_nav_icon(hdc, icon, badge.left + 5, badge.top + 5, p.accent)?;
-        draw_text(hdc, title, card.left + 60, card.top + 18, (card.right - card.left - 80).max(120), 24, p.text, 17, true, false)
+        let badge = RECT { left: card.left + 20, top: card.top + 16, right: card.left + 52, bottom: card.top + 48 };
+        let _ = crate::gui_aa::round_fill(hdc, &badge, 11, p.accent, 42);
+        let _ = crate::gui_aa::round_outline(hdc, &badge, 11, p.accent, 90);
+        draw_nav_icon(hdc, icon, badge.left + 6, badge.top + 6, p.accent)?;
+        draw_text(hdc, title, card.left + 64, card.top + 20, (card.right - card.left - 84).max(120), 24, p.text, 17, true, false)
     }
 
     unsafe fn draw_surface(hdc: HDC, r: &RECT, p: &Palette, radius: i32) -> Silent {
-        // Soft two-step shadow, then the card and a hairline border.
-        let shadow = RECT { left: r.left, top: r.top + 3, right: r.right, bottom: r.bottom + 3 };
-        if !crate::gui_aa::round_fill(hdc, &shadow, radius, p.shadow, 150) {
-            round_rect_path(hdc, &shadow, radius, p.shadow)?;
-        }
+        // Two-step soft shadow, then the card and a hairline edge.
+        let sh_far = RECT { left: r.left - 2, top: r.top + 6, right: r.right + 2, bottom: r.bottom + 8 };
+        let _ = crate::gui_aa::round_fill(hdc, &sh_far, radius + 2, p.shadow, 55);
+        let sh_near = RECT { left: r.left, top: r.top + 2, right: r.right, bottom: r.bottom + 3 };
+        let _ = crate::gui_aa::round_fill(hdc, &sh_near, radius, p.shadow, 120);
         round_rect_path(hdc, r, radius, p.bg_card)?;
-        round_rect_outline(hdc, r, radius, p.border)
+        round_rect_outline(hdc, r, radius, p.border)?;
+        // Blue accent line that fades across the top edge.
+        let hi = RECT { left: r.left + radius / 2, top: r.top, right: r.right - radius / 2, bottom: r.top + 1 };
+        let _ = crate::gui_aa::gradient_h(hdc, &hi, p.accent, 55, p.accent, 0);
+        Ok(())
     }
 
     unsafe fn draw_pill(hdc: HDC, r: &RECT, label: &str, bg: COLORREF, fg: COLORREF) -> Silent {
@@ -2058,18 +2112,24 @@ mod imp {
         primary: bool,
         p: &Palette,
     ) -> Silent {
-        let radius = 14;
+        let radius = ((r.bottom - r.top) / 4).clamp(10, 16);
         if primary {
-            round_rect_path(hdc, r, radius, if hover { p.accent_dark } else { p.accent })?;
+            if hover {
+                let glow = RECT { left: r.left - 2, top: r.top - 2, right: r.right + 2, bottom: r.bottom + 2 };
+                let _ = crate::gui_aa::round_fill(hdc, &glow, radius + 2, p.accent, 50);
+            }
+            round_rect_path(hdc, r, radius, if hover { p.accent } else { p.accent_dark })?;
+            let hi = RECT { left: r.left + radius, top: r.top + 1, right: r.right - radius, bottom: r.top + 2 };
+            let _ = crate::gui_aa::round_fill(hdc, &hi, 1, COLORREF(0x00FFFFFF), 60);
         } else {
-            round_rect_path(hdc, r, radius, if hover { p.bg_hover } else { p.bg_alt })?;
+            let _ = crate::gui_aa::round_fill(hdc, r, radius, if hover { p.accent_soft } else { p.bg_alt }, 255);
             round_rect_outline(hdc, r, radius, if hover { p.accent } else { p.border })?;
         }
         draw_text_centered_line(
             hdc,
             label,
             r,
-            if primary { COLORREF(0x00FFFFFF) } else { p.text },
+            if primary { COLORREF(0x00FFFFFF) } else if hover { p.accent_dark } else { p.text },
             13,
             true,
         )
@@ -2077,28 +2137,68 @@ mod imp {
 
     /// The hero call to action: a large accent button with a play glyph.
     unsafe fn draw_play_button(hdc: HDC, r: &RECT, label: &str, hover: bool, p: &Palette) -> Silent {
-        let glow = RECT { left: r.left - 3, top: r.top - 3, right: r.right + 3, bottom: r.bottom + 3 };
+        let radius = (r.bottom - r.top) / 2;
         if hover {
-            let _ = crate::gui_aa::round_fill(hdc, &glow, 22, p.accent, 70);
+            let glow = RECT { left: r.left - 5, top: r.top - 5, right: r.right + 5, bottom: r.bottom + 5 };
+            let _ = crate::gui_aa::round_fill(hdc, &glow, radius + 5, p.accent, 58);
         }
-        round_rect_path(hdc, r, 16, if hover { p.accent_dark } else { p.accent })?;
-        let size = 16;
+        let shadow = RECT { left: r.left, top: r.top + 5, right: r.right, bottom: r.bottom + 7 };
+        let _ = crate::gui_aa::round_fill(hdc, &shadow, radius, p.shadow, 90);
+        round_rect_path(hdc, r, radius, if hover { p.accent } else { p.accent_dark })?;
+        let hi = RECT { left: r.left + radius / 2, top: r.top + 1, right: r.right - radius / 2, bottom: r.top + 2 };
+        let _ = crate::gui_aa::round_fill(hdc, &hi, 1, COLORREF(0x00FFFFFF), 75);
+
+        let size = 17;
         let text_w = text_px_width(hdc, label, size, true);
-        let icon_w = 14;
+        let badge = 30;
         let gap = 12;
-        let total = icon_w + gap + text_w;
+        let total = badge + gap + text_w;
         let start = (r.left + r.right) / 2 - total / 2;
-        let cy = (r.top + r.bottom) as f32 / 2.0;
-        let x0 = start as f32;
-        if !crate::gui_aa::polygon_fill(
-            hdc,
-            &[(x0, cy - 8.0), (x0 + icon_w as f32, cy), (x0, cy + 8.0)],
-            COLORREF(0x00FFFFFF),
-            255,
-        ) {
-            draw_text(hdc, "▶", start - 2, r.top + (r.bottom - r.top) / 2 - 10, 20, 20, COLORREF(0x00FFFFFF), 13, false, false)?;
+        let cy = (r.top + r.bottom) / 2;
+        let circle = RECT { left: start, top: cy - badge / 2, right: start + badge, bottom: cy + badge / 2 };
+        round_rect_path(hdc, &circle, badge / 2, COLORREF(0x00FFFFFF))?;
+        let icon_ok = if label.to_lowercase().contains("install") {
+            let stem = RECT { left: start + 13, top: cy - 8, right: start + 17, bottom: cy + 2 };
+            let mut ok = crate::gui_aa::round_fill(hdc, &stem, 2, p.accent, 255);
+            ok = ok
+                && crate::gui_aa::polygon_fill(
+                    hdc,
+                    &[
+                        (start as f32 + 9.0, cy as f32 + 1.0),
+                        (start as f32 + 21.0, cy as f32 + 1.0),
+                        (start as f32 + 15.0, cy as f32 + 9.0),
+                    ],
+                    p.accent,
+                    255,
+                );
+            ok
+        } else {
+            crate::gui_aa::polygon_fill(
+                hdc,
+                &[
+                    (start as f32 + 12.0, cy as f32 - 7.0),
+                    (start as f32 + 21.0, cy as f32),
+                    (start as f32 + 12.0, cy as f32 + 7.0),
+                ],
+                p.accent,
+                255,
+            )
+        };
+        if !icon_ok {
+            draw_text(
+                hdc,
+                if label.to_lowercase().contains("install") { "⬇" } else { "▶" },
+                start + 4,
+                cy - 10,
+                24,
+                20,
+                p.accent,
+                12,
+                false,
+                true,
+            )?;
         }
-        let text_r = RECT { left: start + icon_w + gap, top: r.top, right: r.right - 8, bottom: r.bottom };
+        let text_r = RECT { left: start + badge + gap, top: r.top, right: r.right - 12, bottom: r.bottom };
         let mut wide: Vec<u16> = label.encode_utf16().chain(std::iter::once(0)).collect();
         let font = cached_font(size, true);
         if font.is_invalid() {
@@ -2115,10 +2215,11 @@ mod imp {
 
     /// Secondary button that sits on top of artwork (translucent glass).
     unsafe fn draw_glass_button(hdc: HDC, r: &RECT, label: &str, hover: bool) -> Silent {
-        if !crate::gui_aa::round_fill(hdc, r, 16, COLORREF(0x00FFFFFF), if hover { 60 } else { 34 }) {
-            round_rect_path(hdc, r, 16, COLORREF(0x00463A30))?;
+        let radius = (r.bottom - r.top) / 2;
+        if !crate::gui_aa::round_fill(hdc, r, radius, COLORREF(0x00FFFFFF), if hover { 72 } else { 38 }) {
+            round_rect_path(hdc, r, radius, COLORREF(0x00463A30))?;
         }
-        let _ = crate::gui_aa::round_outline(hdc, r, 16, COLORREF(0x00FFFFFF), 70);
+        let _ = crate::gui_aa::round_outline(hdc, r, radius, COLORREF(0x00FFFFFF), if hover { 130 } else { 76 });
         draw_text_centered_line(hdc, label, r, COLORREF(0x00FFFFFF), 14, true)
     }
 
@@ -2382,6 +2483,11 @@ mod imp {
         let _ = crate::gui_aa::gradient_h(hdc, &left_scrim, COLORREF(0x000E0A07), 225, COLORREF(0x000E0A07), 0);
         let bottom_scrim = RECT { left: hero.left, top: hero.bottom - 230, right: hero.right, bottom: hero.bottom };
         draw_art_scrim(hdc, &bottom_scrim, 200)?;
+        // Moving blue sheen over the key art.
+        let span = (content_w + 360).max(1);
+        let sweep = ((st.anim_t as i32).wrapping_mul(26) % span) - 180;
+        let sheen = RECT { left: hero.left + sweep, top: hero.top, right: hero.left + sweep + 180, bottom: hero.bottom };
+        let _ = crate::gui_aa::gradient_h(hdc, &sheen, COLORREF(0x00FFFFFF), 0, COLORREF(0x00FFFFFF), 24);
         let _ = crate::gui_aa::round_corners_mask(hdc, hero, 26, p.bg);
         round_rect_outline(hdc, hero, 26, p.border)?;
 
@@ -3504,7 +3610,20 @@ mod imp {
             ),
         ] {
             let hover = st.hover == hot;
-            draw_action_button(hdc, r, label, hover, active, p)?;
+            let _ = crate::gui_aa::round_fill(hdc, r, 12, if active { p.accent_soft } else if hover { p.bg_hover } else { p.bg_alt }, 255);
+            round_rect_outline(hdc, r, 12, if active || hover { p.accent } else { p.border })?;
+            let dot_cy = (r.top + r.bottom) / 2;
+            let dot = RECT { left: r.left + 14, top: dot_cy - 7, right: r.left + 28, bottom: dot_cy + 7 };
+            round_rect_path(hdc, &dot, 7, if active { p.accent } else { p.border })?;
+            if active {
+                let inner = RECT { left: dot.left + 4, top: dot.top + 4, right: dot.right - 4, bottom: dot.bottom - 4 };
+                round_rect_path(hdc, &inner, 4, COLORREF(0x00FFFFFF))?;
+            }
+            draw_text(hdc, label, r.left + 38, r.top + (r.bottom - r.top - 20) / 2, r.right - r.left - 92, 20, if active { p.accent_dark } else { p.text }, 13, true, false)?;
+            for (i, c) in [p.accent, p.game_accent, p.text].iter().enumerate() {
+                let sw = RECT { left: r.right - 66 + i as i32 * 16, top: dot_cy - 6, right: r.right - 56 + i as i32 * 16, bottom: dot_cy + 6 };
+                round_rect_path(hdc, &sw, 5, *c)?;
+            }
         }
         let preview = RECT {
             left: theme_card.left + 22,
@@ -3904,6 +4023,11 @@ mod imp {
         if fill_w > 0 {
             let fill = RECT { left: bx, top: bar.top, right: bx + fill_w.max(12).min(bw), bottom: bar.bottom };
             round_rect_path(hdc, &fill, 12, p.accent)?;
+            let shine_w = (fill.right - fill.left).min(90);
+            if shine_w > 4 {
+                let shine = RECT { left: fill.right - shine_w, top: fill.top, right: fill.right, bottom: fill.bottom };
+                let _ = crate::gui_aa::gradient_h(hdc, &shine, p.game_accent, 0, COLORREF(0x00FFFFFF), 70);
+            }
         }
         draw_text(hdc, "Please keep the launcher open while it works.", bx, by + 236, bw, 20, p.text_dim, 12, false, false)?;
         let _ = rects;
@@ -4051,17 +4175,12 @@ mod imp {
                 let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut State;
                 if !ptr.is_null() {
                     let st = &mut *ptr;
-                    let mut repaint = false;
-                    if st.view == View::Working {
-                        st.anim_t = st.anim_t.wrapping_add(1);
-                        // TIMER_MS is 100 ms, so repaint once per tick: 10 fps rather than
-                        // the old 5 fps progress animation.
-                        repaint = true;
+                    st.anim_t = st.anim_t.wrapping_add(1);
+                    if st.view_age < 12 {
+                        st.view_age = st.view_age.saturating_add(1);
                     }
-                    // Auto-advance the Library feature image. Details stays on the
-                    // selected screenshot until the user changes it.
+                    let mut repaint = matches!(st.view, View::Working | View::Store) || st.view_age < 12;
                     if st.view == View::Library && !st.carousel_bitmaps.is_empty() {
-                        st.anim_t = st.anim_t.wrapping_add(1);
                         st.carousel_tick += 1;
                         if st.carousel_tick >= 80 {
                             st.carousel_tick = 0;
@@ -4164,7 +4283,7 @@ mod imp {
     }
 
     unsafe fn start_play(hwnd: HWND, st: &mut State) {
-        st.view = View::Working;
+        st.set_view(View::Working);
         st.percent = 0;
         st.stage = "Starting…".to_string();
         st.detail = String::new();
@@ -4183,23 +4302,23 @@ mod imp {
                 let _ = ShowWindow(hwnd, SW_MINIMIZE);
             }
             Hot::NavStore => {
-                st.view = View::Store;
+                st.set_view(View::Store);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::NavLibrary => {
-                st.view = View::Library;
+                st.set_view(View::Library);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::NavDownloads => {
-                st.view = View::Downloads;
+                st.set_view(View::Downloads);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::NavSettings => {
-                st.view = View::Settings;
+                st.set_view(View::Settings);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::NavAccount => {
-                st.view = View::Settings;
+                st.set_view(View::Settings);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::WelcomeLogin => {
@@ -4210,23 +4329,23 @@ mod imp {
             }
             Hot::WelcomeGuest => {
                 st.guest_mode = true;
-                st.view = View::Onboarding;
+                st.set_view(View::Onboarding);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::WelcomeContinue => {
                 // Browser sign-in is not exchanged for a game JWT by this launcher.
                 st.guest_mode = true;
-                st.view = View::Onboarding;
+                st.set_view(View::Onboarding);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::OnboardingFinish => {
                 st.onboarding_pending = false;
-                st.view = View::Store;
+                st.set_view(View::Store);
                 let _ = st.cmd_tx.send(LibCmd::CompleteOnboarding);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::OnboardingBack => {
-                st.view = View::Welcome;
+                st.set_view(View::Welcome);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::WelcomeFluxSettings | Hot::AccountFluxSettings => {
@@ -4239,7 +4358,7 @@ mod imp {
                 let _ = st.cmd_tx.send(LibCmd::OpenFluxSignup);
             }
             Hot::BackToWelcome => {
-                st.view = if st.onboarding_pending { View::Welcome } else { View::Store };
+                st.set_view(if st.onboarding_pending { View::Welcome } else { View::Store });
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::Play => {
@@ -4254,13 +4373,13 @@ mod imp {
             }
             Hot::Card | Hot::Details => {
                 if matches!(st.view, View::Store | View::Library) {
-                    st.view = View::Detail;
+                    st.set_view(View::Detail);
                     let _ = InvalidateRect(hwnd, None, false);
                 }
             }
             Hot::Back => {
                 if st.view == View::Detail {
-                    st.view = View::Store;
+                    st.set_view(View::Store);
                     let _ = InvalidateRect(hwnd, None, false);
                 }
             }

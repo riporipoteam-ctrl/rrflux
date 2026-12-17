@@ -1,6 +1,14 @@
 import { pcm16ToWav } from './pcm'
+import { ROOMIE_BUILTIN_TTS_URL } from './roomie-builtin'
 import { synthesizeRoomiePcm } from './roomie-voice'
 import type { RoomieProviders } from './roomie-realtime'
+
+// The worker's own in-process Roomie backend. Realtime/SFU paths fall back here
+// when a configured external Space is asleep, dead or missing a route, so voice
+// and chat still work instead of failing the whole response.
+const BUILTIN_CHAT_URL = 'https://roomie.builtin/roomie/chat'
+const BUILTIN_STT_URL = 'https://roomie.builtin/roomie/stt'
+const BUILTIN_VISION_URL = 'https://roomie.builtin/roomie/vision'
 
 /** Construct providers for the isolated bridge; does not create a public session. */
 export function createRoomieProviders(options: {
@@ -15,52 +23,70 @@ export function createRoomieProviders(options: {
 		async transcribe(pcm) {
 			try {
 				const wav = pcm16ToWav(pcm)
-				return await transcribeRoomieAudio(wav, options.serviceToken, options.sttUrl, fetcher)
+				const urls = Array.from(new Set([options.sttUrl, BUILTIN_STT_URL]))
+				for (const url of urls) {
+					const text = await transcribeRoomieAudio(wav, options.serviceToken, url, fetcher)
+					if (text) return text
+				}
+				return null
 			} catch { return null }
 		},
 		async reply(messages) {
 			if (!options.serviceToken || messages.length > 13) return null
-			try {
-				const endpoint = new URL(options.chatUrl)
-				if (endpoint.protocol !== 'https:') return null
-				const response = await fetcher(endpoint, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						'x-roomie-token': options.serviceToken,
-					},
-					body: JSON.stringify({ messages }),
-					redirect: 'follow',
-					signal: AbortSignal.timeout(90_000),
-				})
-				if (!response.ok) return null
-				const data = await response.json() as { reply?: unknown }
-				return typeof data.reply === 'string' ? data.reply.trim().slice(0, 500) || null : null
-			} catch {
-				return null
+			const urls = Array.from(new Set([options.chatUrl, BUILTIN_CHAT_URL]))
+			for (const url of urls) {
+				try {
+					const endpoint = new URL(url)
+					if (endpoint.protocol !== 'https:') continue
+					const response = await fetcher(endpoint, {
+						method: 'POST',
+						headers: {
+							'Content-Type': 'application/json',
+							'x-roomie-token': options.serviceToken,
+						},
+						body: JSON.stringify({ messages }),
+						redirect: 'follow',
+						signal: AbortSignal.timeout(90_000),
+					})
+					if (!response.ok) continue
+					const data = await response.json() as { reply?: unknown }
+					if (typeof data.reply === 'string' && data.reply.trim()) return data.reply.trim().slice(0, 500)
+				} catch {
+					// try the next configured endpoint
+				}
 			}
+			return null
 		},
 		async describe(imageUrl, prompt) {
 			if (!options.serviceToken) return null
-			try {
-				const endpoint = new URL(options.voiceUrl.replace(/\/tts\/?$/, '/vision'))
-				if (endpoint.protocol !== 'https:') return null
-				const response = await fetcher(endpoint, {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json', 'x-roomie-token': options.serviceToken },
-					body: JSON.stringify({ image: imageUrl, prompt }),
-					redirect: 'follow',
-					signal: AbortSignal.timeout(60_000),
-				})
-				if (!response.ok) return null
-				const data = await response.json() as { description?: unknown }
-				return typeof data.description === 'string' ? data.description.trim().slice(0, 1200) || null : null
-			} catch {
-				return null
+			const urls = Array.from(new Set([options.voiceUrl.replace(/\/tts\/?$/, '/vision'), BUILTIN_VISION_URL]))
+			for (const url of urls) {
+				try {
+					const endpoint = new URL(url)
+					if (endpoint.protocol !== 'https:') continue
+					const response = await fetcher(endpoint, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json', 'x-roomie-token': options.serviceToken },
+						body: JSON.stringify({ image: imageUrl, prompt }),
+						redirect: 'follow',
+						signal: AbortSignal.timeout(60_000),
+					})
+					if (!response.ok) continue
+					const data = await response.json() as { description?: unknown }
+					if (typeof data.description === 'string' && data.description.trim()) return data.description.trim().slice(0, 1200)
+				} catch {
+					// try the next configured endpoint
+				}
 			}
+			return null
 		},
-		synthesize(text) {
-			return synthesizeRoomiePcm(text, options.serviceToken, options.voiceUrl, fetcher)
+		async synthesize(text) {
+			const urls = Array.from(new Set([options.voiceUrl, ROOMIE_BUILTIN_TTS_URL]))
+			for (const url of urls) {
+				const pcm = await synthesizeRoomiePcm(text, options.serviceToken, url, fetcher)
+				if (pcm && pcm.length) return pcm
+			}
+			return null
 		},
 	}
 }
