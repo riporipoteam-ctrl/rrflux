@@ -63,7 +63,8 @@
 	"observability": {
 		"logs": {
 			"enabled": true,
-			"head_sampling_rate": 1 // 100%
+			"head_sampling_rate": 1,
+			"invocation_logs": false
 		}
 	},
 	// Realtime and Voice use distinct Photon application IDs. Keep the Voice ID supplied

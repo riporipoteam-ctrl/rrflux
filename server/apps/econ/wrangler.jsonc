@@ -52,7 +52,8 @@
 	"observability": {
 		"logs": {
 			"enabled": true,
-			"head_sampling_rate": 1 // 100%
+			"head_sampling_rate": 1,
+			"invocation_logs": false
 		}
 	},
 	// The signup token grant (STARTING_TOKENS) is deliberately NOT set here. It's injected

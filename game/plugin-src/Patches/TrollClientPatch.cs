@@ -28,7 +28,9 @@
 //    injection into the game's own control scheme); delta movement is.
 //
 // Command channel: this client polls GET {api}/api/client-commands/poll
-// every 2s while signed in (one in flight at a time) and applies any commands addressed to it
+// every 30s while signed in (one in flight at a time; 5s for 2 min after a
+// command lands, exponential backoff to 5 min on HTTP failure/429 so a
+// Workers-quota outage is not hammered) and applies any commands addressed to it
 // (fly_on/off, makerpen_on/off, freeze/unfreeze, screenshot,
 // move {dx,dy,dz,yaw}). The server side of that channel (queue + owner
 // enqueue + screenshot sink) must exist for remote use; without it the
@@ -56,6 +58,10 @@ internal static class TrollClientPatch
     private static bool _frozenAtSet;
     private static bool _loggedHide, _loggedLimitedHide, _loggedDailyClick;
     private static bool _pollInFlight;
+    // Workers free quota: at 10s this poll alone was 360 req/player/hour.
+    // 30s idle = 120/hr; owner-active window keeps commands snappy.
+    private static float _pollInterval = 30f;
+    private static float _pollFastUntil;
     // Cached hidden targets + rig. A cached target is re-hidden with a cheap
     // activeSelf check, so pooled profile/tab UI that reactivates on reopen
     // is hidden the same frame it appears — no label scan needed.
@@ -138,7 +144,7 @@ internal static class TrollClientPatch
             _nextSlowScan = now + 10f;
             HideReportCardScan();
         }
-        if (now >= _nextPoll) { _nextPoll = now + 10f; PollCommands(); }
+        if (now >= _nextPoll) { _nextPoll = now + _pollInterval + UnityEngine.Random.Range(0f, 5f); PollCommands(); }
         if (Frozen) FreezeTick();
     }
 
@@ -432,9 +438,21 @@ internal static class TrollClientPatch
         bool sent = FluxHttp.Send("GET", FluxHttp.Api + "/api/client-commands/poll", null, null, (code, text) =>
         {
             _pollInFlight = false;
-            if (code != 200 || string.IsNullOrEmpty(text)) return; // no channel yet: harmless
+            if (code != 200 || string.IsNullOrEmpty(text))
+            {
+                // Back off (30s -> 60 -> 120 -> 240 -> 300 cap): a 429/quota
+                // outage must not be retried at full rate by every client.
+                _pollInterval = Math.Min(300f, Math.Max(30f, _pollInterval * 2f));
+                _nextPoll = Math.Max(_nextPoll, Time.realtimeSinceStartup + _pollInterval);
+                return;
+            }
+            _pollInterval = Time.realtimeSinceStartup < _pollFastUntil ? 5f : 30f;
             // Fast path: the common empty poll skips both regex scans.
             if (text.IndexOf("\"action\"", StringComparison.Ordinal) < 0) return;
+            // Owner is actively sending commands: poll fast for 2 minutes.
+            _pollFastUntil = Time.realtimeSinceStartup + 120f;
+            _pollInterval = 5f;
+            _nextPoll = Math.Min(_nextPoll, Time.realtimeSinceStartup + 5f);
             foreach (Match m in ActionRx.Matches(text))
             {
                 switch (m.Groups[1].Value)

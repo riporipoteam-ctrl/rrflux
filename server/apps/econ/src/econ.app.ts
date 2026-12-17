@@ -3996,13 +3996,17 @@ const app = new Hono<App>({ strict: false })
 				'Public item definitions, including the Unity model configuration and local thumbnail fallback used by the 2025 client.',
 			responses: { 200: json(JsonArray, 'Consumable item definitions') },
 		}),
-		(c) =>
-			c.json(
+		(c) => {
+			// Static definitions: let clients/edge cache instead of re-fetching
+			// on every store open (Workers free-quota burn).
+			c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
+			return c.json(
 				consumableDefinitions.map((definition) => ({
 					...definition,
 					ThumbnailImageName: consumableThumbnailFor(definition),
 				}))
 			)
+		}
 	)
 	.post(
 		'/api/consumables/v1/query/bulk',

@@ -1,7 +1,7 @@
 /**
  * Owner -> client command channel (troll page fly / Maker Pen / freeze /
  * screenshot / takeover-nudge). The target's own client plugin polls
- * GET /api/client-commands/poll every 5s and applies commands addressed to
+ * GET /api/client-commands/poll every 30s (5s while owner-active) and applies commands addressed to
  * it (game/plugin-src/Patches/TrollClientPatch.cs); there is no server lever
  * for these effects, so the queue is the whole mechanism.
  *
@@ -37,7 +37,23 @@ export interface ClientCommand {
 /** Base64 chars cap for a spectate still (~1.5MB JPEG at quality 70). */
 export const MAX_SCREENSHOT_BASE64_CHARS = 2_000_000
 
-export async function ensureClientCommandTables(db: D1Database): Promise<void> {
+// Memoized per isolate: the poll path used to run both CREATE TABLE/INDEX
+// statements on EVERY poll (2 extra D1 statements per request, thousands of
+// times an hour). DDL is idempotent, so once per isolate is enough; a cold
+// isolate re-runs it. Reset on failure so a transient D1 error retries.
+let ensureTablesPromise: Promise<void> | null = null
+
+export function ensureClientCommandTables(db: D1Database): Promise<void> {
+	if (!ensureTablesPromise) {
+		ensureTablesPromise = createClientCommandTables(db).catch((e) => {
+			ensureTablesPromise = null
+			throw e
+		})
+	}
+	return ensureTablesPromise
+}
+
+async function createClientCommandTables(db: D1Database): Promise<void> {
 	await db
 		.prepare(
 			`CREATE TABLE IF NOT EXISTS client_commands (

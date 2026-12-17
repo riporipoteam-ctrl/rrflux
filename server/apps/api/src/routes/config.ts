@@ -30,7 +30,7 @@ const PROGRESSION_REWARD_MAP_KEY = 'Lifecycle.PSF.Progression.RewardMap'
 // version stays short so a new launcher release is seen quickly, and
 // gameconfigs varies by the caller's token build, so it is private + Vary.
 const STATIC_CACHE = 'public, max-age=3600, stale-while-revalidate=86400'
-const CONFIG_CACHE = 'public, max-age=300, stale-while-revalidate=3600'
+const CONFIG_CACHE = 'public, max-age=3600, stale-while-revalidate=86400'
 
 const gameConfigsV1All2026 = gameConfigsV1All2025.map((entry) => {
 	const override = gameConfigsV1All2026Overrides[
@@ -217,7 +217,7 @@ export const configRoutes = new Hono<App>({ strict: false })
 			responses: { 200: json(JsonObject, 'The game config catalog for the caller’s build') },
 		}),
 		async (c) => {
-			c.header('Cache-Control', 'private, max-age=300, stale-while-revalidate=3600')
+			c.header('Cache-Control', 'private, max-age=1800, stale-while-revalidate=3600')
 			c.header('Vary', 'Authorization')
 			const version = await validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get())
 			const newerThanTarget = version !== null && version > GAME_VERSION
