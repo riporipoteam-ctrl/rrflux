@@ -304,14 +304,14 @@ jobs:
           & .github\duo-2026\runscript.ps1 -ProcId $procId -Script (Get-Content $f -Raw)
           if (-not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { Write-Host "::warning::game process exited during login script" }
 
-      - name: Verify actual UI screens and follow one public room leader
-        id: ui_proof
-        continue-on-error: true # Keep leader alive for follower; enforce outcome below.
+      - name: Join public room and hand off leader target independently of UI proof
+        id: room_proof
+        continue-on-error: true
         shell: pwsh
         timeout-minutes: 30
         env:
           GH_TOKEN: ${{ github.token }}
-        run: '& .github\duo-2026\proof.ps1'
+        run: '& .github\duo-2026\proof.ps1 -Phase Room'
 
       - name: Publish verified public room target for follower
         if: matrix.player == 1
@@ -321,6 +321,13 @@ jobs:
           path: D:\out\public-target.json
           if-no-files-found: error
           retention-days: 7
+
+      - name: Verify actual UI screens and native Ultra readbacks
+        id: ui_proof
+        continue-on-error: true # Preserve room rendezvous; enforce both outcomes below.
+        shell: pwsh
+        timeout-minutes: 30
+        run: '& .github\duo-2026\proof.ps1 -Phase Features'
 
       # Remote control: instead of baking every click into a commit (one 25-minute install per
       # try), the job polls p<N>.txt on the ci/duo-ctl branch (NOT a trigger branch, so pushing
@@ -397,7 +404,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          if ('${{ steps.ui_proof.outcome }}' -ne 'success') { throw 'UI/shared-room proof step failed; inspect ui-checks.json and screenshots' }
+          if ('${{ steps.ui_proof.outcome }}' -ne 'success' -or '${{ steps.room_proof.outcome }}' -ne 'success') { throw 'UI/shared-room proof step failed; inspect ui-checks.json and screenshots' }
 
       - name: Collect logs
         if: always()

@@ -1,7 +1,8 @@
+param([ValidateSet('Room','Features')][string]$Phase='Features')
 $ErrorActionPreference = 'Stop'
 $procId = [int](Get-Content D:\game.pid)
 . "$PSScriptRoot\runscript.ps1" -ProcId $procId -Script ''
-$script:sequence = 0
+$script:sequence = if ($Phase -eq 'Room') { 0 } else { 1000 }
 $script:checks = [ordered]@{}
 function Capture([string]$Name) {
   $script:sequence++
@@ -25,8 +26,8 @@ function Click-Word($Screen,[string]$Pattern,[int]$MinY=0,[int]$MaxY=1080) {
 }
 function Home {
   $opened=$false
-  for ($i=0; $i -lt 18; $i++) {
-    $r=Capture 'home_navigation'
+  for ($i=0; $i -lt 6; $i++) {
+    try { $r=Capture 'home_navigation' } catch { Write-Host "Home capture unavailable: $_"; Start-Sleep -Seconds 5; continue }
     if ($r.text -match 'Announcement Details') { Click-At 354 194; continue }
     if ($r.text -match 'Challenges' -and $r.text -match 'Rec\s*Cente') { return $r }
     # Blank/transition frames must settle without toggling the watch repeatedly.
@@ -37,7 +38,8 @@ function Home {
     elseif (-not $opened) { Hold-Key TAB 0.15; $opened=$true }
     Start-Sleep -Seconds 5
   }
-  throw 'Could not verify watch Home screen within bounded transition wait'
+  Write-Host 'Home not recognized after bounded best-effort navigation; continuing without visual gate'
+  return $r
 }
 function Select-Radio($Screen,[string]$Label) {
   $word=$Screen.words | Where-Object { $_.text -eq $Label -and $_.y -gt 250 -and $_.y -lt 500 } | Select-Object -First 1
@@ -45,8 +47,21 @@ function Select-Radio($Screen,[string]$Label) {
   # Native radio hit area is the circle to the left of its label, not TMP text.
   $x=[int]($word.x-40); $y=[int]($word.y+$word.h/2)
   for ($attempt=0; $attempt -lt 3; $attempt++) {
-    Click-At $x $y
+    $pre=Capture "radio_${Label}_preclick_$attempt"
+    if ($pre.text -notmatch 'Graphics Quality' -or $pre.text -notmatch 'Visuals') { throw 'Visuals menu disappeared; refusing a stale radio click' }
+    $current=$pre.words | Where-Object { $_.text -eq $Label -and $_.y -gt 250 -and $_.y -lt 500 } | Select-Object -First 1
+    if (-not $current) { throw "Radio control disappeared: $Label" }
+    $x=[int]($current.x-40); $y=[int]($current.y+$current.h/2)
+    # Move/focus first, then hold long enough for the slow Windows runner to sample input.
+    $o=Client-Origin; Focus-Game
+    [System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point(($o.X+$x),($o.Y+$y))
+    Start-Sleep -Milliseconds 500
+    [WX]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 500
+    [WX]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+    Start-Sleep -Seconds 3
     $screen=Capture "radio_${Label}_attempt_$attempt"
+    if ($screen.text -notmatch 'Graphics Quality' -or $screen.text -notmatch 'Visuals') { throw 'Visuals menu lost after radio input; see screenshot and room/native logs' }
     $path=Join-Path $ShotDir (('proof_{0:D3}_radio_{1}_attempt_{2}_client.png' -f $script:sequence,$Label,$attempt))
     $bmp=[System.Drawing.Bitmap]::FromFile($path)
     try {
@@ -75,7 +90,8 @@ function Feature([string]$Name,[scriptblock]$Action) {
   catch { $script:checks[$Name]=$_.Exception.Message; Write-Host "::error::$Name : $_"; Capture "${Name}_failed" | Out-Null }
   $script:checks | ConvertTo-Json | Set-Content "$env:OUT\ui-checks.json"
 }
-if ($env:PLAYER -eq '1') {
+if ($Phase -eq 'Features') {
+ if ($env:PLAYER -eq '1') {
   Feature 'challenges_daily' {
     $r=Home
     Click-Word $r '^Challenges$' 150 400
@@ -147,7 +163,14 @@ if ($env:PLAYER -eq '1') {
     if ($after -match 'sustained-pressure|performance tier=[1-9]|requestedScale=0\.') { throw 'Ultra downgrade diagnostic observed' }
 
   }
-  if (-not (Public-Join)) { try { $r=Home } catch { if (-not (Public-Join)) { throw } } }
+ }
+ & "$PSScriptRoot\collect.ps1"
+ $failed=@($script:checks.GetEnumerator() | Where-Object Value -ne 'pass')
+ if ($failed.Count) { throw "UI proof requirements failed: $($failed | ForEach-Object { $_.Key + ': ' + $_.Value })" }
+ return
+}
+if ($env:PLAYER -eq '1') {
+  if (-not (Public-Join)) { $null=Home }
   # Two clicks: the first can focus a world-space tile. Retry until actual room load.
   for ($i=0; $i -lt 3; $i++) {
     if (Public-Join) { break }
@@ -161,7 +184,7 @@ if ($env:PLAYER -eq '1') {
     } while ((Get-Date) -lt $deadline)
     $pl=Get-Content "$env:GAME_DIR\Diagnostics\Player.log" -Raw
     if (Public-Join) { break }
-    try { $r=Home } catch { if (Public-Join) { break }; throw }
+    if (-not (Public-Join)) { $null=Home }
   }
   if (-not (Public-Join)) { throw 'Leader never entered public Rec Center; refusing to publish a dorm target' }
   # Room-load summary can trail Player joined by ~10 seconds. Wait for matching instance.
@@ -176,7 +199,7 @@ if ($env:PLAYER -eq '1') {
   } while ((Get-Date) -lt $deadline)
   if (-not $matched) { throw 'Leader room log instance does not match live API within 45 seconds' }
   @{run=$env:GITHUB_RUN_ID; playerId=[int]$env:MY_ID; room='RecCenter'; instance=$target.roomInstanceId; shard=$target.shard} | ConvertTo-Json | Set-Content "$env:OUT\public-target.json"
-  Capture 'leader_public_room' | Out-Null
+  try { Capture 'leader_public_room' | Out-Null } catch { Write-Host "Room target saved; optional screenshot failed: $_" }
 } else {
   $dest=Join-Path $env:RUNNER_TEMP 'duo-public-target'
   $deadline=(Get-Date).AddMinutes(23)
@@ -190,7 +213,7 @@ if ($env:PLAYER -eq '1') {
   $target=Get-Content "$dest\public-target.json" -Raw | ConvertFrom-Json
   if ($target.run -ne $env:GITHUB_RUN_ID -or $target.room -ne 'RecCenter') { throw 'Wrong public-room target' }
   Copy-Item "$dest\public-target.json" "$env:OUT\public-target.json"
-  $null=Home
+  $null=Home # best effort only; blank Home never aborts following
   Click-At 1105 1000; Click-At 1105 1000
   Start-Sleep -Seconds 15
   $s=Capture 'people_actual'
@@ -213,6 +236,3 @@ if ($env:PLAYER -eq '1') {
   if ($actual.shard -ne $target.shard -or $leader.shard -ne $target.shard -or -not (Public-Join)) { throw "Follow leader failed: expected $($target.shard), got $($actual.shard)" }
 }
 & "$PSScriptRoot\collect.ps1"
-
-$failed=@($script:checks.GetEnumerator() | Where-Object Value -ne 'pass')
-if ($failed.Count) { throw "UI proof requirements failed: $($failed | ForEach-Object { $_.Key + ': ' + $_.Value })" }
