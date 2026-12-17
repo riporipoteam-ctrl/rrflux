@@ -533,7 +533,7 @@ pub(crate) async fn download_mirrored(
             }
         }
     }
-    Err(format!("{label}: all {} mirrors failed (last: {last_err})", urls.len()))
+    Err(format!("{label}: all {} mirrors failed (last: {last_err})", mirrors.len()))
 }
 
 pub(crate) fn extract_zip(
