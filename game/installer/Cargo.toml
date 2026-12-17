@@ -1,6 +1,6 @@
 [package]
 name = "fluxrec-installer"
-version = "1.1.36"
+version = "1.1.37"
 edition = "2021"
 description = "Installer for Flux Rec with automatic updates, file verification, and game launch."
 
@@ -54,3 +54,4 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 # v1.1.36: patch 6720c41 ultra force-pump build trigger
+# v1.1.37: patch 0c13cb3 ultra supersample + vsync + cloud sky build trigger
