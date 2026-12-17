@@ -51,12 +51,15 @@ mod vcredist;
 
 /// Exact Steam depot archive required by patch-2026. The extracted stock
 /// modules are fingerprinted before the staged install can be committed.
-const CLIENT_ZIP_MIRRORS: &[&str] = &[
-    "https://archive.recagain.site/download/manifest/8867414017562658247",
+const CLIENT_ZIP_MIRRORS: &[(&str, u64)] = &[
+    // Primary: global CDN-backed Hugging Face mirror (fast, reliable).
+    ("https://huggingface.co/datasets/riponoob/rrflux-game/resolve/main/client-2026-03/march-2026-client.zip", 4_480_087_042),
+    // Fallback: original archive host when available.
+    ("https://archive.recagain.site/download/manifest/8867414017562658247", 4_543_084_133),
 ];
 /// The newest client build verified against the bundled native patch and live services.
 pub(crate) const CLIENT_BUILD: &str = "20260323.14";
-pub(crate) const CLIENT_ZIP_SIZE: u64 = 4_543_084_133;
+pub(crate) const CLIENT_ZIP_SIZE: u64 = 4_480_087_042;
 const CLIENT_2026_FINGERPRINTS: &[(&str, &str)] = &[
     ("GameAssembly.dll", "a6d90770cdfda4043eadb278a16198ed0907c3ba2ac09bc37d06cd4dd22a1d84"),
     ("Referee.dll", "5868c90a7c67757f3b678aa356cbd933d646c9749e0acaa31b7dcc9eaee12ead"),
@@ -508,22 +511,21 @@ pub(crate) async fn download(
 /// are even resumable across mirrors since the bytes are identical.
 pub(crate) async fn download_mirrored(
     client: &reqwest::Client,
-    urls: &[&str],
+    mirrors: &[(&str, u64)],
     dest: &Path,
     expected_md5: Option<&str>,
-    expected_size: Option<u64>,
     label: &str,
     progress: Option<(&progress::Progress, &'static str)>,
 ) -> Result<(), String> {
     let mut last_err = format!("{label}: no mirrors configured");
-    for (i, url) in urls.iter().enumerate() {
+    for (i, (url, expected_size)) in mirrors.iter().enumerate() {
         if i > 0 {
             println!("[{label}] mirror {} failed ({last_err}); trying mirror {} ...", i, i + 1);
             if let Some((p, stage)) = progress {
                 p.set_stage(stage);
             }
         }
-        match download(client, url, dest, expected_md5, expected_size, label, progress).await
+        match download(client, url, dest, expected_md5, Some(*expected_size), label, progress).await
         {
             Ok(()) => return Ok(()),
             Err(e) => {
@@ -720,8 +722,8 @@ fn clear_client_segment_cache(path: &Path) {
     // It must also be discarded after a complete archive fails ZIP validation.
     let single_stream_part = path.with_extension("part");
     let _ = std::fs::remove_file(single_stream_part);
-    for url in CLIENT_ZIP_MIRRORS {
-        segmented::clear_partial_cache(path, url, None, Some(CLIENT_ZIP_SIZE));
+    for (url, size) in CLIENT_ZIP_MIRRORS {
+        segmented::clear_partial_cache(path, url, None, Some(*size));
     }
 }
 
@@ -1218,7 +1220,7 @@ fn install_logo_bundle(
 // Unknown files are left untouched, including bundles from newer game builds.
 fn restore_2026_ui_bundle(target: &Path) -> Result<bool, String> {
     let cache = client_download_cache_path();
-    let archived = if std::fs::metadata(&cache).map(|m| m.len()).ok() == Some(CLIENT_ZIP_SIZE) {
+    let archived = if std::fs::metadata(&cache).map(|m| m.len()).ok().map(|len| CLIENT_ZIP_MIRRORS.iter().any(|(_, size)| *size == len)).unwrap_or(false) {
         Some((cache.as_path(), "RecRoom_Data/StreamingAssets/aa/StandaloneWindows64/6d3223da354de646ab79d5660dcac9d2.bundle"))
     } else {
         None
@@ -1754,7 +1756,6 @@ async fn build_full_install(
         CLIENT_ZIP_MIRRORS,
         &client_zip,
         None,
-        Some(CLIENT_ZIP_SIZE),
         "client",
         Some((progress, "Downloading game files…")),
     )
@@ -1764,7 +1765,7 @@ async fn build_full_install(
         clear_client_segment_cache(&client_zip);
         println!("[client] range download produced an invalid ZIP ({error}); retrying as one stream.");
         let mut retry_error = Some(error);
-        for url in CLIENT_ZIP_MIRRORS {
+        for (url, mirror_size) in CLIENT_ZIP_MIRRORS {
             // The stream cache is shared by mirror URLs. Never resume a failed
             // attempt from one origin against another origin.
             let _ = std::fs::remove_file(client_zip.with_extension("part"));
@@ -1773,7 +1774,7 @@ async fn build_full_install(
                 url,
                 &client_zip,
                 None,
-                Some(CLIENT_ZIP_SIZE),
+                Some(*mirror_size),
                 "client single-stream retry",
                 Some((progress, "Downloading game files…")),
             )

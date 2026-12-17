@@ -3998,7 +3998,8 @@ mod imp {
         let chip_w = text_px_width(hdc, activity, 11, true) + 32;
         draw_pill(hdc, &RECT { left: bx, top: by, right: bx + chip_w, bottom: by + 28 }, activity, p.accent_soft, p.game_accent)?;
         draw_text(hdc, "Getting your game ready", bx, by + 44, bw, 40, p.text, 30, true, false)?;
-        draw_text(hdc, "The launcher continues on its own when this step finishes.", bx, by + 88, bw, 22, p.text_dim, 14, false, false)?;
+        let subtitle = if st.stage.contains("Downloading") { "Fast CDN mirror · multi-stream download · resumes automatically" } else { "The launcher continues on its own when this step finishes." };
+        draw_text(hdc, subtitle, bx, by + 88, bw, 22, p.text_dim, 14, false, false)?;
 
         // Big percentage + stage, then a smooth progress bar.
         let pct = format!("{}%", st.percent);

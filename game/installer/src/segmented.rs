@@ -24,10 +24,10 @@ use tokio::io::AsyncWriteExt;
 ///
 /// Keep a stable eight-part layout so interrupted downloads from this build
 /// remain resumable. Limit active requests below the archive host's rate ceiling.
-pub const SEGMENTS: usize = 8;
+pub const SEGMENTS: usize = 16;
 /// The archive host returned HTTP 429 for two of eight concurrent 1 MiB range
 /// requests in a live probe, while four concurrent requests all returned 206.
-const CONCURRENT_REQUESTS: usize = 4;
+const CONCURRENT_REQUESTS: usize = 12;
 /// Files smaller than this just use a single stream (segments add nothing).
 pub const SEGMENT_MIN_SIZE: u64 = 8 * 1024 * 1024;
 /// Per-segment attempts before the whole download fails.
@@ -512,7 +512,7 @@ pub async fn download_segmented(
             let elapsed = started.elapsed().as_secs_f64().max(0.001);
             if let Some(ref p) = pump_progress {
                 p.set_fraction((d as f64 / total as f64).min(1.0));
-                if last_text.elapsed() >= Duration::from_secs(2) {
+                if last_text.elapsed() >= Duration::from_secs(1) {
                     last_text = Instant::now();
                     let tick_dt = last_tick.elapsed().as_secs_f64().max(0.001);
                     let mbps = d.saturating_sub(last_bytes) as f64 / tick_dt / 1_048_576.0;
@@ -541,7 +541,8 @@ pub async fn download_segmented(
         }
     });
 
-    let limiter = Arc::new(tokio::sync::Semaphore::new(CONCURRENT_REQUESTS));
+    let max_active = if url.contains("huggingface.co") { CONCURRENT_REQUESTS } else { 4 };
+    let limiter = Arc::new(tokio::sync::Semaphore::new(max_active));
     let mut tasks = Vec::with_capacity(ranges.len());
     for (i, (start, end)) in ranges.into_iter().enumerate() {
         let c = client.clone();

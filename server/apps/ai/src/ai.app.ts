@@ -147,7 +147,7 @@ function roomieSessionOptions(input: unknown): { Model?: string; Instructions?: 
 	let source: Record<string, unknown> = {}
 	if (input && typeof input === 'object' && !Array.isArray(input)) {
 		source = input as Record<string, unknown>
-		for (const key of ['Value', 'value', 'Options', 'options', 'SessionOptions', 'sessionOptions']) {
+		for (const key of ['Value', 'value', 'Options', 'options', 'Session', 'session', 'SessionOptions', 'sessionOptions']) {
 			const nested = source[key]
 			if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
 				source = nested as Record<string, unknown>
@@ -710,7 +710,7 @@ const app = new Hono<App>()
 // OpenAI-compatible alias: the 2026 Roomie client calls an OpenAI-shaped
 // realtime session endpoint. The patch redirects the provider host here, so
 // serve the same session in both Rec Room's envelope and OpenAI's flat shape.
-app.post('/v1/realtime/sessions', async (c) => {
+const roomieRealtimeSessionCreate = async (c: Context<App>) => {
 	const id = await roomieSessionAccount(c)
 	if (id === null) return unauthorized(c)
 	let body: unknown = {}
@@ -739,8 +739,12 @@ app.post('/v1/realtime/sessions', async (c) => {
 		voice: 'af_heart',
 		expires_at: expiresAt,
 		client_secret: { value: secret, expires_at: expiresAt },
+		value: secret,
+		session: { type: 'realtime', id: sessionId, model: 'ripo-roomie-realtime', voice: 'af_heart', instructions: options.Instructions || '' },
 	})
 })
+app.post('/v1/realtime/sessions', roomieRealtimeSessionCreate)
+app.post('/v1/realtime/client_secrets', roomieRealtimeSessionCreate)
 
 // Signed, short-lived Roomie credentials gate the SFU bridge in every environment.
 app.get('/roomieai/sfu/audio', async (c) => {
