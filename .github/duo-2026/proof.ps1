@@ -128,11 +128,21 @@ if ($env:PLAYER -eq '1') {
     if ($log -notmatch 'native-High-before-Ultra' -or $log -notmatch 'Ultra-after-apply') { throw 'Ultra before/after effective readbacks absent' }
     # c757cdb removed adaptive tiers entirely: fixed-native replaces tier=0.
     $after=($log -split '(?=\[Ultra\] effective phase=Ultra-after-apply)' | Select-Object -Last 1)
-    if ($after -notmatch 'Ultra-after-apply.*requestedScale=1\.00 factors=1\.000/1\.000.*mode=fixed-native' -or $log -notmatch 'no adaptive lowering') { throw 'Ultra fixed full render scale not proven' }
+    if ($after -notmatch 'Ultra-after-apply.*requestedScale=1\.00 lastAcceptedScale=1\.00 factors=1\.000/1\.000.*mode=fixed-native' -or $log -notmatch 'no adaptive lowering') { throw 'Ultra fixed full render scale not proven' }
     $targets=[ordered]@{antiAliasing=8;pixelLightCount=8;shadowDistance=300;lodBias=4;vSyncCount=0;targetFrameRate=-1}
     foreach ($knob in $targets.Keys) {
       $value=$targets[$knob]
       if ($after -notmatch "effective $knob=$value readable=1 target=$value writable=1 rejected=0") { throw "Full Ultra target readback not proven: $knob=$value" }
+    }
+    if ($log -notmatch '\[Ultra\] URP (probe|skipped|effective)') { throw 'URP diagnostics absent: supported readbacks or explicit skip reason required' }
+    if ($after -match '\[Ultra\] URP effective') {
+      foreach ($knob in @('msaaSampleCount','renderScale','shadowDistance')) {
+        $m=[regex]::Match($after,"URP effective phase=Ultra-after-apply $knob=([-0-9.]+) readable=1 writable=1 rejected=0")
+        if (-not $m.Success) { throw "Supported URP target readback absent/rejected: $knob" }
+        $value=[double]::Parse($m.Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture)
+        $floor=@{msaaSampleCount=8;renderScale=1;shadowDistance=300}[$knob]
+        if ($value -lt $floor -or ($knob -eq 'renderScale' -and $value -ne 1)) { throw "URP target insufficient: $knob=$value" }
+      }
     }
     if ($after -match 'sustained-pressure|performance tier=[1-9]|requestedScale=0\.') { throw 'Ultra downgrade diagnostic observed' }
 
@@ -154,11 +164,17 @@ if ($env:PLAYER -eq '1') {
     try { $r=Home } catch { if (Public-Join) { break }; throw }
   }
   if (-not (Public-Join)) { throw 'Leader never entered public Rec Center; refusing to publish a dorm target' }
-  $target=Invoke-RestMethod "$env:MATCH_API/tachyon/shard?id=$env:MY_ID" -TimeoutSec 20
-  if ($target.shard -notmatch '^i\d+$') { throw 'Leader has no active room instance' }
-  $pl=Get-Content "$env:GAME_DIR\Diagnostics\Player.log" -Raw
-  $instances=[regex]::Matches($pl,'Initial Room Load.*?\[instance (\d+)\]')
-  if (-not $instances.Count -or [string]$target.roomInstanceId -ne $instances[$instances.Count-1].Groups[1].Value) { throw 'Leader room log instance does not match live API' }
+  # Room-load summary can trail Player joined by ~10 seconds. Wait for matching instance.
+  $deadline=(Get-Date).AddSeconds(45)
+  do {
+    $target=Invoke-RestMethod "$env:MATCH_API/tachyon/shard?id=$env:MY_ID" -TimeoutSec 20
+    $pl=Get-Content "$env:GAME_DIR\Diagnostics\Player.log" -Raw
+    $instances=[regex]::Matches($pl,'Initial Room Load.*?\[instance (\d+)\]')
+    $matched=$target.shard -match '^i\d+$' -and $instances.Count -gt 0 -and [string]$target.roomInstanceId -eq $instances[$instances.Count-1].Groups[1].Value
+    if ($matched) { break }
+    Start-Sleep -Seconds 5
+  } while ((Get-Date) -lt $deadline)
+  if (-not $matched) { throw 'Leader room log instance does not match live API within 45 seconds' }
   @{run=$env:GITHUB_RUN_ID; playerId=[int]$env:MY_ID; room='RecCenter'; instance=$target.roomInstanceId; shard=$target.shard} | ConvertTo-Json | Set-Content "$env:OUT\public-target.json"
   Capture 'leader_public_room' | Out-Null
 } else {
