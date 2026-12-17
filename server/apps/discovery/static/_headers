@@ -1,0 +1,6 @@
+# Asset-first /sections/pagesource/* responses (see wrangler.jsonc). These
+# reproduce the headers fetchPageSource used to stamp on the extensionless
+# layout copies: JSON content type + the same 5-minute cache window.
+/sections/pagesource/*
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600

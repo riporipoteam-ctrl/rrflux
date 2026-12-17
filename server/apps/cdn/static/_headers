@@ -1,0 +1,26 @@
+# Asset-first /config/* responses (see wrangler.jsonc). These reproduce the
+# headers the Worker used to stamp: 30-day Cache-Control + CORS from
+# withDefaultCors, and application/json for the extensionless copies (the
+# .json copies already infer it). The GUID-named binary config intentionally
+# gets no Content-Type rule, so it stays application/octet-stream.
+# Keep in sync when publishing a new config (see wrangler.jsonc).
+/config/*
+  Cache-Control: public, max-age=2592000
+  Access-Control-Allow-Origin: *
+/config/Prod/*
+  Cache-Control: public, max-age=2592000
+  Access-Control-Allow-Origin: *
+/config/AvatarEffectConfig_v3
+  Content-Type: application/json
+/config/RRPlusConfig_v3
+  Content-Type: application/json
+/config/SkuConfig_v1
+  Content-Type: application/json
+/config/LoadingScreenTipData
+  Content-Type: application/json
+/config/Prod/AvatarEffectConfig_v3
+  Content-Type: application/json
+/config/Prod/RRPlusConfig_v3
+  Content-Type: application/json
+/config/Prod/SkuConfig_v1
+  Content-Type: application/json

@@ -13,24 +13,33 @@
 	// don't match"). With caching off the `Range` header reaches serveAsset, which
 	// always answers a `bytes=` request with a 206 and a truthful Content-Range.
 	// The cost is that every asset read hits R2; correctness on these blobs is worth it.
+	// (It was `true` until the Saturday quota offload, contradicting the comment
+	// above; Workers Cache also bills static-asset hits as Worker requests, which
+	// would cancel the asset-first config saving below.)
 	"cache": {
-		"enabled": true
+		"enabled": false
 	},
 	// The JSON config files in `static/config/`, uploaded as Workers static assets rather
 	// than bundled into the script, so `/config/:name` serves whatever is published there:
 	// adding a config is dropping in a file (a bundled `import` can't do that — the
 	// bundler has to see every path at build time).
 	//
-	// `run_worker_first: true` because these are the WORKER'S data files, not a site.
-	// Without it the runtime answers any request whose path matches an asset before the
-	// Worker runs, which would both publish every config a second time at
-	// `/config/<name>.json` and put asset routing in front of the R2 routes below. With
-	// it, the Worker sees every request and the files are reachable only through
-	// `/config/:name`.
+	// Saturday quota offload: config requests are served ASSET-FIRST (no Worker
+	// invocation, so they do not count against the 100k/day Workers quota; static
+	// asset requests are free/unlimited only while Workers Cache above stays OFF).
+	// Duplicated copies under `static/config/` cover every client-shaped path:
+	// `<name>.json`, extensionless `<name>`, `Prod/<name>.json`, `Prod/<name>` and
+	// `LoadingScreenTipData` (headers in `static/_headers` keep the Worker's old
+	// Cache-Control/CORS/JSON content type). Anything with no asset copy — an unknown
+	// config name, the GUID blob under `Prod/` — falls through to the Worker routes
+	// unchanged, as do all dynamic blob prefixes, which stay worker-first so Range
+	// handling in serveAsset is never bypassed. Publishing a NEW config now means
+	// dropping in the `.json` file AND its extensionless/Prod copies, or the new
+	// name simply keeps working through the Worker (correct, just not free).
 	"assets": {
 		"binding": "ASSETS",
 		"directory": "./static",
-		"run_worker_first": true
+		"run_worker_first": ["/", "/openapi.json", "/sigs/*", "/room/*", "/invention/*", "/data/*", "/avatar/*"]
 	},
 	// CDN binaries (signature blobs + room build data) are stored as blobs in the
 	// shared Firestore-backed blob store (see @repo/blob-store) under the

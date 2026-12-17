@@ -10,19 +10,24 @@
 	// publishes a new page source with no code change (a bundled `import` can't do that —
 	// the bundler has to see every path at build time).
 	//
-	// `run_worker_first: true` because these are the WORKER'S data files, not a site:
-	// without it the runtime serves an asset directly whenever the path happens to match
-	// one, which would publish every layout a second time at `/watchhome.json` — a URL
-	// nothing documents and the client never asks for. With it, the Worker sees every
-	// request and the files are reachable only through the binding, i.e. only under
-	// `/sections/pagesource/:type`.
+	// Saturday quota offload: page layouts are served ASSET-FIRST at the exact
+	// client path — extensionless copies in `static/sections/pagesource/<Type>`
+	// (byte-identical to `static/<Type>.json`, headers in `static/_headers`) — so
+	// those requests never invoke the Worker and do not count against the
+	// 100k/day Workers quota. That saving exists only while Workers Cache stays
+	// OFF (cache hits, static assets included, bill as Worker requests).
+	// `/sections/bulk` stays worker-first (query-dynamic filtering); an unknown
+	// page-source type has no asset copy and falls through to the Worker 404.
+	// Publishing a NEW layout now means dropping in `<Type>.json` AND its
+	// `sections/pagesource/<Type>` copy, or it keeps working through the Worker
+	// (correct, just not free).
 	"cache": {
-		"enabled": true
+		"enabled": false
 	},
 	"assets": {
 		"binding": "ASSETS",
 		"directory": "./static",
-		"run_worker_first": true
+		"run_worker_first": ["/", "/openapi.json", "/sections/bulk"]
 	},
 	"upload_source_maps": true,
 	"observability": {
