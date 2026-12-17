@@ -1,10 +1,20 @@
-https://archive.recagain.site/download/m HEAD ERR <HTTPError 502: 'Bad Gateway'>
-https://huggingface.co/datasets/riponoob -> 206 len=1 range=bytes 0-0/4480087042 accept-ranges=bytes ms=478
-archive conc=1: 0.0MB in 6.30s = 0.00 MB/s errs=["<HTTPError 502: 'Bad Gateway'>"]
-archive conc=4: 0.0MB in 5.04s = 0.00 MB/s errs=["<HTTPError 502: 'Bad Gateway'>", "<HTTPError 502: 'Bad Gateway'>"]
-archive conc=8: 0.0MB in 6.22s = 0.00 MB/s errs=["<HTTPError 502: 'Bad Gateway'>", "<HTTPError 502: 'Bad Gateway'>"]
-archive conc=16: 0.0MB in 5.00s = 0.00 MB/s errs=["<HTTPError 502: 'Bad Gateway'>", "<HTTPError 502: 'Bad Gateway'>"]
-hf conc=1: 4.0MB in 0.48s = 8.39 MB/s errs=[]
-hf conc=4: 16.0MB in 0.36s = 44.34 MB/s errs=[]
-hf conc=8: 32.0MB in 0.61s = 52.76 MB/s errs=[]
-hf conc=16: 64.0MB in 0.38s = 168.51 MB/s errs=[]
+=== game/installer/src/main.rs ===
+1319:         let compressed = include_bytes!("../assets/2026-fluxrec-logo.bundle.gz");
+1356:         let compressed = include_bytes!("../assets/2026-fluxrec-tiling-square.bundle.gz");
+1395:             include_bytes!("../assets/2026-watch-settings-no-export.bundle.gz"),
+1586:         patches::apply_client_patches(dir);
+1587:         bepinex::install_patch2026_embedded(dir, ns_host)?;
+1626:     let existing_patch_ini = std::fs::read_to_string(dir.join("2026patch.ini"))
+1646:         let refreshed_ini = bepinex::render_2026patch_ini(ns_host, Some(existing_ini));
+1647:         if let Err(e) = std::fs::write(target.join("2026patch.ini"), refreshed_ini) {
+1972:     patches::apply_client_patches(target);
+1979:         bepinex::install_patch2026_embedded(target, ns_host)?;
+1984:     // 6. Configuration lives in 2026patch.ini.
+2029:     const PATCH_DLL: &[u8] = include_bytes!("../assets/2025Patch.dll");
+2030:     const INJECTOR_EXE: &[u8] = include_bytes!("../assets/Injector.exe");
+2114:     //     const ICON_BYTES: &[u8] = include_bytes!("../assets/fluxrec.ico");
+2156:             "2026patch.dll",
+2157:             "2026patch.ini",
+=== game/installer/src/patches.rs ===
+=== game/installer/build.rs ===
+downloaded GameAssembly 151843840
