@@ -5,9 +5,25 @@
 	"compatibility_date": "2026-06-16",
 	"compatibility_flags": ["nodejs_compat"],
 	"upload_source_maps": true,
-        "cache": {
-                "enabled": true
-        },
+	// Workers Caching is OFF: cache hits bill at the same per-request rate
+	// as Worker invocations (static assets included), so leaving it on
+	// would cancel the asset-first catalog saving below while saving no
+	// quota on the dynamic routes either. The cost is CPU on a tiny
+	// worker, not requests.
+	"cache": {
+		"enabled": false
+	},
+	// The SKU catalog snapshot at its exact client path (see
+	// static-assets/_headers): asset-first routing answers
+	// /api/catalog/v1/all without invoking the Worker, so it does not
+	// count against the 100k/day free quota. No run_worker_first — that
+	// would force every request through the Worker. Anything without an
+	// asset copy falls through to the Worker unchanged. No ASSETS
+	// binding: the Worker never reads these back.
+	"assets": {
+		"directory": "./static-assets",
+		"html_handling": "none"
+	},
 	"observability": {
 		"logs": {
 			"enabled": true,

@@ -63,6 +63,18 @@
 			"secret_name": "JWT_SECRET"
 		}
 	],
+	// Static config snapshots at their exact client paths (see
+	// static-assets/_headers): asset-first routing answers them without
+	// invoking the Worker, so they do not count against the 100k/day free
+	// quota. No run_worker_first and no Workers Cache here — either would
+	// bill those hits as Worker requests and cancel the saving. Anything
+	// without an asset copy (every dynamic route, trailing-slash and case
+	// variants of the snapshotted paths) falls through to the Worker
+	// unchanged. No ASSETS binding: the Worker never reads these back.
+	"assets": {
+		"directory": "./static-assets",
+		"html_handling": "none"
+	},
 	"upload_source_maps": true,
 	"observability": {
 		"logs": {
