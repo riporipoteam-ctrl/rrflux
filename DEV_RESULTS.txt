@@ -1,394 +1,897 @@
-=== ./server/apps/ai/vitest.config.ts (18 lines) ===
-12: 					ROOMIE_WEBRTC_URL: '',
-=== ./server/apps/ai/src/roomie-sfu-audio.ts (82 lines) ===
-1: import { createRoomieProviders } from './roomie-providers'
-2: import type { RoomieMessage } from './roomie-realtime'
-72: export async function processSfuVoiceTurn(pcm: Uint8Array, options: Parameters<typeof createRoomieProviders>[0], history: RoomieMessage[] = []): Promise<{ transcript: string; reply: string; packets: Uint8Array[] } | null> {
-74: 	const providers = createRoomieProviders(options)
-77: 	const reply = await providers.reply([{ role: 'system', content: 'You are Roomie, a friendly, concise game companion.' }, ...history.slice(-10), { role: 'user', content: transcript }])
-=== ./server/apps/ai/src/roomie-socket.ts (46 lines) ===
-1: import { RoomieRealtime } from './roomie-realtime'
-2: import type { RoomieEvent, RoomieProviders, RoomieRealtimeSession } from './roomie-realtime'
-5: export function createRoomieSocket(providers: RoomieProviders, session: RoomieRealtimeSession): Response {
-9: 	const realtime = new RoomieRealtime(providers, session)
-21: 			let event: RoomieEvent
-26: 				event = parsed as RoomieEvent
-=== ./server/apps/ai/src/roomie-providers.ts (128 lines) ===
-2: import { ROOMIE_BUILTIN_TTS_URL } from './roomie-builtin'
-3: import { synthesizeRoomiePcm } from './roomie-voice'
-4: import type { RoomieProviders } from './roomie-realtime'
-6: // The worker's own in-process Roomie backend. Realtime/SFU paths fall back here
-9: const BUILTIN_CHAT_URL = 'https://roomie.builtin/roomie/chat'
-10: const BUILTIN_STT_URL = 'https://roomie.builtin/roomie/stt'
-11: const BUILTIN_VISION_URL = 'https://roomie.builtin/roomie/vision'
-14: export function createRoomieProviders(options: {
-20: }): RoomieProviders {
-28: 					const text = await transcribeRoomieAudio(wav, options.serviceToken, url, fetcher)
-45: 							'x-roomie-token': options.serviceToken,
-69: 						headers: { 'Content-Type': 'application/json', 'x-roomie-token': options.serviceToken },
-84: 			const urls = Array.from(new Set([options.voiceUrl, ROOMIE_BUILTIN_TTS_URL]))
-86: 				const pcm = await synthesizeRoomiePcm(text, options.serviceToken, url, fetcher)
-97: export async function transcribeRoomieAudio(
-109: 			headers: { 'Content-Type': 'audio/wav', 'x-roomie-token': token },
-117: 			console.warn('roomie stt upstream', response.status, JSON.stringify(data?.detail ?? '').slice(0, 600))
-125: 		console.warn('roomie stt fetch failed', String(err))
-=== ./server/apps/ai/src/context.ts (39 lines) ===
-15: 	ROOMIE_VOICE_TOKEN?: string
-16: 	ROOMIE_CHAT_URL?: string
-17: 	ROOMIE_VOICE_URL?: string
-18: 	ROOMIE_STT_URL?: string
-19: 	ROOMIE_SFU_APP_ID?: string
-20: 	ROOMIE_SFU_APP_SECRET?: string
-21: 	ROOMIE_SFU_SOCKET_ORIGIN?: string
-23: 	ROOMIE_WEBRTC_URL?: string
-24: 	ROOMIE_SFU_BRIDGE?: DurableObjectNamespace
-25: 	/** Workers AI (Roomie TTS + STT fallback in roomie-builtin.ts). */
-27: 	ROOMIE_VLM?: string
-28: 	ROOMIE_TTS_SPEAKER?: string
-=== ./server/apps/ai/src/roomie-sfu-bridge.ts (128 lines) ===
-1: import { installRoomieBuiltin, ROOMIE_BUILTIN_TTS_URL } from './roomie-builtin'
-2: import { processSfuVoiceTurn, sfuPacketPayload } from './roomie-sfu-audio'
-4: import type { RoomieMessage } from './roomie-realtime'
-5: import { createRoomieSfuAdapters, closeRoomieSfuAdapters, requestRoomieVoiceTrack, answerRoomieVoiceTrack } from './roomie-sfu'
-8: export class RoomieSfuBridge {
-16: 	private history: RoomieMessage[] = []
-20: 		installRoomieBuiltin(env)
-35: 			const { ROOMIE_SFU_APP_ID: appId, ROOMIE_SFU_APP_SECRET: secret } = this.env
-36: 			// ROOMIE_SFU_SOCKET_ORIGIN is an optional override. The production worker
-38: 			// after the client had already spawned Roomie. NAME and DOMAIN are injected
-40: 			const origin = this.env.ROOMIE_SFU_SOCKET_ORIGIN ||
-48: 						const voice = await createRoomieSfuAdapters(appId, secret, sessionId, origin, body.token!)
-50: 						return await requestRoomieVoiceTrack(appId, secret, sessionId, voice.voiceSessionId, voice.voiceTrackName)
-53: 						if (adapterIds.length) await closeRoomieSfuAdapters(appId, secret, adapterIds).catch(() => {})
-63: 			if (!sessionId || !this.env.ROOMIE_SFU_APP_ID || !this.env.ROOMIE_SFU_APP_SECRET) return new Response(null, { status: 503 })
-66: 			try { await answerRoomieVoiceTrack(this.env.ROOMIE_SFU_APP_ID, this.env.ROOMIE_SFU_APP_SECRET, sessionId, body.sdp); return new Response(null, { status: 204 }) }
-111: 			// Workers AI builtin needs no token (see roomieServiceToken in ai.app.ts).
-112: 			const token = this.env.ROOMIE_VOICE_TOKEN || this.env.HF_TOKEN || (this.env.AI ? 'builtin-workers-ai' : undefined)
-113: 			const voiceUrl = this.env.ROOMIE_VOICE_URL || ROOMIE_BUILTIN_TTS_URL
-117: 				chatUrl: this.env.ROOMIE_CHAT_URL || voiceUrl.replace(/\/tts\/?$/, '/chat'),
-118: 				sttUrl: this.env.ROOMIE_STT_URL || voiceUrl.replace(/\/tts\/?$/, '/stt'),
-=== ./server/apps/ai/src/roomie-session.ts (76 lines) ===
-4: type RoomieClaims = {
-6: 	aud: 'roomie-realtime'
-34: export async function createRoomieClientSecret(
-41: 	const claims: RoomieClaims = {
-43: 		aud: 'roomie-realtime',
-47: 		model: options.model?.slice(0, 120) || 'ripo-roomie-realtime',
-53: 	return `ek_roomie.${payload}.${base64Url(new Uint8Array(signature))}`
-57: export async function verifyRoomieClientSecret(
-61: ): Promise<RoomieClaims | null> {
-64: 		if (prefix !== 'ek_roomie' || !payload || !signature || extra !== undefined) return null
-67: 		const value = JSON.parse(new TextDecoder().decode(decodeBase64Url(payload))) as Partial<RoomieClaims>
-68: 		if (value.v !== 1 || value.aud !== 'roomie-realtime' || !Number.isSafeInteger(value.sub) ||
-72: 		return value as RoomieClaims
-=== ./server/apps/ai/src/roomie-realtime.ts (239 lines) ===
-2: export type RoomieMessage = { role: 'system' | 'user' | 'assistant'; content: string }
-3: export type RoomieEvent = { type: string; [key: string]: unknown }
-4: export interface RoomieProviders {
-6: 	reply(messages: RoomieMessage[]): Promise<string | null>
-8: 	/** Describe what Roomie sees (a data: or https image URL). Optional. */
-12: export type RoomieRealtimeSession = {
-23: const ROOMIE_PROMPT =
-24: 	'You are Roomie, a friendly AI pet companion in Flux Rec. Be cheerful, playful, helpful, and concise. ' +
-46: export class RoomieRealtime {
-49: 	private messages: RoomieMessage[] = []
-52: 	private instructions = ROOMIE_PROMPT
-58: 		private readonly providers: RoomieProviders,
-59: 		session: RoomieRealtimeSession = { id: crypto.randomUUID() }
-62: 		this.model = session.model || 'ripo-roomie-realtime'
-63: 		this.instructions = `${ROOMIE_PROMPT}${session.instructions?.trim() ? `\nPlayer preferences: ${session.instructions.trim().slice(0, 1500)}` : ''}`
-67: 	created(): RoomieEvent {
-92: 	private error(code: string, message = 'Roomie could not process that event.'): RoomieEvent[] {
-96: 	async handle(event: RoomieEvent): Promise<RoomieEvent[]> {
-103: 						this.instructions = `${ROOMIE_PROMPT}\nPlayer preferences: ${config.instructions.trim().slice(0, 1500)}`
-136: 					if (!text?.trim()) return this.error('transcription_failed', 'Roomie could not understand that audio. Please try again.')
-150: 					return this.error('transcription_failed', 'Roomie speech recognition is unavailable right now.')
-162: 				// Vision: input_image parts (a snapshot of what Roomie sees) are described by the
-163: 				// vision model and folded into the turn as text, so Roomie can talk about the world.
-179: 				const finalText = seen ? `${text ? text + ' ' : ''}[What Roomie sees right now: ${seen.slice(0, 1200)}]` : text
-190: 				if (this.busy || !this.messages.length) return this.error('empty_or_busy', 'Speak or send a message before asking Roomie to respond.')
-201: 					if (!reply?.trim()) return this.error('reply_failed', 'Roomie could not generate a reply right now.')
-206: 						return this.error('voice_failed', 'Roomie voice is unavailable right now.')
-212: 					const output: RoomieEvent[] = [
-232: 					return this.error('response_failed', 'Roomie is temporarily unavailable. Please try again.')
-=== ./server/apps/ai/src/openapi.ts (189 lines) ===
-73:  * The Roomie AI access envelope — the `{ success, error_id, error, value }` shape, unlike
-74:  * the flat Game AI refusal above. Roomie is granted here, with its energy budget pinned at
-77: export const RoomieAiAccess = z.object({
-90: 		OutputAudioEnabled: z.boolean().describe('Whether Roomie may speak its replies'),
-118:  * It is neither the Game AI refusal's all-lowercase body nor the Roomie check's
-147: /** Request DTO used by the game before opening a realtime Roomie socket. */
-149: 	AIType: z.string().max(80).optional().describe('Assistant type, normally `RoomieAI`'),
-151: 	Instructions: z.string().max(1500).optional().describe('Roomie style preferences from the client'),
-173:  * What Roomie knows about the caller: a prose profile it is primed with, and the discrete
-176: export const RoomieUserFacts = z.object({
-177: 	UserContext: z.string().describe('A prose profile Roomie is primed with. Empty'),
-=== ./server/apps/ai/src/ai.app.ts (977 lines) ===
-1: import { installRoomieBuiltin, ROOMIE_BUILTIN_TTS_URL } from './roomie-builtin'
-2: import { runChatModel } from './roomie-builtin'
-25: 	RoomieAiAccess,
-26: 	RoomieUserFacts,
-32: import { synthesizeRoomieMp3, synthesizeRoomiePcm } from './roomie-voice'
-33: import { roomieDevSocket } from './roomie-dev'
-34: import { createRoomieProviders, lastSttDetail, transcribeRoomieAudio } from './roomie-providers'
-35: import { createRoomieSocket } from './roomie-socket'
-36: import { createRoomieClientSecret, verifyRoomieClientSecret } from './roomie-session'
-37: import { createRoomieSfuSession } from './roomie-sfu'
-38: export { RoomieSfuBridge } from './roomie-sfu-bridge'
-45:  * its AI features, plus Roomie's authenticated chat, speech and realtime-compatible routes:
-46:  * `/roomieai/chat` (RipoBot's configured Hugging Face model), `/roomieai/speak`
-47:  * (RipoBot Space Kokoro TTS) and `/roomieai/listen` (RipoBot Space Faster-Whisper STT).
-51:  * - Roomie runs on the CLIENT. Budget reads are granted in full, and its realtime-compatible
-57: /** v2026-12-04: Roomie's chat/STT/TTS/vision backend. Built in (roomie-builtin.ts) unless ROOMIE_VOICE_URL names a Space. Token defaults to HF_TOKEN. */
-58: const ROOMIE_DEFAULT_VOICE_URL = ROOMIE_BUILTIN_TTS_URL
-61:  * Roomie is configured when EITHER a provider token is set (HF_TOKEN /
-62:  * ROOMIE_VOICE_TOKEN, preferred) OR the Workers AI binding exists — the
-63:  * built-in backend (roomie-builtin.ts) answers chat/STT/TTS/vision from
-65:  * Roomie report "unavailable" in game whenever the HF secret was unset,
-69: function roomieServiceToken(env: App['Bindings']): string | null {
-70: 	const token = env.ROOMIE_VOICE_TOKEN || env.HF_TOKEN
-74: 		'roomie unavailable: no HF_TOKEN/ROOMIE_VOICE_TOKEN secret and no Workers AI binding (AI) on the ai worker'
+=== server/apps/ai/src/ai.app.ts 100-180 ===
+100:  * Returns `null` when the header is missing, the token is invalid, or the `sub` claim
+101:  * isn't an integer.
+102:  */
+103: async function authedId(c: Context<App>): Promise<number | null> {
+104: 	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+105: }
+106: 
+107: /**
+108:  * OpenAI-shaped clients (and older 2026 rebuilds) send an API key or a Flux token
+109:  * in different headers. Accept a valid Flux JWT when present; otherwise allow a
 110:  * non-empty key through as a guest Roomie session so session creation works.
+111:  */
 112: async function roomieSessionAccount(c: Context<App>): Promise<number | null> {
+113: 	const id = await authedId(c)
+114: 	if (id !== null) return id
+115: 	const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')?.[1]
+116: 	const apiKey = c.req.header('api-key') || c.req.header('x-api-key') ||
+117: 		c.req.query('api_key') || c.req.query('key') || c.req.query('client_secret')
+118: 	const token = bearer || apiKey || ''
+119: 	return token.length >= 4 && token.length <= 4096 ? 0 : null
+120: }
+121: 
+122: /** Results.Unauthorized() equivalent — 401 with empty body. */
+123: function unauthorized(c: Context<App>) {
+124: 	return c.body(null, 401)
+125: }
+126: 
+127: // The client periodically reports session spend in both energy modes. This
+128: // service does not bill energy, so acknowledge the report with the same budget
+129: // as the access read instead of letting the request fall through to a 404.
 130: async function syncRoomieSpend(c: Context<App>) {
+131: 	if (await authedId(c) === null) return unauthorized(c)
+132: 	const body = await c.req.json().catch(() => null)
+133: 	if (!body || typeof body !== 'object' || Array.isArray(body)) return c.body(null, 400)
+134: 	c.header('Cache-Control', 'private, no-store')
+135: 	return c.json({
+136: 		success: true, error_id: null, error: null,
+137: 		value: { MaxEnergyFromSubscriptions: INT32_MAX, EnergyLeft: INT32_MAX, NextSubscriptionEnergyRechargeAt: null, OutputAudioEnabled: true },
+138: 	})
+139: }
+140: 
+141: /**
 142:  * Roomie session creation is called by multiple 2026 client builds whose JSON
+143:  * shape is not stable. Keep this endpoint tolerant of omitted, wrapped, and
+144:  * overlong preference fields; authentication still gates session creation.
+145:  */
 146: function roomieSessionOptions(input: unknown): { Model?: string; Instructions?: string } {
+147: 	let source: Record<string, unknown> = {}
+148: 	if (input && typeof input === 'object' && !Array.isArray(input)) {
+149: 		source = input as Record<string, unknown>
+150: 		for (const key of ['Value', 'value', 'Options', 'options', 'SessionOptions', 'sessionOptions']) {
+151: 			const nested = source[key]
+152: 			if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+153: 				source = nested as Record<string, unknown>
+154: 				break
+155: 			}
+156: 		}
+157: 	}
+158: 
+159: 	const readText = (...keys: string[]) => {
+160: 		for (const key of keys) {
+161: 			const value = source[key]
+162: 			if (typeof value === 'string') return value.trim()
+163: 		}
+164: 		return undefined
+165: 	}
+166: 	const model = readText('Model', 'model')?.slice(0, 120)
+167: 	const instructions = readText('Instructions', 'instructions', 'Prompt', 'prompt')?.slice(0, 1500)
+168: 	return { ...(model ? { Model: model } : {}), ...(instructions ? { Instructions: instructions } : {}) }
+169: }
+170: 
+171: const app = new Hono<App>()
+172: 	.use('*', async (c, next) => {
 173: 		installRoomieBuiltin(c.env)
+174: 		await next()
+175: 	})
+176: 	.use(
+177: 		'*',
+178: 		// middleware
+179: 		(c, next) =>
 180: 			c.req.path === '/roomieai/sfu/audio' ? next() : useWorkersLogger(c.env.NAME, {
-188: 	.post('/roomieai/session/spend', describeRoute({
-189: 		summary: 'Synchronize Roomie session energy', tags: ['Roomie AI', '2026'], security: AUTHED,
-190: 		responses: { 200: json(RoomieAiAccess, 'Current energy budget'), 400: { description: 'Invalid JSON object' }, 401: UNAUTHORIZED_RESPONSE },
-191: 	}), syncRoomieSpend)
-192: 	.put('/roomieai/session/spend', describeRoute({
-193: 		summary: 'Synchronize Roomie session energy', tags: ['Roomie AI', '2026'], security: AUTHED,
-194: 		responses: { 200: json(RoomieAiAccess, 'Current energy budget'), 400: { description: 'Invalid JSON object' }, 401: UNAUTHORIZED_RESPONSE },
-195: 	}), syncRoomieSpend)
+=== server/apps/ai/src/ai.app.ts 260-360 ===
+260: 			parameters: [idParam('roomId', 'The room being asked about. Ignored.')],
+261: 			responses: {
+262: 				200: json(GameAiSpendSummaryDenied, 'Always a refusal'),
+263: 				401: UNAUTHORIZED_RESPONSE,
+264: 			},
+265: 		}),
+266: 		async (c) => {
+267: 			const id = await authedId(c)
+268: 			if (id === null) return unauthorized(c)
+269: 
+270: 			return c.json({ ...GAME_AI_UNSUPPORTED, value: null })
+271: 		}
+272: 	)
+273: 
 274: 	// Roomie AI's energy budget. Granted, unlike Game AI above: Roomie runs on the client
+275: 	// and only asks this service how much energy it has, so the honest answer for a server
+276: 	// that meters nothing is "as much as you can count".
+277: 	.get(
 278: 		'/roomieai/user/access',
+279: 		describeRoute({
 280: 			tags: ['Roomie AI', '2026'],
 281: 			summary: 'The caller’s Roomie AI energy budget',
+282: 			description: [
 283: 				'What Roomie may spend: an energy ceiling, what is left of it, and when it next',
+284: 				'refills. Nothing here meters energy, so the budget is `int.MaxValue` and never',
+285: 				'depletes — which is why `NextSubscriptionEnergyRechargeAt` is null, there being no',
+286: 				'spend to recharge from.',
+287: 				'',
+288: 				'The envelope is `{ success, error_id, error, value }`, NOT the flat body the Game AI',
+289: 				'check answers with. The two are different shapes on purpose — don’t unify them.',
+290: 			].join(' '),
+291: 			security: AUTHED,
+292: 			responses: {
 293: 				200: json(RoomieAiAccess, 'The energy budget — always granted, always full'),
+294: 				401: UNAUTHORIZED_RESPONSE,
+295: 			},
+296: 		}),
+297: 		async (c) => {
+298: 			const id = await authedId(c)
+299: 			if (id === null) return unauthorized(c)
+300: 
+301: 			return c.json({
+302: 				success: true,
+303: 				error_id: null,
+304: 				error: null,
+305: 				value: {
+306: 					MaxEnergyFromSubscriptions: INT32_MAX,
+307: 					EnergyLeft: INT32_MAX,
+308: 					NextSubscriptionEnergyRechargeAt: null,
+309: 					OutputAudioEnabled: true,
+310: 				},
+311: 			})
+312: 		}
+313: 	)
+314: 
 315: 	// What Roomie has been told about the caller. Nothing observes players here, so it has
+316: 	// been told nothing.
+317: 	.get(
 318: 		'/roomieai/user/facts',
+319: 		describeRoute({
 320: 			tags: ['Roomie AI', '2026'],
 321: 			summary: 'What Roomie knows about the caller',
+322: 			description: [
 323: 				'The memory Roomie is primed with: `UserContext`, a prose profile written from past',
+324: 				'conversations, and `UserFacts`, the discrete `(Predicate, Object)` claims behind it —',
 325: 				'live, these are things the player told Roomie about themselves.',
+326: 				'',
+327: 				'Both are empty here. Nothing on this server observes a conversation, so there is',
 328: 				'nothing to remember, and Roomie starts every session knowing nothing about who it is',
+329: 				'talking to. A flat body, like the Maker AI balances and unlike the access check',
+330: 				'above.',
+331: 			].join(' '),
+332: 			security: AUTHED,
+333: 			responses: {
 334: 				200: json(RoomieUserFacts, 'An empty profile — always'),
+335: 				401: UNAUTHORIZED_RESPONSE,
+336: 			},
+337: 		}),
+338: 		async (c) => {
+339: 			const id = await authedId(c)
+340: 			if (id === null) return unauthorized(c)
+341: 
+342: 			return c.json({ UserContext: '', UserFacts: [] })
+343: 		}
+344: 	)
+345: 
 346: 	// Roomie chat. Uses the same Hugging Face model configured for RipoBot. It has no
+347: 	// anonymous third-party or OpenAI fallback. The native realtime client does not call
+348: 	// this custom HTTP endpoint without a separate compatible integration.
+349: 	.post(
 350: 		'/roomieai/chat',
+351: 		describeRoute({
 352: 			tags: ['Roomie AI', '2026'],
 353: 			summary: 'Chat with Roomie',
+354: 			description:
 355: 				'Sends the player message to RipoBot’s configured Hugging Face model with a Roomie system ' +
+356: 				'prompt. Returns service unavailable when Hugging Face is not configured.',
+357: 			security: AUTHED,
+358: 			responses: {
 359: 				200: json(z.object({}).passthrough(), 'Roomie\'s reply'),
-391: 				'You are Roomie, a friendly AI pet companion in the game Flux Rec (a Rec Room-style ' +
-395: 				'language model — you are Roomie, the player\'s loyal companion.'
-415: 			// so Roomie always replies.
-423: 					console.warn('roomie workers-ai fallback failed', String(err))
-426: 			if (!token && !reply) return c.json({ success: false, error: 'roomie_model_not_configured' }, 503)
-427: 			if (!reply) return c.json({ success: false, error: 'roomie_model_unavailable' }, 503)
-432: 	// Roomie voice (TTS). Google Translate supplies the legacy MP3 path. PCM output is
-435: 		'/roomieai/speak',
-437: 			tags: ['Roomie AI', '2026'],
-438: 			summary: 'Roomie text-to-speech',
-463: 				const token = roomieServiceToken(c.env)
-464: 				const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
-466: 				const audio = await synthesizeRoomiePcm(text, token, voiceUrl)
-474: 			let audio = await synthesizeRoomieMp3(text)
-479: 					const r = await fetch(ROOMIE_DEFAULT_VOICE_URL, {
-489: 						console.warn('roomie mp3 fallback failed', r.status)
-492: 					console.warn('roomie mp3 fallback failed', String(err))
-502: 	// Roomie hearing (STT). Audio goes to the private RipoBot Space's local Faster-Whisper
-505: 		'/roomieai/listen',
-507: 			tags: ['Roomie AI', '2026'],
-508: 			summary: 'Roomie speech-to-text',
-=== ./server/apps/ai/src/roomie-builtin.ts (361 lines) ===
-2:  * Built-in Roomie backend (2026-12-04). Hugging Face no longer allows new Docker Spaces on
-3:  * the free tier, so Roomie's brain, ears, voice and eyes run from this worker instead of a
-10:  * Every path now has a Workers AI fallback, so Roomie keeps talking, hearing and seeing when
-14:  * The existing provider code talks HTTP to `ROOMIE_VOICE_URL` (+ /chat, /stt, /vision). When
-16:  * every Roomie path (HTTP /roomieai/*, realtime WebSocket, SFU voice bridge) is wired with no
-17:  * extra hosting. Point ROOMIE_VOICE_URL at a real Space later and this stays out of the way.
-39: 			console.warn('roomie workers-ai model failed', model, String(err))
-46: export const ROOMIE_BUILTIN_ORIGIN = 'https://roomie.builtin'
-47: export const ROOMIE_BUILTIN_TTS_URL = `${ROOMIE_BUILTIN_ORIGIN}/roomie/tts`
-50: export type RoomieBuiltinEnv = {
-56: 	ROOMIE_VLM?: string
-57: 	ROOMIE_CF_VLM?: string
-58: 	ROOMIE_TTS_SPEAKER?: string
-70: let currentEnv: RoomieBuiltinEnv = {}
-73: export function installRoomieBuiltin(env: RoomieBuiltinEnv): void {
-79: 		if (url.startsWith(ROOMIE_BUILTIN_ORIGIN + '/')) {
-162: async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request): Promise<Response> {
-191: 					console.warn('roomie groq fallback failed', r.status)
-194: 				console.warn('roomie groq fallback failed', String(err))
-197: 		// Fallback: Workers AI, so Roomie still answers when Hugging Face is down or unset.
-205: 								'You are Roomie, the friendly Flux Rec companion robot. Answer in one or two short, upbeat sentences.',
-232: 				} else { const t = (await r.text()).slice(0, 200); console.warn('roomie hf stt http', r.status, t); sttErrors.push(`hf ${r.status} ${t}`) }
-240: 			// 500 -> client "Roomie unavailable". Try both Whisper models, log why.
-252: 					console.warn('roomie stt model failed', model, String(err))
-262: 		// Live Dec 12: aura-1 threw uncaught -> 500 -> "Roomie unavailable".
-272: 					speaker: env.ROOMIE_TTS_SPEAKER || 'angus',
-282: 					if (!out.ok) { console.warn('roomie tts http', model, out.status); continue }
-291: 					console.warn('roomie tts bad bytes', model, bytes?.length)
-297: 				console.warn('roomie tts model failed', model, String(err))
-314: 		const ask = `You are Roomie's eyes in a colorful game world. In 1-2 short sentences describe what is in this view (people, objects, place). Player asked: ${(prompt || 'what do you see?').slice(0, 300)}`
-323: 			for (const model of [env.ROOMIE_VLM, ...VLMS].filter(Boolean) as string[]) {
-340: 		// Workers AI fallback: Roomie keeps his eyes when HF has no credits or no token.
-344: 			for (const model of [env.ROOMIE_CF_VLM, ...CF_VLMS].filter(Boolean) as string[]) {
-=== ./server/apps/ai/src/roomie-sfu.ts (93 lines) ===
-2: export async function createRoomieSfuSession(appId: string, secret: string, sdp: string): Promise<{ sessionId: string; answer: string }> {
-18: 		body: JSON.stringify({ sessionDescription: { type: 'offer', sdp }, tracks: [{ location: 'local', mid, trackName: 'roomie-player-mic' }] }),
-28: export async function createRoomieSfuAdapters(
-35: 		const url = new URL('/roomieai/sfu/audio', origin)
-46: 			{ location: 'remote', sessionId, trackName: 'roomie-player-mic', endpoint: endpoint('input'), outputCodec: 'pcm' },
-47: 			{ location: 'local', trackName: 'roomie-generated-voice', endpoint: endpoint('output'), inputCodec: 'pcm' },
-53: 	const input = tracks.find(track => track.trackName === 'roomie-player-mic')
-54: 	const output = tracks.find(track => track.trackName === 'roomie-generated-voice')
-60: 	return { voiceSessionId: output.sessionId, voiceTrackName: 'roomie-generated-voice', adapterIds: [input.adapterId, output.adapterId] }
-63: export async function closeRoomieSfuAdapters(appId: string, secret: string, adapterIds: string[]): Promise<void> {
-72: export async function requestRoomieVoiceTrack(appId: string, secret: string, sessionId: string, voiceSessionId: string, voiceTrackName: string): Promise<unknown> {
-76: 		body: JSON.stringify({ tracks: [{ location: 'remote', sessionId: voiceSessionId, trackName: voiceTrackName, mid: '#roomie-player-mic' }] }),
-84: export async function answerRoomieVoiceTrack(appId: string, secret: string, sessionId: string, sdp: string): Promise<void> {
-=== ./server/apps/ai/src/roomie-voice.ts (71 lines) ===
-2: export async function synthesizeRoomiePcm(
-14: 			headers: { 'Content-Type': 'application/json', 'x-roomie-token': token },
-43: export async function synthesizeRoomieMp3(
-=== ./server/apps/ai/src/roomie-dev.ts (41 lines) ===
-1: import { createRoomieProviders } from './roomie-providers'
-2: import { createRoomieSocket } from './roomie-socket'
-4: export interface RoomieDevConfig {
-6: 	ROOMIE_REALTIME_DEV_ENABLED?: string
-7: 	ROOMIE_REALTIME_DEV_KEY?: string
-8: 	ROOMIE_VOICE_TOKEN?: string
-9: 	ROOMIE_CHAT_URL?: string
-10: 	ROOMIE_VOICE_URL?: string
-11: 	ROOMIE_STT_URL?: string
-15: export function roomieDevSocket(request: Request, env: RoomieDevConfig, fetcher: typeof fetch = fetch): Response {
-16: 	if (!['development', 'VITEST'].includes(env.ENVIRONMENT) || env.ROOMIE_REALTIME_DEV_ENABLED !== 'true') {
-19: 	const provided = request.headers.get('x-roomie-dev-key') || ''
-20: 	const expected = env.ROOMIE_REALTIME_DEV_KEY || ''
-29: 	if (!env.ROOMIE_VOICE_TOKEN || !env.ROOMIE_VOICE_URL) {
-32: 	const chatUrl = env.ROOMIE_CHAT_URL || env.ROOMIE_VOICE_URL.replace(/\/tts\/?$/, '/chat')
-33: 	const sttUrl = env.ROOMIE_STT_URL || env.ROOMIE_VOICE_URL.replace(/\/tts\/?$/, '/stt')
-34: 	return createRoomieSocket(createRoomieProviders({
-35: 		serviceToken: env.ROOMIE_VOICE_TOKEN,
-37: 		voiceUrl: env.ROOMIE_VOICE_URL,
-=== ./server/apps/ai/src/test/integration/roomie-session.test.ts (29 lines) ===
-2: import { createRoomieClientSecret, verifyRoomieClientSecret } from '../../roomie-session'
-4: describe('Roomie session credentials', () => {
-6: 		const token = await createRoomieClientSecret('test-secret', 42, 'session-a', {
-12: 		expect(await verifyRoomieClientSecret('test-secret', token, 1_001)).toMatchObject({
-13: 			aud: 'roomie-realtime',
-20: 		expect(await verifyRoomieClientSecret('wrong-secret', token, 1_001)).toBeNull()
-21: 		expect(await verifyRoomieClientSecret('test-secret', token, 1_900)).toBeNull()
-25: 		const token = await createRoomieClientSecret('test-secret', 42, 'session-a', {}, 1_000)
-26: 		expect(await verifyRoomieClientSecret('test-secret', 'bad')).toBeNull()
-27: 		expect(await verifyRoomieClientSecret('test-secret', token + 'x', 1_001)).toBeNull()
-=== ./server/apps/ai/src/test/integration/roomie-sfu-route.test.ts (34 lines) ===
-3: import { createRoomieClientSecret } from '../../roomie-session'
-11: 	await adminSecretsStore(env.JWT_SECRET).create('test-roomie-signing-key')
-14: describe('2026 Roomie SDP route', () => {
-15: 	it('requires a Roomie session credential', async () => {
-20: 		const token = await createRoomieClientSecret('test-roomie-signing-key', 42, 'route-test')
-26: 	it('accepts a signed Roomie credential in Unity form-encoded WebRTC requests', async () => {
-27: 		const token = await createRoomieClientSecret('test-roomie-signing-key', 42, 'form-route-test')
-=== ./server/apps/ai/src/test/integration/roomie-socket.test.ts (37 lines) ===
-2: import { createRoomieSocket } from '../../roomie-socket'
-4: describe('isolated Roomie WebSocket', () => {
-6: 		const response = createRoomieSocket({
-=== ./server/apps/ai/src/test/integration/roomie-sfu.test.ts (47 lines) ===
-2: import { createRoomieSfuAdapters, createRoomieSfuSession, requestRoomieVoiceTrack } from '../../roomie-sfu'
-3: import { monoToSfuAudio, sfuAudioPackets, sfuAudioToMono, sfuPacketPayload } from '../../roomie-sfu-audio'
-7: describe('Roomie SFU audio and adapters', () => {
-11: 			: Response.json({ tracks: [{ trackName: 'roomie-player-mic' }], sessionDescription: { type: 'answer', sdp: 'v=0' } }))
-14: 		expect(await createRoomieSfuSession('a'.repeat(32), 'secret', offer)).toEqual({ sessionId: 'session', answer: 'v=0' })
-29: 				{ trackName: 'roomie-generated-voice', adapterId: 'output', sessionId: 'voice' },
-30: 				{ trackName: 'roomie-player-mic', adapterId: 'input' },
-34: 		const adapters = await createRoomieSfuAdapters('a'.repeat(32), 'secret', 'session', 'https://voice.example', 'token')
-36: 		expect(await requestRoomieVoiceTrack('a'.repeat(32), 'secret', 'session', adapters.voiceSessionId, adapters.voiceTrackName)).toEqual({ attached: true })
-42: 			: Response.json({ tracks: [{ adapterId: 'input', trackName: 'roomie-player-mic' }, { errorCode: 'websocket_handshake_failed' }] }))
-44: 		await expect(createRoomieSfuAdapters('a'.repeat(32), 'secret', 'session', 'https://voice.example', 'token')).rejects.toThrow()
-=== ./server/apps/ai/src/test/integration/roomie-providers.test.ts (28 lines) ===
-2: import { createRoomieProviders } from '../../roomie-providers'
-3: import { RoomieRealtime } from '../../roomie-realtime'
-5: describe('Roomie realtime provider wiring', () => {
-16: 		const providers = createRoomieProviders({ serviceToken: 'test-roomie', chatUrl: 'https://voice.example/roomie/chat', voiceUrl: 'https://voice.example/roomie/tts', sttUrl: 'https://voice.example/roomie/stt', fetcher: fetcher as unknown as typeof fetch })
-17: 		const session = new RoomieRealtime(providers)
-21: 		expect(sttCall?.[1]?.headers).toMatchObject({ 'Content-Type': 'audio/wav', 'x-roomie-token': 'test-roomie' })
-=== ./server/apps/ai/src/test/integration/roomie-dev.test.ts (61 lines) ===
-2: import { roomieDevSocket } from '../../roomie-dev'
-4: describe('restricted Roomie development handshake', () => {
-6: 		headers: { 'x-roomie-dev-key': key, upgrade },
-8: 	const config = { ENVIRONMENT: 'development', ROOMIE_REALTIME_DEV_ENABLED: 'true', ROOMIE_REALTIME_DEV_KEY: 'key' }
-11: 			expect(roomieDevSocket(request(), { ...config, ENVIRONMENT }).status).toBe(404)
-13: 		expect(roomieDevSocket(request(), { ENVIRONMENT: 'development' }).status).toBe(404)
-16: 		expect(roomieDevSocket(request('wrong'), config).status).toBe(401)
-17: 		expect(roomieDevSocket(request('key', 'http'), config).status).toBe(426)
-18: 		expect(roomieDevSocket(request(), config).status).toBe(503)
-21: 		const response = roomieDevSocket(request(), {
-22: 			...config, ROOMIE_VOICE_TOKEN: 'test', ROOMIE_VOICE_URL: 'https://voice.example/roomie/tts',
-36: 		const response = roomieDevSocket(request(), {
-37: 			...config, ROOMIE_VOICE_TOKEN: 'test', ROOMIE_VOICE_URL: 'https://voice.example/roomie/tts',
-=== ./server/apps/ai/src/test/integration/api.test.ts (375 lines) ===
-52: describe('Roomie session energy synchronization', () => {
-55: 			for (const RoomieEnergyMode of [0, 1]) {
-56: 				const response = await SELF.fetch(`${ORIGIN}/roomieai/session/spend`, {
-58: 					body: JSON.stringify({ SpendSessionId: crypto.randomUUID(), RoomId: 1, RoomInstanceId: 1, Spend: 0.1, RoomieEnergyMode }),
-65: 			const response = await SELF.fetch(`${ORIGIN}/roomieai/session/spend`, { method, body: '{}' })
-117: describe('GET /roomieai/user/access', () => {
-118: 	// Granted, unlike the Game AI check: Roomie runs on the client and only asks for its
-121: 		const res = await SELF.fetch(`${ORIGIN}/roomieai/user/access`, { headers: await bearer() })
-139: 		const res = await SELF.fetch(`${ORIGIN}/roomieai/user/access`)
-145: 		const res = await SELF.fetch(`${ORIGIN}/roomieai/user/access`, {
-180: describe('GET /roomieai/user/facts', () => {
-181: 	// Nothing observes players here, so Roomie's memory of the caller is empty — and empty
-184: 		const res = await SELF.fetch(`${ORIGIN}/roomieai/user/facts`, { headers: await bearer() })
-190: 		const res = await SELF.fetch(`${ORIGIN}/roomieai/user/facts`)
-263: 	it('issues a client credential once HF_TOKEN wires the built-in Roomie backend', async () => {
-267: 			body: JSON.stringify({ AIType: 'Roomie' }),
-277: 		['a wrapped Roomie options object', JSON.stringify({ Value: { AIType: 'RoomieAI' } })],
-279: 	])('accepts legacy Roomie request shape: %s', async (_label, body) => {
-294: 			body: JSON.stringify({ AIType: 'Roomie' }),
-301: describe('GET /roomieai/realtime-dev', () => {
-303: 		expect((await SELF.fetch(`${ORIGIN}/roomieai/realtime-dev`)).status).toBe(401)
-304: 		const response = await SELF.fetch(`${ORIGIN}/roomieai/realtime-dev`, { headers: await bearer() })
-309: describe('POST /roomieai/speak PCM output', () => {
-311: 		const response = await SELF.fetch(`${ORIGIN}/roomieai/speak`, {
-321: describe('POST /roomieai/listen PCM input', () => {
-324: 			const response = await SELF.fetch(`${ORIGIN}/roomieai/listen`, {
-358: 			'GET /roomieai/user/access',
-359: 			'GET /roomieai/user/facts',
-361: 			'POST /roomieai/chat',
-362: 			'POST /roomieai/listen',
-363: 			'POST /roomieai/session/spend',
-364: 			'POST /roomieai/speak',
-365: 			'PUT /roomieai/session/spend',
-=== ./server/apps/ai/src/test/integration/roomie-realtime.test.ts (50 lines) ===
-2: import { RoomieRealtime } from '../../roomie-realtime'
-4: describe('experimental Roomie realtime bridge', () => {
-9: 		const session = new RoomieRealtime({ transcribe, reply, synthesize })
-17: 			{ role: 'system', content: expect.stringContaining('Roomie') },
-30: 		const session = new RoomieRealtime({ transcribe: async () => 'hi', reply: async () => 'hi', synthesize: async () => null })
-41: 		const session = new RoomieRealtime({ transcribe: async () => 'hi', reply: async () => pending, synthesize })
-=== ./server/apps/ai/src/test/integration/roomie-voice.test.ts (51 lines) ===
-2: import { synthesizeRoomieMp3, synthesizeRoomiePcm } from '../../roomie-voice'
-9: 		expect(await synthesizeRoomiePcm('Hello', 'secret', 'https://voice.example/api/roomie', fetcher as unknown as typeof fetch)).toEqual(new Uint8Array([1, 0, 2, 0]))
-11: 		expect(String(url)).toBe('https://voice.example/api/roomie')
-12: 		expect((options.headers as Record<string, string>)['x-roomie-token']).toBe('secret')
-21: 			expect(await synthesizeRoomiePcm('Hi', 'secret', 'https://voice.example/api/roomie', (async () => response) as typeof fetch)).toBeNull()
-23: 		expect(await synthesizeRoomiePcm('x'.repeat(501), 'secret', 'https://voice.example/api/roomie')).toBeNull()
-24: 		expect(await synthesizeRoomiePcm('Hi', 'secret', 'http://voice.example/api/roomie')).toBeNull()
-28: describe('Roomie legacy MP3 voice provider', () => {
-33: 		expect(await synthesizeRoomieMp3('Hello Roomie', fetcher as unknown as typeof fetch)).toEqual(new Uint8Array([1, 2, 3]))
-36: 		expect(url.searchParams.get('q')).toBe('Hello Roomie')
-47: 			expect(await synthesizeRoomieMp3('Hello', (async () => response) as typeof fetch)).toBeNull()
-49: 		expect(await synthesizeRoomieMp3('  ')).toBeNull()
-=== ./game/installer/Cargo.toml (65 lines) ===
-65: # v1.1.46: Flux Arena full launcher redesign (blue default, new buttons/icons/motion), Roomie realtime fallback, faster Watch feeds
-=== ./game/installer/src/bepinex.rs (363 lines) ===
+360: 				401: UNAUTHORIZED_RESPONSE,
+=== server/apps/ai/src/ai.app.ts 540-760 ===
+540: 					const converted = body.format === 'pcm16' ? pcm16ToWav(bytes) : bytes
+541: 					audio = converted.buffer as ArrayBuffer
+542: 				} catch {
+543: 					return c.json({ success: false, error: 'invalid_audio' }, 400)
+544: 				}
+545: 			} else {
+546: 				// Raw audio bytes in the body
+547: 				audio = await c.req.arrayBuffer()
+548: 				if (!audio.byteLength) {
+549: 					return c.json({ success: false, error: 'empty_audio' }, 400)
+550: 				}
+551: 			}
+552: 
+553: 			const token = roomieServiceToken(c.env)
+554: 			const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
+555: 			const sttUrl = c.env.ROOMIE_STT_URL || voiceUrl.replace(/\/tts\/?$/, '/stt')
+556: 			if (!token || !sttUrl) return c.json({ success: false, error: 'stt_not_configured' }, 503)
+557: 			if (audio.byteLength > 1_500_000) return c.json({ success: false, error: 'audio_too_large' }, 413)
+558: 			let text = await transcribeRoomieAudio(new Uint8Array(audio), token, sttUrl)
+559: 			// Voice Space dead (404 Dec 12): fall back to built-in Workers AI STT.
+560: 			if (text === null && !sttUrl.startsWith('https://roomie.builtin/')) {
+561: 				text = await transcribeRoomieAudio(new Uint8Array(audio), token, 'https://roomie.builtin/roomie/stt')
+562: 			}
+563: 			if (text === null) return c.json({ success: false, error: 'stt_unavailable', detail: lastSttDetail() }, 502)
+564: 			return c.json({ success: true, error: null, value: { text } })
+565: 		}
+566: 	)
+567: 
+568: 	// Whether the caller may use Maker AI at all. Granted, like the Roomie budget reads and
+569: 	// unlike the Game AI checks: this is a gate, not a model call, and refusing it hides the
+570: 	// feature outright. (The balances below are still zeroed: the client reads its usage
+571: 	// meter separately, and a server that bills nothing has spent nothing.)
+572: 	//
+573: 	// The envelope is its own shape again — PascalCase `Success`/`Error` beside a snake_case
+574: 	// `error_id`, which is neither the Game AI refusal's all-lowercase body nor the Roomie
+575: 	// check's `{ success, error_id, error, value }`. Reproduced as the reference sends it;
+576: 	// the mixed casing is not a typo to tidy up.
+577: 	.get(
+578: 		'/makerai/user/access',
+579: 		describeRoute({
+580: 			tags: ['Maker AI', '2025'],
+581: 			summary: 'May the caller use Maker AI?',
+582: 			description: [
+583: 				'Asked before the client offers Maker AI. Always granted — the gate is about',
+584: 				'entitlement, not capacity, and nothing here meters what Maker AI would cost.',
+585: 				'',
+586: 				'The envelope carries PascalCase `Success`/`Error` next to a snake_case `error_id`,',
+587: 				'which matches neither neighbour on this worker. That mix is what the reference sends;',
+588: 				'it is not an inconsistency to clean up.',
+589: 				'',
+590: 				'`roomInstanceSpecificCheck` (the client sends .NET’s `True`/`False`) is accepted and',
+591: 				'ignored: it asks whether the check is about the instance the player is standing in',
+592: 				'rather than the account, and the answer is the same either way. The token is still',
+593: 				'validated first.',
+594: 			].join(' '),
+595: 			security: AUTHED,
+596: 			parameters: [
+597: 				boolQuery(
+598: 					'roomInstanceSpecificCheck',
+599: 					'Whether to check the current room instance rather than the account. Ignored.'
+600: 				),
+601: 			],
+602: 			responses: {
+603: 				200: json(MakerAiAccessResponse, 'Always granted'),
+604: 				401: UNAUTHORIZED_RESPONSE,
+605: 			},
+606: 		}),
+607: 		async (c) => {
+608: 			const id = await authedId(c)
+609: 			if (id === null) return unauthorized(c)
+610: 
+611: 			return c.json({ Success: true, Error: null, error_id: null })
+612: 		}
+613: 	)
+614: 
+615: 	// Maker AI's dollar balances. Zeroed rather than refused: the client reads these to
+616: 	// render a usage meter, and a server that bills nothing has spent nothing.
+617: 	.get(
+618: 		'/makerai/user/balances',
+619: 		describeRoute({
+620: 			tags: ['Maker AI', '2025'],
+621: 			summary: 'The caller’s Maker AI usage balances',
+622: 			description: [
+623: 				'What Maker AI has cost the caller. Live, these meter model usage in DOLLARS against',
+624: 				'a per-user ceiling and a separate RR+ allowance, and the client renders them as a',
+625: 				'usage bar with a status word.',
+626: 				'',
+627: 				'Nothing here bills for model usage, so every figure is zero and both usage buckets',
+628: 				'report `Good` — an untouched allowance, not an exhausted one. The time bucket is',
+629: 				'`Empty` with `TimeExpiresAt` at `DateTime.MinValue`, this server selling no timed',
+630: 				'access for it to hold.',
+631: 				'',
+632: 				'A flat body — no `{ success, error, value }` envelope, unlike the Roomie access check.',
+633: 			].join(' '),
+634: 			security: AUTHED,
+635: 			responses: {
+636: 				200: json(MakerAiBalances, 'All zero — nothing is metered here'),
+637: 				401: UNAUTHORIZED_RESPONSE,
+638: 			},
+639: 		}),
+640: 		async (c) => {
+641: 			const id = await authedId(c)
+642: 			if (id === null) return unauthorized(c)
+643: 
+644: 			return c.json({
+645: 				UsageDollars: 0,
+646: 				UsersMaxUsageDollars: 0,
+647: 				RRPlusUsageDollars: 0,
+648: 				UsersMaxRRPlusUsageDollars: 0,
+649: 				TimeBalanceStatus: 'Empty',
+650: 				TimeExpiresAt: '0001-01-01T00:00:00',
+651: 				UsageBalanceStatus: 'Good',
+652: 				UsagePercent: 0,
+653: 				RRPlusUsageBalanceStatus: 'Good',
+654: 				RRPlusUsagePercent: 0,
+655: 			})
+656: 		}
+657: 	)
+658: 
+659: 	// Open a client session. The returned key is app-local and can only authenticate to the
+660: 	// Realtime-compatible socket below; no provider credential reaches the game client.
+661: 	.post(
+662: 		'/realtime-session/create',
+663: 		describeRoute({
+664: 			tags: ['Roomie AI', '2026'],
+665: 			summary: 'Open a realtime AI session',
+666: 			description:
+667: 				'Creates a 15-minute Roomie credential. The game connects to this service’s realtime ' +
+668: 				'socket; RipoBot Space Faster-Whisper handles transcription, its configured Hugging Face ' +
+669: 				'model handles replies, and the Space Kokoro endpoint produces PCM voice.',
+670: 			security: AUTHED,
+671: 			requestBody: jsonBody(RealtimeSessionCreateBody, 'Roomie realtime session options.'),
+672: 			responses: {
+673: 				200: json(RealtimeSessionCreated, 'Short-lived Roomie session credentials'),
+674: 				401: UNAUTHORIZED_RESPONSE,
+675: 				503: json(RealtimeSessionUnavailable, 'Roomie model or voice service is not configured'),
+676: 			},
+677: 		}),
+678: 		async (c) => {
+679: 			const id = await roomieSessionAccount(c)
+680: 			if (id === null) return unauthorized(c)
+681: 			let body: unknown = {}
+682: 			try {
+683: 				const rawBody = await c.req.text()
+684: 				if (rawBody.trim()) body = JSON.parse(rawBody)
+685: 			} catch {
+686: 				// Older clients sometimes send an empty or malformed options body.
+687: 				// Roomie is the only assistant served by this route, so use defaults.
+688: 				body = {}
+689: 			}
+690: 			const options = roomieSessionOptions(body)
+691: 			if (!roomieServiceToken(c.env)) {
+692: 				return c.json({ Success: false, Error: 'Roomie service is not configured', error_id: 'AI.RoomieUnavailable', Value: null }, 503)
+693: 			}
+694: 			const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
+695: 			const chatUrl = c.env.ROOMIE_CHAT_URL || voiceUrl.replace(/\/tts\/?$/, '/chat')
+696: 			const sttUrl = c.env.ROOMIE_STT_URL || voiceUrl.replace(/\/tts\/?$/, '/stt')
+697: 			if (!chatUrl || !sttUrl) {
+698: 				return c.json({ Success: false, Error: 'Roomie service endpoints are invalid', error_id: 'AI.RoomieUnavailable', Value: null }, 503)
+699: 			}
+700: 			const sessionId = crypto.randomUUID()
+701: 			const clientSecret = await createRoomieClientSecret(await c.env.JWT_SECRET.get(), id, sessionId, {
+702: 				model: options.Model,
+703: 				instructions: options.Instructions,
+704: 				voice: 'af_heart',
+705: 			})
+706: 			return c.json({ Success: true, Error: null, error_id: null, Value: { SessionId: sessionId, ClientSecret: clientSecret } })
+707: 		}
+708: 	)
+709: 
+710: // OpenAI-compatible alias: the 2026 Roomie client calls an OpenAI-shaped
+711: // realtime session endpoint. The patch redirects the provider host here, so
+712: // serve the same session in both Rec Room's envelope and OpenAI's flat shape.
+713: app.post('/v1/realtime/sessions', async (c) => {
+714: 	const id = await roomieSessionAccount(c)
+715: 	if (id === null) return unauthorized(c)
+716: 	let body: unknown = {}
+717: 	try {
+718: 		const rawBody = await c.req.text()
+719: 		if (rawBody.trim()) body = JSON.parse(rawBody)
+720: 	} catch {
+721: 		body = {}
+722: 	}
+723: 	const options = roomieSessionOptions(body)
+724: 	if (!roomieServiceToken(c.env)) {
+725: 		return c.json({ Success: false, Error: 'Roomie service is not configured', error_id: 'AI.RoomieUnavailable', Value: null }, 503)
+726: 	}
+727: 	const sessionId = crypto.randomUUID()
+728: 	const secret = await createRoomieClientSecret(await c.env.JWT_SECRET.get(), id, sessionId, {
+729: 		model: options.Model,
+730: 		instructions: options.Instructions,
+731: 		voice: 'af_heart',
+732: 	})
+733: 	const expiresAt = Math.floor(Date.now() / 1000) + 15 * 60
+734: 	return c.json({
+735: 		Success: true, Error: null, error_id: null,
+736: 		Value: { SessionId: sessionId, ClientSecret: secret },
+737: 		object: 'realtime.session',
+738: 		model: 'ripo-roomie-realtime',
+739: 		voice: 'af_heart',
+740: 		expires_at: expiresAt,
+741: 		client_secret: { value: secret, expires_at: expiresAt },
+742: 	})
+743: })
+744: 
+745: // Signed, short-lived Roomie credentials gate the SFU bridge in every environment.
+746: app.get('/roomieai/sfu/audio', async (c) => {
+747: 	const token = c.req.query('token') || ''
+748: 	const claims = await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), token)
+749: 	if (!claims) return c.body(null, 401)
+750: 	if (!c.env.ROOMIE_SFU_BRIDGE) return c.body(null, 503)
+751: 	const direction = c.req.query('direction')
+752: 	if (direction !== 'input' && direction !== 'output') return c.body(null, 400)
+753: 	const stub = c.env.ROOMIE_SFU_BRIDGE.get(c.env.ROOMIE_SFU_BRIDGE.idFromName(claims.sid))
+754: 	return stub.fetch(c.req.raw)
+755: })
+756: 
+757: async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
+758: 	const authorization = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')?.[1]
+759: 	const contentType = c.req.header('content-type') || ''
+760: 	let bodyToken: string | undefined
+=== server/apps/ai/src/ai.app.ts 760-980 ===
+760: 	let bodyToken: string | undefined
+761: 	let sdp = ''
+762: 	if (contentType.toLowerCase().startsWith('multipart/form-data')) {
+763: 		// OpenAI GA realtime WebRTC (and Unity WWWForm) posts multipart:
+764: 		// an `sdp` field plus a `session` JSON field. Reading it as raw text
+765: 		// made every real client offer fail the v=0 check with a 400, which
+766: 		// the game renders as "Roomie unavailable" right after session create.
+767: 		try {
+768: 			const form = await c.req.formData()
+769: 			const sdpField = form.get('sdp') || form.get('offer')
+770: 			sdp = typeof sdpField === 'string' ? sdpField : sdpField ? await sdpField.text() : ''
+771: 			const secretField = form.get('client_secret') || form.get('ClientSecret')
+772: 			if (typeof secretField === 'string') bodyToken = secretField
+773:             if (!bodyToken) {
+774:                 for (const value of form.values()) {
+775:                     if (typeof value !== 'string') continue
+776:                     const match = /ek_roomie\.[A-Za-z0-9._-]+/.exec(value)
+777:                     if (match) { bodyToken = match[0]; break }
+778:                 }
+779:             }
+780:             if (!sdp) {
+781:                 for (const value of form.values()) {
+782:                     if (typeof value === 'string' && value.startsWith('v=0')) { sdp = value; break }
+783:                 }
+784:             }
+785: 			console.info(JSON.stringify({ event: 'roomie_sfu_offer', contentType: 'multipart/form-data',
+786: 				fields: Array.from(form.keys()), bearerPresent: Boolean(authorization),
+787: 				roomieCredentialFieldPresent: Boolean(bodyToken), sdpLength: sdp.length }))
+788: 		} catch {
+789: 			return c.body(null, 400)
+790: 		}
+791: 	} else if (contentType.toLowerCase().startsWith('application/json')) {
+792: 		// Some OpenAI Realtime SDKs send the WebRTC offer as JSON: { sdp, client_secret }.
+793: 		try {
+794: 			const payload = (await c.req.json()) as { sdp?: unknown; offer?: unknown; client_secret?: unknown; ClientSecret?: unknown }
+795: 			sdp = typeof payload.sdp === 'string' ? payload.sdp : typeof payload.offer === 'string' ? payload.offer : ''
+796: 			const secretValue = payload.client_secret ?? payload.ClientSecret
+797: 			if (typeof secretValue === 'string') bodyToken = secretValue
+798: 			else if (secretValue && typeof secretValue === 'object' && typeof (secretValue as { value?: unknown }).value === 'string') bodyToken = (secretValue as { value: string }).value
+799:             if (!bodyToken) {
+800:                 const match = /ek_roomie\.[A-Za-z0-9._-]+/.exec(JSON.stringify(payload))
+801:                 if (match) bodyToken = match[0]
+802:             }
+803: 		} catch {
+804: 			return c.body(null, 400)
+805: 		}
+806: 	} else if (contentType.toLowerCase().startsWith('application/x-www-form-urlencoded')) {
+807: 		const rawBody = await c.req.text()
+808: 		const fields = new URLSearchParams(rawBody)
+809: 		// Unity's WebRTC call sends a form-encoded SDP offer and may put the
+810: 		// short-lived credential returned by /realtime-session/create in the
+811: 		// form instead of an Authorization header. Accept only a signed Roomie
+812: 		// credential; never treat the player's long-lived account token as one.
+813: 		bodyToken = fields.get('client_secret') || fields.get('ClientSecret') ||
+814: 			Array.from(fields.values()).find(value => value.startsWith('ek_roomie.'))
+815: 		sdp = fields.get('sdp') || fields.get('offer') || rawBody
+816: 		console.info(JSON.stringify({ event: 'roomie_sfu_offer', contentType, fields: Array.from(fields.keys()),
+817: 			bearerPresent: Boolean(authorization), roomieCredentialFieldPresent: Boolean(bodyToken), bodyLength: rawBody.length }))
+818: 	} else {
+819: 		sdp = await c.req.text()
+820: 	}
+821:     const jwt = await c.env.JWT_SECRET.get()
+822:     let token = ''
+823:     let claims = null as Awaited<ReturnType<typeof verifyRoomieClientSecret>>
+824:     const candidates = [bodyToken, authorization, c.req.query('client_secret'), c.req.query('ClientSecret'), c.req.query('api_key'), c.req.query('key')].filter((value): value is string => Boolean(value))
+825:     for (const candidate of candidates) {
+826:         const verified = await verifyRoomieClientSecret(jwt, candidate)
+827:         if (verified) { token = candidate; claims = verified; break }
+828:     }
+829:     if (!token || !claims) return c.body(null, 401)
+830: 	if (sdp.length > 100_000 || !sdp.startsWith('v=0')) return c.body(null, 400)
+831: 	// No-SFU path: aiortc peer on HF Space terminates WebRTC, relays data
+832: 	// channel + mic/TTS to this worker's /v1/realtime WebSocket.
+833: 	const webrtcUrl = c.env.ROOMIE_WEBRTC_URL === '' ? '' : c.env.ROOMIE_WEBRTC_URL || 'https://riponoob-fluxrec-relay.hf.space'
+834: 	if (webrtcUrl) {
+835: 		try {
+836: 			const res = await fetch(`${webrtcUrl.replace(/\/$/, '')}/roomie/offer`, {
+837: 				method: 'POST',
+838: 				headers: { 'Content-Type': 'application/json' },
+839: 				body: JSON.stringify({ sdp, client_secret: token }),
+840: 			})
+841: 			if (!res.ok) return c.json({ error: 'Roomie WebRTC peer unavailable', detail: `peer ${res.status}` }, 502)
+842: 			const answer = (await res.json()) as { sdp?: string }
+843: 			if (!answer.sdp?.startsWith('v=0')) return c.json({ error: 'Roomie WebRTC peer bad answer' }, 502)
+844: 			if (rawAnswer) return c.text(answer.sdp, 200, { 'Content-Type': 'application/sdp' })
+845: 			return c.json({ answer: answer.sdp })
+846: 		} catch (error) {
+847: 			return c.json({ error: 'Roomie WebRTC peer unavailable', detail: String(error) }, 502)
+848: 		}
+849: 	}
+850: 	if (!c.env.ROOMIE_SFU_APP_ID || !c.env.ROOMIE_SFU_APP_SECRET || !c.env.ROOMIE_SFU_BRIDGE) return c.body(null, 503)
+851: 	try {
+852: 		const session = await createRoomieSfuSession(c.env.ROOMIE_SFU_APP_ID, c.env.ROOMIE_SFU_APP_SECRET, sdp)
+853: 		const stub = c.env.ROOMIE_SFU_BRIDGE.get(c.env.ROOMIE_SFU_BRIDGE.idFromName(claims.sid))
+854: 		const bound = await stub.fetch('https://roomie.internal/bind', { method: 'POST', body: JSON.stringify({ sessionId: session.sessionId }) })
+855: 		if (!bound.ok) return c.body(null, 502)
+856: 		if (rawAnswer) {
+857: 			c.executionCtx.waitUntil(stub.fetch('https://roomie.internal/ready', {
+858: 				method: 'POST', body: JSON.stringify({ token }),
+859: 			}).then(() => undefined).catch(() => undefined))
+860: 			return c.text(session.answer, 200, { 'Content-Type': 'application/sdp' })
+861: 		}
+862: 		return c.json(session)
+863: 	} catch (error) {
+864: 		console.error(JSON.stringify({ event: 'roomie_sfu_offer_failed', error: String(error) }))
+865: 		return c.json({ error: 'SFU session could not be established', detail: String(error) }, 502)
+866: 	}
+867: }
+868: 
+869: app.post('/roomieai/sfu/session', c => roomieSfuOffer(c, false))
+870: // The 2026 client contains this route; raw SDP compatibility requires live validation.
+871: app.post('/v1/realtime/calls', c => roomieSfuOffer(c, true))
+872: // OpenAI Realtime (2024-12 preview) WebRTC clients POST the SDP offer straight to
+873: // `/v1/realtime?model=...` with an ephemeral credential, and the patch redirects
+874: // that URI here. Without a POST route this fell through to 404/405, which the
+875: // game shows as "RoomieAI is currently unavailable" right after session create.
+876: app.post('/v1/realtime', c => roomieSfuOffer(c, true))
+877: 
+878: // Called after the player has applied the initial SDP answer and connected.
+879: app.post('/roomieai/sfu/:step{ready|answer}', async (c) => {
+880: 	const match = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')
+881: 	const claims = match ? await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), match[1]) : null
+882: 	if (!match || !claims) return c.body(null, 401)
+883: 	if (!c.env.ROOMIE_SFU_BRIDGE) return c.body(null, 503)
+884: 	const step = c.req.param('step')
+885: 	const body = step === 'ready' ? JSON.stringify({ token: match[1] }) : await c.req.text()
+886: 	if (body.length > 101_000) return c.body(null, 413)
+887: 	const stub = c.env.ROOMIE_SFU_BRIDGE.get(c.env.ROOMIE_SFU_BRIDGE.idFromName(claims.sid))
+888: 	return stub.fetch(`https://roomie.internal/${step}`, { method: 'POST', body })
+889: })
+890: 
+891: // Realtime-compatible bridge. The exact 2026 client transport must be verified to route
+892: // WebSocket traffic here; the client secret and service credentials stay server-side.
+893: app.get('/v1/realtime', async (c) => {
+894: 	if (c.req.header('upgrade')?.toLowerCase() !== 'websocket') return c.body(null, 426)
+895: 	// OpenAI realtime clients authenticate the socket via Sec-WebSocket-Protocol
+896: 	// (openai-insecure-api-key.<secret>) since browsers/Unity cannot always set
+897: 	// an Authorization header on upgrade. Accept both, plus ?client_secret=.
+898:     const protocols = (c.req.header('sec-websocket-protocol') || '').split(',').map(v => v.trim())
+899:     const protocolSecret = protocols.find(v => v.startsWith('openai-insecure-api-key.'))?.slice('openai-insecure-api-key.'.length)
+900:     const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')?.[1]
+901:     const candidateSecrets = [protocolSecret, bearer, c.req.query('client_secret'), c.req.query('api_key'), c.req.query('key')].filter((value): value is string => Boolean(value))
+902:     const jwt = await c.env.JWT_SECRET.get()
+903:     let secret = ''
+904:     let claims = null as Awaited<ReturnType<typeof verifyRoomieClientSecret>>
+905:     for (const candidate of candidateSecrets) {
+906:         const verified = await verifyRoomieClientSecret(jwt, candidate)
+907:         if (verified) { secret = candidate; claims = verified; break }
+908:     }
+909:     if (!secret || !claims) return c.body(null, 401)
+910: 	const serviceToken = roomieServiceToken(c.env)
+911: 	const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
+912: 	const chatUrl = c.env.ROOMIE_CHAT_URL || voiceUrl.replace(/\/tts\/?$/, '/chat')
+913: 	const sttUrl = c.env.ROOMIE_STT_URL || voiceUrl.replace(/\/tts\/?$/, '/stt')
+914: 	if (!serviceToken) return c.body(null, 503)
+915: 	return createRoomieSocket(createRoomieProviders({
+916: 		serviceToken,
+917: 		chatUrl,
+918: 		voiceUrl,
+919: 		sttUrl,
+920: 	}), { id: claims.sid, model: claims.model, instructions: claims.instructions, voice: claims.voice })
+921: })
+922: 
+923: // This experimental socket is disabled by default, is impossible to enable in
+924: // production, and requires both a player JWT and a separate development key.
+925: app.get('/roomieai/realtime-dev', describeRoute({ hide: true }), async (c) => {
+926: 	if (c.env.ENVIRONMENT !== 'development' && c.env.ENVIRONMENT !== 'VITEST') return c.body(null, 404)
+927: 	if (await authedId(c) === null) return unauthorized(c)
+928: 	return roomieDevSocket(c.req.raw, c.env)
+929: })
+930: 
+931: // The generated spec. Documentation only — no request is validated against it (see
+932: // openapi.ts). `hide: true` keeps this route out of its own output.
+933: app.get(
+934: 	'/openapi.json',
+935: 	describeRoute({ hide: true }),
+936: 	withCleanSpec(
+937: 		openAPIRouteHandler(app, {
+938: 			documentation: {
+939: 				info: {
+940: 					title: 'recflare ai',
+941: 					version: '1.0.0',
+942: 					description: [
+943: 						'The AI service for recflare, a private-server reimplementation of the Rec Room',
+944: 						'backend. The client checks here before offering any of its AI features: Game AI in a',
+945: 						'room, the Roomie assistant, and Maker AI’s usage meter.',
+946: 						'',
+947: 						'Roomie custom chat uses the configured RipoBot Hugging Face model; the legacy MP3',
+948: 						'speech path uses Google TTS, while PCM output requires a configured RipoBot voice URL.',
+949: 						'',
+950: 						'Game AI is a server-side feature this server cannot provide, so both its reads',
+951: 						'refuse. Roomie and Maker AI only ask what the caller may SPEND, which nothing here',
+952: 						'meters, so those reads are granted in full; session creation returns a short-lived',
+953: 						'worker credential for the realtime-compatible Roomie adapter. Validate the game',
+954: 						'transport against the 2026 client before claiming in-game compatibility.',
+955: 						'',
+956: 						'The refusals are 200s carrying `success: false`, which is the shape the client',
+957: 						'branches on — the worker exists so the client gets a definite answer on the host its',
+958: 						'endpoints document names, instead of a failed request.',
+959: 					].join('\n'),
+960: 				},
+961: 				servers: [{ url: 'https://ai.recflare.net', description: 'Production' }],
+962: 				components: {
+963: 					securitySchemes: {
+964: 						bearerAuth: {
+965: 							type: 'http',
+966: 							scheme: 'bearer',
+967: 							bearerFormat: 'JWT',
+968: 							description: 'An `access_token` from the auth worker’s `POST /connect/token`.',
+969: 						},
+970: 					},
+971: 				},
+972: 			},
+973: 		})
+974: 	)
+975: )
+976: 
+977: export default app
+=== server/apps/ai/src/openapi.ts 60-190 ===
+60: 		content: { 'application/json': { schema: jsonSchema as OpenAPIV3_1.SchemaObject } },
+61: 	}
+62: }
+63: 
+64: // ---- Response schemas ------------------------------------------------------
+65: 
+66: /** `GET /` — the root health check. */
+67: export const HealthResponse = z.object({
+68: 	service: z.literal('ai'),
+69: 	status: z.literal('ok'),
+70: })
+71: 
+72: /**
+73:  * The Roomie AI access envelope — the `{ success, error_id, error, value }` shape, unlike
+74:  * the flat Game AI refusal above. Roomie is granted here, with its energy budget pinned at
+75:  * the maximum a signed 32-bit int holds (see INT32_MAX).
+76:  */
+77: export const RoomieAiAccess = z.object({
+78: 	success: z.literal(true),
+79: 	error_id: z.null(),
+80: 	error: z.null(),
+81: 	value: z.object({
+82: 		MaxEnergyFromSubscriptions: z
+83: 			.int()
+84: 			.describe('The energy ceiling a subscription buys — pinned to int32 max'),
+85: 		EnergyLeft: z.int().describe('Energy remaining. Never spent here, so also int32 max'),
+86: 		NextSubscriptionEnergyRechargeAt: z
+87: 			.string()
+88: 			.nullable()
+89: 			.describe('When the budget refills. Null — nothing depletes, so nothing recharges'),
+90: 		OutputAudioEnabled: z.boolean().describe('Whether Roomie may speak its replies'),
+91: 	}),
+92: })
+93: 
+94: /**
+95:  * The refusal every Game AI read answers with. It is a 200 carrying `success: false`, not
+96:  * an HTTP error — the client branches on the body, and an error status would surface as a
+97:  * failed request rather than the "not available here" state it is meant to show.
+98:  */
+99: export const GameAiAccessDenied = z.object({
+100: 	success: z.literal(false),
+101: 	error_id: z.string().describe('Machine-readable reason, e.g. `AI.RoomDoesNotSupportGameAI`'),
+102: 	error: z.string().describe('The message shown to the player'),
+103: })
+104: 
+105: /**
+106:  * The same refusal, plus an explicit `value: null`. The spend summary carries the key
+107:  * where the access check omits it — the access check answers a yes/no and has nothing to
+108:  * carry, while this one's payload slot exists and is simply empty. Reproduced as the
+109:  * reference server sends it; don't unify the two.
+110:  */
+111: export const GameAiSpendSummaryDenied = GameAiAccessDenied.extend({
+112: 	value: z.null().describe('The spend summary. Null — there is no Game AI spend to report'),
+113: })
+114: 
+115: /**
+116:  * `GET /makerai/user/access` — always granted, in an envelope that belongs to this endpoint
+117:  * alone: PascalCase `Success`/`Error` beside a snake_case `error_id`, and no `value` slot.
+118:  * It is neither the Game AI refusal's all-lowercase body nor the Roomie check's
+119:  * `{ success, error_id, error, value }`. Reproduced as the reference sends it — the casing
+120:  * mix is not a typo to normalise.
+121:  */
+122: export const MakerAiAccessResponse = z.object({
+123: 	Success: z.boolean().describe('Whether the caller may use Maker AI. Always true'),
+124: 	Error: z.null().describe('The failure message. Null — the check always passes'),
+125: 	error_id: z.null().describe('The failure code. Null — the check always passes'),
+126: })
+127: 
+128: /**
+129:  * Maker AI's dollar balances. A FLAT body — no `{ success, error, value }` envelope — and
+130:  * every figure zero, since nothing here bills for model usage.
+131:  */
+132: export const MakerAiBalances = z.object({
+133: 	UsageDollars: z.number().describe('Dollars of model usage spent this period. Always 0'),
+134: 	UsersMaxUsageDollars: z.number().describe('The caller’s usage ceiling. Always 0'),
+135: 	RRPlusUsageDollars: z.number().describe('Usage spent against the RR+ allowance. Always 0'),
+136: 	UsersMaxRRPlusUsageDollars: z.number().describe('The RR+ allowance ceiling. Always 0'),
+137: 	TimeBalanceStatus: z.string().describe('Time-balance bucket state, e.g. `Empty`'),
+138: 	TimeExpiresAt: z
+139: 		.string()
+140: 		.describe('When the time balance lapses. `DateTime.MinValue` — there is none'),
+141: 	UsageBalanceStatus: z.string().describe('Usage-balance bucket state, e.g. `Good`'),
+142: 	UsagePercent: z.number().describe('Share of the usage ceiling consumed. Always 0'),
+143: 	RRPlusUsageBalanceStatus: z.string().describe('RR+ usage bucket state, e.g. `Good`'),
+144: 	RRPlusUsagePercent: z.number().describe('Share of the RR+ allowance consumed. Always 0'),
+145: })
+146: 
+147: /** Request DTO used by the game before opening a realtime Roomie socket. */
+148: export const RealtimeSessionCreateBody = z.object({
+149: 	AIType: z.string().max(80).optional().describe('Assistant type, normally `RoomieAI`'),
+150: 	Model: z.string().max(120).optional().describe('Client-requested model name; server maps it to RipoBot'),
+151: 	Instructions: z.string().max(1500).optional().describe('Roomie style preferences from the client'),
+152: 	Voice: z.string().max(40).optional().describe('Client voice enum name'),
+153: 	TranscriptionModel: z.string().max(120).optional().describe('Client-requested transcription model; server uses Workers AI Whisper'),
+154: 	Temperature: z.number().min(0).max(2).optional().describe('Client-requested sampling temperature'),
+155: })
+156: 
+157: /** Wire-compatible response shape for the game's realtime session creation call. */
+158: export const RealtimeSessionCreated = z.object({
+159: 	Success: z.literal(true),
+160: 	Error: z.null(),
+161: 	error_id: z.null(),
+162: 	Value: z.object({ SessionId: z.string(), ClientSecret: z.string() }),
+163: })
+164: 
+165: export const RealtimeSessionUnavailable = z.object({
+166: 	Success: z.literal(false),
+167: 	Error: z.string(),
+168: 	error_id: z.string(),
+169: 	Value: z.null(),
+170: })
+171: 
+172: /**
+173:  * What Roomie knows about the caller: a prose profile it is primed with, and the discrete
+174:  * facts behind it. Both empty here — nothing observes the player to build them.
+175:  */
+176: export const RoomieUserFacts = z.object({
+177: 	UserContext: z.string().describe('A prose profile Roomie is primed with. Empty'),
+178: 	UserFacts: z
+179: 		.array(
+180: 			z.object({
+181: 				Id: z.string().describe('GUID identifying the fact'),
+182: 				CreatedAt: z.string().describe('When the fact was recorded'),
+183: 				Emotion: z.string().describe('Sentiment attached to the fact, e.g. `neutral`'),
+184: 				Predicate: z.string().describe('The relation, e.g. `identifies as`'),
+185: 				Object: z.string().describe('The value the predicate points at'),
+186: 			})
+187: 		)
+188: 		.describe('The recorded facts. Always empty — nothing here observes the player'),
+189: })
+=== game/installer/src/bepinex.rs 1-140 ===
+1: //! v0.3.0: 2025 client uses 2025Patch (native DLL injection) instead of BepInEx.
+2: //!
+3: //! This module keeps the public interface the launcher and defender expect
+4: //! (`verify_for_launcher` / `repair_for_launcher` / `sync_plugin_from_mirror`)
+5: //! but operates on the 2025Patch files (`2025Patch.dll`, `Injector.exe`,
+6: //! `2025patch.ini`) instead of the BepInEx layout. There is no BepInEx and no
+7: //! RecNetPlugin in the 2025 client — the patch DLL does the host rewriting
+8: //! natively.
+9: 
+10: use std::path::Path;
+11: 
+12: /// 2025Patch files that must exist next to `Recroom_Release.exe`.
+13: const PATCH_FILES: &[&str] = &["2025Patch.dll", "Injector.exe", "2025patch.ini"];
+14: const PATCH2026_FILES: &[&str] = &[
+15:     "2026patch.dll",
+16:     "Injector.exe",
+17:     "2026patch.ini",
+18:     "RecRoomScreen.bat",
+19:     "RecRoomVR.bat",
+20: ];
+21: 
+22: /// Keep an existing public Tachyon voice key when setup refreshes the 2025 patch config.
+23: /// VoiceKeyXml is an RSA public key, not the Photon Voice app id; the native patch
+24: /// validates the XML again when it loads.
+25: pub(crate) fn render_2025patch_ini(ns_host: &str, existing_ini: Option<&str>) -> String {
+26:     let voice_key_xml = existing_ini
+27:         .and_then(extract_public_voice_key)
+28:         .unwrap_or(DEFAULT_VOICE_KEY_XML);
+29: 
+30:     format!(
+31:         "; Flux Rec 2025 patch configuration\n\
+32:          ; Auto-generated by Flux Rec installer\n\
+33:          \n\
+34:          [config]\n\
+35:          ApiHost={}\n\
+36:          PhotonHost=\n\
+37:          PhotonPort=0\n\
+38:          EnableConsole=false\n\
+39:          BlockDeadHosts=true\n\
+40:          SuppressDuidMismatch=true\n\
+41:          EnableTracing=false\n\
+42:          VoiceKeyXml={}\n",
+43:         ns_host, voice_key_xml
+44:     )
+45: }
+46: 
+47: /// Public half of our Tachyon server's RSA keypair. Fresh installs get
+48: /// this as their `VoiceKeyXml` so the client trusts the bundled
+49: /// background server (see tachyon.rs); the matching private key never
+50: /// leaves the server. This canonical public key is also used to refresh
+51: /// stale 2026 client configs.
+52: pub(crate) const DEFAULT_VOICE_KEY_XML: &str = "<RSAKeyValue><Modulus>w++ntqEUJP0o5iSDpTwGhF5Jc+xiy6wi7hUQIYcIvxUeq7zzjC08T40mLBxUastpt/w4Tbu1EPa9Ww4l0N7/Or6ZkMdh+yMaqVoYHfT2mWLKdvfNyz8GT4h8LPqqX3bybKpBC0pcmhQepQOdTZls1Cf/CZ17xWH0Rf6Cwp2xGn5aDPqDd71qC9VEEgCevDCxDBaHXWAkHwzN32hFLOOQJD3M8g/9W8ng3bffrgGLdc9YXnLKXorYU6em9JJOih9JrvOrMtSf9+qxoqJfGmn2k+gObAl2vQOTRSNMw7+HmFwfbxdU6oheTy4/+oewuGSi2gtWChwisLGxODpyMZTACQ==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
+53: 
+54: /// Render the supported March 2026 patch configuration. The 2026 patch needs
+55: /// both discovery and the common service domain; Flux Rec's discovery hostname
 56: /// is a subdomain of the Worker service domain. Roomie's realtime signaling
+57: /// endpoint lives on the AI worker, so derive that host from the same domain.
+58: pub(crate) fn render_2026patch_ini(ns_host: &str, _existing_ini: Option<&str>) -> String {
+59:     // Flux Rec has one Tachyon server key. Refreshing an old 2026 config must
+60:     // replace stale but well-formed keys too, or the client encrypts its voice
+61:     // handshake for a server key that the live endpoint does not own.
+62:     let voice_key_xml = DEFAULT_VOICE_KEY_XML;
+63:     let host = ns_host
+64:         .trim()
+65:         .trim_start_matches("https://")
+66:         .trim_start_matches("http://")
+67:         .split('/')
+68:         .next()
+69:         .unwrap_or_default()
+70:         .split(':')
+71:         .next()
+72:         .unwrap_or_default();
+73:     let labels: Vec<&str> = host.split('.').filter(|label| !label.is_empty()).collect();
+74:     let service_domain = if labels.len() >= 3 {
+75:         labels[1..].join(".")
+76:     } else {
+77:         host.to_string()
+78:     };
+79: 
+80:     format!(
+81:         "; Flux Rec 2026 patch configuration\n\
+82:          ; Auto-generated by Ripo Team Launcher for Rec Room 20260323.14\n\
+83:          \n\
+84:          [config]\n\
+85:          ApiHost={}\n\
+86:          ServerDomain={}\n\
+87:          CachedServerDomain=recflare.net\n\
 88:          RoomieRealtimeHost=ai.{}\n\
-340:         assert!(rendered.contains("RoomieRealtimeHost=ai.ripo-ripoteam.workers.dev\n"));
+89:          DisableCertificatePinning=true\n\
+90:          AllowUnsignedImages=true\n\
+91:          FramesPerSecond=0\n\
+92:          EnableTracing=false\n\
+93:          VoiceKeyXml={}\n",
+94:         host, service_domain, service_domain, voice_key_xml
+95:     )
+96: }
+97: 
+98: fn extract_public_voice_key(ini: &str) -> Option<&str> {
+99:     let value = ini.lines().find_map(|line| {
+100:         let (key, value) = line.trim().split_once('=')?;
+101:         key.trim()
+102:             .eq_ignore_ascii_case("VoiceKeyXml")
+103:             .then_some(value.trim())
+104:     })?;
+105: 
+106:     // Match the native patch's one-line public-key format and 2048-byte buffer.
+107:     // Private RSA XML must never be copied into the shipped client config.
+108:     (value.len() < 2048
+109:         && value.starts_with("<RSAKeyValue>")
+110:         && value.contains("<Modulus>")
+111:         && value.contains("<Exponent>")
+112:         && !value.contains("<D>")
+113:         && !value.contains("<InverseQ>"))
+114:     .then_some(value)
+115: }
+116: 
+117: /// Quick 2025Patch health check for the launcher (`--play`).
+118: /// Returns Ok when the patch can boot, Err(reason) when it needs repair.
+119: pub fn verify_for_launcher(game_dir: &Path) -> Result<(), String> {
+120:     let files = if crate::is_2026_install(game_dir) {
+121:         PATCH2026_FILES
+122:     } else {
+123:         PATCH_FILES
+124:     };
+125:     for f in files {
+126:         if !game_dir.join(f).is_file() {
+127:             return Err(format!("missing {f}"));
+128:         }
+129:     }
+130:     if crate::is_2026_install(game_dir) {
+131:         const INJECTOR: &[u8] = include_bytes!("../assets/2026-Injector.exe");
+132:         let installed = std::fs::read(game_dir.join("Injector.exe"))
+133:             .map_err(|error| format!("read 2026 Injector.exe: {error}"))?;
+134:         if installed != INJECTOR {
+135:             return Err("2026 Injector.exe does not match this client".to_string());
+136:         }
+137:     }
+138:     Ok(())
+139: }
+140: 
