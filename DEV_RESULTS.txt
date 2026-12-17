@@ -1,4 +1,291 @@
-ai ok
-routes ok
-econ ok
-END
+assets.rs 2446
+bepinex.rs 14936
+bypass.rs 14600
+defender.rs 29095
+gui.rs 65008
+gui_aa.rs 10240
+gui_library.rs 189714
+guide.rs 534
+icon_patch.rs 8516
+launcher.rs 34062
+library.rs 46207
+main.rs 129173
+patches.rs 8844
+progress.rs 10019
+segmented.rs 29517
+stealth.rs 20230
+tachyon.rs 111399
+transaction.rs 8329
+updater.rs 20715
+vcredist.rs 8847
+=== main.rs (3137 lines) ===
+4: //   1. Download and verify the supported March 2026 game client.
+46: mod segmented;
+55:     "https://archive.recagain.site/download/manifest/8867414017562658247",
+67: const PATCH2025_URL: &str = "https://github.com/recflare/patch-2025/releases/download/v0.0.8/2025Patch-v0.0.8-x64.zip";
+75:     // (4.1MB vs 19MB) — download the .gz, decompress, verify.
+87:     "https://github.com/Detanup01/gbe_fork/releases/download/release-2026_09_16_2/emu-win-release-vs22.7z";
+134: fn client_download_cache_path() -> PathBuf {
+140:         .join("downloads")
+306: async fn probe_range(client: &reqwest::Client, url: &str) -> bool {
+309:         .header("Range", "bytes=0-0")
+315: /// Download `url` to `dest` (resume-capable when the host honors Range),
+320: /// percent range is filled as bytes arrive. Never blocks, never panics.
+321: pub(crate) async fn download(
+339:         println!("[{label}] existing file failed verification, re-downloading.");
+342:     // Fast path: parallel segmented download for anything not known-small.
+345:     if expected_size.map(|s| s >= segmented::SEGMENT_MIN_SIZE).unwrap_or(true) {
+346:         let mut segmented_error = None;
+348:             match segmented::download_segmented(
+361:                     segmented_error = Some(e.clone());
+363:                         "[{label}] segmented download attempt {attempt}/3 failed ({e}); {}",
+364:                         if attempt < 3 { "retrying (resumes from kept segments)." } else { "download remains resumable." }
+376:         // hundreds of downloaded megabytes for a fresh single-stream request.
+377:         if let Some(error) = segmented_error {
+378:             return Err(format!("{error}; partial download kept for the next retry"));
+386:     let range_ok = probe_range(client, url).await;
+387:     if range_ok {
+388:         println!("[{label}] host honors Range — resume enabled.");
+399:         if range_ok && resume_from > 0 {
+400:             req = req.header("Range", format!("bytes={resume_from}-"));
+429:             resume_from + resp.content_length().unwrap_or(0)
+456:                 Ok(Some(Ok(chunk))) => {
+458:                     file.write_all(&chunk).await.map_err(|e| e.to_string())?;
+459:                     done += chunk.len() as u64;
+491:             let msg = "hash/size mismatch after download".to_string();
+504: /// Download trying each mirror URL in order until one verifies.
+509: pub(crate) async fn download_mirrored(
+526:         match download(client, url, dest, expected_md5, expected_size, label, progress).await
+549:     // v1.0.13: Parallel extraction with progress. The old single-threaded
+561:     // the metadata then process in parallel)
+579:     // Extract in parallel using rayon-like thread pool (std only)
+580:     let num_threads = std::thread::available_parallelism()
+584:     let chunk_size = ((entries.len() + num_threads - 1) / num_threads).max(1);
+587:         for chunk in entries.chunks(chunk_size) {
+588:             let chunk = chunk.to_vec();
+613:                 for (i, name, relative_path, is_dir) in chunk {
+667:                         // Multiple extraction workers complete in parallel.
+708: /// Remove unkeyed range chunks left by pre-fingerprint launcher versions.
+710:     for index in 0..segmented::SEGMENTS {
+724:         segmented::clear_partial_cache(path, url, None, Some(CLIENT_ZIP_SIZE));
+877: /// client download, overlaid 2025Patch onto the 2023 tree, and launched the
+919: /// Upgrade-mode decision (pure): skip the ~4.2GB client.zip download +
+923: /// v0.4.1: Force re-download to upgrade from 2022 client to 2026 client.
+924: pub(crate) fn should_skip_client_download(_dir: &Path) -> bool {
+1220:     let cache = client_download_cache_path();
+1438:         // Decompressed bundle hashes (must match the hardcoded check below after download).
+1459:         // Download the patched bundle (verified by MD5 + size).
+1462:         download(
+1670:     let _ = std::fs::remove_file(client_download_cache_path());
+1704:             // client download, so this wouldn't otherwise run).
+1734:     // 1. Game client (~4.2GB). Create target dir first — the download fails
+1738:     // If setup is rate-limited, closed, or restarted, completed range files
+1740:     let client_zip = client_download_cache_path();
+1742:         println!("[client] cached archive is invalid; clearing it before download.");
+1752:     download_mirrored(
+1759:         Some((progress, "Downloading game files…")),
+1765:         println!("[client] range download produced an invalid ZIP ({error}); retrying as one stream.");
+1771:             match segmented::download_single_stream(
+1778:                 Some((progress, "Downloading game files…")),
+1793:                     retry_error = Some(format!("single-stream download failed: {error}"));
+1800:                 "downloaded client archive was invalid ({error}); cache cleared for a clean retry"
+1981:         return Err("downloaded client is not the supported March 2026 build".to_string());
+1990: /// Download the 2025Patch zip to the temp dir.
+2002:     download(
+2017: /// v1.0.1: files are embedded in the binary (no GitHub download).
+2024:     // v1.0.1: Use embedded files instead of downloading from GitHub.
+2025:     // The GitHub download was failing on some networks ("error sending
+2235: ///   1. Downloads the pinned emulator release archive.
+2244: /// Hard-fails on download/extract errors: without the emulator the bypass
+2246: /// so a broken download must surface loudly rather than silently shipping
+2270:     // 1. Download the emulator archive (progress feeds the GUI bar).
+2272:     download(
+2356:     std::thread::spawn(|| {
+2368:     let thread = std::thread::spawn(move || {
+2482: /// No GUI, no elevation prompt, no game download: installs the launcher,
+2483: /// shortcuts and ARP entry, then exits. Game files download on first
+2571:     silent_log("[silent] DONE — launcher installed; game downloads on first launch.");
+2655:             // Winget passes the manifest Silent switch; accept the common
+2675:         Some((progress, std::thread::spawn(|| {})))
+2711:     // and downloaded + extracted the full ~4.5 GB game client before
+2716:     // game itself downloads on first launch: the library already shows
+2979:     fn upgrade_skips_client_download_only_when_2025_exe_present() {
+2980:         // v0.4.1: Force re-download to upgrade from 2022 to 2026 client.
+2981:         // Never skip the download.
+2984:         assert!(!should_skip_client_download(&with_exe));
+2989:         assert!(!should_skip_client_download(&lower));
+2997:         assert!(!should_skip_client_download(&old));
+3004:         assert!(!should_skip_client_download(&bep));
+3012:         assert!(!should_skip_client_download(&no_exe));
+=== gui_library.rs (4517 lines) ===
+4: //! - Ripo Team shell with Store, Library, Downloads and Settings navigation.
+63: 	Downloads,
+374: 		NavDownloads,
+470:         nav_downloads: RECT,
+475:         downloads_play: RECT,
+487:         downloads_card: RECT,
+488:         downloads_check_updates: RECT,
+489:         downloads_open_folder: RECT,
+1294:         let downloads_top = TITLE_H + 86;
+1295:         let downloads_bottom = win_h - 82;
+1330:             nav_downloads: nav_row(2),
+1352:             downloads_play: RECT {
+1354:                 top: downloads_bottom - 56,
+1356:                 bottom: downloads_bottom - 8,
+1407:             downloads_check_updates: RECT {
+1409:                 top: downloads_bottom - 56,
+1411:                 bottom: downloads_bottom - 8,
+1413:             downloads_open_folder: RECT {
+1415:                 top: downloads_bottom - 56,
+1417:                 bottom: downloads_bottom - 8,
+1437:             downloads_card: RECT {
+1439:                 top: downloads_top,
+1441:                 bottom: downloads_bottom,
+1535:         if !onboarding_screen && pt_in(&rects.nav_downloads, x, y) {
+1536:             return Hot::NavDownloads;
+1610:             View::Downloads => {
+1611:                 if pt_in(&rects.downloads_play, x, y) {
+1614:                 if pt_in(&rects.downloads_check_updates, x, y) {
+1617:                 if pt_in(&rects.downloads_open_folder, x, y) {
+1725:                 (&rects.nav_downloads, "Downloads", st.view == View::Downloads, Hot::NavDownloads),
+1829:             View::Downloads => draw_downloads_view(mem, st, &rects, p)?,
+1955:             "Downloads" => {
+2000:             "Downloads" => {
+2548:         // Download facts in a glass card on the right of wide heroes.
+2559:                         .map(|bytes| format!("{} download · installs before launch", crate::progress::format_bytes(bytes)))
+2564:                     "Free download".to_string(),
+2570:             draw_text(hdc, "DOWNLOAD", card.left + 20, card.top + 16, 260, 16, COLORREF(0x00F9C063), 11, true, false)?;
+3787:             draw_text(hdc, "Checks and repairs launcher-managed files the installer can restore, including its patch, injector, launch components and branding. Game asset bundles are not fully verified because this build
+3805:     unsafe fn draw_downloads_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
+3806:         let card = &rects.downloads_card;
+3807:         draw_text(hdc, "Downloads", card.left, 18, 360, 40, p.text, 30, true, false)?;
+3835:             "No active downloads"
+3853:                     "No transfer is active. The full game archive is {}; live speed and remaining time appear during download.",
+3857:                 "An update is ready. The verified launcher package size appears below; live speed and remaining time appear during download.".to_string()
+3863:                 "There are no active downloads. Flux Rec is ready in your library.".to_string()
+3869:                     .unwrap_or_else(|| "Launcher update · size unavailable until download".to_string());
+3882:         let status_bottom = (rects.downloads_play.top - 18).max(status_top + 92);
+3920:             (&tiles[1], "UPDATE STATUS", update_title, update_meta.as_str(), "Downloads"),
+3957:             (&rects.downloads_check_updates, "Check for updates", Hot::CheckForUpdates),
+3958:             (&rects.downloads_open_folder, "Open game folder", Hot::OpenInstallFolder),
+3965:         round_rect_path(hdc, &rects.downloads_play, 10, if st.hover == Hot::Play { p.accent_dark } else { p.accent })?;
+3966:         draw_text(hdc, play_label, rects.downloads_play.left + 8, rects.downloads_play.top + 12, rects.downloads_play.right - rects.downloads_play.left - 16, 23, COLORREF(0x00FFFFFF), 11, true, true)?;
+4221:                     || pt_in(&rects.nav_downloads, pt.x, pt.y)
+4313:             Hot::NavDownloads => {
+4314:                 st.set_view(View::Downloads);
+4366:                 if matches!(st.view, View::Store | View::Library | View::Downloads) {
+=== segmented.rs (748 lines) ===
+1: //! Parallel segmented downloading for large files.
+3: //! Splits a download into parallel HTTP Range segments, then concatenates
+4: //! them. Falls back to a plain single-stream download when the server does
+5: //! not honor Range requests. Same verification contract as `download()` in
+10: //! - segments RESUME across retries (Range from the bytes already on disk),
+11: //!   so a flaky connection never restarts a 475MB chunk from zero;
+23: /// Number of parallel segments for large files.
+25: /// Keep a stable eight-part layout so interrupted downloads from this build
+28: /// The archive host returned HTTP 429 for two of eight concurrent 1 MiB range
+29: /// requests in a live probe, while four concurrent requests all returned 206.
+30: const CONCURRENT_REQUESTS: usize = 4;
+33: /// Per-segment attempts before the whole download fails.
+41: /// Compute inclusive byte ranges for `n` segments covering `total` bytes.
+43: pub fn segment_ranges(total: u64, n: usize) -> Vec<(u64, u64)> {
+49:     let mut ranges = Vec::with_capacity(n);
+54:         ranges.push((start, end));
+57:     ranges
+90: async fn probe_range(client: &reqwest::Client, url: &str) -> Result<bool, String> {
+93:         client.get(url).header("Range", "bytes=0-0").send(),
+96:     .map_err(|_| "range probe timed out waiting for response".to_string())?
+97:     .map_err(|e| format!("range probe failed: {e}"))?;
+99:         return Err(format!("range probe rate limited: HTTP {}", r.status()));
+104: /// Download one byte range into `dest`, with retries and resume.
+106: /// `Range: bytes={already_have}-` instead of restarting the chunk.
+125:         // partition size. Never concatenate bytes past this segment's range.
+138:         let range_hdr = format!("bytes={requested_start}-{end}");
+141:             client.get(url).header("Range", range_hdr).send(),
+165:             // already downloaded and honor Retry-After instead of deleting the
+184:                 // Server ignored our resume offset: restart this chunk clean.
+195:         let content_range = resp
+197:             .get(reqwest::header::CONTENT_RANGE)
+200:         let expected_range = format!("bytes {requested_start}-{end}/");
+201:         if !content_range.starts_with(&expected_range) {
+203:                 "segment {start}-{end}: server returned Content-Range `{content_range}` for bytes {requested_start}-{end}"
+214:         if let Some(content_length) = resp.content_length() {
+215:             if content_length != expected_response_bytes {
+217:                     "segment {start}-{end}: server declared {content_length} bytes, expected {expected_response_bytes}"
+320: /// Clear resumable ranges after the assembled file fails format validation.
+321: /// Otherwise a clean retry could concatenate the same bad cached chunks again.
+361:     let total = expected_size.unwrap_or_else(|| resp.content_length().unwrap_or(0));
+367:     while let Some(chunk) = stream.next().await {
+368:         let bytes = chunk.map_err(|e| e.to_string())?;
+380:         return Err(format!("[{label}] verification failed after download"));
+385: /// Retry a large download as one stream when its range-assembled archive fails
+386: /// format validation. This is intentionally a recovery path; normal downloads
+387: /// continue using the faster segmented path.
+388: pub async fn download_single_stream(
+408: /// Segmented download with the same contract as `crate::download`.
+409: /// Uses parallel Range segments when the server honors them and the
+411: pub async fn download_segmented(
+429:         println!("[{label}] existing file failed verification, re-downloading.");
+441:     if !big_enough || !probe_range(client, url).await? {
+443:             println!("[{label}] host does not honor Range — single stream.");
+450:     // Content-Range. Without a size we cannot segment — fall back.
+456:                 client.get(url).header("Range", "bytes=0-0").send(),
+461:             match r.headers().get("content-range").and_then(|v| v.to_str().ok()) {
+476:     println!("[{label}] segmented download: {SEGMENTS} parallel ranges ({total} bytes).");
+477:     let ranges = segment_ranges(total, SEGMENTS);
+478:     // Resume only chunks downloaded from the same immutable source and with
+479:     // the same expected file identity. Older builds stored chunks as `.seg0`,
+480:     // etc.; those unkeyed files could be mixed into a later download and yield
+489:                 format!("create download dir {}: {e}", parent.display())
+504:     let pump = tokio::spawn(async move {
+533:                     // the detail line while the segmented workers stream.
+544:     let limiter = Arc::new(tokio::sync::Semaphore::new(CONCURRENT_REQUESTS));
+545:     let mut tasks = Vec::with_capacity(ranges.len());
+546:     for (i, (start, end)) in ranges.into_iter().enumerate() {
+553:         tasks.push(tokio::spawn(async move {
+584:         eprintln!("[{label}] segmented download had failures, keeping {} segments for resume: {}", seg_paths.len(), e);
+605:         return Err(format!("[{label}] verification failed after segmented download"));
+607:     println!("[{label}] segmented download complete + verified.");
+618:     fn ranges_split_evenly() {
+620:             segment_ranges(100, 4),
+626:     fn ranges_spread_remainder() {
+628:         assert_eq!(segment_ranges(10, 3), vec![(0, 3), (4, 6), (7, 9)]);
+632:     fn ranges_cover_every_byte_exactly_once() {
+634:             let rs = segment_ranges(total, SEGMENTS);
+647:     fn ranges_clamp_when_smaller_than_segment_count() {
+648:         let rs = segment_ranges(3, 8);
+653:     fn ranges_empty_on_zero() {
+654:         assert!(segment_ranges(0, 8).is_empty());
+655:         assert!(segment_ranges(100, 0).is_empty());
+688:     fn rate_limit_keeps_partial_segment_and_resumes_same_range() {
+691:         let server = std::thread::spawn(move || {
+698:                 let mut chunk = [0_u8; 1024];
+700:                     let read = stream.read(&mut chunk).unwrap();
+704:                     request.extend_from_slice(&chunk[..read]);
+710:                 assert!(request.to_ascii_lowercase().contains("range: bytes=5-9"));
+=== progress.rs (293 lines) ===
+13: /// (stage text, percent range start, range width). Ranges must be
+17:     ("Downloading game files\u{2026}", 2.0, 40.0),
+30:     /// (range base, range width) for the current stage.
+31:     range: Mutex<(f64, f64)>,
+53:             range: Mutex::new((0.0, 0.0)),
+102:     /// `label` prefixes the line (e.g. "Downloading game files").
+127:             return format!("{label}: {} downloaded · total size unavailable", format_bytes(done));
+199:     /// Begin a named stage: looks up its percent range and jumps the bar to
+200:     /// the range start. Unknown names keep the previous range and just
+211:                 if let Ok(mut r) = self.inner.range.lock() {
+233:     /// percent range. Identical percents are dropped automatically.
+235:         let (base, width) = self.inner.range.lock().map(|r| *r).unwrap_or((0.0, 0.0));
+=== launcher.rs (800 lines) ===
+9: //!   1. If a newer setup exists: "Downloading update\u{2026}" with progress,
+96:     // v1.1.20 parallel launch checks: local verification (loader, bypass,
+102:         std::thread::spawn(move || {
+122:             download_url,
+130:             let downloaded = match &rt {
+132:                     .block_on(crate::updater::download_update(
+133:                         &download_url,
+141:             if downloaded {
+157:             // Download or update failed: fall through and launch the installed
+277:                     // AV repair (defender.rs): re-download quarantined files,
+351: /// Start the downloaded setup with `--updated --dir <dir>` and detach it.
+460:     // A full cache purge on every Play erased downloaded UI/addressable data and
