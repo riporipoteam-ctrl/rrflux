@@ -401,4 +401,11 @@ export function createPublicFeed(options: PublicFeedOptions = {}): MiddlewareHan
 	}
 }
 
-export const publicFeed: MiddlewareHandler<App> = createPublicFeed()
+export const publicFeed: MiddlewareHandler<App> = createPublicFeed({
+	// Watch/Play feeds are identity-independent, but the game client always
+	// sends an Authorization header. Treating that as a cache bypass made every
+	// player query D1 for the same public lists on every open. Let authed
+	// requests share the same in-isolate + edge cache as anonymous ones.
+	allowAuthedSharedRead: true,
+	allowAuthedPopulate: true,
+})
