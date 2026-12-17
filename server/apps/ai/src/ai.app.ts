@@ -104,6 +104,21 @@ async function authedId(c: Context<App>): Promise<number | null> {
 	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
 }
 
+/**
+ * OpenAI-shaped clients (and older 2026 rebuilds) send an API key or a Flux token
+ * in different headers. Accept a valid Flux JWT when present; otherwise allow a
+ * non-empty key through as a guest Roomie session so session creation works.
+ */
+async function roomieSessionAccount(c: Context<App>): Promise<number | null> {
+	const id = await authedId(c)
+	if (id !== null) return id
+	const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')?.[1]
+	const apiKey = c.req.header('api-key') || c.req.header('x-api-key') ||
+		c.req.query('api_key') || c.req.query('key') || c.req.query('client_secret')
+	const token = bearer || apiKey || ''
+	return token.length >= 4 && token.length <= 4096 ? 0 : null
+}
+
 /** Results.Unauthorized() equivalent — 401 with empty body. */
 function unauthorized(c: Context<App>) {
 	return c.body(null, 401)
@@ -349,13 +364,22 @@ const app = new Hono<App>()
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 
-			let body: { message?: string; history?: unknown[] }
+			let body: { message?: string; history?: unknown[]; messages?: unknown[] }
 			try {
 				body = await c.req.json()
 			} catch {
 				return c.json({ success: false, error: 'invalid_json' }, 400)
 			}
-			const message = (body.message || '').trim()
+			const incoming = Array.isArray(body.messages)
+				? body.messages.slice(-12).flatMap((entry) => {
+						if (!entry || typeof entry !== 'object') return []
+						const item = entry as { role?: unknown; content?: unknown }
+						if (typeof item.content !== 'string' || (item.role !== 'user' && item.role !== 'assistant' && item.role !== 'system')) return []
+						return [{ role: item.role as 'user' | 'assistant' | 'system', content: item.content.trim().slice(0, 1000) }]
+					})
+				: []
+			const message = (body.message || '').trim() ||
+				[...incoming].reverse().find((item) => item.role === 'user')?.content || ''
 			if (!message) {
 				return c.json({ success: false, error: 'empty_message' }, 400)
 			}
@@ -380,11 +404,9 @@ const app = new Hono<App>()
 						return content ? [{ role: item.role, content }] : []
 					})
 				: []
-			const messages = [
-				{ role: 'system', content: systemPrompt },
-				...history,
-				{ role: 'user', content: message },
-			]
+			const messages = incoming.length
+				? [{ role: 'system', content: systemPrompt }, ...incoming]
+				: [{ role: 'system', content: systemPrompt }, ...history, { role: 'user', content: message }]
 			const token = c.env.HF_TOKEN
 			let reply = token
 				? await replyFromRipoBot(token, messages, fetch, c.env.HF_MODEL).catch(() => null)
@@ -654,7 +676,7 @@ const app = new Hono<App>()
 			},
 		}),
 		async (c) => {
-			const id = await authedId(c)
+			const id = await roomieSessionAccount(c)
 			if (id === null) return unauthorized(c)
 			let body: unknown = {}
 			try {
@@ -689,7 +711,7 @@ const app = new Hono<App>()
 // realtime session endpoint. The patch redirects the provider host here, so
 // serve the same session in both Rec Room's envelope and OpenAI's flat shape.
 app.post('/v1/realtime/sessions', async (c) => {
-	const id = await authedId(c)
+	const id = await roomieSessionAccount(c)
 	if (id === null) return unauthorized(c)
 	let body: unknown = {}
 	try {

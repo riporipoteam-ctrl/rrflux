@@ -61,8 +61,8 @@ export interface PublicFeedOptions {
 	allowAuthedPopulate?: boolean
 }
 
-const DEFAULT_FRESH_MS = 15_000
-const DEFAULT_STALE_MS = 30_000
+const DEFAULT_FRESH_MS = 60_000
+const DEFAULT_STALE_MS = 180_000
 const MAX_MEMO_ENTRIES = 128
 const MAX_MEMO_BYTES = 8 * 1024 * 1024
 /** skip beyond this is a cache-pollution vector, not a real page. Bypass. */
