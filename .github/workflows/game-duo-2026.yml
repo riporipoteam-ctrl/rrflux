@@ -39,7 +39,8 @@ on:
 
 concurrency:
   group: game-duo-2026
-  cancel-in-progress: true
+  # Proof runs must not be cancelled by a stray push mid-install.
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -255,6 +256,14 @@ jobs:
           $t = if ('${{ matrix.player }}' -eq '1') { '${{ inputs.theme_p1 || 'Flux Rec' }}' } else { '${{ inputs.theme_p2 || 'Dark' }}' }
           Set-Content -NoNewline -Path (Join-Path $d 'theme.txt') -Value $t
           Write-Host "theme seeded: $t"
+      - name: Seed radio.txt (P1 enabled, P2 default-off control)
+        if: matrix.player == 1 && startsWith(inputs.launcher_tag, 'run:')
+        shell: pwsh
+        run: |
+          $d = "$env:LOCALAPPDATA\FluxRec"; New-Item -ItemType Directory $d -Force | Out-Null
+          Set-Content -Path (Join-Path $d 'radio.txt') -Value "1`nvol=0.5"
+          Get-Content (Join-Path $d 'radio.txt')
+
       - name: Launch via RipoTeamLauncher --launch-game
         timeout-minutes: 55
         shell: pwsh
@@ -328,6 +337,13 @@ jobs:
         shell: pwsh
         timeout-minutes: 30
         run: '& .github\duo-2026\proof.ps1 -Phase Features'
+
+      - name: Radio Update 50 proof (Settings > Visuals Flux Radio card)
+        if: startsWith(inputs.launcher_tag, 'run:')
+        continue-on-error: true
+        shell: pwsh
+        timeout-minutes: 30
+        run: '& .github\duo-2026\radio-proof.ps1'
 
       # Remote control: instead of baking every click into a commit (one 25-minute install per
       # try), the job polls p<N>.txt on the ci/duo-ctl branch (NOT a trigger branch, so pushing
