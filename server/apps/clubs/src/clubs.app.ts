@@ -15,7 +15,10 @@ import {
 	getAccount,
 	getClub,
 	getClubAnnouncement,
+	getClubAnnouncementReadState,
 	getClubAnnouncements,
+	getClubsWithUnreadAnnouncements,
+	markClubAnnouncementRead,
 	getClubDetails,
 	getClubMembers,
 	getClubsByCreator,
@@ -840,9 +843,13 @@ const app = new Hono<App>()
 				'MyClubsWithUnreadAnnouncements. Nothing tracks what a player has read yet, so',
 				'nothing is unread → always `[]`.',
 			].join(' '),
-			responses: { 200: json(JsonArray, 'Always empty for now') },
+			responses: { 200: json(JsonArray, 'Club ids with unread announcements') },
 		}),
-		(c) => c.json([])
+		async (c) => {
+			const id = await authedId(c).catch(() => null)
+			if (id === null) return c.json([])
+			return c.json(await getClubsWithUnreadAnnouncements(c.env.DB, id, false))
+		}
 	)
 
 	// The same unread lookup over the clubs the player SUBSCRIBES to, rather than the ones
@@ -868,9 +875,13 @@ const app = new Hono<App>()
 					schema: { type: 'boolean' },
 				},
 			],
-			responses: { 200: json(JsonArray, 'Always empty for now') },
+			responses: { 200: json(JsonArray, 'Subscribed club ids with unread announcements') },
 		}),
-		(c) => c.json([])
+		async (c) => {
+			const id = await authedId(c).catch(() => null)
+			if (id === null) return c.json([])
+			return c.json(await getClubsWithUnreadAnnouncements(c.env.DB, id, true))
+		}
 	)
 
 	// A club's announcements — its noticeboard, newest first. Public. Answers the
@@ -892,7 +903,11 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const clubId = Number.parseInt(c.req.param('clubId'), 10)
-			const announcements = await getClubAnnouncements(c.env.DB, clubId)
+			const viewer = await authedId(c).catch(() => null)
+			const [announcements, lastRead] = await Promise.all([
+				getClubAnnouncements(c.env.DB, clubId),
+				viewer === null ? Promise.resolve(0) : getClubAnnouncementReadState(c.env.DB, clubId, viewer),
+			])
 			return c.json({
 				error: '',
 				success: true,
@@ -900,7 +915,7 @@ const app = new Hono<App>()
 					Announcements: announcements,
 					ClubId: clubId,
 					LastAnnouncementId: announcements[0]?.AnnouncementId ?? null,
-					LastReadAnnouncementId: 0,
+					LastReadAnnouncementId: lastRead,
 				},
 			})
 		}
@@ -991,9 +1006,18 @@ const app = new Hono<App>()
 			tags: ['Announcements'],
 			summary: 'Mark a club announcement read',
 			parameters: [CLUB_ID_PARAM, ANNOUNCEMENT_ID_PARAM],
-			responses: { 200: json(NullEnvelope, 'Marked (no-op — read state is not tracked)') },
+			security: AUTHED,
+			responses: { 200: json(NullEnvelope, 'Marked read') },
 		}),
-		(c) => c.json({ error: '', success: true, value: null })
+		async (c) => {
+			const id = await authedId(c).catch(() => null)
+			if (id !== null) {
+				const clubId = Number.parseInt(c.req.param('clubId'), 10)
+				const announcementId = Number.parseInt(c.req.param('announcementId'), 10)
+				await markClubAnnouncementRead(c.env.DB, clubId, id, announcementId)
+			}
+			return c.json({ error: '', success: true, value: null })
+		}
 	)
 
 	// Delete an announcement (manage). Owner of own subscription club, or

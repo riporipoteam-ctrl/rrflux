@@ -63,6 +63,13 @@ export const CLUB_SCHEMA_DDL: string[] = [
 		created_at TEXT
 	)`,
 	`CREATE INDEX IF NOT EXISTS idx_club_announcement_club ON club_announcement (club_id)`,
+	`CREATE TABLE IF NOT EXISTS club_announcement_read (
+		club_id INTEGER NOT NULL,
+		account_id INTEGER NOT NULL,
+		last_read_announcement_id INTEGER NOT NULL DEFAULT 0,
+		updated_at TEXT,
+		PRIMARY KEY (club_id, account_id)
+	)`,
 ]
 
 /**
@@ -1111,4 +1118,82 @@ export async function setMemberType(
 	await setMembership(db, clubId, accountId, membershipType)
 	const count = await syncMemberCount(db, clubId)
 	return { ...club, MemberCount: count }
+}
+
+const ANNOUNCEMENT_READ_DDL = `CREATE TABLE IF NOT EXISTS club_announcement_read (
+	club_id INTEGER NOT NULL,
+	account_id INTEGER NOT NULL,
+	last_read_announcement_id INTEGER NOT NULL DEFAULT 0,
+	updated_at TEXT,
+	PRIMARY KEY (club_id, account_id)
+)`
+
+/** Highest club-announcement id this player has read (0 when none). */
+export async function getClubAnnouncementReadState(
+	db: D1Database,
+	clubId: number,
+	accountId: number
+): Promise<number> {
+	try {
+		const row = await db
+			.prepare(
+				'SELECT last_read_announcement_id FROM club_announcement_read WHERE club_id = ?1 AND account_id = ?2'
+			)
+			.bind(clubId, accountId)
+			.first<{ last_read_announcement_id: number }>()
+		return Number(row?.last_read_announcement_id) || 0
+	} catch {
+		return 0
+	}
+}
+
+/** Record that a player has seen a club announcement (monotonic). */
+export async function markClubAnnouncementRead(
+	db: D1Database,
+	clubId: number,
+	accountId: number,
+	announcementId: number
+): Promise<void> {
+	if (!Number.isFinite(announcementId) || announcementId <= 0) return
+	await db.prepare(ANNOUNCEMENT_READ_DDL).run().catch(() => undefined)
+	await db
+		.prepare(
+			`INSERT INTO club_announcement_read (club_id, account_id, last_read_announcement_id, updated_at)
+			 VALUES (?1, ?2, ?3, ?4)
+			 ON CONFLICT(club_id, account_id) DO UPDATE SET
+			   last_read_announcement_id = CASE
+			     WHEN excluded.last_read_announcement_id > club_announcement_read.last_read_announcement_id
+			     THEN excluded.last_read_announcement_id ELSE club_announcement_read.last_read_announcement_id END,
+			   updated_at = excluded.updated_at`
+		)
+		.bind(clubId, accountId, announcementId, new Date().toISOString())
+		.run()
+}
+
+/**
+ * Clubs (member or subscribed) with at least one announcement newer than the
+ * player's last-read announcement id.
+ */
+export async function getClubsWithUnreadAnnouncements(
+	db: D1Database,
+	accountId: number,
+	subscribed: boolean
+): Promise<number[]> {
+	try {
+		await db.prepare(ANNOUNCEMENT_READ_DDL).run().catch(() => undefined)
+		const exists = `EXISTS (SELECT 1 FROM club_announcement a
+			WHERE a.club_id = c.club_id AND a.account_id <> ?1
+			  AND a.announcement_id > COALESCE((SELECT r.last_read_announcement_id
+			    FROM club_announcement_read r WHERE r.club_id = c.club_id AND r.account_id = ?1), 0))`
+		const source = subscribed
+			? `SELECT s.subscribed_to_id AS club_id FROM player_subscription s WHERE s.subscriber_id = ?1`
+			: `SELECT m.club_id AS club_id FROM club_member m WHERE m.account_id = ?1 AND m.membership_type >= ${ClubMembershipType.Member}`
+		const { results } = await db
+			.prepare(`SELECT c.club_id FROM (${source}) c WHERE ${exists} ORDER BY c.club_id`)
+			.bind(accountId)
+			.all<{ club_id: number }>()
+		return (results ?? []).map((r) => r.club_id)
+	} catch {
+		return []
+	}
 }
