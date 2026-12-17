@@ -1,0 +1,45 @@
+name: Dev edit (agent helper)
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: python script to run in repo root
+        required: true
+      message:
+        description: commit message
+        required: false
+        default: agent edit
+permissions:
+  contents: write
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+      - name: Prepare branch
+        run: |
+          git fetch origin work/next || true
+          if git show-ref --verify --quiet refs/remotes/origin/work/next; then
+            git checkout -B work/next origin/work/next
+          else
+            git checkout -B work/next
+          fi
+          git config user.name "riporipoteam-ctrl"
+          git config user.email "ripo.ripoteam@gmail.com"
+      - name: Run script
+        env:
+          SCRIPT: ${{ inputs.script }}
+        run: |
+          set -e
+          python3 - <<'PYEOF'
+          import os
+          exec(os.environ['SCRIPT'])
+          PYEOF
+      - name: Commit and push
+        run: |
+          git add -A
+          git commit -m "${{ inputs.message }}" || echo "no changes"
+          git push origin HEAD:work/next --force
