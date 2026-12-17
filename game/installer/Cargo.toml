@@ -1,6 +1,6 @@
 [package]
 name = "fluxrec-installer"
-version = "1.1.42"
+version = "1.1.43"
 edition = "2021"
 description = "Installer for Flux Rec with automatic updates, file verification, and game launch."
 
@@ -59,3 +59,4 @@ codegen-units = 1
 # v1.1.39: patch 156ac44 UltraSky room-load crash fix build trigger
 # v1.1.41: patch 361f13e UltraSky edits the stock skybox material in place (black sky fix)
 # v1.1.42: patch 58bd2e1 UltraSky bakes the room Skybox/Procedural sky and replaces only its clouds
+# v1.1.43: patch 859f4c63b3cc54bad8917c2fd967b4a89439bdbd UltraSky bakes Rec Room sky palette + clearer volumetric clouds for any skybox
