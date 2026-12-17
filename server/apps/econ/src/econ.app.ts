@@ -3929,6 +3929,81 @@ async function falsePerAccount(req: Request): Promise<boolean[]> {
 	return Array.isArray(ids) ? ids.map(() => false) : []
 }
 
+/** Real ownership for the Customize/profile item checks. The 2026 client asks these
+ * before equipping an item; answering false made every owned item and default body
+ * type open the purchase popup. Only the caller's own inventory is ever read. */
+const DEFAULT_OWNED_DESCS: Set<string> = new Set(
+    [...(defaultAvatarItems as unknown as Array<Record<string, unknown>>), ...(defaultBaseAvatarItems as unknown as Array<Record<string, unknown>>)]
+        .map((item) => (typeof item?.AvatarItemDesc === 'string' ? item.AvatarItemDesc : ''))
+        .filter((desc) => desc !== '')
+)
+function collectItemStrings(value: unknown, out: string[], depth = 0): void {
+    if (depth > 4 || value === null || value === undefined) return
+    if (typeof value === 'string') { if (value.length > 0 && value.length < 300 && !/^[0-9]+$/.test(value)) out.push(value); return }
+    if (Array.isArray(value)) { for (const entry of value) collectItemStrings(entry, out, depth + 1); return }
+    if (typeof value === 'object') { for (const entry of Object.values(value as Record<string, unknown>)) collectItemStrings(entry, out, depth + 1) }
+}
+function avatarDescFromValue(value: string): string {
+    const trimmed = value.trim()
+    if (!trimmed) return ''
+    const catalog = avatarItemCatalog as unknown as Array<Record<string, unknown>>
+    if (catalog.some((item) => item.AvatarItemDesc === trimmed)) return trimmed
+    const byId = catalog.find((item) => String(item.AvatarItemId ?? '') === trimmed)
+    return typeof byId?.AvatarItemDesc === 'string' ? byId.AvatarItemDesc : trimmed
+}
+async function callerOwnsAvatarItem(c: Context<App>, accountId: number, values: string[]): Promise<boolean> {
+    const descs = values.map(avatarDescFromValue).filter((value) => value !== '')
+    if (descs.some((desc) => DEFAULT_OWNED_DESCS.has(desc))) return true
+    try {
+        const owned = await getInventory(c.env.DB, accountId)
+        const have = new Set(owned.map((item) => item.AvatarItemDesc))
+        return descs.some((desc) => have.has(desc))
+    } catch { return false }
+}
+async function callerOwnsEquipment(c: Context<App>, accountId: number, values: string[]): Promise<boolean> {
+    try {
+        const owned = await getEquipment(c.env.DB, accountId)
+        const have = new Set(owned.map((item) => item.ModificationGuid))
+        return values.some((value) => have.has(value.trim()))
+    } catch { return false }
+}
+async function ownershipBulk(c: Context<App>, kind: 'avatar' | 'equipment'): Promise<Response> {
+    const caller = await validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+    const raw = await c.req.text().catch(() => '')
+    const strings: string[] = []
+    let ids: number[] = []
+    try {
+        const parsed = JSON.parse(raw) as unknown
+        collectItemStrings(parsed, strings)
+        const body = (Array.isArray(parsed) || parsed === null ? {} : parsed) as Record<string, unknown>
+        const rawIds = (body.accountIds ?? body.AccountIds ?? body.playerIds ?? body.PlayerIds ?? []) as unknown
+        if (Array.isArray(rawIds)) ids = rawIds.map((entry) => Number(entry)).filter((entry) => Number.isInteger(entry))
+    } catch {
+        const form = new URLSearchParams(raw)
+        ids = form.getAll('accountIds').concat(form.getAll('accountIds[]'), form.getAll('playerIds'), form.getAll('PlayerIds')).flatMap((value) => String(value).split(',')).map((value) => Number(value.trim())).filter((entry) => Number.isInteger(entry))
+        for (const [key, value] of form.entries()) if (!/id(s)?$/i.test(key)) strings.push(value)
+    }
+    const qIds = [...(c.req.queries('accountIds') ?? []), ...(c.req.queries('playerIds') ?? [])].flatMap((value) => String(value).split(',')).map((value) => Number(value.trim())).filter((entry) => Number.isInteger(entry))
+    ids.push(...qIds)
+    for (const key of ['avatarItemDesc', 'AvatarItemDesc', 'equipmentModificationGuid', 'EquipmentModificationGuid', 'itemDesc', 'desc']) {
+        for (const value of c.req.queries(key) ?? []) strings.push(value)
+        const single = c.req.query(key)
+        if (single) strings.push(single)
+    }
+    if (ids.length === 0 && c.req.query('accountId')) ids.push(Number(c.req.query('accountId')))
+    if (caller === null) return c.json(ids.map(() => false))
+    const owned = kind === 'avatar' ? await callerOwnsAvatarItem(c, caller, strings) : await callerOwnsEquipment(c, caller, strings)
+    return c.json(ids.map((id) => id === caller && owned))
+}
+async function ownershipSingle(c: Context<App>, kind: 'avatar' | 'equipment'): Promise<Response> {
+    const caller = await validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+    if (caller === null) return c.json(false)
+    const values = [c.req.param('a'), c.req.param('b')].filter((value): value is string => typeof value === 'string' && value.length > 0)
+    const possible = values.map((value) => { try { return decodeURIComponent(value) } catch { return value } })
+    const owned = kind === 'avatar' ? await callerOwnsAvatarItem(c, caller, possible) : await callerOwnsEquipment(c, caller, possible)
+    return c.json(owned)
+}
+
 // Store catalog cache policy: the catalog a caller gets depends on their
 // client build (token rn.ver / rn.ver header) and weekend pricing, and the
 // URL does not encode either — so it must never sit in a shared cache under
@@ -3979,10 +4054,10 @@ const app = new Hono<App>({ strict: false })
 	)
 	// Gift / profile ownership checks: "does each of these players own item X". Answer one
 	// bool per account asked about (all false: we don't expose other players' inventories).
-	.post('/api/playeritems/v1/isavataritemowned/bulk', async (c) => c.json(await falsePerAccount(c.req.raw)))
-	.post('/api/playeritems/v1/isequipmentitemowned/bulk', async (c) => c.json(await falsePerAccount(c.req.raw)))
-	.get('/api/playeritems/v1/isavataritemowned/:a/:b', (c) => c.json(false))
-	.get('/api/playeritems/v1/isequipmentitemowned/:a/:b', (c) => c.json(false))
+    .post('/api/playeritems/v1/isavataritemowned/bulk', (c) => ownershipBulk(c, 'avatar'))
+    .post('/api/playeritems/v1/isequipmentitemowned/bulk', (c) => ownershipBulk(c, 'equipment'))
+    .get('/api/playeritems/v1/isavataritemowned/:a/:b', (c) => ownershipSingle(c, 'avatar'))
+    .get('/api/playeritems/v1/isequipmentitemowned/:a/:b', (c) => ownershipSingle(c, 'equipment'))
 
 	// Public consumable definitions used by the 2025 client to resolve backpack item
 	// thumbnails and Unity models. Keep the serialized ConfigurationData intact: it carries

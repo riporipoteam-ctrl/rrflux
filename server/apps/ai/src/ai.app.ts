@@ -770,6 +770,18 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 			sdp = typeof sdpField === 'string' ? sdpField : sdpField ? await sdpField.text() : ''
 			const secretField = form.get('client_secret') || form.get('ClientSecret')
 			if (typeof secretField === 'string') bodyToken = secretField
+            if (!bodyToken) {
+                for (const value of form.values()) {
+                    if (typeof value !== 'string') continue
+                    const match = /ek_roomie\.[A-Za-z0-9._-]+/.exec(value)
+                    if (match) { bodyToken = match[0]; break }
+                }
+            }
+            if (!sdp) {
+                for (const value of form.values()) {
+                    if (typeof value === 'string' && value.startsWith('v=0')) { sdp = value; break }
+                }
+            }
 			console.info(JSON.stringify({ event: 'roomie_sfu_offer', contentType: 'multipart/form-data',
 				fields: Array.from(form.keys()), bearerPresent: Boolean(authorization),
 				roomieCredentialFieldPresent: Boolean(bodyToken), sdpLength: sdp.length }))
@@ -784,6 +796,10 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 			const secretValue = payload.client_secret ?? payload.ClientSecret
 			if (typeof secretValue === 'string') bodyToken = secretValue
 			else if (secretValue && typeof secretValue === 'object' && typeof (secretValue as { value?: unknown }).value === 'string') bodyToken = (secretValue as { value: string }).value
+            if (!bodyToken) {
+                const match = /ek_roomie\.[A-Za-z0-9._-]+/.exec(JSON.stringify(payload))
+                if (match) bodyToken = match[0]
+            }
 		} catch {
 			return c.body(null, 400)
 		}
@@ -802,9 +818,15 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 	} else {
 		sdp = await c.req.text()
 	}
-	const token = authorization || bodyToken
-	const claims = token ? await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), token) : null
-	if (!claims) return c.body(null, 401)
+    const jwt = await c.env.JWT_SECRET.get()
+    let token = ''
+    let claims = null as Awaited<ReturnType<typeof verifyRoomieClientSecret>>
+    const candidates = [bodyToken, authorization, c.req.query('client_secret'), c.req.query('ClientSecret'), c.req.query('api_key'), c.req.query('key')].filter((value): value is string => Boolean(value))
+    for (const candidate of candidates) {
+        const verified = await verifyRoomieClientSecret(jwt, candidate)
+        if (verified) { token = candidate; claims = verified; break }
+    }
+    if (!token || !claims) return c.body(null, 401)
 	if (sdp.length > 100_000 || !sdp.startsWith('v=0')) return c.body(null, 400)
 	// No-SFU path: aiortc peer on HF Space terminates WebRTC, relays data
 	// channel + mic/TTS to this worker's /v1/realtime WebSocket.
@@ -873,13 +895,18 @@ app.get('/v1/realtime', async (c) => {
 	// OpenAI realtime clients authenticate the socket via Sec-WebSocket-Protocol
 	// (openai-insecure-api-key.<secret>) since browsers/Unity cannot always set
 	// an Authorization header on upgrade. Accept both, plus ?client_secret=.
-	const protocols = (c.req.header('sec-websocket-protocol') || '').split(',').map(v => v.trim())
-	const protocolSecret = protocols.find(v => v.startsWith('openai-insecure-api-key.'))?.slice('openai-insecure-api-key.'.length)
-	const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')?.[1]
-	const secret = bearer || protocolSecret || c.req.query('client_secret')
-	if (!secret) return c.body(null, 401)
-	const claims = await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), secret)
-	if (!claims) return c.body(null, 401)
+    const protocols = (c.req.header('sec-websocket-protocol') || '').split(',').map(v => v.trim())
+    const protocolSecret = protocols.find(v => v.startsWith('openai-insecure-api-key.'))?.slice('openai-insecure-api-key.'.length)
+    const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')?.[1]
+    const candidateSecrets = [protocolSecret, bearer, c.req.query('client_secret'), c.req.query('api_key'), c.req.query('key')].filter((value): value is string => Boolean(value))
+    const jwt = await c.env.JWT_SECRET.get()
+    let secret = ''
+    let claims = null as Awaited<ReturnType<typeof verifyRoomieClientSecret>>
+    for (const candidate of candidateSecrets) {
+        const verified = await verifyRoomieClientSecret(jwt, candidate)
+        if (verified) { secret = candidate; claims = verified; break }
+    }
+    if (!secret || !claims) return c.body(null, 401)
 	const serviceToken = roomieServiceToken(c.env)
 	const voiceUrl = c.env.ROOMIE_VOICE_URL || ROOMIE_DEFAULT_VOICE_URL
 	const chatUrl = c.env.ROOMIE_CHAT_URL || voiceUrl.replace(/\/tts\/?$/, '/chat')
