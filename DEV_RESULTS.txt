@@ -1,20 +1,3 @@
-=== game/installer/src/main.rs ===
-1319:         let compressed = include_bytes!("../assets/2026-fluxrec-logo.bundle.gz");
-1356:         let compressed = include_bytes!("../assets/2026-fluxrec-tiling-square.bundle.gz");
-1395:             include_bytes!("../assets/2026-watch-settings-no-export.bundle.gz"),
-1586:         patches::apply_client_patches(dir);
-1587:         bepinex::install_patch2026_embedded(dir, ns_host)?;
-1626:     let existing_patch_ini = std::fs::read_to_string(dir.join("2026patch.ini"))
-1646:         let refreshed_ini = bepinex::render_2026patch_ini(ns_host, Some(existing_ini));
-1647:         if let Err(e) = std::fs::write(target.join("2026patch.ini"), refreshed_ini) {
-1972:     patches::apply_client_patches(target);
-1979:         bepinex::install_patch2026_embedded(target, ns_host)?;
-1984:     // 6. Configuration lives in 2026patch.ini.
-2029:     const PATCH_DLL: &[u8] = include_bytes!("../assets/2025Patch.dll");
-2030:     const INJECTOR_EXE: &[u8] = include_bytes!("../assets/Injector.exe");
-2114:     //     const ICON_BYTES: &[u8] = include_bytes!("../assets/fluxrec.ico");
-2156:             "2026patch.dll",
-2157:             "2026patch.ini",
-=== game/installer/src/patches.rs ===
-=== game/installer/build.rs ===
-downloaded GameAssembly 151843840
+=== RecRoom_Data/il2cpp_data/Metadata/global-metadata.dat 29806984 ===
+hits 1
+Networkaccount/bulkaccount/bulk/account/isactivecreator/meaccount/meaccount/me/account/me/changepasswordaccount/me/createlogintokenaccount/me/haspasswordaccount/recoverpasswordaccount/search?name=account/{0}/bioaccount/{0}/clubsaccount?username=accountIdaccountIdsaccount_creationaccount_creation_ste
