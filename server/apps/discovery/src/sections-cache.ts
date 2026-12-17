@@ -39,7 +39,13 @@ export function createSectionsCache(): MiddlewareHandler {
 			ids.length === 0 ||
 			ids.length > MAX_IDS ||
 			ids.some((id) => !SAFE_ID.test(id)) ||
-			c.req.header('authorization') ||
+			// The bulk sections answer is the static catalogue filtered by id: identical
+			// for every player and never reads the caller's identity. The signed-in
+			// game client still sends Authorization on every request, so treating
+			// that header as a bypass kept every Watch/Store page off the shared
+			// cache and re-read the catalogue on each page open. Let authed
+			// requests share the same in-isolate/edge entry as anonymous ones
+			// (cookies stay a bypass: ambient credentials).
 			c.req.header('cookie')
 		) {
 			return next()
