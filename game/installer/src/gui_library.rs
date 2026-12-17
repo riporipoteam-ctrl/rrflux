@@ -1689,6 +1689,7 @@ mod imp {
         let old_bmp = SelectObject(mem, bmp);
 
         // Background: clean canvas with a soft ambient accent wash.
+        let full = RECT { left: 0, top: 0, right: paint_w, bottom: paint_h };
         fill_rect(mem, &full, p.bg)?;
         let wash = RECT { left: SIDE_W, top: 0, right: paint_w, bottom: 320 };
         let _ = crate::gui_aa::gradient_v(mem, &wash, p.accent_soft, 70, p.bg, 0);
