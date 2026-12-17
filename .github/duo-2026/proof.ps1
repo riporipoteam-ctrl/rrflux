@@ -75,7 +75,14 @@ function Select-Radio($Screen,[string]$Label) {
       } }
     } finally { $bmp.Dispose() }
     "label=$Label x=$x y=$y orangeRingPixels=$orange" | Add-Content "$env:OUT\radio-selection-evidence.txt"
-    if ($orange -gt 150) { return $screen }
+    if ($orange -gt 150) {
+      $nativeLog = Get-Content "$env:GAME_DIR\2026patch.log" -Raw
+      if ($nativeLog -notmatch '\[Ultra\] native quality click received mapping=\d+ settingsBefore=-?\d+ hardwareOverride=[01] platformSupported=[01]' -or
+          $nativeLog -notmatch '\[Ultra\] native quality click forwarded settingsAfter=-?\d+ engineLevel=-?\d+') {
+        throw 'Radio orange ring visible but native GraphicsQualityToggleImpl click callback log absent'
+      }
+      return $screen
+    }
   }
   throw "Native radio selection not visually confirmed: $Label"
 }
@@ -141,6 +148,8 @@ if ($Phase -eq 'Features') {
     Capture 'visuals_ultra_pressed' | Out-Null
     $log=Get-Content "$env:GAME_DIR\2026patch.log" -Raw
     $log -split "`r?`n" | Where-Object { $_ -match '\[Ultra\]' } | Set-Content "$env:OUT\ultra-effective-readbacks.txt"
+    if ($log -notmatch '\[Ultra\] native quality index=\d+ name=' -or $log -notmatch '\[Ultra\] native quality-name discovery count=\d+ HighIndex=-?\d+') { throw 'Native quality-name/index discovery dump absent' }
+    if ($log -notmatch '\[Ultra\] native quality click forwarded settingsAfter=') { throw 'Native Ultra click callback not logged' }
     if ($log -notmatch 'native-High-before-Ultra' -or $log -notmatch 'Ultra-after-apply') { throw 'Ultra before/after effective readbacks absent' }
     # c757cdb removed adaptive tiers entirely: fixed-native replaces tier=0.
     $after=($log -split '(?=\[Ultra\] effective phase=Ultra-after-apply)' | Select-Object -Last 1)
