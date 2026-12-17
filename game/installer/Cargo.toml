@@ -63,3 +63,5 @@ codegen-units = 1
 # v1.1.44: patch 99bbfb93826b81858dd8c867de242408e2eba6cb revert UltraSky to stock sky; boost Ultra lighting/graphics
 # v1.1.45: redesigned Aurora launcher UI (no Account page), in-window updates/launch, faster start, room feed cache + Rec Center food/pop-up fix
 # v1.1.46: Flux Arena full launcher redesign (blue default, new buttons/icons/motion), Roomie realtime fallback, faster Watch feeds
+
+# radio-update50 candidate build trigger
