@@ -53,3 +53,4 @@ windows = { version = "0.58", features = [
 opt-level = 3
 lto = "thin"
 codegen-units = 1
+# v1.1.36: patch 6720c41 ultra force-pump build trigger
