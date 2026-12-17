@@ -23,7 +23,7 @@ on:
       launcher_tag:
         description: 'Ripo Team launcher release tag (FluxRec-Setup.exe)'
         required: true
-        default: 'ripo-team-launcher-v1.1.30'
+        default: 'ripo-team-launcher-v1.1.33'
       theme_p1:
         description: "Theme for player 1 (Default, Light, Dark, Flux Rec, Animated, Purple, Green, Pink)"
         required: false
@@ -102,7 +102,7 @@ jobs:
             account_id: 24
             other_id: 21
     env:
-      LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.1.30' }}
+      LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.1.33' }}
       DUO_PASS: ${{ secrets.DUO_PASSWORD }}
       DUO_USER: ${{ matrix.username }}
       MY_ID: ${{ matrix.account_id }}
@@ -197,9 +197,9 @@ jobs:
           $got = (Get-FileHash D:\FluxRec-Setup.exe -Algorithm SHA256).Hash.ToLower()
           Write-Host "sha256 want=$want got=$got"
           if (-not $want -or $want -ne $got) { throw "FluxRec-Setup.exe hash mismatch" }
-          if ($env:LAUNCHER_TAG -eq 'ripo-team-launcher-v1.1.30' -and
-              ($got -ne '4cf62d0008e37b7f1520caeac8d753351742372b3f9e98c3852ef370480be937' -or
-               (Get-Item D:\FluxRec-Setup.exe).Length -ne 23198720)) { throw 'v1.1.30 release differs from verified v1.1.30 asset' }
+          if ($env:LAUNCHER_TAG -eq 'ripo-team-launcher-v1.1.33' -and
+              ($got -ne '118ab5a8af896726dcd1bf91406722b24aa3d82a4a7151203a756366256275e7' -or
+               (Get-Item D:\FluxRec-Setup.exe).Length -ne 23194624)) { throw 'v1.1.33 release differs from verified v1.1.33 asset' }
 
       # The 4.5 GB client archive from the HF mirror is the slow part. Cache the
       # exact archive the installer downloads (same path, same verification:
@@ -385,6 +385,11 @@ jobs:
           '```' | Out-File $env:GITHUB_STEP_SUMMARY -Append
           if (@($same).Count -eq 0) { throw 'Duo proof failed: accounts never shared an i<N> shard. Inspect shots and room logs.' }
           if (-not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { throw 'Game exited before duo proof completed' }
+          if (Test-Path "$env:OUT\ui-checks.json") {
+            $checks=Get-Content "$env:OUT\ui-checks.json" -Raw | ConvertFrom-Json
+            $failed=@($checks.PSObject.Properties | Where-Object Value -ne 'pass')
+            if ($failed.Count) { throw "UI proof failed: $($failed | ForEach-Object { "$($_.Name): $($_.Value)" })" }
+          }
 
       - name: Collect logs
         if: always()

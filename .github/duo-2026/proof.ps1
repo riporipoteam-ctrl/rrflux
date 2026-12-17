@@ -87,11 +87,16 @@ if ($env:PLAYER -eq '1') {
     $log=Get-Content "$env:GAME_DIR\2026patch.log" -Raw
     $log -split "`r?`n" | Where-Object { $_ -match '\[Ultra\]' } | Set-Content "$env:OUT\ultra-effective-readbacks.txt"
     if ($log -notmatch 'native-High-before-Ultra' -or $log -notmatch 'Ultra-after-apply') { throw 'Ultra before/after effective readbacks absent' }
-    # Match the released native diagnostic format/targets before enabling dispatch.
-    if ($log -notmatch 'Ultra-after-apply.*requestedScale=1\.00 factors=1\.000/1\.000.*tier=0') { throw 'Ultra full render scale and tier zero not proven' }
-    foreach ($knob in @('antiAliasing','pixelLightCount','shadowDistance','lodBias','vSyncCount','targetFrameRate')) {
-      if ($log -notmatch "effective $knob=.*readable=1") { throw "Ultra readback missing: $knob" }
+    # c757cdb removed adaptive tiers entirely: fixed-native replaces tier=0.
+    $after=($log -split '(?=\[Ultra\] effective phase=Ultra-after-apply)' | Select-Object -Last 1)
+    if ($after -notmatch 'Ultra-after-apply.*requestedScale=1\.00 factors=1\.000/1\.000.*mode=fixed-native' -or $log -notmatch 'no adaptive lowering') { throw 'Ultra fixed full render scale not proven' }
+    $targets=[ordered]@{antiAliasing=8;pixelLightCount=8;shadows=2;shadowDistance=300;shadowResolution=3;shadowCascades=4;lodBias=4;anisotropicFiltering=2;masterTextureLimit=0;softParticles=1;realtimeReflectionProbes=1;vSyncCount=0;targetFrameRate=-1;maximumLODLevel=0;billboardsFaceCameraPosition=1}
+    foreach ($knob in $targets.Keys) {
+      $value=$targets[$knob]
+      if ($after -notmatch "effective $knob=$value readable=1 target=$value writable=1 rejected=0") { throw "Full Ultra target readback not proven: $knob=$value" }
     }
+    if ($after -match 'sustained-pressure|performance tier=[1-9]|requestedScale=0\.') { throw 'Ultra downgrade diagnostic observed' }
+
   }
   $r=Home
   # Two clicks: the first can focus a world-space tile. Retry until actual room load.
