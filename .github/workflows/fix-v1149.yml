@@ -1,0 +1,60 @@
+name: Repair v1.1.49 build files
+
+on:
+  push:
+    paths:
+      - .github/workflows/fix-v1149.yml
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Repair malformed files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, sys
+
+          lock = Path('game/installer/Cargo.lock')
+          s = lock.read_text()
+          s2, n = re.subn(r'(name = "fluxrec-installer"\n)version = [^\n]+', r'\1version = "1.1.49"', s, count=1)
+          if n != 1:
+              print('Cargo.lock: fluxrec-installer package not found', file=sys.stderr)
+              sys.exit(1)
+          lock.write_text(s2)
+          print('Cargo.lock repaired')
+
+          ai = Path('server/apps/ai/src/ai.app.ts')
+          t = ai.read_text()
+          old = "\n})\napp.post('/v1/realtime/sessions'"
+          new = "\n}\napp.post('/v1/realtime/sessions'"
+          if old in t:
+              if t.count(old) != 1:
+                  print('ai.app.ts: matching brace pattern not unique', file=sys.stderr)
+                  sys.exit(1)
+              ai.write_text(t.replace(old, new, 1))
+              print('ai.app.ts repaired')
+          elif new in t:
+              print('ai.app.ts already repaired')
+          else:
+              print('ai.app.ts: brace pattern not found', file=sys.stderr)
+              sys.exit(1)
+          PY
+      - name: Commit and push repair
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/installer/Cargo.lock server/apps/ai/src/ai.app.ts
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          git commit -m "v1.1.49: fix Cargo.lock version line and ai.app.ts closing brace"
+          git push origin HEAD:main
