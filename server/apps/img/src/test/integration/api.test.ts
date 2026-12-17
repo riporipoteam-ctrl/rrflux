@@ -72,7 +72,7 @@ describe('img endpoints', () => {
 		for (let i = 0; i < 2; i++) {
 			const res = await unsignedFetch(`${ORIGIN}/perf-missing/placeholder.png?sig=p1`)
 			expect(res.status).toBe(200)
-			expect(res.headers.get('cache-control')).toBe('public, max-age=60')
+			expect(res.headers.get('cache-control')).toBe('public, max-age=300')
 			expect(res.headers.get('x-negative-cache')).toBeNull()
 			expect(res.headers.get('content-signature')).toBeTruthy()
 			expect(new Uint8Array(await res.arrayBuffer())).toHaveLength(67)
@@ -134,7 +134,7 @@ describe('img endpoints', () => {
 		}
 		const fallback = await SELF.fetch(`${ORIGIN}/does-not-exist-anywhere.jpg`)
 		expect(fallback.status).toBe(200)
-		expect(fallback.headers.get('cache-control')).toBe('public, max-age=60')
+		expect(fallback.headers.get('cache-control')).toBe('public, max-age=300')
 		expect(fallback.headers.get('cache-control')).not.toContain('immutable')
 
 		// And the transformed variant, which is rebuilt rather than streamed. Uses a real
@@ -554,7 +554,7 @@ describe('img endpoints', () => {
 		const res = await SELF.fetch(`${ORIGIN}/missing.png`)
 		expect(res.status).toBe(200)
 		expect(res.headers.get('content-type')).toMatch(/^image\/png/)
-		expect(res.headers.get('cache-control')).toBe('public, max-age=60')
+		expect(res.headers.get('cache-control')).toBe('public, max-age=300')
 		const body = new Uint8Array(await res.arrayBuffer())
 		// The blob-store miss falls through to a generated 1x1 transparent PNG —
 		// an honest "no image", not a branded placeholder.

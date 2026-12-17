@@ -4007,10 +4007,12 @@ async function ownershipSingle(c: Context<App>, kind: 'avatar' | 'equipment'): P
 // Store catalog cache policy: the catalog a caller gets depends on their
 // client build (token rn.ver / rn.ver header) and weekend pricing, and the
 // URL does not encode either — so it must never sit in a shared cache under
-// a bare URL. Private + Vary lets the player's own client reuse it for a
-// minute (repeat Store opens) without serving another build's catalog.
+// a bare URL. Private + Vary lets the player's own client reuse it for
+// 5 minutes (repeat Store opens skip the Worker — free-quota saving)
+// without serving another build's catalog. Weekend-price flips can lag
+// up to 5 min on an already-open client.
 // Balances are realtime: no-store, always.
-const STOREFRONT_CACHE = 'private, max-age=60, stale-while-revalidate=300'
+const STOREFRONT_CACHE = 'private, max-age=300, stale-while-revalidate=300'
 function storefrontCacheHeaders(c: Context<App>) {
 	c.header('Cache-Control', STOREFRONT_CACHE)
 	c.header('Vary', 'Authorization, rn.ver')

@@ -895,11 +895,11 @@ app.get(
 				// The fallback is a stand-in for a missing key, not the real object: never
 				// cache it as immutable, or clients keep the wrong image for 30 days after
 				// the real upload lands under this key.
-				headers.set('cache-control', 'public, max-age=60')
+				headers.set('cache-control', 'public, max-age=300')
 				// Edge-only negative cache (see edgeCached): dead keys (1,133 of
 				// 4,063 storefront thumbnails are bare hashes that resolve to
 				// this 1x1) otherwise pay ASSETS + canonical + Firestore on
-				// EVERY request, forever. Clients recheck after 60 seconds.
+				// EVERY request, forever. Clients recheck after 300 seconds.
 				headers.set('x-negative-cache', '60')
 				applyStubSignature(headers, signing)
 				// This 1×1 image is deliberately only a missing-object placeholder. Passing
@@ -1070,10 +1070,12 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 			const inm = req.headers.get('if-none-match')?.replace(/"/g, '')
 			const etag = hit.headers.get('etag')?.replace(/"/g, '')
 			if (inm && etag && inm === etag) return new Response(null, { status: 304, headers: hit.headers })
-			// A missing object may be cached for only 60 seconds, never immutable.
+			// A missing object may be cached for only 300 seconds, never immutable
+			// (60s made every repeat open re-hit the Worker for known-missing thumbs;
+			// 300s bounds new-upload invisibility to 5 min).
 			if (hit.headers.get('x-negative-cache')) {
 				const headers = new Headers(hit.headers)
-				headers.set('cache-control', 'public, max-age=60')
+				headers.set('cache-control', 'public, max-age=300')
 				return fixSignature(new Response(hit.body, { status: hit.status, headers }))
 			}
 			return fixSignature(hit)

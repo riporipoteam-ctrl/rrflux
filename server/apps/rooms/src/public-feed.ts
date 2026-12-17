@@ -21,12 +21,15 @@ export function compactRoom(room: Record<string, unknown>) {
 /**
  * Shared-cache policy for the public room feeds.
  *
- * Fresh for 15s, then stale-while-revalidate for another 15s: the first
+ * Fresh for 60s, then stale-while-revalidate to 180s. The wire header also
+ * grants the client max-age=30 so repeat feed opens inside 30s skip the
+ * Worker entirely (Workers free-quota: a 304/revalidation still counts);
+ * worst-case client-visible staleness grows by that 30s only. The first
  * request after the fresh window becomes the single "leader" that re-runs
  * the handler synchronously, concurrent requests in the same isolate are
  * served the stale body instead of stampeding D1, and requests with no
  * stale body coalesce onto the leader's result. Worst-case feed staleness
- * is therefore 30s — the same bound the previous `s-maxage=30` policy had,
+ * is therefore 180s server-side (+30s client max-age),
  * so privacy changes / new rooms / occupancy are never hidden longer than
  * they already were. Detail/join reads (`/rooms`, `/rooms/bulk`) are not
  * cached at all and stay live.
@@ -353,7 +356,7 @@ export function createPublicFeed(options: PublicFeedOptions = {}): MiddlewareHan
 		const storedAt = Date.now()
 		const clientCacheControl =
 			canReadShared && !bypass
-				? `public, max-age=0, s-maxage=${Math.round(freshMs / 1000)}, stale-while-revalidate=${Math.round((staleMs - freshMs) / 1000)}`
+				? `public, max-age=30, s-maxage=${Math.round(freshMs / 1000)}, stale-while-revalidate=${Math.round((staleMs - freshMs) / 1000)}`
 				: 'private, no-cache'
 		const headers = new Headers(c.res.headers)
 		headers.delete('content-length')
