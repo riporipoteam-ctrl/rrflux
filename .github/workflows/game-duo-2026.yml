@@ -305,6 +305,8 @@ jobs:
           if (-not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { Write-Host "::warning::game process exited during login script" }
 
       - name: Verify actual UI screens and follow one public room leader
+        id: ui_proof
+        continue-on-error: true # Keep leader alive for follower; enforce outcome below.
         shell: pwsh
         timeout-minutes: 30
         env:
@@ -390,6 +392,12 @@ jobs:
             $failed=@($checks.PSObject.Properties | Where-Object Value -ne 'pass')
             if ($failed.Count) { throw "UI proof failed: $($failed | ForEach-Object { "$($_.Name): $($_.Value)" })" }
           }
+
+      - name: Enforce UI and room proof outcome
+        if: always()
+        shell: pwsh
+        run: |
+          if ('${{ steps.ui_proof.outcome }}' -ne 'success') { throw 'UI/shared-room proof step failed; inspect ui-checks.json and screenshots' }
 
       - name: Collect logs
         if: always()
