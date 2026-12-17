@@ -1,1148 +1,666 @@
-=== game/installer/src/segmented.rs 1-90 ===
-1: //! Parallel segmented downloading for large files.
-2: //!
-3: //! Splits a download into parallel HTTP Range segments, then concatenates
-4: //! them. Falls back to a plain single-stream download when the server does
-5: //! not honor Range requests. Same verification contract as `download()` in
-6: //! the crate root (size + MD5), so it is a drop-in accelerator.
-7: //!
-8: //! Robustness rules (learned the hard way):
-9: //! - every segment has a stall timeout: no data for STALL_SECS -> retry;
-10: //! - segments RESUME across retries (Range from the bytes already on disk),
-11: //!   so a flaky connection never restarts a 475MB chunk from zero;
-12: //! - a progress-pump task updates the GUI ~4x/sec from the shared byte
-13: //!   counter, with live MB/s + ETA text — the bar can never look frozen.
-14: 
-15: use std::path::{Path, PathBuf};
-16: use std::sync::atomic::{AtomicU64, Ordering};
-17: use std::sync::Arc;
-18: use std::time::{Duration, Instant};
+=== game/installer/src/main.rs 1-180 ===
+1: // Ripo Team Launcher — installer and updater for the Flux Rec 2026 client.
+2: //
+3: // Install flow:
+4: //   1. Download and verify the supported March 2026 game client.
+5: //   2. Install or repair 2026Patch, Flux Rec branding bundles, Steam bypass,
+6: //      and launcher/game shortcuts without deleting the game directory.
+7: //   3. Remember the successful install location in
+8: //      %LOCALAPPDATA%\FluxRec\install_dir.txt for future launches.
+9: //   4. The Ripo Team Launcher checks for updates before opening the client.
+10: //
+11: // Legacy 2023-era files are detected only to move an incompatible old install
+12: // aside before installing the supported 2026 client.
+13: //
+14: // Exit 0 on success, 1 with an ERROR line on failure.
+15: // Usage: FluxRec-Setup [--dir <path>] [--ns-host <url>] [--photon-rt <id>] [--photon-voice <id>] [--photon-chat <id>]
+16: //        FluxRec-Setup --play [--dir <path>]      (open the Ripo Team game store)
+17: //        FluxRec-Setup --launch-game [--dir <path>] (check updates, then launch Flux Rec)
+18: //        FluxRec-Setup --updated [--dir <path>]  (spawned by the launcher: install, then launch the game)
 19: 
-20: use futures_util::StreamExt;
-21: use tokio::io::AsyncWriteExt;
-22: 
-23: /// Number of parallel segments for large files.
-24: ///
-25: /// Keep a stable eight-part layout so interrupted downloads from this build
-26: /// remain resumable. Limit active requests below the archive host's rate ceiling.
-27: pub const SEGMENTS: usize = 8;
-28: /// The archive host returned HTTP 429 for two of eight concurrent 1 MiB range
-29: /// requests in a live probe, while four concurrent requests all returned 206.
-30: const CONCURRENT_REQUESTS: usize = 4;
-31: /// Files smaller than this just use a single stream (segments add nothing).
-32: pub const SEGMENT_MIN_SIZE: u64 = 8 * 1024 * 1024;
-33: /// Per-segment attempts before the whole download fails.
-34: const SEGMENT_ATTEMPTS: u32 = 30;
-35: /// No data for this long -> the segment is stalled, abort and retry.
-36: /// 30s: fail fast on dead connections so a retry can resume quickly.
-37: const STALL_SECS: u64 = 30;
-38: /// Time to wait for response headers before aborting the attempt.
-39: const FIRST_BYTE_TIMEOUT_SECS: u64 = 180;
-40: 
-41: /// Compute inclusive byte ranges for `n` segments covering `total` bytes.
-42: /// Pure and unit-tested.
-43: pub fn segment_ranges(total: u64, n: usize) -> Vec<(u64, u64)> {
-44:     if total == 0 || n == 0 {
-45:         return Vec::new();
-46:     }
-47:     let n = n.min(total as usize);
-48:     let base = total / n as u64;
-49:     let mut ranges = Vec::with_capacity(n);
-50:     let mut start = 0u64;
-51:     for i in 0..n {
-52:         let extra = if (i as u64) < total % n as u64 { 1 } else { 0 };
-53:         let end = start + base + extra - 1;
-54:         ranges.push((start, end));
-55:         start = end + 1;
-56:     }
-57:     ranges
-58: }
-59: 
-60: fn md5_of_file(path: &Path) -> Result<String, String> {
-61:     let mut f = std::fs::File::open(path).map_err(|e| e.to_string())?;
-62:     let mut ctx = md5::Context::new();
-63:     std::io::copy(&mut f, &mut ctx).map_err(|e| e.to_string())?;
-64:     Ok(format!("{:x}", ctx.compute()))
-65: }
-66: 
-67: fn file_ok(path: &Path, expected_md5: Option<&str>, expected_size: Option<u64>) -> bool {
-68:     let meta = match std::fs::metadata(path) {
-69:         Ok(m) => m,
-70:         Err(_) => return false,
-71:     };
-72:     if let Some(s) = expected_size {
-73:         if meta.len() != s {
-74:             return false;
-75:         }
-76:     }
-77:     if let Some(h) = expected_md5 {
-78:         match md5_of_file(path) {
-79:             Ok(got) => {
-80:                 if !got.eq_ignore_ascii_case(h) {
-81:                     return false;
-82:                 }
-83:             }
-84:             Err(_) => return false,
-85:         }
-86:     }
-87:     true
-88: }
-89: 
-90: async fn probe_range(client: &reqwest::Client, url: &str) -> Result<bool, String> {
-=== game/installer/src/segmented.rs 400-620 ===
-400: fn fmt_eta(secs: u64) -> String {
-401:     if secs < 90 {
-402:         format!("~{secs}s left")
-403:     } else {
-404:         format!("~{}m {}s left", secs / 60, secs % 60)
-405:     }
-406: }
-407: 
-408: /// Segmented download with the same contract as `crate::download`.
-409: /// Uses parallel Range segments when the server honors them and the
-410: /// file is large enough; otherwise a single stream.
-411: pub async fn download_segmented(
-412:     client: &reqwest::Client,
-413:     url: &str,
-414:     dest: &Path,
-415:     expected_md5: Option<&str>,
-416:     expected_size: Option<u64>,
-417:     label: &str,
-418:     progress: Option<(&crate::progress::Progress, &'static str)>,
-419: ) -> Result<(), String> {
-420:     if file_ok(dest, expected_md5, expected_size) {
-421:         println!("[{label}] already present and verified, skipping.");
-422:         if let Some((p, stage)) = progress {
-423:             p.set_stage(stage);
-424:             p.set_fraction(1.0);
-425:         }
-426:         return Ok(());
-427:     }
-428:     if dest.exists() {
-429:         println!("[{label}] existing file failed verification, re-downloading.");
-430:         std::fs::remove_file(dest).map_err(|e| e.to_string())?;
-431:     }
-432:     // Ensure parent dir exists.
-433:     if let Some(parent) = dest.parent() {
-434:         std::fs::create_dir_all(parent).map_err(|e| format!("create dest dir: {e}"))?;
-435:     }
-436:     if let Some((p, stage)) = progress {
-437:         p.set_stage(stage);
-438:     }
-439: 
-440:     let big_enough = expected_size.map(|s| s >= SEGMENT_MIN_SIZE).unwrap_or(true);
-441:     if !big_enough || !probe_range(client, url).await? {
-442:         if big_enough {
-443:             println!("[{label}] host does not honor Range — single stream.");
-444:         }
-445:         return fetch_single(client, url, dest, expected_md5, expected_size, label, progress)
-446:             .await;
-447:     }
-448: 
-449:     // Total size: prefer the known expected size, else the probe's
-450:     // Content-Range. Without a size we cannot segment — fall back.
-451:     let total: u64 = match expected_size {
-452:         Some(s) => s,
-453:         None => {
-454:             let r = tokio::time::timeout(
-455:                 Duration::from_secs(FIRST_BYTE_TIMEOUT_SECS),
-456:                 client.get(url).header("Range", "bytes=0-0").send(),
-457:             )
-458:             .await
-459:             .map_err(|_| "timed out waiting for server response (slow host)".to_string())?
-460:             .map_err(|e| e.to_string())?;
-461:             match r.headers().get("content-range").and_then(|v| v.to_str().ok()) {
-462:                 Some(cr) => cr
-463:                     .rsplit('/')
-464:                     .next()
-465:                     .and_then(|t| t.parse::<u64>().ok())
-466:                     .unwrap_or(0),
-467:                 None => 0,
-468:             }
-469:         }
-470:     };
-471:     if total < SEGMENT_MIN_SIZE {
-472:         return fetch_single(client, url, dest, expected_md5, expected_size, label, progress)
-473:             .await;
-474:     }
-475: 
-476:     println!("[{label}] segmented download: {SEGMENTS} parallel ranges ({total} bytes).");
-477:     let ranges = segment_ranges(total, SEGMENTS);
-478:     // Resume only chunks downloaded from the same immutable source and with
-479:     // the same expected file identity. Older builds stored chunks as `.seg0`,
-480:     // etc.; those unkeyed files could be mixed into a later download and yield
-481:     // a same-size but invalid ZIP archive.
-482:     let seg_paths = segment_cache_paths(dest, url, expected_md5, expected_size);
-483:     // v1.0.14: Ensure parent dir exists (os error 3 fix). The dest's parent
-484:     // should exist, but be explicit — a missing dir gives the cryptic
-485:     // "system cannot find the path specified" error.
-486:     if let Some(parent) = dest.parent() {
-487:         if !parent.exists() {
-488:             std::fs::create_dir_all(parent).map_err(|e| {
-489:                 format!("create download dir {}: {e}", parent.display())
-490:             })?;
-491:         }
-492:     }
-493:     // Bytes already on disk from an earlier interrupted run count from the start.
-494:     let initial: u64 = seg_paths
-495:         .iter()
-496:         .map(|p| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0))
-497:         .sum();
-498:     let done = Arc::new(AtomicU64::new(initial));
-499: 
-500:     // Progress pump: smooth bar updates ~4x/sec plus live MB/s + ETA text,
-501:     // so the GUI can never look frozen while bytes are arriving.
-502:     let pump_progress = progress.map(|(p, _)| p.clone());
-503:     let pump_done = done.clone();
-504:     let pump = tokio::spawn(async move {
-505:         let started = Instant::now();
-506:         let mut last_bytes = initial;
-507:         let mut last_tick = started;
-508:         let mut last_text = Instant::now() - Duration::from_secs(10);
-509:         loop {
-510:             tokio::time::sleep(Duration::from_millis(250)).await;
-511:             let d = pump_done.load(Ordering::Relaxed);
-512:             let elapsed = started.elapsed().as_secs_f64().max(0.001);
-513:             if let Some(ref p) = pump_progress {
-514:                 p.set_fraction((d as f64 / total as f64).min(1.0));
-515:                 if last_text.elapsed() >= Duration::from_secs(2) {
-516:                     last_text = Instant::now();
-517:                     let tick_dt = last_tick.elapsed().as_secs_f64().max(0.001);
-518:                     let mbps = d.saturating_sub(last_bytes) as f64 / tick_dt / 1_048_576.0;
-519:                     last_bytes = d;
-520:                     last_tick = Instant::now();
-521:                     // Resumed bytes count toward completion but were not received
-522:                     // during this run; exclude them from the current transfer rate.
-523:                     let avg_mbps = d.saturating_sub(initial) as f64 / elapsed / 1_048_576.0;
-524:                     let eta = if avg_mbps > 0.05 {
-525:                         let s = ((total.saturating_sub(d)) as f64
-526:                             / (avg_mbps * 1_048_576.0))
-527:                             as u64;
-528:                         format!(" — {}", fmt_eta(s))
-529:                     } else {
-530:                         String::new()
-531:                     };
-532:                     // Keep the size, current measured rate and ETA together on
-533:                     // the detail line while the segmented workers stream.
-534:                     p.set_detail(format!(
-535:                         "{} / {} · {mbps:.1} MiB/s{eta}",
-536:                         crate::progress::format_bytes(d),
-537:                         crate::progress::format_bytes(total)
-538:                     ));
-539:                 }
-540:             }
-541:         }
-542:     });
-543: 
-544:     let limiter = Arc::new(tokio::sync::Semaphore::new(CONCURRENT_REQUESTS));
-545:     let mut tasks = Vec::with_capacity(ranges.len());
-546:     for (i, (start, end)) in ranges.into_iter().enumerate() {
-547:         let c = client.clone();
-548:         let u = url.to_string();
-549:         let d = seg_paths[i].clone();
-550:         let done_c = done.clone();
-551:         let label_s = label.to_string();
-552:         let limiter_c = limiter.clone();
-553:         tasks.push(tokio::spawn(async move {
-554:             let _permit = limiter_c.acquire_owned().await.map_err(|e| e.to_string())?;
-555:             fetch_segment(&c, &u, start, end, &d, &done_c, &label_s).await
-556:         }));
-557:     }
-558:     let mut failed: Option<String> = None;
-559:     for t in tasks {
-560:         match t.await {
-561:             Ok(Ok(())) => {}
-562:             Ok(Err(e)) => {
-563:                 if failed.is_none() {
-564:                     failed = Some(e);
-565:                 }
-566:             }
-567:             Err(e) => {
-568:                 if failed.is_none() {
-569:                     failed = Some(format!("segment task panicked: {e}"));
-570:                 }
-571:             }
-572:         }
-573:     }
-574:     pump.abort();
-575:     // Restore the plain stage text for whatever comes next.
-576:     if let Some((p, stage)) = progress {
-577:         p.set_stage(stage);
-578:     }
-579:     if let Some(e) = failed {
-580:         // v1.0.12: DON'T delete successful segments! Keep them for resume.
-581:         // The next attempt will skip completed segments and only retry failed ones.
-582:         // Deleting everything caused the "flickering" — progress would jump
-583:         // back to 0 and restart, over and over.
-584:         eprintln!("[{label}] segmented download had failures, keeping {} segments for resume: {}", seg_paths.len(), e);
-585:         return Err(e);
-586:     }
-587: 
-588:     // Concatenate in order, then verify.
-589:     {
-590:         let mut out = std::fs::File::create(dest).map_err(|e| e.to_string())?;
-591:         for p in &seg_paths {
-592:             let mut f = std::fs::File::open(p).map_err(|e| e.to_string())?;
-593:             std::io::copy(&mut f, &mut out).map_err(|e| e.to_string())?;
-594:         }
-595:         out.sync_all().map_err(|e| e.to_string())?;
-596:     }
-597:     for p in &seg_paths {
-598:         let _ = std::fs::remove_file(p);
-599:     }
-600:     if let Some((p, _)) = progress {
-601:         p.set_fraction(1.0);
-602:     }
-603:     if !file_ok(dest, expected_md5, expected_size) {
-604:         let _ = std::fs::remove_file(dest);
-605:         return Err(format!("[{label}] verification failed after segmented download"));
-606:     }
-607:     println!("[{label}] segmented download complete + verified.");
-608:     Ok(())
-609: }
-610: 
-611: #[cfg(test)]
-612: mod tests {
-613:     use super::*;
-614:     use std::io::{Read, Write};
-615:     use std::net::TcpListener;
-616: 
-617:     #[test]
-618:     fn ranges_split_evenly() {
-619:         assert_eq!(
-620:             segment_ranges(100, 4),
-=== game/installer/src/main.rs 300-560 ===
-300:             Err(_) => return false,
-301:         }
-302:     }
-303:     true
-304: }
-305: 
-306: async fn probe_range(client: &reqwest::Client, url: &str) -> bool {
-307:     let r = client
-308:         .get(url)
-309:         .header("Range", "bytes=0-0")
-310:         .send()
-311:         .await;
-312:     matches!(r, Ok(resp) if resp.status() == reqwest::StatusCode::PARTIAL_CONTENT)
-313: }
-314: 
-315: /// Download `url` to `dest` (resume-capable when the host honors Range),
-316: /// verifying MD5/size when given. Writes to `<dest>.part` and renames only
-317: /// after verification, so a half-written file never looks valid.
-318: ///
-319: /// `progress` optionally carries `(&Progress, stage_name)`; the stage's
-320: /// percent range is filled as bytes arrive. Never blocks, never panics.
-321: pub(crate) async fn download(
-322:     client: &reqwest::Client,
-323:     url: &str,
-324:     dest: &Path,
-325:     expected_md5: Option<&str>,
-326:     expected_size: Option<u64>,
-327:     label: &str,
-328:     progress: Option<(&progress::Progress, &'static str)>,
-329: ) -> Result<(), String> {
-330:     if file_ok(dest, expected_md5, expected_size) {
-331:         println!("[{label}] already present and verified, skipping.");
-332:         if let Some((p, stage)) = progress {
-333:             p.set_stage(stage);
-334:             p.set_fraction(1.0);
-335:         }
-336:         return Ok(());
-337:     }
-338:     if dest.exists() {
-339:         println!("[{label}] existing file failed verification, re-downloading.");
-340:         std::fs::remove_file(dest).map_err(|e| e.to_string())?;
-341:     }
-342:     // Fast path: parallel segmented download for anything not known-small.
-343:     // Retry the resumable segment set instead of throwing away several GB and
-344:     // starting a competing single-stream transfer after server backpressure.
-345:     if expected_size.map(|s| s >= segmented::SEGMENT_MIN_SIZE).unwrap_or(true) {
-346:         let mut segmented_error = None;
-347:         for attempt in 1..=3 {
-348:             match segmented::download_segmented(
-349:                 client,
-350:                 url,
-351:                 dest,
-352:                 expected_md5,
-353:                 expected_size,
-354:                 label,
-355:                 progress,
-356:             )
-357:             .await
-358:             {
-359:                 Ok(()) => return Ok(()),
-360:                 Err(e) => {
-361:                     segmented_error = Some(e.clone());
-362:                     eprintln!(
-363:                         "[{label}] segmented download attempt {attempt}/3 failed ({e}); {}",
-364:                         if attempt < 3 { "retrying (resumes from kept segments)." } else { "download remains resumable." }
-365:                     );
-366:                     if attempt < 3 {
-367:                         // Brief pause before retry
-368:                         tokio::time::sleep(Duration::from_secs(10 * attempt as u64)).await;
-369:                         continue;
-370:                     }
-371:                 }
-372:             }
-373:             break;
-374:         }
-375:         // Segment files are the resumable source of truth. Do not abandon
-376:         // hundreds of downloaded megabytes for a fresh single-stream request.
-377:         if let Some(error) = segmented_error {
-378:             return Err(format!("{error}; partial download kept for the next retry"));
-379:         }
-380:     }
-381:     let part: PathBuf = {
-382:         let mut p = dest.as_os_str().to_owned();
-383:         p.push(".part");
-384:         PathBuf::from(p)
-385:     };
-386:     let range_ok = probe_range(client, url).await;
-387:     if range_ok {
-388:         println!("[{label}] host honors Range — resume enabled.");
-389:     }
-390: 
-391:     let mut attempt: u32 = 0;
-392:     loop {
-393:         attempt += 1;
-394:         if let Some((p, stage)) = progress {
-395:             p.set_stage(stage);
-396:         }
-397:         let resume_from = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
-398:         let mut req = client.get(url);
-399:         if range_ok && resume_from > 0 {
-400:             req = req.header("Range", format!("bytes={resume_from}-"));
-401:             println!("[{label}] resuming at byte {resume_from}.");
-402:         }
-403:         let resp = tokio::time::timeout(
-404:             Duration::from_secs(FIRST_BYTE_TIMEOUT_SECS),
-405:             req.send(),
-406:         )
-407:         .await
-408:         .map_err(|_| "timed out waiting for server response (slow host)".to_string())?
-409:         .map_err(|e| e.to_string())?;
-410:         let status = resp.status();
-411:         if !(status.is_success() || status == reqwest::StatusCode::PARTIAL_CONTENT) {
-412:             let msg = format!("HTTP {status}");
-413:             if attempt >= MAX_ATTEMPTS {
-414:                 return Err(msg);
-415:             }
-416:             let retry_after = resp
-417:                 .headers()
-418:                 .get(reqwest::header::RETRY_AFTER)
-419:                 .and_then(|value| value.to_str().ok())
-420:                 .and_then(|value| value.parse::<u64>().ok());
-421:             let wait = retry_after
-422:                 .unwrap_or(5_u64.saturating_mul(1_u64 << attempt.saturating_sub(1).min(4)))
-423:                 .clamp(1, 120);
-424:             println!("[{label}] attempt {attempt}: {msg}, retrying in {wait}s.");
-425:             tokio::time::sleep(Duration::from_secs(wait)).await;
-426:             continue;
-427:         }
-428:         let total = expected_size.unwrap_or_else(|| {
-429:             resume_from + resp.content_length().unwrap_or(0)
-430:         });
-431: 
-432:         let mut file = tokio::fs::OpenOptions::new()
-433:             .create(true)
-434:             .append(resume_from > 0)
-435:             .write(true)
-436:             .truncate(resume_from == 0)
-437:             .open(&part)
-438:             .await
-439:             .map_err(|e| e.to_string())?;
-440:         let mut stream = resp.bytes_stream();
-441:         let mut done = resume_from;
-442:         let mut last_print = Instant::now();
-443:         let started = Instant::now();
-444:         let mut failed: Option<String> = None;
-445:         loop {
-446:             match tokio::time::timeout(Duration::from_secs(STALL_SECS), stream.next()).await {
-447:                 Err(_) => {
-448:                     failed = Some(format!("stalled {STALL_SECS}s without data"));
-449:                     break;
-450:                 }
-451:                 Ok(None) => break,
-452:                 Ok(Some(Err(e))) => {
-453:                     failed = Some(e.to_string());
-454:                     break;
-455:                 }
-456:                 Ok(Some(Ok(chunk))) => {
-457:                     use tokio::io::AsyncWriteExt as _;
-458:                     file.write_all(&chunk).await.map_err(|e| e.to_string())?;
-459:                     done += chunk.len() as u64;
-460:                     if let Some((p, _)) = progress {
-461:                         if total > 0 {
-462:                             p.set_fraction(done as f64 / total as f64);
-463:                         }
-464:                     }
-465:                     if last_print.elapsed() >= Duration::from_secs(2) {
-466:                         last_print = Instant::now();
-467:                         let pct = if total > 0 {
-468:                             done as f64 / total as f64 * 100.0
-469:                         } else {
-470:                             0.0
-471:                         };
-472:                         println!(
-473:                             "[{label}] {done}/{total} bytes ({pct:.1}%) elapsed={}s",
-474:                             started.elapsed().as_secs()
-475:                         );
-476:                     }
-477:                 }
-478:             }
-479:         }
-480:         drop(file);
-481:         if let Some(f) = failed {
-482:             if attempt >= MAX_ATTEMPTS {
-483:                 return Err(format!("{label}: {f} (attempt {attempt})"));
-484:             }
-485:             println!("[{label}] attempt {attempt}: {f}, retrying.");
-486:             continue;
-487:         }
-488:         // Verify before promoting the .part file.
-489:         if !file_ok(&part, expected_md5, expected_size) {
-490:             let _ = std::fs::remove_file(&part);
-491:             let msg = "hash/size mismatch after download".to_string();
-492:             if attempt >= MAX_ATTEMPTS {
-493:                 return Err(format!("{label}: {msg}"));
-494:             }
-495:             println!("[{label}] attempt {attempt}: {msg}, retrying.");
-496:             continue;
-497:         }
-498:         std::fs::rename(&part, dest).map_err(|e| e.to_string())?;
-499:         println!("[{label}] done ({done} bytes).");
-500:         return Ok(());
-501:     }
-502: }
-503: 
-504: /// Download trying each mirror URL in order until one verifies.
-505: ///
-506: /// Mirrors must serve the byte-identical file (same MD5): a corrupt mirror
-507: /// just fails verification and the next mirror is tried. Segment part-files
-508: /// are even resumable across mirrors since the bytes are identical.
-509: pub(crate) async fn download_mirrored(
-510:     client: &reqwest::Client,
-511:     urls: &[&str],
-512:     dest: &Path,
-513:     expected_md5: Option<&str>,
-514:     expected_size: Option<u64>,
-515:     label: &str,
-516:     progress: Option<(&progress::Progress, &'static str)>,
-517: ) -> Result<(), String> {
-518:     let mut last_err = format!("{label}: no mirrors configured");
-519:     for (i, url) in urls.iter().enumerate() {
-520:         if i > 0 {
-521:             println!("[{label}] mirror {} failed ({last_err}); trying mirror {} ...", i, i + 1);
-522:             if let Some((p, stage)) = progress {
-523:                 p.set_stage(stage);
-524:             }
-525:         }
-526:         match download(client, url, dest, expected_md5, expected_size, label, progress).await
-527:         {
-528:             Ok(()) => return Ok(()),
-529:             Err(e) => {
-530:                 last_err = e;
-531:             }
-532:         }
-533:     }
-534:     Err(format!("{label}: all {} mirrors failed (last: {last_err})", urls.len()))
-535: }
-536: 
-537: pub(crate) fn extract_zip(
-538:     zip_path: &Path,
-539:     dest_dir: &Path,
-540:     label: &str,
-541:     progress: &progress::Progress,
-542: ) -> Result<(), String> {
-543:     println!("[{label}] extracting...");
-544:     let f = std::fs::File::open(zip_path).map_err(|e| e.to_string())?;
-545:     let mut archive = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
-546:     let n = archive.len();
-547:     println!("[{label}] {n} entries to extract");
-548: 
-549:     // v1.0.13: Parallel extraction with progress. The old single-threaded
-550:     // archive.extract() was slow and showed no progress, looking "stuck".
-551:     use std::sync::{Arc, Mutex};
-552:     use std::sync::atomic::{AtomicUsize, Ordering};
-553: 
-554:     let completed = Arc::new(AtomicUsize::new(0));
-555:     let errors = Arc::new(Mutex::new(Vec::new()));
-556:     let last_reported = Arc::new(Mutex::new(0usize));
-557:     let report_every = (n / 100).max(1);
-558:     progress.set_detail(format!("Extracting {n} game files…"));
-559: 
-560:     // Get all file entries first (ZipArchive is not Sync, so we extract
-=== game/installer/src/main.rs 1725-1810 ===
-1725: async fn build_full_install(
-1726:     target: &Path,
-1727:     client: &reqwest::Client,
-1728:     ns_host: &str,
-1729:     photon_rt: &str,
-1730:     photon_voice: &str,
-1731:     photon_chat: &str,
-1732:     progress: &progress::Progress,
-1733: ) -> Result<(), String> {
-1734:     // 1. Game client (~4.2GB). Create target dir first — the download fails
-1735:     // with "system cannot find the path specified" if it doesn't exist.
-1736:     std::fs::create_dir_all(target).map_err(|e| format!("create game dir: {e}"))?;
-1737:     // Store the large archive outside the transactional staging directory.
-1738:     // If setup is rate-limited, closed, or restarted, completed range files
-1739:     // survive and the next attempt resumes instead of returning to zero.
-1740:     let client_zip = client_download_cache_path();
-1741:     if client_zip.is_file() && validate_client_zip(&client_zip).is_err() {
-1742:         println!("[client] cached archive is invalid; clearing it before download.");
-1743:         std::fs::remove_file(&client_zip).map_err(|error| {
-1744:             format!(
-1745:                 "remove invalid cached client archive {}: {error}",
-1746:                 client_zip.display()
-1747:             )
-1748:         })?;
-1749:         clear_client_segment_cache(&client_zip);
-1750:     }
-1751:     remove_legacy_client_segments(&client_zip);
-1752:     download_mirrored(
-1753:         client,
-1754:         CLIENT_ZIP_MIRRORS,
-1755:         &client_zip,
-1756:         None,
-1757:         Some(CLIENT_ZIP_SIZE),
-1758:         "client",
-1759:         Some((progress, "Downloading game files…")),
-1760:     )
-1761:     .await?;
-1762:     if let Err(error) = validate_client_zip(&client_zip) {
-1763:         let _ = std::fs::remove_file(&client_zip);
-1764:         clear_client_segment_cache(&client_zip);
-1765:         println!("[client] range download produced an invalid ZIP ({error}); retrying as one stream.");
-1766:         let mut retry_error = Some(error);
-1767:         for url in CLIENT_ZIP_MIRRORS {
-1768:             // The stream cache is shared by mirror URLs. Never resume a failed
-1769:             // attempt from one origin against another origin.
-1770:             let _ = std::fs::remove_file(client_zip.with_extension("part"));
-1771:             match segmented::download_single_stream(
-1772:                 client,
-1773:                 url,
-1774:                 &client_zip,
-1775:                 None,
-1776:                 Some(CLIENT_ZIP_SIZE),
-1777:                 "client single-stream retry",
-1778:                 Some((progress, "Downloading game files…")),
-1779:             )
-1780:             .await
-1781:             {
-1782:                 Ok(()) => match validate_client_zip(&client_zip) {
-1783:                     Ok(()) => {
-1784:                         retry_error = None;
-1785:                         break;
-1786:                     }
-1787:                     Err(error) => {
-1788:                         let _ = std::fs::remove_file(&client_zip);
-1789:                         retry_error = Some(format!("single-stream ZIP validation failed: {error}"));
-1790:                     }
-1791:                 },
-1792:                 Err(error) => {
-1793:                     retry_error = Some(format!("single-stream download failed: {error}"));
-1794:                 }
-1795:             }
-1796:         }
-1797:         if let Some(error) = retry_error {
-1798:             let _ = std::fs::remove_file(&client_zip);
-1799:             return Err(format!(
-1800:                 "downloaded client archive was invalid ({error}); cache cleared for a clean retry"
-1801:             ));
-1802:         }
-1803:     }
-1804:     // AV hardening (defender.rs): strip the Mark of the Web from the
-1805:     // archive before extracting it.
-1806:     defender::unblock_file(&client_zip);
-1807:     progress.set_stage("Extracting game files…");
-1808:     progress.set_detail("Extracting game files…".to_string());
-1809:     extract_zip(&client_zip, target, "client", progress)?;
-1810:     apply_common_components(
-=== game/installer/src/gui_library.rs 3800-3990 ===
-3800:             false,
-3801:         )?;
-3802:         Ok(())
-3803:     }
-3804: 
-3805:     unsafe fn draw_downloads_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
-3806:         let card = &rects.downloads_card;
-3807:         draw_text(hdc, "Downloads", card.left, 18, 360, 40, p.text, 30, true, false)?;
-3808:         draw_text(hdc, "Install activity · one place for Flux Rec setup and updates", card.left, TITLE_H + 38, card.right - card.left, 22, p.text_dim, 14, false, false)?;
-3809: 
-3810:         round_rect_path(hdc, card, 16, p.bg_card)?;
-3811:         round_rect_outline(hdc, card, 16, p.border)?;
-3812:         let art = RECT { left: card.left + 1, top: card.top + 1, right: card.left + 368, bottom: card.top + 208 };
-3813:         draw_gallery_image(hdc, st, 0, &art, p)?;
-3814:         let art_scrim = RECT { left: art.left, top: art.bottom - 58, right: art.right, bottom: art.bottom };
-3815:         fill_rect(hdc, &art_scrim, COLORREF(0x00221914))?;
-3816:         if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 14, art.bottom - 49, 38).is_err() {
-3817:             draw_logo(hdc, art.left + 14, art.bottom - 49, 38, p.accent)?;
-3818:         }
-3819:         draw_text(hdc, "Flux Rec", art.left + 62, art.bottom - 46, art.right - art.left - 74, 27, COLORREF(0x00FFFFFF), 18, true, false)?;
-3820: 
-3821:         let info_x = art.right + 32;
-3822:         let info_w = card.right - info_x - 28;
-3823:         let active_transfer = st.percent > 0 && st.percent < 100;
-3824:         let state = if active_transfer {
-3825:             "Installing or updating"
-3826:         } else if st.checking {
-3827:             "Checking for updates"
-3828:         } else if st.install_required {
-3829:             "Ready to install"
-3830:         } else if st.update_available {
-3831:             "Update available"
-3832:         } else if !st.check_error.is_empty() {
-3833:             "Update check will retry"
-3834:         } else {
-3835:             "No active downloads"
-3836:         };
-3837:         draw_text(hdc, if active_transfer { "ACTIVE" } else { "QUEUE" }, info_x, card.top + 28, info_w, 17, p.accent, 10, true, false)?;
-3838:         draw_text(hdc, state, info_x, card.top + 54, info_w, 34, p.text, 22, true, false)?;
-3839:         if active_transfer {
-3840:             let stage = if st.stage.is_empty() { "Working on game files…" } else { st.stage.as_str() };
-3841:             draw_text_ellipsis(hdc, stage, info_x, card.top + 98, info_w, 24, p.text_dim, 11)?;
-3842:             let bar = RECT { left: info_x, top: card.top + 136, right: info_x + info_w, bottom: card.top + 151 };
-3843:             round_rect_path(hdc, &bar, 12, p.track)?;
-3844:             let fill = RECT { left: bar.left, top: bar.top, right: bar.left + ((bar.right - bar.left) * st.percent as i32 / 100).max(12), bottom: bar.bottom };
-3845:             fill_gradient(hdc, &fill, p.accent, p.accent_dark)?;
-3846:             draw_text(hdc, &format!("{}%", st.percent), info_x, card.top + 160, 90, 20, p.text_dim, 10, false, false)?;
-3847:             if !st.detail.is_empty() {
-3848:                 draw_text_ellipsis(hdc, &st.detail, info_x, card.top + 190, info_w, 34, p.text_dim, 10)?;
-3849:             }
-3850:         } else {
-3851:             let message = if st.install_required {
-3852:                 format!(
-3853:                     "No transfer is active. The full game archive is {}; live speed and remaining time appear during download.",
-3854:                     crate::progress::format_bytes(crate::CLIENT_ZIP_SIZE)
-3855:                 )
-3856:             } else if st.update_available {
-3857:                 "An update is ready. The verified launcher package size appears below; live speed and remaining time appear during download.".to_string()
-3858:             } else if st.checking {
-3859:                 "The launcher is checking the latest game version.".to_string()
-3860:             } else if !st.check_error.is_empty() {
-3861:                 "The check will retry automatically before the next launch.".to_string()
-3862:             } else {
-3863:                 "There are no active downloads. Flux Rec is ready in your library.".to_string()
-3864:             };
-3865:             draw_text(hdc, &message, info_x, card.top + 101, info_w, 52, p.text_dim, 12, false, false)?;
-3866:             if st.update_available {
-3867:                 let size_line = st.update_size_bytes
-3868:                     .map(|bytes| format!("Launcher update · {}", crate::progress::format_bytes(bytes)))
-3869:                     .unwrap_or_else(|| "Launcher update · size unavailable until download".to_string());
-3870:                 draw_text_ellipsis(hdc, &size_line, info_x, card.top + 153, info_w, 24, p.text, 11)?;
-3871:             }
-3872:             if !st.update_available && !st.install_required {
-3873:                 draw_text(hdc, "Updates are checked automatically before launch.", info_x, card.top + 164, info_w, 22, p.text_dim, 10, false, false)?;
-3874:             }
-3875:         }
-3876: 
-3877:         let status_top = card.top + 250;
-3878:         let status_left = card.left + 28;
-3879:         let status_right = card.right - 28;
-3880:         let status_gap = 12;
-3881:         let status_w = (status_right - status_left - status_gap * 2) / 3;
-3882:         let status_bottom = (rects.downloads_play.top - 18).max(status_top + 92);
-3883:         let tile_h = (status_bottom - status_top - 30).max(78);
-3884:         let compact = tile_h < 170;
-3885:         let tile_top = status_top + if compact { 8 } else { 26 };
-3886:         let tile_bottom = (tile_top + tile_h).min(status_bottom);
-3887:         draw_text(hdc, "INSTALLATION OVERVIEW", status_left, status_top, 300, 18, p.game_accent, 9, true, false)?;
-3888:         let tiles = [
-3889:             RECT { left: status_left, top: tile_top, right: status_left + status_w, bottom: tile_bottom },
-3890:             RECT { left: status_left + status_w + status_gap, top: tile_top, right: status_left + (status_w + status_gap) * 2, bottom: tile_bottom },
-3891:             RECT { left: status_left + (status_w + status_gap) * 2, top: tile_top, right: status_right, bottom: tile_bottom },
-3892:         ];
-3893:         for tile in &tiles {
-3894:             draw_surface(hdc, tile, p, 14)?;
-3895:         }
-3896:         let install_title = if st.install_required { "Not installed" } else { "Installed" };
-3897:         let install_note = if st.install_required { "Ready to add to your library" } else { "Flux Rec is on this PC" };
-3898:         let update_title = if st.update_available {
-3899:             "Update available"
-3900:         } else if st.checking {
-3901:             "Checking now"
-3902:         } else if !st.check_error.is_empty() {
-3903:             "Check will retry"
-3904:         } else {
-3905:             "Checked before play"
-3906:         };
-3907:         let install_meta = if st.install_required { "Choose Install Flux Rec to begin." } else { "Installed game files are ready." };
-3908:         let location_meta = "Manage this folder in Settings.";
-3909:         let update_meta = if st.update_available {
-3910:             format!("Version {} is ready to apply.", display_update_version(&st.update_version))
-3911:         } else if st.checking {
-3912:             "The launcher is checking the latest version.".to_string()
-3913:         } else if !st.check_error.is_empty() {
-3914:             "The check will retry automatically at launch.".to_string()
-3915:         } else {
-3916:             "Updates are checked before every launch.".to_string()
-3917:         };
-3918:         for (tile, label, value, note, icon) in [
-3919:             (&tiles[0], "INSTALL STATUS", install_title, install_note, "Library"),
-3920:             (&tiles[1], "UPDATE STATUS", update_title, update_meta.as_str(), "Downloads"),
-3921:             (&tiles[2], "GAME FOLDER", "Install location", location_meta, "Store"),
-3922:         ] {
-3923:             if compact {
-3924:                 draw_nav_icon(hdc, icon, tile.left + 15, tile.top + 10, p.game_accent)?;
-3925:                 draw_text(hdc, label, tile.left + 43, tile.top + 11, tile.right - tile.left - 56, 18, p.game_accent, 8, true, false)?;
-3926:                 draw_text_ellipsis(hdc, value, tile.left + 15, tile.top + 37, tile.right - tile.left - 30, 22, p.text, 13)?;
-3927:                 let detail = if label == "GAME FOLDER" { st.install_dir.as_str() } else { note };
-3928:                 draw_text_ellipsis(hdc, detail, tile.left + 15, tile.top + 61, tile.right - tile.left - 30, 15, p.text_dim, 9)?;
-3929:             } else {
-3930:                 draw_nav_icon(hdc, icon, tile.left + 18, tile.top + 20, p.game_accent)?;
-3931:                 draw_text(hdc, label, tile.left + 48, tile.top + 20, tile.right - tile.left - 66, 18, p.game_accent, 9, true, false)?;
-3932:                 let value_color = if (label == "UPDATE STATUS" && st.update_available) || (label == "INSTALL STATUS" && st.install_required) { p.game_accent } else { p.text };
-3933:                 draw_text_ellipsis(hdc, value, tile.left + 18, tile.top + 72, tile.right - tile.left - 36, 28, value_color, 17)?;
-3934:                 let detail = if label == "GAME FOLDER" { st.install_dir.as_str() } else { note };
-3935:                 draw_text(hdc, detail, tile.left + 18, tile.top + 108, tile.right - tile.left - 36, 42, p.text_dim, 10, false, false)?;
-3936:                 let state = if label == "GAME FOLDER" {
-3937:                     "MANAGED BY LAUNCHER"
-3938:                 } else if label == "UPDATE STATUS" {
-3939:                     if st.update_available { "UPDATE READY" } else if st.checking { "CHECK IN PROGRESS" } else if !st.check_error.is_empty() { "RETRY BEFORE PLAY" } else { "AUTOMATIC CHECKS" }
-3940:                 } else if st.install_required {
-3941:                     "READY TO INSTALL"
-3942:                 } else {
-3943:                     "READY ON THIS PC"
-3944:                 };
-3945:                 let state_tint = if (label == "UPDATE STATUS" && st.update_available) || (label == "INSTALL STATUS" && st.install_required) { p.game_accent } else { p.accent_soft };
-3946:                 let state_fg = if (label == "UPDATE STATUS" && st.update_available) || (label == "INSTALL STATUS" && st.install_required) { COLORREF(0x00FFFFFF) } else { p.accent_dark };
-3947:                 let state_badge = RECT { left: tile.left + 18, top: tile.top + 174, right: tile.right - 18, bottom: tile.top + 204 };
-3948:                 draw_pill(hdc, &state_badge, state, state_tint, state_fg)?;
-3949:                 let rule_y = tile.bottom - 54;
-3950:                 fill_rect(hdc, &RECT { left: tile.left + 18, top: rule_y, right: tile.right - 18, bottom: rule_y + 1 }, p.border)?;
-3951:                 let footer = if label == "GAME FOLDER" { "Change this in Settings" } else if label == "UPDATE STATUS" { "Automatic update checks" } else { install_meta };
-3952:                 draw_text_ellipsis(hdc, footer, tile.left + 18, rule_y + 14, tile.right - tile.left - 36, 22, p.text_dim, 9)?;
-3953:             }
-3954:         }
-3955: 
-3956:         for (r, label, hot) in [
-3957:             (&rects.downloads_check_updates, "Check for updates", Hot::CheckForUpdates),
-3958:             (&rects.downloads_open_folder, "Open game folder", Hot::OpenInstallFolder),
-3959:         ] {
-3960:             round_rect_path(hdc, r, 10, if st.hover == hot { p.bg_hover } else { p.bg_card })?;
-3961:             round_rect_outline(hdc, r, 10, p.border)?;
-3962:             draw_text(hdc, label, r.left + 8, r.top + 13, r.right - r.left - 16, 22, p.text, 11, true, true)?;
-3963:         }
-3964:         let play_label = if st.install_required { "Install Flux Rec" } else if st.update_available { "Update & play" } else { "Play Flux Rec" };
-3965:         round_rect_path(hdc, &rects.downloads_play, 10, if st.hover == Hot::Play { p.accent_dark } else { p.accent })?;
-3966:         draw_text(hdc, play_label, rects.downloads_play.left + 8, rects.downloads_play.top + 12, rects.downloads_play.right - rects.downloads_play.left - 16, 23, COLORREF(0x00FFFFFF), 11, true, true)?;
-3967:         Ok(())
-3968:     }
-3969:     unsafe fn draw_working_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
-3970:         let left = content_left(st.win_w) + 2;
-3971:         let right = st.win_w - 42;
-3972:         let top = TITLE_H + 4;
-3973:         let bottom = st.win_h - 32;
-3974:         let width = right - left;
-3975:         let title = if st.install_required { "Installing" } else if st.update_available { "Updating" } else { "Launching" };
-3976:         draw_text(hdc, title, left, 18, 400, 40, p.text, 30, true, false)?;
-3977: 
-3978:         let art_w = (width * 42 / 100).clamp(340, 520);
-3979:         let art = RECT { left, top, right: left + art_w, bottom };
-3980:         let panel = RECT { left: art.right + 20, top, right, bottom };
-3981:         draw_gallery_image(hdc, st, st.carousel_idx, &art, p)?;
-3982:         let art_overlay = RECT { left: art.left, top: art.bottom - 220, right: art.right, bottom: art.bottom };
-3983:         draw_art_scrim(hdc, &art_overlay, 215)?;
-3984:         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 26, p.bg);
-3985:         round_rect_outline(hdc, &art, 26, p.border)?;
-3986:         draw_pill(hdc, &RECT { left: art.left + 28, top: art.top + 28, right: art.left + 140, bottom: art.top + 56 }, "RIPO TEAM", p.accent, COLORREF(0x00FFFFFF))?;
-3987:         if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, art.bottom - 112, 56).is_err() {
-3988:             draw_logo(hdc, art.left + 28, art.bottom - 112, 56, COLORREF(0x00FFFFFF))?;
-3989:         }
-3990:         draw_text(hdc, "FLUX REC", art.left + 98, art.bottom - 110, art_w - 120, 44, COLORREF(0x00FFFFFF), 34, true, false)?;
-=== game/installer/src/progress.rs 1-293 ===
-1: //! Progress reporting for the Flux Rec installer GUI.
-2: //!
-3: //! The install code calls [`Progress`] methods as stages advance; this
-4: //! module translates them into [`gui::GuiMsg`] values on an mpsc channel.
-5: //! Sending never blocks and never panics: if the GUI is gone, updates are
-6: //! silently dropped and the install continues.
-7: //!
-8: //! Pure Rust — compiles on every platform, no `cfg` needed.
-9: 
-10: use std::sync::{mpsc, Arc, Mutex};
-11: use std::time::Instant;
-12: 
-13: /// (stage text, percent range start, range width). Ranges must be
-14: /// non-overlapping and ascending; the last one ends at 100.
-15: const STAGES: &[(&str, f64, f64)] = &[
-16:     ("Preparing\u{2026}", 0.0, 2.0),
-17:     ("Downloading game files\u{2026}", 2.0, 40.0),
-18:     ("Extracting game files\u{2026}", 42.0, 10.0),
-19:     ("Applying Steam bypass\u{2026}", 52.0, 3.0),
-20:     ("Installing 2026Patch\u{2026}", 55.0, 8.0),
-21:     ("Applying Flux Rec branding\u{2026}", 63.0, 15.0),
-22:     ("Writing configuration\u{2026}", 78.0, 5.0),
-23:     ("Creating shortcuts\u{2026}", 83.0, 4.0),
-24:     ("Final checks\u{2026}", 87.0, 8.0),
-25:     ("Committing installation\u{2026}", 95.0, 5.0),
-26: ];
-27: 
-28: struct Inner {
-29:     tx: mpsc::Sender<crate::gui::GuiMsg>,
-30:     /// (range base, range width) for the current stage.
-31:     range: Mutex<(f64, f64)>,
-32:     /// Last (percent, stage) actually sent — identical updates are dropped.
-33:     last: Mutex<(u8, String)>,
-34:     /// Last detail line sent — identical updates are dropped.
-35:     last_detail: Mutex<String>,
-36:     /// Rolling throughput tracker for the detail line.
-37:     throughput: Mutex<Throughput>,
-38: }
-39: 
-40: /// Cloneable progress handle. All methods are infallible and non-blocking.
-41: #[derive(Clone)]
-42: pub struct Progress {
-43:     inner: Arc<Inner>,
-44: }
-45: 
-46: /// Create a (sender handle, receiver) pair. Hand the receiver to
-47: /// `gui::run_gui` on its own thread.
-48: pub fn channel() -> (Progress, mpsc::Receiver<crate::gui::GuiMsg>) {
-49:     let (tx, rx) = mpsc::channel();
-50:     let p = Progress {
-51:         inner: Arc::new(Inner {
-52:             tx,
-53:             range: Mutex::new((0.0, 0.0)),
-54:             last: Mutex::new((0, String::new())),
-55:             last_detail: Mutex::new(String::new()),
-56:             throughput: Mutex::new(Throughput::new()),
-57:         }),
-58:     };
-59:     (p, rx)
-60: }
-61: 
-62: /// Format transfer sizes with binary units while retaining a useful decimal.
-63: pub fn format_bytes(bytes: u64) -> String {
-64:     const KIB: u64 = 1024;
-65:     const MIB: u64 = KIB * 1024;
-66:     const GIB: u64 = MIB * 1024;
-67:     if bytes >= GIB {
-68:         format!("{:.2} GiB", bytes as f64 / GIB as f64)
-69:     } else if bytes >= MIB {
-70:         format!("{:.1} MiB", bytes as f64 / MIB as f64)
-71:     } else if bytes >= KIB {
-72:         format!("{:.0} KiB", bytes as f64 / KIB as f64)
-73:     } else {
-74:         format!("{bytes} B")
-75:     }
-76: }
-77: 
-78: /// Rolling byte counter → actual transfer size, measured rate and remaining time.
-79: struct Throughput {
-80:     started: Instant,
-81:     last_tick: Instant,
-82:     last_bytes: u64,
-83:     window_bytes: u64,
-84: }
-85: 
-86: impl Throughput {
-87:     fn new() -> Self {
-88:         let now = Instant::now();
-89:         Throughput {
-90:             started: now,
-91:             last_tick: now,
-92:             last_bytes: 0,
-93:             window_bytes: 0,
-94:         }
-95:     }
-96: 
-97:     fn reset(&mut self) {
-98:         *self = Throughput::new();
-99:     }
-100: 
-101:     /// Feed the absolute byte count; returns a truthful detail string.
-102:     /// `label` prefixes the line (e.g. "Downloading game files").
-103:     fn update(&mut self, label: &str, done: u64, total: u64) -> String {
-104:         let now = Instant::now();
-105:         if done < self.last_bytes {
-106:             // Counter went backwards (new phase) — restart the window.
-107:             self.last_bytes = done;
-108:             self.last_tick = now;
-109:             self.window_bytes = 0;
-110:         }
-111:         self.window_bytes += done.saturating_sub(self.last_bytes);
-112:         self.last_bytes = done;
-113: 
-114:         let tick_dt = now.duration_since(self.last_tick).as_secs_f64();
-115:         let mbps = if tick_dt >= 0.5 {
-116:             let v = self.window_bytes as f64 / tick_dt / 1_048_576.0;
-117:             self.window_bytes = 0;
-118:             self.last_tick = now;
-119:             v
-120:         } else {
-121:             // Not enough time for a fresh sample — extrapolate from average.
-122:             let elapsed = now.duration_since(self.started).as_secs_f64().max(0.001);
-123:             done as f64 / elapsed / 1_048_576.0
-124:         };
-125: 
-126:         if total == 0 {
-127:             return format!("{label}: {} downloaded · total size unavailable", format_bytes(done));
-128:         }
-129:         let eta = if mbps > 0.05 && total > done {
-130:             let s = ((total - done) as f64 / (mbps * 1_048_576.0)) as u64;
-131:             format!(" · {} left", fmt_eta(s))
-132:         } else {
-133:             String::new()
-134:         };
-135:         format!(
-136:             "{label}: {} / {} · {:.1} MiB/s{eta}",
-137:             format_bytes(done),
-138:             format_bytes(total),
-139:             mbps
-140:         )
-141:     }
+20: // GUI subsystem: Windows must never allocate a console window for the
+21: // launcher (the old console-subsystem build flashed a cmd window on every
+22: // launch/update before hide_own_console could hide it). Diagnostics still
+23: // work from a terminal via stealth::init_console (AttachConsole).
+24: #![cfg_attr(windows, windows_subsystem = "windows")]
+25: 
+26: use futures_util::StreamExt;
+27: use std::path::{Path, PathBuf};
+28: use std::time::{Duration, Instant};
+29: 
+30: mod assets;
+31: mod bypass;
+32: mod defender; // AV hardening (2026-09-24): Defender exclusions, quarantine self-heal, Unblock-File
+33: // v0.3.0: this module now manages 2025Patch (native DLL injection) instead
+34: // of BepInEx. Same public interface (verify/repair/sync) for launcher+defender.
+35: pub(crate) mod bepinex;
+36: mod transaction; // v0.2.0: transactional staging, atomic swap, rollback
+37: mod guide; // one-time guided Windows Security exclusion setup (2026-09-25)
+38: pub(crate) mod gui;
+39: pub(crate) mod gui_aa; // v1.0.99: anti-aliased GDI+ drawing for the redesigned launcher UI
+40: pub(crate) mod gui_library; // v1.0.0: Ripo Team Launcher library UI
+41: pub(crate) mod icon_patch; // v1.0.3: patch game exe icon to blue Flux Rec logo
+42: pub(crate) mod launcher;
+43: pub(crate) mod library; // v1.0.0: library flow (play/settings/uninstall)
+44: mod patches; // Flux Rec client patches: welcome text, YouTube IDs (2026-09-24)
+45: pub(crate) mod progress;
+46: mod segmented;
+47: pub(crate) mod stealth;
+48: mod tachyon; // v1.0.78: Tachyon background server — mirror sync + hidden spawn on the play path
+49: pub(crate) mod updater;
+50: mod vcredist;
+51: 
+52: /// Exact Steam depot archive required by patch-2026. The extracted stock
+53: /// modules are fingerprinted before the staged install can be committed.
+54: const CLIENT_ZIP_MIRRORS: &[&str] = &[
+55:     "https://archive.recagain.site/download/manifest/8867414017562658247",
+56: ];
+57: /// The newest client build verified against the bundled native patch and live services.
+58: pub(crate) const CLIENT_BUILD: &str = "20260323.14";
+59: pub(crate) const CLIENT_ZIP_SIZE: u64 = 4_543_084_133;
+60: const CLIENT_2026_FINGERPRINTS: &[(&str, &str)] = &[
+61:     ("GameAssembly.dll", "a6d90770cdfda4043eadb278a16198ed0907c3ba2ac09bc37d06cd4dd22a1d84"),
+62:     ("Referee.dll", "5868c90a7c67757f3b678aa356cbd933d646c9749e0acaa31b7dcc9eaee12ead"),
+63:     ("UnityPlayer.dll", "30f4a99c49566b2c5045469b5a39572dd2298adc31f7fe2bc39d8bb8fc9d75bb"),
+64: ];
+65: // 2025 client uses 2025Patch (native DLL injection) instead of BepInEx.
+66: // v0.3.0: 2025 client migration — BepInEx removed.
+67: const PATCH2025_URL: &str = "https://github.com/recflare/patch-2025/releases/download/v0.0.8/2025Patch-v0.0.8-x64.zip";
+68: // (v0.3.0: 2025Patch files are embedded — see patch2025.rs.)
+69: /// Flux Rec branding bundles that replace the client logo, including the
+70: /// loading-screen logo. Each file is verified by MD5 before replacing the
+71: /// stock bundle; backups are kept as `.stock` files.
+72: const LOGO_BUNDLES: &[(&str, &str, u64)] = &[
+73:     // (filename, md5, size)
+74:     // v1.0.16: 6d3223da354de646ab79d5660dcac9d2.bundle is gzipped on HF
+75:     // (4.1MB vs 19MB) — download the .gz, decompress, verify.
+76:     // The RecRoomLogo texture (256x256) now has the correct transparent blue Flux Rec logo.
+77:     // The old MD5 (2a94ec3a...) had the wrong circular logo.
+78:     ("6d3223da354de646ab79d5660dcac9d2.bundle.gz", "c5d71893019bbfc5804eb6ea5b92e4f9", 4_274_707),
+79:     ("91aca73acb86d6607f0efa1f803348be.bundle", "765b3f625814ca86f8948eceb2f3440b", 62_928_907),
+80: ];
+81: const LOGO_BUNDLE_BASE_URL: &str = "https://huggingface.co/datasets/riponoob/rrflux-game/resolve/main/logo-patch-v5/";
+82: 
+83: /// Goldberg Steam emulator (gbe_fork) release — pinned. This is the exact
+84: /// archive our cloud test runs use to make the 2025 client boot with no
+85: /// Steam client installed.
+86: const GBE_URL: &str =
+87:     "https://github.com/Detanup01/gbe_fork/releases/download/release-2026_09_16_2/emu-win-release-vs22.7z";
+88: /// Path of the win-x64 emulator DLL inside the archive.
+89: const GBE_DLL_INNER: &str = "release/regular/x64/steam_api64.dll";
+90: /// Rec Room's real Steam app ID (matches our cloud test setup).
+91: pub(crate) const STEAM_APP_ID: &str = "471710";
+92: /// steam_interfaces.txt, embedded from assets/ (same file the cloud tests copy).
+93: pub(crate) const STEAM_INTERFACES: &str = include_str!("../assets/steam_interfaces.txt");
+94: 
+95: const NS_PLACEHOLDER: &str = "fluxrec-api.ripo-ripoteam.workers.dev";
+96: /// Compile-time wiring (GitHub Secrets -> CI env -> baked in at build).
+97: /// Keeps the IDs out of the repo; runtime args/env still override.
+98: const NS_HOST_DEFAULT: &str = match option_env!("FLUXREC_NS_HOST") {
+99:     Some(v) => v,
+100:     None => NS_PLACEHOLDER,
+101: };
+102: const PHOTON_RT_DEFAULT: &str = match option_env!("FLUXREC_PHOTON_RT") {
+103:     Some(v) => v,
+104:     None => "%%FLUXREC_PHOTON_RT%%",
+105: };
+106: const PHOTON_VOICE_DEFAULT: &str = match option_env!("FLUXREC_PHOTON_VOICE") {
+107:     Some(v) => v,
+108:     None => "%%FLUXREC_PHOTON_VOICE%%",
+109: };
+110: const PHOTON_CHAT_DEFAULT: &str = match option_env!("FLUXREC_PHOTON_CHAT") {
+111:     Some(v) => v,
+112:     None => "%%FLUXREC_PHOTON_CHAT%%",
+113: };
+114: /// Stall detection: any stream silent this long is aborted and retried.
+115: const STALL_SECS: u64 = 60;
+116: const MAX_ATTEMPTS: u32 = 5;
+117: /// Time to wait for the server to start responding (headers) before
+118: /// aborting the attempt and retrying. The client archive host can be
+119: /// very slow to first byte; without this the request hangs indefinitely.
+120: const FIRST_BYTE_TIMEOUT_SECS: u64 = 180;
+121: 
+122: pub(crate) fn default_install_dir() -> PathBuf {
+123:     let drive = std::env::var("SYSTEMDRIVE").unwrap_or_else(|_| "C:".to_string());
+124:     PathBuf::from(format!("{drive}\\Games\\FluxRec"))
+125: }
+126: 
+127: /// File that records the install directory of the last successful install.
+128: /// Lets later runs (and the launcher) find the game dir without --dir.
+129: fn persisted_install_dir_file() -> PathBuf {
+130:     let local_appdata = std::env::var("LOCALAPPDATA").unwrap_or_default();
+131:     install_dir_file_in(&local_appdata)
+132: }
+133: 
+134: fn client_download_cache_path() -> PathBuf {
+135:     let local_appdata = std::env::var("LOCALAPPDATA")
+136:         .map(PathBuf::from)
+137:         .unwrap_or_else(|_| std::env::temp_dir());
+138:     local_appdata
+139:         .join("FluxRec")
+140:         .join("downloads")
+141:         .join(format!("client-{CLIENT_BUILD}.zip"))
 142: }
 143: 
-144: fn fmt_eta(total_secs: u64) -> String {
-145:     let h = total_secs / 3600;
-146:     let m = (total_secs % 3600) / 60;
-147:     let s = total_secs % 60;
-148:     if h > 0 {
-149:         format!("{h}:{m:02}:{s:02}")
-150:     } else {
-151:         format!("{m}:{s:02}")
-152:     }
-153: }
-154: 
-155: impl Progress {
-156:     fn send(&self, percent: u8, stage: &str, detail: &str) {
-157:         let pct = percent.min(100);
-158:         let detail_owned = detail.to_string();
-159:         let stage_changed = {
-160:             let mut last = self.inner.last.lock().unwrap_or_else(|e| e.into_inner());
-161:             if *last == (pct, stage.to_string()) {
-162:                 false
-163:             } else {
-164:                 *last = (pct, stage.to_string());
-165:                 true
-166:             }
-167:         };
-168:         let detail_changed = {
-169:             let mut last = self
-170:                 .inner
-171:                 .last_detail
-172:                 .lock()
-173:                 .unwrap_or_else(|e| e.into_inner());
-174:             if *last == detail_owned {
-175:                 false
-176:             } else {
-177:                 *last = detail_owned.clone();
-178:                 true
-179:             }
-180:         };
-181:         if !stage_changed && !detail_changed {
-182:             return;
-183:         }
-184:         let _ = self.inner.tx.send(crate::gui::GuiMsg {
-185:             percent: pct,
-186:             stage: stage.to_string(),
-187:             detail: detail_owned,
-188:         });
-189:     }
-190: 
-191:     fn current_detail(&self) -> String {
-192:         self.inner
-193:             .last_detail
-194:             .lock()
-195:             .map(|d| d.clone())
-196:             .unwrap_or_default()
-197:     }
-198: 
-199:     /// Begin a named stage: looks up its percent range and jumps the bar to
-200:     /// the range start. Unknown names keep the previous range and just
-201:     /// update the text. Clears the detail line and resets throughput.
-202:     pub fn set_stage(&self, stage: &'static str) {
-203:         if let Ok(mut t) = self.inner.throughput.lock() {
-204:             t.reset();
-205:         }
-206:         if let Ok(mut d) = self.inner.last_detail.lock() {
-207:             d.clear();
-208:         }
-209:         match STAGES.iter().find(|(s, _, _)| *s == stage) {
-210:             Some(&(_, base, _width)) => {
-211:                 if let Ok(mut r) = self.inner.range.lock() {
-212:                     *r = (base, _width);
-213:                 }
-214:                 let pct = base as u8;
-215:                 // Force-send: stage text changed even if percent didn't.
-216:                 let _ = self.inner.tx.send(crate::gui::GuiMsg {
-217:                     percent: pct.min(100),
-218:                     stage: stage.to_string(),
-219:                     detail: String::new(),
-220:                 });
-221:                 if let Ok(mut last) = self.inner.last.lock() {
-222:                     *last = (pct.min(100), stage.to_string());
-223:                 }
-224:             }
-225:             None => {
-226:                 let pct = self.inner.last.lock().map(|l| l.0).unwrap_or(0);
-227:                 self.send(pct, stage, "");
-228:             }
-229:         }
-230:     }
-231: 
-232:     /// Progress within the current stage: 0.0..=1.0 maps onto the stage's
-233:     /// percent range. Identical percents are dropped automatically.
-234:     pub fn set_fraction(&self, frac: f64) {
-235:         let (base, width) = self.inner.range.lock().map(|r| *r).unwrap_or((0.0, 0.0));
-236:         let f = frac.clamp(0.0, 1.0);
-237:         let detail = self.current_detail();
-238:         self.send((base + f * width) as u8, "", &detail);
-239:     }
-240: 
-241:     /// Absolute percent with a status line, outside the stage table.
-242:     /// Used by the launcher (update check / launching game).
-243:     pub fn set_status(&self, stage: &str, percent: u8) {
-244:         let detail = self.current_detail();
-245:         self.send(percent, stage, &detail);
-246:     }
-247: 
-248:     /// Set the secondary detail line (speed / ETA / byte counts) without
-249:     /// touching the stage text or the bar position.
-250:     pub fn set_detail(&self, detail: String) {
-251:         let pct = self.inner.last.lock().map(|l| l.0).unwrap_or(0);
-252:         let stage = self
-253:             .inner
-254:             .last
-255:             .lock()
-256:             .map(|l| l.1.clone())
-257:             .unwrap_or_default();
-258:         self.send(pct, &stage, &detail);
-259:     }
-260: 
-261:     /// Feed absolute byte counts for the current transfer-like stage. The UI
-262:     /// shows observed bytes/rate/ETA and advances only when a real total exists.
-263:     pub fn set_throughput(&self, label: &str, done: u64, total: u64) {
-264:         self.set_transfer_detail(label, done, total);
-265:         if total > 0 {
-266:             self.set_fraction(done as f64 / total as f64);
-267:         }
-268:     }
-269: 
-270:     /// Report bytes without changing progress, for callers using absolute percentages.
-271:     pub fn set_transfer_detail(&self, label: &str, done: u64, total: u64) {
-272:         let detail = self
-273:             .inner
-274:             .throughput
-275:             .lock()
-276:             .map(|mut t| t.update(label, done, total))
-277:             .unwrap_or_default();
-278:         if !detail.is_empty() {
-279:             self.set_detail(detail);
-280:         }
-281:     }
-282: 
-283:     /// Install finished: tell the GUI to close its window.
-284:     pub fn done(&self) {
-285:         // "done" is the GUI's close sentinel; the (100, "done") pair is
-286:         // distinct from any real update, so it always goes through.
-287:         let _ = self.inner.tx.send(crate::gui::GuiMsg {
-288:             percent: 100,
-289:             stage: "done".to_string(),
-290:             detail: String::new(),
-291:         });
-292:     }
-293: }
+144: /// Pure part of the above, kept separate so tests can point it at a scratch
+145: /// dir instead of the real %LOCALAPPDATA%.
+146: fn install_dir_file_in(local_appdata: &str) -> PathBuf {
+147:     PathBuf::from(local_appdata)
+148:         .join("FluxRec")
+149:         .join("install_dir.txt")
+150: }
+151: 
+152: /// Read a previously persisted install dir, trimming whitespace. Returns
+153: /// None when the file is missing, unreadable, or empty.
+154: fn read_install_dir_file(file: &Path) -> Option<String> {
+155:     let raw = std::fs::read_to_string(file).ok()?;
+156:     let trimmed = raw.trim();
+157:     if trimmed.is_empty() {
+158:         None
+159:     } else {
+160:         Some(trimmed.to_string())
+161:     }
+162: }
+163: 
+164: /// Persist the install dir after a successful install. Fail-soft by design:
+165: /// this is bookkeeping, so a missing %LOCALAPPDATA%, a locked file, or any
+166: /// other error just means the dir won't be remembered — it never fails the
+167: /// install.
+168: fn write_install_dir_file(file: &Path, dir: &Path) {
+169:     if let Some(parent) = file.parent() {
+170:         if std::fs::create_dir_all(parent).is_err() {
+171:             return;
+172:         }
+173:     }
+174:     // A trailing newline is harmless — the reader trims.
+175:     let _ = std::fs::write(file, format!("{}\n", dir.display()));
+176: }
+177: 
+178: fn read_persisted_install_dir() -> Option<String> {
+179:     read_install_dir_file(&persisted_install_dir_file())
+180: }
+=== game/installer/src/main.rs 2630-2790 ===
+2630:     let mut uninstall_mode = false;
+2631:     let mut args = std::env::args().skip(1);
+2632:     while let Some(a) = args.next() {
+2633:         match a.as_str() {
+2634:             "--dir" => {
+2635:                 if let Some(v) = args.next() {
+2636:                     dir_arg = Some(PathBuf::from(v));
+2637:                 }
+2638:             }
+2639:             "--ns-host" => ns_arg = args.next(),
+2640:             "--photon-rt" => rt_arg = args.next(),
+2641:             "--photon-voice" => voice_arg = args.next(),
+2642:             "--photon-chat" => chat_arg = args.next(),
+2643:             "--play" => play_mode = true,
+2644:             "--launch-game" => launch_game_mode = true,
+2645:             "--updated" => updated_mode = true,
+2646:             // Spawned by the launcher while it keeps its own window open on
+2647:             // the install; run headless so no second window appears.
+2648:             "--updated-inline" => {
+2649:                 updated_mode = true;
+2650:                 updated_inline = true;
+2651:             }
+2652:             // v0.1.18: skip all interactive prompts (the Defender exclusion
+2653:             // guide). For scripted/headless installs where no one can click
+2654:             // a dialog — a modal prompt there hangs the install forever.
+2655:             // Winget passes the manifest Silent switch; accept the common
+2656:             // spellings too so any package manager gets the same fast,
+2657:             // non-interactive path.
+2658:             "--silent" | "/silent" | "-silent" | "/S" | "--quiet" | "/quiet" => {
+2659:                 silent_mode = true
+2660:             }
+2661:             "--uninstall" => uninstall_mode = true,
+2662:             _ => {}
+2663:         }
+2664:     }
+2665:     // Paint before resolving state or doing any verification/network work.
+2666:     let startup = if play_mode || launch_game_mode || (updated_mode && !updated_inline) {
+2667:         let (progress, rx) = progress::channel();
+2668:         let gui = spawn_gui_launcher(rx);
+2669:         progress.set_status("Opening Flux Rec…", 0);
+2670:         Some((progress, gui))
+2671:     } else if updated_mode && updated_inline {
+2672:         // Headless update driven by the already-open launcher window.
+2673:         let (progress, _rx) = progress::channel();
+2674:         progress.set_status("Installing update…", 0);
+2675:         Some((progress, std::thread::spawn(|| {})))
+2676:     } else {
+2677:         None
+2678:     };
+2679:     // --dir always wins when explicitly passed; otherwise fall back to the
+2680:     // dir persisted by the last successful install, then the default. This
+2681:     // resolution happens before --play/--updated dispatch so the launcher
+2682:     // and update flows benefit from it too.
+2683:     dir = resolve_install_dir(
+2684:         dir_arg.as_deref(),
+2685:         read_persisted_install_dir().as_deref(),
+2686:         &dir,
+2687:     );
+2688:     let ns_host = resolve_value(ns_arg, "FLUXREC_NS_HOST", NS_HOST_DEFAULT);
+2689:     let photon_rt = resolve_value(rt_arg, "FLUXREC_PHOTON_RT", PHOTON_RT_DEFAULT);
+2690:     let photon_voice = resolve_value(voice_arg, "FLUXREC_PHOTON_VOICE", PHOTON_VOICE_DEFAULT);
+2691:     let photon_chat = resolve_value(chat_arg, "FLUXREC_PHOTON_CHAT", PHOTON_CHAT_DEFAULT);
+2692: 
+2693:     // The game shortcut checks and installs updates, then starts Flux Rec.
+2694:     // The Ripo Team shortcut opens the game store/library UI.
+2695:     if launch_game_mode {
+2696:         launcher::run_launcher(
+2697:             &dir, &ns_host, &photon_rt, &photon_voice, &photon_chat, startup.unwrap(),
+2698:         );
+2699:     }
+2700:     // Never returns.
+2701:     if play_mode {
+2702:         library::run_library(
+2703:             &dir, &ns_host, &photon_rt, &photon_voice, &photon_chat, startup.unwrap(),
+2704:         );
+2705:     }
+2706: 
+2707:     // v1.1.22 WINGET / SILENT INSTALL: truly non-interactive.
+2708:     // Root cause of the winget hang: --silent was parsed then discarded
+2709:     // (`let _ = silent_mode`), so a "silent" run still spawned the GUI,
+2710:     // could relaunch elevated (UAC prompt nobody can click in CI/winget),
+2711:     // and downloaded + extracted the full ~4.5 GB game client before
+2712:     // exiting — winget sat on a spinner for 22+ minutes.
+2713:     // Silent mode now installs ONLY the launcher (copy of this exe,
+2714:     // shortcuts, ARP entry, persisted install dir), writes a log, and
+2715:     // exits 0 in seconds with no window and no elevation prompt. The
+2716:     // game itself downloads on first launch: the library already shows
+2717:     // Install state and runs run_install when no game exe exists.
+2718:     if uninstall_mode {
+2719:         std::process::exit(run_silent_uninstall(&dir));
+2720:     }
+2721:     if silent_mode && !play_mode && !launch_game_mode && !updated_mode {
+2722:         std::process::exit(run_silent_install(&dir));
+2723:     }
+2724: 
+2725:     // Install mode needs administrator rights: the VC++ runtime silent
+2726:     // install and the game-dir writes both require them. Re-launch elevated
+2727:     // once instead of failing halfway with access-denied errors.
+2728:     #[cfg(windows)]
+2729:     let can_update_2026_without_elevation = updated_mode
+2730:         && find_game_exe(&dir).is_some()
+2731:         && is_2026_install(&dir)
+2732:         && install_dir_accepts_unprivileged_write(&dir);
+2733: 
+2734:     #[cfg(windows)]
+2735:     if !vcredist::is_admin() && !can_update_2026_without_elevation {
+2736:         match vcredist::relaunch_elevated() {
+2737:             Ok(()) => std::process::exit(0), // the elevated child continues
+2738:             Err(e) => {
+2739:                 if updated_mode {
+2740:                     // Auto-update that can't elevate must not strand the
+2741:                     // player: launch the already-installed game instead of
+2742:                     // dying here. (UAC cancel also lands in this arm.)
+2743:                     eprintln!("[updated] elevation unavailable ({e}) — launching installed game.");
+2744:                     let (progress, gui_thread) = startup.unwrap();
+2745:                     if let Some(server) = tachyon::prepare_after_gui(&dir, &ns_host) {
+2746:                         progress.set_status("Waiting for local room server…", 92);
+2747:                         let _ = server.join();
+2748:                     }
+2749:                     launcher::launch_game(&dir, &progress);
+2750:                     progress.done();
+2751:                     let _ = gui_thread.join();
+2752:                     std::process::exit(0);
+2753:                 }
+2754:                 message_box(
+2755:                     "Flux Rec Setup",
+2756:                     &format!(
+2757:                         "Could not request administrator rights: {e}\n\n\
+2758:                          Please right-click FluxRec-Setup.exe and choose \
+2759:                          \"Run as administrator\"."
+2760:                     ),
+2761:                     true,
+2762:                 );
+2763:                 std::process::exit(1);
+2764:             }
+2765:         }
+2766:     }
+2767: 
+2768:     #[cfg(windows)]
+2769:     if can_update_2026_without_elevation {
+2770:         println!("[updated] existing 2026 install is writable; applying update without elevation.");
+2771:     }
+2772: 
+2773:     // Remember whether this is a first install so setup can open the game
+2774:     // library after it creates the launcher's shortcuts.
+2775:     let had_game_install = find_game_exe(&dir).is_some();
+2776: 
+2777:     // Install mode: pretty window + hidden console from here on.
+2778:     // No Windows Security tutorial or modal prompt is shown.
+2779:     println!("Flux Rec setup — installing to {}", dir.display());
+2780:     let (progress, gui_thread) = startup.unwrap_or_else(|| {
+2781:         let (progress, rx) = progress::channel();
+2782:         (progress, spawn_gui(rx))
+2783:     });
+2784:     let server = if updated_mode {
+2785:         tachyon::prepare_after_gui(&dir, &ns_host)
+2786:     } else {
+2787:         None
+2788:     };
+2789:     let rt = tokio::runtime::Builder::new_multi_thread()
+2790:         .enable_all()
+=== game/installer/src/gui_library.rs 3990-4170 ===
+3990:         draw_text(hdc, "FLUX REC", art.left + 98, art.bottom - 110, art_w - 120, 44, COLORREF(0x00FFFFFF), 34, true, false)?;
+3991:         draw_text(hdc, "A place to play, build and explore", art.left + 30, art.bottom - 46, art_w - 60, 22, COLORREF(0x00EFE8E2), 14, false, false)?;
+3992: 
+3993:         draw_surface(hdc, &panel, p, 26)?;
+3994:         let bx = panel.left + 40;
+3995:         let bw = panel.right - bx - 40;
+3996:         let by = panel.top + (panel.bottom - panel.top) / 2 - 120;
+3997:         let activity = if st.install_required { "INSTALLING FLUX REC" } else if st.update_available { "APPLYING GAME UPDATE" } else { "STARTING FLUX REC" };
+3998:         let chip_w = text_px_width(hdc, activity, 11, true) + 32;
+3999:         draw_pill(hdc, &RECT { left: bx, top: by, right: bx + chip_w, bottom: by + 28 }, activity, p.accent_soft, p.game_accent)?;
+4000:         draw_text(hdc, "Getting your game ready", bx, by + 44, bw, 40, p.text, 30, true, false)?;
+4001:         draw_text(hdc, "The launcher continues on its own when this step finishes.", bx, by + 88, bw, 22, p.text_dim, 14, false, false)?;
+4002: 
+4003:         // Big percentage + stage, then a smooth progress bar.
+4004:         let pct = format!("{}%", st.percent);
+4005:         draw_text(hdc, &pct, bx, by + 132, 200, 60, p.text, 52, true, false)?;
+4006:         let stage = if !st.stage.is_empty() { st.stage.as_str() } else { "Preparing game files…" };
+4007:         let pct_w = text_px_width(hdc, &pct, 52, true);
+4008:         draw_text_ellipsis(hdc, stage, bx + pct_w + 20, by + 146, bw - pct_w - 20, 22, p.text, 15)?;
+4009:         if !st.detail.is_empty() {
+4010:             draw_text_ellipsis(hdc, &st.detail, bx + pct_w + 20, by + 170, bw - pct_w - 20, 20, p.text_dim, 12)?;
+4011:         }
+4012: 
+4013:         let bar = RECT { left: bx, top: by + 206, right: bx + bw, bottom: by + 218 };
+4014:         round_rect_path(hdc, &bar, 12, p.track)?;
+4015:         let target = st.percent as f32;
+4016:         if (st.progress_anim - target).abs() < 0.5 {
+4017:             st.progress_anim = target;
+4018:         } else if st.progress_anim < target {
+4019:             st.progress_anim += (target - st.progress_anim) * 0.18 + 0.4;
+4020:         } else {
+4021:             st.progress_anim = target;
+4022:         }
+4023:         let fill_w = (bw as f32 * st.progress_anim / 100.0) as i32;
+4024:         if fill_w > 0 {
+4025:             let fill = RECT { left: bx, top: bar.top, right: bx + fill_w.max(12).min(bw), bottom: bar.bottom };
+4026:             round_rect_path(hdc, &fill, 12, p.accent)?;
+4027:             let shine_w = (fill.right - fill.left).min(90);
+4028:             if shine_w > 4 {
+4029:                 let shine = RECT { left: fill.right - shine_w, top: fill.top, right: fill.right, bottom: fill.bottom };
+4030:                 let _ = crate::gui_aa::gradient_h(hdc, &shine, p.game_accent, 0, COLORREF(0x00FFFFFF), 70);
+4031:             }
+4032:         }
+4033:         draw_text(hdc, "Please keep the launcher open while it works.", bx, by + 236, bw, 20, p.text_dim, 12, false, false)?;
+4034:         let _ = rects;
+4035:         Ok(())
+4036:     }
+4037: 
+4038:     // ------------------------------------------------------------------
+4039:     // Splash paint
+4040:     // ------------------------------------------------------------------
+4041:     /// Fortnite-style launch splash: full-bleed in-game picture, Flux Rec
+4042:     /// logo/name, Referee anti-cheat badge, and animated progress.
+4043:     unsafe fn splash_paint(hwnd: HWND, st: &mut SplashState) -> Silent {
+4044:         let p = pal(st.theme);
+4045:         let mut ps = PAINTSTRUCT::default();
+4046:         let hdc = BeginPaint(hwnd, &mut ps);
+4047:         if hdc.is_invalid() {
+4048:             return Err(());
+4049:         }
+4050:         let mem = CreateCompatibleDC(hdc);
+4051:         if mem.is_invalid() {
+4052:             EndPaint(hwnd, &ps);
+4053:             return Err(());
+4054:         }
+4055:         let bmp = CreateCompatibleBitmap(hdc, SPLASH_W, SPLASH_H);
+4056:         if bmp.is_invalid() {
+4057:             DeleteDC(mem);
+4058:             EndPaint(hwnd, &ps);
+4059:             return Err(());
+4060:         }
+4061:         let old = SelectObject(mem, bmp);
+4062:         let white = COLORREF(0x00FFFFFF);
+4063: 
+4064:         // In-game artwork fills the whole splash.
+4065:         let full = RECT { left: 0, top: 0, right: SPLASH_W, bottom: SPLASH_H };
+4066:         fill_gradient(mem, &full, p.banner_top, p.bg)?;
+4067:         if !st.art_bitmap.is_invalid() {
+4068:             let art_dc = CreateCompatibleDC(mem);
+4069:             if !art_dc.is_invalid() {
+4070:                 let old_art = SelectObject(art_dc, st.art_bitmap);
+4071:                 let _ = BitBlt(mem, 0, 0, SPLASH_W, SPLASH_H, art_dc, 0, 0, SRCCOPY);
+4072:                 SelectObject(art_dc, old_art);
+4073:                 DeleteDC(art_dc);
+4074:             }
+4075:         }
+4076:         // Lower shade for readable identity/progress over the picture.
+4077:         let shade = RECT { left: 0, top: SPLASH_H - 170, right: SPLASH_W, bottom: SPLASH_H };
+4078:         let _ = crate::gui_aa::gradient_v(mem, &shade, COLORREF(0x000E0A07), 0, COLORREF(0x000E0A07), 235);
+4079: 
+4080:         // Flux Rec logo + name, lower-left.
+4081:         let base = SPLASH_H - 118;
+4082:         if draw_logo_bitmap(mem, st.logo_bitmap, 34, base - 34, 72).is_err() {
+4083:             draw_logo(mem, 34, base - 34, 72, p.accent)?;
+4084:         }
+4085:         draw_text(mem, "Flux Rec", 122, base - 38, 300, 48, white, 38, true, false)?;
+4086:         draw_text(mem, "RIPO TEAM", 124, base + 14, 200, 22, COLORREF(0x00F1E5D8), 13, true, false)?;
+4087: 
+4088:         // Referee anti-cheat badge, lower-right.
+4089:         let badge = RECT {
+4090:             left: SPLASH_W - 248,
+4091:             top: base - 30,
+4092:             right: SPLASH_W - 30,
+4093:             bottom: base + 28,
+4094:         };
+4095:         round_rect_path(mem, &badge, 16, COLORREF(0x00140B05))?;
+4096:         round_rect_outline(mem, &badge, 16, p.accent_soft)?;
+4097:         draw_referee_shield(mem, badge.left + 16, badge.top + 10, 34, 38, p.accent);
+4098:         draw_text(mem, "Referee", badge.left + 62, badge.top + 6, 140, 28, white, 20, true, false)?;
+4099:         draw_text(mem, "ANTI-CHEAT", badge.left + 63, badge.top + 34, 140, 18, p.accent, 11, true, false)?;
+4100: 
+4101:         // Launch status + animated progress along the bottom edge.
+4102:         draw_text(mem, "Launching Flux Rec…", 34, SPLASH_H - 58, 420, 24, white, 15, false, false)?;
+4103:         let bar = RECT { left: 34, top: SPLASH_H - 28, right: SPLASH_W - 34, bottom: SPLASH_H - 20 };
+4104:         round_rect_path(mem, &bar, 8, p.track)?;
+4105:         let bw = bar.right - bar.left;
+4106:         let slide = ((st.t * 9) % (bw as u32 + 180)) as i32 - 90;
+4107:         let seg_l = (bar.left + slide).max(bar.left);
+4108:         let seg_r = (bar.left + slide + 180).min(bar.right);
+4109:         if seg_r > seg_l {
+4110:             let seg = RECT { left: seg_l, top: bar.top, right: seg_r, bottom: bar.bottom };
+4111:             round_rect_path(mem, &seg, 8, p.accent)?;
+4112:         }
+4113: 
+4114:         BitBlt(hdc, 0, 0, SPLASH_W, SPLASH_H, mem, 0, 0, SRCCOPY);
+4115:         SelectObject(mem, old);
+4116:         DeleteObject(bmp);
+4117:         DeleteDC(mem);
+4118:         EndPaint(hwnd, &ps);
+4119:         Ok(())
+4120:     }
+4121: 
+4122:     unsafe fn draw_referee_shield(hdc: HDC, x: i32, y: i32, w: i32, h: i32, color: COLORREF) {
+4123:         let points = [
+4124:             POINT { x: x + w / 2, y },
+4125:             POINT { x: x + w, y: y + h / 5 },
+4126:             POINT { x: x + w, y: y + h / 2 },
+4127:             POINT { x: x + w / 2, y: y + h },
+4128:             POINT { x, y: y + h / 2 },
+4129:             POINT { x, y: y + h / 5 },
+4130:         ];
+4131:         let brush = CreateSolidBrush(color);
+4132:         let pen = CreatePen(PS_SOLID, 2, COLORREF(0x00FFFFFF));
+4133:         if brush.is_invalid() || pen.is_invalid() {
+4134:             if !brush.is_invalid() { DeleteObject(brush); }
+4135:             if !pen.is_invalid() { DeleteObject(pen); }
+4136:             return;
+4137:         }
+4138:         let old_brush = SelectObject(hdc, brush);
+4139:         let old_pen = SelectObject(hdc, pen);
+4140:         let _ = Polygon(hdc, &points);
+4141:         let check = CreatePen(PS_SOLID, 3, COLORREF(0x00FFFFFF));
+4142:         if !check.is_invalid() {
+4143:             let old_check = SelectObject(hdc, check);
+4144:             let _ = MoveToEx(hdc, x + w / 4, y + h / 2, None);
+4145:             let _ = LineTo(hdc, x + w * 2 / 5, y + h * 2 / 3);
+4146:             let _ = LineTo(hdc, x + w * 3 / 4, y + h / 3);
+4147:             SelectObject(hdc, old_check);
+4148:             DeleteObject(check);
+4149:         }
+4150:         SelectObject(hdc, old_brush);
+4151:         SelectObject(hdc, old_pen);
+4152:         DeleteObject(brush);
+4153:         DeleteObject(pen);
+4154:     }
+4155: 
+4156:     // ------------------------------------------------------------------
+4157:     // Window procedures
+4158:     // ------------------------------------------------------------------
+4159:     unsafe extern "system" fn wnd_proc(
+4160:         hwnd: HWND,
+4161:         msg: u32,
+4162:         wparam: WPARAM,
+4163:         lparam: LPARAM,
+4164:     ) -> LRESULT {
+4165:         match msg {
+4166:             WM_CREATE => {
+4167:                 let cs = lparam.0 as *const CREATESTRUCTW;
+4168:                 if cs.is_null() {
+4169:                     return LRESULT(-1);
+4170:                 }
+=== game/installer/src/gui.rs 1-140 ===
+1: // Flux Rec Setup & Launcher — Ripo Team's light install and update flow.
+2: //
+3: // Ripo Team setup and update UI:
+4: // - Borderless, rounded windows with a custom draggable title bar.
+5: // - Setup pairs real Flux Rec artwork with an install timeline and live status.
+6: // - The automatic update window uses the same product frame before the game opens.
+7: // - Embedded logos and screenshots keep the UI self-contained and work offline.
+8: //
+9: // Design rules:
+10: //   * Raw Win32 only (no GUI framework) so the binary stays tiny.
+11: //   * `run_gui` / `run_gui_launcher` never panic and never print: if the
+12: //     window cannot be created for any reason they return immediately and
+13: //     the install/launch proceeds headless. Every fallible Win32 call is
+14: //     checked; there is no `unwrap`/`expect`/`println` anywhere here.
+15: //   * All Win32 code is behind `#[cfg(windows)]`. Other platforms get a
+16: //     stub that drains the channel and returns, so `cargo check` passes
+17: //     on Linux.
+18: //   * NO Registry API (caused Windows build failures in v0.3.4-0.3.6).
+19: 
+20: use std::sync::mpsc::Receiver;
+21: 
+22: /// One progress update from the installer/launcher thread.
+23: pub struct GuiMsg {
+24:     /// 0..=100. Values above 100 are clamped.
+25:     pub percent: u8,
+26:     /// Stage line, e.g. "Downloading game files…".
+27:     /// The special value "done" (after trimming) closes the window at once.
+28:     pub stage: String,
+29:     /// Detail line, e.g. "128 MB / 206 MB".
+30:     /// Empty string leaves the current detail text untouched.
+31:     pub detail: String,
+32: }
+33: 
+34: /// Which window to show. The setup installer and the `--play` launcher
+35: /// share this module but want very different layouts.
+36: #[derive(Clone, Copy, PartialEq, Eq)]
+37: pub enum GuiMode {
+38:     Setup,
+39:     Launcher,
+40: }
+41: 
+42: // ---------------------------------------------------------------------------
+43: // Non-Windows stubs: drain the channel so the sender never blocks.
+44: // ---------------------------------------------------------------------------
+45: #[cfg(not(windows))]
+46: pub fn run_gui(rx: Receiver<GuiMsg>) {
+47:     while rx.recv().is_ok() {}
+48: }
+49: 
+50: #[cfg(not(windows))]
+51: pub fn run_gui_launcher(rx: Receiver<GuiMsg>, ready: std::sync::mpsc::Sender<()>) {
+52:     let _ = ready.send(());
+53:     while let Ok(message) = rx.recv() {
+54:         if message.stage == "done" {
+55:             break;
+56:         }
+57:     }
+58: }
+59: 
+60: // ---------------------------------------------------------------------------
+61: // Windows entry points.
+62: // ---------------------------------------------------------------------------
+63: #[cfg(windows)]
+64: pub fn run_gui(rx: Receiver<GuiMsg>) {
+65:     // The install must never die or stall because of the GUI: any failure
+66:     // below is swallowed and the installer proceeds headless/hidden.
+67:     let _ = imp::run(rx, GuiMode::Setup, None);
+68: }
+69: 
+70: #[cfg(windows)]
+71: pub fn run_gui_launcher(rx: Receiver<GuiMsg>, ready: std::sync::mpsc::Sender<()>) {
+72:     let _ = imp::run(rx, GuiMode::Launcher, Some(ready));
+73: }
+74: 
+75: #[cfg(windows)]
+76: mod imp {
+77:     use super::{GuiMode, GuiMsg, Receiver};
+78:     use std::ffi::c_void;
+79:     use std::sync::mpsc::TryRecvError;
+80:     use windows::core::{w, PCWSTR};
+81:     use windows::Win32::Foundation::*;
+82:     use windows::Win32::Graphics::Gdi::*;
+83:     use windows::Win32::System::LibraryLoader::*;
+84:     use windows::Win32::UI::WindowsAndMessaging::*;
+85: 
+86:     type Silent = std::result::Result<(), ()>;
+87: 
+88:     // Window dimensions (client area == window area: WS_POPUP has no frame).
+89:     const SETUP_W: i32 = 1240;
+90:     const SETUP_H: i32 = 780;
+91:     const LAUNCH_W: i32 = 760;
+92:     const LAUNCH_H: i32 = 428;
+93:     const CORNER: i32 = 24; // round-rect ellipse diameter for the window
+94:     const TITLE_H: i32 = 46;
+95: 
+96:     const TIMER_ID: usize = 1;
+97:     // Poll installer progress at 10 Hz. The setup window used to repaint its
+98:     // entire 1100x700 surface 20 times per second even when progress had not
+99:     // changed, which wasted CPU on slower PCs.
+100:     const TIMER_MS: u32 = 100;
+101: 
+102:     // Palette (COLORREF = 0x00BBGGRR) — v1.0.99 dark redesign, shared with
+103:     // the Ripo Team Launcher shell: neutral night base + Ripo sky blue.
+104:     const BG: COLORREF = COLORREF(0x00140B05); // #050B14 Flux v15
+105:     const BG_TITLE: COLORREF = COLORREF(0x00100904); // #040910
+106:     const BG_SIDE: COLORREF = COLORREF(0x00331E0E); // #0E1E33 inset boxes
+107:     const BG_CARD: COLORREF = COLORREF(0x0026160A); // #0A1626
+108:     const BLUE: COLORREF = COLORREF(0x00F09B1D); // Flux blue #1D9BF0
+109:     const BLUE_LIGHT: COLORREF = COLORREF(0x00F9C063);
+110:     const BLUE_DIM: COLORREF = COLORREF(0x00452B0C); // #0C2B45
+111:     const GAME_ORANGE: COLORREF = COLORREF(0x00F09B1D); // chips use the brand accent
+112:     const WHITE: COLORREF = COLORREF(0x00F9F5F2); // primary text
+113:     const GRAY: COLORREF = COLORREF(0x00B8A38F); // #8FA3B8 secondary text
+114:     const DIM: COLORREF = COLORREF(0x00A8917C); // #7C91A8 muted text
+115:     const TRACK: COLORREF = COLORREF(0x003F2813); // #13283F
+116:     const BORDER: COLORREF = COLORREF(0x00472F1B); // #1B2F47
+117:     const GREEN: COLORREF = COLORREF(0x0099D334);
+118:     const PURE_WHITE: COLORREF = COLORREF(0x00FFFFFF); // actual white (on colored bg)
+119: 
+120:     // Setup sidebar steps: (title, subtitle).
+121:     const STEPS: &[(&str, &str)] = &[
+122:         ("Download", "Game files & updates"),
+123:         ("Install", "Patch & configure client"),
+124:         ("Verify", "Files & security check"),
+125:         ("Play", "Ready to launch"),
+126:     ];
+127: 
+128:     // Setup feature cards: (title, description).
+129:     const CARDS: &[(&str, &str)] = &[
+130:         (
+131:             "Play Together",
+132:             "Join friends in the Rec Center and explore thousands of rooms.",
+133:         ),
+134:         (
+135:             "Compete",
+136:             "Paintball, bowling and quests with players worldwide.",
+137:         ),
+138:         ("Customize", "Thousands of avatar items, outfits and skins."),
+139:         (
+140:             "Create",
