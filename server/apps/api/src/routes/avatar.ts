@@ -705,6 +705,13 @@ function giftConsumablePreview(content: Record<string, unknown>): Partial<Consum
 // `Avatars.DownloadGiftPackages()` finds them. The econ worker serves the same
 // routes for backward compatibility, but the client never reaches it.
 export const avatarRoutes = new Hono<App>({ strict: false })
+	// Public custom-item catalogs (Watch store/search) are safe to share at the edge.
+	.use('/api/customAvatarItems/*', async (c, next) => {
+		await next()
+		if (c.req.method === 'GET' && c.res.status === 200 && !c.res.headers.has('Cache-Control')) {
+			c.res.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+		}
+	})
 	.post(
 		'/api/avatar/v2/gifts/generate',
 		describeRoute({

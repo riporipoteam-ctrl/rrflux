@@ -1097,6 +1097,7 @@ const app = new Hono<App>()
 			},
 		}),
 		async (c) => {
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			const idParam = c.req.query('id')
 			const nameParam = c.req.query('name')
 			if (!idParam && !nameParam) {
@@ -1491,6 +1492,7 @@ const app = new Hono<App>()
 		async (c) => {
 			// `id` repeats (`?id=641&id=657`) as often as it is comma-separated, and the client
 			// spells it both ways — read every occurrence, then split each on commas.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			const idParams = c.req.queries('id') ?? []
 			const nameParam = c.req.query('name')
 			if (idParams.length === 0 && !nameParam) {
@@ -4393,6 +4395,7 @@ const app = new Hono<App>()
 			responses: { 200: json(RoomDto, 'The room'), 404: { description: 'No such room' } },
 		}),
 		async (c) => {
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			const [room, screens] = await Promise.all([
 				getRoomById(c.env.DB, Number.parseInt(c.req.param('roomId'), 10)),
 				globalLoadingScreens(c.env.DB),

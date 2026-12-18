@@ -162,32 +162,70 @@ async function fetchCanonicalAvatarAsset(c: Context<App>, key: string): Promise<
 async function serveAsset(c: Context<App>, key: string) {
 	if (key.includes('..')) return c.body(null, 400)
 
-	let meta
-	try {
-		meta = await headBlob(c.env, 'CDN_ASSETS', key)
-	} catch (e) {
-		// The blob store has no credentials configured — a deployment problem,
-		// not a client one.
-		if (e instanceof BlobStoreNotConfiguredError) {
+	// Explicit edge cache: wrangler caching is disabled for this worker so Range
+	// handling stays ours, but Cache API can still hold the whole object. Every room
+	// join/scene load was doing headBlob + getBlob against Firestore (~300 ms each,
+	// repeated every request). Cache the full bytes per key and serve ranges/304 from
+	// that copy, so repeat room/invention/avatar loads are tens of ms.
+	const cacheKey = new Request(new URL(`/__cdn-asset-cache/v1/${encodeURIComponent(key)}`, c.req.url), {
+		method: 'GET',
+	})
+	const cache = typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default
+	let bytes: Uint8Array | null = null
+	let size = 0
+	let etag = ''
+	if (cache) {
+		try {
+			const hit = await cache.match(cacheKey)
+			if (hit && hit.ok) {
+				bytes = new Uint8Array(await hit.arrayBuffer())
+				size = bytes.byteLength
+				etag = hit.headers.get('etag') ?? `"${size}"`
+			}
+		} catch {
+			// Cache failure must never make an asset unavailable; fall through to storage.
+		}
+	}
+
+	if (bytes === null) {
+		let read: Awaited<ReturnType<typeof getBlob>>
+		try {
+			read = await getBlob(c.env, 'CDN_ASSETS', key)
+		} catch (e) {
+			if (e instanceof BlobStoreNotConfiguredError) {
+				const bundled = await serveBundledRoomAsset(c, key)
+				if (bundled) return bundled
+				const recovered = await fetchCanonicalAvatarAsset(c, key)
+				if (recovered) return recovered
+				return c.json({ error: 'blob storage is not configured' }, 503)
+			}
+			throw e
+		}
+		if (!read) {
 			const bundled = await serveBundledRoomAsset(c, key)
 			if (bundled) return bundled
 			const recovered = await fetchCanonicalAvatarAsset(c, key)
-			if (recovered) return recovered
-			return c.json({ error: 'blob storage is not configured' }, 503)
+			return recovered ?? c.notFound()
 		}
-		throw e
+		bytes = new Uint8Array(read.data)
+		size = bytes.byteLength
+		etag = await blobEtag(read)
+		if (cache) {
+			try {
+				const toCache = new Response(bytes, {
+					headers: {
+						'content-type': 'application/octet-stream',
+						'content-length': String(size),
+						etag,
+						'cache-control': CACHE_CONTROL,
+					},
+				})
+				c.executionCtx.waitUntil(cache.put(cacheKey, toCache).catch(() => undefined))
+			} catch {
+				// No executionCtx (tests) — serve normally.
+			}
+		}
 	}
-	if (!meta) {
-		const bundled = await serveBundledRoomAsset(c, key)
-		if (bundled) return bundled
-		const recovered = await fetchCanonicalAvatarAsset(c, key)
-		return recovered ?? c.notFound()
-	}
-
-	// The deterministic etag replaces the R2 `httpEtag` the old code served: a
-	// new upload under an existing key changes `updatedAt`, so conditional
-	// requests keep working.
-	const etag = await blobEtag(meta)
 
 	const headers = new Headers()
 	headers.set('etag', etag)
@@ -197,42 +235,25 @@ async function serveAsset(c: Context<App>, key: string) {
 
 	// Precondition matched (If-None-Match) → no body.
 	const ifNoneMatch = c.req.header('if-none-match')?.replace(/"/g, '')
-	if (ifNoneMatch !== undefined && ifNoneMatch === etag) {
+	if (ifNoneMatch !== undefined && ifNoneMatch === etag.replace(/"/g, '')) {
 		return new Response(null, { status: 304, headers })
 	}
 
-	// `parseRangeHeader` resolves every `bytes=` form (`bytes=a-b`, `bytes=a-`,
-	// `bytes=-n`) to a concrete offset/length, and anything it cannot parse or
-	// satisfy to the whole object. A `bytes=` request is ALWAYS answered 206 with
-	// a Content-Range naming the bytes actually enclosed — never a bare 200
-	// carrying the whole object. That is the one answer a chunked downloader
-	// cannot survive: it asked for a slice, so it writes whatever comes back at
-	// that offset, and a whole-object body silently corrupts the reassembled file
-	// (EAC "Signatures don't match").
-	const parsedRange = parseRangeHeader(c.req.header('range'), meta.size)
-	const read = await getBlob(
-		c.env,
-		'CDN_ASSETS',
-		key,
-		parsedRange ? { range: parsedRange } : undefined
-	)
-	if (!read) {
-		const bundled = await serveBundledRoomAsset(c, key)
-		if (bundled) return bundled
-		const recovered = await fetchCanonicalAvatarAsset(c, key)
-		return recovered ?? c.notFound()
-	}
-
+	const parsedRange = parseRangeHeader(c.req.header('range'), size)
 	if (parsedRange) {
 		headers.set('content-length', String(parsedRange.length))
 		headers.set(
 			'content-range',
-			`bytes ${parsedRange.offset}-${parsedRange.offset + parsedRange.length - 1}/${meta.size}`
+			`bytes ${parsedRange.offset}-${parsedRange.offset + parsedRange.length - 1}/${size}`
 		)
-		return new Response(read.data, { status: 206, headers })
+		return new Response(bytes.slice(parsedRange.offset, parsedRange.offset + parsedRange.length), {
+			status: 206,
+			headers,
+		})
 	}
 
-	return new Response(read.data, { headers })
+	headers.set('content-length', String(size))
+	return new Response(bytes, { headers })
 }
 
 /**

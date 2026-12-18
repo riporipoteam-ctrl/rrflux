@@ -1,2 +1,2 @@
-a6a24945fef551839319a0f70c675d1930992faf
-# radio: fix playback (no set_streamAudio; AudioSource.resource; mute placeholder) v1.1.55
+f7e80350845ba34f4f9d8e3fdb98f1f9b105a035
+# v1.1.56: radio chunked 60s Range playback from 0:00 +2.5% volume; room/CDN edge cache; watch cache headers
