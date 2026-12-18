@@ -876,6 +876,26 @@ const app = new Hono<App>()
 			})(c, next)
 	)
 
+	// v1.1.60: Watch feed lists are mostly public/canned. Cache successful
+	// unauthenticated GETs at the edge so opening Watch pages/feeds is instant
+	// instead of rebuilding the same list response each time.
+	.use('*', async (c, next) => {
+		if (c.req.method !== 'GET' || c.req.header('authorization')) return next()
+		if (String((c.env as { ENVIRONMENT?: string }).ENVIRONMENT ?? '').toLowerCase() === 'vitest') return next()
+		const cache = typeof caches === 'undefined' ? null : (caches as unknown as { default?: Cache }).default
+		if (!cache) return next()
+		const key = new Request(c.req.url + '.lists', { method: 'GET' })
+		let hit: Response | undefined
+		try { hit = await cache.match(key) } catch {}
+		if (hit) return hit
+		await next()
+		if (c.res.status !== 200) return
+		if (!c.res.headers.has('cache-control')) {
+			c.res.headers.set('cache-control', 'public, max-age=120, stale-while-revalidate=600')
+		}
+		try { c.executionCtx.waitUntil(cache.put(key, c.res.clone())) } catch {}
+	})
+
 	.onError(withOnError())
 	.notFound(withNotFound())
 
