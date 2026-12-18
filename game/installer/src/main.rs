@@ -75,6 +75,22 @@ const CLIENT_2026_REQUIRED_ARCHIVE_FILES: &[&str] = &[
 /// Hidden manifest of every stock file extracted from the verified client
 /// archive. Lets update/repair detect any missing game asset later.
 const CLIENT_FILE_MANIFEST: &str = ".fluxrec-client-files.txt";
+/// Client-archive entries the launcher intentionally removes or rewrites
+/// after extraction. The stock depot archive ships a root `steam_appid.txt`,
+/// but the built-in Steam emulator deletes it (and writes its own copy under
+/// `RecRoom_Data/Plugins/x86_64/steam_settings`). Counting it as a missing
+/// game file made every Play click look like a damaged install and re-run the
+/// repair path, re-downloading the whole 4.5 GB archive each time.
+const CLIENT_MANIFEST_IGNORED: &[&str] = &["steam_appid.txt"];
+
+/// True for archive entries the launcher itself manages after extraction.
+fn is_ignored_client_manifest_entry(relative: &str) -> bool {
+    let normalized = relative.replace('\\', "/");
+    let normalized = normalized.trim_start_matches("./");
+    CLIENT_MANIFEST_IGNORED
+        .iter()
+        .any(|ignored| normalized.eq_ignore_ascii_case(ignored))
+}
 const CLIENT_2026_FINGERPRINTS: &[(&str, &str)] = &[
     ("GameAssembly.dll", "a6d90770cdfda4043eadb278a16198ed0907c3ba2ac09bc37d06cd4dd22a1d84"),
     ("Referee.dll", "5868c90a7c67757f3b678aa356cbd933d646c9749e0acaa31b7dcc9eaee12ead"),
@@ -731,7 +747,10 @@ fn extract_zip_inner(
             .to_path_buf();
         let is_dir = file.is_dir();
         if only_missing {
-            if is_dir || dest_dir.join(&relative_path).exists() {
+            if is_dir
+                || dest_dir.join(&relative_path).exists()
+                || is_ignored_client_manifest_entry(&relative_path.to_string_lossy())
+            {
                 continue;
             }
         }
@@ -1277,6 +1296,7 @@ fn client_manifest_has_missing_files(dir: &Path) -> bool {
     raw.lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
+        .filter(|relative| !is_ignored_client_manifest_entry(relative))
         .any(|relative| !dir.join(relative).is_file())
 }
 
@@ -1294,7 +1314,14 @@ fn write_client_file_manifest(dir: &Path, zip_path: &Path) -> Result<(), String>
         let relative = entry
             .enclosed_name()
             .ok_or_else(|| format!("unsafe ZIP path: {}", entry.name()))?;
-        lines.push_str(&relative.to_string_lossy());
+        let relative = relative.to_string_lossy();
+        // Launcher-managed files (root steam_appid.txt is deleted by the Steam
+        // emulator setup) must never enter the manifest, or the install would
+        // look incomplete on the very next launch.
+        if is_ignored_client_manifest_entry(&relative) {
+            continue;
+        }
+        lines.push_str(&relative);
         lines.push('\n');
     }
     std::fs::write(dir.join(CLIENT_FILE_MANIFEST), lines).map_err(|e| e.to_string())
@@ -3618,6 +3645,20 @@ mod tests {
         assert_eq!(install_action_with(&complete, &fp), InstallAction::Repair);
         std::fs::write(complete.join("RecRoom_Data/level.dat"), b"level").unwrap();
         assert_eq!(install_action_with(&complete, &fp), InstallAction::Update);
+
+        // Root steam_appid.txt is in the stock archive's manifest but the Steam
+        // emulator deletes it after extraction: it must not force a repair.
+        std::fs::write(
+            complete.join(CLIENT_FILE_MANIFEST),
+            "steam_appid.txt\nRecRoom_Data/level.dat\n",
+        )
+        .unwrap();
+        assert!(!complete.join("steam_appid.txt").exists());
+        assert_eq!(install_action_with(&complete, &fp), InstallAction::Update);
+
+        // A real game file missing alongside steam_appid.txt still repairs.
+        std::fs::remove_file(complete.join("RecRoom_Data/level.dat")).unwrap();
+        assert_eq!(install_action_with(&complete, &fp), InstallAction::Repair);
 
         // Missing wrapper/data file -> repair missing files.
         let missing_wrapper = make_complete("missing-wrapper");

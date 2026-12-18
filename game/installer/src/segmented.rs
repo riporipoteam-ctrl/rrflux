@@ -22,12 +22,17 @@ use tokio::io::AsyncWriteExt;
 
 /// Number of parallel segments for large files.
 ///
-/// Keep a stable eight-part layout so interrupted downloads from this build
-/// remain resumable. Limit active requests below the archive host's rate ceiling.
-pub const SEGMENTS: usize = 16;
-/// The archive host returned HTTP 429 for two of eight concurrent 1 MiB range
+/// Keep a stable layout so interrupted downloads from this build remain
+/// resumable; smaller segments also shorten the single-connection tail at the
+/// end of a download.
+pub const SEGMENTS: usize = 32;
+/// Hugging Face returned HTTP 429 for two of eight concurrent 1 MiB range
 /// requests in a live probe, while four concurrent requests all returned 206.
 const CONCURRENT_REQUESTS: usize = 4;
+/// The RecAgain archive host served eight concurrent 32 MiB ranges at ~48 MB/s
+/// aggregate in a live probe (HTTP 206 for all eight), vs ~45 MB/s with four.
+/// 429/503 responses are handled per segment with Retry-After backoff.
+const ARCHIVE_CONCURRENT_REQUESTS: usize = 8;
 /// Files smaller than this just use a single stream (segments add nothing).
 pub const SEGMENT_MIN_SIZE: u64 = 8 * 1024 * 1024;
 /// Per-segment attempts before the whole download fails.
@@ -541,7 +546,7 @@ pub async fn download_segmented(
         }
     });
 
-    let max_active = if url.contains("huggingface.co") { CONCURRENT_REQUESTS } else { 4 };
+    let max_active = if url.contains("huggingface.co") { CONCURRENT_REQUESTS } else { ARCHIVE_CONCURRENT_REQUESTS };
     let limiter = Arc::new(tokio::sync::Semaphore::new(max_active));
     let mut tasks = Vec::with_capacity(ranges.len());
     for (i, (start, end)) in ranges.into_iter().enumerate() {

@@ -8,3 +8,6 @@ v1.1.62: fix radio skip/back-to-OST (freeze native Radio while station buffers, 
 v1.1.62 build trigger
 v1.1.63: installer uses only the verified 2026 client archive (wrong-build HF mirror removed + archive fingerprints checked before extract), full download when missing, in-place update when complete, add-only-missing-files repair when a file is missing, launcher/play/verify route missing files through repair
 v1.1.63 build trigger
+
+v1.1.64: stop Play/launch re-downloading the full 4.5 GB game after install (root steam_appid.txt is launcher-managed and excluded from the client manifest/repair), faster archive download (32 segments, 8 concurrent ranges)
+v1.1.64 build trigger
