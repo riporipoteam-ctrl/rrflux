@@ -321,7 +321,28 @@ pub fn ensure_defender_exclusions(dir: &Path) {
             ));
         }
         ps_run(&cmds);
-        match current_exclusions() {
+        // v1.1.58: when not elevated (normal --play launcher start), the direct
+        // Add-MpPreference is denied. Ask Windows once for elevation (UAC) so the
+        // exclusions actually land and Defender stops eating the game files.
+        let mut verified = matches!(current_exclusions(), Some(ref ex) if already_excluded(ex, dir));
+        if !verified && !crate::vcredist::is_admin() {
+            // v1.1.58: write the Add-MpPreference script to a temp file and run it
+            // elevated once (UAC) so the exclusion lands even from a normal --play start.
+            let script_path = std::env::temp_dir().join("fluxrec_defender_excl.ps1");
+            if std::fs::write(&script_path, &cmds).is_ok() {
+                let arg = format!(
+                    "-ExecutionPolicy Bypass -NoProfile -WindowStyle Hidden -File \"{}\"",
+                    script_path.to_string_lossy()
+                );
+                ps_run(&format!(
+                    "Start-Process powershell -Verb RunAs -Wait -ArgumentList '{}' -ErrorAction SilentlyContinue",
+                    arg.replace("'", "''")
+                ));
+                verified = matches!(current_exclusions(), Some(ref ex) if already_excluded(ex, dir));
+            }
+        }
+        let verified_match = if verified { current_exclusions() } else { None };
+        match verified_match {
             Some(existing) if already_excluded(&existing, dir) => {
                 let _ = std::fs::write(&stamp, "v2");
                 println!("[av] Defender exclusions added for {} paths ({dir_s}).", seen.len());

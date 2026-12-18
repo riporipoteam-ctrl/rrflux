@@ -1,2 +1,2 @@
-dd1045ca7f444d12828efb370adeff11a221939e
-# v1.1.57: radio debounce/native-disable/overwrite-guard/reliability, background playback, Watch edge cache, auto Defender exclusions
+e15e6b8fafbbd9dc6fa1c06af282f016b02fb823
+# v1.1.58: radio playback hotfix + elevated Defender exclusions
