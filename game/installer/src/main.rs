@@ -1261,7 +1261,77 @@ fn sha256_file_hex(path: &Path) -> Result<String, String> {
     Ok(hex::encode(digest.finalize()))
 }
 
+const STOCK_VERIFY_STAMP: &str = ".fluxrec_stock_verified";
+
+fn stock_verify_stamp_key(fingerprints: &[(&str, &str)]) -> String {
+    let mut key = String::new();
+    for (relative, expected) in fingerprints {
+        key.push_str(relative);
+        key.push(':');
+        key.push_str(&expected.to_ascii_lowercase());
+        key.push(';');
+    }
+    key
+}
+
+fn file_identity(path: &Path) -> Option<(u64, u128)> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() {
+        return None;
+    }
+    let modified = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+    Some((meta.len(), modified))
+}
+
+/// True when a previous launch verified these exact files and nothing changed
+/// since (size + mtime). Avoids re-hashing hundreds of MB of game DLLs on every
+/// Play on slow laptops; any touched or replaced file falls back to a full hash.
+fn stock_verify_stamp_matches(dir: &Path, fingerprints: &[(&str, &str)]) -> bool {
+    let Ok(raw) = std::fs::read_to_string(dir.join(STOCK_VERIFY_STAMP)) else {
+        return false;
+    };
+    let mut lines = raw.lines();
+    if lines.next() != Some(stock_verify_stamp_key(fingerprints).as_str()) {
+        return false;
+    }
+    for (relative, _) in fingerprints {
+        let Some(line) = lines.next() else {
+            return false;
+        };
+        let mut parts = line.split('\t');
+        let (Some(name), Some(size), Some(mtime)) = (parts.next(), parts.next(), parts.next()) else {
+            return false;
+        };
+        if name != *relative {
+            return false;
+        }
+        let (Ok(size), Ok(mtime)) = (size.parse::<u64>(), mtime.parse::<u128>()) else {
+            return false;
+        };
+        if file_identity(&dir.join(relative)) != Some((size, mtime)) {
+            return false;
+        }
+    }
+    true
+}
+
+fn write_stock_verify_stamp(dir: &Path, fingerprints: &[(&str, &str)]) {
+    let mut out = stock_verify_stamp_key(fingerprints);
+    out.push('\n');
+    for (relative, _) in fingerprints {
+        let Some((size, mtime)) = file_identity(&dir.join(relative)) else {
+            return;
+        };
+        out.push_str(&format!("{relative}\t{size}\t{mtime}\n"));
+    }
+    let _ = std::fs::write(dir.join(STOCK_VERIFY_STAMP), out);
+}
+
 fn stock_status_with(dir: &Path, fingerprints: &[(&str, &str)]) -> StockStatus {
+    let all_present = fingerprints.iter().all(|(relative, _)| dir.join(relative).is_file());
+    if all_present && stock_verify_stamp_matches(dir, fingerprints) {
+        return StockStatus::AllValid;
+    }
     let mut present = 0usize;
     let mut missing = 0usize;
     let mut mismatch = false;
@@ -1277,7 +1347,7 @@ fn stock_status_with(dir: &Path, fingerprints: &[(&str, &str)]) -> StockStatus {
             _ => mismatch = true,
         }
     }
-    if present == 0 {
+    let status = if present == 0 {
         StockStatus::NonePresent
     } else if mismatch {
         StockStatus::Mismatch
@@ -1285,7 +1355,13 @@ fn stock_status_with(dir: &Path, fingerprints: &[(&str, &str)]) -> StockStatus {
         StockStatus::Missing
     } else {
         StockStatus::AllValid
+    };
+    if status == StockStatus::AllValid {
+        write_stock_verify_stamp(dir, fingerprints);
+    } else {
+        let _ = std::fs::remove_file(dir.join(STOCK_VERIFY_STAMP));
     }
+    status
 }
 
 fn client_manifest_has_missing_files(dir: &Path) -> bool {

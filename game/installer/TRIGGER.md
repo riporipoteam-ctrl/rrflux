@@ -11,3 +11,6 @@ v1.1.63 build trigger
 
 v1.1.64: stop Play/launch re-downloading the full 4.5 GB game after install (root steam_appid.txt is launcher-managed and excluded from the client manifest/repair), faster archive download (32 segments, 8 concurrent ranges)
 v1.1.64 build trigger
+
+v1.1.65: faster + reliable launch (cached verified-file stamp skips re-hashing game DLLs every Play; single injector spawn + in-process ready wait; stale-injector handshake fix + 120s injector watchdog); login picker/login fixes (fresh PC with no saved account goes to login form, shared emulator Steam ID no longer exposes other accounts); Customize performance (cached avatar item catalogue lookup) and tolerant avatar/outfit save parsing
+v1.1.65 build trigger

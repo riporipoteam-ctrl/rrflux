@@ -434,6 +434,14 @@ async function readCachedLoginDeviceId(c: Context<App>): Promise<string> {
 	return postedField(body, 'deviceId', 'device_id', 'DeviceId')
 }
 
+/**
+ * SteamID64 that our clean-room Steam emulator (game/bootstrap/steam_emu)
+ * reports on EVERY install. It is not a per-player identity: accounts linked
+ * to it must never be offered to another PC's login picker, and cached_login
+ * on it requires the same stored Rec Room device id.
+ */
+const SHARED_EMULATOR_STEAM_ID = '76561197964875096'
+
 function passwordRememberedLogin(account: Account, steamId: string) {
 	return {
 		platform: PlatformType.Steam,
@@ -464,8 +472,11 @@ async function steamLoginPicker(
 	steamId: string,
 	deviceId: string
 ): Promise<Array<ReturnType<typeof toCachedLogin> | ReturnType<typeof passwordRememberedLogin> | ReturnType<typeof cannedSteamPasswordEntry>>> {
-	const steamLinks = await getLinksForPlatformIdentity(db, PlatformType.Steam, steamId)
-	const linked = await toCachedLogins(db, steamLinks)
+	const sharedEmulatorId = steamId === SHARED_EMULATOR_STEAM_ID
+	const steamLinks = sharedEmulatorId
+		? []
+		: await getLinksForPlatformIdentity(db, PlatformType.Steam, steamId)
+	const linked = sharedEmulatorId ? [] : await toCachedLogins(db, steamLinks)
 	const linkedIds = new Set(linked.map((entry) => entry.accountId))
 	const remembered = isRememberableDeviceId(deviceId)
 		? (await getAccountsByDeviceId(db, deviceId))
@@ -1209,8 +1220,14 @@ const app = new Hono<App>()
 				//
 				const postedId = typeof body.account_id === 'string' ? body.account_id.trim() : ''
 				const account = /^\d+$/.test(postedId) ? await getAccount(c.env.DB, Number(postedId)) : null
+				// The emulator SteamID is shared by every install, so a row linked to it
+				// proves nothing about who is at this PC. Only the same-device path below
+				// may finish a cached_login for that identity.
+				const sharedEmulatorIdentity =
+					platformInt === PlatformType.Steam && platformId === SHARED_EMULATOR_STEAM_ID
 				const linked =
 					account !== null &&
+					!sharedEmulatorIdentity &&
 					(await isPlatformIdentityLinked(c.env.DB, account.accountId, platformInt, platformId))
 				const sameDevice =
 					c.env.TRUST_STEAM_TICKET_ID === 'true' &&

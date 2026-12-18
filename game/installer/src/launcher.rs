@@ -496,6 +496,81 @@ pub(crate) fn clear_unity_http_cache_once(dir: &Path, progress: &Progress) {
     }
 }
 
+/// Mirrors Injector.exe's ReadyName(root): FNV-1a 64 over the lowercased
+/// UTF-16 install path, prefixed with `Local\Patch2026InjectorReady-`.
+pub(crate) fn injector_ready_event_name(root: &Path) -> String {
+    let mut hash: u64 = 14695981039346656037;
+    for unit in root.to_string_lossy().encode_utf16() {
+        let lower = char::from_u32(unit as u32)
+            .map(|c| c.to_lowercase().next().unwrap_or(c))
+            .map(|c| c as u32)
+            .unwrap_or(unit as u32);
+        hash ^= lower as u64;
+        hash = hash.wrapping_mul(1099511628211);
+    }
+    format!("Local\\Patch2026InjectorReady-{hash}")
+}
+
+#[cfg(windows)]
+fn injector_ready_event_signaled(name: &str) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    type Handle = *mut core::ffi::c_void;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn OpenEventW(desired_access: u32, inherit: i32, name: *const u16) -> Handle;
+        fn WaitForSingleObject(handle: Handle, milliseconds: u32) -> u32;
+        fn CloseHandle(handle: Handle) -> i32;
+    }
+    const SYNCHRONIZE: u32 = 0x0010_0000;
+    const WAIT_OBJECT_0: u32 = 0;
+    let wide: Vec<u16> = std::ffi::OsStr::new(name)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    unsafe {
+        let handle = OpenEventW(SYNCHRONIZE, 0, wide.as_ptr());
+        if handle.is_null() {
+            return false;
+        }
+        let signaled = WaitForSingleObject(handle, 0) == WAIT_OBJECT_0;
+        CloseHandle(handle);
+        signaled
+    }
+}
+
+#[cfg(not(windows))]
+fn injector_ready_event_signaled(_name: &str) -> bool {
+    true
+}
+
+/// Wait for the spawned injector to finish validation and start watching for
+/// RecRoom.exe. Fails fast when the injector exits (validation failure) instead
+/// of sitting through a 30-second timeout.
+fn wait_injector_ready(
+    dir: &Path,
+    child: &mut std::process::Child,
+    timeout: Duration,
+) -> Result<(), String> {
+    let name = injector_ready_event_name(dir);
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        if injector_ready_event_signaled(&name) {
+            return Ok(());
+        }
+        if let Ok(Some(status)) = child.try_wait() {
+            return Err(if status.success() {
+                "2026 patch injector exited before it was ready.".to_string()
+            } else {
+                "2026 patch validation failed. Re-run setup.".to_string()
+            });
+        }
+        if std::time::Instant::now() >= deadline {
+            return Err("2026 patch injector did not become ready.".to_string());
+        }
+        std::thread::sleep(Duration::from_millis(15));
+    }
+}
+
 fn game_exe_for_launch(dir: &Path, is_2026: bool) -> Option<std::path::PathBuf> {
     if is_2026 {
         let game = dir.join("RecRoom.exe");
@@ -642,32 +717,30 @@ pub fn launch_game(dir: &Path, progress: &Progress) {
                 }
                 progress.set_status("Launching game\u{2026}", 100);
                 let injector_path = injector.to_string_lossy();
-                // Run the patch's preflight and readiness handshake directly.
-                // The bundled batch uses `start "Injector"`, which creates a
-                // visible console even when cmd.exe itself is windowless.
-                let checked = crate::stealth::hidden_command(&injector_path)
-                    .arg("--check-install")
-                    .current_dir(dir)
-                    .status();
-                if !matches!(checked, Ok(status) if status.success()) {
-                    progress.set_status("2026 patch validation failed. Re-run setup.", 100);
-                    return;
-                }
-                if crate::stealth::hidden_command(&injector_path)
+                // Spawn the injector once and wait for its readiness event in
+                // this process. The old flow launched three extra processes
+                // (--check-install, the watcher, --wait-ready) before the game,
+                // which cost seconds on slow laptops and turned a stale
+                // injector into a 30-second hang. The injector itself performs
+                // the same validation before it signals ready.
+                let mut injector_child = match crate::stealth::hidden_command(&injector_path)
                     .current_dir(dir)
                     .spawn()
-                    .is_err()
                 {
-                    progress.set_status("Could not start the 2026 patch injector.", 100);
-                    return;
-                }
-                let ready = crate::stealth::hidden_command(&injector_path)
-                    .arg("--wait-ready")
-                    .current_dir(dir)
-                    .status();
-                if !matches!(ready, Ok(status) if status.success()) {
-                    progress.set_status("2026 patch injector did not become ready.", 100);
-                    return;
+                    Ok(child) => child,
+                    Err(_) => {
+                        progress.set_status("Could not start the 2026 patch injector.", 100);
+                        return;
+                    }
+                };
+                match wait_injector_ready(dir, &mut injector_child, Duration::from_secs(20)) {
+                    Ok(()) => {}
+                    Err(message) => {
+                        let _ = injector_child.kill();
+                        let _ = injector_child.wait();
+                        progress.set_status(&message, 100);
+                        return;
+                    }
                 }
                 // The 2026 archive also contains Recroom_Release.exe, a
                 // Referee launcher. The patch injector watches RecRoom.exe;

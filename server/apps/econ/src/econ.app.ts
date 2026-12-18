@@ -527,14 +527,52 @@ function parseBool(value: string | boolean | undefined): boolean {
  * non-object body or missing/non-integer `Slot`). Callers format the success body — v3
  * echoes the whole outfit, v4 answers a lean `{ Success, Slot }` ack.
  */
+/**
+ * Parse a posted JSON object body; if the client instead sent a urlencoded
+ * form (or a JSON string under another content type), reconstruct the object
+ * from what arrived. Returns null for an empty / non-object body.
+ */
+async function postedObjectBody(c: Context<App>): Promise<Record<string, unknown> | null> {
+	const contentType = c.req.header('content-type') ?? ''
+	if (contentType.includes('application/json')) {
+		const parsed = (await c.req.json().catch(() => null)) as unknown
+		return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+			? (parsed as Record<string, unknown>)
+			: null
+	}
+	const text = await c.req.text().catch(() => '')
+	if (text.trim() === '') return null
+	if (text.trim().startsWith('{')) {
+		try {
+			const parsed = JSON.parse(text) as unknown
+			return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+				? (parsed as Record<string, unknown>)
+				: null
+		} catch {
+			return null
+		}
+	}
+	const out: Record<string, unknown> = {}
+	for (const [key, value] of new URLSearchParams(text)) out[key] = value
+	return Object.keys(out).length > 0 ? out : null
+}
+
 async function persistPostedOutfit(c: Context<App>): Promise<Outfit | Response> {
 	const id = await authedId(c)
 	if (id === null) return unauthorized(c)
-	const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
-	if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+	const body = await postedObjectBody(c)
+	if (body === null) {
 		return c.body(null, 400)
 	}
-	if (!Number.isInteger(body.Slot)) return c.body(null, 400)
+	const rawSlot = body.Slot
+	const slot =
+		typeof rawSlot === 'number'
+			? rawSlot
+			: typeof rawSlot === 'string' && /^\d+$/.test(rawSlot.trim())
+				? Number(rawSlot.trim())
+				: NaN
+	if (!Number.isInteger(slot)) return c.body(null, 400)
+	body.Slot = slot
 	const outfit = body as Outfit
 	await setOutfit(c.env.DB, id, outfit)
 	return outfit
@@ -4177,6 +4215,9 @@ const app = new Hono<App>({ strict: false })
 			const requested = Array.isArray(body?.AvatarItemDescriptions)
 				? body.AvatarItemDescriptions.filter((d): d is string => typeof d === 'string')
 				: []
+			// Catalogue data is static per deploy: let the edge and the client cache it
+			// instead of re-downloading 1.4 MB on every Customize open.
+			c.header('Cache-Control', STATIC_CATALOG_CACHE)
 			if (requested.length === 0) return c.json(avatarItemCatalog)
 
 			// A Set rather than `Array.includes` per item: the client posts hundreds of descs
@@ -4645,8 +4686,8 @@ const app = new Hono<App>({ strict: false })
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			const avatar = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
-			if (avatar === null || typeof avatar !== 'object' || Array.isArray(avatar)) {
+			const avatar = await postedObjectBody(c)
+			if (avatar === null) {
 				return c.body(null, 400)
 			}
 			if (!(await setAvatar(c.env.DB, id, avatar))) return c.body(null, 404)
