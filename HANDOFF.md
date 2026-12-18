@@ -284,6 +284,22 @@ Timeline:
    (120 s timeout), `Play()` then `setTime`; `method resolved` log now names streamAudio
    mode. Owner in-game confirmation still pending.
 
+7. **v1.1.56** (2026-12-18, patch-2026 `f7e80350`, rrflux `fc03459`):
+   Radio: stations 42-50 now play the FULL mix from 0:00 (UTC-epoch `PosFor()` live sync
+   removed) as a queue of frame-aligned 60 s MP3 byte ranges (`kPartBoundsNN`, HTTP Range
+   per part, prefetch next part while current plays, switch at the boundary with
+   `PlayOneShot` / clip-swap fallback, loop back to part 1 at end of mix). No whole 30-min
+   decode on the main thread -> removes the start/switch freeze and lag; unit volume
+   bumped +2.5% linear (`kVolumeBump = 1.025f`). Leaves stations: native placeholder stays
+   muted, `FLUXREC_DISABLE_RADIO=1` kill switch retained. New `[Radio]` log lines:
+   `chunked-from-start parts=... first=bytes=...`, `prefetched part i/N`, `part i/N started`,
+   `part 1 ... failed/buffer timeout`, `native pause detected`, `PlayOneShot failed`.
+   Server loading: CDN `/assets` worker now caches full object in Cache API and serves
+   ranges/304 locally (was headBlob+getBlob per request); rooms list/by-ids/room detail
+   + `customAvatarItems` get short public cache headers (`stale-while-revalidate`).
+   Windows patch CI green; launcher release `ripo-team-launcher-v1.1.56` built.
+   Owner in-game confirmation still pending.
+
 Reusable from current code: station table/URLs/durations/gains, epoch sync,
 streaming pump state machine (wait-for-buffer, drift, loop-restart),
 `ResolveAudio`, kill switch. Remove/ignore: entire Settings-card block
