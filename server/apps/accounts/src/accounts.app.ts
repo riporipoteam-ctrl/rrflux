@@ -1501,6 +1501,82 @@ const app = new Hono<App>()
 		}
 	)
 
+	// Permanent connection: a signed-in Flux user is connected, full stop.
+	// No pairing code, no Connect button, no waiting. The site presents its
+	// Firebase ID token on sign-in / page load and gets a fresh website
+	// session for the SAME game account, so a lost/expired local token, a
+	// new browser, or a transient backend error can never strand a signed-in
+	// user in a "not connected" state.
+	//
+	// Identity proof (never the client-writable profile field alone):
+	//  - fluxrec-<id>@flux.sitey.my Firebase account (created only from the
+	//    game password) + profile accountId/username matching the game
+	//    account + a website session already exists for that account (it was
+	//    legitimately connected once: signup, username sign-in, or pairing).
+	//    The existing-session requirement blocks pre-creating that Firebase
+	//    email for a game account that has never connected.
+	//  - OR a verified Firebase email equal to the game account's email,
+	//    with the profile naming that account (Google / email sign-in).
+	.post('/fluxsocial/session-from-signin', async (c) => {
+		const header = c.req.header('Authorization') ?? ''
+		const idToken = header.startsWith('Bearer ') ? header.slice(7).trim() : ''
+		if (!idToken) return c.body(null, 401)
+		const payload = await verifyFirebaseIdToken(idToken, c.env.FIREBASE_JWKS_JSON)
+		if (payload === null || typeof payload.sub !== 'string') return c.body(null, 401)
+		const uid = payload.sub
+		const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : ''
+
+		const firestoreBase =
+			c.env.FIRESTORE_BASE_URL ??
+			'https://firestore.googleapis.com/v1/projects/flux-544a6/databases/(default)/documents'
+		let fields: Record<string, { integerValue?: string; stringValue?: string }> = {}
+		try {
+			const res = await fetch(`${firestoreBase}/users/${encodeURIComponent(uid)}`, {
+				headers: { Authorization: `Bearer ${idToken}` },
+			})
+			if (res.ok) {
+				const profile = (await res.json()) as { fields?: typeof fields }
+				fields = profile.fields ?? {}
+			}
+		} catch {
+			// Profile unreadable: only the fluxrec-email proof below can pass,
+			// and it needs the profile too, so this ends as 403, not a crash.
+		}
+		const profileAccountId = Number(fields.fluxRecAccountId?.integerValue ?? 0)
+		const profileUsername = String(fields.username?.stringValue ?? '').toLowerCase()
+		const emailMatch = /^fluxrec-(\d+)@flux\.sitey\.my$/.exec(email)
+		const accountId = emailMatch ? Number(emailMatch[1]) : profileAccountId
+		if (!accountId) return c.json({ success: false, error: 'no Flux Rec account for this sign-in' }, 403)
+		const account = await getAccount(c.env.DB, accountId)
+		if (!account) return c.json({ success: false, error: 'no Flux Rec account for this sign-in' }, 403)
+
+		let proven = false
+		if (emailMatch) {
+			proven =
+				profileAccountId === accountId &&
+				profileUsername !== '' &&
+				profileUsername === account.username.toLowerCase() &&
+				(await hasWebsiteSession(c.env.DB, accountId))
+		} else if (payload.email_verified === true && email !== '') {
+			proven =
+				profileAccountId === accountId &&
+				String(account.email ?? '').toLowerCase() === email
+		}
+		if (!proven) return c.json({ success: false, error: 'sign-in does not prove this Flux Rec account' }, 403)
+
+		const token = await issueWebsiteSession(c.env.DB, accountId)
+		return c.json({
+			token,
+			accountId: account.accountId,
+			username: account.username,
+			displayName: account.displayName,
+			profileImage: account.profileImage,
+			isJunior: account.isJunior === true,
+			setup: accountSetup(account),
+			linkedAt: new Date().toISOString(),
+		})
+	})
+
 	.get(
 		'/fluxsocial/me',
 		describeRoute({

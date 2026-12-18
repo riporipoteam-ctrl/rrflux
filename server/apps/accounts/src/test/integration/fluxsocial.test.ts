@@ -647,6 +647,74 @@ describe('POST /fluxsocial/shop/credit-tokens', () => {
 	})
 })
 
+
+describe('POST /fluxsocial/session-from-signin (permanent connection)', () => {
+	let privateKey: CryptoKey
+	const realFetch = globalThis.fetch
+	const b64url = (input: ArrayBuffer | string): string => {
+		const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : new Uint8Array(input)
+		let binary = ''
+		for (const byte of bytes) binary += String.fromCharCode(byte)
+		return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+	}
+	const idToken = async (email: string): Promise<string> => {
+		const now = Math.floor(Date.now() / 1000)
+		const header = b64url(JSON.stringify({ alg: 'RS256', kid: 'test-kid', typ: 'JWT' }))
+		const payload = b64url(JSON.stringify({
+			iss: 'https://securetoken.google.com/flux-544a6', aud: 'flux-544a6',
+			iat: now, exp: now + 600, sub: 'test-uid', email,
+		}))
+		const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey,
+			new TextEncoder().encode(`${header}.${payload}`))
+		return `${header}.${payload}.${b64url(signature)}`
+	}
+	beforeAll(async () => {
+		const pair = (await crypto.subtle.generateKey(
+			{ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
+			  publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+			true, ['sign', 'verify'])) as CryptoKeyPair
+		privateKey = pair.privateKey
+		const jwk = (await crypto.subtle.exportKey('jwk', pair.publicKey)) as unknown as Record<string, unknown>
+		jwk.kid = 'test-kid'
+		;(env as Record<string, unknown>).FIREBASE_JWKS_JSON = JSON.stringify({ keys: [jwk] })
+		;(env as Record<string, unknown>).FIRESTORE_BASE_URL = 'https://firestore.test/documents'
+		globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+			if (String(input).startsWith('https://firestore.test/documents/users/')) {
+				return Response.json({ fields: {
+					fluxRecAccountId: { integerValue: '42' },
+					username: { stringValue: 'Player42' },
+				} })
+			}
+			return realFetch(input, init)
+		}) as typeof fetch
+	})
+	afterAll(() => { globalThis.fetch = realFetch })
+
+	test('signed-in user gets a fresh session with no pairing code', async () => {
+		await linkAccount() // connected once: a website session row exists
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/session-from-signin`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${await idToken('fluxrec-42@flux.sitey.my')}` },
+		})
+		expect(res.status).toBe(200)
+		const body = (await res.json()) as { token: string; username: string }
+		expect(body.username).toBe('Player42')
+		const me = await exports.default.fetch(`${ORIGIN}/fluxsocial/me`, {
+			headers: { Authorization: `Bearer ${body.token}` },
+		})
+		expect(me.status).toBe(200)
+	})
+
+	test('no Firebase token 401s; wrong account email 403s', async () => {
+		expect((await exports.default.fetch(`${ORIGIN}/fluxsocial/session-from-signin`, { method: 'POST' })).status).toBe(401)
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/session-from-signin`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${await idToken('fluxrec-999@flux.sitey.my')}` },
+		})
+		expect(res.status).toBe(403)
+	})
+})
+
 describe('POST /fluxsocial/shop/buy-token-pack', () => {
 	let privateKey: CryptoKey
 	let coins = 1000
