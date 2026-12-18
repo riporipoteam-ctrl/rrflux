@@ -6,3 +6,5 @@
 v1.1.61: drop Goldberg gbe.7z download (embedded clean-room emulator only), user-level install (no UAC/PowerShell prompt), in-launcher sign-in/sign-up + settings sync
 v1.1.62: fix radio skip/back-to-OST (freeze native Radio while station buffers, capture native volume before muting) and installer downloading no game files (complete-client check before patch-only path, LOCALAPPDATA fallback for non-writable install dirs, setup.log)
 v1.1.62 build trigger
+v1.1.63: installer uses only the verified 2026 client archive (wrong-build HF mirror removed + archive fingerprints checked before extract), full download when missing, in-place update when complete, add-only-missing-files repair when a file is missing, launcher/play/verify route missing files through repair
+v1.1.63 build trigger

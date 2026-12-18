@@ -707,6 +707,18 @@ fn smart_repair(
         return Ok(false);
     }
 
+    // 2026: let the installer decide whether the client itself is missing,
+    // incomplete, or from another build. Returning false routes the caller
+    // through run_install, which adds only missing files for a partial
+    // same-build install (or does a full download when the client is absent
+    // or incompatible) instead of launching a broken tree.
+    if crate::is_2026_install(dir)
+        && crate::install_action(dir) != crate::InstallAction::Update
+    {
+        println!("[smart-repair] client files incomplete — handing off to installer repair");
+        return Ok(false);
+    }
+
     // Dir has substance — do targeted repairs.
     send(70, "Scanning game files…");
     let mut repaired = 0;
@@ -871,9 +883,11 @@ fn verify_and_repair_core_files(
         );
     }
 
-    if let Err(error) = smart_repair(dir, ns_host, photon_rt, photon_voice, photon_chat, msg_tx) {
-        return (format!("Core file check failed: {error}"), false);
-    }
+    let needs_install =
+        match smart_repair(dir, ns_host, photon_rt, photon_voice, photon_chat, msg_tx) {
+            Ok(healthy) => !healthy,
+            Err(error) => return (format!("Core file check failed: {error}"), false),
+        };
     let progress_tx = msg_tx.clone();
     let (progress, progress_rx) = crate::progress::channel();
     std::thread::spawn(move || {
@@ -903,7 +917,25 @@ fn verify_and_repair_core_files(
         Err(error) => return (format!("Could not prepare file repair: {error}"), false),
     };
 
-    let mut repaired = !patch_was_healthy;
+    let mut repaired = !patch_was_healthy || needs_install;
+    if needs_install {
+        match runtime.block_on(crate::run_install(
+            dir,
+            ns_host,
+            photon_rt,
+            photon_voice,
+            photon_chat,
+            &progress,
+        )) {
+            Ok(()) => repaired = true,
+            Err(error) => {
+                return (
+                    format!("Could not restore missing game files: {error}"),
+                    repaired,
+                )
+            }
+        }
+    }
     if !patch_was_healthy {
         match runtime.block_on(crate::bepinex::repair_for_launcher(
             &client,

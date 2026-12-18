@@ -67,10 +67,11 @@ pub fn run_launcher(
         .enable_all()
         .build();
 
-    // 1. If the game was never installed (or was wiped), install it first —
-    // the launcher is a complete entry point, not just a game starter.
-    if crate::find_game_exe(dir).is_none() {
-        progress.set_status("Installing game files\u{2026}", 2);
+    // 1. Decide from the actual game folder: missing/empty -> download the
+    // full game; existing 2026 client with missing files -> repair only the
+    // missing files in place; complete -> continue to update/launch.
+    if crate::install_action(dir) != crate::InstallAction::Update {
+        progress.set_status("Checking game files\u{2026}", 2);
         let installed = match &rt {
             Ok(r) => r
                 .block_on(crate::run_install(

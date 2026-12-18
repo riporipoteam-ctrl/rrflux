@@ -52,14 +52,29 @@ mod vcredist;
 /// Exact Steam depot archive required by patch-2026. The extracted stock
 /// modules are fingerprinted before the staged install can be committed.
 const CLIENT_ZIP_MIRRORS: &[(&str, u64)] = &[
-    // Primary: global CDN-backed Hugging Face mirror (fast, reliable).
-    ("https://huggingface.co/datasets/riponoob/rrflux-game/resolve/main/client-2026-03/march-2026-client.zip", 4_480_087_042),
-    // Fallback: original archive host when available.
+    // The verified March 2026 Steam depot archive. The Hugging Face
+    // `march-2026-client.zip` mirror is intentionally NOT used: its
+    // GameAssembly.dll fingerprint belongs to another build and fails the
+    // 2026Patch compatibility gate (docs/research/2026-update-source-audit.md).
     ("https://archive.recagain.site/download/manifest/8867414017562658247", 4_543_084_133),
 ];
 /// The newest client build verified against the bundled native patch and live services.
 pub(crate) const CLIENT_BUILD: &str = "20260323.14";
-pub(crate) const CLIENT_ZIP_SIZE: u64 = 4_480_087_042;
+pub(crate) const CLIENT_ZIP_SIZE: u64 = 4_543_084_133;
+/// Files the verified client archive must carry. Checked before extracting so a
+/// wrong or truncated mirror is rejected before it can touch the PC.
+const CLIENT_2026_REQUIRED_ARCHIVE_FILES: &[&str] = &[
+    "RecRoom.exe",
+    "Recroom_Release.exe",
+    "Referee.dll",
+    "RefereeClientApp.exe",
+    "RefereeClientInstaller.exe",
+    "GameAssembly.dll",
+    "UnityPlayer.dll",
+];
+/// Hidden manifest of every stock file extracted from the verified client
+/// archive. Lets update/repair detect any missing game asset later.
+const CLIENT_FILE_MANIFEST: &str = ".fluxrec-client-files.txt";
 const CLIENT_2026_FINGERPRINTS: &[(&str, &str)] = &[
     ("GameAssembly.dll", "a6d90770cdfda4043eadb278a16198ed0907c3ba2ac09bc37d06cd4dd22a1d84"),
     ("Referee.dll", "5868c90a7c67757f3b678aa356cbd933d646c9749e0acaa31b7dcc9eaee12ead"),
@@ -349,7 +364,7 @@ pub(crate) fn file_ok(path: &Path, expected_md5: Option<&str>, expected_size: Op
             .modified()
             .ok()
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|d| d.as_secs())
+            .map(|d| d.as_nanos())
             .unwrap_or(0);
         let stamp_path = path.with_extension("fluxrec-verified");
         let stamp = format!("{}:{}:{}", meta.len(), mtime, h.to_lowercase());
@@ -578,44 +593,88 @@ pub(crate) async fn download(
     }
 }
 
-/// Download trying each mirror URL in order until one verifies.
-///
-/// Mirrors must serve the byte-identical file (same MD5): a corrupt mirror
-/// just fails verification and the next mirror is tried. Segment part-files
-/// are even resumable across mirrors since the bytes are identical.
-pub(crate) async fn download_mirrored(
+/// Download (or reuse the cached copy of) the verified March 2026 client
+/// archive. A cached file, or a mirror's download, is accepted only after the
+/// archive layout and the three 2026Patch fingerprints match; a wrong-build or
+/// corrupt archive is discarded and the next mirror is tried.
+async fn ensure_verified_client_archive(
     client: &reqwest::Client,
-    mirrors: &[(&str, u64)],
     dest: &Path,
-    expected_md5: Option<&str>,
-    label: &str,
-    progress: Option<(&progress::Progress, &'static str)>,
+    progress: &progress::Progress,
 ) -> Result<(), String> {
-    let mut last_err = format!("{label}: no mirrors configured");
-    for (i, (url, expected_size)) in mirrors.iter().enumerate() {
-        if i > 0 {
-            println!("[{label}] mirror {} failed ({last_err}); trying mirror {} ...", i, i + 1);
-            if let Some((p, stage)) = progress {
-                p.set_stage(stage);
-            }
-        }
-        crate::setup_log(&format!(
-            "download {label}: mirror {} start size={expected_size}",
-            i + 1
-        ));
-        match download(client, url, dest, expected_md5, Some(*expected_size), label, progress).await
-        {
+    if dest.exists() {
+        match validate_client_archive(dest) {
             Ok(()) => {
-                crate::setup_log(&format!("download {label}: mirror {} ok", i + 1));
+                setup_log("client archive cache verified");
+                println!("[client] cached archive is verified, reusing it.");
+                progress.set_stage("Downloading game files…");
+                progress.set_fraction(1.0);
                 return Ok(());
             }
-            Err(e) => {
-                crate::setup_log(&format!("download {label}: mirror {} failed: {e}", i + 1));
-                last_err = e;
+            Err(error) => {
+                setup_log(&format!("cached client archive invalid ({error}); clearing cache"));
+                println!("[client] cached archive failed verification ({error}); re-downloading.");
+                let _ = std::fs::remove_file(dest);
+                clear_client_segment_cache(dest);
             }
         }
     }
-    Err(format!("{label}: all {} mirrors failed (last: {last_err})", mirrors.len()))
+    remove_legacy_client_segments(dest);
+
+    let mut last_error = format!("client: no mirrors configured");
+    for (i, (url, expected_size)) in CLIENT_ZIP_MIRRORS.iter().enumerate() {
+        setup_log(&format!(
+            "download client: mirror {} start size={expected_size}",
+            i + 1
+        ));
+        println!(
+            "[client] downloading from mirror {} ({expected_size} bytes)…",
+            i + 1
+        );
+        let downloaded = download(
+            client,
+            url,
+            dest,
+            None,
+            Some(*expected_size),
+            "client",
+            Some((progress, "Downloading game files…")),
+        )
+        .await;
+        if let Err(error) = downloaded {
+            setup_log(&format!(
+                "download client: mirror {} failed: {error}",
+                i + 1
+            ));
+            last_error = error;
+            continue;
+        }
+        // `download` only checks the byte length. Verify the archive layout and
+        // the three 2026Patch fingerprints before extracting it or touching a
+        // live install, so a wrong-build mirror can never wreck the game folder.
+        match validate_client_archive(dest) {
+            Ok(()) => {
+                setup_log(&format!("download client: mirror {} verified", i + 1));
+                return Ok(());
+            }
+            Err(error) => {
+                setup_log(&format!(
+                    "download client: mirror {} wrong archive: {error}",
+                    i + 1
+                ));
+                eprintln!(
+                    "[client] mirror {} archive failed verification ({error}); discarding and trying next mirror.",
+                    i + 1
+                );
+                let _ = std::fs::remove_file(dest);
+                clear_client_segment_cache(dest);
+                last_error = error;
+            }
+        }
+    }
+    Err(format!(
+        "client: could not download a verified game archive ({last_error})"
+    ))
 }
 
 pub(crate) fn extract_zip(
@@ -624,27 +683,44 @@ pub(crate) fn extract_zip(
     label: &str,
     progress: &progress::Progress,
 ) -> Result<(), String> {
-    println!("[{label}] extracting...");
+    extract_zip_inner(zip_path, dest_dir, label, progress, false).map(|_| ())
+}
+
+/// Add only the files missing from `dest_dir` using the verified client ZIP.
+/// Existing files are never overwritten (they may contain Flux Rec patched
+/// bundles or launcher-owned patch files).
+pub(crate) fn extract_missing_from_zip(
+    zip_path: &Path,
+    dest_dir: &Path,
+    label: &str,
+    progress: &progress::Progress,
+) -> Result<usize, String> {
+    extract_zip_inner(zip_path, dest_dir, label, progress, true)
+}
+
+fn extract_zip_inner(
+    zip_path: &Path,
+    dest_dir: &Path,
+    label: &str,
+    progress: &progress::Progress,
+    only_missing: bool,
+) -> Result<usize, String> {
+    println!(
+        "[{label}] extracting{}...",
+        if only_missing { " missing files" } else { "" }
+    );
     let f = std::fs::File::open(zip_path).map_err(|e| e.to_string())?;
     let mut archive = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
-    let n = archive.len();
-    println!("[{label}] {n} entries to extract");
+    let total_entries = archive.len();
+    println!("[{label}] {total_entries} entries in archive");
 
-    // v1.0.13: Parallel extraction with progress. The old single-threaded
+    // Parallel extraction with progress. The old single-threaded
     // archive.extract() was slow and showed no progress, looking "stuck".
-    use std::sync::{Arc, Mutex};
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
 
-    let completed = Arc::new(AtomicUsize::new(0));
-    let errors = Arc::new(Mutex::new(Vec::new()));
-    let last_reported = Arc::new(Mutex::new(0usize));
-    let report_every = (n / 100).max(1);
-    progress.set_detail(format!("Extracting {n} game files…"));
-
-    // Get all file entries first (ZipArchive is not Sync, so we extract
-    // the metadata then process in parallel)
     let mut entries = Vec::new();
-    for i in 0..n {
+    for i in 0..total_entries {
         let file = archive
             .by_index(i)
             .map_err(|e| format!("{label}: reading ZIP entry {i}: {e}"))?;
@@ -653,19 +729,37 @@ pub(crate) fn extract_zip(
             .enclosed_name()
             .ok_or_else(|| format!("{label}: ZIP entry uses an unsafe path: {name}"))?
             .to_path_buf();
-        entries.push((i, name, relative_path, file.is_dir()));
+        let is_dir = file.is_dir();
+        if only_missing {
+            if is_dir || dest_dir.join(&relative_path).exists() {
+                continue;
+            }
+        }
+        entries.push((i, name, relative_path, is_dir));
     }
-    drop(archive);
     if entries.is_empty() {
+        if only_missing {
+            println!("[{label}] no missing game files to restore.");
+            return Ok(0);
+        }
         return Err(format!("{label}: ZIP archive contains no entries"));
     }
 
-    // Extract in parallel using rayon-like thread pool (std only)
+    let n = entries.len();
+    let completed = Arc::new(AtomicUsize::new(0));
+    let errors = Arc::new(Mutex::new(Vec::new()));
+    let last_reported = Arc::new(Mutex::new(0usize));
+    let report_every = (n / 100).max(1);
+    progress.set_detail(format!(
+        "{} {n} game files…",
+        if only_missing { "Restoring" } else { "Extracting" }
+    ));
+
     let num_threads = std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4)
         .min(8);
-    let chunk_size = ((entries.len() + num_threads - 1) / num_threads).max(1);
+    let chunk_size = ((n + num_threads - 1) / num_threads).max(1);
 
     std::thread::scope(|s| {
         for chunk in entries.chunks(chunk_size) {
@@ -679,7 +773,7 @@ pub(crate) fn extract_zip(
             let label = label.to_string();
 
             s.spawn(move || {
-                // Each thread opens its own archive handle
+                // Each thread opens its own archive handle.
                 let f = match std::fs::File::open(&zip_path) {
                     Ok(f) => f,
                     Err(e) => {
@@ -748,15 +842,15 @@ pub(crate) fn extract_zip(
                     }
                     let done = completed.fetch_add(1, Ordering::Relaxed) + 1;
                     if done % report_every == 0 || done == n {
-                        // Multiple extraction workers complete in parallel.
-                        // Serialize their UI updates and report the newest count
-                        // so an earlier worker cannot make progress go backwards.
                         if let Ok(mut reported) = last_reported.lock() {
                             let latest = completed.load(Ordering::Relaxed);
                             if latest > *reported {
                                 *reported = latest;
                                 progress.set_fraction(latest as f64 / n.max(1) as f64);
-                                progress.set_detail(format!("Extracted {latest} / {n} game files"));
+                                progress.set_detail(format!(
+                                    "{} {latest} / {n} game files",
+                                    if only_missing { "Restored" } else { "Extracted" }
+                                ));
                             }
                         }
                     }
@@ -773,7 +867,7 @@ pub(crate) fn extract_zip(
         return Err(format!("extraction errors: {}", errs.join("; ")));
     }
     println!("[{label}] extracted {n} entries.");
-    Ok(())
+    Ok(n)
 }
 
 /// Check the archive directory before trusting a cached 4.5 GB client ZIP.
@@ -787,6 +881,99 @@ fn validate_client_zip(path: &Path) -> Result<(), String> {
         return Err("ZIP archive contains no entries".to_string());
     }
     Ok(())
+}
+
+/// Verify required root files and selected entry SHA-256 digests inside a ZIP
+/// without extracting it. `fingerprints` pairs archive entry paths with their
+/// expected lowercase hex SHA-256. Kept generic so unit tests can exercise it
+/// with tiny archives.
+pub(crate) fn verify_archive_entries(
+    zip_path: &Path,
+    fingerprints: &[(&str, &str)],
+    required_files: &[&str],
+) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+
+    let file = std::fs::File::open(zip_path)
+        .map_err(|error| format!("open client archive {}: {error}", zip_path.display()))?;
+    let mut archive = zip::ZipArchive::new(file)
+        .map_err(|error| format!("invalid ZIP archive: {error}"))?;
+    if archive.len() == 0 {
+        return Err("ZIP archive contains no entries".to_string());
+    }
+
+    let mut names: Vec<(usize, String)> = Vec::with_capacity(archive.len());
+    for i in 0..archive.len() {
+        let name = archive
+            .by_index(i)
+            .map_err(|e| format!("reading ZIP entry {i}: {e}"))?
+            .name()
+            .replace('\\', "/");
+        names.push((i, name));
+    }
+    let find_index = |wanted: &str| -> Option<usize> {
+        let wanted = wanted.replace('\\', "/");
+        names.iter().find_map(|(i, name)| {
+            if name.eq_ignore_ascii_case(&wanted)
+                || (!wanted.contains('/')
+                    && name
+                        .rsplit('/')
+                        .next()
+                        .map(|base| base.eq_ignore_ascii_case(&wanted))
+                        .unwrap_or(false))
+            {
+                Some(*i)
+            } else {
+                None
+            }
+        })
+    };
+
+    for required in required_files {
+        if find_index(required).is_none() {
+            return Err(format!(
+                "client archive is missing required file {required}"
+            ));
+        }
+    }
+    for (relative, expected) in fingerprints {
+        let index = find_index(relative).ok_or_else(|| {
+            format!("client archive is missing build-verification file {relative}")
+        })?;
+        let mut entry = archive
+            .by_index(index)
+            .map_err(|error| format!("open {relative} in client archive: {error}"))?;
+        let mut digest = Sha256::new();
+        let mut buffer = vec![0_u8; 64 * 1024];
+        loop {
+            let count = entry
+                .read(&mut buffer)
+                .map_err(|error| format!("read {relative} from client archive: {error}"))?;
+            if count == 0 {
+                break;
+            }
+            digest.update(&buffer[..count]);
+        }
+        let actual = hex::encode(digest.finalize());
+        if !actual.eq_ignore_ascii_case(expected) {
+            return Err(format!(
+                "client archive has the wrong build: {relative} fingerprint is {actual}, expected {expected}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Validate ZIP structure + required files + the three stock 2026Patch
+/// fingerprints before extracting or committing a client archive.
+fn validate_client_archive(path: &Path) -> Result<(), String> {
+    validate_client_zip(path)?;
+    verify_archive_entries(
+        path,
+        CLIENT_2026_FINGERPRINTS,
+        CLIENT_2026_REQUIRED_ARCHIVE_FILES,
+    )
 }
 
 /// Remove unkeyed range chunks left by pre-fingerprint launcher versions.
@@ -1000,19 +1187,157 @@ pub(crate) fn is_2026_install(dir: &Path) -> bool {
         || dir.join("RecRoom_Data").is_dir()
 }
 
+/// How the installer should handle the on-disk game folder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum InstallAction {
+    /// No usable client is present: download the complete March 2026 client
+    /// into staging and swap it into place.
+    Fresh,
+    /// A real 2026 install exists, but one or more stock client files are
+    /// missing: add only the missing files from the verified archive.
+    Repair,
+    /// A complete verified 2026 install exists: refresh the launcher-managed
+    /// components in place.
+    Update,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum StockStatus {
+    /// None of the three fingerprinted stock modules exist yet.
+    NonePresent,
+    /// Every present stock module matches the expected build, but at least
+    /// one is missing.
+    Missing,
+    /// A present stock module belongs to another build (e.g. 2025/2023).
+    Mismatch,
+    /// All three stock modules exist with the expected 2026 fingerprints.
+    AllValid,
+}
+
+fn core_2026_files_present(dir: &Path) -> bool {
+    find_game_exe(dir).is_some()
+        && dir.join("RecRoom_Data").is_dir()
+        && dir.join("RefereeClientInstaller.exe").is_file()
+}
+
+fn sha256_file_hex(path: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let mut file = std::fs::File::open(path)
+        .map_err(|error| format!("open {} for 2026 build verification: {error}", path.display()))?;
+    let mut digest = Sha256::new();
+    // Keep the read buffer on the heap. A 1 MiB stack allocation here
+    // overflowed the default Windows main-thread stack after extraction,
+    // killing both first installs and auto-updates before commit.
+    let mut buffer = vec![0_u8; 64 * 1024];
+    loop {
+        let count = file
+            .read(&mut buffer)
+            .map_err(|error| format!("read {} for 2026 build verification: {error}", path.display()))?;
+        if count == 0 {
+            break;
+        }
+        digest.update(&buffer[..count]);
+    }
+    Ok(hex::encode(digest.finalize()))
+}
+
+fn stock_status_with(dir: &Path, fingerprints: &[(&str, &str)]) -> StockStatus {
+    let mut present = 0usize;
+    let mut missing = 0usize;
+    let mut mismatch = false;
+    for (relative, expected) in fingerprints {
+        let path = dir.join(relative);
+        if !path.is_file() {
+            missing += 1;
+            continue;
+        }
+        present += 1;
+        match sha256_file_hex(&path) {
+            Ok(actual) if actual.eq_ignore_ascii_case(expected) => {}
+            _ => mismatch = true,
+        }
+    }
+    if present == 0 {
+        StockStatus::NonePresent
+    } else if mismatch {
+        StockStatus::Mismatch
+    } else if missing > 0 {
+        StockStatus::Missing
+    } else {
+        StockStatus::AllValid
+    }
+}
+
+fn client_manifest_has_missing_files(dir: &Path) -> bool {
+    let raw = match std::fs::read_to_string(dir.join(CLIENT_FILE_MANIFEST)) {
+        Ok(value) => value,
+        Err(_) => return false,
+    };
+    raw.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .any(|relative| !dir.join(relative).is_file())
+}
+
+/// Record the verified archive's file list inside the install dir so future
+/// runs can report any missing stock game file to the repair path.
+fn write_client_file_manifest(dir: &Path, zip_path: &Path) -> Result<(), String> {
+    let file = std::fs::File::open(zip_path).map_err(|e| e.to_string())?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+    let mut lines = String::new();
+    for i in 0..archive.len() {
+        let entry = archive.by_index(i).map_err(|e| e.to_string())?;
+        if entry.is_dir() {
+            continue;
+        }
+        let relative = entry
+            .enclosed_name()
+            .ok_or_else(|| format!("unsafe ZIP path: {}", entry.name()))?;
+        lines.push_str(&relative.to_string_lossy());
+        lines.push('\n');
+    }
+    std::fs::write(dir.join(CLIENT_FILE_MANIFEST), lines).map_err(|e| e.to_string())
+}
+
+fn install_action_with(dir: &Path, fingerprints: &[(&str, &str)]) -> InstallAction {
+    if !dir.is_dir() || is_2023_install(dir) {
+        return InstallAction::Fresh;
+    }
+    match stock_status_with(dir, fingerprints) {
+        // Empty folder, unrelated leftovers, or a different client build:
+        // never overlay another build — do a clean full 2026 install.
+        StockStatus::NonePresent | StockStatus::Mismatch => InstallAction::Fresh,
+        // Same build with a required stock module missing: fill in only the
+        // missing files, keeping the rest of the player's folder intact.
+        StockStatus::Missing => InstallAction::Repair,
+        // All fingerprinted stock modules are valid. If a required wrapper /
+        // data file is missing, repair it; otherwise just update components.
+        StockStatus::AllValid => {
+            if core_2026_files_present(dir) && !client_manifest_has_missing_files(dir) {
+                InstallAction::Update
+            } else {
+                InstallAction::Repair
+            }
+        }
+    }
+}
+
+/// Decide what to do with the current install folder. Pure filesystem logic:
+/// missing folder/client -> Fresh download; existing build with a missing
+/// file -> Repair; complete existing build -> Update in place.
+pub(crate) fn install_action(dir: &Path) -> InstallAction {
+    install_action_with(dir, CLIENT_2026_FINGERPRINTS)
+}
+
 /// True only when the existing March 2026 client tree is actually complete:
 /// stock modules exist with the expected fingerprints. `is_2026_install`
 /// alone is true for a stray exe or an empty leftover `RecRoom_Data/`, and
 /// taking the patch-only path on such a tree skipped the client download
 /// (v1.1.61 reported success with only a handful of patch files).
 pub(crate) fn has_complete_2026_client(dir: &Path) -> bool {
-    find_game_exe(dir).is_some()
-        && dir.join("RecRoom_Data").is_dir()
-        && dir.join("GameAssembly.dll").is_file()
-        && dir.join("UnityPlayer.dll").is_file()
-        && dir.join("Referee.dll").is_file()
-        && dir.join("RefereeClientInstaller.exe").is_file()
-        && verify_2026_fingerprints(dir).is_ok()
+    core_2026_files_present(dir)
+        && stock_status_with(dir, CLIENT_2026_FINGERPRINTS) == StockStatus::AllValid
 }
 
 /// Upgrade-mode decision (pure): skip the ~4.2GB client.zip download +
@@ -1643,71 +1968,151 @@ pub(crate) async fn run_install(
         .build()
         .map_err(|e| e.to_string())?;
 
-    // v0.2.0: TRANSACTIONAL install. Fresh installs build the complete tree
-    // in a staging directory and atomically swap it into place; upgrades
-    // refresh components in place with per-file backups and rollback.
-    // The live directory is NEVER deleted first.
-    //
-    // v0.3.1: the upgrade path only ever runs on a REAL 2025 install.
-    // A 2023-era tree (old exe / BepInEx / Doorstop) is quarantined aside
-    // first, then 2025 is fresh-installed into the clean dir. Upgrading a
-    // 2023 tree in place is what bricked v0.3.0 (black screen, old BepInEx
-    // stack launching instead of the 2025 client).
-    if find_game_exe(dir).is_none() {
-        setup_log(&format!("branch fresh (no game exe) dir={}", dir.display()));
-        if is_2023_install(dir) {
-            println!("[install] 2023-era install detected — migrating to a clean 2026 tree.");
-            progress.set_stage("Migrating…");
-            progress.set_detail("Moving the old 2023 install aside (kept as backup)…".to_string());
-            quarantine_2023_tree(dir)?;
+    let action = install_action(dir);
+    setup_log(&format!(
+        "install action={:?} dir={}",
+        action,
+        dir.display()
+    ));
+
+    match action {
+        InstallAction::Update => {
+            setup_log(&format!(
+                "branch existing complete 2026 client dir={}",
+                dir.display()
+            ));
+            // The supported 2026 patch owns this exact client version and has a
+            // fingerprint guard. Keep the player's authorised client in place
+            // and update the Flux Rec components beside RecRoom.exe.
+            progress.set_stage("Updating Flux Rec files…");
             progress.set_detail(String::new());
+            progress.set_stage("Applying Flux Rec branding…");
+            if let Err(error) = apply_logo_bundle(&client, dir, progress).await {
+                eprintln!("[logo] WARNING: branding update failed ({error}); continuing.");
+            }
+            patches::apply_client_patches(dir);
+            bepinex::install_patch2026_embedded(dir, ns_host)?;
+            install_referee_service(dir, progress);
+            finish_live_dir(dir, ns_host, progress);
+            progress.set_stage("Final checks…");
+            progress.set_detail(String::new());
+            verify_install(dir)?;
+            persist_install_dir(dir);
+            setup_log("existing install updated and verified");
+            println!("[install] existing install updated and verified.");
+            Ok(())
         }
-        println!("[install] fresh install — building in staging.");
-        fresh_install(
-            dir,
-            &client,
-            ns_host,
-            photon_rt,
-            photon_voice,
-            photon_chat,
-            progress,
-        )
-        .await
-    } else if is_2026_install(dir) && has_complete_2026_client(dir) {
-        setup_log(&format!("branch existing complete 2026 client dir={}", dir.display()));
-        // The supported 2026 patch owns this exact client version and has a
-        // fingerprint guard. Keep the player's authorised client in place and
-        // install only the matching five patch files beside RecRoom.exe.
-        progress.set_stage("Configuring 2026 client…");
-        // Existing 2026 installs previously refreshed only the injected patch.
-        // That skipped bundled Flux Rec artwork and same-build client patches,
-        // leaving the stock Rec Room logo after an update.
-        progress.set_stage("Applying Flux Rec branding…");
-        apply_logo_bundle(&client, dir, progress).await?;
-        patches::apply_client_patches(dir);
-        bepinex::install_patch2026_embedded(dir, ns_host)?;
-        finish_live_dir(dir, ns_host, progress);
-        progress.set_stage("Final checks…");
-        progress.set_detail(String::new());
-        Ok(())
-    } else {
-        // Production now targets the March 2026 client. A 2025 tree cannot be
-        // upgraded by overlaying binaries, and an incomplete 2026 tree (e.g.
-        // only patch files / a stray exe) must not take the patch-only path:
-        // rebuild the complete 2026 tree in a sibling staging directory.
-        setup_log(&format!("branch fresh/repair 2026 client dir={}", dir.display()));
-        println!("[install] incomplete or older client detected — staging complete 2026 replacement.");
-        progress.set_stage("Upgrading to the 2026 client…");
-        fresh_install(
-            dir,
-            &client,
-            ns_host,
-            photon_rt,
-            photon_voice,
-            photon_chat,
-            progress,
-        )
-        .await
+        InstallAction::Repair => {
+            repair_install(
+                dir,
+                &client,
+                ns_host,
+                photon_rt,
+                photon_voice,
+                photon_chat,
+                progress,
+            )
+            .await
+        }
+        InstallAction::Fresh => {
+            if is_2023_install(dir) {
+                println!("[install] 2023-era install detected — migrating to a clean 2026 tree.");
+                progress.set_stage("Migrating…");
+                progress.set_detail("Moving the old 2023 install aside (kept as backup)…".to_string());
+                quarantine_2023_tree(dir)?;
+                progress.set_detail(String::new());
+            }
+            setup_log(&format!(
+                "branch fresh full 2026 client dir={}",
+                dir.display()
+            ));
+            println!("[install] missing or incompatible client detected — downloading the complete March 2026 client into staging.");
+            progress.set_stage(if find_game_exe(dir).is_some() || dir.join("RecRoom_Data").is_dir() {
+                "Upgrading to the 2026 client…"
+            } else {
+                "Installing Flux Rec…"
+            });
+            fresh_install(
+                dir,
+                &client,
+                ns_host,
+                photon_rt,
+                photon_voice,
+                photon_chat,
+                progress,
+            )
+            .await
+        }
+    }
+}
+
+/// Repair a partially present 2026 install: keep every existing stock file,
+/// add only the files missing from the verified client archive, then refresh
+/// the launcher-managed components. This is the "folder exists but a file is
+/// missing" path; it never replaces the whole tree.
+async fn repair_install(
+    dir: &Path,
+    client: &reqwest::Client,
+    ns_host: &str,
+    photon_rt: &str,
+    photon_voice: &str,
+    photon_chat: &str,
+    progress: &progress::Progress,
+) -> Result<(), String> {
+    setup_log(&format!(
+        "branch repair missing 2026 client files dir={}",
+        dir.display()
+    ));
+    println!("[install] existing 2026 client is incomplete — adding missing files in place.");
+    progress.set_stage("Checking missing game files…");
+    progress.set_detail("Checking your game folder for missing files…".to_string());
+    let client_zip = client_download_cache_path();
+    ensure_verified_client_archive(client, &client_zip, progress).await?;
+
+    progress.set_stage("Adding missing game files…");
+    progress.set_detail(String::new());
+    let restored = extract_missing_from_zip(&client_zip, dir, "client", progress)?;
+    if let Err(error) = write_client_file_manifest(dir, &client_zip) {
+        eprintln!("[client] WARNING: could not refresh file manifest ({error}); continuing.");
+    }
+    setup_log(&format!("repair: restored {restored} missing client file(s)"));
+    println!("[install] restored {restored} missing client file(s).");
+
+    let mut backups = transaction::BackupSet::new();
+    let refresh = refresh_components(
+        dir,
+        client,
+        &mut backups,
+        ns_host,
+        photon_rt,
+        photon_voice,
+        photon_chat,
+        progress,
+    )
+    .await;
+    match refresh {
+        Ok(()) => {
+            install_referee_service(dir, progress);
+            finish_live_dir(dir, ns_host, progress);
+            progress.set_stage("Final checks…");
+            progress.set_detail(String::new());
+            if let Err(error) = verify_install(dir) {
+                backups.rollback();
+                return Err(format!(
+                    "repair verification failed — managed components rolled back: {error}"
+                ));
+            }
+            backups.commit();
+            persist_install_dir(dir);
+            let _ = std::fs::remove_file(&client_zip);
+            setup_log("repair completed and verified");
+            println!("[install] repair completed and verified.");
+            Ok(())
+        }
+        Err(e) => {
+            backups.rollback();
+            Err(format!("repair failed — rolled back managed components: {e}"))
+        }
     }
 }
 
@@ -1843,69 +2248,8 @@ async fn build_full_install(
     // If setup is rate-limited, closed, or restarted, completed range files
     // survive and the next attempt resumes instead of returning to zero.
     let client_zip = client_download_cache_path();
-    if client_zip.is_file() && validate_client_zip(&client_zip).is_err() {
-        println!("[client] cached archive is invalid; clearing it before download.");
-        std::fs::remove_file(&client_zip).map_err(|error| {
-            format!(
-                "remove invalid cached client archive {}: {error}",
-                client_zip.display()
-            )
-        })?;
-        clear_client_segment_cache(&client_zip);
-    }
-    remove_legacy_client_segments(&client_zip);
-    download_mirrored(
-        client,
-        CLIENT_ZIP_MIRRORS,
-        &client_zip,
-        None,
-        "client",
-        Some((progress, "Downloading game files…")),
-    )
-    .await?;
-    setup_log("client archive downloaded; validating ZIP");
-    if let Err(error) = validate_client_zip(&client_zip) {
-        let _ = std::fs::remove_file(&client_zip);
-        clear_client_segment_cache(&client_zip);
-        println!("[client] range download produced an invalid ZIP ({error}); retrying as one stream.");
-        let mut retry_error = Some(error);
-        for (url, mirror_size) in CLIENT_ZIP_MIRRORS {
-            // The stream cache is shared by mirror URLs. Never resume a failed
-            // attempt from one origin against another origin.
-            let _ = std::fs::remove_file(client_zip.with_extension("part"));
-            match segmented::download_single_stream(
-                client,
-                url,
-                &client_zip,
-                None,
-                Some(*mirror_size),
-                "client single-stream retry",
-                Some((progress, "Downloading game files…")),
-            )
-            .await
-            {
-                Ok(()) => match validate_client_zip(&client_zip) {
-                    Ok(()) => {
-                        retry_error = None;
-                        break;
-                    }
-                    Err(error) => {
-                        let _ = std::fs::remove_file(&client_zip);
-                        retry_error = Some(format!("single-stream ZIP validation failed: {error}"));
-                    }
-                },
-                Err(error) => {
-                    retry_error = Some(format!("single-stream download failed: {error}"));
-                }
-            }
-        }
-        if let Some(error) = retry_error {
-            let _ = std::fs::remove_file(&client_zip);
-            return Err(format!(
-                "downloaded client archive was invalid ({error}); cache cleared for a clean retry"
-            ));
-        }
-    }
+    ensure_verified_client_archive(client, &client_zip, progress).await?;
+    setup_log("client archive downloaded and verified");
     // AV hardening (defender.rs): strip the Mark of the Web from the
     // archive before extracting it.
     setup_log("client ZIP valid; extracting game files");
@@ -1913,6 +2257,9 @@ async fn build_full_install(
     progress.set_stage("Extracting game files…");
     progress.set_detail("Extracting game files…".to_string());
     extract_zip(&client_zip, target, "client", progress)?;
+    if let Err(error) = write_client_file_manifest(target, &client_zip) {
+        eprintln!("[client] WARNING: could not write file manifest ({error}); continuing.");
+    }
     setup_log("game files extracted; applying common components");
     apply_common_components(
         target,
@@ -2021,10 +2368,11 @@ async fn refresh_components(
 ) -> Result<(), String> {
     // Protect the Steam bypass files before the pipeline touches them.
     // v0.3.1: 2025 client layout (`Recroom_Release_Data`, not `RecRoom_Data`).
-    let plug = dir
-        .join("Recroom_Release_Data")
-        .join("Plugins")
-        .join("x86_64");
+    let plug = if dir.join("RecRoom_Data").is_dir() {
+        dir.join("RecRoom_Data").join("Plugins").join("x86_64")
+    } else {
+        dir.join("Recroom_Release_Data").join("Plugins").join("x86_64")
+    };
     for rel in [
         "steam_api64.dll",
         "steam_settings/steam_appid.txt",
@@ -2299,28 +2647,9 @@ fn verify_install(dir: &Path) -> Result<(), String> {
 }
 
 fn verify_2026_fingerprints(dir: &Path) -> Result<(), String> {
-    use sha2::{Digest, Sha256};
-    use std::io::Read;
-
     for (relative, expected) in CLIENT_2026_FINGERPRINTS {
         let path = dir.join(relative);
-        let mut file = std::fs::File::open(&path)
-            .map_err(|error| format!("open {} for 2026 build verification: {error}", path.display()))?;
-        let mut digest = Sha256::new();
-        // Keep the read buffer on the heap. A 1 MiB stack allocation here
-        // overflowed the default Windows main-thread stack after extraction,
-        // killing both first installs and auto-updates before commit.
-        let mut buffer = vec![0_u8; 64 * 1024];
-        loop {
-            let count = file
-                .read(&mut buffer)
-                .map_err(|error| format!("read {} for 2026 build verification: {error}", path.display()))?;
-            if count == 0 {
-                break;
-            }
-            digest.update(&buffer[..count]);
-        }
-        let actual = hex::encode(digest.finalize());
+        let actual = sha256_file_hex(&path)?;
         if !actual.eq_ignore_ascii_case(expected) {
             return Err(format!(
                 "unsupported 2026 client: {} fingerprint is {}, expected {}",
@@ -3134,5 +3463,191 @@ mod tests {
         assert!(!target.with_extension("bundle.stock").exists());
         assert!(!target.with_extension("bundle.logo-new").exists());
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    fn sha256_hex(bytes: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        let mut digest = Sha256::new();
+        digest.update(bytes);
+        hex::encode(digest.finalize())
+    }
+
+    #[test]
+    fn archive_verification_accepts_matching_build_and_rejects_wrong_one() {
+        let dir = tmp_dir("archive-verify");
+        let zip_path = dir.join("client.zip");
+        let game_assembly: &[u8] = b"good-game-assembly-bytes";
+        let referee: &[u8] = b"good-referee-bytes";
+        let unity: &[u8] = b"good-unity-bytes";
+        {
+            let mut zip = zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
+            let entries: [(&str, &[u8]); 7] = [
+                ("RecRoom.exe", b"exe"),
+                ("Recroom_Release.exe", b"release"),
+                ("RefereeClientApp.exe", b"app"),
+                ("RefereeClientInstaller.exe", b"installer"),
+                ("GameAssembly.dll", game_assembly),
+                ("Referee.dll", referee),
+                ("UnityPlayer.dll", unity),
+            ];
+            for (name, bytes) in entries {
+                zip.start_file(name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                zip.write_all(bytes).unwrap();
+            }
+            zip.finish().unwrap();
+        }
+        let required = CLIENT_2026_REQUIRED_ARCHIVE_FILES;
+        let ga_hash = sha256_hex(game_assembly);
+        let referee_hash = sha256_hex(referee);
+        let unity_hash = sha256_hex(unity);
+        let good = [
+            ("GameAssembly.dll", ga_hash.as_str()),
+            ("Referee.dll", referee_hash.as_str()),
+            ("UnityPlayer.dll", unity_hash.as_str()),
+        ];
+        assert!(verify_archive_entries(&zip_path, &good, required).is_ok());
+
+        let wrong_hash = sha256_hex(b"another build");
+        let bad = [
+            ("GameAssembly.dll", wrong_hash.as_str()),
+            ("Referee.dll", referee_hash.as_str()),
+            ("UnityPlayer.dll", unity_hash.as_str()),
+        ];
+        let err = verify_archive_entries(&zip_path, &bad, required).unwrap_err();
+        assert!(err.contains("wrong build"), "{err}");
+
+        let err = verify_archive_entries(&zip_path, &good, &["NotThere.exe"]).unwrap_err();
+        assert!(err.contains("missing required file"), "{err}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn extract_missing_zip_adds_only_missing_files() {
+        let dir = tmp_dir("extract-missing");
+        let zip_path = dir.join("client.zip");
+        let dest = dir.join("game");
+        std::fs::create_dir_all(dest.join("RecRoom_Data")).unwrap();
+        std::fs::write(dest.join("RecRoom.exe"), b"existing patched exe").unwrap();
+        {
+            let mut zip = zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
+            zip.start_file("RecRoom.exe", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(b"stock exe").unwrap();
+            zip.start_file(
+                "RecRoom_Data/level.dat",
+                zip::write::SimpleFileOptions::default(),
+            )
+            .unwrap();
+            zip.write_all(b"level data").unwrap();
+            zip.start_file("GameAssembly.dll", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(b"missing dll").unwrap();
+            zip.finish().unwrap();
+        }
+        let (progress, _rx) = progress::channel();
+        let restored = extract_missing_from_zip(&zip_path, &dest, "client", &progress).unwrap();
+        assert_eq!(restored, 2);
+        // Existing files are never overwritten.
+        assert_eq!(
+            std::fs::read(dest.join("RecRoom.exe")).unwrap(),
+            b"existing patched exe"
+        );
+        // Missing files were restored from the archive.
+        assert_eq!(
+            std::fs::read(dest.join("RecRoom_Data/level.dat")).unwrap(),
+            b"level data"
+        );
+        assert_eq!(
+            std::fs::read(dest.join("GameAssembly.dll")).unwrap(),
+            b"missing dll"
+        );
+        // A second pass has nothing left to restore.
+        let restored = extract_missing_from_zip(&zip_path, &dest, "client", &progress).unwrap();
+        assert_eq!(restored, 0);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn install_action_detects_missing_repair_update_and_wrong_build() {
+        let root = tmp_dir("install-action");
+        let ga: &[u8] = b"2026-game-assembly";
+        let referee: &[u8] = b"2026-referee";
+        let unity: &[u8] = b"2026-unity";
+        let ga_hash = sha256_hex(ga);
+        let referee_hash = sha256_hex(referee);
+        let unity_hash = sha256_hex(unity);
+        let fp = [
+            ("GameAssembly.dll", ga_hash.as_str()),
+            ("Referee.dll", referee_hash.as_str()),
+            ("UnityPlayer.dll", unity_hash.as_str()),
+        ];
+        let make_complete = |name: &str| {
+            let dir = root.join(name);
+            std::fs::create_dir_all(dir.join("RecRoom_Data")).unwrap();
+            std::fs::write(dir.join("RecRoom.exe"), b"exe").unwrap();
+            std::fs::write(dir.join("RefereeClientInstaller.exe"), b"installer").unwrap();
+            std::fs::write(dir.join("GameAssembly.dll"), ga).unwrap();
+            std::fs::write(dir.join("Referee.dll"), referee).unwrap();
+            std::fs::write(dir.join("UnityPlayer.dll"), unity).unwrap();
+            dir
+        };
+
+        // Missing folder -> download the whole game.
+        assert_eq!(
+            install_action_with(&root.join("absent"), &fp),
+            InstallAction::Fresh
+        );
+
+        // Folder with only stray patch files -> download the whole game.
+        let empty = root.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        std::fs::write(empty.join("2026patch.dll"), b"only patch").unwrap();
+        assert_eq!(install_action_with(&empty, &fp), InstallAction::Fresh);
+
+        // Complete 2026 install -> update in place.
+        let complete = make_complete("complete");
+        assert_eq!(install_action_with(&complete, &fp), InstallAction::Update);
+
+        // A deep asset listed in the saved manifest is missing -> repair.
+        std::fs::write(
+            complete.join(CLIENT_FILE_MANIFEST),
+            "RecRoom_Data/level.dat\n",
+        )
+        .unwrap();
+        assert_eq!(install_action_with(&complete, &fp), InstallAction::Repair);
+        std::fs::write(complete.join("RecRoom_Data/level.dat"), b"level").unwrap();
+        assert_eq!(install_action_with(&complete, &fp), InstallAction::Update);
+
+        // Missing wrapper/data file -> repair missing files.
+        let missing_wrapper = make_complete("missing-wrapper");
+        std::fs::remove_file(missing_wrapper.join("RefereeClientInstaller.exe")).unwrap();
+        assert_eq!(
+            install_action_with(&missing_wrapper, &fp),
+            InstallAction::Repair
+        );
+
+        // Missing fingerprinted stock module -> repair missing files.
+        let missing_dll = make_complete("missing-dll");
+        std::fs::remove_file(missing_dll.join("GameAssembly.dll")).unwrap();
+        assert_eq!(
+            install_action_with(&missing_dll, &fp),
+            InstallAction::Repair
+        );
+
+        // Present module from another build -> clean full download.
+        let wrong_build = make_complete("wrong-build");
+        std::fs::write(wrong_build.join("GameAssembly.dll"), b"2025-game-assembly").unwrap();
+        assert_eq!(
+            install_action_with(&wrong_build, &fp),
+            InstallAction::Fresh
+        );
+
+        // Old 2023 leftovers always force a clean install.
+        let old = make_complete("old-2023");
+        std::fs::create_dir_all(old.join("BepInEx")).unwrap();
+        assert_eq!(install_action_with(&old, &fp), InstallAction::Fresh);
+
+        let _ = std::fs::remove_dir_all(root);
     }
 }
