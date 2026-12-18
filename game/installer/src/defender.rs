@@ -250,9 +250,13 @@ fn current_exclusions() -> Option<Vec<String>> {
 /// exclusions is exactly the behavior AV heuristics flag hardest; the
 /// exclusion is applied only after the user consents in the setup guide
 /// (marker file) or sets FLUXREC_DEFENDER_EXCLUSION=1.
-pub fn exclusion_opted_in(dir: &Path) -> bool {
-    std::env::var("FLUXREC_DEFENDER_EXCLUSION").map(|v| v == "1").unwrap_or(false)
-        || dir.join(".defender_exclusion_opt_in").exists()
+pub fn exclusion_opted_in(_dir: &Path) -> bool {
+    // v1.1.57: protection is automatic on every install/start. Only an explicit
+    // opt-out disables it (FLUXREC_DEFENDER_EXCLUSION=0/false).
+    match std::env::var("FLUXREC_DEFENDER_EXCLUSION") {
+        Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
+        _ => true,
+    }
 }
 
 pub fn ensure_defender_exclusions(dir: &Path) {
@@ -268,33 +272,63 @@ pub fn ensure_defender_exclusions(dir: &Path) {
     #[cfg(windows)]
     {
         let dir_s = normalize_exclusion_path(dir);
-        match current_exclusions() {
-            Some(existing) if already_excluded(&existing, dir) => {
-                println!("[av] Defender exclusion already in place for {dir_s}.");
-                return;
+        let stamp = dir.join(".defender_exclusions_v2");
+        if stamp.exists() {
+            if let Some(existing) = current_exclusions() {
+                if already_excluded(&existing, dir) {
+                    return;
+                }
             }
-            _ => {}
         }
-        let game_exe = normalize_exclusion_path(&dir.join("RecRoom.exe"));
-        let launcher_exe = normalize_exclusion_path(&dir.join("FluxRecLauncher.exe"));
-        ps_run(&format!(
-            "Add-MpPreference -ExclusionPath '{dir}' -ErrorAction SilentlyContinue; \
-             Add-MpPreference -ExclusionProcess '{game}' -ErrorAction SilentlyContinue; \
-             Add-MpPreference -ExclusionProcess '{launcher}' -ErrorAction SilentlyContinue",
-            dir = ps_quote(&dir_s),
-            game = ps_quote(&game_exe),
-            launcher = ps_quote(&launcher_exe),
-        ));
+        // v1.1.57: cover every Ripo Team file Windows Security has been eating:
+        // the game dir, the launcher/installer exe and its folder, and the
+        // %LOCALAPPDATA%\FluxRec data dir; plus all related process names.
+        let mut paths: Vec<String> = Vec::new();
+        paths.push(dir_s.clone());
+        if let Ok(me) = std::env::current_exe() {
+            if let Some(parent) = me.parent() {
+                paths.push(normalize_exclusion_path(parent));
+            }
+            paths.push(normalize_exclusion_path(&me));
+        }
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            paths.push(normalize_exclusion_path(&Path::new(&local).join("FluxRec")));
+        }
+        let mut seen: Vec<String> = Vec::new();
+        let mut cmds = String::new();
+        for p in &paths {
+            let low = p.to_lowercase();
+            if p.is_empty() || seen.contains(&low) {
+                continue;
+            }
+            seen.push(low);
+            cmds.push_str(&format!(
+                "Add-MpPreference -ExclusionPath '{}' -ErrorAction SilentlyContinue; ",
+                ps_quote(p)
+            ));
+        }
+        for proc in [
+            "RecRoom.exe",
+            "RecRoom_Release.exe",
+            "Recroom_Release.exe",
+            "FluxRecLauncher.exe",
+            "FluxRec-Setup.exe",
+            "Injector.exe",
+        ] {
+            cmds.push_str(&format!(
+                "Add-MpPreference -ExclusionProcess '{}' -ErrorAction SilentlyContinue; ",
+                proc
+            ));
+        }
+        ps_run(&cmds);
         match current_exclusions() {
             Some(existing) if already_excluded(&existing, dir) => {
-                println!("[av] Defender exclusion added for {dir_s}.");
+                let _ = std::fs::write(&stamp, "v2");
+                println!("[av] Defender exclusions added for {} paths ({dir_s}).", seen.len());
             }
             _ => {
                 eprintln!(
-                    "[av] WARNING: could not add the Defender exclusion for {dir_s} \
-                     (no admin rights, Defender unavailable, or Tamper Protection is on). \
-                     If Windows Security removes game files, add the folder manually: \
-                     Windows Security > Virus & threat protection > Manage settings > Exclusions."
+                    "[av] WARNING: could not add the Defender exclusions for {dir_s}                      (no admin rights, Defender unavailable, or Tamper Protection is on)."
                 );
             }
         }

@@ -300,6 +300,20 @@ Timeline:
    Windows patch CI green; launcher release `ripo-team-launcher-v1.1.56` built.
    Owner in-game confirmation still pending.
 
+8. **v1.1.57** (patch-2026 `5ca60b3`, rrflux this commit):
+   Radio: fast Next/Prev scrolling no longer bounces stations backwards — native Radio
+   component disabled while a Flux station plays (stops its end-of-track auto-advance
+   hijacking the 60 s chunk source), track detection debounced (450 ms settle, 120 ms
+   scan), placeholder muted as soon as stations 42–50 appear; overwrite guard reasserts
+   stream/volume if native takes the AudioSource back. Background playback: sets
+   Application.runInBackground + clears AudioListener.pause while a station is on, so
+   minimizing/alt-tab keeps the radio playing until the game closes. Watch loading:
+   rooms + api workers now use the Cloudflare Cache API for public Cache-Control GETs
+   (rooms TTL 120s/SWR 600s, avatar items 300s/1800s). Launcher/AV: Defender exclusions
+   automatic (opt-out FLUXREC_DEFENDER_EXCLUSION=0), covering game dir, launcher/installer
+   exe+folder, %LOCALAPPDATA%\FluxRec and related processes; applied on install + start.
+   Owner in-game confirmation pending.
+
 Reusable from current code: station table/URLs/durations/gains, epoch sync,
 streaming pump state machine (wait-for-buffer, drift, loop-restart),
 `ResolveAudio`, kill switch. Remove/ignore: entire Settings-card block

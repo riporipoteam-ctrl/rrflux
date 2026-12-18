@@ -709,7 +709,7 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 	.use('/api/customAvatarItems/*', async (c, next) => {
 		await next()
 		if (c.req.method === 'GET' && c.res.status === 200 && !c.res.headers.has('Cache-Control')) {
-			c.res.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+			c.res.headers.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=1800')
 		}
 	})
 	.post(

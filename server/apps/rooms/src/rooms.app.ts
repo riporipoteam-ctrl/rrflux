@@ -1059,6 +1059,35 @@ const app = new Hono<App>()
 	// credential for `*` to expose. Do not add cookie auth without narrowing it.
 	.use('*', withDefaultCors())
 	.use('*', publicFeed)
+	// v1.1.57: make public Cache-Control responses actually live at the edge.
+	// Cloudflare Workers bypass the shared cache unless the worker uses the
+	// Cache API, so every Watch page open was rebuilding the same JSON from D1/FS.
+	// Only responses that explicitly say `public` (never `no-store`) are stored,
+	// keyed by URL, and served straight back on the next Watch page open.
+	.use('*', async (c, next) => {
+		if (c.req.method !== 'GET') return next()
+		const cache =
+			typeof caches === 'undefined' ? null : (caches as unknown as { default?: Cache }).default
+		if (!cache) return next()
+		const key = new Request(c.req.url, { method: 'GET' })
+		let hit: Response | undefined
+		try {
+			hit = await cache.match(key)
+		} catch {
+			// Cache unavailable: fall through to the handler.
+		}
+		if (hit) return hit
+		await next()
+		if (c.res.status !== 200) return
+		const cc = c.res.headers.get('cache-control') ?? ''
+		if (!cc.includes('public') || cc.includes('no-store')) return
+		try {
+			const res = c.res.clone()
+			c.executionCtx.waitUntil(cache.put(key, res))
+		} catch {
+			// No executionCtx (tests) or cache write failure: response is already served.
+		}
+	})
 
 	.onError(withOnError())
 	.notFound(withNotFound())
@@ -1097,7 +1126,7 @@ const app = new Hono<App>()
 			},
 		}),
 		async (c) => {
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			const idParam = c.req.query('id')
 			const nameParam = c.req.query('name')
 			if (!idParam && !nameParam) {
@@ -1146,7 +1175,7 @@ const app = new Hono<App>()
 			const query = c.req.query('query') ?? ''
 			const { skip, take } = pageSkipTake(c, 30)
 			// Public results, identical for everyone — same edge window as /rooms/hot.
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			return c.json(await searchRooms(c.env.DB, query, skip, take))
 		}
 	)
@@ -1186,7 +1215,7 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const take = Number.parseInt(c.req.query('take') ?? '', 10)
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			return c.json(
 				await autocompleteRoomSearch(
 					c.env.DB,
@@ -1232,7 +1261,7 @@ const app = new Hono<App>()
 			const { skip, take } = pageSkipTake(c, 100)
 			// Public feed, identical for everyone: let the edge absorb repeat
 			// watch opens instead of re-ranking 45 rooms per player per open.
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			return c.json(await getHotRooms(c.env.DB, tag, skip, take))
 		}
 	)
@@ -1288,7 +1317,7 @@ const app = new Hono<App>()
 			const { skip, take } = pageSkipTake(c, 100)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			return c.json(await getTrendingRooms(c.env.DB, skip, take))
 		}
 	)
@@ -1333,7 +1362,7 @@ const app = new Hono<App>()
 
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			if (slug === 'rising') return c.json(await getTrendingRooms(c.env.DB, skip, take))
 			if (slug === 'recentlyupdated') {
 				return c.json(await getRecentlyUpdatedRooms(c.env.DB, skip, take))
@@ -1374,7 +1403,7 @@ const app = new Hono<App>()
 			const { skip, take } = pageSkipTake(c, 100)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			return c.json(await getBaseRooms(c.env.DB, skip, take))
 		}
 	)
@@ -1404,7 +1433,7 @@ const app = new Hono<App>()
 			const { skip, take } = pageSkipTake(c, 100)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			return c.json(await getRecommendedRooms(c.env.DB, skip, take))
 		}
 	)
@@ -1492,7 +1521,7 @@ const app = new Hono<App>()
 		async (c) => {
 			// `id` repeats (`?id=641&id=657`) as often as it is comma-separated, and the client
 			// spells it both ways — read every occurrence, then split each on commas.
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			const idParams = c.req.queries('id') ?? []
 			const nameParam = c.req.query('name')
 			if (idParams.length === 0 && !nameParam) {
@@ -1718,7 +1747,7 @@ const app = new Hono<App>()
 			responses: { 200: json(RoomDto.array(), 'That account’s public rooms') },
 		}),
 		async (c) => {
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			return c.json(
 				await getPublicRoomsByCreator(c.env.DB, Number.parseInt(c.req.param('accountId'), 10))
 			)
@@ -4305,7 +4334,7 @@ const app = new Hono<App>()
 			const { skip, take } = pageSkipTake(c, 100)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			return c.json(
 				await getSimilarRooms(c.env.DB, Number.parseInt(c.req.param('roomId'), 10), skip, take)
 			)
@@ -4395,7 +4424,7 @@ const app = new Hono<App>()
 			responses: { 200: json(RoomDto, 'The room'), 404: { description: 'No such room' } },
 		}),
 		async (c) => {
-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			const [room, screens] = await Promise.all([
 				getRoomById(c.env.DB, Number.parseInt(c.req.param('roomId'), 10)),
 				globalLoadingScreens(c.env.DB),

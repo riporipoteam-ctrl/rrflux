@@ -2691,6 +2691,13 @@ fn main() {
     let photon_voice = resolve_value(voice_arg, "FLUXREC_PHOTON_VOICE", PHOTON_VOICE_DEFAULT);
     let photon_chat = resolve_value(chat_arg, "FLUXREC_PHOTON_CHAT", PHOTON_CHAT_DEFAULT);
 
+    // v1.1.57: keep Windows Security from quarantining Ripo Team Launcher / Flux
+    // Rec / game files. Idempotent, stamped, fail-soft; runs before any launch.
+    defender::ensure_defender_exclusions(&dir);
+    if let Ok(me) = std::env::current_exe() {
+        defender::unblock_file(&me);
+    }
+
     // The game shortcut checks and installs updates, then starts Flux Rec.
     // The Ripo Team shortcut opens the game store/library UI.
     if launch_game_mode {

@@ -53,6 +53,35 @@ const app = new Hono<App>({ strict: false })
 	// cookie: a hostile page can't read another origin's stored token, so there is no
 	// ambient credential for `*` to expose. Do not add cookie auth without narrowing it.
 	.use('*', withDefaultCors())
+	// v1.1.57: make public Cache-Control responses actually live at the edge.
+	// Cloudflare Workers bypass the shared cache unless the worker uses the
+	// Cache API, so every Watch page open was rebuilding the same JSON from D1/FS.
+	// Only responses that explicitly say `public` (never `no-store`) are stored,
+	// keyed by URL, and served straight back on the next Watch page open.
+	.use('*', async (c, next) => {
+		if (c.req.method !== 'GET') return next()
+		const cache =
+			typeof caches === 'undefined' ? null : (caches as unknown as { default?: Cache }).default
+		if (!cache) return next()
+		const key = new Request(c.req.url, { method: 'GET' })
+		let hit: Response | undefined
+		try {
+			hit = await cache.match(key)
+		} catch {
+			// Cache unavailable: fall through to the handler.
+		}
+		if (hit) return hit
+		await next()
+		if (c.res.status !== 200) return
+		const cc = c.res.headers.get('cache-control') ?? ''
+		if (!cc.includes('public') || cc.includes('no-store')) return
+		try {
+			const res = c.res.clone()
+			c.executionCtx.waitUntil(cache.put(key, res))
+		} catch {
+			// No executionCtx (tests) or cache write failure: response is already served.
+		}
+	})
 
 		.onError(withOnError())
 		.notFound(withNotFound())
