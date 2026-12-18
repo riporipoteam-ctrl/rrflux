@@ -266,6 +266,24 @@ Timeline:
    **Owner report 15:09 CET: still not added.** So at least one more gate
    fails silently. Nobody knows which, because no owner log was collected.
 
+5. **v1.1.54** (2026-12-18 14:56 UTC, patch PR #17 squash `7252944`, rrflux PR #231 `135c23b`,
+   Windows CI green): track class is derived from the live `tracks[]` element when
+   `RecRoom.SFXTrack` is absent. Owner confirmed stations 42-50 are now VISIBLE in
+   the native Radio menu, but selecting them played native Rec Room OST tracks
+   (the cloned placeholder clips) instead of the station MP3.
+6. **v1.1.55** (2026-12-18, patch PR #18 squash `a6a24945fef551839319a0f70c675d1930992faf`):
+   root cause from the 2026 client memory dump (`duo2026-dump`):
+   `UnityEngine.UnityWebRequestAudioModule` has no `DownloadHandlerAudioClip.set_streamAudio`
+   (symbol absent from the whole client), so `ResolveAudio()` failed its all-or-nothing
+   required-method check before starting any download; the cloned SFXTracks (clips copied
+   from native tracks 1-9) kept playing as OST. Fix: `set_streamAudio` is now optional
+   (streaming when present, otherwise full MP3 download then play the decoded AudioClip);
+   `AudioSource.set_resource`/`get_resource` are preferred with `set_clip`/`get_clip`
+   fallback; the native placeholder is muted BEFORE resolve/network work and failures
+   retry muted (never restore the native OST); full-download mode waits for `isDone`
+   (120 s timeout), `Play()` then `setTime`; `method resolved` log now names streamAudio
+   mode. Owner in-game confirmation still pending.
+
 Reusable from current code: station table/URLs/durations/gains, epoch sync,
 streaming pump state machine (wait-for-buffer, drift, loop-restart),
 `ResolveAudio`, kill switch. Remove/ignore: entire Settings-card block
