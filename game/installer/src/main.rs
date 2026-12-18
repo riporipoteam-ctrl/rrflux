@@ -441,10 +441,17 @@ pub(crate) async fn download(
             }
             break;
         }
-        // Segment files are the resumable source of truth. Do not abandon
-        // hundreds of downloaded megabytes for a fresh single-stream request.
+        // Segment files are the resumable source of truth, but if the segmented
+        // path still cannot complete after three full passes, fall through to
+        // the resumable single-stream download below instead of failing the
+        // whole install (v1.1.62: some networks reject/limit Range streams).
         if let Some(error) = segmented_error {
-            return Err(format!("{error}; partial download kept for the next retry"));
+            println!(
+                "[{label}] segmented download failed ({error}); trying single-stream fallback."
+            );
+            crate::setup_log(&format!(
+                "download {label}: segmented failed ({error}); single-stream fallback"
+            ));
         }
     }
     let part: PathBuf = {
@@ -565,6 +572,7 @@ pub(crate) async fn download(
             continue;
         }
         std::fs::rename(&part, dest).map_err(|e| e.to_string())?;
+        crate::setup_log(&format!("download {label}: single-stream ok ({done} bytes)"));
         println!("[{label}] done ({done} bytes).");
         return Ok(());
     }
@@ -591,10 +599,18 @@ pub(crate) async fn download_mirrored(
                 p.set_stage(stage);
             }
         }
+        crate::setup_log(&format!(
+            "download {label}: mirror {} start size={expected_size}",
+            i + 1
+        ));
         match download(client, url, dest, expected_md5, Some(*expected_size), label, progress).await
         {
-            Ok(()) => return Ok(()),
+            Ok(()) => {
+                crate::setup_log(&format!("download {label}: mirror {} ok", i + 1));
+                return Ok(());
+            }
             Err(e) => {
+                crate::setup_log(&format!("download {label}: mirror {} failed: {e}", i + 1));
                 last_err = e;
             }
         }
@@ -1742,6 +1758,7 @@ async fn fresh_install(
         staging.abort();
         return Err(format!("staged 2026 client verification failed: {error}"));
     }
+    setup_log("staged install verified; committing");
     progress.set_stage("Committing installation…");
     progress.set_detail("Swapping new installation into place…".to_string());
     staging.commit().map_err(|e| e.to_string())?;
@@ -1755,6 +1772,7 @@ async fn fresh_install(
     // The cache must survive every failure so setup can resume, but the full
     // verified archive is no longer needed after a successful installation.
     let _ = std::fs::remove_file(client_download_cache_path());
+    setup_log("fresh install committed and verified");
     println!("[install] fresh install committed and verified.");
     Ok(())
 }
@@ -1845,6 +1863,7 @@ async fn build_full_install(
         Some((progress, "Downloading game files…")),
     )
     .await?;
+    setup_log("client archive downloaded; validating ZIP");
     if let Err(error) = validate_client_zip(&client_zip) {
         let _ = std::fs::remove_file(&client_zip);
         clear_client_segment_cache(&client_zip);
@@ -1889,10 +1908,12 @@ async fn build_full_install(
     }
     // AV hardening (defender.rs): strip the Mark of the Web from the
     // archive before extracting it.
+    setup_log("client ZIP valid; extracting game files");
     defender::unblock_file(&client_zip);
     progress.set_stage("Extracting game files…");
     progress.set_detail("Extracting game files…".to_string());
     extract_zip(&client_zip, target, "client", progress)?;
+    setup_log("game files extracted; applying common components");
     apply_common_components(
         target,
         client,

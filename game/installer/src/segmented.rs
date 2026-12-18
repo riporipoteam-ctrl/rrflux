@@ -27,7 +27,7 @@ use tokio::io::AsyncWriteExt;
 pub const SEGMENTS: usize = 16;
 /// The archive host returned HTTP 429 for two of eight concurrent 1 MiB range
 /// requests in a live probe, while four concurrent requests all returned 206.
-const CONCURRENT_REQUESTS: usize = 12;
+const CONCURRENT_REQUESTS: usize = 4;
 /// Files smaller than this just use a single stream (segments add nothing).
 pub const SEGMENT_MIN_SIZE: u64 = 8 * 1024 * 1024;
 /// Per-segment attempts before the whole download fails.
