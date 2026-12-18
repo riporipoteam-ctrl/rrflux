@@ -1066,10 +1066,26 @@ const app = new Hono<App>()
 	// keyed by URL, and served straight back on the next Watch page open.
 	.use('*', async (c, next) => {
 		if (c.req.method !== 'GET') return next()
+		// Never cache under the vitest integration suite: tests mutate D1 between
+		// identical GET URLs and expect fresh responses.
+		if (String((c.env as { ENVIRONMENT?: string }).ENVIRONMENT ?? '').toLowerCase() === 'vitest') {
+			return next()
+		}
 		const cache =
 			typeof caches === 'undefined' ? null : (caches as unknown as { default?: Cache }).default
 		if (!cache) return next()
-		const key = new Request(c.req.url, { method: 'GET' })
+		// Auth-scoped key: some 'public' catalog responses differ by caller/role;
+		// hashing the Authorization header keeps entries from leaking across users.
+		const auth = c.req.header('authorization') ?? ''
+		let authKey = ''
+		if (auth) {
+			let h = 2166136261
+			for (let i = 0; i < auth.length; i++) {
+				h = Math.imul(h ^ auth.charCodeAt(i), 16777619) >>> 0
+			}
+			authKey = `.a${h.toString(36)}`
+		}
+		const key = new Request(c.req.url + authKey, { method: 'GET' })
 		let hit: Response | undefined
 		try {
 			hit = await cache.match(key)

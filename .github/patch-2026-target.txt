@@ -1,2 +1,2 @@
-5ca60b3ed108e34ec5e8b654031cdad3834b87c7
-# v1.1.57: radio debounce/native-disable/overwrite-guard, background playback, Watch edge cache, auto Defender exclusions
+dd1045ca7f444d12828efb370adeff11a221939e
+# v1.1.57: radio debounce/native-disable/overwrite-guard/reliability, background playback, Watch edge cache, auto Defender exclusions
