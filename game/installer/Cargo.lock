@@ -411,7 +411,7 @@ dependencies = [
 
 [[package]]
 name = "fluxrec-installer"
-version = "1.1.58"
+version = "1.1.59"
 dependencies = [
  "flate2",
  "futures-util",

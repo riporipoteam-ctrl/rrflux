@@ -58,7 +58,7 @@ export type CurrencyTypeValue = (typeof CurrencyType)[keyof typeof CurrencyType]
  * An operator overrides it in wrangler.jsonc `vars`; 0 is a valid setting and means
  * players start broke.
  */
-export const DEFAULT_STARTING_TOKENS = 500
+export const DEFAULT_STARTING_TOKENS = 1000
 
 /**
  * The periodic Flux Rec+ token reload: credit `amount` RecCenterTokens to every account

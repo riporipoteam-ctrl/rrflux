@@ -49,7 +49,9 @@ export const isSpendable = (currencyType: number): boolean => SPENDABLE.includes
 export function startingBalances(
 	startingTokens: number
 ): ReadonlyArray<{ currencyType: number; amount: number }> {
-	return [{ currencyType: CurrencyType.RecCenterTokens, amount: startingTokens }]
+	// v1.1.59: Flux Rec welcome bonus — new accounts are always seeded with at
+	// least 1,000 tokens on their first login/signup balance touch.
+	return [{ currencyType: CurrencyType.RecCenterTokens, amount: Math.max(startingTokens, 1000) }]
 }
 
 /**
