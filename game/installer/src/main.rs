@@ -229,6 +229,79 @@ fn now_epoch_nanos() -> u128 {
         .unwrap_or_default()
 }
 
+/// True when this process can create and remove a probe file in `dir`.
+pub(crate) fn can_write_probe(dir: &Path) -> bool {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let probe = dir.join(format!(
+        ".fluxrec-install-write-check-{}-{}",
+        std::process::id(),
+        stamp
+    ));
+    match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+    {
+        Ok(file) => {
+            drop(file);
+            std::fs::remove_file(probe).is_ok()
+        }
+        Err(_) => false,
+    }
+}
+
+/// A fresh install builds in `<dir>.staging-<pid>` and commits by renaming it
+/// beside `<dir>`, so both the parent and (when present) the live dir must be
+/// writable by the current user. v1.1.61 dropped elevation; a directory
+/// created by the old elevated installer under C:\Games can be read-only for
+/// the normal user token, which made installs stall before fetching the game.
+pub(crate) fn install_location_writable(dir: &Path) -> bool {
+    let parent_ok = match dir.parent() {
+        Some(parent) if parent.as_os_str().is_empty() => true,
+        Some(parent) => parent.is_dir() && can_write_probe(parent),
+        None => false,
+    };
+    if !parent_ok {
+        return false;
+    }
+    !dir.exists() || (dir.is_dir() && can_write_probe(dir))
+}
+
+/// User-profile fallback when the configured/default install location needs
+/// administrator rights the v1.1.61+ setup intentionally does not request.
+pub(crate) fn fallback_user_install_dir() -> Option<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA")?;
+    let base = PathBuf::from(local).join("FluxRec");
+    let _ = std::fs::create_dir_all(&base);
+    let game = base.join("Game");
+    if install_location_writable(&game) {
+        Some(game)
+    } else {
+        None
+    }
+}
+
+/// Append a line to %LOCALAPPDATA%\FluxRec\setup.log so GUI-subsystem runs
+/// leave evidence when stdout is invisible.
+pub(crate) fn setup_log(line: &str) {
+    use std::io::Write;
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    let dir = base.join("FluxRec");
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("setup.log"))
+    {
+        let _ = writeln!(f, "[setup] {line}");
+    }
+}
+
 /// Resolve the effective install dir for this run.
 /// Priority: an explicitly passed --dir always wins; otherwise the dir
 /// persisted by a previous successful install; otherwise the default.
@@ -911,6 +984,21 @@ pub(crate) fn is_2026_install(dir: &Path) -> bool {
         || dir.join("RecRoom_Data").is_dir()
 }
 
+/// True only when the existing March 2026 client tree is actually complete:
+/// stock modules exist with the expected fingerprints. `is_2026_install`
+/// alone is true for a stray exe or an empty leftover `RecRoom_Data/`, and
+/// taking the patch-only path on such a tree skipped the client download
+/// (v1.1.61 reported success with only a handful of patch files).
+pub(crate) fn has_complete_2026_client(dir: &Path) -> bool {
+    find_game_exe(dir).is_some()
+        && dir.join("RecRoom_Data").is_dir()
+        && dir.join("GameAssembly.dll").is_file()
+        && dir.join("UnityPlayer.dll").is_file()
+        && dir.join("Referee.dll").is_file()
+        && dir.join("RefereeClientInstaller.exe").is_file()
+        && verify_2026_fingerprints(dir).is_ok()
+}
+
 /// Upgrade-mode decision (pure): skip the ~4.2GB client.zip download +
 /// extract only when a real 2025 install (`Recroom_Release.exe`) is already
 /// present in the dir. A 2023 tree (old exe / BepInEx / Doorstop files)
@@ -1550,6 +1638,7 @@ pub(crate) async fn run_install(
     // 2023 tree in place is what bricked v0.3.0 (black screen, old BepInEx
     // stack launching instead of the 2025 client).
     if find_game_exe(dir).is_none() {
+        setup_log(&format!("branch fresh (no game exe) dir={}", dir.display()));
         if is_2023_install(dir) {
             println!("[install] 2023-era install detected — migrating to a clean 2026 tree.");
             progress.set_stage("Migrating…");
@@ -1568,7 +1657,8 @@ pub(crate) async fn run_install(
             progress,
         )
         .await
-    } else if is_2026_install(dir) {
+    } else if is_2026_install(dir) && has_complete_2026_client(dir) {
+        setup_log(&format!("branch existing complete 2026 client dir={}", dir.display()));
         // The supported 2026 patch owns this exact client version and has a
         // fingerprint guard. Keep the player's authorised client in place and
         // install only the matching five patch files beside RecRoom.exe.
@@ -1586,9 +1676,11 @@ pub(crate) async fn run_install(
         Ok(())
     } else {
         // Production now targets the March 2026 client. A 2025 tree cannot be
-        // upgraded by overlaying binaries: build the complete 2026 tree in a
-        // sibling staging directory, verify it, then atomically replace 2025.
-        println!("[install] 2025 client detected — staging complete 2026 replacement.");
+        // upgraded by overlaying binaries, and an incomplete 2026 tree (e.g.
+        // only patch files / a stray exe) must not take the patch-only path:
+        // rebuild the complete 2026 tree in a sibling staging directory.
+        setup_log(&format!("branch fresh/repair 2026 client dir={}", dir.display()));
+        println!("[install] incomplete or older client detected — staging complete 2026 replacement.");
         progress.set_stage("Upgrading to the 2026 client…");
         fresh_install(
             dir,
@@ -2571,6 +2663,28 @@ fn main() {
         read_persisted_install_dir().as_deref(),
         &dir,
     );
+    // v1.1.62: without elevation the install must land where the signed-in
+    // user can actually write. A dir created by the old elevated setup may be
+    // read-only for the normal token; fall back to LOCALAPPDATA in that case.
+    if !uninstall_mode && !install_location_writable(&dir) {
+        if let Some(alt) = fallback_user_install_dir() {
+            println!(
+                "[install] {} is not writable for this user; using {}",
+                dir.display(),
+                alt.display()
+            );
+            dir = alt;
+            persist_install_dir(&dir);
+        }
+    }
+    setup_log(&format!(
+        "start play={} launch={} updated={} silent={} dir={}",
+        play_mode,
+        launch_game_mode,
+        updated_mode,
+        silent_mode,
+        dir.display()
+    ));
     let ns_host = resolve_value(ns_arg, "FLUXREC_NS_HOST", NS_HOST_DEFAULT);
     let photon_rt = resolve_value(rt_arg, "FLUXREC_PHOTON_RT", PHOTON_RT_DEFAULT);
     let photon_voice = resolve_value(voice_arg, "FLUXREC_PHOTON_VOICE", PHOTON_VOICE_DEFAULT);
@@ -2664,6 +2778,7 @@ fn main() {
         &progress,
     )) {
         eprintln!("ERROR: {e}");
+        setup_log(&format!("install failed dir={}: {e}", dir.display()));
         // Visible failure: a native message box with the actual error text.
         // A failed install can never again look successful.
         message_box(
