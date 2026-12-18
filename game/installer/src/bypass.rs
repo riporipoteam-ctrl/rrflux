@@ -183,37 +183,23 @@ pub fn install_stub(dir: &Path) -> Result<(), String> {
 /// on ANY Goldberg failure, fall back to the stub automatically.
 /// Returns the method that ended up in place. Verifies — never assumes.
 pub async fn apply_steam_bypass(
-    client: &reqwest::Client,
+    _client: &reqwest::Client,
     dir: &Path,
     progress: &crate::progress::Progress,
 ) -> Result<BypassMethod, String> {
-    #[cfg(windows)]
-    crate::vcredist::ensure_installed(client, progress).await?;
-
-    let goldberg_ok = crate::apply_goldberg_steam_fix(client, dir, progress)
-        .await
-        .map_err(|e| {
-            eprintln!("[steam] WARNING: Goldberg emulator failed ({e}); trying stub fallback.");
-            e
-        })
-        .is_ok();
-
-    match choose_method(goldberg_ok) {
-        BypassMethod::Goldberg => match verify(dir) {
-            BypassState::Ok(BypassMethod::Goldberg) => {
-                println!("[steam] Goldberg emulator installed and verified.");
-                Ok(BypassMethod::Goldberg)
-            }
-            other => {
-                eprintln!(
-                    "[steam] WARNING: Goldberg install did not verify ({other:?}); \
-                     trying stub fallback."
-                );
-                install_stub(dir).map(|()| BypassMethod::Stub)
-            }
-        },
-        // Goldberg unavailable: straight to the stub.
-        BypassMethod::Stub => install_stub(dir).map(|()| BypassMethod::Stub),
+    progress.set_stage("Applying Steam bypass...");
+    // v1.1.61: the embedded clean-room Flux Rec Steam emulator is the ONLY
+    // bypass. The old Goldberg archive (gbe.7z) is no longer downloaded: its
+    // HackTool signatures made Windows Security flag every install, and its
+    // vs22 build needed the VC++ runtime (an admin install). Our emulator
+    // links only kernel32/msvcrt, boots the 2026 client, and never touches
+    // the network or needs elevation.
+    install_stub(dir)?;
+    match verify(dir) {
+        BypassState::Ok(_) => Ok(BypassMethod::Stub),
+        BypassState::Broken(reason) => {
+            Err(format!("steam emulator did not verify: {reason}"))
+        }
     }
 }
 

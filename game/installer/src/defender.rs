@@ -259,101 +259,12 @@ pub fn exclusion_opted_in(_dir: &Path) -> bool {
     }
 }
 
-pub fn ensure_defender_exclusions(dir: &Path) {
-    if !exclusion_opted_in(dir) {
-        println!("[av] Defender exclusion not opted in; skipping (guide offers it).");
-        return;
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = dir;
-        return;
-    }
-    #[cfg(windows)]
-    {
-        let dir_s = normalize_exclusion_path(dir);
-        let stamp = dir.join(".defender_exclusions_v2");
-        if stamp.exists() {
-            if let Some(existing) = current_exclusions() {
-                if already_excluded(&existing, dir) {
-                    return;
-                }
-            }
-        }
-        // v1.1.57: cover every Ripo Team file Windows Security has been eating:
-        // the game dir, the launcher/installer exe and its folder, and the
-        // %LOCALAPPDATA%\FluxRec data dir; plus all related process names.
-        let mut paths: Vec<String> = Vec::new();
-        paths.push(dir_s.clone());
-        if let Ok(me) = std::env::current_exe() {
-            if let Some(parent) = me.parent() {
-                paths.push(normalize_exclusion_path(parent));
-            }
-            paths.push(normalize_exclusion_path(&me));
-        }
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            paths.push(normalize_exclusion_path(&Path::new(&local).join("FluxRec")));
-        }
-        let mut seen: Vec<String> = Vec::new();
-        let mut cmds = String::new();
-        for p in &paths {
-            let low = p.to_lowercase();
-            if p.is_empty() || seen.contains(&low) {
-                continue;
-            }
-            seen.push(low);
-            cmds.push_str(&format!(
-                "Add-MpPreference -ExclusionPath '{}' -ErrorAction SilentlyContinue; ",
-                ps_quote(p)
-            ));
-        }
-        for proc in [
-            "RecRoom.exe",
-            "RecRoom_Release.exe",
-            "Recroom_Release.exe",
-            "FluxRecLauncher.exe",
-            "FluxRec-Setup.exe",
-            "Injector.exe",
-        ] {
-            cmds.push_str(&format!(
-                "Add-MpPreference -ExclusionProcess '{}' -ErrorAction SilentlyContinue; ",
-                proc
-            ));
-        }
-        ps_run(&cmds);
-        // v1.1.58: when not elevated (normal --play launcher start), the direct
-        // Add-MpPreference is denied. Ask Windows once for elevation (UAC) so the
-        // exclusions actually land and Defender stops eating the game files.
-        let mut verified = matches!(current_exclusions(), Some(ref ex) if already_excluded(ex, dir));
-        if !verified && !crate::vcredist::is_admin() {
-            // v1.1.58: write the Add-MpPreference script to a temp file and run it
-            // elevated once (UAC) so the exclusion lands even from a normal --play start.
-            let script_path = std::env::temp_dir().join("fluxrec_defender_excl.ps1");
-            if std::fs::write(&script_path, &cmds).is_ok() {
-                let arg = format!(
-                    "-ExecutionPolicy Bypass -NoProfile -WindowStyle Hidden -File \"{}\"",
-                    script_path.to_string_lossy()
-                );
-                ps_run(&format!(
-                    "Start-Process powershell -Verb RunAs -Wait -ArgumentList '{}' -ErrorAction SilentlyContinue",
-                    arg.replace("'", "''")
-                ));
-                verified = matches!(current_exclusions(), Some(ref ex) if already_excluded(ex, dir));
-            }
-        }
-        let verified_match = if verified { current_exclusions() } else { None };
-        match verified_match {
-            Some(existing) if already_excluded(&existing, dir) => {
-                let _ = std::fs::write(&stamp, "v2");
-                println!("[av] Defender exclusions added for {} paths ({dir_s}).", seen.len());
-            }
-            _ => {
-                eprintln!(
-                    "[av] WARNING: could not add the Defender exclusions for {dir_s}                      (no admin rights, Defender unavailable, or Tamper Protection is on)."
-                );
-            }
-        }
-    }
+pub fn ensure_defender_exclusions(_dir: &Path) {
+    // v1.1.61: Windows Security exclusions need administrator rights and a
+    // PowerShell/UAC prompt, so the launcher no longer asks for either. The
+    // Goldberg archive Defender kept flagging (gbe.7z) is no longer shipped,
+    // and the clean-room emulator does not trip its signatures. Anything
+    // Windows Security still quarantines is restored by the self-heal path.
 }
 
 // ---------------------------------------------------------------------------
@@ -370,27 +281,14 @@ pub fn unblock_file(path: &Path) {
     #[cfg(not(windows))]
     {
         let _ = path;
-        return;
     }
     #[cfg(windows)]
     {
-        let path_str = path.to_string_lossy();
-        let out = crate::stealth::hidden_command("powershell").args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            &format!(
-                "Unblock-File -LiteralPath '{}' -ErrorAction SilentlyContinue",
-                ps_quote(&path_str)
-            ),
-        ])
-        .output();
-        match out {
-            Ok(o) if o.status.success() => println!("[unblock] unblocked {path_str}"),
-            _ => eprintln!(
-                "[unblock] WARNING: could not unblock {path_str}; the file may fail to load."
-            ),
-        }
+        // Delete the Zone.Identifier alternate data stream directly with
+        // Win32 file APIs: no PowerShell process, no console flash, no
+        // execution-policy dependency. No stream means nothing to do.
+        let target = format!("{}:Zone.Identifier", path.to_string_lossy());
+        let _ = std::fs::remove_file(target);
     }
 }
 

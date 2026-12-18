@@ -103,7 +103,7 @@ pub fn run_launcher(
             (
                 crate::bepinex::verify_for_launcher(&dir_owned),
                 crate::bypass::verify(&dir_owned),
-                crate::vcredist::is_installed(),
+                true, // v1.1.61: clean-room emulator never needs the VC++ runtime
                 crate::defender::verify_quarantine_targets(&dir_owned, &ns_owned),
             )
         })
@@ -174,7 +174,7 @@ pub fn run_launcher(
                 (
                     crate::bepinex::verify_for_launcher(dir),
                     crate::bypass::verify(dir),
-                    crate::vcredist::is_installed(),
+                    true, // v1.1.61: clean-room emulator never needs the VC++ runtime
                     crate::defender::verify_quarantine_targets(dir, ns_host),
                 )
             });
@@ -238,24 +238,7 @@ pub fn run_launcher(
         if let Some(reason) = broken_reason {
             println!("[launcher] Steam bypass broken ({reason}) — repairing.");
             progress.set_status("Repairing game files…", 8);
-            if !crate::vcredist::is_admin() {
-                // Repair writes into the game dir: needs one elevation.
-                let ok = crate::message_box_ok_cancel(
-                    "Flux Rec",
-                    &format!(
-                        "Flux Rec needs to repair its game files ({reason}).\n\n\
-                         Click OK to allow the one-time fix (it will ask for \
-                         administrator rights)."
-                    ),
-                );
-                if ok {
-                    let _ = crate::vcredist::relaunch_elevated();
-                }
-                // Never launch a knowingly-broken game.
-                progress.done();
-                let _ = gui_thread.join();
-                std::process::exit(0);
-            }
+            // v1.1.61: repairs run as the signed-in user, no UAC prompt.
             let client = reqwest::Client::builder()
                 .user_agent("FluxRec-Setup/0.1.8")
                 .connect_timeout(Duration::from_secs(30))

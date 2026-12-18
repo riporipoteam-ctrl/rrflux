@@ -83,13 +83,6 @@ const LOGO_BUNDLES: &[(&str, &str, u64)] = &[
 ];
 const LOGO_BUNDLE_BASE_URL: &str = "https://huggingface.co/datasets/riponoob/rrflux-game/resolve/main/logo-patch-v5/";
 
-/// Goldberg Steam emulator (gbe_fork) release — pinned. This is the exact
-/// archive our cloud test runs use to make the 2025 client boot with no
-/// Steam client installed.
-const GBE_URL: &str =
-    "https://github.com/Detanup01/gbe_fork/releases/download/release-2026_09_16_2/emu-win-release-vs22.7z";
-/// Path of the win-x64 emulator DLL inside the archive.
-const GBE_DLL_INNER: &str = "release/regular/x64/steam_api64.dll";
 /// Rec Room's real Steam app ID (matches our cloud test setup).
 pub(crate) const STEAM_APP_ID: &str = "471710";
 /// steam_interfaces.txt, embedded from assets/ (same file the cloud tests copy).
@@ -2225,114 +2218,6 @@ fn verify_2026_fingerprints(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Steam bypass via the Goldberg emulator (gbe_fork) — the exact approach
-/// our cloud test runs use to boot the 2025 client with no Steam client
-/// installed anywhere on the machine.
-///
-/// v0.3.1: retargeted to the 2025 client layout (`Recroom_Release_Data`,
-/// not `RecRoom_Data`). Same pipeline otherwise.
-///
-/// What it does:
-///   1. Downloads the pinned emulator release archive.
-///   2. Extracts `release/regular/x64/steam_api64.dll` from it.
-///   3. Backs up the stock DLL once (`steam_api64.dll.fluxrec-stock`), then
-///      overwrites `Recroom_Release_Data/Plugins/x86_64/steam_api64.dll` with it.
-///   4. Writes `steam_settings/steam_appid.txt` (= 471710, Rec Room's real
-///      app ID, no trailing newline) + the embedded `steam_interfaces.txt`.
-///   5. Deletes the legacy root `steam_appid.txt` (the old 480 trick) if a
-///      previous install left one behind.
-///
-/// Hard-fails on download/extract errors: without the emulator the bypass
-/// pipeline falls back to the minimal stub (see `bypass::apply_steam_bypass`),
-/// so a broken download must surface loudly rather than silently shipping
-/// the weaker fallback.
-pub(crate) async fn apply_goldberg_steam_fix(
-    client: &reqwest::Client,
-    dir: &Path,
-    progress: &progress::Progress,
-) -> Result<(), String> {
-    progress.set_stage("Applying Steam bypass…");
-    // 2026 client uses RecRoom_Data, 2025 uses Recroom_Release_Data — support both.
-    let plug_dir_2026 = dir.join("RecRoom_Data").join("Plugins").join("x86_64");
-    let plug_dir_2025 = dir.join("Recroom_Release_Data").join("Plugins").join("x86_64");
-    let plug_dir = if plug_dir_2026.join("steam_api64.dll").exists() {
-        plug_dir_2026
-    } else {
-        plug_dir_2025
-    };
-    let stock_dll = plug_dir.join("steam_api64.dll");
-    if !stock_dll.exists() {
-        return Err(format!(
-            "steam_api64.dll not found under {} — client extract broken?",
-            plug_dir.display()
-        ));
-    }
-
-    // 1. Download the emulator archive (progress feeds the GUI bar).
-    let sevenz_path = dir.join("gbe.7z");
-    download(
-        client,
-        GBE_URL,
-        &sevenz_path,
-        None,
-        None,
-        "gbe",
-        Some((progress, "Applying Steam bypass…")),
-    )
-    .await?;
-    // AV hardening (defender.rs): strip the Mark of the Web from the archive.
-    defender::unblock_file(&sevenz_path);
-
-    // 2. Extract; we only need the one win-x64 DLL.
-    let extract_dir = dir.join(".gbe-extract");
-    let _ = std::fs::remove_dir_all(&extract_dir);
-    std::fs::create_dir_all(&extract_dir).map_err(|e| e.to_string())?;
-    sevenz_rust::decompress_file(&sevenz_path, &extract_dir)
-        .map_err(|e| format!("steam emulator archive extract failed: {e}"))?;
-    let mut gbe_dll = extract_dir.clone();
-    for part in GBE_DLL_INNER.split('/') {
-        gbe_dll.push(part);
-    }
-    if !gbe_dll.exists() {
-        return Err(format!(
-            "steam_api64.dll missing inside the emulator archive ({GBE_DLL_INNER})"
-        ));
-    }
-
-    // 3. Back up the stock DLL once, then swap in the emulator.
-    let backup_dll = plug_dir.join("steam_api64.dll.fluxrec-stock");
-    if !backup_dll.exists() {
-        std::fs::copy(&stock_dll, &backup_dll)
-            .map_err(|e| format!("steam dll backup failed: {e}"))?;
-    }
-    std::fs::copy(&gbe_dll, &stock_dll)
-        .map_err(|e| format!("steam emulator install failed: {e}"))?;
-    // AV hardening (defender.rs): the emulator DLL is a classic heuristic
-    // target and must also be loadable by the game without a MotW flag.
-    defender::unblock_file(&stock_dll);
-
-    // 4. steam_settings: app ID + interfaces list.
-    let settings_dir = plug_dir.join("steam_settings");
-    std::fs::create_dir_all(&settings_dir).map_err(|e| e.to_string())?;
-    std::fs::write(settings_dir.join("steam_appid.txt"), STEAM_APP_ID)
-        .map_err(|e| e.to_string())?;
-    std::fs::write(
-        settings_dir.join("steam_interfaces.txt"),
-        STEAM_INTERFACES,
-    )
-    .map_err(|e| e.to_string())?;
-
-    // 5. Remove the legacy root steam_appid.txt (old 480 trick) if present.
-    let _ = std::fs::remove_file(dir.join("steam_appid.txt"));
-
-    // 6. Cleanup.
-    let _ = std::fs::remove_file(&sevenz_path);
-    let _ = std::fs::remove_dir_all(&extract_dir);
-
-    println!("[steam] Goldberg emulator installed (appid {STEAM_APP_ID}).");
-    Ok(())
-}
-
 /// Priority: CLI arg > env var > value baked in at packaging time.
 fn resolve_value(arg: Option<String>, env_name: &str, baked: &str) -> String {
     if let Some(v) = arg {
@@ -2740,38 +2625,10 @@ fn main() {
         && install_dir_accepts_unprivileged_write(&dir);
 
     #[cfg(windows)]
-    if !vcredist::is_admin() && !can_update_2026_without_elevation {
-        match vcredist::relaunch_elevated() {
-            Ok(()) => std::process::exit(0), // the elevated child continues
-            Err(e) => {
-                if updated_mode {
-                    // Auto-update that can't elevate must not strand the
-                    // player: launch the already-installed game instead of
-                    // dying here. (UAC cancel also lands in this arm.)
-                    eprintln!("[updated] elevation unavailable ({e}) — launching installed game.");
-                    let (progress, gui_thread) = startup.unwrap();
-                    if let Some(server) = tachyon::prepare_after_gui(&dir, &ns_host) {
-                        progress.set_status("Waiting for local room server…", 92);
-                        let _ = server.join();
-                    }
-                    launcher::launch_game(&dir, &progress);
-                    progress.done();
-                    let _ = gui_thread.join();
-                    std::process::exit(0);
-                }
-                message_box(
-                    "Flux Rec Setup",
-                    &format!(
-                        "Could not request administrator rights: {e}\n\n\
-                         Please right-click FluxRec-Setup.exe and choose \
-                         \"Run as administrator\"."
-                    ),
-                    true,
-                );
-                std::process::exit(1);
-            }
-        }
-    }
+    // v1.1.61: install runs fully as the signed-in user: no UAC prompt, no
+    // elevation relaunch, no PowerShell window. Every step the installer
+    // performs (game files, clean-room Steam emulator, settings) writes only
+    // to the user's chosen install dir; nothing needs administrator rights.
 
     #[cfg(windows)]
     if can_update_2026_without_elevation {
