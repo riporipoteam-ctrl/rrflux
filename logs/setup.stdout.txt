@@ -1,0 +1,15 @@
+[silent] Flux Rec 1.1.52 silent install to D:\FluxRec
+[unblock] unblocked D:\FluxRec\RipoTeamLauncher.exe
+[silent] launcher installed: D:\FluxRec\RipoTeamLauncher.exe
+[shortcut] C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Ripo Team Launcher.lnk
+[silent] Start Menu shortcut created.
+[shortcut] C:\Users\runneradmin\Desktop\Flux Rec.lnk
+[silent] Desktop shortcut created.
+The operation completed successfully.
+The operation completed successfully.
+The operation completed successfully.
+The operation completed successfully.
+The operation completed successfully.
+The operation completed successfully.
+[silent] ARP entry written under HKLM.
+[silent] DONE — launcher installed; game downloads on first launch.
