@@ -1,6 +1,6 @@
 [package]
 name = "fluxrec-installer"
-version = "1.1.50"
+version = "1.1.51"
 edition = "2021"
 description = "Installer for Flux Rec with automatic updates, file verification, and game launch."
 
@@ -66,3 +66,4 @@ codegen-units = 1
 
 # radio-update50 candidate build trigger
 # v1.1.50: Update 50 radio stations 42-50 default ON (owner test, unproven)
+# v1.1.51: native Radio prop stations 42-50 (owner test, unproven)
