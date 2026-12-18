@@ -1,2 +1,2 @@
-af15822a08d6860d5b13ccf8be0f2a22bcefca29
-# radio native helper decoupling v1.1.53
+7252944b91a7464d70c399fa26ef226adef8055b
+# radio: derive track class from live tracks[] instance v1.1.54
