@@ -22,3 +22,5 @@ v1.1.66 build trigger
 
 v1.1.67: radio keeps playing in background/AFK (Win32 window timer drives the pump + no per-tick FindObjects scene scan), new accounts get all 9 Flux stations on the shorter 8/41-track native radio list, settings toggles refresh immediately via durable hub push, SocialOrientation resolves to canonical room 46 (no more orientation loop), new-account loading label says Orientation, Watch/Play feeds drop bulky SubRooms blobs so cards/images load smoothly, dorm matchmaking only keeps brand-new signups in Orientation
 v1.1.67 build trigger
+
+v1.1.67 launcher build trigger (patch c8ddf2e)
