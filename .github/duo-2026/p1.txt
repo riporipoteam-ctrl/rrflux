@@ -20,3 +20,12 @@ wait:15
 shot:after_tos
 wait:60
 wait:60
+# trailer: join public Rec Center
+tap:TAB
+wait:20
+shot:home_menu
+click:381,1020
+wait:6
+click:1542,332
+wait:30
+shot:rc_trailer_ready

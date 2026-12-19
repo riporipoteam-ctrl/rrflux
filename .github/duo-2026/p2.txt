@@ -31,3 +31,12 @@ wait:45
 shot:load_135
 wait:45
 shot:load_180
+# trailer: join public Rec Center
+tap:TAB
+wait:20
+shot:home_menu
+click:381,1020
+wait:6
+click:1542,332
+wait:30
+shot:rc_trailer_ready
