@@ -1812,9 +1812,9 @@ mod imp {
         }
 
         // Page-change sweep: a blue streak glides across the top edge.
-        if st.view_age < 10 {
+        if st.view_age < 5 {
             let total = (paint_w - SIDE_W - 36).max(1);
-            let frac = (10 - st.view_age.min(10)) as f32 / 10.0;
+            let frac = (5 - st.view_age.min(5)) as f32 / 5.0;
             let sweep_w = (total as f32 * (1.0 - frac * frac)) as i32;
             let sweep = RECT { left: SIDE_W + 20, top: 0, right: SIDE_W + 20 + sweep_w.max(1), bottom: 3 };
             fill_gradient(mem, &sweep, p.accent, p.game_accent)?;
@@ -4178,10 +4178,14 @@ mod imp {
                 if !ptr.is_null() {
                     let st = &mut *ptr;
                     st.anim_t = st.anim_t.wrapping_add(1);
-                    if st.view_age < 12 {
+                    if st.view_age < 5 {
                         st.view_age = st.view_age.saturating_add(1);
                     }
-                    let mut repaint = matches!(st.view, View::Working | View::Store) || st.view_age < 12;
+                    // Only animated views repaint continuously. The Store and the
+                    // other pages repaint on hover/click/state change, so a slow
+                    // laptop is not drawing the whole window ten times a second
+                    // while the user is just moving between pages.
+                    let mut repaint = matches!(st.view, View::Working) || st.view_age < 5;
                     if st.view == View::Library && !st.carousel_bitmaps.is_empty() {
                         st.carousel_tick += 1;
                         if st.carousel_tick >= 80 {

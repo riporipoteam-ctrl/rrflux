@@ -1856,6 +1856,41 @@ describe('auth-gated endpoints', () => {
 		})
 	})
 
+	test('POST /matchmake/dorm keeps a brand-new player in the Orientation seed instead of the dorm', async () => {
+		await env.DB.prepare('INSERT OR REPLACE INTO presence (data) VALUES (?1)')
+			.bind(
+				JSON.stringify({
+					accountId: 4313,
+					roomInstance: {
+						roomInstanceId: -2,
+						roomId: 13,
+						subRoomId: 1,
+						roomInstanceType: 0,
+						location: 'c79709d8-a31b-48aa-9eb8-cc31ba9505e8',
+						name: '^Orientation',
+						isPrivate: false,
+					},
+					statusVisibility: 0,
+					deviceClass: 0,
+					vrMovementMode: 1,
+					platform: 0,
+					appVersion: GAME_VERSION,
+					expiresAt: Math.floor(Date.now() / 1000) + 900,
+				})
+			)
+			.run()
+		const res = await exports.default.fetch(`${ORIGIN}/matchmake/dorm`, {
+			method: 'POST',
+			headers: await bearer('4313'),
+		})
+		const body = (await res.json()) as {
+			errorCode: number
+			roomInstance: { roomInstanceId: number; roomId: number } | null
+		}
+		expect(body.errorCode).toBe(0)
+		expect(body.roomInstance).toMatchObject({ roomInstanceId: -2, roomId: 13 })
+	})
+
 	test('each player’s dorm gets a distinct global subroom id', async () => {
 		// Dorms used to copy the template subroom verbatim, so every dorm carried SubRoomId 1.
 		// With subrooms minted from the global sequence, each dorm gets its own unique id.

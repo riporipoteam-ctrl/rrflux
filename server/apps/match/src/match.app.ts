@@ -3203,6 +3203,20 @@ const app = new Hono<App>()
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 
+			// Keep a brand-new player in the Orientation room the signup seeded (instance -2).
+			// The 2026 client asks for its dorm on load-in; answering the dorm here wiped that
+			// seed and dropped every new account straight into its own room instead of the
+			// orientation tutorial. A banned caller still goes to their dorm (it is where the
+			// block notice is shown).
+			if (!c.get('bannedToDorm')) {
+				const postedLock = await readLoginLock(c)
+				const presence = await getPresence<RoomInstance>(c.env.DB, id)
+				const current = roomForCaller(presence, postedLock)
+				if (current && current.roomInstanceId === ORIENTATION_INSTANCE_ID) {
+					await enterRoom(c, id, current)
+					return matchmakeResult(c, 0, current)
+				}
+			}
 			const instance = await playerDormInstance(c, id)
 			await enterRoom(c, id, instance)
 			return matchmakeResult(c, 0, instance)

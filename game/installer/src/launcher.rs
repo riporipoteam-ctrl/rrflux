@@ -70,7 +70,7 @@ pub fn run_launcher(
     // 1. Decide from the actual game folder: missing/empty -> download the
     // full game; existing 2026 client with missing files -> repair only the
     // missing files in place; complete -> continue to update/launch.
-    if crate::install_action(dir) != crate::InstallAction::Update {
+    if crate::install_action_launch(dir) != crate::InstallAction::Update {
         progress.set_status("Checking game files\u{2026}", 2);
         let installed = match &rt {
             Ok(r) => r
@@ -113,8 +113,14 @@ pub fn run_launcher(
     // Update first, before expensive local component verification and repairs.
     // Reuse a recent successful
     // no-update result so repeated game launches do not block on GitHub.
+    // Never sit on GitHub at launch: wait at most a moment for the update check
+    // and launch the installed game regardless of the answer.
     let decision = match &rt {
-        Ok(r) => r.block_on(crate::updater::check_for_updates_cached(dir, &progress)),
+        Ok(r) => r.block_on(crate::updater::check_for_updates_bounded(
+            dir,
+            &progress,
+            Duration::from_millis(1200),
+        )),
         Err(_) => UpdateDecision::CheckFailed,
     };
     match decision {
@@ -303,14 +309,23 @@ pub fn run_launcher(
     // etc.) on every launch so existing installs pick it up once the
     // bundles are uploaded. FAIL-SOFT: 404s are warnings, not errors —
     // the game launches regardless.
-    if let Ok(r) = &rt {
-        let client = reqwest::Client::builder()
-            .user_agent("FluxRec-Setup/0.6.13")
-            .connect_timeout(Duration::from_secs(30))
-            .build();
-        if let Ok(c) = client {
-            if let Err(e) = r.block_on(crate::apply_logo_bundle(&c, dir, &progress)) {
-                eprintln!("[launcher] logo bundle failed ({e}); continuing.");
+    let branding_marker = dir.join(".fluxrec_branding_ok");
+    if !branding_marker.is_file() {
+        if let Ok(r) = &rt {
+            let client = reqwest::Client::builder()
+                .user_agent("FluxRec-Setup/0.6.13")
+                .connect_timeout(Duration::from_secs(5))
+                .timeout(Duration::from_secs(8))
+                .build();
+            if let Ok(c) = client {
+                match r.block_on(crate::apply_logo_bundle(&c, dir, &progress)) {
+                    Ok(_) => {
+                        let _ = std::fs::write(&branding_marker, "1");
+                    }
+                    Err(e) => {
+                        eprintln!("[launcher] logo bundle failed ({e}); continuing.");
+                    }
+                }
             }
         }
     }

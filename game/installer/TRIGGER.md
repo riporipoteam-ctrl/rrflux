@@ -14,3 +14,7 @@ v1.1.64 build trigger
 
 v1.1.65: faster + reliable launch (cached verified-file stamp skips re-hashing game DLLs every Play; single injector spawn + in-process ready wait; stale-injector handshake fix + 120s injector watchdog); login picker/login fixes (fresh PC with no saved account goes to login form, shared emulator Steam ID no longer exposes other accounts); Customize performance (cached avatar item catalogue lookup) and tolerant avatar/outfit save parsing
 v1.1.65 build trigger
+
+
+v1.1.66: instant launch + responsive launcher (native patch fingerprint cache so injector/2026patch stop SHA-256 hashing game DLLs every launch; cached manifest check + fast smart-repair; bounded update check/branding on launch; only animated views repaint) and server: new accounts stay in Orientation when the client asks for its dorm
+v1.1.66 build trigger

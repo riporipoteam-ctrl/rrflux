@@ -697,6 +697,28 @@ fn smart_repair(
         });
     };
 
+    // 2026 fast path: a complete install whose core launcher-managed files
+    // (patch DLL, injector, config) already pass verification needs no folder
+    // walk and no patch rewrite. This is what runs on every Play click, so keep
+    // it to a handful of file stats instead of scanning thousands of assets and
+    // re-reading the embedded patch payloads.
+    if crate::is_2026_install(dir) {
+        if crate::install_action_launch(dir) != crate::InstallAction::Update {
+            println!("[smart-repair] client files incomplete — handing off to installer repair");
+            return Ok(false);
+        }
+        if crate::bepinex::verify_for_launcher(dir).is_ok() {
+            return Ok(true);
+        }
+        send(70, "Scanning game files…");
+        crate::bepinex::install_patch2026_embedded(dir, ns_host)?;
+        if crate::bepinex::verify_for_launcher(dir).is_ok() {
+            println!("[smart-repair] restored the embedded 2026 patch");
+            return Ok(true);
+        }
+        return Err("Game patch files could not be restored. Please reinstall from Setup.".to_string());
+    }
+
     // Count files to gauge install health.
     let file_count = count_files(dir);
     println!("[smart-repair] found {} files in game dir", file_count);
@@ -713,7 +735,7 @@ fn smart_repair(
     // same-build install (or does a full download when the client is absent
     // or incompatible) instead of launching a broken tree.
     if crate::is_2026_install(dir)
-        && crate::install_action(dir) != crate::InstallAction::Update
+        && crate::install_action_launch(dir) != crate::InstallAction::Update
     {
         println!("[smart-repair] client files incomplete — handing off to installer repair");
         return Ok(false);
@@ -1138,7 +1160,11 @@ fn do_play(
             .build();
         if let Ok(r) = rt {
             let (p, _rx) = crate::progress::channel();
-            match r.block_on(crate::updater::check_for_updates_cached(dir, &p)) {
+            match r.block_on(crate::updater::check_for_updates_bounded(
+                dir,
+                &p,
+                Duration::from_millis(1000),
+            )) {
                 crate::updater::UpdateDecision::Available {
                     version,
                     download_url,

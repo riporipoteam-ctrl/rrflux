@@ -1327,9 +1327,40 @@ fn write_stock_verify_stamp(dir: &Path, fingerprints: &[(&str, &str)]) {
     let _ = std::fs::write(dir.join(STOCK_VERIFY_STAMP), out);
 }
 
+/// Seed the native patch's fingerprint cache from a tree the launcher has just
+/// verified. The injector and the in-game patch worker otherwise SHA-256 the
+/// three large client modules on first launch after every update; writing the
+/// same size+timestamp cache they read makes that launch skip the hash pass.
+#[cfg(windows)]
+fn write_patch_fingerprint_cache(dir: &Path, fingerprints: &[(&str, &str)]) {
+    use std::os::windows::fs::MetadataExt;
+    let mut out = String::new();
+    for (relative, expected) in fingerprints {
+        let Ok(meta) = std::fs::metadata(dir.join(relative)) else {
+            return;
+        };
+        if !meta.is_file() {
+            return;
+        }
+        out.push_str(relative);
+        out.push('\t');
+        out.push_str(&expected.to_ascii_uppercase());
+        out.push('\t');
+        out.push_str(&meta.len().to_string());
+        out.push('\t');
+        out.push_str(&meta.last_write_time().to_string());
+        out.push('\n');
+    }
+    let _ = std::fs::write(dir.join(".fluxrec-fingerprint-cache"), out);
+}
+
+#[cfg(not(windows))]
+fn write_patch_fingerprint_cache(_dir: &Path, _fingerprints: &[(&str, &str)]) {}
+
 fn stock_status_with(dir: &Path, fingerprints: &[(&str, &str)]) -> StockStatus {
     let all_present = fingerprints.iter().all(|(relative, _)| dir.join(relative).is_file());
     if all_present && stock_verify_stamp_matches(dir, fingerprints) {
+        write_patch_fingerprint_cache(dir, fingerprints);
         return StockStatus::AllValid;
     }
     let mut present = 0usize;
@@ -1358,6 +1389,7 @@ fn stock_status_with(dir: &Path, fingerprints: &[(&str, &str)]) -> StockStatus {
     };
     if status == StockStatus::AllValid {
         write_stock_verify_stamp(dir, fingerprints);
+        write_patch_fingerprint_cache(dir, fingerprints);
     } else {
         let _ = std::fs::remove_file(dir.join(STOCK_VERIFY_STAMP));
     }
@@ -1374,6 +1406,47 @@ fn client_manifest_has_missing_files(dir: &Path) -> bool {
         .filter(|line| !line.is_empty())
         .filter(|relative| !is_ignored_client_manifest_entry(relative))
         .any(|relative| !dir.join(relative).is_file())
+}
+
+const CLIENT_MANIFEST_VERIFIED_STAMP: &str = ".fluxrec_manifest_verified";
+
+/// Launch-path version of the manifest sweep: after one full pass over the
+/// manifest succeeds, a stamp keyed to the manifest content lets the next Play
+/// skip thousands of is_file calls (each scanned by Windows Security). Install,
+/// repair and verification keep the uncached sweep above.
+fn client_manifest_has_missing_files_cached(dir: &Path) -> bool {
+    let manifest_path = dir.join(CLIENT_FILE_MANIFEST);
+    let raw = match std::fs::read_to_string(&manifest_path) {
+        Ok(value) => value,
+        Err(_) => return false,
+    };
+    // Scanning every entry (thousands of is_file calls, each scanned by Windows
+    // Security) on every launch added seconds of startup. The manifest only
+    // changes when an install/repair rewrites it, so a stamp keyed to the
+    // manifest's length + mtime lets a verified tree skip the sweep.
+    let stamp_key = format!(
+        "{:x}	{}",
+        md5::compute(raw.as_bytes()),
+        raw.len()
+    );
+    if std::fs::read_to_string(dir.join(CLIENT_MANIFEST_VERIFIED_STAMP))
+        .map(|value| value == stamp_key)
+        .unwrap_or(false)
+    {
+        return false;
+    }
+    let missing = raw
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .filter(|relative| !is_ignored_client_manifest_entry(relative))
+        .any(|relative| !dir.join(relative).is_file());
+    if missing {
+        let _ = std::fs::remove_file(dir.join(CLIENT_MANIFEST_VERIFIED_STAMP));
+    } else {
+        let _ = std::fs::write(dir.join(CLIENT_MANIFEST_VERIFIED_STAMP), stamp_key);
+    }
+    missing
 }
 
 /// Record the verified archive's file list inside the install dir so future
@@ -1400,6 +1473,7 @@ fn write_client_file_manifest(dir: &Path, zip_path: &Path) -> Result<(), String>
         lines.push_str(&relative);
         lines.push('\n');
     }
+    let _ = std::fs::remove_file(dir.join(CLIENT_MANIFEST_VERIFIED_STAMP));
     std::fs::write(dir.join(CLIENT_FILE_MANIFEST), lines).map_err(|e| e.to_string())
 }
 
@@ -1431,6 +1505,25 @@ fn install_action_with(dir: &Path, fingerprints: &[(&str, &str)]) -> InstallActi
 /// file -> Repair; complete existing build -> Update in place.
 pub(crate) fn install_action(dir: &Path) -> InstallAction {
     install_action_with(dir, CLIENT_2026_FINGERPRINTS)
+}
+
+/// Launch-path decision: identical to `install_action` except a previously
+/// verified manifest uses the fast stamp instead of re-statting every file.
+pub(crate) fn install_action_launch(dir: &Path) -> InstallAction {
+    if !dir.is_dir() || is_2023_install(dir) {
+        return InstallAction::Fresh;
+    }
+    match stock_status_with(dir, CLIENT_2026_FINGERPRINTS) {
+        StockStatus::NonePresent | StockStatus::Mismatch => InstallAction::Fresh,
+        StockStatus::Missing => InstallAction::Repair,
+        StockStatus::AllValid => {
+            if core_2026_files_present(dir) && !client_manifest_has_missing_files_cached(dir) {
+                InstallAction::Update
+            } else {
+                InstallAction::Repair
+            }
+        }
+    }
 }
 
 /// True only when the existing March 2026 client tree is actually complete:

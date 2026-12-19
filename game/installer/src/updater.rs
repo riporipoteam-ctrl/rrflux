@@ -122,6 +122,23 @@ pub async fn check_for_updates_cached(install_dir: &Path, progress: &Progress) -
     check_for_updates(install_dir, progress).await
 }
 
+/// Launch-path check: reuse the cached no-update result, otherwise wait at most
+/// `budget` for GitHub. A slow or offline network must never hold the game back.
+pub async fn check_for_updates_bounded(
+    install_dir: &Path,
+    progress: &Progress,
+    budget: Duration,
+) -> UpdateDecision {
+    if launch_check_is_fresh(install_dir) {
+        progress.set_status("Update check is current", 5);
+        return UpdateDecision::UpToDate;
+    }
+    match tokio::time::timeout(budget, check_for_updates(install_dir, progress)).await {
+        Ok(decision) => decision,
+        Err(_) => UpdateDecision::CheckFailed,
+    }
+}
+
 /// Ask GitHub releases for a newer `FluxRec-Setup.exe` with a live request.
 /// Used by explicit update actions. Only a successful no-update response is
 /// cached; failures and available updates are checked again next time.
