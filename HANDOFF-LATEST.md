@@ -1,5 +1,12 @@
 # Latest session (append to HANDOFF.md Log next time it is edited)
 
+- 2026-12-19 12:24 UTC — **v1.1.69 (patch-2026 `7a86072`, rrflux `2ffa191`) — radio self-heal when music stops.**
+  - Playing state now verifies every second that AudioSource.clip is still our stream part (native Radio could replace the clip / leave it silent forever); re-sets clip + volume + Play if hijacked.
+  - Underrun recovery: if a 60 s part ends without a ready prefetch (`remaining < -0.75`), immediately request the next part via `BeginPartRequest` instead of waiting on a stalled prefetch; buffer timeout 120s→40s, prefetch timeout 60s→20s.
+  - Stuck-silence watchdog: source silent >6s (or pause >9s) while Playing restarts the stream at the next part; returning radio prop after a room load is re-adopted instead of permanent GoOff.
+  - Build run 50486951206 green; release `ripo-team-launcher-v1.1.69` has FluxRec-Setup.exe. Not play-tested on Windows.
+
+
 - 2026-12-19 12:15 UTC — **v1.1.68 (patch-2026 `5307121`, rrflux `3cd6347`) — radio for every player + low-end devices.**
   - Root cause of radio breaking on other players / new accounts: `appliedNativeTrack` stored the station id (42..50) while the now-playing track number on a shorter native list (8 tracks in Orientation/new accounts) is base+1..base+9 (9..17). The mismatch re-triggered `radioPendingPick` every 450 ms and restarted the station in a loop. Now the raw track number is stored per pending pick (`radioPendingTrack` / `pendingNativeInst`).
   - `IsRadioExtended` validates the live tracks array (length base+9 + first station name) instead of trusting the pointer map; every Radio prop in the scene is extended on a slow full-scene pass (v1.1.67 returned after the first adopted prop); `radioSceneReset` clears props on scene unload;
