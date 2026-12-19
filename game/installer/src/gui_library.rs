@@ -1714,7 +1714,7 @@ mod imp {
             draw_text(mem, "RT", 28, 34, 46, 26, p.accent, 17, true, true)?;
         }
         draw_text(mem, "Ripo Team", 84, 24, SIDE_W - 100, 24, p.nav_text, 17, true, false)?;
-        draw_text(mem, "FLUX LAUNCHER", 85, 49, SIDE_W - 100, 16, p.accent, 10, true, false)?;
+        draw_text(mem, "", 85, 49, SIDE_W - 100, 16, p.accent, 10, true, false)?;
         let brand_line = RECT { left: 26, top: 82, right: SIDE_W - 26, bottom: 84 };
         fill_gradient(mem, &brand_line, p.accent, p.game_accent)?;
         if !matches!(st.view, View::Welcome | View::Onboarding) {
@@ -2323,7 +2323,7 @@ mod imp {
         draw_art_scrim(hdc, &overlay, 215)?;
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
         let feature = RECT { left: art.left + 24, top: art.top + 24, right: art.left + 190, bottom: art.top + 54 };
-        draw_pill(hdc, &feature, "WELCOME TO FLUX REC", p.game_accent, COLORREF(0x00FFFFFF))?;
+        draw_pill(hdc, &feature, "WELCOME", p.game_accent, COLORREF(0x00FFFFFF))?;
         if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, art.bottom - 151, 68).is_err() {
             draw_logo(hdc, art.left + 28, art.bottom - 151, 68, COLORREF(0x00FFFFFF))?;
         }
@@ -2335,7 +2335,7 @@ mod imp {
         let pad = 28;
         let inner_x = panel.left + pad;
         let inner_w = panel.right - panel.left - pad * 2;
-        draw_text(hdc, "RIPO TEAM  /  GET STARTED", inner_x, panel.top + 25, inner_w, 18, p.game_accent, 10, true, false)?;
+        draw_text(hdc, "", inner_x, panel.top + 25, inner_w, 18, p.game_accent, 10, true, false)?;
         draw_text(hdc, "Make it yours", inner_x, panel.top + 53, inner_w, 40, p.text, 29, true, false)?;
         draw_text(hdc, "Use your Flux account or start playing as a guest. You can install and play either way.", inner_x, panel.top + 101, inner_w, 56, p.text_dim, 12, false, false)?;
         draw_text(hdc, "Sign in and signup open Flux's secure account pages in your browser.", inner_x, panel.top + 161, inner_w, 34, p.text_dim, 10, false, false)?;
@@ -2348,7 +2348,7 @@ mod imp {
         let link_y = rects.welcome_flux_settings.top - 76;
         let link_rule = RECT { left: inner_x, top: link_y, right: panel.right - pad, bottom: link_y + 1 };
         fill_rect(hdc, &link_rule, p.border)?;
-        draw_text(hdc, "CONNECT FLUX REC LATER", inner_x, link_y + 12, inner_w, 18, p.game_accent, 9, true, false)?;
+        draw_text(hdc, "", inner_x, link_y + 12, inner_w, 18, p.game_accent, 9, true, false)?;
         draw_text(hdc, "Generate a one-time code in the game, then enter it in Flux account settings.", inner_x, link_y + 32, inner_w, 42, p.text_dim, 10, false, false)?;
         draw_action_button(hdc, &rects.welcome_flux_settings, "Open Flux account settings", st.hover == Hot::WelcomeFluxSettings, false, p)?;
         Ok(())
@@ -2370,17 +2370,17 @@ mod imp {
         draw_art_scrim(hdc, &overlay, 215)?;
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
         let step = RECT { left: art.left + 24, top: art.top + 24, right: art.left + 152, bottom: art.top + 54 };
-        draw_pill(hdc, &step, "QUICK TOUR  ·  1 / 1", p.game_accent, COLORREF(0x00FFFFFF))?;
+        draw_pill(hdc, &step, "", p.game_accent, COLORREF(0x00FFFFFF))?;
         if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, art.bottom - 149, 66).is_err() {
             draw_logo(hdc, art.left + 28, art.bottom - 149, 66, COLORREF(0x00FFFFFF))?;
         }
-        draw_text(hdc, "YOUR NEXT WORLD", art.left + 108, art.bottom - 145, art_w - 136, 35, COLORREF(0x00FFFFFF), 23, true, false)?;
+        draw_text(hdc, "", art.left + 108, art.bottom - 145, art_w - 136, 35, COLORREF(0x00FFFFFF), 23, true, false)?;
         draw_text(hdc, "Flux Rec is waiting in your library.", art.left + 108, art.bottom - 106, art_w - 136, 28, COLORREF(0x00E9E1DA), 11, false, false)?;
 
         draw_surface(hdc, &panel, p, 18)?;
         let inner_x = panel.left + 28;
         let inner_w = panel.right - panel.left - 56;
-        draw_text(hdc, "YOUR LAUNCHER", inner_x, panel.top + 27, inner_w, 18, p.game_accent, 10, true, false)?;
+        draw_text(hdc, "", inner_x, panel.top + 27, inner_w, 18, p.game_accent, 10, true, false)?;
         draw_text(hdc, "Here is how to get started", inner_x, panel.top + 57, inner_w, 42, p.text, 25, true, false)?;
         draw_text(hdc, "A quick tour of the launcher before you jump in.", inner_x, panel.top + 105, inner_w, 28, p.text_dim, 11, false, false)?;
 
@@ -2429,7 +2429,7 @@ mod imp {
         if draw_logo_bitmap(hdc, st.team_logo_bitmap, account_card.left + 24, account_card.top + 24, 62).is_err() {
             draw_text(hdc, "RT", account_card.left + 24, account_card.top + 34, 62, 38, p.accent, 25, true, true)?;
         }
-        draw_text(hdc, "RIPO TEAM  /  FLUX SOCIAL", account_card.left + 104, account_card.top + 25, account_card.right - account_card.left - 128, 18, p.game_accent, 10, true, false)?;
+        draw_text(hdc, "", account_card.left + 104, account_card.top + 25, account_card.right - account_card.left - 128, 18, p.game_accent, 10, true, false)?;
         draw_text(hdc, "Choose how to play", account_card.left + 104, account_card.top + 50, account_card.right - account_card.left - 128, 36, p.text, 24, true, false)?;
         draw_text(hdc, "Sign in or create your account on Flux. Account pages open in your browser; this launcher does not store your password.", account_card.left + 28, account_card.top + 108, account_card.right - account_card.left - 56, 58, p.text_dim, 11, false, false)?;
         draw_action_button(hdc, &rects.account_login, "Sign in to Flux", st.hover == Hot::AccountLogin, false, p)?;
@@ -2450,7 +2450,7 @@ mod imp {
 
         let link_card = RECT { left: middle + 12, top, right, bottom: st.win_h - 34 };
         draw_surface(hdc, &link_card, p, 18)?;
-        draw_text(hdc, "OPTIONAL ACCOUNT LINK", link_card.left + 26, link_card.top + 25, link_card.right - link_card.left - 52, 18, p.game_accent, 10, true, false)?;
+        draw_text(hdc, "", link_card.left + 26, link_card.top + 25, link_card.right - link_card.left - 52, 18, p.game_accent, 10, true, false)?;
         draw_text(hdc, "Connect Flux Rec to Flux Social", link_card.left + 26, link_card.top + 51, link_card.right - link_card.left - 52, 34, p.text, 21, true, false)?;
         draw_text(hdc, "Linking uses a one-time code generated inside Flux Rec. The launcher cannot create this code.", link_card.left + 26, link_card.top + 98, link_card.right - link_card.left - 52, 52, p.text_dim, 11, false, false)?;
 
@@ -2607,7 +2607,7 @@ mod imp {
 
         draw_text(
             hdc,
-            "RIPO TEAM STORE",
+            "STORE",
             content_x,
             TITLE_H + 12,
             400,
@@ -2722,7 +2722,7 @@ mod imp {
         )?;
         draw_text(
             hdc,
-            "A Rec Room community",
+            "",
             banner.left + 110,
             banner.top + 72,
             340,
@@ -2734,7 +2734,7 @@ mod imp {
         )?;
         draw_text(
             hdc,
-            "A private Rec Room revival by Ripo Team",
+            "Flux Rec",
             banner.left + 20,
             banner.bottom - 33,
             banner_w - 40,
@@ -2800,7 +2800,7 @@ mod imp {
         )?;
         draw_text(
             hdc,
-            "LIVE PRESENCE",
+            "ONLINE",
             player_card.left + 34,
             player_card.top + 15,
             150,
@@ -2851,7 +2851,7 @@ mod imp {
         round_rect_outline(hdc, &update_card, 18, p.border)?;
         draw_text(
             hdc,
-            "AUTOMATIC UPDATES",
+            "UPDATES",
             update_card.left + 18,
             update_card.top + 16,
             220,
@@ -3209,7 +3209,7 @@ mod imp {
         )?;
         draw_text(
             hdc,
-            "The private Rec Room revival",
+            "Flux Rec",
             banner.left + 158,
             banner.top + 110,
             400,
@@ -3221,7 +3221,7 @@ mod imp {
         )?;
         draw_text(
             hdc,
-            "The private Rec Room revival",
+            "Flux Rec",
             banner.left + 158,
             banner.top + 108,
             400,
@@ -3419,7 +3419,7 @@ mod imp {
         let media_footer = RECT { left: car.left, top: car.bottom - 48, right: car.right, bottom: car.bottom };
         draw_art_scrim(hdc, &media_footer, 215)?;
         let screen_title = RECT { left: car.left + 18, top: car.bottom - 37, right: car.left + 280, bottom: car.bottom - 10 };
-        draw_pill(hdc, &screen_title, "FLUX REC  ·  GAMEPLAY", p.game_accent, COLORREF(0x00FFFFFF))?;
+        draw_pill(hdc, &screen_title, "Flux Rec", p.game_accent, COLORREF(0x00FFFFFF))?;
         draw_text_ellipsis(hdc, SCREENSHOT_NAMES.get(idx).copied().unwrap_or("Flux Rec"), car.left + 304, car.bottom - 38, car.right - car.left - 330, 22, COLORREF(0x00FFFFFF), 11)?;
         round_rect_outline(hdc, car, 14, p.border)?;
 
@@ -3507,7 +3507,7 @@ mod imp {
             let left = info.left + 22;
             let right = info.right - 22;
             let width = right - left;
-            draw_text(hdc, "GAME PAGE  /  WINDOWS PC", left, info.top + 18, width, 17, p.game_accent, 9, true, false)?;
+            draw_text(hdc, "", left, info.top + 18, width, 17, p.game_accent, 9, true, false)?;
             if draw_logo_bitmap(hdc, st.logo_bitmap, left, info.top + 48, 58).is_err() {
                 draw_logo(hdc, left, info.top + 48, 58, p.accent)?;
             }
@@ -3521,7 +3521,7 @@ mod imp {
 
             let rule_y = info.top + 218;
             fill_rect(hdc, &RECT { left, top: rule_y, right, bottom: rule_y + 1 }, p.border)?;
-            draw_text(hdc, "SUPPORTED CLIENT BUILD", left, rule_y + 18, width, 16, p.text_dim, 8, true, false)?;
+            draw_text(hdc, "CLIENT", left, rule_y + 18, width, 16, p.text_dim, 8, true, false)?;
             draw_text(hdc, CLIENT_BUILD, left, rule_y + 39, width, 24, p.text, 16, true, false)?;
             draw_text_ellipsis(hdc, "Verified with the current Flux Rec patch.", left, rule_y + 66, width, 18, p.text_dim, 9)?;
 
@@ -3983,7 +3983,7 @@ mod imp {
         draw_art_scrim(hdc, &art_overlay, 215)?;
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 26, p.bg);
         round_rect_outline(hdc, &art, 26, p.border)?;
-        draw_pill(hdc, &RECT { left: art.left + 28, top: art.top + 28, right: art.left + 140, bottom: art.top + 56 }, "RIPO TEAM", p.accent, COLORREF(0x00FFFFFF))?;
+        draw_pill(hdc, &RECT { left: art.left + 28, top: art.top + 28, right: art.left + 140, bottom: art.top + 56 }, "FLUX REC", p.accent, COLORREF(0x00FFFFFF))?;
         if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, art.bottom - 112, 56).is_err() {
             draw_logo(hdc, art.left + 28, art.bottom - 112, 56, COLORREF(0x00FFFFFF))?;
         }
@@ -3998,7 +3998,7 @@ mod imp {
         let chip_w = text_px_width(hdc, activity, 11, true) + 32;
         draw_pill(hdc, &RECT { left: bx, top: by, right: bx + chip_w, bottom: by + 28 }, activity, p.accent_soft, p.game_accent)?;
         draw_text(hdc, "Getting your game ready", bx, by + 44, bw, 40, p.text, 30, true, false)?;
-        let subtitle = if st.stage.contains("Downloading") { "Fast CDN mirror · multi-stream download · resumes automatically" } else { "The launcher continues on its own when this step finishes." };
+        let subtitle = if st.stage.contains("Downloading") { "Downloading game files" } else { "The launcher continues on its own when this step finishes." };
         draw_text(hdc, subtitle, bx, by + 88, bw, 22, p.text_dim, 14, false, false)?;
 
         // Big percentage + stage, then a smooth progress bar.
@@ -4084,7 +4084,7 @@ mod imp {
             draw_logo(mem, 34, base - 34, 72, p.accent)?;
         }
         draw_text(mem, "Flux Rec", 122, base - 38, 300, 48, white, 38, true, false)?;
-        draw_text(mem, "RIPO TEAM", 124, base + 14, 200, 22, COLORREF(0x00F1E5D8), 13, true, false)?;
+        draw_text(mem, "FLUX REC", 124, base + 14, 200, 22, COLORREF(0x00F1E5D8), 13, true, false)?;
 
         // Referee anti-cheat badge, lower-right.
         let badge = RECT {
@@ -4096,8 +4096,8 @@ mod imp {
         round_rect_path(mem, &badge, 16, COLORREF(0x00140B05))?;
         round_rect_outline(mem, &badge, 16, p.accent_soft)?;
         draw_referee_shield(mem, badge.left + 16, badge.top + 10, 34, 38, p.accent);
-        draw_text(mem, "Referee", badge.left + 62, badge.top + 6, 140, 28, white, 20, true, false)?;
-        draw_text(mem, "ANTI-CHEAT", badge.left + 63, badge.top + 34, 140, 18, p.accent, 11, true, false)?;
+        draw_text(mem, "", badge.left + 62, badge.top + 6, 140, 28, white, 20, true, false)?;
+        draw_text(mem, "", badge.left + 63, badge.top + 34, 140, 18, p.accent, 11, true, false)?;
 
         // Launch status + animated progress along the bottom edge.
         draw_text(mem, "Launching Flux Rec…", 34, SPLASH_H - 58, 420, 24, white, 15, false, false)?;

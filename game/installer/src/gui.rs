@@ -1068,7 +1068,7 @@ mod imp {
             hdc,
             s.f_small,
             GRAY,
-            "Record  •  Create  •  Share",
+            "",
             cx,
             282,
             SIDE_W - 40,
@@ -1178,7 +1178,7 @@ mod imp {
 
     unsafe fn draw_setup_content(hdc: HDC, s: &GuiState) {
         let margin = 44;
-        text_at(hdc, s.f_tiny, BLUE, "FLUX REC  /  INSTALLATION", margin, 64);
+        text_at(hdc, s.f_tiny, BLUE, "", margin, 64);
         text_at(
             hdc,
             s.f_title,
@@ -1226,7 +1226,7 @@ mod imp {
             hdc,
             s.f_tiny,
             BLUE,
-            "FLUX REC  /  RIPO TEAM",
+            "",
             left + 404,
             top + 116,
             360,
@@ -1254,7 +1254,7 @@ mod imp {
             hdc,
             s.f_tiny,
             DIM,
-            "RIPO TEAM  ·  FLUX REC",
+            "FLUX REC",
             left + 28,
             top + panel_h - 31,
         );
@@ -1266,7 +1266,7 @@ mod imp {
             hdc,
             s.f_tiny,
             BLUE,
-            "INSTALL ACTIVITY",
+            "",
             right + 24,
             top + 24,
         );
@@ -1349,7 +1349,7 @@ mod imp {
             hdc,
             s.f_tiny,
             GRAY,
-            "GAME FILES  ·  PATCHES  ·  FINAL CHECKS",
+            "",
             right + status_w / 2,
             top + 293,
             status_w - 64,
@@ -1361,7 +1361,7 @@ mod imp {
             hdc,
             s.f_tiny,
             DIM,
-            "FLUX REC  /  AUTOMATIC UPDATES",
+            "",
             margin,
             fy,
         );
@@ -1397,7 +1397,7 @@ mod imp {
             hdc,
             s.f_tiny,
             COLORREF(0x00F1E5D8),
-            "RIPO TEAM",
+            "FLUX REC",
             team_x + 26,
             bottom - 78,
             84,
@@ -1621,7 +1621,7 @@ mod imp {
             hdc,
             s.f_tiny,
             BLUE,
-            "FLUX REC  /  LAUNCH STATUS",
+            "",
             content_x + 24,
             panel_y + 23,
         );
@@ -1753,7 +1753,7 @@ mod imp {
             hdc,
             s.f_small,
             COLORREF(0x00F1E5D8),
-            "RIPO TEAM",
+            "FLUX REC",
             124,
             base + 12,
         );
@@ -1765,12 +1765,12 @@ mod imp {
         rr_fill(hdc, badge_x, badge_y, badge_w, 58, 16, COLORREF(0x00140B05));
         rr_outline(hdc, badge_x, badge_y, badge_w, 58, 16, BLUE_DIM);
         draw_shield(hdc, badge_x + 16, badge_y + 10, 34, 38, BLUE);
-        text_at(hdc, s.f_h2, PURE_WHITE, "Referee", badge_x + 62, badge_y + 7);
+        text_at(hdc, s.f_h2, PURE_WHITE, "", badge_x + 62, badge_y + 7);
         text_at(
             hdc,
             s.f_tiny,
             BLUE,
-            "ANTI-CHEAT",
+            "",
             badge_x + 63,
             badge_y + 34,
         );

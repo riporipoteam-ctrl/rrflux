@@ -31,3 +31,6 @@ v1.1.68 build trigger
 
 v1.1.69: radio self-heal - restore stream clip if native radio hijacks the AudioSource, underrun/stuck-silence auto-recovery from the next 60s part, faster prefetch/buffer timeouts, re-adopt radios returning after room loads
 v1.1.69 build trigger
+
+v1.1.70: radio stutter/random-stop fixes (progress-based buffer/prefetch timeouts so slow links finish instead of restarting, keep in-flight prefetch during underrun/silence watchdogs, resume immediately when part lands), lag/loading fix (Radio full-scene scan throttled 4s/2.5s instead of 0.5-1s), Challenges Limited Time tab hidden + redirect no longer stops after 5 tries, launcher leftover text cleanup
+v1.1.70 build trigger

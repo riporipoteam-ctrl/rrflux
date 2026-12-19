@@ -1,5 +1,14 @@
 # Latest session (append to HANDOFF.md Log next time it is edited)
 
+- 2026-12-19 12:49 UTC — **v1.1.70 (patch-2026 `3bdd727`) — radio stutter/random-stop fixes, loading lag throttle, Limited Time redirect fix, launcher text cleanup.**
+  - Radio: buffer/prefetch timeouts are progress-based (25 s with no new bytes, 4 min ceiling) instead of fixed 20 s/40 s, so slow connections finish downloading instead of restarting forever.
+  - Radio: underrun/silence watchdogs keep an in-flight, still-progressing prefetch instead of disposing it; part swap now runs even while paused so playback resumes the moment the prefetch lands.
+  - Perf: Radio full-scene FindObjects scan throttled 950 ms->4 s while playing and 500/600 ms->1.2/2.5 s idle (it scanned every ~0.5 s even in rooms with no Radio, hitching room loads/loading).
+  - Challenges: Limited Time tab hide no longer requires Daily/Weekly peer context; Limited Time page redirect no longer stops after 5 tries (1 request / 1.5 s while page active, re-arms each activation).
+  - Launcher: removed leftover placeholder/tech/marketing strings (CDN mirror tagline, RIPO TEAM / ... eyebrows, Referee ANTI-CHEAT, etc.) in gui_library.rs and gui.rs.
+  - Not play-tested on Windows; CI build pending.
+
+
 - 2026-12-19 12:24 UTC — **v1.1.69 (patch-2026 `7a86072`, rrflux `2ffa191`) — radio self-heal when music stops.**
   - Playing state now verifies every second that AudioSource.clip is still our stream part (native Radio could replace the clip / leave it silent forever); re-sets clip + volume + Play if hijacked.
   - Underrun recovery: if a 60 s part ends without a ready prefetch (`remaining < -0.75`), immediately request the next part via `BeginPartRequest` instead of waiting on a stalled prefetch; buffer timeout 120s→40s, prefetch timeout 60s→20s.
