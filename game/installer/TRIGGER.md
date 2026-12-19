@@ -18,3 +18,7 @@ v1.1.65 build trigger
 
 v1.1.66: instant launch + responsive launcher (native patch fingerprint cache so injector/2026patch stop SHA-256 hashing game DLLs every launch; cached manifest check + fast smart-repair; bounded update check/branding on launch; only animated views repaint) and server: new accounts stay in Orientation when the client asks for its dorm
 v1.1.66 build trigger
+
+
+v1.1.67: radio keeps playing in background/AFK (Win32 window timer drives the pump + no per-tick FindObjects scene scan), new accounts get all 9 Flux stations on the shorter 8/41-track native radio list, settings toggles refresh immediately via durable hub push, SocialOrientation resolves to canonical room 46 (no more orientation loop), new-account loading label says Orientation, Watch/Play feeds drop bulky SubRooms blobs so cards/images load smoothly, dorm matchmaking only keeps brand-new signups in Orientation
+v1.1.67 build trigger

@@ -164,7 +164,7 @@ import {
 } from './openapi'
 
 import type { Context } from 'hono'
-import type { RoomBan, RoomBanRecord, RoomPermission } from '@repo/domain'
+import type { Room, RoomBan, RoomBanRecord, RoomPermission } from '@repo/domain'
 import type { MessageReceivedPayload } from '../../notify/src/notification-payloads'
 import { publicFeed } from './public-feed'
 
@@ -1039,6 +1039,48 @@ const DEFAULT_SUGGESTION_COUNT = 10
 const ROOM_XP_ENABLED = true
 const ROOM_XP_DAILY_LIMIT = 10000
 
+
+// v1.1.67: the canonical SocialOrientation room (46) is missing from the live D1
+// and a player-created room named "SocialOrientation" (50268) shadows it in the
+// name lookup, which sent the orientation flow back to Orientation in a loop.
+// Ensure the seeded room exists lazily and resolve that name/id to it.
+const SOCIAL_ORIENTATION_ROOM_ID = 46
+async function ensureSocialOrientationRoom(db: D1Database) {
+	const existing = await getRoomById(db, SOCIAL_ORIENTATION_ROOM_ID)
+	if (existing) return existing
+	const data = `{"RoomId":46,"Name":"SocialOrientation","Description":"Meet new friends and explore Flux Rec together!","ImageName":"Orientation.jpg","WarningMask":0,"CustomWarning":null,"CreatorAccountId":1,"State":0,"Accessibility":1,"PublishState":0,"SupportsLevelVoting":false,"IsRRO":true,"IsRecRoomApproved":false,"ExcludeFromLists":false,"ExcludeFromSearch":false,"SupportsScreens":true,"SupportsWalkVR":true,"SupportsTeleportVR":true,"SupportsVRLow":true,"SupportsQuest2":true,"SupportsMobile":true,"SupportsJuniors":true,"MinLevel":0,"AgeRating":2,"CreatedAt":"2026-10-10T14:30:00.000000Z","PublishedAt":"2026-10-10T14:30:00.000000Z","BecameRRStudioRoomAt":null,"Stats":{"CheerCount":0,"FavoriteCount":0,"VisitorCount":0,"VisitCount":0},"RankingContext":null,"IsDorm":false,"IsPlacePlay":false,"MaxPlayerCalculationMode":0,"MaxPlayers":12,"CloningAllowed":false,"DisableMicAutoMute":false,"DisableRoomComments":true,"EncryptVoiceChat":false,"ToxmodEnabled":true,"LoadScreenLocked":false,"UgcVersion":1,"PersistenceVersion":0,"UgcSubVersion":null,"MinUgcSubVersion":null,"AutoLocalizeRoom":false,"LocalizationContext":{"TargetLocale":null,"Scope":null,"LocalizedFields":["Description","CustomWarning"]},"IsDeveloperOwned":true,"RankedEntityId":"46","Roles":[{"AccountId":1,"Role":255,"LastChangedByAccountId":null,"InvitedRole":0},{"AccountId":2,"Role":30,"LastChangedByAccountId":null,"InvitedRole":0},{"AccountId":28,"Role":255,"LastChangedByAccountId":null,"InvitedRole":0}],"IsJuniorCreated":false,"PromoImages":[],"PromoExternalContent":[],"LoadScreens":[],"RestrictedCircuitsAllowListNames":[],"SubRooms":[]}`
+	await db
+		.prepare('INSERT OR IGNORE INTO room (data, visits) VALUES (?1, 0)')
+		.bind(data)
+		.run()
+	await db
+		.prepare("INSERT OR IGNORE INTO room_tag (room_id, tag, type, is_primary_genre) VALUES (46, 'rro', 2, 0)")
+		.run()
+	await db
+		.prepare('INSERT OR IGNORE INTO subroom (sub_room_id, room_id, data) VALUES (70, 46, ?1)')
+		.bind(JSON.stringify({ SubRoomId: 70, RoomId: 46, CreatorAccountId: null, UnitySceneId: 'c79709d8-a31b-48aa-9eb8-cc31ba9505e8', Name: 'Home', LastModeratedSaveModerationState: 0, IsSandbox: false, MaxPlayers: 12, Accessibility: 1, ShouldAutoStageSaves: true }))
+		.run()
+	return getRoomById(db, SOCIAL_ORIENTATION_ROOM_ID)
+}
+async function lookupRoomByName(db: D1Database, name: string) {
+	if (name.trim().toLowerCase() === 'socialorientation') return ensureSocialOrientationRoom(db)
+	return getRoomByName(db, name)
+}
+// Watch/Play feeds send 100 rooms; some carry 255 SubRooms (1.6 MB of one feed),
+// which froze low-end clients while the Watch page filled in. Cards never use them.
+function slimFeedRoom(room: Room): Room {
+	const copy: Record<string, unknown> = { ...(room as unknown as Record<string, unknown>) }
+	delete copy.SubRooms
+	delete copy.PromoImages
+	delete copy.PromoExternalContent
+	delete copy.LoadScreens
+	delete copy.RestrictedCircuitsAllowListNames
+	return copy as unknown as Room
+}
+function slimFeedPage<T extends { Results: Room[] }>(page: T): T {
+	return { ...page, Results: page.Results.map(slimFeedRoom) }
+}
+
 const app = new Hono<App>()
 	.use(
 		'*',
@@ -1155,7 +1197,7 @@ const app = new Hono<App>()
 				const room = id === undefined ? null : await getRoomById(c.env.DB, id)
 				return c.json(room ? applyGlobalLoadingScreens([room], await screensPromise)[0] : {})
 			}
-			const room = await getRoomByName(c.env.DB, nameParam ?? '')
+			const room = await lookupRoomByName(c.env.DB, nameParam ?? '')
 			return c.json(room ? applyGlobalLoadingScreens([room], await screensPromise)[0] : {})
 		}
 	)
@@ -1278,7 +1320,7 @@ const app = new Hono<App>()
 			// Public feed, identical for everyone: let the edge absorb repeat
 			// watch opens instead of re-ranking 45 rooms per player per open.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			return c.json(await getHotRooms(c.env.DB, tag, skip, take))
+			return c.json(slimFeedPage(await getHotRooms(c.env.DB, tag, skip, take)))
 		}
 	)
 
@@ -1334,7 +1376,7 @@ const app = new Hono<App>()
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			return c.json(await getTrendingRooms(c.env.DB, skip, take))
+			return c.json(slimFeedPage(await getTrendingRooms(c.env.DB, skip, take)))
 		}
 	)
 	// The 2025/2026 page layouts request named carousel feeds. Missing routes here return
@@ -1379,12 +1421,12 @@ const app = new Hono<App>()
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			if (slug === 'rising') return c.json(await getTrendingRooms(c.env.DB, skip, take))
+			if (slug === 'rising') return c.json(slimFeedPage(await getTrendingRooms(c.env.DB, skip, take)))
 			if (slug === 'recentlyupdated') {
-				return c.json(await getRecentlyUpdatedRooms(c.env.DB, skip, take))
+				return c.json(slimFeedPage(await getRecentlyUpdatedRooms(c.env.DB, skip, take)))
 			}
 			if (slug === 'staffpicks' || slug === 'inkshowcase' || slug === 'earnroomcurrency_algo') {
-				return c.json(await getHotRooms(c.env.DB, '', skip, take))
+				return c.json(slimFeedPage(await getHotRooms(c.env.DB, '', skip, take)))
 			}
 
 			const tag =
@@ -1396,7 +1438,7 @@ const app = new Hono<App>()
 			const page = await getHotRooms(c.env.DB, tag, skip, take)
 			// Category data is optional in old saves. A zero-result category must still draw a
 			// usable row; the client has no separate empty-state UI for these carousels.
-			return c.json(page.TotalResults === 0 ? await getHotRooms(c.env.DB, '', skip, take) : page)
+			return c.json(slimFeedPage(page.TotalResults === 0 ? await getHotRooms(c.env.DB, '', skip, take) : page))
 		}
 	)
 
@@ -1450,7 +1492,7 @@ const app = new Hono<App>()
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			return c.json(await getRecommendedRooms(c.env.DB, skip, take))
+			return c.json((await getRecommendedRooms(c.env.DB, skip, take)).map(slimFeedRoom))
 		}
 	)
 
@@ -1556,7 +1598,7 @@ const app = new Hono<App>()
 				return c.json(applyGlobalLoadingScreens(visible, screens))
 			}
 			const [room, screens] = await Promise.all([
-				getRoomByName(c.env.DB, nameParam ?? ''),
+				lookupRoomByName(c.env.DB, nameParam ?? ''),
 				globalLoadingScreens(c.env.DB),
 			])
 			return c.json(room ? applyGlobalLoadingScreens([room], screens) : [])

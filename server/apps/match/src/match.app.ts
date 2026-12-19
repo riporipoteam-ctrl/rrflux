@@ -1575,9 +1575,13 @@ async function resolveRoomInstance(
 	requestedSubRoomId?: number
 ): Promise<ResolvedInstance> {
 	const id = Number.parseInt(roomKey, 10)
-	const requested = Number.isNaN(id)
-		? await getRoomByName(c.env.DB, roomKey)
-		: await getRoomById(c.env.DB, id)
+	const isSocialOrientation =
+		roomKey.trim().toLowerCase() === 'socialorientation' || roomKey.trim() === '46'
+	const requested = isSocialOrientation
+		? (await getRoomById(c.env.DB, 46)) ?? (await getRoomByName(c.env.DB, roomKey))
+		: Number.isNaN(id)
+			? await getRoomByName(c.env.DB, roomKey)
+			: await getRoomById(c.env.DB, id)
 	if (!requested) return { instance: null, errorCode: NO_SUCH_ROOM }
 
 	const { room, subRoomId } = await substituteRoom(c, requested, requestedSubRoomId, ownerId)
@@ -3203,16 +3207,21 @@ const app = new Hono<App>()
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 
-			// Keep a brand-new player in the Orientation room the signup seeded (instance -2).
-			// The 2026 client asks for its dorm on load-in; answering the dorm here wiped that
-			// seed and dropped every new account straight into its own room instead of the
-			// orientation tutorial. A banned caller still goes to their dorm (it is where the
-			// block notice is shown).
+			// Keep a brand-new player in the Orientation room the signup seeded (instance -2)
+			// only for the initial load-in request. v1.1.66 applied this to every dorm
+			// request forever, so finishing Orientation or asking for the dorm looped back
+			// into Orientation. After a short signup grace window the player's real dorm is
+			// served; a banned caller always gets their dorm (where the block notice shows).
 			if (!c.get('bannedToDorm')) {
 				const postedLock = await readLoginLock(c)
 				const presence = await getPresence<RoomInstance>(c.env.DB, id)
 				const current = roomForCaller(presence, postedLock)
-				if (current && current.roomInstanceId === ORIENTATION_INSTANCE_ID) {
+				const account = await getAccount(c.env.DB, id)
+				const createdMs = account?.createdAt ? Date.parse(account.createdAt) : NaN
+				// Missing/legacy accounts keep the pre-grace behavior; dated accounts only
+				// stay in Orientation for the first 90 s after signup.
+				const signupFresh = !Number.isFinite(createdMs) || Date.now() - createdMs <= 90000
+				if (signupFresh && current && current.roomInstanceId === ORIENTATION_INSTANCE_ID) {
 					await enterRoom(c, id, current)
 					return matchmakeResult(c, 0, current)
 				}

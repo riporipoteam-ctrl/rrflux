@@ -95,8 +95,10 @@ async function writeSettings(
 
 async function pushSettingsRefresh(c: Context<App>, id: number): Promise<void> {
 	try {
+		// Durable send: queued when the socket is momentarily absent, delivered on
+		// reconnect, and read-your-writes in the hub so the refresh fetch is current.
 		await withHubTimeout(() =>
-			c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').notifyPlayerEphemeral(
+			c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').notifyPlayer(
 				id,
 				NotificationType.PlayerSettingsRefresh
 			)
