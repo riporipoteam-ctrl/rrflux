@@ -38,5 +38,5 @@ shot:home_menu
 click:381,1020
 wait:6
 click:1542,332
-wait:30
+wait:60
 shot:rc_trailer_ready

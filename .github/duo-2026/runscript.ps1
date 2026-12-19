@@ -22,6 +22,7 @@ Add-Type @"
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
     [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
     [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr e);
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }
@@ -46,6 +47,8 @@ foreach($action in ($Script -split "[;`n]")){ $action=$action.Trim();if(-not $ac
 'tap'{Hold-Key $arg.Trim() 0.15;Start-Sleep -Seconds 1}
 'scroll'{$sp=$arg -split ',';$o=Client-Origin;Focus-Game;[System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point(($o.X+[int]$sp[0]),($o.Y+[int]$sp[1]));Start-Sleep -Milliseconds 300;for($i=0;$i -lt [int]$sp[2];$i++){[WX]::mouse_event(0x0800,0,0,[uint32]4294967176,[UIntPtr]::Zero);Start-Sleep -Milliseconds 150};Start-Sleep -Seconds 2}
 
+'drag'{$dp=$arg -split ',';$dx=[int]$dp[0];$dy=[int]$dp[1];$secs=[double]$dp[2];Focus-Game;$o=Client-Origin;$r2=New-Object WX+RECT;[WX]::GetClientRect((Hwnd),[ref]$r2)|Out-Null;$sx=$o.X+[int](($r2.R-$r2.L)/2);$sy=$o.Y+[int](($r2.B-$r2.T)/2);[System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point($sx,$sy);Start-Sleep -Milliseconds 300;[WX]::mouse_event(8,0,0,0,[UIntPtr]::Zero);$steps=[Math]::Max(10,[int]($secs*20));for($i=1;$i -le $steps;$i++){[System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point(($sx+[int]($dx*$i/$steps)),($sy+[int]($dy*$i/$steps)));Start-Sleep -Milliseconds ([int]($secs*1000/$steps))};[WX]::mouse_event(16,0,0,0,[UIntPtr]::Zero);Start-Sleep -Milliseconds 500}
+'resize'{$rp=$arg -split ',';$h=Hwnd;if($h -ne [IntPtr]::Zero){[WX]::ShowWindow($h,9)|Out-Null;[WX]::SetWindowPos($h,[IntPtr]::Zero,0,0,[int]$rp[0],[int]$rp[1],0x0040)|Out-Null};Start-Sleep -Seconds 3}
 'minimize'{$h=Hwnd;$before=[bool](GameProc);$t=(Get-Date).ToUniversalTime().ToString('o');[WX]::ShowWindow($h,6)|Out-Null;Start-Sleep -Seconds ([int]$arg);$alive=[bool](GameProc);"$t minimize pid=$ProcId seconds=$arg alive_before=$before alive_after=$alive" | Tee-Object -FilePath "$env:OUT\minimize-evidence.txt" -Append | Write-Host;Focus-Game;if(-not $alive){throw 'Game exited while minimized during loading'}}
 'wait'{Start-Sleep -Seconds ([int]$arg)}
 'shot'{Shot $arg.Trim()}

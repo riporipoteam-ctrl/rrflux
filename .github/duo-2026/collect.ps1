@@ -60,20 +60,23 @@ if ($radioLines) { $radioLines | Set-Content (Join-Path $env:OUT 'radio-digest.t
 else { 'no [Radio] lines in collected logs' | Set-Content (Join-Path $env:OUT 'radio-digest.txt') }
 if ($Summary) { Get-Content (Join-Path $env:OUT 'radio-digest.txt') | Select-Object -Last 80 | Write-Host }
 
-# --- Trailer capture (once per runner): real in-game footage via ffmpeg gdigrab ---
+# --- Trailer capture v2: close watch menu, resize 720p, 30fps ultrafast ---
 try {
-  $marker = 'D:\trailer-recorded.txt'
+  $marker = 'D:\trailer-recorded-v2.txt'
   $gamePid = [int](Get-Content D:\game.pid -ErrorAction SilentlyContinue)
   if (-not (Test-Path $marker) -and $gamePid -and (Get-Process -Id $gamePid -ErrorAction SilentlyContinue)) {
     Set-Content $marker '1'
+    $rs = "$env:GITHUB_WORKSPACE\.github\duo-2026\runscript.ps1"
+    # Rec Center travel leaves watch/home menu open: TAB closes it. Verify by shot.
+    & $rs -ProcId $gamePid -Script "front; tap:TAB; wait:6; shot:menu_closed; resize:1280,720; click:640,360; wait:4; shot:rc_film_ready"
     Invoke-WebRequest https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip -OutFile D:\ffmpeg.zip
     Expand-Archive D:\ffmpeg.zip D:\ffmpeg -Force
     $ff = (Get-ChildItem D:\ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName
     New-Item -ItemType Directory "$env:OUT\video" -Force | Out-Null
-    $rec = Start-Process $ff -ArgumentList "-y","-f","gdigrab","-framerate","60","-i","desktop","-t","95","-c:v","libx264","-preset","veryfast","-crf","18","-pix_fmt","yuv420p","$env:OUT\video\trailer-p$env:PLAYER.mp4" -PassThru -RedirectStandardError "$env:OUT\logs\ffmpeg-record.txt"
-    Start-Sleep -Seconds 2
-    & "$env:GITHUB_WORKSPACE\.github\duo-2026\runscript.ps1" -ProcId $gamePid -Script "front; look:600,0; hold:W,6; look:-900,60; hold:W,6; look:700,-40; hold:A,3; hold:D,6; look:-500,0; hold:W,8; tap:SPACE; hold:W,5; look:900,80; hold:S,4; look:-700,-60; hold:W,10; shot:trailer_end"
+    $rec = Start-Process $ff -ArgumentList "-y","-f","gdigrab","-framerate","30","-i","desktop","-t","165","-vf","scale=1280:720","-c:v","libx264","-preset","ultrafast","-crf","24","-maxrate","2200k","-bufsize","4400k","-pix_fmt","yuv420p","$env:OUT\video\trailer-p$env:PLAYER.mp4" -PassThru -RedirectStandardError "$env:OUT\logs\ffmpeg-record.txt"
+    Start-Sleep -Seconds 3
+    & $rs -ProcId $gamePid -Script "front; wait:4; drag:-260,0,8; hold:W,7; drag:340,-30,8; hold:W,7; tap:SPACE; hold:W,5; drag:-420,40,9; hold:A,4; hold:W,8; drag:300,0,8; hold:Q,4; hold:W,8; tap:SPACE; hold:D,4; drag:-360,-50,9; hold:W,9; hold:E,4; hold:W,7; drag:420,30,9; hold:S,4; drag:-300,0,8; hold:W,10; shot:trailer_end"
     $rec.WaitForExit()
-    Write-Host "trailer footage: $((Get-Item "$env:OUT\video\trailer-p$env:PLAYER.mp4" -ErrorAction SilentlyContinue).Length) bytes"
+    Write-Host "trailer v2 footage: $((Get-Item "$env:OUT\video\trailer-p$env:PLAYER.mp4" -ErrorAction SilentlyContinue).Length) bytes"
   }
-} catch { Write-Host "trailer capture failed: $_" }
+} catch { Write-Host "trailer capture v2 failed: $_" }
