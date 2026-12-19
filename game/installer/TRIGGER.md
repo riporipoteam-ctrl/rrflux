@@ -28,3 +28,6 @@ v1.1.67 launcher build trigger (patch c8ddf2e)
 
 v1.1.68: radio works for every player and on low-end laptops/VR/background - fix station restart loop on shorter 8-track/new-account radio lists (raw track mapping), extend every Radio prop in every room + scene-unload reset, pump radio independent of window focus/Ultra faults (background timer pumps even idle), retry transient stream request failures, raise Windows timer resolution only while a station plays
 v1.1.68 build trigger
+
+v1.1.69: radio self-heal - restore stream clip if native radio hijacks the AudioSource, underrun/stuck-silence auto-recovery from the next 60s part, faster prefetch/buffer timeouts, re-adopt radios returning after room loads
+v1.1.69 build trigger
