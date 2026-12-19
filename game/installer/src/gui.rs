@@ -872,6 +872,7 @@ mod imp {
         };
         let _ = AlphaBlend(hdc, x, y, size, size, mem, 0, 0, width, height, bf);
         let _ = SelectObject(mem, old);
+        crate::gui_aa::release_surface(mem);
         let _ = DeleteDC(mem);
     }
 
@@ -904,6 +905,7 @@ mod imp {
             let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(previous_mode));
         }
         let _ = SelectObject(mem, old);
+        crate::gui_aa::release_surface(mem);
         let _ = DeleteDC(mem);
     }
 

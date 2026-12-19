@@ -452,6 +452,22 @@ mod imp {
         // v1.1.46 Flux Arena motion
         view_age: u32,
         mouse_down: bool,
+        // v1.1.71: persistent backbuffer (rebuilt only on resize) so a
+        // repaint does not allocate a full-window bitmap/DC every time.
+        back_mem: HDC,
+        back_bmp: HBITMAP,
+        back_w: i32,
+        back_h: i32,
+        // v1.1.71: screenshot carousel decoded lazily on timer ticks so the
+        // window shows up before any image work runs.
+        carousel_next: usize,
+        // v1.1.71: static backdrop (canvas, glow, rail, brand) rendered once
+        // per window size + theme and blitted on each repaint.
+        chrome_mem: HDC,
+        chrome_bmp: HBITMAP,
+        chrome_w: i32,
+        chrome_h: i32,
+        chrome_theme: u8,
     }
 
     impl State {
@@ -572,16 +588,21 @@ mod imp {
                 uninstall_armed: false,
                 view_age: 0,
                 mouse_down: false,
+                back_mem: HDC(std::ptr::null_mut()),
+                back_bmp: HBITMAP(std::ptr::null_mut()),
+                back_w: 0,
+                back_h: 0,
+                carousel_next: 0,
+                chrome_mem: HDC(std::ptr::null_mut()),
+                chrome_bmp: HBITMAP(std::ptr::null_mut()),
+                chrome_w: 0,
+                chrome_h: 0,
+                chrome_theme: 255,
             });
 
-            // v1.0.4: decode screenshots for the carousel (fail-soft).
-            // Target size: 640x360 (16:9).
-            for jpeg in SCREENSHOTS {
-                let bmp = jpeg_to_bitmap(jpeg, 640, 360);
-                if !bmp.is_invalid() {
-                    state.carousel_bitmaps.push(bmp);
-                }
-            }
+            // v1.1.71: carousel screenshots are decoded one per timer tick
+            // after the window is on screen (see WM_TIMER); startup no longer
+            // blocks on JPEG decoding before the first paint.
             // v1.0.5: decode the real Flux Rec logo (128x128).
             state.logo_bitmap = png_to_bitmap(FLUXREC_LOGO_PNG, 128, 128);
             state.team_logo_bitmap = png_to_bitmap(RIPO_TEAM_LOGO_PNG, 128, 128);
@@ -1081,6 +1102,7 @@ mod imp {
         };
         let _ = AlphaBlend(hdc, x, y, size, size, mem_dc, 0, 0, 128, 128, blend);
         SelectObject(mem_dc, old);
+        crate::gui_aa::release_surface(mem_dc);
         let _ = DeleteDC(mem_dc);
         Ok(())
     }
@@ -1660,42 +1682,18 @@ mod imp {
     // ------------------------------------------------------------------
     // Paint
     // ------------------------------------------------------------------
-    unsafe fn on_paint(hwnd: HWND, st: &mut State) -> Silent {
-        let p = pal(st.theme);
-        let rects = compute_rects(st.win_w, st.win_h);
-
-        let mut ps = PAINTSTRUCT::default();
-        let hdc = BeginPaint(hwnd, &mut ps);
-        if hdc.is_invalid() {
-            return Err(());
-        }
-
-        // Double buffer.
-        let mut rc = RECT::default();
-        let _ = GetClientRect(hwnd, &mut rc);
-        let mem = CreateCompatibleDC(hdc);
-        if mem.is_invalid() {
-            EndPaint(hwnd, &ps);
-            return Err(());
-        }
-        let paint_w = (rc.right - rc.left).max(1);
-        let paint_h = (rc.bottom - rc.top).max(1);
-        let bmp = CreateCompatibleBitmap(hdc, paint_w, paint_h);
-        if bmp.is_invalid() {
-            DeleteDC(mem);
-            EndPaint(hwnd, &ps);
-            return Err(());
-        }
-        let old_bmp = SelectObject(mem, bmp);
-
-        // Background: clean canvas with a soft ambient accent wash.
+    /// v1.1.71: paints the static launcher backdrop (canvas, accent wash,
+    /// glow, navigation rail + brand) into `hdc`. Called once per size/theme
+    /// and cached; repaints blit the cached bitmap instead of re-running the
+    /// GDI+ shapes.
+    unsafe fn render_chrome(hdc: HDC, paint_w: i32, paint_h: i32, logo: HBITMAP, p: &Palette) -> Silent {
         let full = RECT { left: 0, top: 0, right: paint_w, bottom: paint_h };
-        fill_rect(mem, &full, p.bg)?;
+        fill_rect(hdc, &full, p.bg)?;
         let wash = RECT { left: SIDE_W, top: 0, right: paint_w, bottom: 320 };
-        let _ = crate::gui_aa::gradient_v(mem, &wash, p.accent_soft, 70, p.bg, 0);
+        let _ = crate::gui_aa::gradient_v(hdc, &wash, p.accent_soft, 70, p.bg, 0);
         let glow_r = 280;
         let _ = crate::gui_aa::ellipse_fill(
-            mem,
+            hdc,
             paint_w - glow_r,
             -glow_r,
             paint_w + glow_r / 2,
@@ -1707,16 +1705,107 @@ mod imp {
         // Floating navigation rail with rounded corners and a soft shadow.
         let rail = RECT { left: 12, top: 12, right: SIDE_W - 12, bottom: paint_h - 12 };
         let rail_shadow = RECT { left: rail.left + 2, top: rail.top + 5, right: rail.right + 4, bottom: rail.bottom + 6 };
-        let _ = crate::gui_aa::round_fill(mem, &rail_shadow, 26, p.shadow, 90);
-        round_rect_path(mem, &rail, 26, p.bg_side)?;
-        let _ = crate::gui_aa::round_outline(mem, &rail, 26, p.accent, 44);
-        if draw_logo_bitmap(mem, st.team_logo_bitmap, 28, 24, 46).is_err() {
-            draw_text(mem, "RT", 28, 34, 46, 26, p.accent, 17, true, true)?;
+        let _ = crate::gui_aa::round_fill(hdc, &rail_shadow, 26, p.shadow, 90);
+        round_rect_path(hdc, &rail, 26, p.bg_side)?;
+        let _ = crate::gui_aa::round_outline(hdc, &rail, 26, p.accent, 44);
+        if draw_logo_bitmap(hdc, logo, 28, 24, 46).is_err() {
+            draw_text(hdc, "RT", 28, 34, 46, 26, p.accent, 17, true, true)?;
         }
-        draw_text(mem, "Ripo Team", 84, 24, SIDE_W - 100, 24, p.nav_text, 17, true, false)?;
-        draw_text(mem, "", 85, 49, SIDE_W - 100, 16, p.accent, 10, true, false)?;
+        draw_text(hdc, "Ripo Team", 84, 24, SIDE_W - 100, 24, p.nav_text, 17, true, false)?;
+        draw_text(hdc, "", 85, 49, SIDE_W - 100, 16, p.accent, 10, true, false)?;
         let brand_line = RECT { left: 26, top: 82, right: SIDE_W - 26, bottom: 84 };
-        fill_gradient(mem, &brand_line, p.accent, p.game_accent)?;
+        fill_gradient(hdc, &brand_line, p.accent, p.game_accent)?;
+        Ok(())
+    }
+
+    unsafe fn on_paint(hwnd: HWND, st: &mut State) -> Silent {
+        let p = pal(st.theme);
+        let rects = compute_rects(st.win_w, st.win_h);
+
+        let mut ps = PAINTSTRUCT::default();
+        let hdc = BeginPaint(hwnd, &mut ps);
+        if hdc.is_invalid() {
+            return Err(());
+        }
+
+        // Double buffer. v1.1.71: reuse the memory DC + bitmap across paints
+        // (rebuilt only when the window size changes) so hover/click/page
+        // repaints stop allocating a fresh full-window surface.
+        let mut rc = RECT::default();
+        let _ = GetClientRect(hwnd, &mut rc);
+        let paint_w = (rc.right - rc.left).max(1);
+        let paint_h = (rc.bottom - rc.top).max(1);
+        if st.back_mem.is_invalid()
+            || st.back_bmp.is_invalid()
+            || st.back_w != paint_w
+            || st.back_h != paint_h
+        {
+            if !st.back_mem.is_invalid() {
+                crate::gui_aa::release_surface(st.back_mem);
+                if !st.back_bmp.is_invalid() {
+                    let _ = DeleteObject(st.back_bmp);
+                }
+                let _ = DeleteDC(st.back_mem);
+            }
+            st.back_mem = CreateCompatibleDC(hdc);
+            if st.back_mem.is_invalid() {
+                EndPaint(hwnd, &ps);
+                return Err(());
+            }
+            st.back_bmp = CreateCompatibleBitmap(hdc, paint_w, paint_h);
+            if st.back_bmp.is_invalid() {
+                let _ = DeleteDC(st.back_mem);
+                st.back_mem = HDC(std::ptr::null_mut());
+                EndPaint(hwnd, &ps);
+                return Err(());
+            }
+            let _ = SelectObject(st.back_mem, st.back_bmp);
+            st.back_w = paint_w;
+            st.back_h = paint_h;
+        }
+        let mem = st.back_mem;
+
+        // v1.1.71: the static backdrop is cached per (size, theme) and blitted
+        // every repaint; only the dynamic content below is redrawn.
+        let theme_ix: u8 = if st.theme == Theme::Dark { 1 } else { 0 };
+        let chrome_ready = !st.chrome_mem.is_invalid()
+            && !st.chrome_bmp.is_invalid()
+            && st.chrome_w == paint_w
+            && st.chrome_h == paint_h
+            && st.chrome_theme == theme_ix;
+        if !chrome_ready {
+            if !st.chrome_mem.is_invalid() {
+                crate::gui_aa::release_surface(st.chrome_mem);
+                if !st.chrome_bmp.is_invalid() {
+                    let _ = DeleteObject(st.chrome_bmp);
+                }
+                let _ = DeleteDC(st.chrome_mem);
+                st.chrome_mem = HDC(std::ptr::null_mut());
+                st.chrome_bmp = HBITMAP(std::ptr::null_mut());
+            }
+            st.chrome_mem = CreateCompatibleDC(hdc);
+            if !st.chrome_mem.is_invalid() {
+                st.chrome_bmp = CreateCompatibleBitmap(hdc, paint_w, paint_h);
+                if !st.chrome_bmp.is_invalid() {
+                    let _ = SelectObject(st.chrome_mem, st.chrome_bmp);
+                    if render_chrome(st.chrome_mem, paint_w, paint_h, st.team_logo_bitmap, p).is_ok() {
+                        st.chrome_w = paint_w;
+                        st.chrome_h = paint_h;
+                        st.chrome_theme = theme_ix;
+                    }
+                }
+            }
+        }
+        let chrome_ready = !st.chrome_mem.is_invalid()
+            && !st.chrome_bmp.is_invalid()
+            && st.chrome_w == paint_w
+            && st.chrome_h == paint_h
+            && st.chrome_theme == theme_ix;
+        if chrome_ready {
+            let _ = BitBlt(mem, 0, 0, paint_w, paint_h, st.chrome_mem, 0, 0, SRCCOPY);
+        } else {
+            let _ = render_chrome(mem, paint_w, paint_h, st.team_logo_bitmap, p);
+        }
         if !matches!(st.view, View::Welcome | View::Onboarding) {
             draw_text(mem, "NAVIGATION", 30, TITLE_H + 58, SIDE_W - 60, 16, p.nav_text_dim, 10, true, false)?;
             for (rect, label, active, hot) in [
@@ -1834,9 +1923,6 @@ mod imp {
         }
 
         BitBlt(hdc, 0, 0, paint_w, paint_h, mem, 0, 0, SRCCOPY);
-        SelectObject(mem, old_bmp);
-        DeleteObject(bmp);
-        DeleteDC(mem);
         EndPaint(hwnd, &ps);
         Ok(())
     }
@@ -2302,6 +2388,7 @@ mod imp {
             let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(old_mode));
         }
         let _ = SelectObject(mem, old);
+        crate::gui_aa::release_surface(mem);
         let _ = DeleteDC(mem);
         Ok(())
     }
@@ -2681,6 +2768,7 @@ mod imp {
                     SRCCOPY,
                 );
                 let _ = SelectObject(mem_dc, old);
+                crate::gui_aa::release_surface(mem_dc);
                 let _ = DeleteDC(mem_dc);
             }
         } else {
@@ -3167,6 +3255,7 @@ mod imp {
                     SRCCOPY,
                 );
                 SelectObject(mem_dc, old);
+                crate::gui_aa::release_surface(mem_dc);
                 DeleteDC(mem_dc);
             }
         } else {
@@ -4055,6 +4144,7 @@ mod imp {
         }
         let bmp = CreateCompatibleBitmap(hdc, SPLASH_W, SPLASH_H);
         if bmp.is_invalid() {
+            crate::gui_aa::release_surface(mem);
             DeleteDC(mem);
             EndPaint(hwnd, &ps);
             return Err(());
@@ -4071,6 +4161,7 @@ mod imp {
                 let old_art = SelectObject(art_dc, st.art_bitmap);
                 let _ = BitBlt(mem, 0, 0, SPLASH_W, SPLASH_H, art_dc, 0, 0, SRCCOPY);
                 SelectObject(art_dc, old_art);
+                crate::gui_aa::release_surface(art_dc);
                 DeleteDC(art_dc);
             }
         }
@@ -4115,6 +4206,7 @@ mod imp {
         BitBlt(hdc, 0, 0, SPLASH_W, SPLASH_H, mem, 0, 0, SRCCOPY);
         SelectObject(mem, old);
         DeleteObject(bmp);
+        crate::gui_aa::release_surface(mem);
         DeleteDC(mem);
         EndPaint(hwnd, &ps);
         Ok(())
@@ -4181,11 +4273,24 @@ mod imp {
                     if st.view_age < 5 {
                         st.view_age = st.view_age.saturating_add(1);
                     }
+                    // v1.1.71: decode one carousel screenshot per tick after
+                    // the window is visible; keeps startup instant and spreads
+                    // the JPEG work out on slow laptops.
+                    let mut repaint = matches!(st.view, View::Working) || st.view_age < 5;
+                    if st.carousel_next < SCREENSHOTS.len() {
+                        let bmp = jpeg_to_bitmap(SCREENSHOTS[st.carousel_next], 640, 360);
+                        st.carousel_next += 1;
+                        if !bmp.is_invalid() {
+                            st.carousel_bitmaps.push(bmp);
+                            if matches!(st.view, View::Library | View::Detail) {
+                                repaint = true;
+                            }
+                        }
+                    }
                     // Only animated views repaint continuously. The Store and the
                     // other pages repaint on hover/click/state change, so a slow
                     // laptop is not drawing the whole window ten times a second
                     // while the user is just moving between pages.
-                    let mut repaint = matches!(st.view, View::Working) || st.view_age < 5;
                     if st.view == View::Library && !st.carousel_bitmaps.is_empty() {
                         st.carousel_tick += 1;
                         if st.carousel_tick >= 80 {
@@ -4269,6 +4374,26 @@ mod imp {
                 let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut State;
                 if !ptr.is_null() {
                     let _ = (*ptr).cmd_tx.send(LibCmd::Close);
+                    // v1.1.71: drop the persistent backbuffer.
+                    if !(*ptr).back_mem.is_invalid() {
+                        crate::gui_aa::release_surface((*ptr).back_mem);
+                        if !(*ptr).back_bmp.is_invalid() {
+                            let _ = DeleteObject((*ptr).back_bmp);
+                        }
+                        let _ = DeleteDC((*ptr).back_mem);
+                        (*ptr).back_mem = HDC(std::ptr::null_mut());
+                        (*ptr).back_bmp = HBITMAP(std::ptr::null_mut());
+                    }
+                    // v1.1.71: drop the cached chrome layer.
+                    if !(*ptr).chrome_mem.is_invalid() {
+                        crate::gui_aa::release_surface((*ptr).chrome_mem);
+                        if !(*ptr).chrome_bmp.is_invalid() {
+                            let _ = DeleteObject((*ptr).chrome_bmp);
+                        }
+                        let _ = DeleteDC((*ptr).chrome_mem);
+                        (*ptr).chrome_mem = HDC(std::ptr::null_mut());
+                        (*ptr).chrome_bmp = HBITMAP(std::ptr::null_mut());
+                    }
                     // v1.0.4: free carousel bitmaps.
                     for hbmp in (*ptr).carousel_bitmaps.drain(..) {
                         let _ = DeleteObject(hbmp);

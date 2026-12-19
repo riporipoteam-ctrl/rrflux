@@ -34,3 +34,6 @@ v1.1.69 build trigger
 
 v1.1.70: radio stutter/random-stop fixes (progress-based buffer/prefetch timeouts so slow links finish instead of restarting, keep in-flight prefetch during underrun/silence watchdogs, resume immediately when part lands), lag/loading fix (Radio full-scene scan throttled 4s/2.5s instead of 0.5-1s), Challenges Limited Time tab hidden + redirect no longer stops after 5 tries, launcher leftover text cleanup
 v1.1.70 build trigger
+
+v1.1.71: low-end/laptop performance - launcher caches GDI+ contexts + reuses backbuffer/chrome layer, lazy carousel decode, longer injector startup wait; patch: radio pump/scan throttled (fewer IL2CPP polls, sparse full-scene scans)
+v1.1.71 build trigger

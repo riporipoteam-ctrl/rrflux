@@ -1,5 +1,11 @@
 # Latest session (append to HANDOFF.md Log next time it is edited)
 
+- 2026-12-19 14:50 UTC — **v1.1.71 (patch-2026 pending) — low-end/laptop performance pass.**
+  - Launcher paint: GDI+ `Graphics` contexts cached per HDC in gui_aa.rs (was one GdipCreateFromHDC/delete per shape, dozens per repaint); library window keeps a persistent double-buffer (no full-window CreateCompatibleBitmap per paint); static backdrop (canvas/wash/glow/rail/brand) rendered once per size+theme and blitted; carousel screenshots decoded lazily one per timer tick instead of before the first window shows.
+  - Launch reliability: injector ready wait 20s -> 45s so first-run fingerprint hashing on slow HDD/CPU laptops does not abort the launch.
+  - Patch (Radio.inc): playing pump ticks at 120 ms unless prefetch is ready (40 ms for the boundary swap); NativeScan 300 ms busy / 1500 ms idle; full-scene FindObjects scan sparse (15 s once adopted) and always immediate after scene reset.
+  - Not play-tested on Windows; CI build pending.
+
 - 2026-12-19 12:49 UTC — **v1.1.70 (patch-2026 `3bdd727`) — radio stutter/random-stop fixes, loading lag throttle, Limited Time redirect fix, launcher text cleanup.**
   - Radio: buffer/prefetch timeouts are progress-based (25 s with no new bytes, 4 min ceiling) instead of fixed 20 s/40 s, so slow connections finish downloading instead of restarting forever.
   - Radio: underrun/silence watchdogs keep an in-flight, still-progressing prefetch instead of disposing it; part swap now runs even while paused so playback resumes the moment the prefetch lands.

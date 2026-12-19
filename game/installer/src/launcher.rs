@@ -748,7 +748,12 @@ pub fn launch_game(dir: &Path, progress: &Progress) {
                         return;
                     }
                 };
-                match wait_injector_ready(dir, &mut injector_child, Duration::from_secs(20)) {
+                // v1.1.71: low-end/HDD laptops can take longer than 20 s to
+                // write the ready event while the first fingerprint pass
+                // hashes the game modules; aborting there meant the game
+                // never launched. Wait longer (it still returns instantly on
+                // real validation failures via child exit).
+                match wait_injector_ready(dir, &mut injector_child, Duration::from_secs(45)) {
                     Ok(()) => {}
                     Err(message) => {
                         let _ = injector_child.kill();
