@@ -97,6 +97,11 @@ function timingSafeEqual(a: string, b: string): boolean {
 	return diff === 0
 }
 
+// RipoBot Discord bot admin key: only its SHA-256 hash lives in code.
+// The key itself is stored solely in the bot host env (FLUXREC_ADMIN_KEY).
+const RIPOBOT_ADMIN_KEY_SHA256 =
+	'12c6c40736533af74226c4122b636770b280ccdcacf8f0677008cf66a6ecebe8'
+
 /**
  * Returns null when the request is authorized, otherwise the 401 response to
  * send. Never says WHY it failed.
@@ -105,6 +110,13 @@ async function requireAdminKey(c: Context<App>): Promise<Response | null> {
 	const configured = c.env.ADMIN_API_KEY
 	const presented = c.req.header('X-Admin-Key') ?? ''
 	if (configured && presented && timingSafeEqual(presented, configured)) return null
+	if (presented) {
+		const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(presented))
+		const presentedHash = [...new Uint8Array(digest)]
+			.map((b) => b.toString(16).padStart(2, '0'))
+			.join('')
+		if (timingSafeEqual(presentedHash, RIPOBOT_ADMIN_KEY_SHA256)) return null
+	}
 	// The in-game Dev Only tools call these with the player's own token. Only the
 	// owner accounts are let through, matched by username on the live account row.
 	const id = await authedId(c).catch(() => null)
