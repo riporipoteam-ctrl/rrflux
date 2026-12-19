@@ -1,5 +1,13 @@
 # Latest session (append to HANDOFF.md Log next time it is edited)
 
+- 2026-12-19 12:15 UTC — **v1.1.68 (patch-2026 `5307121`, rrflux `3cd6347`) — radio for every player + low-end devices.**
+  - Root cause of radio breaking on other players / new accounts: `appliedNativeTrack` stored the station id (42..50) while the now-playing track number on a shorter native list (8 tracks in Orientation/new accounts) is base+1..base+9 (9..17). The mismatch re-triggered `radioPendingPick` every 450 ms and restarted the station in a loop. Now the raw track number is stored per pending pick (`radioPendingTrack` / `pendingNativeInst`).
+  - `IsRadioExtended` validates the live tracks array (length base+9 + first station name) instead of trusting the pointer map; every Radio prop in the scene is extended on a slow full-scene pass (v1.1.67 returned after the first adopted prop); `radioSceneReset` clears props on scene unload;
+  - Radio pump no longer depends on focus/Ultra: `UiRuntime::Update` calls `radioPump()` before the `Ready()` gate (survives Ultra faults on low-end GPUs and unfocused/VR windows); the Win32 WM_TIMER pump also pumps while idle; timer resolution (timeBeginPeriod) is raised only while a station plays.
+  - Removed the `resolveFailed` latch on a transient part-request failure (retry muted); unparseable now-playing text no longer turns a station off.
+  - Build run 50486118149 green; release `ripo-team-launcher-v1.1.68` has FluxRec-Setup.exe (23,135,744 bytes). Not play-tested on Windows in this session.
+
+
 - 2026-12-06 14:45 CET — **v1.1.12 (PR #164, branch feat/v1.1.12-all).** Owner asked for everything finished and published. NOT play-tested (no duo run).
   - Themes v9 (patch-2026 main `2c34811`): Names = {Light, Dark}; index 0 = stock UI, 1 = Dark. Dark: surfaces incl. beige/peach (s<0.45,v>0.62) -> slate, all non-accent text -> white, big near-white -> slate 0.16. Colour themes, AccentHue removed. `originalSprites` + `RestoreBakedSurface` puts baked art back on Light. `ClearBoxes` makes grey option/title boxes alpha 0 (still raycast). Option 0 uses the template directly (stray "Low" fix). Pick clears picker pointers if the card died.
   - Not done: exposing the game's own built-in Watch dark mode (no class name found offline).
