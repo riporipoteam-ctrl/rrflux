@@ -1,6 +1,8 @@
 name: Agent phone PairIP smali inspection
 
 on:
+  push:
+    branches: [agent/android-phone-smali]
   workflow_dispatch: {}
 
 permissions:
@@ -53,7 +55,6 @@ jobs:
           cp base_out/AndroidManifest.xml diag/phone/AndroidManifest.xml
           find base_out -type d -name pairip -print
           
-          # Copy all pairip smali files for inspection
           for d in $(find base_out -type d -path '*smali*' -name pairip); do
             tag=$(echo "$d" | sed 's#base_out/##; s#/#_#g')
             mkdir -p "diag/phone/pairip/$tag"
