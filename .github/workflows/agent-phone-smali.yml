@@ -1,0 +1,99 @@
+name: Agent phone PairIP smali inspection
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  smali:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Android tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "build-tools;35.0.0"
+      - name: Download phone XAPK
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
+          ls -lh "$RUNNER_TEMP/phone.zip"
+      - name: Extract base and arm64 split
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          unzip -q -o "$RUNNER_TEMP/phone.zip" '*.xapk' -d work || true
+          find work -type f -name '*.xapk' -print0 | while IFS= read -r -d '' nested; do
+            unzip -q -o "$nested" 'com.AgainstGravity.RecRoom.apk' 'config.arm64_v8a.apk' -d work || true
+          done
+          find work -type f -name '*.apk' -printf '%s %p\n'
+      - name: Install apktool
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq default-jre-headless libarchive-tools
+          url=$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(a["browser_download_url"] for a in d["assets"] if a["name"].endswith(".jar") and "apktool" in a["name"].lower()))')
+          echo "apktool: $url"
+          curl -fsSL "$url" -o "$RUNNER_TEMP/apktool.jar"
+          java -jar "$RUNNER_TEMP/apktool.jar" --version
+      - name: Decode base APK
+        run: |
+          set -euo pipefail
+          base=$(find work -type f -name 'com.AgainstGravity.RecRoom.apk' -print -quit)
+          test -n "$base"
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f "$base" -o base_out > apktool-decode.log 2>&1 || (tail -100 apktool-decode.log; exit 1)
+          echo "Decoded entries:" ; find base_out -maxdepth 2 -type d | head -40
+      - name: Collect PairIP smali evidence
+        run: |
+          set -euo pipefail
+          mkdir -p diag/phone/pairip
+          cp base_out/AndroidManifest.xml diag/phone/AndroidManifest.xml
+          find base_out -type d -name pairip -print
+          
+          # Copy all pairip smali files for inspection
+          for d in $(find base_out -type d -path '*smali*' -name pairip); do
+            tag=$(echo "$d" | sed 's#base_out/##; s#/#_#g')
+            mkdir -p "diag/phone/pairip/$tag"
+            cp -r "$d/." "diag/phone/pairip/$tag/"
+          done
+          
+          REPORT=diag/phone/smali-report.txt
+          {
+            echo "## Application entries in manifest"
+            grep -n -E 'application|com.pairip|UnityPlayer|GooglePlayNativeActivity|android:name="[^"]*Application"' base_out/AndroidManifest.xml | head -80 || true
+            echo
+            echo "## com/pairip/application/Application.smali"
+            find base_out -type f -path '*com/pairip/application/Application.smali' -exec sh -c 'echo "### $1"; sed -n "1,220p" "$1"' _ {} \; || true
+            echo
+            echo "## PairIP smali inventory"
+            find base_out -type f -path '*com/pairip/*' -printf '%s %p\n' | sort -nr | head -100
+            echo
+            echo "## StartupLauncher"
+            find base_out -type f -path '*com/pairip/StartupLauncher.smali' -exec sh -c 'echo "### $1"; cat "$1"' _ {} \; || true
+            echo
+            echo "## LicenseClient key methods"
+            find base_out -type f -path '*com/pairip/licensecheck/LicenseClient.smali' -exec sh -c 'echo "### $1"; grep -n -E "^\.method|invoke-|LicenseCheckState|performLicenseCheck|initializeLicenseCheck|processResponse|sget-object|sput-object" "$1" | head -300' _ {} \; || true
+            echo
+            echo "## SignatureCheck"
+            find base_out -type f -path '*com/pairip/SignatureCheck.smali' -exec sh -c 'echo "### $1"; cat "$1"' _ {} \; || true
+            echo
+            echo "## Smali refs to pairip application / StartupLauncher / LicenseActivity / SignatureCheck"
+            grep -R -l -E 'com/pairip/application/Application|Lcom/pairip/StartupLauncher;|Lcom/pairip/licensecheck/LicenseActivity;|Lcom/pairip/SignatureCheck;' base_out/smali* 2>/dev/null | head -80 || true
+            echo
+            echo "## libpairipcore.so strings"
+            cfg=$(find work -type f -name 'config.arm64_v8a.apk' -print -quit)
+            unzip -o -j "$cfg" 'lib/arm64-v8a/libpairipcore.so' -d "$RUNNER_TEMP/lib" >/dev/null
+            strings -n 5 "$RUNNER_TEMP/lib/libpairipcore.so" | head -300 || true
+          } > "$REPORT" 2>&1 || true
+          wc -c "$REPORT"
+      - name: Commit evidence
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/phone
+          git commit -m "Add phone XAPK PairIP smali evidence" || true
+          git push
