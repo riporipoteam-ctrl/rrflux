@@ -1,0 +1,63 @@
+name: Agent phone PairIP probe
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Android tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "build-tools;35.0.0"
+      - name: Download XAPK
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
+          mkdir -p probe
+          unzip -q -o "$RUNNER_TEMP/phone.zip" -d probe/input
+          xapk=$(find probe/input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d probe/splits
+          ls -l probe/splits
+      - name: Inspect native pairip references
+        run: |
+          set -euo pipefail
+          mkdir -p diag/phone/probe
+          OUT=diag/phone/probe/report.txt
+          cfg=$(find probe/splits -name 'config.arm64_v8a.apk' -print -quit)
+          base=$(find probe/splits -name 'com.AgainstGravity.RecRoom.apk' -print -quit)
+          {
+            echo "## config split NEEDED / pairip strings"
+            mkdir -p probe/lib
+            unzip -q -o "$cfg" 'lib/arm64-v8a/libmain.so' 'lib/arm64-v8a/libunity.so' 'lib/arm64-v8a/libil2cpp.so' 'lib/arm64-v8a/libpairipcore.so' -d probe/lib
+            for so in libmain.so libunity.so libil2cpp.so; do
+              echo "### readelf -d $so NEEDED"
+              readelf -d "probe/lib/lib/arm64-v8a/$so" 2>/dev/null | grep -E 'NEEDED|SONAME' || true
+              echo "### $so pairip strings"
+              strings -n 5 "probe/lib/lib/arm64-v8a/$so" | grep -iE 'pairip|VMRunner|licensecheck' | sort -u | head -20 || true
+            done
+            echo "### libpairipcore exports/imports"
+            readelf -d probe/lib/lib/arm64-v8a/libpairipcore.so | grep -E 'NEEDED|SONAME' || true
+            nm -D --defined-only probe/lib/lib/arm64-v8a/libpairipcore.so 2>/dev/null | head -40 || true
+            echo "### base dex loadLibrary/pairipcore strings"
+            unzip -p "$base" 'classes*.dex' | strings -n 6 | grep -iE 'pairipcore|loadLibrary|VMRunner' | sort -u | head -60 || true
+            echo "### base apk entry list"
+            unzip -l "$base" | head -40 || true
+          } > "$OUT" 2>&1 || true
+          cat "$OUT"
+      - name: Commit probe report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin agent/android-phone-probe || true
+          git checkout -B agent/android-phone-probe || true
+          git add diag/phone/probe || true
+          git commit -m "Add phone PairIP probe report" || true
+          git push origin HEAD:refs/heads/agent/android-phone-probe || true
