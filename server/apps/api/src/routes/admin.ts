@@ -1316,6 +1316,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		}
 	)
 
+	// Newest Flux Rec accounts for the website admin New accounts tab.
 	.get('/api/admin/v1/players/new', async (c) => {
 		const denied = await requireAdminKey(c)
 		if (denied) return denied
