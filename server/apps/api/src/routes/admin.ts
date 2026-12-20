@@ -1327,17 +1327,18 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		const where = like
 			? "WHERE lower(json_extract(data, '$.username')) LIKE ?1 ESCAPE '\\' OR lower(json_extract(data, '$.displayName')) LIKE ?1 ESCAPE '\\'"
 			: ''
+		const pdb = (c.env.DB as unknown as { withSession?: (c: string) => D1Database }).withSession?.('first-primary') ?? c.env.DB
 		const countRow = like
-			? await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM account ${where}`).bind(like).first<{ n: number }>()
-			: await c.env.DB.prepare('SELECT COUNT(*) AS n FROM account').first<{ n: number }>()
-		const stmt = c.env.DB.prepare(
+			? await pdb.prepare(`SELECT COUNT(*) AS n FROM account ${where}`).bind(like).first<{ n: number }>()
+			: await pdb.prepare('SELECT COUNT(*) AS n FROM account').first<{ n: number }>()
+		const stmt = pdb.prepare(
 			`SELECT account_id, data FROM account ${where} ORDER BY account_id DESC LIMIT ?${like ? 2 : 1} OFFSET ?${like ? 3 : 2}`
 		)
 		const { results } = like
 			? await stmt.bind(like, limit, offset).all<{ account_id: number; data: string }>()
 			: await stmt.bind(limit, offset).all<{ account_id: number; data: string }>()
 		const now = Math.floor(Date.now() / 1000)
-		const presence = await c.env.DB.prepare('SELECT data FROM presence WHERE expires_at > ?1')
+		const presence = await pdb.prepare('SELECT data FROM presence WHERE expires_at > ?1')
 			.bind(now).all<{ data: string }>().catch(() => ({ results: [] as { data: string }[] }))
 		const onlineIds = new Set<number>()
 		for (const r of presence.results ?? []) {
@@ -1346,7 +1347,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		const ids = results.map((r) => r.account_id)
 		let linkedIds = new Set<number>()
 		if (ids.length) {
-			const linked = await c.env.DB.prepare(
+			const linked = await pdb.prepare(
 				`SELECT account_id FROM flux_social_links WHERE account_id IN (${ids.map(() => '?').join(',')})`
 			).bind(...ids).all<{ account_id: number }>().catch(() => ({ results: [] as { account_id: number }[] }))
 			linkedIds = new Set((linked.results ?? []).map((r) => r.account_id))

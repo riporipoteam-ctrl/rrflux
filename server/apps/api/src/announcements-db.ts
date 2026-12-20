@@ -5,6 +5,13 @@
  * Lazy DDL — never rely on migration 0026 having run in prod.
  */
 
+/** D1 read replicas flap (list showed 2/1/0 screens seconds apart, delete
+ * 404s on a stale replica). Admin history must read the primary. */
+function primaryDb(db: D1Database): D1Database {
+	const anyDb = db as unknown as { withSession?: (c: string) => D1Database }
+	return typeof anyDb.withSession === 'function' ? anyDb.withSession('first-primary') : db
+}
+
 export interface OfficialAnnouncement {
 	announcementId: number
 	title: string
@@ -55,7 +62,7 @@ let tableReady: Promise<void> | null = null
 export function ensureAnnouncementTable(db: D1Database): Promise<void> {
 	if (tableReady === null) {
 		tableReady = (async () => {
-			await db
+			await primaryDb(db)
 				.prepare(
 					`CREATE TABLE IF NOT EXISTS announcement (
 						id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -73,7 +80,7 @@ export function ensureAnnouncementTable(db: D1Database): Promise<void> {
 				)
 				.run()
 			// Prod table may predate targeting; add column lazily (drift-tolerant).
-			await db
+			await primaryDb(db)
 				.prepare('ALTER TABLE announcement ADD COLUMN target_account_ids TEXT')
 				.run()
 				.catch(() => {})
@@ -91,8 +98,8 @@ export function resetAnnouncementTableCache(): void {
 }
 
 export async function listAnnouncements(db: D1Database): Promise<OfficialAnnouncement[]> {
-	await ensureAnnouncementTable(db)
-	const rows = await db
+	await ensureAnnouncementTable(primaryDb(db))
+	const rows = await primaryDb(db)
 		.prepare(
 			`SELECT announcement_id, title, body, COALESCE(image_name, '') AS image_name,
 			        created_by, created_at, target_account_ids
@@ -122,8 +129,8 @@ export async function deleteAnnouncement(
 	db: D1Database,
 	announcementId: number
 ): Promise<OfficialAnnouncement | null> {
-	await ensureAnnouncementTable(db)
-	const row = await db
+	await ensureAnnouncementTable(primaryDb(db))
+	const row = await primaryDb(db)
 		.prepare(
 			`SELECT announcement_id, title, body, COALESCE(image_name, '') AS image_name,
 			        created_by, created_at, target_account_ids
@@ -140,7 +147,7 @@ export async function deleteAnnouncement(
 			target_account_ids: string | null
 		}>()
 	if (!row) return null
-	await db.prepare('DELETE FROM announcement WHERE announcement_id = ?1').bind(announcementId).run()
+	await primaryDb(db).prepare('DELETE FROM announcement WHERE announcement_id = ?1').bind(announcementId).run()
 	return {
 		announcementId: row.announcement_id,
 		title: row.title,

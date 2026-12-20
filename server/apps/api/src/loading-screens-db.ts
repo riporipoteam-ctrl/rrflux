@@ -6,6 +6,13 @@
  * having run.
  */
 
+/** D1 read replicas flap (list showed 2/1/0 screens seconds apart, delete
+ * 404s on a stale replica). Admin history must read the primary. */
+function primaryDb(db: D1Database): D1Database {
+	const anyDb = db as unknown as { withSession?: (c: string) => D1Database }
+	return typeof anyDb.withSession === 'function' ? anyDb.withSession('first-primary') : db
+}
+
 export interface LoadingScreen {
 	id: string
 	title: string
@@ -73,8 +80,8 @@ function parse(row: { data: string }): LoadingScreen | null {
 }
 
 export async function listLoadingScreens(db: D1Database): Promise<LoadingScreen[]> {
-	await ensureTable(db)
-	const rows = await db
+	await ensureTable(primaryDb(db))
+	const rows = await primaryDb(db)
 		.prepare('SELECT data FROM loading_screens ORDER BY created_at DESC')
 		.all<{ data: string }>()
 	return (rows.results ?? [])
@@ -86,7 +93,7 @@ export async function createLoadingScreen(
 	db: D1Database,
 	input: { title: string; description: string; imageName: string; expiresAt?: string | null }
 ): Promise<LoadingScreen> {
-	await ensureTable(db)
+	await ensureTable(primaryDb(db))
 	const screen: LoadingScreen = {
 		id: crypto.randomUUID(),
 		title: input.title,
@@ -96,7 +103,7 @@ export async function createLoadingScreen(
 		createdAt: new Date().toISOString(),
 		expiresAt: input.expiresAt ?? null,
 	}
-	await db
+	await primaryDb(db)
 		.prepare('INSERT INTO loading_screens (id, data, created_at) VALUES (?1, ?2, ?3)')
 		.bind(screen.id, JSON.stringify(screen), screen.createdAt)
 		.run()
@@ -107,13 +114,13 @@ export async function deleteLoadingScreen(
 	db: D1Database,
 	id: string
 ): Promise<LoadingScreen | null> {
-	await ensureTable(db)
-	const row = await db
+	await ensureTable(primaryDb(db))
+	const row = await primaryDb(db)
 		.prepare('SELECT data FROM loading_screens WHERE id = ?1')
 		.bind(id)
 		.first<{ data: string }>()
 	if (!row) return null
-	await db.prepare('DELETE FROM loading_screens WHERE id = ?1').bind(id).run()
+	await primaryDb(db).prepare('DELETE FROM loading_screens WHERE id = ?1').bind(id).run()
 	return parse(row)
 }
 
@@ -122,15 +129,15 @@ export async function setLoadingScreenActive(
 	id: string,
 	active: boolean
 ): Promise<LoadingScreen | null> {
-	await ensureTable(db)
-	const row = await db
+	await ensureTable(primaryDb(db))
+	const row = await primaryDb(db)
 		.prepare('SELECT data FROM loading_screens WHERE id = ?1')
 		.bind(id)
 		.first<{ data: string }>()
 	const screen = row ? parse(row) : null
 	if (!screen) return null
 	screen.active = active
-	await db
+	await primaryDb(db)
 		.prepare('UPDATE loading_screens SET data = ?2 WHERE id = ?1')
 		.bind(id, JSON.stringify(screen))
 		.run()
