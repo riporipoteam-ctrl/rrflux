@@ -1934,8 +1934,10 @@ describe('auth-gated endpoints', () => {
 		expect(res.status).toBe(401)
 	})
 
-	test('POST /player/heartbeat reports no presence before matchmake', async () => {
-		// Fresh token (sub 7) with no stored presence → not in a room.
+	test('POST /player/heartbeat with no live row seeds lobby presence (online, no room)', async () => {
+		// Fresh token (sub 7) with no stored presence: the heartbeat itself proves the
+		// player is in game, so it seeds a lobby row instead of reporting offline —
+		// reporting offline here showed a player in game as 0 online (2026-12-20).
 		const res = await exports.default.fetch(`${ORIGIN}/player/heartbeat`, {
 			method: 'POST',
 			headers: { ...(await bearer('7')), 'Content-Type': 'application/json' },
@@ -1945,8 +1947,34 @@ describe('auth-gated endpoints', () => {
 		expect(await res.json()).toMatchObject({
 			playerId: 7,
 			roomInstance: null,
-			isOnline: false,
+			isOnline: true,
 		})
+		// The seeded row is live, so everyone else (and the online count) sees them.
+		const [player] = (await (
+			await exports.default.fetch(`${ORIGIN}/player?id=7`)
+		).json()) as Array<{ isOnline: boolean; roomInstance: unknown }>
+		expect(player.isOnline).toBe(true)
+		expect(player.roomInstance).toBeNull()
+	})
+
+	test('heartbeat seeding records the posted LoginLock', async () => {
+		const headers = {
+			...(await bearer('71')),
+			'Content-Type': 'application/x-www-form-urlencoded',
+		}
+		const hb = await exports.default.fetch(`${ORIGIN}/player/heartbeat`, {
+			method: 'POST',
+			headers,
+			body: 'LoginLock=seeded-lock',
+		})
+		expect(((await hb.json()) as { isOnline: boolean }).isOnline).toBe(true)
+		// A different lock is now a superseded session against the seeded row.
+		const stale = await exports.default.fetch(`${ORIGIN}/player/heartbeat`, {
+			method: 'POST',
+			headers,
+			body: 'LoginLock=other-lock',
+		})
+		expect(await stale.text()).toBe('')
 	})
 
 	test('matchmake then heartbeat replays the stored instance (in sync)', async () => {
@@ -2188,6 +2216,44 @@ describe('auth-gated endpoints', () => {
 		expect(await storedExpiresAt(701)).toBe(healthyExpiry)
 	})
 
+	test('parallel-device heartbeat refreshes the shared presence TTL', async () => {
+		// Primary session + a parallel device session on one row, TTL about to lapse.
+		// The parallel heartbeat used to return without refreshing, so the row lapsed
+		// under the device still playing and the account read offline.
+		const nearExpiry = nowSeconds() + 10
+		await env.DB.prepare('INSERT OR REPLACE INTO presence (data) VALUES (?1)')
+			.bind(
+				JSON.stringify({
+					accountId: 702,
+					roomInstance: { roomInstanceId: UNRELATED_INSTANCE_ID, roomId: 1 },
+					statusVisibility: 0,
+					deviceClass: 0,
+					vrMovementMode: 1,
+					platform: 0,
+					appVersion: GAME_VERSION,
+					loginLock: 'primary-lock',
+					loginSessions: {
+						'primary-lock': {
+							roomInstance: { roomInstanceId: UNRELATED_INSTANCE_ID, roomId: 1 },
+						},
+						'parallel-lock': { roomInstance: null },
+					},
+					expiresAt: nearExpiry,
+				})
+			)
+			.run()
+		const res = await exports.default.fetch(`${ORIGIN}/player/heartbeat`, {
+			method: 'POST',
+			headers: {
+				...(await bearer('702')),
+				'Content-Type': 'application/x-www-form-urlencoded',
+			},
+			body: 'LoginLock=parallel-lock',
+		})
+		expect(((await res.json()) as { isOnline: boolean }).isOnline).toBe(true)
+		expect(await storedExpiresAt(702)).toBeGreaterThan(nearExpiry + 60)
+	})
+
 	test('countPlayersInInstance counts live players in a room instance (excludes expired)', async () => {
 		// Three players in instance 1900099 (synthetic, like UNRELATED_INSTANCE_ID above) —
 		// two live, one expired.
@@ -2403,14 +2469,17 @@ describe('auth-gated endpoints', () => {
 		const headers = await bearer('960')
 		await exports.default.fetch(`${ORIGIN}/player/logout`, { method: 'POST', headers })
 
-		// Presence is gone → the heartbeat reports offline with no room.
+		// Presence is gone.
+		expect(await countPresenceRows(960)).toBe(0)
+		// A heartbeat after that proves the client is still running, so it re-seeds
+		// lobby presence (online, no room) rather than reporting offline.
 		const hb = (await (
 			await exports.default.fetch(`${ORIGIN}/player/heartbeat`, { method: 'POST', headers })
 		).json()) as { roomInstance: unknown; isOnline: boolean }
-		expect(hb.isOnline).toBe(false)
+		expect(hb.isOnline).toBe(true)
 		expect(hb.roomInstance).toBeNull()
-		expect(await countPresenceRows(960)).toBe(0)
-		// The instance they left is no longer full.
+		// The instance they left is no longer full (fullness recompute is deferred
+		// past the logout response; the lobby re-seed doesn't refill it).
 		expect((await getRoomInstance(env.DB, solo))?.isFull).toBe(false)
 	})
 

@@ -549,6 +549,25 @@ type Presence = StoredPresence<RoomInstance>
 const PRESENCE_REFRESH_THRESHOLD = 300
 
 /**
+ * Re-write presence (fresh TTL) once it is within PRESENCE_REFRESH_THRESHOLD of
+ * lapsing; a healthy row is left untouched so a still player isn't written on
+ * every beat. `force` covers the build-adoption write. Returns whether it wrote.
+ * Shared by the primary and parallel-device heartbeat paths — the parallel path
+ * used to return without refreshing, so a second device heartbeating happily
+ * still let the shared row lapse and the account read offline (0 online).
+ */
+async function refreshPresenceTtl(
+	db: D1Database,
+	presence: Presence,
+	force = false
+): Promise<boolean> {
+	const nowSeconds = Math.floor(Date.now() / 1000)
+	if (!force && presence.expiresAt - nowSeconds > PRESENCE_REFRESH_THRESHOLD) return false
+	await setPresence(db, presence)
+	return true
+}
+
+/**
  * Default `/player` payload, served whenever the `id` is missing/invalid or the
  * account isn't found. Inlined here (Workers have no filesystem). The stub player
  * reads as online — it's a placeholder for a real, present player.
@@ -2215,8 +2234,10 @@ const app = new Hono<App>()
 				'the only side effect is refreshing the row’s TTL, and even that only when the TTL',
 				'is close to lapsing so a still player isn’t written on every beat. The posted',
 				'`LoginLock` is verified against the one recorded at login: a heartbeat carrying a',
-				'different lock is a superseded session and gets an empty body. With no stored',
-				'presence the player isn’t in a room yet (roomInstance null, isOnline false).',
+				'different lock is a superseded session and gets an empty body. With no live',
+				'presence row the heartbeat seeds a lobby row (roomInstance null, isOnline true):',
+				'an authenticated heartbeat is proof the player is in game, so a lapsed/cleared',
+				'row must not read offline until the next matchmake.',
 			].join(' '),
 			security: AUTHED,
 			requestBody: form(LoginLockRequest, 'The session LoginLock GUID (verified, not stored)'),
@@ -2242,40 +2263,60 @@ const app = new Hono<App>()
 			const version = await callerVersion(c)
 
 			// Return the player's stored presence (set at login/matchmake), mirroring the
-			// reference server's HeartbeatDB.GetPlayerHeartbeat. No presence → the player
-			// isn't in a room yet, so roomInstance=null / isOnline=false.
-			const presence = await getPresence<RoomInstance>(c.env.DB, id)
-			if (presence) {
-				// A heartbeat whose LoginLock disagrees with the primary lock is either a
-				// parallel device (when we have a per-lock session row) or a superseded client.
-				if (
-					postedLock !== undefined &&
-					presence.loginLock !== undefined &&
-					presence.loginLock !== postedLock
-				) {
-					const parallel = presence.loginSessions?.[postedLock]?.roomInstance
-					if (parallel === undefined) {
-						return c.body(null, 200)
-					}
-					const forClient = { ...presence, roomInstance: parallel }
-					return c.json(playerPayload(id, forClient, version))
-				}
-
-				// Adopt the token's build when it differs from what the row holds, so the
-				// version friends see follows the player onto their new build rather than
-				// waiting for a re-matchmake.
-				const versionChanged = version !== null && presence.appVersion !== version
-				if (versionChanged) presence.appVersion = version
-
-				// Otherwise the heartbeat's only side effect is refreshing the TTL, and only
-				// once it's within PRESENCE_REFRESH_THRESHOLD (s) of lapsing — a still player is
-				// refreshed periodically rather than re-written on every beat. `expiresAt` is
-				// epoch seconds.
-				const nowSeconds = Math.floor(Date.now() / 1000)
-				if (versionChanged || presence.expiresAt - nowSeconds <= PRESENCE_REFRESH_THRESHOLD) {
-					await setPresence(c.env.DB, presence)
-				}
+			// reference server's HeartbeatDB.GetPlayerHeartbeat.
+			let presence = await getPresence<RoomInstance>(c.env.DB, id)
+			if (!presence) {
+				// No live row, but an authenticated heartbeat is proof the player is in
+				// game right now — the row lapsed, was cleared, or login/matchmake never
+				// seeded one. Reporting offline here is how a player standing in game
+				// showed as 0 online (2026-12-20). Seed a lobby row (no room) carrying
+				// this session's lock, exactly like /player/login does; the next
+				// matchmake overwrites it with the real instance.
+				const account = await getAccount(c.env.DB, id)
+				presence = await setPresence<RoomInstance>(c.env.DB, {
+					accountId: id,
+					roomInstance: null,
+					statusVisibility: 0,
+					deviceClass: account?.deviceClass ?? 0,
+					vrMovementMode: 1,
+					platform: account?.platform ?? 0,
+					appVersion: version ?? GAME_VERSION,
+					loginLock: postedLock,
+					loginSessions:
+						postedLock !== undefined ? { [postedLock]: { roomInstance: null } } : undefined,
+				})
+				return c.json(playerPayload(id, presence, version))
 			}
+
+			// A heartbeat whose LoginLock disagrees with the primary lock is either a
+			// parallel device (when we have a per-lock session row) or a superseded client.
+			if (
+				postedLock !== undefined &&
+				presence.loginLock !== undefined &&
+				presence.loginLock !== postedLock
+			) {
+				const parallel = presence.loginSessions?.[postedLock]?.roomInstance
+				if (parallel === undefined) {
+					return c.body(null, 200)
+				}
+				// Refresh the shared row's TTL on this path too: the parallel device is
+				// the one still playing, and without the refresh the row lapses under
+				// it and the account reads offline. TTL only — the primary fields
+				// (roomInstance/appVersion) belong to the primary session.
+				await refreshPresenceTtl(c.env.DB, presence)
+				const forClient = { ...presence, roomInstance: parallel }
+				return c.json(playerPayload(id, forClient, version))
+			}
+
+			// Adopt the token's build when it differs from what the row holds, so the
+			// version friends see follows the player onto their new build rather than
+			// waiting for a re-matchmake.
+			const versionChanged = version !== null && presence.appVersion !== version
+			if (versionChanged) presence.appVersion = version
+
+			// Otherwise the heartbeat's only side effect is refreshing the TTL, and only
+			// once it's within PRESENCE_REFRESH_THRESHOLD (s) of lapsing.
+			await refreshPresenceTtl(c.env.DB, presence, versionChanged)
 
 			return c.json(playerPayload(id, presence, version))
 		}

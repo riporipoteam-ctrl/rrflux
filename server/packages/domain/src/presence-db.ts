@@ -13,8 +13,12 @@
  * three import these helpers from `@repo/domain`; the `rooms` worker owns the
  * schema (migrations/0006_presence.sql).
  *
- * This replaces the old match-presence KV. D1 gives strong reads (no cross-PoP
- * staleness that would read presence as out-of-sync and bounce the player), a
+ * This replaces the old match-presence KV. Presence reads are pinned to the D1
+ * primary (`first-primary` session): read replicas flap on this table — the same
+ * live row alternated present/absent within seconds while a player was in game
+ * (2026-12-20, Discord showed 0 online), which reads presence as out-of-sync and
+ * bounces the player. Pinning costs a primary read per lookup, which presence
+ * (small, hot, correctness-critical) is worth. D1 also gives a
  * single-query batch lookup for `/player`, and lets matchmaking count players per
  * instance (see {@link countPlayersInInstance}). Rows carry an absolute
  * `expiresAt` (epoch seconds); reads filter expired rows out and
@@ -125,6 +129,19 @@ export interface StoredPresence<TRoomInstance = unknown> extends PresenceInput<T
 const nowSeconds = () => Math.floor(Date.now() / 1000)
 
 /**
+ * The D1 handle presence READS run on: a `first-primary` session, so the first
+ * (and here only) query is served by the primary instead of a possibly-stale
+ * read replica. Falls back to the plain handle where `withSession` is absent
+ * (unit-test fakes). Writes don't need this — they always land on the primary.
+ */
+function primaryDb(db: D1Database): Pick<D1Database, 'prepare'> {
+	const withSession = (
+		db as unknown as { withSession?: (constraint: string) => Pick<D1Database, 'prepare'> }
+	).withSession
+	return withSession ? withSession.call(db, 'first-primary') : db
+}
+
+/**
  * Upsert a player's presence, stamping a fresh absolute expiry (now +
  * PRESENCE_TTL_SECONDS). One row per account: `INSERT OR REPLACE` resolves on the
  * unique `account_id` index. Returns the stored row (with its new expiry).
@@ -150,7 +167,7 @@ export async function getPresence<TRoomInstance>(
 	accountId: number,
 	now = nowSeconds()
 ): Promise<StoredPresence<TRoomInstance> | null> {
-	const row = await db
+	const row = await primaryDb(db)
 		.prepare('SELECT data FROM presence WHERE account_id = ?1 AND expires_at > ?2')
 		.bind(accountId, now)
 		.first<{ data: string }>()
@@ -173,7 +190,7 @@ export async function getPresences<TRoomInstance>(
 	// short of the cap. A friends list is routinely longer than that; unchunked, it 500s.
 	const pages = await Promise.all(
 		chunkForBinds(accountIds, 1).map((chunk) =>
-			db
+			primaryDb(db)
 				.prepare(
 					`SELECT data FROM presence
 					 WHERE account_id IN (${bindPlaceholders(chunk)}) AND expires_at > ?${chunk.length + 1}`
@@ -199,7 +216,7 @@ export async function countPlayersInInstance(
 	roomInstanceId: number,
 	now = nowSeconds()
 ): Promise<number> {
-	const row = await db
+	const row = await primaryDb(db)
 		.prepare('SELECT COUNT(*) AS n FROM presence WHERE room_instance_id = ?1 AND expires_at > ?2')
 		.bind(roomInstanceId, now)
 		.first<{ n: number }>()
@@ -220,7 +237,7 @@ export async function getPlayerIdsInInstance(
 	roomInstanceId: number,
 	now = nowSeconds()
 ): Promise<number[]> {
-	const { results } = await db
+	const { results } = await primaryDb(db)
 		.prepare(
 			`SELECT account_id AS accountId FROM presence
 			 WHERE room_instance_id = ?1 AND expires_at > ?2
@@ -247,7 +264,7 @@ export async function getPlayerIdsInRoom(
 	roomId: number,
 	now = nowSeconds()
 ): Promise<number[]> {
-	const { results } = await db
+	const { results } = await primaryDb(db)
 		.prepare(
 			`SELECT DISTINCT account_id AS accountId FROM presence
 			 WHERE room_id = ?1 AND expires_at > ?2 AND room_instance_id IS NOT NULL
@@ -266,7 +283,7 @@ export async function getPlayerIdsInRoom(
  * signed in and playing, they're just not in a room.
  */
 export async function countOnlinePlayers(db: D1Database, now = nowSeconds()): Promise<number> {
-	const row = await db
+	const row = await primaryDb(db)
 		.prepare('SELECT COUNT(*) AS n FROM presence WHERE expires_at > ?1')
 		.bind(now)
 		.first<{ n: number }>()
@@ -284,7 +301,7 @@ export async function countPlayersByRoom(
 	db: D1Database,
 	now = nowSeconds()
 ): Promise<Map<number, number>> {
-	const { results } = await db
+	const { results } = await primaryDb(db)
 		.prepare(
 			`SELECT room_id AS roomId, COUNT(*) AS n FROM presence
 			 WHERE expires_at > ?1 AND room_instance_id IS NOT NULL AND room_id IS NOT NULL
@@ -307,7 +324,7 @@ export async function getPlayerIdsByRoomInstance(
 	roomId: number,
 	now = nowSeconds()
 ): Promise<Map<number, number[]>> {
-	const { results } = await db
+	const { results } = await primaryDb(db)
 		.prepare(
 			`SELECT room_instance_id AS instanceId, account_id AS accountId FROM presence
 			 WHERE room_id = ?1 AND expires_at > ?2 AND room_instance_id IS NOT NULL
@@ -335,7 +352,7 @@ export async function getExpiredPresenceInstanceIds(
 	db: D1Database,
 	now = nowSeconds()
 ): Promise<number[]> {
-	const { results } = await db
+	const { results } = await primaryDb(db)
 		.prepare(
 			`SELECT DISTINCT room_instance_id AS id FROM presence
 			 WHERE expires_at <= ?1 AND room_instance_id IS NOT NULL`
