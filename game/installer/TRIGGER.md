@@ -39,3 +39,4 @@ v1.1.71: low-end/laptop performance - launcher caches GDI+ contexts + reuses bac
 v1.1.71 build trigger
 hotfix v1.1.72: instant settings/event create/likes sync, fresh caches, client discovery alias deploy
 v1.1.73: local radio pack in install/Radio, patch plays bundled full station files (looping, no chunk stops) + stream fallback
+v1.1.74: local radio files build fix (partCount scope)
