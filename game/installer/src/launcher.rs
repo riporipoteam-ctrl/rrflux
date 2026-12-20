@@ -679,11 +679,10 @@ fn compact_render_profile() -> bool { false }
 /// is missing (e.g. antivirus quarantine), say so plainly instead of
 /// launching into that guaranteed failure. Re-running setup restores them.
 pub fn launch_game(dir: &Path, progress: &Progress) {
-    // v1.1.76: EVERY launch path (library Play, game shortcut --launch-game,
-    // auto-update relaunch) must make sure the local radio files exist BEFORE
-    // the game starts. v1.1.74 only did this inside the library Play flow, so
-    // shortcut/auto-update launches never downloaded the songs.
-    ensure_radio_pack(dir, progress);
+    // v1.1.76 ran ensure_radio_pack here, BEFORE the injector/game started.
+    // On clients without the 9 local MP3s that downloads ~200 MB (or waits on
+    // slow/rate-limited GitHub) before the game opens, which made laptops look
+    // like the game would not launch at all. v1.1.77 downloads it AFTER launch.
     // v0.3.9: Clear Unity HTTP cache before launch so the client always
     // fetches fresh backend data (storefront types, box art, etc.) instead
     // of using stale cached responses from before backend fixes deployed.
@@ -816,11 +815,15 @@ pub fn launch_game(dir: &Path, progress: &Progress) {
                     println!("[launcher] compact laptop render profile: 1280x720 windowed");
                 }
                 crate::stealth::launch_hidden(&game_exe, &args);
+                // v1.1.77: radio files are fetched only after the game is already
+                // starting, so a slow/failed download can never block launch.
+                ensure_radio_pack(dir, progress);
                 return;
             }
             println!("[launcher] starting game: {}", exe.display());
             crate::stealth::launch_hidden(&exe, &["+forcemode:screen"]);
             std::thread::sleep(Duration::from_secs(3));
+            ensure_radio_pack(dir, progress);
         }
         None => {
             progress.set_status("Game files not found \u{2014} please reinstall.", 100);
