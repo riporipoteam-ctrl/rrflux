@@ -129,7 +129,7 @@ export async function deleteLoadingScreen(
 	// Replica may not see the row yet; the DELETE write still lands on the
 	// primary, so treat delete as idempotent success.
 	await primaryDb(db).prepare('DELETE FROM loading_screens WHERE id = ?1').bind(id).run()
-	return parse(row ?? { data: JSON.stringify({ id, imageName: '' }) })
+	return parse(row ?? { data: JSON.stringify({ id, imageName: 'deleted' }) })
 }
 
 export async function setLoadingScreenActive(
