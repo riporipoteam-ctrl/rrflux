@@ -1,5 +1,7 @@
 # Latest session (append to HANDOFF.md Log next time it is edited)
 
+- 2026-12-20 10:20 UTC — **v1.1.73 — radio music bundled as local files.** Launcher downloads the 9 full station MP3s into `<install>/Radio/` before launch if missing (progress “Downloading radio music (n/9)…”); Radio.inc plays a local file as one looping AudioClip via file:// (no 60 s chunk prefetch/network boundaries; silence/underrun watchdogs skipped; native loop restored), with automatic fallback to the GitHub stream if a local request fails. Cargo 1.1.73 + patch-2026 893b445.
+
 - 2026-12-20 10:10 UTC — **v1.1.72 — launch-day hotfix: event create, settings toggles, likes/favorites, freshness.**
   - Discovery alias: the installed launcher maps ns.rec.net to the OLD `fluxrec-api.ripo-ripoteam.workers.dev` worker, which still advertised `fluxrec-api/auth/econ` and served pre-December API code (POST `/api/playerevents/v1` 404, no create aliases). Deploy workflow now deploys the current api/auth workers under the `fluxrec-api`/`fluxrec-auth` aliases too, so the discovery doc and API routes the game uses are current.
   - Event create: accepts form posts flattened as `PlayerEvent.Name` / `PlayerEvent[Name]` / JSON `PlayerEvent` blob, case-insensitive fields, camelCase; added `/api/playerevents/v2/create`; notification hub RPCs bounded (900 ms) so a busy DO cannot hang the create.
