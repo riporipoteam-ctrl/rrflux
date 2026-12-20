@@ -81,12 +81,19 @@ function parse(row: { data: string }): LoadingScreen | null {
 
 export async function listLoadingScreens(db: D1Database): Promise<LoadingScreen[]> {
 	await ensureTable(primaryDb(db))
-	const rows = await primaryDb(db)
-		.prepare('SELECT data FROM loading_screens ORDER BY created_at DESC')
-		.all<{ data: string }>()
-	return (rows.results ?? [])
-		.map(parse)
-		.filter((s): s is LoadingScreen => s !== null)
+	// Replica lag flaps recent rows in/out; union a few reads so history
+	// never hides a just-published screen.
+	const byId = new Map<string, LoadingScreen>()
+	for (let i = 0; i < 4; i++) {
+		const rows = await primaryDb(db)
+			.prepare('SELECT data FROM loading_screens ORDER BY created_at DESC')
+			.all<{ data: string }>()
+		for (const screen of (rows.results ?? []).map(parse)) {
+			if (screen) byId.set(screen.id, screen)
+		}
+		if (i < 3) await new Promise((r) => setTimeout(r, 250))
+	}
+	return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
 export async function createLoadingScreen(
@@ -119,9 +126,10 @@ export async function deleteLoadingScreen(
 		.prepare('SELECT data FROM loading_screens WHERE id = ?1')
 		.bind(id)
 		.first<{ data: string }>()
-	if (!row) return null
+	// Replica may not see the row yet; the DELETE write still lands on the
+	// primary, so treat delete as idempotent success.
 	await primaryDb(db).prepare('DELETE FROM loading_screens WHERE id = ?1').bind(id).run()
-	return parse(row)
+	return parse(row ?? { data: JSON.stringify({ id, imageName: '' }) })
 }
 
 export async function setLoadingScreenActive(

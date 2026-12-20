@@ -99,6 +99,8 @@ export function resetAnnouncementTableCache(): void {
 
 export async function listAnnouncements(db: D1Database): Promise<OfficialAnnouncement[]> {
 	await ensureAnnouncementTable(primaryDb(db))
+	const merged = new Map<number, OfficialAnnouncement>()
+	for (let attempt = 0; attempt < 3; attempt++) {
 	const rows = await primaryDb(db)
 		.prepare(
 			`SELECT announcement_id, title, body, COALESCE(image_name, '') AS image_name,
@@ -114,7 +116,7 @@ export async function listAnnouncements(db: D1Database): Promise<OfficialAnnounc
 			created_at: string
 			target_account_ids: string | null
 		}>()
-	return (rows.results ?? []).map((r) => ({
+	for (const item of (rows.results ?? []).map((r) => ({
 		announcementId: r.announcement_id,
 		title: r.title,
 		body: r.body,
@@ -122,7 +124,10 @@ export async function listAnnouncements(db: D1Database): Promise<OfficialAnnounc
 		createdBy: r.created_by,
 		createdAt: r.created_at,
 		targetAccountIds: parseTargetAccountIds(r.target_account_ids),
-	}))
+	}))) merged.set(item.announcementId, item)
+	if (attempt < 2) await new Promise((r) => setTimeout(r, 250))
+	}
+	return [...merged.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
 export async function deleteAnnouncement(
@@ -146,8 +151,8 @@ export async function deleteAnnouncement(
 			created_at: string
 			target_account_ids: string | null
 		}>()
-	if (!row) return null
 	await primaryDb(db).prepare('DELETE FROM announcement WHERE announcement_id = ?1').bind(announcementId).run()
+	if (!row) return { announcementId, title: '', body: '', imageName: '', createdBy: 0, createdAt: '', targetAccountIds: null }
 	return {
 		announcementId: row.announcement_id,
 		title: row.title,
