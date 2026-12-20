@@ -815,15 +815,11 @@ pub fn launch_game(dir: &Path, progress: &Progress) {
                     println!("[launcher] compact laptop render profile: 1280x720 windowed");
                 }
                 crate::stealth::launch_hidden(&game_exe, &args);
-                // v1.1.77: radio files are fetched only after the game is already
-                // starting, so a slow/failed download can never block launch.
-                ensure_radio_pack(dir, progress);
                 return;
             }
             println!("[launcher] starting game: {}", exe.display());
             crate::stealth::launch_hidden(&exe, &["+forcemode:screen"]);
             std::thread::sleep(Duration::from_secs(3));
-            ensure_radio_pack(dir, progress);
         }
         None => {
             progress.set_status("Game files not found \u{2014} please reinstall.", 100);
@@ -881,86 +877,5 @@ mod tests {
         std::fs::write(dir.join("RecRoom.exe"), []).unwrap();
         assert_eq!(game_exe_for_launch(&dir, true), Some(dir.join("RecRoom.exe")));
         std::fs::remove_dir_all(dir).unwrap();
-    }
-}
-
-/// Local radio pack: 9 full station mixes stored in `<install>/Radio/`.
-/// Downloaded once (missing/short files only) before ANY game launch so the
-/// patch can play the local MP3s directly instead of streaming 60 s chunks.
-fn ensure_radio_pack(dir: &Path, progress: &Progress) {
-    const PACK: [(&str, u64); 9] = [
-        ("42-flux-fm.mp3", 23_844_362),
-        ("43-neon-fm.mp3", 24_041_848),
-        ("44-f-rock.mp3", 24_036_832),
-        ("45-lobby-classics.mp3", 23_846_243),
-        ("46-velvet-fm.mp3", 21_702_426),
-        ("47-strobe-fm.mp3", 19_593_090),
-        ("48-perreo-fm.mp3", 21_542_556),
-        ("49-rimo-ctrl-fm.mp3", 21_733_146),
-        ("50-north-pole-fm.mp3", 31_592_385),
-    ];
-    let radio_dir = dir.join("Radio");
-    let missing: Vec<(&str, u64)> = PACK
-        .iter()
-        .copied()
-        .filter(|(name, size)| {
-            let p = radio_dir.join(name);
-            std::fs::metadata(&p).map(|m| m.len() == *size).unwrap_or(false) == false
-        })
-        .collect();
-    if missing.is_empty() {
-        return;
-    }
-    if let Err(e) = std::fs::create_dir_all(&radio_dir) {
-        eprintln!("[radio-pack] mkdir failed: {e}");
-        return;
-    }
-    let rt = match tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-    {
-        Ok(rt) => rt,
-        Err(e) => {
-            eprintln!("[radio-pack] runtime failed: {e}");
-            return;
-        }
-    };
-    let client = match reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(30))
-        .build()
-    {
-        Ok(c) => c,
-        Err(e) => {
-            eprintln!("[radio-pack] client failed: {e}");
-            return;
-        }
-    };
-    let total = missing.len();
-    for (i, (name, size)) in missing.iter().enumerate() {
-        progress.set_status(
-            &format!("Downloading radio music ({}/{})…", i + 1, total),
-            88,
-        );
-        progress.set_detail((*name).to_string());
-        let url = format!(
-            "https://github.com/riporipoteam-ctrl/rrflux/releases/download/radio-update50/{}",
-            name
-        );
-        let dest = radio_dir.join(name);
-        let mut ok = false;
-        for attempt in 1..=2 {
-            match rt.block_on(crate::download(&client, &url, &dest, None, Some(*size), name, None)) {
-                Ok(()) => {
-                    ok = true;
-                    break;
-                }
-                Err(e) => {
-                    eprintln!("[radio-pack] {name} attempt {attempt} failed: {e}");
-                }
-            }
-        }
-        if ok {
-            println!("[radio-pack] {name} ready");
-        }
     }
 }

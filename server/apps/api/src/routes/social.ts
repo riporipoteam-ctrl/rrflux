@@ -826,12 +826,21 @@ export const socialRoutes = new Hono<App>({ strict: false })
 			if (targetId === id) {
 				return c.json({ Success: false, Error: 'Cannot subscribe to yourself' }, 400)
 			}
-			await c.env.DB.prepare(
+			const inserted = await c.env.DB.prepare(
 				'INSERT OR IGNORE INTO player_subscription (subscriber_id, subscribed_to_id) VALUES (?1, ?2)'
 			)
 				.bind(id, targetId)
 				.run()
-			return c.json({ Success: true })
+			const changed = Number((inserted as { meta?: { changes?: number } }).meta?.changes ?? 0)
+			if (changed > 0) {
+				await c.env.DB.prepare(
+					'INSERT INTO reputation (account_id, subscriber_count) VALUES (?1, 1) ON CONFLICT(account_id) DO UPDATE SET subscriber_count = subscriber_count + 1'
+				).bind(targetId).run()
+				await c.env.DB.prepare(
+					'INSERT INTO reputation (account_id, subscribed_count) VALUES (?1, 1) ON CONFLICT(account_id) DO UPDATE SET subscribed_count = subscribed_count + 1'
+				).bind(id).run()
+			}
+			return c.json({ Success: true, Subscribed: true })
 		}
 	)
 	.post(
@@ -851,13 +860,21 @@ export const socialRoutes = new Hono<App>({ strict: false })
 			if (id === null) return unauthorized(c)
 			const targetId = Number.parseInt(c.req.param('id'), 10)
 			if (Number.isInteger(targetId) && targetId > 0) {
-				await c.env.DB.prepare(
+				const removed = await c.env.DB.prepare(
 					'DELETE FROM player_subscription WHERE subscriber_id = ?1 AND subscribed_to_id = ?2'
 				)
 					.bind(id, targetId)
 					.run()
+				if (Number((removed as { meta?: { changes?: number } }).meta?.changes ?? 0) > 0) {
+					await c.env.DB.prepare(
+						'UPDATE reputation SET subscriber_count = MAX(subscriber_count - 1, 0) WHERE account_id = ?1'
+					).bind(targetId).run()
+					await c.env.DB.prepare(
+						'UPDATE reputation SET subscribed_count = MAX(subscribed_count - 1, 0) WHERE account_id = ?1'
+					).bind(id).run()
+				}
 			}
-			return c.json({ Success: true })
+			return c.json({ Success: true, Subscribed: false })
 		}
 	)
 	.get(
