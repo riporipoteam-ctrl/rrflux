@@ -1264,10 +1264,6 @@ fn do_play(
     //     }
     // }
 
-    // v1.1.72: ship the 9 radio station mixes as local files in the install so
-    // playback never depends on streaming 60 s chunks over a slow link.
-    ensure_radio_pack(dir, msg_tx);
-
     if let Some(server) = server {
         send(92, "Waiting for local room server…");
         let _ = server.join();
@@ -1277,76 +1273,6 @@ fn do_play(
     std::thread::sleep(Duration::from_millis(800));
     let _ = gui_tx.send(LibMsg::CloseGui);
     std::process::exit(0);
-}
-
-/// Local radio pack: 9 full station mixes stored in `<install>/Radio/`.
-/// Downloaded once (missing/short files only) before launch; the patch plays the
-/// local MP3s directly, so music cannot stop when the network hiccups.
-fn ensure_radio_pack(dir: &Path, msg_tx: &Sender<LibMsg>) {
-    const PACK: [(&str, u64); 9] = [
-        ("42-flux-fm.mp3", 23_844_362),
-        ("43-neon-fm.mp3", 24_041_848),
-        ("44-f-rock.mp3", 24_036_832),
-        ("45-lobby-classics.mp3", 23_846_243),
-        ("46-velvet-fm.mp3", 21_702_426),
-        ("47-strobe-fm.mp3", 19_593_090),
-        ("48-perreo-fm.mp3", 21_542_556),
-        ("49-rimo-ctrl-fm.mp3", 21_733_146),
-        ("50-north-pole-fm.mp3", 31_592_385),
-    ];
-    let radio_dir = dir.join("Radio");
-    let missing: Vec<(&str, u64)> = PACK
-        .iter()
-        .copied()
-        .filter(|(name, size)| {
-            let p = radio_dir.join(name);
-            std::fs::metadata(&p).map(|m| m.len() == *size).unwrap_or(false) == false
-        })
-        .collect();
-    if missing.is_empty() {
-        return;
-    }
-    if let Err(e) = std::fs::create_dir_all(&radio_dir) {
-        eprintln!("[radio-pack] mkdir failed: {e}");
-        return;
-    }
-    let rt = match tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-    {
-        Ok(rt) => rt,
-        Err(e) => {
-            eprintln!("[radio-pack] runtime failed: {e}");
-            return;
-        }
-    };
-    let client = match reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(30))
-        .build()
-    {
-        Ok(c) => c,
-        Err(e) => {
-            eprintln!("[radio-pack] client failed: {e}");
-            return;
-        }
-    };
-    let total = missing.len();
-    for (i, (name, size)) in missing.iter().enumerate() {
-        let _ = msg_tx.send(LibMsg::Progress {
-            percent: 88,
-            stage: format!("Downloading radio music ({}/{})…", i + 1, total),
-            detail: (*name).to_string(),
-        });
-        let url = format!(
-            "https://github.com/riporipoteam-ctrl/rrflux/releases/download/radio-update50/{}",
-            name
-        );
-        let dest = radio_dir.join(name);
-        match rt.block_on(crate::download(&client, &url, &dest, None, Some(*size), name, None)) {
-            Ok(()) => println!("[radio-pack] {name} ready"),
-            Err(e) => eprintln!("[radio-pack] {name} failed: {e}"),
-        }
-    }
 }
 
 /// Uninstall: remove the game directory and shortcuts.
