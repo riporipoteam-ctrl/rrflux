@@ -1,0 +1,89 @@
+## config split NEEDED / pairip strings
+### readelf -d libmain.so NEEDED
+ 0x0000000000000001 (NEEDED)             Shared library: [liblog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]
+ 0x000000000000000e (SONAME)             Library soname: [libmain.so]
+### libmain.so pairip strings
+### readelf -d libunity.so NEEDED
+ 0x0000000000000001 (NEEDED)             Shared library: [libpairipcore.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libandroid.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [liblog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libz.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libEGL.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libmediandk.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]
+ 0x000000000000000e (SONAME)             Library soname: [libunity.so]
+### libunity.so pairip strings
+libpairipcore.so
+### readelf -d libil2cpp.so NEEDED
+ 0x0000000000000001 (NEEDED)             Shared library: [libpairipcore.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [liblog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]
+ 0x000000000000000e (SONAME)             Library soname: [libil2cpp.so]
+### libil2cpp.so pairip strings
+libpairipcore.so
+### libpairipcore exports/imports
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [liblog.so]
+ 0x000000000000000e (SONAME)             Library soname: [libpairipcore.so]
+000000000005a460 T ExecuteProgram
+00000000000756ac T JNI_OnLoad
+0000000000075368 T JNI_OnUnload
+### base dex loadLibrary/pairipcore strings
+'Lcom/pairip/VMRunner$VMRunnerException;
+Lcom/pairip/VMRunner$1;
+Lcom/pairip/VMRunner;
+VMRunner
+VMRunner.java
+VMRunnerException
+loadLibrary
+pairipcore
+### base apk entry list
+Archive:  probe/splits/com.AgainstGravity.RecRoom.apk
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+    34604  1981-01-01 01:01   AndroidManifest.xml
+     1738  1981-01-01 01:01   DebugProbesKt.bin
+        6  1981-01-01 01:01   META-INF/androidx.activity_activity.version
+        6  1981-01-01 01:01   META-INF/androidx.annotation_annotation-experimental.version
+        6  1981-01-01 01:01   META-INF/androidx.arch.core_core-runtime.version
+        6  1981-01-01 01:01   META-INF/androidx.core_core-ktx.version
+        6  1981-01-01 01:01   META-INF/androidx.core_core.version
+        6  1981-01-01 01:01   META-INF/androidx.customview_customview.version
+        6  1981-01-01 01:01   META-INF/androidx.documentfile_documentfile.version
+        6  1981-01-01 01:01   META-INF/androidx.exifinterface_exifinterface.version
+        6  1981-01-01 01:01   META-INF/androidx.fragment_fragment.version
+        6  1981-01-01 01:01   META-INF/androidx.legacy_legacy-support-core-utils.version
+        6  1981-01-01 01:01   META-INF/androidx.lifecycle_lifecycle-livedata-core.version
+        6  1981-01-01 01:01   META-INF/androidx.lifecycle_lifecycle-livedata.version
+        6  1981-01-01 01:01   META-INF/androidx.lifecycle_lifecycle-runtime.version
+        6  1981-01-01 01:01   META-INF/androidx.lifecycle_lifecycle-service.version
+        6  1981-01-01 01:01   META-INF/androidx.lifecycle_lifecycle-viewmodel-savedstate.version
+        6  1981-01-01 01:01   META-INF/androidx.lifecycle_lifecycle-viewmodel.version
+        6  1981-01-01 01:01   META-INF/androidx.loader_loader.version
+        6  1981-01-01 01:01   META-INF/androidx.localbroadcastmanager_localbroadcastmanager.version
+        6  1981-01-01 01:01   META-INF/androidx.print_print.version
+       13  1981-01-01 01:01   META-INF/androidx.privacysandbox.ads_ads-adservices-java.version
+       13  1981-01-01 01:01   META-INF/androidx.privacysandbox.ads_ads-adservices.version
+        6  1981-01-01 01:01   META-INF/androidx.room_room-runtime.version
+        6  1981-01-01 01:01   META-INF/androidx.savedstate_savedstate.version
+        6  1981-01-01 01:01   META-INF/androidx.sqlite_sqlite-framework.version
+        6  1981-01-01 01:01   META-INF/androidx.sqlite_sqlite.version
+        6  1981-01-01 01:01   META-INF/androidx.startup_startup-runtime.version
+        6  1981-01-01 01:01   META-INF/androidx.tracing_tracing.version
+        6  1981-01-01 01:01   META-INF/androidx.versionedparcelable_versionedparcelable.version
+        6  1981-01-01 01:01   META-INF/androidx.viewpager_viewpager.version
+        6  1981-01-01 01:01   META-INF/androidx.work_work-runtime.version
+       56  1981-01-01 01:01   META-INF/com/android/build/gradle/app-metadata.properties
+       78  1981-01-01 01:01   META-INF/com.android.games.engine.build_fingerprint
+        8  1981-01-01 01:01   META-INF/com.google.play.assetdelivery.version
+        5  1981-01-01 01:01   META-INF/kotlinx_coroutines_core.version
+        5  1981-01-01 01:01   META-INF/kotlinx_coroutines_play_services.version
