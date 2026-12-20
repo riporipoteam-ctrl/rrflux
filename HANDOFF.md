@@ -478,3 +478,118 @@ publishes a launcher, so bump version and verify download page after.
 - Local radio root: `~/workspace/fluxrec/radio-update50/`
 - Local station audio root:
   `~/workspace/goals/flux-rec-public-launch/files/radio/`
+
+---
+
+## 11. ANDROID 2026 — HANDOFF FOR ANOTHER AI (2026-12-20, launch day)
+
+Owner Ripoyt demand, verbatim intent: **playable Android TODAY, 2026 build,
+cross-play synced with other devices, everyone seen in same rooms.**
+Older/2023 build is acceptable ONLY if synced/cross-play proven — it is not
+(see walls). Do not publish an Android download until login + same Rec Center
+instance with a PC player seen moving/chat is proven on a real device.
+No fake "done", no emulator-crash loops as proof.
+
+### Copy-paste prompt for the next AI
+
+```text
+You are taking over Flux Rec Android. Read HANDOFF.md section 11 in
+github.com/riporipoteam-ctrl/rrflux first, then the mobile/android code and
+tachyon-server STATUS/docs. Owner Ripoyt needs a PLAYABLE 2026 Android build
+with cross-play: same account, same Rec Center instance as PC players,
+everyone seen moving/chatting. 2023/older is only acceptable if that exact
+cross-play is proven (previous work says it cannot: Photon vs Tachyon).
+Known walls: PairIP/Play licence logo->white->Google Play redirect on
+untouched 2026 phone build (game delisted Jun 2026), re-sign crashes
+libpairipcore.so, TLS pinning to hardcoded ns.rec.net, Tachyon stock-key
+gate. Companion v0.5.3/v0.5.4, Quest APK phone test, and PC streaming
+stopgap already exist — do not redo them blindly. Find a legitimate route
+to a working 2026 Android client (authorized non-PairIP flavour, Quest APK
+adaptation, Play library reinstall path, server/config seam, or clean-room
+client), build it, test on a real ARM64 device or cloud real device (not a
+crashing emulator), and prove login + cross-play with screenshot/log.
+Report plainly what works, what wall remains, and never publish a download
+that white-screens or redirects to Google Play. No secrets in commits.
+Owner has no card/PayPal; free routes only. Flux Rec is public, team is
+Ripo Team, no location/timezone mentions in anything user-visible.
+```
+
+### Walls confirmed 2026-12-20 (swarm + Tony/Astra consult; Tony 503, Astra agreed no confirmed native route)
+
+1. **PairIP / Play licence (fatal for untouched 2026 phone build):**
+   logo -> white screen -> Google Play, before server bootstrap. Not a
+   VPN/DNS/activity bug. Game delisted Jun 2026 shutdown; Play-first install
+   unavailable to new users. Only exception: same Google account that
+   originally installed may reinstall via Play -> Manage apps -> Not
+   installed. If absent there, dead. Do NOT uninstall expecting reinstall.
+   Re-signing crashes `libpairipcore.so`. Sideload/cloud installer is not
+   Play, so cloud real-device reproduces the redirect.
+2. **TLS bootstrap:** hardcoded `ns.rec.net` + certificate pinning. DNS/VPN
+   redirect to workers.dev fails Cloudflare SNI routing, cert hostname, and
+   pinning. Own-domain cert cannot fix. PC works only via patch DLL
+   config/hook; stock Android has no operator config seam.
+3. **Tachyon stock key:** plaintext fallback gate implemented in
+   tachyon-server, default OFF, self-test passed (simulated stock client
+   approved, plaintext room/voice relay parity). Security warning:
+   unauthenticated account-claim risk — keep gate OFF in prod until bound to
+   matchmaking presence/join token. Login never reaches Tachyon anyway.
+4. **2023/older dead for cross-play:** early-2023 Android is Photon-only
+   (Tachyon/LiteNetLib/Netcode absent), PC 2026 rooms are Tachyon,
+   matchmaking segregates builds (`crossBuildRefusal`, own-build instances),
+   2026-saved rooms exceed 2023 scene persistence version. Nov-2023 already
+   has PairIP, so no build is both re-signable and Tachyon-speaking.
+
+### What already exists (do not redo blindly)
+
+- **Companion v0.5.3** (`mobile/android`, debug-signed test APK): Play-first
+  flow (game absent -> Install from Google Play, return auto-detects -> Play;
+  sideloaded -> warning + fix steps), large-XAPK installer fixed
+  (ZipFile/zip64, `.part`+size verify, resume/cache, `__MACOSX` skip, real
+  1.44GB bundle test passed, 4 splits verified), VPN gate hardened
+  (foreground service, fail-closed, Private DNS hostname detection/block,
+  pre-warm). No PairIP/license bypass, no installer spoof.
+- **Companion v0.5.4 diagnostics:** blocks sideload loop, shows
+  installer/version/signature/splits, fallback never auto-launches. Not a
+  launch fix.
+- **Quest APK phone test kit:** same 2026032301, Tachyon present, no PairIP,
+  re-sign OK — but XR pre-init/VrApi, Meta entitlement, VR rig/input, no 2D
+  activity, 1.37GB OBB scoped-storage. Expected black/title/no input.
+  Needs real ARM64 phone; emulator has no KVM and never booted — emulator
+  testing is invalid here.
+- **PC streaming stopgap (playable today, not native):** Steam Link fastest
+  (~5 min), Sunshine+Moonlight best (~10 min), free/no card. PC runs Flux
+  Rec, Android screen+touch/gamepad, same account/Rec Center/PC players
+  seen. Host PC per player, not a public native release.
+- **Cloud real device:** Firebase Device Streaming Spark 30 min/mo no card
+  best controlled reproduction; Kobiton ~240 min existing; BrowserStack
+  free 1 min/device dead, paid card dead. None fixes licence/TLS.
+- **PC/iOS conversion dead:** IL2CPP native per-platform,
+  Addressables/shaders/plugins target-baked, no Unity source in workspace.
+
+### Exact next steps for the next AI
+
+1. Owner checks Play -> Manage apps -> Not installed -> Rec Room Install
+   button. Absent = Play route dead everywhere. If present: install from
+   Play on own phone, companion VPN up before launch, capture login/TLS
+   result (Play redirect vs TLS/login error decides fatality in practice).
+2. Real ARM64 Android phone (USB or cloud): run Quest APK test script,
+   capture screenshot/logcat first launch. Black vs flat title vs login
+   decides Quest-phone rationality.
+3. Only scalable native route: authorized non-PairIP phone flavour + hook
+   (port runtime hook: Tachyon key swap, endpoint/TLS config). Source/flavour
+   currently unavailable — obtaining it is the unblock, not more companion
+   tweaks.
+4. Clean-room client or PC streaming are the only playable Android routes
+   today; streaming guide already delivered to owner.
+5. Proof gate before any Android download publish: real-device login +
+   same Rec Center instance with PC player seen moving/chat, screenshot/log.
+   Until then: no Android button/download claiming playable.
+
+### Owner rules that apply
+
+- No card at all (incl. debit), no PayPal — never recommend card-gated routes.
+- Judges by what he can open/see working; merged code != done.
+- Same 2026 build everywhere; older only if cross-play proven.
+- Companion updates must not force game re-download.
+- No location/timezone mentions user-visible. Flux Rec public, Ripo Team.
+- Secrets never in chat/commits; secure entry only.
