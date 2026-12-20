@@ -1,0 +1,94 @@
+## libil2cpp interesting strings
+### UnityTlsContext
+0
+### VerifyCallback
+0
+### BestHTTP
+0
+### Tachyon
+0
+### Photon
+2
+RecRoom.Networking.PhotonImpl.Runtime.dll
+Circuits.All.Injection.PhotonNetSystem.dll
+### ovrplatformloader
+1
+ovrplatformloader
+### ovr_Message_IsError
+1
+ovr_Message_IsError
+### pairip
+0
+### libpairipcore
+0
+### UnityPlayerActivity
+0
+## libmain strings
+Android
+7779620
+__cxa_atexit
+__cxa_finalize
+JNI_OnLoad
+__stack_chk_fail
+dlclose
+dlerror
+dlopen
+dlsym
+malloc
+memcpy
+snprintf
+libdl.so
+libc.so
+liblog.so
+libm.so
+libmain.so
+com/unity3d/player/NativeLoader
+Unable to load library: %s [%s]
+libil2cpp.so
+JNI_OnUnload
+(Ljava/lang/String;)Z
+Unable to retrieve Java VM
+JNI_OnLoad
+Unsupported VM version
+%s/%s
+libunity.so
+unload
+JNI_OnLoad
+__cxa_atexit
+__cxa_finalize
+__stack_chk_fail
+dlclose
+dlerror
+dlopen
+dlsym
+libc.so
+libdl.so
+libfluxrec_mobile.so
+liblog.so
+libm.so
+libmain.so
+malloc
+memcpy
+snprintf
+.comment
+.data
+.data.rel.ro
+.dynamic
+.dynstr
+.dynsym
+.eh_frame
+.eh_frame_hdr
+.fini_array
+.gnu.hash
+.gnu.version
+.gnu.version_r
+.gnu_debuglink
+.got.plt
+.note.android.ident
+.note.gnu.build-id
+.note.unity
+.rela.dyn
+.rela.plt
+.rodata
+.shstrtab
+.text

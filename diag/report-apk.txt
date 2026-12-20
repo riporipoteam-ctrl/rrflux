@@ -1,0 +1,533 @@
+## aapt2 badging (filtered)
+package: name='com.AgainstGravity.RecRoom' versionCode='3715161' versionName='2026032301' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+install-location:'auto'
+minSdkVersion:'29'
+targetSdkVersion:'32'
+uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE'
+uses-permission: name='android.permission.READ_EXTERNAL_STORAGE'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.RECORD_AUDIO'
+uses-permission: name='android.permission.MODIFY_AUDIO_SETTINGS'
+uses-permission: name='com.android.vending.BILLING'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='com.google.android.c2dm.permission.RECEIVE'
+uses-permission: name='com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE'
+uses-permission: name='com.android.vending.CHECK_LICENSE'
+uses-permission: name='com.google.android.gms.permission.AD_ID'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_DATA_SYNC'
+uses-permission: name='android.permission.ACCESS_ADSERVICES_ATTRIBUTION'
+uses-permission: name='android.permission.ACCESS_ADSERVICES_AD_ID'
+uses-permission: name='com.AgainstGravity.RecRoom.permission.C2D_MESSAGE'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='com.AgainstGravity.RecRoom.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'Rec Room'
+application-icon-120:'res/Qu.xml'
+application-icon-160:'res/Qu.xml'
+application-icon-240:'res/Qu.xml'
+application-icon-320:'res/Qu.xml'
+application-icon-480:'res/Qu.xml'
+application-icon-640:'res/Qu.xml'
+application-icon-65534:'res/Qu.xml'
+application: label='Rec Room' icon='res/Qu.xml'
+uses-library-not-required:'android.ext.adservices'
+feature-group: label=''
+  uses-gl-es: '0x30001'
+  uses-feature-not-required: name='android.hardware.microphone'
+  uses-feature: name='android.hardware.opengles.aep'
+  uses-feature-not-required: name='android.hardware.touchscreen'
+  uses-feature-not-required: name='android.hardware.touchscreen.multitouch'
+  uses-feature-not-required: name='android.hardware.touchscreen.multitouch.distinct'
+  uses-feature: name='android.hardware.vr.headtracking' version='1'
+  uses-feature-not-required: name='android.hardware.vulkan.version'
+  uses-feature: name='android.hardware.screen.landscape'
+  uses-implied-feature: name='android.hardware.screen.landscape' reason='one or more activities have specified a landscape orientation'
+main
+other-activities
+other-receivers
+other-services
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--' 'af' 'am' 'ar' 'as' 'az' 'be' 'bg' 'bn' 'bs' 'ca' 'cs' 'da' 'de' 'el' 'en-AU' 'en-CA' 'en-GB' 'en-IN' 'en-XC' 'es' 'es-US' 'et' 'eu' 'fa' 'fi' 'fr' 'fr-CA' 'gl' 'gu' 'hi' 'hr' 'hu' 'hy' 'in' 'is' 'it' 'iw' 'ja' 'ka' 'kk' 'km' 'kn' 'ko' 'ky' 'lo' 'lt' 'lv' 'mk' 'ml' 'mn' 'mr' 'ms' 'my' 'nb' 'ne' 'nl' 'or' 'pa' 'pl' 'pt' 'pt-BR' 'pt-PT' 'ro' 'ru' 'si' 'sk' 'sl' 'sq' 'sr' 'sr-Latn' 'sv' 'sw' 'ta' 'te' 'th' 'tl' 'tr' 'uk' 'ur' 'uz' 'vi' 'zh-CN' 'zh-HK' 'zh-TW' 'zu'
+densities: '120' '160' '240' '320' '480' '640' '65534'
+native-code: 'arm64-v8a'
+
+## manifest xmltree
+N: android=http://schemas.android.com/apk/res/android (line=2)
+  E: manifest (line=2)
+    A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=3715161
+    A: http://schemas.android.com/apk/res/android:versionName(0x0101021c)="2026032301" (Raw: "2026032301")
+    A: http://schemas.android.com/apk/res/android:installLocation(0x010102b7)=0
+    A: http://schemas.android.com/apk/res/android:compileSdkVersion(0x01010572)=34
+    A: http://schemas.android.com/apk/res/android:compileSdkVersionCodename(0x01010573)="14" (Raw: "14")
+    A: package="com.AgainstGravity.RecRoom" (Raw: "com.AgainstGravity.RecRoom")
+    A: platformBuildVersionCode=34
+    A: platformBuildVersionName=14
+      E: uses-sdk (line=8)
+        A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=29
+        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=32
+      E: supports-screens (line=12)
+        A: http://schemas.android.com/apk/res/android:anyDensity(0x0101026c)=true
+        A: http://schemas.android.com/apk/res/android:smallScreens(0x01010284)=true
+        A: http://schemas.android.com/apk/res/android:normalScreens(0x01010285)=true
+        A: http://schemas.android.com/apk/res/android:largeScreens(0x01010286)=true
+        A: http://schemas.android.com/apk/res/android:xlargeScreens(0x010102bf)=true
+      E: uses-permission (line=19)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.WRITE_EXTERNAL_STORAGE" (Raw: "android.permission.WRITE_EXTERNAL_STORAGE")
+      E: uses-permission (line=20)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.READ_EXTERNAL_STORAGE" (Raw: "android.permission.READ_EXTERNAL_STORAGE")
+      E: uses-permission (line=21)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.INTERNET" (Raw: "android.permission.INTERNET")
+      E: uses-permission (line=22)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.ACCESS_NETWORK_STATE" (Raw: "android.permission.ACCESS_NETWORK_STATE")
+      E: uses-permission (line=23)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.RECORD_AUDIO" (Raw: "android.permission.RECORD_AUDIO")
+      E: uses-permission (line=24)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.MODIFY_AUDIO_SETTINGS" (Raw: "android.permission.MODIFY_AUDIO_SETTINGS")
+      E: uses-feature (line=26)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.hardware.vr.headtracking" (Raw: "android.hardware.vr.headtracking")
+        A: http://schemas.android.com/apk/res/android:required(0x0101028e)=true
+        A: http://schemas.android.com/apk/res/android:version(0x01010519)=1
+      E: uses-feature (line=30)
+        A: http://schemas.android.com/apk/res/android:glEsVersion(0x01010281)=0x00030001
+      E: uses-feature (line=31)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.hardware.opengles.aep" (Raw: "android.hardware.opengles.aep")
+        A: http://schemas.android.com/apk/res/android:required(0x0101028e)=true
+      E: uses-feature (line=34)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.hardware.vulkan.version" (Raw: "android.hardware.vulkan.version")
+        A: http://schemas.android.com/apk/res/android:required(0x0101028e)=false
+      E: uses-feature (line=37)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.hardware.microphone" (Raw: "android.hardware.microphone")
+        A: http://schemas.android.com/apk/res/android:required(0x0101028e)=false
+      E: uses-feature (line=40)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.hardware.touchscreen" (Raw: "android.hardware.touchscreen")
+        A: http://schemas.android.com/apk/res/android:required(0x0101028e)=false
+      E: uses-feature (line=43)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.hardware.touchscreen.multitouch" (Raw: "android.hardware.touchscreen.multitouch")
+        A: http://schemas.android.com/apk/res/android:required(0x0101028e)=false
+      E: uses-feature (line=46)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.hardware.touchscreen.multitouch.distinct" (Raw: "android.hardware.touchscreen.multitouch.distinct")
+        A: http://schemas.android.com/apk/res/android:required(0x0101028e)=false
+      E: uses-permission (line=50)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.android.vending.BILLING" (Raw: "com.android.vending.BILLING")
+      E: queries (line=52)
+          E: intent (line=53)
+              E: action (line=54)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.android.vending.billing.InAppBillingService.BIND" (Raw: "com.android.vending.billing.InAppBillingService.BIND")
+          E: intent (line=56)
+              E: action (line=57)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.apps.play.billingtestcompanion.BillingOverrideService.BIND" (Raw: "com.google.android.apps.play.billingtestcompanion.BillingOverrideService.BIND")
+          E: intent (line=59)
+              E: action (line=60)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.singular.preinstall.READ_PERMISSION_SINGULAR" (Raw: "com.singular.preinstall.READ_PERMISSION_SINGULAR")
+          E: package (line=63)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.facebook.katana" (Raw: "com.facebook.katana")
+          E: package (line=64)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.instagram.android" (Raw: "com.instagram.android")
+      E: uses-permission (line=67)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.POST_NOTIFICATIONS" (Raw: "android.permission.POST_NOTIFICATIONS")
+      E: uses-permission (line=68)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.WAKE_LOCK" (Raw: "android.permission.WAKE_LOCK")
+      E: uses-permission (line=69)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.c2dm.permission.RECEIVE" (Raw: "com.google.android.c2dm.permission.RECEIVE")
+      E: uses-permission (line=70)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE" (Raw: "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE")
+      E: uses-permission (line=71)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.android.vending.CHECK_LICENSE" (Raw: "com.android.vending.CHECK_LICENSE")
+      E: uses-permission (line=72)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.gms.permission.AD_ID" (Raw: "com.google.android.gms.permission.AD_ID")
+      E: uses-permission (line=74)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.FOREGROUND_SERVICE" (Raw: "android.permission.FOREGROUND_SERVICE")
+      E: uses-permission (line=75)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.FOREGROUND_SERVICE_DATA_SYNC" (Raw: "android.permission.FOREGROUND_SERVICE_DATA_SYNC")
+      E: uses-permission (line=76)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" (Raw: "android.permission.ACCESS_ADSERVICES_ATTRIBUTION")
+      E: uses-permission (line=77)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.ACCESS_ADSERVICES_AD_ID" (Raw: "android.permission.ACCESS_ADSERVICES_AD_ID")
+      E: permission (line=79)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.AgainstGravity.RecRoom.permission.C2D_MESSAGE" (Raw: "com.AgainstGravity.RecRoom.permission.C2D_MESSAGE")
+        A: http://schemas.android.com/apk/res/android:protectionLevel(0x01010009)=0x00000002
+      E: uses-permission (line=83)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.AgainstGravity.RecRoom.permission.C2D_MESSAGE" (Raw: "com.AgainstGravity.RecRoom.permission.C2D_MESSAGE")
+      E: uses-permission (line=84)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.RECEIVE_BOOT_COMPLETED" (Raw: "android.permission.RECEIVE_BOOT_COMPLETED")
+      E: permission (line=86)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.AgainstGravity.RecRoom.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" (Raw: "com.AgainstGravity.RecRoom.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        A: http://schemas.android.com/apk/res/android:protectionLevel(0x01010009)=0x00000002
+      E: uses-permission (line=90)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.AgainstGravity.RecRoom.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" (Raw: "com.AgainstGravity.RecRoom.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+      E: application (line=92)
+        A: http://schemas.android.com/apk/res/android:label(0x01010001)=@0x7f0b0007
+        A: http://schemas.android.com/apk/res/android:icon(0x01010002)=@0x7f090000
+        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+        A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=true
+        A: http://schemas.android.com/apk/res/android:networkSecurityConfig(0x01010527)=@0x7f0e0001
+        A: http://schemas.android.com/apk/res/android:appComponentFactory(0x0101057a)="androidx.core.app.CoreComponentFactory" (Raw: "androidx.core.app.CoreComponentFactory")
+          E: meta-data (line=99)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="unityplayer.SkipPermissionsDialog" (Raw: "unityplayer.SkipPermissionsDialog")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=false
+          E: meta-data (line=102)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.oculus.supportedDevices" (Raw: "com.oculus.supportedDevices")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)="quest2" (Raw: "quest2")
+          E: meta-data (line=105)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="unity.splash-mode" (Raw: "unity.splash-mode")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=2
+          E: meta-data (line=108)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="unity.splash-enable" (Raw: "unity.splash-enable")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=true
+          E: meta-data (line=111)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="unity.launch-fullscreen" (Raw: "unity.launch-fullscreen")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=true
+          E: meta-data (line=114)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="unity.render-outside-safearea" (Raw: "unity.render-outside-safearea")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=true
+          E: meta-data (line=117)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="notch.config" (Raw: "notch.config")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)="portrait|landscape" (Raw: "portrait|landscape")
+          E: meta-data (line=120)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="unity.auto-report-fully-drawn" (Raw: "unity.auto-report-fully-drawn")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=true
+          E: meta-data (line=123)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="unity.auto-set-game-state" (Raw: "unity.auto-set-game-state")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=true
+          E: meta-data (line=126)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="unity.strip-engine-code" (Raw: "unity.strip-engine-code")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=false
+          E: activity (line=130)
+            A: http://schemas.android.com/apk/res/android:theme(0x01010000)=@0x7f0c0007
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.unity3d.player.UnityPlayerActivity" (Raw: "com.unity3d.player.UnityPlayerActivity")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=true
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true
+            A: http://schemas.android.com/apk/res/android:taskAffinity(0x01010012)=""
+            A: http://schemas.android.com/apk/res/android:excludeFromRecents(0x01010017)=true
+            A: http://schemas.android.com/apk/res/android:launchMode(0x0101001d)=2
+            A: http://schemas.android.com/apk/res/android:screenOrientation(0x0101001e)=0
+            A: http://schemas.android.com/apk/res/android:configChanges(0x0101001f)=0x000017f0
+            A: http://schemas.android.com/apk/res/android:hardwareAccelerated(0x010102d3)=false
+            A: http://schemas.android.com/apk/res/android:resizeableActivity(0x010104f6)=false
+              E: intent-filter (line=142)
+                  E: category (line=143)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.category.INFO" (Raw: "android.intent.category.INFO")
+                  E: action (line=145)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.MAIN" (Raw: "android.intent.action.MAIN")
+                  E: category (line=147)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.oculus.intent.category.VR" (Raw: "com.oculus.intent.category.VR")
+              E: meta-data (line=150)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.oculus.vr.focusaware" (Raw: "com.oculus.vr.focusaware")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)=true
+          E: meta-data (line=155)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.oculus.ossplash" (Raw: "com.oculus.ossplash")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=true
+          E: meta-data (line=158)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.oculus.ossplash.colorspace" (Raw: "com.oculus.ossplash.colorspace")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)="Rec.709" (Raw: "Rec.709")
+          E: meta-data (line=161)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.samsung.android.vr.application.mode" (Raw: "com.samsung.android.vr.application.mode")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)="vr_only" (Raw: "vr_only")
+          E: meta-data (line=164)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.unity.xr.oculus.LowOverheadMode" (Raw: "com.unity.xr.oculus.LowOverheadMode")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=true
+          E: meta-data (line=167)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.unity.xr.oculus.LateLatching" (Raw: "com.unity.xr.oculus.LateLatching")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=false
+          E: meta-data (line=170)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.unity.xr.oculus.LateLatchingDebug" (Raw: "com.unity.xr.oculus.LateLatchingDebug")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=false
+          E: meta-data (line=173)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.play.billingclient.version" (Raw: "com.google.android.play.billingclient.version")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)="8.0.0" (Raw: "8.0.0")
+          E: activity (line=177)
+            A: http://schemas.android.com/apk/res/android:theme(0x01010000)=@0x01030010
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.android.billingclient.api.ProxyBillingActivity" (Raw: "com.android.billingclient.api.ProxyBillingActivity")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:configChanges(0x0101001f)=0x000005b0
+          E: activity (line=182)
+            A: http://schemas.android.com/apk/res/android:theme(0x01010000)=@0x01030010
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.android.billingclient.api.ProxyBillingActivityV2" (Raw: "com.android.billingclient.api.ProxyBillingActivityV2")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:configChanges(0x0101001f)=0x000005b0
+          E: activity (line=187)
+            A: http://schemas.android.com/apk/res/android:theme(0x01010000)=@0x01030010
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.gms.auth.api.signin.internal.SignInHubActivity" (Raw: "com.google.android.gms.auth.api.signin.internal.SignInHubActivity")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:excludeFromRecents(0x01010017)=true
+          E: service (line=196)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.gms.auth.api.signin.RevocationBoundService" (Raw: "com.google.android.gms.auth.api.signin.RevocationBoundService")
+            A: http://schemas.android.com/apk/res/android:permission(0x01010006)="com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION" (Raw: "com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true
+            A: http://schemas.android.com/apk/res/android:visibleToInstantApps(0x01010531)=true
+          E: service (line=201)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components.ComponentDiscoveryService" (Raw: "com.google.firebase.components.ComponentDiscoveryService")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=true
+              E: meta-data (line=205)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.dynamiclinks.FirebaseDynamicLinksKtxRegistrar" (Raw: "com.google.firebase.components:com.google.firebase.dynamiclinks.FirebaseDynamicLinksKtxRegistrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+              E: meta-data (line=208)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.dynamiclinks.internal.FirebaseDynamicLinkRegistrar" (Raw: "com.google.firebase.components:com.google.firebase.dynamiclinks.internal.FirebaseDynamicLinkRegistrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+              E: meta-data (line=211)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingKtxRegistrar" (Raw: "com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingKtxRegistrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+              E: meta-data (line=214)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar" (Raw: "com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+              E: meta-data (line=217)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.iid.Registrar" (Raw: "com.google.firebase.components:com.google.firebase.iid.Registrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+              E: meta-data (line=220)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar" (Raw: "com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+              E: meta-data (line=223)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsKtxRegistrar" (Raw: "com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsKtxRegistrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+              E: meta-data (line=226)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar" (Raw: "com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+              E: meta-data (line=229)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.ktx.FirebaseCommonLegacyRegistrar" (Raw: "com.google.firebase.components:com.google.firebase.ktx.FirebaseCommonLegacyRegistrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+              E: meta-data (line=232)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar" (Raw: "com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+              E: meta-data (line=235)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar" (Raw: "com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="com.google.firebase.components.ComponentRegistrar" (Raw: "com.google.firebase.components.ComponentRegistrar")
+          E: receiver (line=240)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.iid.FirebaseInstanceIdReceiver" (Raw: "com.google.firebase.iid.FirebaseInstanceIdReceiver")
+            A: http://schemas.android.com/apk/res/android:permission(0x01010006)="com.google.android.c2dm.permission.SEND" (Raw: "com.google.android.c2dm.permission.SEND")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true
+              E: intent-filter (line=244)
+                  E: action (line=245)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.c2dm.intent.RECEIVE" (Raw: "com.google.android.c2dm.intent.RECEIVE")
+              E: meta-data (line=248)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.gms.cloudmessaging.FINISHED_AFTER_HANDLED" (Raw: "com.google.android.gms.cloudmessaging.FINISHED_AFTER_HANDLED")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)=true
+          E: service (line=256)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.messaging.FirebaseMessagingService" (Raw: "com.google.firebase.messaging.FirebaseMessagingService")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=true
+              E: intent-filter (line=260)
+                A: http://schemas.android.com/apk/res/android:priority(0x0101001c)=-500
+                  E: action (line=261)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.MESSAGING_EVENT" (Raw: "com.google.firebase.MESSAGING_EVENT")
+          E: receiver (line=265)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.gms.measurement.AppMeasurementReceiver" (Raw: "com.google.android.gms.measurement.AppMeasurementReceiver")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=true
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+          E: service (line=271)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.gms.measurement.AppMeasurementService" (Raw: "com.google.android.gms.measurement.AppMeasurementService")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=true
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+          E: service (line=275)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.gms.measurement.AppMeasurementJobService" (Raw: "com.google.android.gms.measurement.AppMeasurementJobService")
+            A: http://schemas.android.com/apk/res/android:permission(0x01010006)="android.permission.BIND_JOB_SERVICE" (Raw: "android.permission.BIND_JOB_SERVICE")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=true
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+          E: activity (line=281)
+            A: http://schemas.android.com/apk/res/android:theme(0x01010000)=@0x01030010
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.gms.common.api.GoogleApiActivity" (Raw: "com.google.android.gms.common.api.GoogleApiActivity")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+          E: service (line=285)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.play.core.assetpacks.AssetPackExtractionService" (Raw: "com.google.android.play.core.assetpacks.AssetPackExtractionService")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=false
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true
+              E: meta-data (line=289)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.play.core.assetpacks.versionCode" (Raw: "com.google.android.play.core.assetpacks.versionCode")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)=20201
+          E: service (line=293)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.play.core.assetpacks.ExtractionForegroundService" (Raw: "com.google.android.play.core.assetpacks.ExtractionForegroundService")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=false
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:foregroundServiceType(0x01010599)=0x00000001
+          E: provider (line=299)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.provider.FirebaseInitProvider" (Raw: "com.google.firebase.provider.FirebaseInitProvider")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:authorities(0x01010018)="com.AgainstGravity.RecRoom.firebaseinitprovider" (Raw: "com.AgainstGravity.RecRoom.firebaseinitprovider")
+            A: http://schemas.android.com/apk/res/android:initOrder(0x0101001a)=100
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=true
+          E: uses-library (line=306)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.ext.adservices" (Raw: "android.ext.adservices")
+            A: http://schemas.android.com/apk/res/android:required(0x0101028e)=false
+          E: meta-data (line=310)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.gms.version" (Raw: "com.google.android.gms.version")
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=@0x7f070000
+          E: activity (line=313)
+            A: http://schemas.android.com/apk/res/android:theme(0x01010000)=@0x7f0c0006
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.play.core.common.PlayCoreDialogWrapperActivity" (Raw: "com.google.android.play.core.common.PlayCoreDialogWrapperActivity")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:stateNotNeeded(0x01010016)=true
+          E: service (line=319)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.messaging.cpp.ListenerService" (Raw: "com.google.firebase.messaging.cpp.ListenerService")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+              E: intent-filter (line=322)
+                  E: action (line=323)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.MESSAGING_EVENT" (Raw: "com.google.firebase.MESSAGING_EVENT")
+          E: service (line=326)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.firebase.messaging.cpp.RegistrationIntentService" (Raw: "com.google.firebase.messaging.cpp.RegistrationIntentService")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+          E: provider (line=331)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.startup.InitializationProvider" (Raw: "androidx.startup.InitializationProvider")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:authorities(0x01010018)="com.AgainstGravity.RecRoom.androidx-startup" (Raw: "com.AgainstGravity.RecRoom.androidx-startup")
+              E: meta-data (line=335)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.WorkManagerInitializer" (Raw: "androidx.work.WorkManagerInitializer")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="androidx.startup" (Raw: "androidx.startup")
+          E: service (line=340)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.background.systemalarm.SystemAlarmService" (Raw: "androidx.work.impl.background.systemalarm.SystemAlarmService")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=@0x7f020000
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+          E: service (line=345)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.background.systemjob.SystemJobService" (Raw: "androidx.work.impl.background.systemjob.SystemJobService")
+            A: http://schemas.android.com/apk/res/android:permission(0x01010006)="android.permission.BIND_JOB_SERVICE" (Raw: "android.permission.BIND_JOB_SERVICE")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=@0x7f020002
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+          E: service (line=351)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.foreground.SystemForegroundService" (Raw: "androidx.work.impl.foreground.SystemForegroundService")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=@0x7f020001
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+          E: receiver (line=357)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver" (Raw: "androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=true
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+          E: receiver (line=362)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy" (Raw: "androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=false
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+              E: intent-filter (line=367)
+                  E: action (line=368)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.ACTION_POWER_CONNECTED" (Raw: "android.intent.action.ACTION_POWER_CONNECTED")
+                  E: action (line=369)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.ACTION_POWER_DISCONNECTED" (Raw: "android.intent.action.ACTION_POWER_DISCONNECTED")
+          E: receiver (line=372)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy" (Raw: "androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=false
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+              E: intent-filter (line=377)
+                  E: action (line=378)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.BATTERY_OKAY" (Raw: "android.intent.action.BATTERY_OKAY")
+                  E: action (line=379)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.BATTERY_LOW" (Raw: "android.intent.action.BATTERY_LOW")
+          E: receiver (line=382)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy" (Raw: "androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=false
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+              E: intent-filter (line=387)
+                  E: action (line=388)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.DEVICE_STORAGE_LOW" (Raw: "android.intent.action.DEVICE_STORAGE_LOW")
+                  E: action (line=389)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.DEVICE_STORAGE_OK" (Raw: "android.intent.action.DEVICE_STORAGE_OK")
+          E: receiver (line=392)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy" (Raw: "androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=false
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+              E: intent-filter (line=397)
+                  E: action (line=398)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.net.conn.CONNECTIVITY_CHANGE" (Raw: "android.net.conn.CONNECTIVITY_CHANGE")
+          E: receiver (line=401)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.background.systemalarm.RescheduleReceiver" (Raw: "androidx.work.impl.background.systemalarm.RescheduleReceiver")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=false
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+              E: intent-filter (line=406)
+                  E: action (line=407)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.BOOT_COMPLETED" (Raw: "android.intent.action.BOOT_COMPLETED")
+                  E: action (line=408)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.TIME_SET" (Raw: "android.intent.action.TIME_SET")
+                  E: action (line=409)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.TIMEZONE_CHANGED" (Raw: "android.intent.action.TIMEZONE_CHANGED")
+          E: receiver (line=412)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver" (Raw: "androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=@0x7f020000
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+              E: intent-filter (line=417)
+                  E: action (line=418)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.background.systemalarm.UpdateProxies" (Raw: "androidx.work.impl.background.systemalarm.UpdateProxies")
+          E: receiver (line=421)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.impl.diagnostics.DiagnosticsReceiver" (Raw: "androidx.work.impl.diagnostics.DiagnosticsReceiver")
+            A: http://schemas.android.com/apk/res/android:permission(0x01010006)="android.permission.DUMP" (Raw: "android.permission.DUMP")
+            A: http://schemas.android.com/apk/res/android:enabled(0x0101000e)=true
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=false
+              E: intent-filter (line=427)
+                  E: action (line=428)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.work.diagnostics.REQUEST_DIAGNOSTICS" (Raw: "androidx.work.diagnostics.REQUEST_DIAGNOSTICS")
+          E: service (line=432)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" (Raw: "com.google.android.datatransport.runtime.backends.TransportBackendDiscovery")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+              E: meta-data (line=435)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="backend:com.google.android.datatransport.cct.CctBackendFactory" (Raw: "backend:com.google.android.datatransport.cct.CctBackendFactory")
+                A: http://schemas.android.com/apk/res/android:value(0x01010024)="cct" (Raw: "cct")
+          E: service (line=439)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService" (Raw: "com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService")
+            A: http://schemas.android.com/apk/res/android:permission(0x01010006)="android.permission.BIND_JOB_SERVICE" (Raw: "android.permission.BIND_JOB_SERVICE")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+          E: receiver (line=445)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver" (Raw: "com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+          E: service (line=449)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.room.MultiInstanceInvalidationService" (Raw: "androidx.room.MultiInstanceInvalidationService")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:directBootAware(0x01010505)=true
+
+## native libs
+   956512  1981-01-01 01:01   lib/arm64-v8a/libAVProMovieCaptureNative.so
+   714912  1981-01-01 01:01   lib/arm64-v8a/libAVProVideo2Native.so
+   157880  1981-01-01 01:01   lib/arm64-v8a/libAudio360-JNI.so
+  3339440  1981-01-01 01:01   lib/arm64-v8a/libAudio360.so
+  1768192  1981-01-01 01:01   lib/arm64-v8a/libAudioPluginDissonance.so
+    51296  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppAnalytics.so
+  4270944  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppApp-12_10_1.so
+    51304  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppDynamicLinks.so
+    67760  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppMessaging.so
+  3702472  1981-01-01 01:01   lib/arm64-v8a/libOVRPlugin.so
+   281792  1981-01-01 01:01   lib/arm64-v8a/libOculusXRPlugin.so
+  2575144  1981-01-01 01:01   lib/arm64-v8a/libPicoAmbisonicDecoder.so
+  7679440  1981-01-01 01:01   lib/arm64-v8a/libPicoSpatializer.so
+   707696  1981-01-01 01:01   lib/arm64-v8a/libRRTexture.so
+  4534472  1981-01-01 01:01   lib/arm64-v8a/lib_burst_generated.so
+   594632  1981-01-01 01:01   lib/arm64-v8a/libbacktrace-android.so
+  3973120  1981-01-01 01:01   lib/arm64-v8a/libcurl.so
+458657504  1981-01-01 01:01   lib/arm64-v8a/libil2cpp.so
+ 10111752  1981-01-01 01:01   lib/arm64-v8a/libjingle_peerconnection_so.so
+    19104  1981-01-01 01:01   lib/arm64-v8a/libmain.so
+   431224  1981-01-01 01:01   lib/arm64-v8a/libopenxr_loader.so
+   430360  1981-01-01 01:01   lib/arm64-v8a/libopus-recroom.so
+   386960  1981-01-01 01:01   lib/arm64-v8a/libopus.so
+    10120  1981-01-01 01:01   lib/arm64-v8a/libopusJNI.so
+   873024  1981-01-01 01:01   lib/arm64-v8a/libovrplatformloader.so
+   227184  1981-01-01 01:01   lib/arm64-v8a/libpxrplatformloader.so
+   255616  1981-01-01 01:01   lib/arm64-v8a/libresample-rh.so
+    22560  1981-01-01 01:01   lib/arm64-v8a/libsamplerate-android.so
+ 26577960  1981-01-01 01:01   lib/arm64-v8a/libunity.so
+ 14185904  1981-01-01 01:01   lib/arm64-v8a/libwebrtc.so
+   566512  1981-01-01 01:01   assets/lib/arm64-v8a/libdouble-conversion.so
+     4512  1981-01-01 01:01   assets/lib/arm64-v8a/libxplat_perflogger_base_base.so
+   347160  1981-01-01 01:01   assets/lib/arm64-v8a/libxplat_perflogger_conversions_conversions.so
+   184000  1981-01-01 01:01   assets/lib/arm64-v8a/libxplat_perflogger_perflogger.so
+   228992  1981-01-01 01:01   assets/lib/arm64-v8a/libxplat_perflogger_structured_data_structured_data.so
+   147264  1981-01-01 01:01   assets/lib/arm64-v8a/libxplat_perflogger_synchronization_synchronization.so
+   345784  1981-01-01 01:01   assets/lib/arm64-v8a/libxplat_third-party_zstd__zstd.so
+   385056  1981-01-01 01:01   assets/lib/armeabi-v7a/libdouble-conversion.so
+     3824  1981-01-01 01:01   assets/lib/armeabi-v7a/libxplat_perflogger_base_base.so
+   260220  1981-01-01 01:01   assets/lib/armeabi-v7a/libxplat_perflogger_conversions_conversions.so
+   130348  1981-01-01 01:01   assets/lib/armeabi-v7a/libxplat_perflogger_perflogger.so
+   144324  1981-01-01 01:01   assets/lib/armeabi-v7a/libxplat_perflogger_structured_data_structured_data.so
+    87908  1981-01-01 01:01   assets/lib/armeabi-v7a/libxplat_perflogger_synchronization_synchronization.so
+   234216  1981-01-01 01:01   assets/lib/armeabi-v7a/libxplat_third-party_zstd__zstd.so
+   675024  1980-01-01 00:00   lib/arm64-v8a/libfluxrec_mobile.so
+
+## dex entries
+  7908700  1981-01-01 01:01   classes.dex
+  7729060  1981-01-01 01:01   classes2.dex
