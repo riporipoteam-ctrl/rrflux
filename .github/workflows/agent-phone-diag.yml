@@ -1,0 +1,80 @@
+name: Agent Android phone PairIP diagnostics
+
+on:
+  push:
+    branches: [agent/android-phone-pairip]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Android tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "build-tools;35.0.0"
+      - name: Download phone XAPK
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
+          ls -lh "$RUNNER_TEMP/phone.zip"
+      - name: Extract APK splits from XAPK
+        run: |
+          set -euo pipefail
+          mkdir -p diag/phone work
+          unzip -l "$RUNNER_TEMP/phone.zip" > diag/phone/xapk-outer-list.txt
+          unzip -q -o "$RUNNER_TEMP/phone.zip" '*.apk' '*.xapk' 'manifest.json' 'info.json' -d work || unzip -q -o "$RUNNER_TEMP/phone.zip" -d work
+          find work -maxdepth 3 -type f -printf '%s %p\n' | sort -nr > diag/phone/files.txt
+          while IFS= read -r nested; do
+            unzip -l "$nested" > "diag/phone/$(basename "$nested").list.txt" || true
+            unzip -q -o "$nested" '*.apk' 'manifest.json' 'info.json' -d work 2>>diag/phone/unzip.log || true
+          done < <(find work -type f -name '*.xapk' | sort)
+          find work -type f -name '*.apk' -printf '%s %p\n' | sort -nr > diag/phone/apk-list.txt
+      - name: Inspect manifest and PairIP traces
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          OUT=diag/phone/report.txt
+          {
+            echo "## Files"
+            head -100 diag/phone/files.txt
+            echo
+            echo "## APKs"
+            cat diag/phone/apk-list.txt
+            echo
+            for apk in $(find work -type f -name '*.apk' | sort); do
+              n=$(basename "$apk")
+              echo "=============================="
+              echo "APK: $n ($(stat -c%s "$apk") bytes)"
+              echo "--- badging"
+              "$BT/aapt2" dump badging "$apk" 2>&1 | grep -E "^(package:|sdkVersion|targetSdkVersion|native-code|application-label:|launchable-activity:)" || true
+              echo "--- manifest app/activity pairip lines"
+              "$BT/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$RUNNER_TEMP/$n.manifest" 2>&1 || true
+              grep -niE "pairip|application|MainActivity|UnityPlayerActivity|License" "$RUNNER_TEMP/$n.manifest" | head -80 || true
+              echo "--- zip entries pairip/dex/lib"
+              unzip -l "$apk" | grep -Ei "pairip|classes.*dex|lib/.*/lib.*\.so|libmain|libunity" | head -80 || true
+              echo "--- dex strings"
+              rm -rf "$RUNNER_TEMP/dex-$n" && mkdir -p "$RUNNER_TEMP/dex-$n"
+              unzip -q "$apk" 'classes*.dex' -d "$RUNNER_TEMP/dex-$n" 2>/dev/null || true
+              if find "$RUNNER_TEMP/dex-$n" -name '*.dex' | grep -q .; then
+                strings -n 4 "$RUNNER_TEMP/dex-$n"/*.dex | grep -iE "pairip|LicenseClient|VMRunner|SignatureCheck|licensecheck|IntegrityCheck|com\.pairip" | sort -u | head -120 || true
+              fi
+              echo "--- certs"
+              "$BT/apksigner" verify --print-certs "$apk" 2>&1 | head -20 || true
+              echo
+            done
+          } > "$OUT" 2>&1 || true
+          wc -c "$OUT"
+      - name: Commit report
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/phone
+          git commit -m "Add Android 2026 phone XAPK PairIP diagnostics" || true
+          git push
