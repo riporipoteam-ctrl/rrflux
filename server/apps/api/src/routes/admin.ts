@@ -1316,6 +1316,59 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		}
 	)
 
+	.get('/api/admin/v1/players/new', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const limit = Math.min(50, Math.max(1, Number(c.req.query('limit') ?? 25) || 25))
+		const offset = Math.max(0, Number(c.req.query('offset') ?? 0) || 0)
+		const q = (c.req.query('q') ?? '').trim().toLowerCase()
+		const like = q ? `%${q.replace(/[%_\\]/g, '\\$&')}%` : null
+		const where = like
+			? "WHERE lower(json_extract(data, '$.username')) LIKE ?1 ESCAPE '\\' OR lower(json_extract(data, '$.displayName')) LIKE ?1 ESCAPE '\\'"
+			: ''
+		const countRow = like
+			? await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM account ${where}`).bind(like).first<{ n: number }>()
+			: await c.env.DB.prepare('SELECT COUNT(*) AS n FROM account').first<{ n: number }>()
+		const stmt = c.env.DB.prepare(
+			`SELECT account_id, data FROM account ${where} ORDER BY account_id DESC LIMIT ?${like ? 2 : 1} OFFSET ?${like ? 3 : 2}`
+		)
+		const { results } = like
+			? await stmt.bind(like, limit, offset).all<{ account_id: number; data: string }>()
+			: await stmt.bind(limit, offset).all<{ account_id: number; data: string }>()
+		const now = Math.floor(Date.now() / 1000)
+		const presence = await c.env.DB.prepare('SELECT data FROM presence WHERE expires_at > ?1')
+			.bind(now).all<{ data: string }>().catch(() => ({ results: [] as { data: string }[] }))
+		const onlineIds = new Set<number>()
+		for (const r of presence.results ?? []) {
+			try { const p = JSON.parse(r.data); if (typeof p.accountId === 'number') onlineIds.add(p.accountId) } catch {}
+		}
+		const ids = results.map((r) => r.account_id)
+		let linkedIds = new Set<number>()
+		if (ids.length) {
+			const linked = await c.env.DB.prepare(
+				`SELECT account_id FROM flux_social_links WHERE account_id IN (${ids.map(() => '?').join(',')})`
+			).bind(...ids).all<{ account_id: number }>().catch(() => ({ results: [] as { account_id: number }[] }))
+			linkedIds = new Set((linked.results ?? []).map((r) => r.account_id))
+		}
+		const accounts = results.map((r) => {
+			let a: Record<string, unknown> = {}
+			try { a = JSON.parse(r.data) } catch {}
+			return {
+				accountId: r.account_id,
+				username: typeof a.username === 'string' ? a.username : `Player${r.account_id}`,
+				displayName: typeof a.displayName === 'string' ? a.displayName : '',
+				profileImage: typeof a.profileImage === 'string' ? a.profileImage : '',
+				createdAt: typeof a.createdAt === 'string' ? a.createdAt : null,
+				lastLoginTime: typeof a.lastLoginTime === 'string' ? a.lastLoginTime : null,
+				online: onlineIds.has(r.account_id),
+				source: linkedIds.has(r.account_id) ? 'website' : 'game',
+				isDeveloper: a.isDeveloper === true,
+				isModerator: a.isModerator === true,
+			}
+		})
+		return c.json({ success: true as const, total: countRow?.n ?? accounts.length, limit, offset, accounts })
+	})
+
 	// ---- Ban appeals ------------------------------------------------------------
 	// Public submit from flux.sitey.my/appeal (ban screen links there with an
 	// appeal code FLUX-<reportId>); admin list for the website panel.
