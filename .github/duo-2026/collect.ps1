@@ -117,12 +117,17 @@ try {
       Stop-Process -Id $gamePid -Force -ErrorAction SilentlyContinue
       Start-Sleep -Seconds 3
     }
+    "stage rc done $(Get-Date -Format o)" | Add-Content "$env:OUT\tutorial\log.txt"
     # 2) Wait for noon unlock (12:00 Europe/Sarajevo = 11:00 UTC) + buffer
     $unlock = [DateTime]::new(2026,12,20,11,1,30,[DateTimeKind]::Utc)
     $now = [DateTime]::UtcNow
     if ($now -lt $unlock) { $w=[int]($unlock-$now).TotalSeconds; Write-Host "tutorial waiting ${w}s for unlock"; Start-Sleep -Seconds $w }
     # 3) Browser: download page + Windows button click (Selenium/Edge, visible)
-    python -m pip install --quiet selenium 2>&1 | Select-Object -Last 2 | Write-Host
+    "stage browser $(Get-Date -Format o)" | Add-Content "$env:OUT\tutorial\log.txt"
+    $pyExe = (Get-Command python -ErrorAction SilentlyContinue).Source
+    if (-not $pyExe) { $pyExe = (Get-Command py -ErrorAction SilentlyContinue).Source }
+    "python exe: $pyExe" | Add-Content "$env:OUT\tutorial\log.txt"
+    if ($pyExe) { & $pyExe -m pip install --quiet selenium 2>&1 | Select-Object -Last 3 | Add-Content "$env:OUT\tutorial\log.txt" }
     $py = @'
 import time, os, glob
 from selenium import webdriver
@@ -171,8 +176,21 @@ finally:
 '@
     Set-Content D:\browser_click.py $py -Encoding utf8
     RecStart 'seg-browser'
-    python D:\browser_click.py 2>&1 | Tee-Object "$env:OUT\tutorial\browser-click.txt" | Write-Host
+    & $pyExe D:\browser_click.py 2>&1 | Tee-Object "$env:OUT\tutorial\browser-click.txt" | Write-Host
     Start-Sleep -Seconds 5; TShot 'tut-02-browser-after-click'; RecStop
+
+    # Fallback: if Selenium path produced no download, film Edge manually
+    $dlCheck = Get-ChildItem "$env:USERPROFILE\Downloads\FluxRec-Setup*.exe" -ErrorAction SilentlyContinue
+    if (-not $dlCheck) {
+      "stage edge fallback $(Get-Date -Format o)" | Add-Content "$env:OUT\tutorial\log.txt"
+      RecStart 'seg-browser-edge'
+      Start-Process msedge.exe -ArgumentList "--window-size=1920,1080","--window-position=0,0","https://flux.sitey.my/download/"
+      Start-Sleep -Seconds 12; TShot 'tut-02b-edge-download-page'
+      [System.Windows.Forms.SendKeys]::SendWait("{PGDN}"); Start-Sleep -Seconds 4; TShot 'tut-02c-edge-scrolled'
+      [System.Windows.Forms.SendKeys]::SendWait("{PGDN}"); Start-Sleep -Seconds 4
+      [System.Windows.Forms.SendKeys]::SendWait("{HOME}"); Start-Sleep -Seconds 4; TShot 'tut-02d-edge-top'
+      RecStop
+    }
     # 4) SmartScreen + setup GUI from the browser-downloaded file
     $dl = Get-ChildItem "$env:USERPROFILE\Downloads\FluxRec-Setup*.exe" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if ($dl) {
@@ -205,4 +223,4 @@ finally:
     }
     "tutorial filmed run $env:GITHUB_RUN_ID $(Get-Date -Format o)" | Set-Content "$env:OUT\tutorial\RUN.txt"
   }
-} catch { Write-Host "tutorial filming failed: $_" }
+} catch { Write-Host "tutorial filming failed: $_"; "FAILED: $_`n$($_.ScriptStackTrace)" | Set-Content "$env:OUT\tutorial\error.txt" -ErrorAction SilentlyContinue }
