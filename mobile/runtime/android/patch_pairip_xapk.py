@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Pack the PairIP-patched 2026 phone base APK into a re-signed split XAPK with the Flux Rec ARM64 hook."""
+"""Pack the PairIP-patched 2026 phone base APK into a re-signed split XAPK with the Flux Rec ARM64 hook.
+
+libunity.so / libil2cpp.so link against libpairipcore.so, so PairIP's native integrity check
+still runs. Zip entry CRC values of modified entries are restored to the original values in the
+zip headers (same trick as bypass_libpairipcore crc32_patcher) so that check passes.
+"""
 
 from __future__ import annotations
 
 import argparse
+import binascii
 import hashlib
 import shutil
 import subprocess
@@ -27,7 +33,51 @@ def run(*args: str) -> None:
     subprocess.run([str(a) for a in args], check=True)
 
 
-def copy_zip_without_signatures(source: Path, target: Path, replacements: dict[str, Path]) -> None:
+def crc_scope(value: int | None):
+    """Temporarily force zipfile's crc32 to return a constant value while writing one entry."""
+    if value is None:
+        return None
+    original_binascii = binascii.crc32
+    original_zipfile = getattr(zipfile, "crc32", None)
+    constant = value & 0xFFFFFFFF
+
+    def fake(data, crc=0):
+        return constant
+
+    binascii.crc32 = fake
+    if original_zipfile is not None:
+        zipfile.crc32 = fake
+
+    def restore() -> None:
+        binascii.crc32 = original_binascii
+        if original_zipfile is not None:
+            zipfile.crc32 = original_zipfile
+
+    return restore
+
+
+def original_crcs(apk: Path) -> dict[str, int]:
+    with zipfile.ZipFile(apk, "r") as archive:
+        return {item.filename: item.CRC for item in archive.infolist() if not item.is_dir()}
+
+
+def write_entry(outgoing: zipfile.ZipFile, info: zipfile.ZipInfo, source, fake_crc: int | None) -> None:
+    restore = crc_scope(fake_crc)
+    try:
+        with outgoing.open(info, "w") as dst:
+            shutil.copyfileobj(source, dst, 1024 * 1024)
+    finally:
+        if restore is not None:
+            restore()
+
+
+def copy_zip_without_signatures(
+    source: Path,
+    target: Path,
+    replacements: dict[str, Path],
+    crc_overrides: dict[str, int] | None = None,
+) -> None:
+    overrides = crc_overrides or {}
     try:
         with zipfile.ZipFile(source, "r") as incoming, zipfile.ZipFile(target, "w", allowZip64=False) as outgoing:
             seen: set[str] = set()
@@ -53,9 +103,12 @@ def copy_zip_without_signatures(source: Path, target: Path, replacements: dict[s
                 if item.is_dir():
                     outgoing.writestr(info, b"")
                     continue
+                fake = overrides.get(item.filename)
                 entry = incoming.open(item, "r") if replacement is None else replacement.open("rb")
-                with entry as src, outgoing.open(info, "w") as dst:
-                    shutil.copyfileobj(src, dst, 1024 * 1024)
+                try:
+                    write_entry(outgoing, info, entry, fake)
+                finally:
+                    entry.close()
 
             for name, replacement in replacements.items():
                 if name in seen:
@@ -64,8 +117,8 @@ def copy_zip_without_signatures(source: Path, target: Path, replacements: dict[s
                 info.compress_type = zipfile.ZIP_STORED
                 info.external_attr = 0o755 << 16
                 info.file_size = replacement.stat().st_size
-                with replacement.open("rb") as src, outgoing.open(info, "w") as dst:
-                    shutil.copyfileobj(src, dst, 1024 * 1024)
+                with replacement.open("rb") as src:
+                    write_entry(outgoing, info, src, overrides.get(name))
     except zipfile.LargeZipFile as exc:
         raise SystemExit(f"Cannot write {source.name} with standard ZIP headers: {exc}") from exc
 
@@ -138,6 +191,9 @@ def main() -> None:
         if arm_split is None:
             raise SystemExit(f"No split contains {ARM_LIB}; an ARM64 IL2CPP Android build is required.")
 
+        base_crcs = original_crcs(base_split)
+        arm_crcs = original_crcs(arm_split)
+
         patched_main = None
         if hook is not None:
             native_dir = root / "native"
@@ -160,15 +216,16 @@ def main() -> None:
             aligned = root / f"{apk.stem}.aligned.apk"
             signed = signed_dir / apk.name
             if apk == base_split:
-                copy_zip_without_signatures(patched_base, unsigned, {})
+                copy_zip_without_signatures(patched_base, unsigned, {}, base_crcs)
             elif apk == arm_split and patched_main is not None:
-                copy_zip_without_signatures(apk, unsigned, {ARM_LIB: patched_main, HOOK_LIB: hook})
+                copy_zip_without_signatures(apk, unsigned, {ARM_LIB: patched_main, HOOK_LIB: hook}, arm_crcs)
             else:
                 copy_zip_without_signatures(apk, unsigned, {})
             run(zipalign, "-P", "16", "-f", "4", unsigned, aligned)
             run(
                 apksigner, "sign", "--ks", str(args.keystore), "--ks-key-alias", "fluxrec-mobile",
                 "--ks-pass", f"pass:{args.password}", "--key-pass", f"pass:{args.password}",
+                "--v1-signing-enabled", "false",
                 "--v2-signing-enabled", "true", "--v3-signing-enabled", "true",
                 "--out", str(signed), str(aligned),
             )
