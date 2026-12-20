@@ -1,0 +1,183 @@
+name: Agent phone PairIP bypass build and test
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths-ignore:
+      - 'diag/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools ndk;27.2.12479018 build-tools;35.0.0"
+      - name: Install lief
+        run: python3 -m pip install --break-system-packages --upgrade pip 'lief==0.17.3'
+      - name: Install apktool
+        run: |
+          set -euo pipefail
+          url=$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(a["browser_download_url"] for a in d["assets"] if a["name"].endswith(".jar") and "apktool" in a["name"].lower()))')
+          echo "apktool: $url"
+          curl -fsSL "$url" -o "$RUNNER_TEMP/apktool.jar"
+          java -jar "$RUNNER_TEMP/apktool.jar" --version
+      - name: Download XAPK splits
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
+          mkdir -p xapk-input
+          unzip -q -o "$RUNNER_TEMP/phone.zip" -d xapk-input
+          xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          test -n "$xapk"
+          echo "XAPK=$xapk" >> "$GITHUB_ENV"
+          mkdir -p xapk-splits
+          unzip -q -o "$xapk" '*.apk' -d xapk-splits
+          ls -l xapk-splits
+      - name: Patch PairIP in base APK
+        run: |
+          set -euo pipefail
+          mkdir -p diag/phone/patch
+          base=$(find xapk-splits -type f -name 'com.AgainstGravity.RecRoom.apk' -print -quit)
+          test -n "$base"
+          python3 mobile/runtime/android/patch_pairip.py --base-apk "$base" --apktool "$RUNNER_TEMP/apktool.jar" --work work-pairip --out work-pairip/base-patched.apk 2>&1 | tee diag/phone/patch/patch.log
+      - name: Build mobile runtime hook
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018
+          cmake -S mobile/runtime/android -B build/android -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/android -j2
+          find build/android -name libfluxrec_mobile.so -print
+      - name: Repack and sign XAPK
+        run: |
+          set -euo pipefail
+          hook=$(find build/android -name libfluxrec_mobile.so -print -quit)
+          keytool -genkeypair -v -keystore fluxrec.keystore -alias fluxrec-mobile -keyalg RSA -keysize 3072 -validity 10000 -storepass fluxrec-mobile -keypass fluxrec-mobile -dname "CN=Flux Rec Mobile, O=Ripo Team"
+          python3 mobile/runtime/android/patch_pairip_xapk.py --xapk "$XAPK" --patched-base work-pairip/base-patched.apk --hook "$hook" --output RecRoom_2026032301-fluxrec-pairip.xapk --build-tools "$ANDROID_HOME/build-tools/35.0.0" --keystore fluxrec.keystore --password fluxrec-mobile 2>&1 | tee diag/phone/patch/pack.log
+      - name: Split output and publish prerelease parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          split -b 1500M RecRoom_2026032301-fluxrec-pairip.xapk part-
+          ls -l part-*
+          if ! gh release view fluxrec-android-v2 >/dev/null 2>&1; then
+            gh release create fluxrec-android-v2 --title 'FluxRec Android v2 (2026 build, PairIP bypassed)' --notes '2026 phone XAPK with the PairIP licence/signature check patched out and the Flux Rec ARM64 hook. Split into 1500M parts: cat part-* > RecRoom_2026032301-fluxrec-pairip.xapk' --prerelease
+          fi
+          gh release upload fluxrec-android-v2 part-* --clobber
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pairip-build-logs
+          path: diag/phone/patch/
+          retention-days: 7
+      - name: Commit patch logs
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase || true
+          git add diag/phone/patch 2>/dev/null || true
+          git commit -m "Add phone PairIP patch logs" || true
+          git push || true
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download patched parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          gh release download fluxrec-android-v2 --pattern 'part-*' --dir parts --clobber
+          cat parts/part-* > patched.xapk
+          mkdir -p splits
+          unzip -q -j patched.xapk '*.apk' -d splits
+          ls -l splits
+          sha256sum splits/*.apk
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+          test "$(docker exec control getprop ro.product.cpu.abilist)" = arm64-v8a
+      - name: Install splits and launch
+        run: |
+          set -euo pipefail
+          mkdir -p diag/phone/patch
+          os() { docker exec --user 2000 control "$@"; }
+          files=(splits/*.apk)
+          session=$(os cmd package install-create | sed -n 's/.*\[\([0-9]*\)\].*/\1/p')
+          [[ $session =~ ^[0-9]+$ ]]
+          for file in "${files[@]}"; do
+            docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s "$file")" "$session" "${file##*/}" - < "$file" | tee write.log
+            grep -q '^Success' write.log
+          done
+          os cmd package install-commit "$session" | tee diag/phone/patch/install.log
+          grep -qx Success diag/phone/patch/install.log
+          os pm path "$PKG" | tee -a diag/phone/patch/install.log
+          os logcat -c -b all || true
+          timeout 40 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/phone/patch/start.log || true
+          sleep 40
+          os logcat -d -b crash > diag/phone/patch/crash.log || true
+          os logcat -d -b main -b system > diag/phone/patch/main.log || true
+          os dumpsys activity activities > diag/phone/patch/activities.log || true
+          os dumpsys activity exit-info "$PKG" > diag/phone/patch/exit.log || true
+          grep -E 'topResumedActivity|mResumedActivity' diag/phone/patch/activities.log || true
+          grep -Ei 'pairip|SignatureCheck|LicenseActivity|LicenseCheck|vending|FATAL EXCEPTION|Fatal signal|Unable to start activity|has died|AndroidRuntime' diag/phone/patch/crash.log diag/phone/patch/main.log | cut -c1-260 | head -160 || true
+          os screencap -p /sdcard/screen.png || true
+          docker cp control:/sdcard/screen.png diag/phone/patch/screen.png || true
+      - name: Check launch result
+        run: |
+          set -euo pipefail
+          grep -E 'topResumedActivity|mResumedActivity' diag/phone/patch/activities.log | tee -a diag/phone/patch/verdict.txt
+          if ! grep -Eq 'ResumedActivity.*com\.AgainstGravity\.RecRoom/' diag/phone/patch/activities.log; then
+            echo "FAIL: game activity is not foreground" | tee -a diag/phone/patch/verdict.txt
+            exit 1
+          fi
+          if grep -Fq 'APP CRASH' diag/phone/patch/exit.log; then
+            echo "FAIL: app crash recorded" | tee -a diag/phone/patch/verdict.txt
+            exit 1
+          fi
+          echo 'PASS: patched game launched into its own activity with no crash' | tee -a diag/phone/patch/verdict.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pairip-test-report
+          path: diag/phone/patch/
+          retention-days: 7
+      - name: Commit test report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase || true
+          git add diag/phone/patch || true
+          git commit -m "Add phone PairIP bypass test report" || true
+          git push || true
