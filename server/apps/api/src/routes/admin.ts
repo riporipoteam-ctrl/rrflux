@@ -1276,7 +1276,11 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			const denied = await requireAdminKey(c)
 			if (denied) return denied
 			const now = Math.floor(Date.now() / 1000)
-			const { results } = await c.env.DB.prepare(
+			// D1 read replicas flap on presence: the same query alternated
+			// count 1/0/1 within seconds while a player was in game, so
+			// RipoBot showed 0 online (2026-12-20). Read the primary.
+			const pdb = (c.env.DB as unknown as { withSession?: (c: string) => D1Database }).withSession?.('first-primary') ?? c.env.DB
+			const { results } = await pdb.prepare(
 				'SELECT data FROM presence WHERE expires_at > ?1'
 			)
 				.bind(now)
