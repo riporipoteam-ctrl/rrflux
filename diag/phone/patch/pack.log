@@ -1,34 +1,16 @@
-Verifies
-Verified using v1 scheme (JAR signing): true
-Verified using v2 scheme (APK Signature Scheme v2): true
-Verified using v3 scheme (APK Signature Scheme v3): true
-Verified using v3.1 scheme (APK Signature Scheme v3.1): false
-Verified using v4 scheme (APK Signature Scheme v4): false
-Verified for SourceStamp: false
-Number of signers: 1
-Verifies
-Verified using v1 scheme (JAR signing): true
-Verified using v2 scheme (APK Signature Scheme v2): true
-Verified using v3 scheme (APK Signature Scheme v3): true
-Verified using v3.1 scheme (APK Signature Scheme v3.1): false
-Verified using v4 scheme (APK Signature Scheme v4): false
-Verified for SourceStamp: false
-Number of signers: 1
-Verifies
-Verified using v1 scheme (JAR signing): false
-Verified using v2 scheme (APK Signature Scheme v2): true
-Verified using v3 scheme (APK Signature Scheme v3): true
-Verified using v3.1 scheme (APK Signature Scheme v3.1): false
-Verified using v4 scheme (APK Signature Scheme v4): false
-Verified for SourceStamp: false
-Number of signers: 1
-Verifies
-Verified using v1 scheme (JAR signing): true
-Verified using v2 scheme (APK Signature Scheme v2): true
-Verified using v3 scheme (APK Signature Scheme v3): true
-Verified using v3.1 scheme (APK Signature Scheme v3.1): false
-Verified using v4 scheme (APK Signature Scheme v4): false
-Verified for SourceStamp: false
-Number of signers: 1
-Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: c893a2a7f9663892b3ef37c75ce065047efb9eb75de35053b508849a7f8ccb38
+DOES NOT VERIFY
+ERROR: Missing META-INF/MANIFEST.MF
+Traceback (most recent call last):
+  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 260, in <module>
+    main()
+    ~~~~^^
+  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 232, in main
+    run(apksigner, "verify", "--verbose", signed)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 33, in run
+    subprocess.run([str(a) for a in args], check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/usr/local/lib/android/sdk/build-tools/35.0.0/apksigner', 'verify', '--verbose', '/tmp/fluxrec-pairip-c_beyykd/signed/UnityDataAssetPack.apk']' returned non-zero exit status 1.
