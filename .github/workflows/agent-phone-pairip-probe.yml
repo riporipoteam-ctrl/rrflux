@@ -1,6 +1,8 @@
 name: Agent phone PairIP probe
 
 on:
+  push:
+    branches: [agent/android-phone-probe]
   workflow_dispatch: {}
 
 permissions:
@@ -57,7 +59,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin agent/android-phone-probe || true
-          git checkout -B agent/android-phone-probe || true
+          git checkout -B agent/android-phone-probe origin/agent/android-phone-probe || true
           git add diag/phone/probe || true
           git commit -m "Add phone PairIP probe report" || true
           git push origin HEAD:refs/heads/agent/android-phone-probe || true
