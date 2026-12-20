@@ -1,16 +1,40 @@
-DOES NOT VERIFY
-ERROR: Missing META-INF/MANIFEST.MF
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
 Traceback (most recent call last):
-  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 260, in <module>
+  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 261, in <module>
     main()
     ~~~~^^
-  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 232, in main
-    run(apksigner, "verify", "--verbose", signed)
-    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 33, in run
-    subprocess.run([str(a) for a in args], check=True)
-    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.14/subprocess.py", line 578, in run
-    raise CalledProcessError(retcode, process.args,
-                             output=stdout, stderr=stderr)
-subprocess.CalledProcessError: Command '['/usr/local/lib/android/sdk/build-tools/35.0.0/apksigner', 'verify', '--verbose', '/tmp/fluxrec-pairip-c_beyykd/signed/UnityDataAssetPack.apk']' returned non-zero exit status 1.
+  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 219, in main
+    copy_zip_without_signatures(patched_base, unsigned, {}, base_crcs)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 109, in copy_zip_without_signatures
+    write_entry(outgoing, info, entry, fake)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 68, in write_entry
+    shutil.copyfileobj(source, dst, 1024 * 1024)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/shutil.py", line 256, in copyfileobj
+    while buf := fsrc_read(length):
+                 ~~~~~~~~~^^^^^^^^
+  File "/usr/lib/python3.14/zipfile/__init__.py", line 1097, in read
+    data = self._read1(n)
+  File "/usr/lib/python3.14/zipfile/__init__.py", line 1187, in _read1
+    self._update_crc(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/zipfile/__init__.py", line 1115, in _update_crc
+    raise BadZipFile("Bad CRC-32 for file %r" % self.name)
+zipfile.BadZipFile: Bad CRC-32 for file 'resources.arsc'
