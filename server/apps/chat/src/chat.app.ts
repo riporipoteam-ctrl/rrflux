@@ -336,9 +336,16 @@ async function pushChatMessage(c: Context<App>, message: ChatMessage): Promise<v
 	try {
 		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 		const members = await getThreadMemberIds(c.env.DB, message.chatThreadId)
+		// Bound every push: a slow/restarting hub DO must never hold a chat send
+		// or make the sender wait before their own message shows up.
 		await Promise.all(
 			members.map((playerId) =>
-				hub.notifyPlayer(playerId, NotificationType.ChatMessageReceived, { ...message })
+				Promise.race([
+					Promise.resolve(
+						hub.notifyPlayer(playerId, NotificationType.ChatMessageReceived, { ...message })
+					).catch(() => null),
+					new Promise((resolve) => setTimeout(() => resolve(null), 900)),
+				])
 			)
 		)
 	} catch (err) {
@@ -347,6 +354,16 @@ async function pushChatMessage(c: Context<App>, message: ChatMessage): Promise<v
 			chatMessageId: message.chatMessageId,
 			error: err instanceof Error ? err.message : String(err),
 		})
+	}
+}
+
+/** Best-effort push after the HTTP response: never block the sender on the notify hub. */
+function scheduleChatPush(c: Context<App>, message: ChatMessage): void {
+	const task = pushChatMessage(c, message)
+	try {
+		c.executionCtx.waitUntil(task)
+	} catch {
+		void task
 	}
 }
 
@@ -474,7 +491,7 @@ async function sendToThread(c: Context<App>) {
 					contents: censorContents(contents),
 				})
 	if (posted !== null) {
-		await pushChatMessage(c, posted)
+		scheduleChatPush(c, posted)
 		// Sending is reading: the reference answers with `lastReadMessageId` already at the
 		// message just posted, so the sender's own thread doesn't come back unread.
 		await markThreadRead(c.env.DB, chatThreadId, id, posted.chatMessageId)
@@ -790,7 +807,7 @@ const app = new Hono<App>()
 							contents: censorContents(contents),
 						})
 			if (posted !== null) {
-				await pushChatMessage(c, posted)
+				scheduleChatPush(c, posted)
 				await markThreadRead(c.env.DB, chatThreadId, id, posted.chatMessageId)
 			}
 
