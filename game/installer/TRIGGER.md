@@ -40,3 +40,6 @@ v1.1.71 build trigger
 hotfix v1.1.72: instant settings/event create/likes sync, fresh caches, client discovery alias deploy
 v1.1.73: local radio pack in install/Radio, patch plays bundled full station files (looping, no chunk stops) + stream fallback
 v1.1.74: local radio files build fix (partCount scope)
+
+v1.1.75: challenges fix - Limited Time tab actually removed on the 2026 RRUI tabs (whole tab cell hidden even without a UnityEngine.UI Button/Toggle, plural/cased label matching), Limited Time page deactivated instead of endless redirect, and the runaway Daily auto-redirect loop removed (it pressed Daily every second while the tab row existed)
+v1.1.75 build trigger

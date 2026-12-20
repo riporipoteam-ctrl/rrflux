@@ -1,5 +1,11 @@
 # Latest session (append to HANDOFF.md Log next time it is edited)
 
+- 2026-12-20 10:50 UTC — **v1.1.75 — challenges UI fix (patch-2026 f9b8fc8).**
+  - Limited Time tab still visible: the 2026 Watch tabs are RRUI buttons, not UnityEngine.UI.Button/Toggle, so ClickableAncestor() returned null and the hide retried 20x then gave up while the tab stayed active. TabHideTarget() now climbs from the label to the whole tab cell (stops at the shared row by checking where Daily/Weekly labels live, or before page/PageBar/Router/ProgressionEvents boundaries) and hides it; labels containing "limited time" other than the [PageBar] title are treated as the tab (plural/cased variants covered); hidden cell is widened once siblings are known; pooled re-activation re-hides.
+  - Daily auto-redirect loop: the v1.1.48+ redirect test used the Limited Time tab label's activeInHierarchy as "limited page showing", which is true whenever the tab row exists, so Daily was pressed every second and the page kept snapping back to Daily. That automatic Daily press block is removed.
+  - Limited Time page: PumpProgressionPage now deactivates the ProgressionEvents page root directly (SetActive(false), which actually removes it) and asks WatchUI.ShowDailyChallenges at most twice per activation, instead of the endless 1.5 s retry; title match accepts "Limited Time Challenge(s)".
+  - Server unchanged: /api/progressionEvents/active already answers 0, Daily objectives configure from /api/config/v2, Weekly from /api/challenge/v2/getCurrent. Not play-tested on Windows; CI build pending.
+
 - 2026-12-20 10:20 UTC — **v1.1.74 — radio music bundled (1.1.73 build failed on a scope typo) as local files.** Launcher downloads the 9 full station MP3s into `<install>/Radio/` before launch if missing (progress “Downloading radio music (n/9)…”); Radio.inc plays a local file as one looping AudioClip via file:// (no 60 s chunk prefetch/network boundaries; silence/underrun watchdogs skipped; native loop restored), with automatic fallback to the GitHub stream if a local request fails. Cargo 1.1.73 + patch-2026 893b445.
 
 - 2026-12-20 10:10 UTC — **v1.1.72 — launch-day hotfix: event create, settings toggles, likes/favorites, freshness.**
