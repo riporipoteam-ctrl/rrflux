@@ -82,11 +82,47 @@ async function eventBody(c: Context<App>): Promise<unknown> {
 	const ct = c.req.header('content-type') ?? ''
 	if (ct.includes('application/json')) return c.req.json<unknown>().catch(() => ({}))
 	const formBody = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
-	// Tags may arrive as JSON string in a form field.
-	if (typeof formBody.Tags === 'string') {
-		try { formBody.Tags = JSON.parse(formBody.Tags) } catch { /* keep string */ }
+	// The 2026 client posts create/update as a form, and some builds flatten the
+	// event into fields such as `PlayerEvent.Name` / `PlayerEvent[Name]` (or a JSON
+	// `PlayerEvent` blob). Collapse those into the same top-level shape parseEventBody
+	// understands. Tags may arrive as a JSON string in a form field.
+	const rawNested = formBody.PlayerEvent ?? formBody.playerEvent
+	if (typeof rawNested === 'string' && rawNested.trim().startsWith('{')) {
+		try {
+			const parsed = JSON.parse(rawNested)
+			if (parsed && typeof parsed === 'object') {
+				return { ...(parsed as Record<string, unknown>), ...formBody }
+			}
+		} catch { /* fall through to the flattened fields */ }
 	}
-	return formBody
+	const out: Record<string, unknown> = {}
+	for (const [key, value] of Object.entries(formBody)) {
+		const flat = key
+			.replace(/^PlayerEvent(?:\[|\.|\])/, '')
+			.replace(/\]$/, '')
+			.replace(/^playerEvent(?:\[|\.)/, '')
+		if (flat !== key) out[flat] = value
+		else out[key] = value
+	}
+	if (typeof out.Tags === 'string') {
+		try { out.Tags = JSON.parse(out.Tags) } catch { /* keep string */ }
+	}
+	return out
+}
+
+/** Bound optional notification RPCs so a busy hub never stalls an event write. */
+async function withHubTimeout<T>(operation: () => Promise<T>, timeoutMs = 900): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined
+	try {
+		return await Promise.race([
+			Promise.resolve().then(operation),
+			new Promise<never>((_, reject) => {
+				timer = setTimeout(() => reject(new Error('Event hub timeout')), timeoutMs)
+			}),
+		])
+	} finally {
+		if (timer !== undefined) clearTimeout(timer)
+	}
 }
 
 /** The notifications hub is a single global DO instance (see the `notify` worker). */
@@ -106,10 +142,12 @@ async function notifyEventCreated(
 	tags: EventTag[]
 ): Promise<void> {
 	try {
-		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(
-			event.CreatorPlayerId,
-			NotificationType.PlayerEventCreated,
-			{ ...toEventNotification(event, tags) }
+		await withHubTimeout(() =>
+			c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(
+				event.CreatorPlayerId,
+				NotificationType.PlayerEventCreated,
+				{ ...toEventNotification(event, tags) }
+			)
 		)
 	} catch (err) {
 		logger.error('failed to push PlayerEventCreated notification', {
@@ -151,7 +189,7 @@ async function notifyInvited(
 			PlayerEventResponse: { ...toEventResponse(row) },
 		} satisfies PlayerEventResponsePayload
 		try {
-			await hub.notifyPlayer(row.player_id, NotificationType.PlayerEventResponseChanged, payload)
+			await withHubTimeout(() => hub.notifyPlayer(row.player_id, NotificationType.PlayerEventResponseChanged, payload))
 		} catch (err) {
 			logger.error('failed to push PlayerEventResponseChanged notification', {
 				playerEventId: event.PlayerEventId,
@@ -746,7 +784,7 @@ export const eventRoutes = new Hono<App>({ strict: false })
 	// else's `CreatorPlayerId` doesn't make it theirs.
 	.on(
 		['POST'],
-		['/api/playerevents/v2', '/api/playerevents/v1/create', '/api/playerevents/v1'],
+		['/api/playerevents/v2', '/api/playerevents/v2/create', '/api/playerevents/v1/create', '/api/playerevents/v1'],
 		describeRoute({
 			tags: ['Events'],
 			summary: 'Create a player event',

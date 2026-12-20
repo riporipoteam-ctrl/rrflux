@@ -266,7 +266,8 @@ describe('settings hub degradation', () => {
 				? new Promise<never>(() => {})
 				: Promise.reject(new Error('RPC not deployed'))
 		const notifyPlayerEphemeral = vi.fn(async () => ({ delivered: 0 }))
-		return { getPlayerSettings: unavailable, setPlayerSettings: unavailable, notifyPlayerEphemeral }
+		const notifyPlayer = vi.fn(() => new Promise<never>(() => {}))
+		return { getPlayerSettings: unavailable, setPlayerSettings: unavailable, notifyPlayerEphemeral, notifyPlayer }
 	}
 
 	it('bounds a never-settling RPC and handles a synchronous missing binding', async () => {
@@ -279,7 +280,7 @@ describe('settings hub degradation', () => {
 	})
 
 	it.each(['reject', 'hang'] as const)(
-		'preserves KV reads and saves failed writes without a stale refresh (%s)',
+		'preserves KV reads and saves writes without waiting on a dead hub (%s)',
 		async (mode) => {
 			const hub = unavailableHub(mode)
 			const fallbackEnv = {
@@ -297,8 +298,7 @@ describe('settings hub degradation', () => {
 				putForm({ key: 'New', value: 'value' }, headers),
 				fallbackEnv
 			)
-			expect(write.status).toBe(503)
-			expect(write.headers.get('Retry-After')).toBe('2')
+			expect(write.status).toBe(200)
 			expect(await env.RECFLARE_PLAYER_SETTINGS.get('player:900', 'json')).toEqual({
 				Preserved: 'yes',
 				New: 'value',
@@ -317,13 +317,14 @@ describe('settings hub degradation', () => {
 		expect(((await res.json()) as unknown[]).length).toBeGreaterThan(0)
 	})
 
-	it('returns the confirmed hub value over stale KV even if refresh delivery hangs', async () => {
+	it('answers the write from KV at once and serves the new value even if refresh delivery hangs', async () => {
 		let settings: Record<string, string> | null = null
+		const kv = new Map<string, string>()
 		const fallbackEnv = {
 			...env,
 			RECFLARE_PLAYER_SETTINGS: {
-				get: async () => ({ Toggle: 'old' }),
-				put: async () => {},
+				get: async (key: string) => (kv.has(key) ? JSON.parse(kv.get(key)!) : null),
+				put: async (key: string, value: string) => { kv.set(key, value) },
 			},
 			RECFLARE_NOTIFICATIONS_HUB: {
 				getByName: () => ({
@@ -331,11 +332,12 @@ describe('settings hub degradation', () => {
 					setPlayerSettings: async (_id: number, value: Record<string, string>) => {
 						settings = value
 					},
-					notifyPlayerEphemeral: () => new Promise(() => {}),
+					notifyPlayer: () => new Promise<never>(() => {}),
 				}),
 			},
 		} as unknown as Env
 		const headers = await bearer('903')
+		await fallbackEnv.RECFLARE_PLAYER_SETTINGS.put('player:903', JSON.stringify({ Toggle: 'old' }))
 		const write = await app.request(
 			'/playersettings',
 			putForm({ key: 'Toggle', value: 'new' }, headers),

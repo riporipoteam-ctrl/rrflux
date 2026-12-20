@@ -745,7 +745,7 @@ describe('rooms endpoints', () => {
 		expect(body.map((r) => r.RoomId).sort((a, b) => a - b)).toEqual([2, 12])
 
 		// Un-favoriting one drops it from the list.
-		await SELF.fetch(`${ORIGIN}/rooms/2/interactionby/me/favorite`, { method: 'PUT', headers })
+		await SELF.fetch(`${ORIGIN}/rooms/2/interactionby/me/favorite`, { method: 'DELETE', headers })
 		const afterUnfav = (await (
 			await SELF.fetch(`${ORIGIN}/rooms/favoritedby/me`, { headers })
 		).json()) as Array<{ RoomId: number }>
@@ -777,7 +777,7 @@ describe('rooms endpoints', () => {
 		expect(body.map((r) => r.RoomId).sort((a, b) => a - b)).toEqual([2, 12])
 
 		// Un-cheering still counts as visited (the interaction row persists).
-		await SELF.fetch(`${ORIGIN}/rooms/2/interactionby/me/cheer`, { method: 'PUT', headers })
+		await SELF.fetch(`${ORIGIN}/rooms/2/interactionby/me/cheer`, { method: 'DELETE', headers })
 		const afterUncheer = (await (
 			await SELF.fetch(`${ORIGIN}/rooms/visitedby/me`, { headers })
 		).json()) as unknown[]
@@ -4388,8 +4388,16 @@ describe('rooms endpoints', () => {
 		// Persisted across a fresh GET.
 		expect(await get()).toMatchObject({ Cheered: true, Favorited: true })
 
-		// Toggling again flips back.
-		expect(await put('cheer')).toMatchObject({ Cheered: false, Favorited: true })
+		// A duplicate PUT is idempotent: retries/double-clicks must not un-cheer.
+		expect(await put('cheer')).toMatchObject({ Cheered: true, Favorited: true })
+		// Explicit DELETE clears it.
+		const uncheer = (await (
+			await SELF.fetch(`${ORIGIN}/rooms/12/interactionby/me/cheer`, {
+				method: 'DELETE',
+				headers,
+			})
+		).json()) as Interaction
+		expect(uncheer).toMatchObject({ Cheered: false, Favorited: true })
 
 		// Scoped per player — a different account starts fresh.
 		const other = await bearer('556')

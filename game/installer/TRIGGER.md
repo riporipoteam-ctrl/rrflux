@@ -37,3 +37,4 @@ v1.1.70 build trigger
 
 v1.1.71: low-end/laptop performance - launcher caches GDI+ contexts + reuses backbuffer/chrome layer, lazy carousel decode, longer injector startup wait; patch: radio pump/scan throttled (fewer IL2CPP polls, sparse full-scene scans)
 v1.1.71 build trigger
+hotfix v1.1.72: instant settings/event create/likes sync, fresh caches, client discovery alias deploy

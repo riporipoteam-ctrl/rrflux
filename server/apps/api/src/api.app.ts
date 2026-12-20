@@ -86,6 +86,16 @@ const app = new Hono<App>({ strict: false })
 		} catch {
 			// Cache unavailable: fall through to the handler.
 		}
+		if (hit) {
+			// v1.1.72: an authenticated player's cache entry must be near-live. A cached
+			// feed/room/profile used to outlive a like, favorite, setting or edit by up to
+			// minutes, so the UI redrew stale counts/state. Within 2s a burst of opens still
+			// reuses the entry; after that the authenticated request rebuilds it.
+			if (auth) {
+				const at = Date.parse(hit.headers.get('date') ?? '')
+				if (!Number.isFinite(at) || Date.now() - at > 2000) hit = undefined
+			}
+		}
 		if (hit) return hit
 		await next()
 		if (c.res.status !== 200) return

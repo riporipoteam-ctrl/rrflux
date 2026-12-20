@@ -383,7 +383,20 @@ function eventTime(ms: number): string {
  * time is better off defaulting than failing.
  */
 export function parseEventTime(raw: unknown): string | undefined {
+	if (typeof raw === 'number' && Number.isFinite(raw)) {
+		// The client's own timestamps are ISO strings, but form/query callers sometimes
+		// hand over epoch seconds or milliseconds. Accept both.
+		const ms = raw > 1e12 ? raw : raw * 1000
+		if (ms > 1e11 && ms < 1e14) return eventTime(ms)
+		return undefined
+	}
 	if (typeof raw !== 'string') return undefined
+	const numeric = raw.trim()
+	if (/^\d+(\.\d+)?$/.test(numeric)) {
+		const n = Number(numeric)
+		const ms = n > 1e12 ? n : n * 1000
+		if (ms > 1e11 && ms < 1e14) return eventTime(ms)
+	}
 	const parsed = Date.parse(raw)
 	return Number.isNaN(parsed) ? undefined : eventTime(parsed)
 }
@@ -559,49 +572,69 @@ export function parseEventTags(raw: unknown): EventTag[] | undefined {
  */
 export function parseEventBody(body: unknown): EventInput {
 	const outer = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>
-	const nested = outer.PlayerEvent
+	const nested = outer.PlayerEvent ?? outer.playerEvent ?? outer.player_event
 	const obj = (typeof nested === 'object' && nested !== null ? nested : outer) as Record<
 		string,
 		unknown
 	>
 
-	const has = (key: string): boolean => Object.hasOwn(obj, key)
+	// Client builds differ in casing and in how a form post names nested fields
+	// (`PlayerEvent.Name`, `PlayerEvent[Name]`, `playerEvent.Name`, `Name`). Look every
+	// field up case-insensitively and accept the dotted/bracketed nesting too — a
+	// create that silently turns into "Untitled Event" is worse than a lenient read.
+	const keys = new Map<string, string>()
+	for (const key of Object.keys(obj)) {
+		keys.set(key.toLowerCase(), key)
+		const flat = key.replace(/^player_?event(?:\[|\.)/i, '').replace(/\]$/, '')
+		if (flat !== key) keys.set(flat.toLowerCase(), key)
+	}
+	const lookup = (key: string): unknown => {
+		const actual = keys.get(key.toLowerCase())
+		return actual === undefined ? undefined : obj[actual]
+	}
+	const has = (key: string): boolean => keys.has(key.toLowerCase())
 	// A nullable id: absent leaves it alone, an explicit null clears it.
 	const nullableInt = (key: string): number | null | undefined => {
 		if (!has(key)) return undefined
-		return obj[key] === null ? null : asInt(obj[key])
+		const value = lookup(key)
+		return value === null || value === '' ? null : asInt(value)
 	}
-	const time = (key: string): string | undefined => parseEventTime(obj[key])
+	const time = (key: string): string | undefined => parseEventTime(lookup(key))
 	const bool = (key: string): boolean | undefined => {
-		const raw = obj[key]
+		const raw = lookup(key)
 		if (typeof raw === 'boolean') return raw
-		if (raw === 'true') return true
-		if (raw === 'false') return false
+		if (raw === 1 || raw === '1' || raw === 'true') return true
+		if (raw === 0 || raw === '0' || raw === 'false') return false
 		return undefined
+	}
+	const str = (key: string): string | undefined => {
+		const raw = lookup(key)
+		return typeof raw === 'string' ? raw : undefined
 	}
 	// The banner name: same absent/null distinction as the nullable ids.
 	const nullableString = (key: string): string | null | undefined => {
 		if (!has(key)) return undefined
-		if (obj[key] === null) return null
-		return typeof obj[key] === 'string' ? (obj[key] as string) : undefined
+		const raw = lookup(key)
+		if (raw === null) return null
+		return typeof raw === 'string' ? raw : undefined
 	}
 
 	return {
-		tags: parseEventTags(obj.Tags ?? obj.tags),
+		tags: parseEventTags(lookup('Tags')),
 		imageName: nullableString('ImageName'),
-		roomId: asInt(obj.RoomId),
+		roomId: asInt(lookup('RoomId')),
 		subRoomId: nullableInt('SubRoomId'),
 		clubId: nullableInt('ClubId'),
-		name: typeof obj.Name === 'string' ? obj.Name : undefined,
-		description: typeof obj.Description === 'string' ? obj.Description : undefined,
+		name: str('Name'),
+		description: str('Description'),
 		startTime: time('StartTime'),
 		endTime: time('EndTime'),
-		state: asInt(obj.State),
-		accessibility: asInt(obj.Accessibility),
+		state: asInt(lookup('State')),
+		accessibility: asInt(lookup('Accessibility')),
 		isMultiInstance: bool('IsMultiInstance'),
 		supportMultiInstanceRoomChat: bool('SupportMultiInstanceRoomChat'),
-		defaultBroadcastPermissions: asInt(obj.DefaultBroadcastPermissions),
-		canRequestBroadcastPermissions: asInt(obj.CanRequestBroadcastPermissions),
+		defaultBroadcastPermissions: asInt(lookup('DefaultBroadcastPermissions')),
+		canRequestBroadcastPermissions: asInt(lookup('CanRequestBroadcastPermissions')),
 	}
 }
 

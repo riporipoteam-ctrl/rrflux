@@ -2845,25 +2845,31 @@ export async function getInteraction(
 	)
 }
 
-/** Upsert+toggle a single boolean column, returning the resulting interaction. */
-async function toggleInteraction(
+/** Upsert a single boolean column to the desired value, returning the interaction.
+ *
+ * v1.1.72: PUT used to flip the flag (`NOT ${column}`). The game client retries and
+ * occasionally double-sends a click, and every duplicate flipped a like/favorite
+ * straight back off, so counts dropped without the player un-liking anything. PUT
+ * now sets the flag to 1 (idempotent); un-liking uses the explicit DELETE route. */
+async function setInteraction(
 	db: D1Database,
 	playerId: number,
 	roomId: number,
-	column: 'cheered' | 'favorited'
+	column: 'cheered' | 'favorited',
+	desired = true
 ): Promise<Interaction> {
 	const now = new Date().toISOString()
-	// First interaction defaults the toggled column to 1; subsequent calls flip it.
+	const value = desired ? 1 : 0
 	return toInteraction(
 		await db
 			.prepare(
 				`INSERT INTO interaction (player_id, room_id, ${column}, last_visited_at)
-				 VALUES (?1, ?2, 1, ?3)
+				 VALUES (?1, ?2, ?4, ?3)
 				 ON CONFLICT(player_id, room_id)
-				 DO UPDATE SET ${column} = NOT ${column}, last_visited_at = ?3
+				 DO UPDATE SET ${column} = ?4, last_visited_at = ?3
 				 RETURNING cheered, favorited`
 			)
-			.bind(playerId, roomId, now)
+			.bind(playerId, roomId, now, value)
 			.first<InteractionRow>()
 	)
 }
@@ -2874,7 +2880,7 @@ export async function toggleCheer(
 	playerId: number,
 	roomId: number
 ): Promise<Interaction> {
-	return toggleInteraction(db, playerId, roomId, 'cheered')
+	return setInteraction(db, playerId, roomId, 'cheered')
 }
 
 /** Toggle the player's favorite on a room, returning the resulting interaction. */
@@ -2883,7 +2889,7 @@ export async function toggleFavorite(
 	playerId: number,
 	roomId: number
 ): Promise<Interaction> {
-	return toggleInteraction(db, playerId, roomId, 'favorited')
+	return setInteraction(db, playerId, roomId, 'favorited')
 }
 
 /**

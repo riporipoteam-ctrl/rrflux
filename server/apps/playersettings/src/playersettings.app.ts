@@ -57,25 +57,85 @@ export async function withHubTimeout<T>(operation: () => Promise<T>, timeoutMs =
 	}
 }
 
-/** Strong reads when available; KV remains readable without a deployed settings RPC. */
+/**
+ * v1.1.72: the settings bag lives in KV (fast, per-colo consistent for the writer)
+ * and is mirrored into the single global hub DO for cross-colo strong reads. The hub
+ * is a shared DO all players contend on, so reads must not wait on it: prefer KV, and
+ * only fall back to the hub when KV has never seen this player (e.g. a different colo
+ * after a recent write). A hub failure never hides a stored bag.
+ */
 async function readSettings(c: Context<App>, id: number): Promise<Record<string, string> | null> {
 	try {
-		const fromHub = await withHubTimeout(() =>
-			c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').getPlayerSettings(id)
+		const fromKv = await c.env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
+			`player:${id}`,
+			'json'
 		)
-		// An empty map is an existing value (e.g. after deleting the last setting).
-		if (fromHub !== null) return fromHub
+		if (fromKv !== null) return fromKv
+	} catch {
+		// KV unavailable; try the hub below.
+	}
+	try {
+		const fromHub = await withHubTimeout(
+			() => c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').getPlayerSettings(id),
+			400
+		)
+		if (fromHub !== null) {
+			// best-effort backfill
+			await c.env.RECFLARE_PLAYER_SETTINGS.put(`player:${id}`, JSON.stringify(fromHub))
+			return fromHub
+		}
 	} catch {
 		// KV fallback remains eventually consistent; do not treat it as a strong read.
 	}
-	// Do not backfill the hub here: a slow KV read can overwrite a concurrent PUT.
-	return c.env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(`player:${id}`, 'json')
+	return null
+}
+
+/** Mirror into the hub and push the refresh to the client, off the request path. */
+async function syncHubAndRefresh(
+	c: Context<App>,
+	id: number,
+	settings: Record<string, string>
+): Promise<void> {
+	// Retry once: a transient DO hiccup must not leave the hub stale forever.
+	for (let attempt = 0; attempt < 2; attempt++) {
+		try {
+			await withHubTimeout(
+				() => c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').setPlayerSettings(id, settings),
+				2000
+			)
+			break
+		} catch {
+			if (attempt === 1) return
+			await new Promise((resolve) => setTimeout(resolve, 150))
+		}
+	}
+	try {
+		await withHubTimeout(
+			() =>
+				c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').notifyPlayer(
+					id,
+				NotificationType.PlayerSettingsRefresh
+			),
+			2000
+		)
+	} catch {
+		// Both stores committed; socket delivery is best-effort.
+	}
+}
+
+function scheduleBackground(c: Context<App>, task: Promise<void>): void {
+	try {
+		c.executionCtx.waitUntil(task)
+	} catch {
+		void task.catch(() => {})
+	}
 }
 
 /**
- * Persist the fallback FIRST. Only acknowledge a mutation after the strong store
- * also confirms it; otherwise tell the client to retry, without a stale refresh echo.
- * A timed-out RPC cannot be cancelled and may still finish: retries are idempotent.
+ * Persist the fallback FIRST and answer as soon as KV is written. The hub mirror and
+ * the refresh push run in the background (bounded, retried), so toggling a setting
+ * never waits on the shared global DO and can never be rejected/rolled back by a
+ * transient hub timeout — which is what made switches lag or snap back.
  */
 async function writeSettings(
 	c: Context<App>,
@@ -83,25 +143,28 @@ async function writeSettings(
 	settings: Record<string, string>
 ): Promise<void> {
 	await c.env.RECFLARE_PLAYER_SETTINGS.put(`player:${id}`, JSON.stringify(settings))
+	// Give a warm hub a tiny window so the next read on another colo sees the write;
+	// past that, let the retry finish in the background instead of stalling the click.
 	try {
-		await withHubTimeout(() =>
-			c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').setPlayerSettings(id, settings)
+		await withHubTimeout(
+			() => c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').setPlayerSettings(id, settings),
+			250
 		)
+		scheduleBackground(c, pushSettingsRefresh(c, id))
 	} catch {
-		c.header('Retry-After', '2')
-		throw new HTTPException(503, { message: 'Settings hub unavailable; retry the write' })
+		scheduleBackground(c, syncHubAndRefresh(c, id, settings))
 	}
 }
 
 async function pushSettingsRefresh(c: Context<App>, id: number): Promise<void> {
 	try {
-		// Durable send: queued when the socket is momentarily absent, delivered on
-		// reconnect, and read-your-writes in the hub so the refresh fetch is current.
-		await withHubTimeout(() =>
-			c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').notifyPlayer(
-				id,
+		await withHubTimeout(
+			() =>
+				c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').notifyPlayer(
+					id,
 				NotificationType.PlayerSettingsRefresh
-			)
+			),
+			2000
 		)
 	} catch {
 		// Both stores committed; socket delivery is best-effort.
@@ -242,9 +305,7 @@ const app = new Hono<App>()
 			if (!stored || Object.keys(stored).length === 0) {
 				stored = Object.fromEntries(DEFAULT_SETTINGS.map((s) => [s.Key, s.Value]))
 				// Seeding is best-effort; defaults remain readable without the hub.
-				await writeSettings(c, id, stored).catch(() => {
-					c.header('Retry-After', undefined)
-				})
+				await writeSettings(c, id, stored).catch(() => {})
 			}
 
 			return c.json(Object.entries(stored).map(([Key, Value]) => ({ PlayerId: id, Key, Value })))
@@ -288,7 +349,6 @@ const app = new Hono<App>()
 			for (const { key, value } of incoming) merged[key] = value
 
 			await writeSettings(c, id, merged)
-			await pushSettingsRefresh(c, id)
 			return c.body(null, 200)
 		}
 	)

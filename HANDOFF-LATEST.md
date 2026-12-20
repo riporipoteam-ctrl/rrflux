@@ -1,5 +1,13 @@
 # Latest session (append to HANDOFF.md Log next time it is edited)
 
+- 2026-12-20 10:10 UTC — **v1.1.72 — launch-day hotfix: event create, settings toggles, likes/favorites, freshness.**
+  - Discovery alias: the installed launcher maps ns.rec.net to the OLD `fluxrec-api.ripo-ripoteam.workers.dev` worker, which still advertised `fluxrec-api/auth/econ` and served pre-December API code (POST `/api/playerevents/v1` 404, no create aliases). Deploy workflow now deploys the current api/auth workers under the `fluxrec-api`/`fluxrec-auth` aliases too, so the discovery doc and API routes the game uses are current.
+  - Event create: accepts form posts flattened as `PlayerEvent.Name` / `PlayerEvent[Name]` / JSON `PlayerEvent` blob, case-insensitive fields, camelCase; added `/api/playerevents/v2/create`; notification hub RPCs bounded (900 ms) so a busy DO cannot hang the create.
+  - Settings toggles: playersettings reads prefer KV (fast) with hub fallback; writes commit KV and answer immediately, hub mirror + `PlayerSettings.Refresh` run in the background (250 ms warm window, retry + push). No more 503 rollback/snap-back when the global hub is slow.
+  - Likes/favorites: PUT cheer/favorite is now idempotent set-true (was `NOT col` toggle, so a client retry/double-click removed the like). Un-like still uses DELETE. Authenticated edge-cache hits older than 2 s are rebuilt in api + rooms so counts/state don't stay stale.
+  - Tests: playersettings 19/19 green; api/rooms typechecks green. Some rooms feed-cache tests in the repo were already failing before this change (public-feed s-maxage drift + shared test DB races) and are untouched.
+  - Not play-tested on Windows. Build/deploy pending at commit time.
+
 - 2026-12-19 14:50 UTC — **v1.1.71 (patch-2026 pending) — low-end/laptop performance pass.**
   - Launcher paint: GDI+ `Graphics` contexts cached per HDC in gui_aa.rs (was one GdipCreateFromHDC/delete per shape, dozens per repaint); library window keeps a persistent double-buffer (no full-window CreateCompatibleBitmap per paint); static backdrop (canvas/wash/glow/rail/brand) rendered once per size+theme and blitted; carousel screenshots decoded lazily one per timer tick instead of before the first window shows.
   - Launch reliability: injector ready wait 20s -> 45s so first-run fingerprint hashing on slow HDD/CPU laptops does not abort the launch.

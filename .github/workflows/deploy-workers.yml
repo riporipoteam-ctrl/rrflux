@@ -132,6 +132,22 @@ jobs:
               (cd apps/econ && pnpm run deploy --name fluxrec-econ)
               echo "=== fluxrec-econ deployed ==="
             fi
+            if [ "$worker" = "api" ]; then
+              # v1.1.72: the installed launcher resolves ns.rec.net to the OLD
+              # fluxrec-api worker name. Until that clone is updated it keeps
+              # advertising fluxrec-api/auth/econ and serving pre-December API
+              # code (no event-create aliases, stale player writes). Deploy the
+              # current api worker under that alias so the discovery document and
+              # every API route it advertises are current again.
+              echo "=== Deploying fluxrec-api alias (client discovery host) ==="
+              (cd apps/api && pnpm run deploy --name fluxrec-api)
+              echo "=== fluxrec-api deployed ==="
+            fi
+            if [ "$worker" = "auth" ]; then
+              echo "=== Deploying fluxrec-auth alias ==="
+              (cd apps/auth && pnpm run deploy --name fluxrec-auth)
+              echo "=== fluxrec-auth deployed ==="
+            fi
           done
 
       # Optional match-worker secrets for the cloud Tachyon relay. The relay authenticates
