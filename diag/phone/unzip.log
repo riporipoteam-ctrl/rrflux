@@ -1,0 +1,9 @@
+caution: filename not matched:  manifest.json
+caution: filename not matched:  info.json
+[work/__MACOSX/._RecRoom_2026032301.xapk]
+  End-of-central-directory signature not found.  Either this file is not
+  a zipfile, or it constitutes one disk of a multi-part archive.  In the
+  latter case the central directory and zipfile comment will be found on
+  the last disk(s) of this archive.
+unzip:  cannot find zipfile directory in one of work/__MACOSX/._RecRoom_2026032301.xapk or
+        work/__MACOSX/._RecRoom_2026032301.xapk.zip, and cannot find work/__MACOSX/._RecRoom_2026032301.xapk.ZIP, period.

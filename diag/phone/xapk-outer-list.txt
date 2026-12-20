@@ -1,0 +1,7 @@
+Archive:  /home/runner/work/_temp/phone.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+2409658144  2026-07-30 06:32   RecRoom_2026032301.xapk
+      542  2026-07-30 06:32   __MACOSX/._RecRoom_2026032301.xapk
+---------                     -------
+2409658686                     2 files

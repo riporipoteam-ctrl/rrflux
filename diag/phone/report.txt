@@ -1,0 +1,206 @@
+## Files
+2409658144 work/RecRoom_2026032301.xapk
+542 work/__MACOSX/._RecRoom_2026032301.xapk
+
+## APKs
+1786208365 work/UnityDataAssetPack.apk
+449156424 work/UnityStreamingAssetsPack.apk
+132585676 work/config.arm64_v8a.apk
+41707077 work/com.AgainstGravity.RecRoom.apk
+
+==============================
+APK: UnityDataAssetPack.apk (1786208365 bytes)
+--- badging
+package: name='com.AgainstGravity.RecRoom' versionCode='23925262' versionName='' split='UnityDataAssetPack' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+--- manifest app/activity pairip lines
+18:        E: application (line=0)
+--- zip entries pairip/dex/lib
+--- dex strings
+--- certs
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/35.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Signer #1 certificate DN: CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US
+Signer #1 certificate SHA-256 digest: e92b65156677d9b0084d0977da686b5605915b732631275daa5ddbc3130708cd
+Signer #1 certificate SHA-1 digest: b72befab7de524ff834b86103c1b32344cad49c7
+Signer #1 certificate MD5 digest: f3b89519f2b7f52858a570c9ce0043b5
+Source Stamp Signer certificate DN: CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US
+Source Stamp Signer certificate SHA-256 digest: 3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d
+Source Stamp Signer certificate SHA-1 digest: b1af3a0bf998aeede1a8716a539e5a59da1d86d6
+Source Stamp Signer certificate MD5 digest: 577b8a9fbc7e308321aec6411169d2fb
+
+==============================
+APK: UnityStreamingAssetsPack.apk (449156424 bytes)
+--- badging
+package: name='com.AgainstGravity.RecRoom' versionCode='23925262' versionName='' split='UnityStreamingAssetsPack' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+--- manifest app/activity pairip lines
+18:        E: application (line=0)
+--- zip entries pairip/dex/lib
+--- dex strings
+--- certs
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/35.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Signer #1 certificate DN: CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US
+Signer #1 certificate SHA-256 digest: e92b65156677d9b0084d0977da686b5605915b732631275daa5ddbc3130708cd
+Signer #1 certificate SHA-1 digest: b72befab7de524ff834b86103c1b32344cad49c7
+Signer #1 certificate MD5 digest: f3b89519f2b7f52858a570c9ce0043b5
+Source Stamp Signer certificate DN: CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US
+Source Stamp Signer certificate SHA-256 digest: 3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d
+Source Stamp Signer certificate SHA-1 digest: b1af3a0bf998aeede1a8716a539e5a59da1d86d6
+Source Stamp Signer certificate MD5 digest: 577b8a9fbc7e308321aec6411169d2fb
+
+==============================
+APK: com.AgainstGravity.RecRoom.apk (41707077 bytes)
+--- badging
+package: name='com.AgainstGravity.RecRoom' versionCode='23925262' versionName='2026032301' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+targetSdkVersion:'35'
+application-label:'Rec Room'
+launchable-activity: name='com.againstgravity.recroom.GooglePlayNativeActivity'  label='' icon=''
+--- manifest app/activity pairip lines
+83:        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.android.vending.CHECK_LICENSE" (Raw: "com.android.vending.CHECK_LICENSE")
+102:      E: application (line=88)
+105:        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.pairip.application.Application" (Raw: "com.pairip.application.Application")
+365:            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.unity3d.player.UnityPlayerActivity" (Raw: "com.unity3d.player.UnityPlayerActivity")
+479:            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.pairip.licensecheck.LicenseActivity" (Raw: "com.pairip.licensecheck.LicenseActivity")
+482:            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.pairip.licensecheck.LicenseContentProvider" (Raw: "com.pairip.licensecheck.LicenseContentProvider")
+484:            A: http://schemas.android.com/apk/res/android:authorities(0x01010018)="com.AgainstGravity.RecRoom.com.pairip.licensecheck.LicenseContentProvider" (Raw: "com.AgainstGravity.RecRoom.com.pairip.licensecheck.LicenseContentProvider")
+--- zip entries pairip/dex/lib
+  7993040  1981-01-01 01:01   classes.dex
+  7805268  1981-01-01 01:01   classes2.dex
+--- dex strings
+ Lcom/pairip/InitContextProvider;
+"populateInputDataForLicenseCheckV2
+$Lcom/pairip/application/Application;
+%lambda$reportSuccessfulLicenseCheck$0
+%lambda$scheduleRepeatedLicenseCheck$0
+'Lcom/pairip/VMRunner$VMRunnerException;
+'Lcom/pairip/licensecheck/LicenseClient;
+)Lcom/pairip/licensecheck/LicenseActivity;
+)Lcom/pairip/licensecheck/LicenseClient$1;
+)Lcom/pairip/licensecheck/LicenseClient$2;
+)Lokhttp3/internal/SuppressSignatureCheck;
+*Lcom/pairip/licensecheck/LicenseClient-IA;
+*Lcom/singular/sdk/internal/LicenseChecker;
+,Lcom/singular/sdk/internal/LicenseChecker$1;
+/Lcom/pairip/licensecheck/LicenseCheckException;
+/Lcom/pairip/licensecheck/LicenseResponseHelper;
+/Lcom/pairip/licensecheck/RepeatedCheckMetadata;
+0Lcom/pairip/licensecheck/LicenseContentProvider;
+2Lcom/pairip/licensecheck/ILicenseV2ResultListener;
+6Lcom/pairip/SignatureCheck$SignatureTamperedException;
+6Lcom/pairip/licensecheck/LicenseActivity$ActivityType;
+7Lcom/pairip/licensecheck/ILicenseV2ResultListener$Stub;
+7[Lcom/pairip/licensecheck/LicenseActivity$ActivityType;
+9Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+9Lcom/singular/sdk/internal/LicenseChecker$ResultListener;
+:[Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+;Lcom/pairip/licensecheck/LicenseClient$DelayedTaskExecutor;
+=Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;
+?Lcom/pairip/licensecheck/LicenseClient$DelayedTaskExecutorImpl;
+ALcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda0;
+ALcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda1;
+ALcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda2;
+ALcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda3;
+ALcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda4;
+ALcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda5;
+ALcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda6;
+ALcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda7;
+ALcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda8;
+ALcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda9;
+CLcom/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda0;
+CLcom/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda1;
+CLcom/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda2;
+Lcom/pairip/SignatureCheck;
+Lcom/pairip/StartupLauncher;
+Lcom/pairip/Utils$1;
+Lcom/pairip/Utils;
+Lcom/pairip/VMRunner$1;
+Lcom/pairip/VMRunner;
+Lcom/pairip/VmDecryptor;
+LicenseCheckException.java
+LicenseCheckState
+LicenseChecker.java
+LicenseClient
+LicenseClient.java
+SignatureCheck
+SignatureCheck.java
+SuppressSignatureCheck.kt
+VMRunner
+VMRunner.java
+VMRunnerException
+initializeLicenseCheck
+lambda$initializeLicenseCheck$0
+lambda$initializeLicenseCheck$1
+licenseCheckState
+pairipcore
+performLicenseCheck
+reportSuccessfulLicenseCheck
+scheduleRepeatedLicenseCheck
+--- certs
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/35.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Signer #1 certificate DN: CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US
+Signer #1 certificate SHA-256 digest: e92b65156677d9b0084d0977da686b5605915b732631275daa5ddbc3130708cd
+Signer #1 certificate SHA-1 digest: b72befab7de524ff834b86103c1b32344cad49c7
+Signer #1 certificate MD5 digest: f3b89519f2b7f52858a570c9ce0043b5
+Source Stamp Signer certificate DN: CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US
+Source Stamp Signer certificate SHA-256 digest: 3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d
+Source Stamp Signer certificate SHA-1 digest: b1af3a0bf998aeede1a8716a539e5a59da1d86d6
+Source Stamp Signer certificate MD5 digest: 577b8a9fbc7e308321aec6411169d2fb
+
+==============================
+APK: config.arm64_v8a.apk (132585676 bytes)
+--- badging
+package: name='com.AgainstGravity.RecRoom' versionCode='23925262' versionName='' split='config.arm64_v8a'
+native-code: 'arm64-v8a'
+--- manifest app/activity pairip lines
+7:      E: application (line=0)
+--- zip entries pairip/dex/lib
+   956512  1981-01-01 01:01   lib/arm64-v8a/libAVProMovieCaptureNative.so
+   714912  1981-01-01 01:01   lib/arm64-v8a/libAVProVideo2Native.so
+   157880  1981-01-01 01:01   lib/arm64-v8a/libAudio360-JNI.so
+  3339440  1981-01-01 01:01   lib/arm64-v8a/libAudio360.so
+  1768192  1981-01-01 01:01   lib/arm64-v8a/libAudioPluginDissonance.so
+    51296  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppAnalytics.so
+  4270944  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppApp-12_10_1.so
+    51304  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppDynamicLinks.so
+    67760  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppMessaging.so
+   707696  1981-01-01 01:01   lib/arm64-v8a/libRRTexture.so
+  4534472  1981-01-01 01:01   lib/arm64-v8a/lib_burst_generated.so
+   594632  1981-01-01 01:01   lib/arm64-v8a/libbacktrace-android.so
+  3973120  1981-01-01 01:01   lib/arm64-v8a/libcurl.so
+462670128  1981-01-01 01:01   lib/arm64-v8a/libil2cpp.so
+ 10111752  1981-01-01 01:01   lib/arm64-v8a/libjingle_peerconnection_so.so
+     6728  1981-01-01 01:01   lib/arm64-v8a/libmain.so
+   430360  1981-01-01 01:01   lib/arm64-v8a/libopus-recroom.so
+   386960  1981-01-01 01:01   lib/arm64-v8a/libopus.so
+    10120  1981-01-01 01:01   lib/arm64-v8a/libopusJNI.so
+   527480  1981-01-01 01:01   lib/arm64-v8a/libpairipcore.so
+   255616  1981-01-01 01:01   lib/arm64-v8a/libresample-rh.so
+    22560  1981-01-01 01:01   lib/arm64-v8a/libsamplerate-android.so
+ 27674992  1981-01-01 01:01   lib/arm64-v8a/libunity.so
+ 14185904  1981-01-01 01:01   lib/arm64-v8a/libwebrtc.so
+--- dex strings
+--- certs
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/35.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Signer #1 certificate DN: CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US
+Signer #1 certificate SHA-256 digest: e92b65156677d9b0084d0977da686b5605915b732631275daa5ddbc3130708cd
+Signer #1 certificate SHA-1 digest: b72befab7de524ff834b86103c1b32344cad49c7
+Signer #1 certificate MD5 digest: f3b89519f2b7f52858a570c9ce0043b5
+Source Stamp Signer certificate DN: CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US
+Source Stamp Signer certificate SHA-256 digest: 3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d
+Source Stamp Signer certificate SHA-1 digest: b1af3a0bf998aeede1a8716a539e5a59da1d86d6
+Source Stamp Signer certificate MD5 digest: 577b8a9fbc7e308321aec6411169d2fb
+
