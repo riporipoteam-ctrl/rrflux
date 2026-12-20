@@ -60,23 +60,149 @@ if ($radioLines) { $radioLines | Set-Content (Join-Path $env:OUT 'radio-digest.t
 else { 'no [Radio] lines in collected logs' | Set-Content (Join-Path $env:OUT 'radio-digest.txt') }
 if ($Summary) { Get-Content (Join-Path $env:OUT 'radio-digest.txt') | Select-Object -Last 80 | Write-Host }
 
-# --- Trailer capture v3: close watch menu, resize 720p, 30fps ultrafast ---
+
+# --- Install tutorial filming (2026-12-20, player 1 only, once) ---
+# Real footage: Rec Center arrival, download page after noon unlock,
+# Windows button click, SmartScreen, setup GUI progress, launcher library.
 try {
-  $marker = 'D:\trailer-recorded-v3.txt'
-  $gamePid = [int](Get-Content D:\game.pid -ErrorAction SilentlyContinue)
-  if (-not (Test-Path $marker) -and $gamePid -and (Get-Process -Id $gamePid -ErrorAction SilentlyContinue)) {
+  $marker = 'D:\tutorial-filmed.txt'
+  if ($env:PLAYER -eq '1' -and -not (Test-Path $marker)) {
     Set-Content $marker '1'
     $rs = "$env:GITHUB_WORKSPACE\.github\duo-2026\runscript.ps1"
-    # Rec Center travel leaves watch/home menu open: TAB closes it. Verify by shot.
-    & $rs -ProcId $gamePid -Script "front; tap:TAB; wait:6; shot:menu_closed; resize:854,480; wait:6; shot:rc_film_ready"
+    New-Item -ItemType Directory "$env:OUT\tutorial","$env:OUT\video" -Force | Out-Null
+    Add-Type -AssemblyName System.Drawing
+    Add-Type -AssemblyName System.Windows.Forms
+    if (-not ('TU' -as [type])) {
+      Add-Type @"
+        using System; using System.Runtime.InteropServices;
+        public class TU {
+          [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+          [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+        }
+"@
+    }
+    function TShot($name) {
+      $vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+      $bmp = New-Object System.Drawing.Bitmap($vs.Width, $vs.Height)
+      $g = [System.Drawing.Graphics]::FromImage($bmp)
+      $g.CopyFromScreen($vs.X, $vs.Y, 0, 0, $bmp.Size)
+      $bmp.Save("$env:OUT\tutorial\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+      $g.Dispose(); $bmp.Dispose(); Write-Host "tutorial shot $name"
+    }
+    function TClick($x,$y) {
+      [TU]::SetCursorPos([int]$x,[int]$y) | Out-Null; Start-Sleep -Milliseconds 400
+      [TU]::mouse_event(0x0002,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 120
+      [TU]::mouse_event(0x0004,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 600
+    }
     Invoke-WebRequest https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip -OutFile D:\ffmpeg.zip
     Expand-Archive D:\ffmpeg.zip D:\ffmpeg -Force
     $ff = (Get-ChildItem D:\ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName
-    New-Item -ItemType Directory "$env:OUT\video" -Force | Out-Null
-    $rec = Start-Process $ff -ArgumentList "-y","-f","gdigrab","-framerate","30","-video_size","854x480","-i","desktop","-t","240","-c:v","libx264","-preset","ultrafast","-threads","2","-crf","24","-maxrate","2200k","-bufsize","4400k","-pix_fmt","yuv420p","$env:OUT\video\trailer-p$env:PLAYER.mp4" -PassThru -RedirectStandardError "$env:OUT\logs\ffmpeg-record.txt"
-    Start-Sleep -Seconds 3
-    & $rs -ProcId $gamePid -Script "front; wait:5; hold:W,25; hold:Q,12; hold:W,25; tap:SPACE; hold:W,20; hold:E,16; hold:W,25; hold:A,10; hold:W,20; hold:Q,14; hold:W,25; tap:SPACE; hold:D,10; hold:W,20; hold:E,12; shot:trailer_end"
-    $rec.WaitForExit()
-    Write-Host "trailer v2 footage: $((Get-Item "$env:OUT\video\trailer-p$env:PLAYER.mp4" -ErrorAction SilentlyContinue).Length) bytes"
+    New-Item -ItemType File D:\ffmpeg-stdin.txt -Force | Out-Null
+    $script:trec = $null
+    function RecStart($name) {
+      $script:trec = Start-Process $ff -ArgumentList "-y","-f","gdigrab","-framerate","20","-i","desktop","-c:v","libx264","-preset","ultrafast","-threads","2","-crf","26","-maxrate","2500k","-bufsize","5000k","-pix_fmt","yuv420p","-movflags","frag_keyframe+empty_moov+default_base_moof","$env:OUT\video\$name.mp4" -PassThru -RedirectStandardError "$env:OUT\logs\ffmpeg-$name.txt" -RedirectStandardInput D:\ffmpeg-stdin.txt
+      Start-Sleep -Seconds 2; Write-Host "tutorial recording $name"
+    }
+    function RecStop {
+      if ($script:trec -and -not $script:trec.HasExited) { Stop-Process -Id $script:trec.Id -Force -ErrorAction SilentlyContinue; $script:trec.WaitForExit(10000) | Out-Null }
+      Start-Sleep -Seconds 1
+    }
+    # 1) Rec Center arrival + movement (game logged in by p1 script)
+    $gamePid = [int](Get-Content D:\game.pid -ErrorAction SilentlyContinue)
+    if ($gamePid -and (Get-Process -Id $gamePid -ErrorAction SilentlyContinue)) {
+      RecStart 'seg-reccenter'
+      & $rs -ProcId $gamePid -Script "front; tap:TAB; wait:6; shot:tut_rc_menu_closed; hold:W,8; look:300,0; hold:W,8; tap:SPACE; hold:W,6; shot:tut_rc_end"
+      RecStop
+      TShot 'tut-01-reccenter'
+      Stop-Process -Id $gamePid -Force -ErrorAction SilentlyContinue
+      Start-Sleep -Seconds 3
+    }
+    # 2) Wait for noon unlock (12:00 Europe/Sarajevo = 11:00 UTC) + buffer
+    $unlock = [DateTime]::new(2026,12,20,11,1,30,[DateTimeKind]::Utc)
+    $now = [DateTime]::UtcNow
+    if ($now -lt $unlock) { $w=[int]($unlock-$now).TotalSeconds; Write-Host "tutorial waiting ${w}s for unlock"; Start-Sleep -Seconds $w }
+    # 3) Browser: download page + Windows button click (Selenium/Edge, visible)
+    python -m pip install --quiet selenium 2>&1 | Select-Object -Last 2 | Write-Host
+    $py = @'
+import time, os, glob
+from selenium import webdriver
+from selenium.webdriver.edge.options import Options
+from selenium.webdriver.common.by import By
+opts = Options()
+opts.add_argument("--window-size=1920,1080")
+opts.add_argument("--window-position=0,0")
+opts.add_experimental_option("prefs", {"download.default_directory": os.path.expandvars(r"%USERPROFILE%\Downloads"), "download.prompt_for_download": False, "safebrowsing.enabled": True})
+driver = webdriver.Edge(options=opts)
+try:
+    driver.get("https://flux.sitey.my/download/")
+    time.sleep(8)
+    print("title:", driver.title); print("url:", driver.current_url)
+    for y in (400, 900, 1400, 0):
+        driver.execute_script(f"window.scrollTo({{top:{y},behavior:'smooth'}})"); time.sleep(3)
+    candidates = []
+    for el in driver.find_elements(By.CSS_SELECTOR, "a,button"):
+        txt = (el.text or "").strip(); href = el.get_attribute("href") or ""
+        if "windows" in txt.lower() or "FluxRec-Setup" in href or "itch" in txt.lower():
+            candidates.append((txt[:80], href, el)); print("candidate:", repr(txt[:80]), href)
+    target = None
+    for txt, href, el in candidates:
+        if "windows" in txt.lower() and "itch" not in txt.lower(): target = el; break
+    if target is None:
+        for txt, href, el in candidates:
+            if "FluxRec-Setup" in href: target = el; break
+    if target is None:
+        print("NO WINDOWS BUTTON FOUND"); print(driver.find_element(By.TAG_NAME, "body").text[:3000]); time.sleep(5)
+    else:
+        driver.execute_script("arguments[0].scrollIntoView({block:'center'})", target); time.sleep(3)
+        driver.execute_script("arguments[0].style.outline='6px solid #00c2ff'; arguments[0].style.outlineOffset='4px'", target); time.sleep(3)
+        print("clicking:", repr((target.text or "")[:80]), target.get_attribute("href"))
+        target.click()
+        dl_dir = os.path.expandvars(r"%USERPROFILE%\Downloads")
+        for i in range(30):
+            time.sleep(2)
+            files = glob.glob(os.path.join(dl_dir, "FluxRec-Setup*"))
+            print("downloads:", [(os.path.basename(f), os.path.getsize(f)) for f in files])
+            done = [f for f in files if f.endswith(".exe") and os.path.getsize(f) > 1000000]
+            partial = [f for f in files if f.endswith(".crdownload")]
+            if done and not partial: print("DOWNLOAD COMPLETE:", done[0]); break
+        time.sleep(4)
+finally:
+    driver.quit()
+'@
+    Set-Content D:\browser_click.py $py -Encoding utf8
+    RecStart 'seg-browser'
+    python D:\browser_click.py 2>&1 | Tee-Object "$env:OUT\tutorial\browser-click.txt" | Write-Host
+    Start-Sleep -Seconds 5; TShot 'tut-02-browser-after-click'; RecStop
+    # 4) SmartScreen + setup GUI from the browser-downloaded file
+    $dl = Get-ChildItem "$env:USERPROFILE\Downloads\FluxRec-Setup*.exe" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($dl) {
+      Write-Host "browser-downloaded setup: $($dl.FullName) $($dl.Length) bytes"
+      RecStart 'seg-smartscreen-setup'
+      Start-Process explorer.exe -ArgumentList "/select,`"$($dl.FullName)`""
+      Start-Sleep -Seconds 6; TShot 'tut-03-downloads-folder'
+      Start-Process $dl.FullName -ArgumentList "--dir",$env:GAME_DIR
+      Start-Sleep -Seconds 12; TShot 'tut-04-smartscreen-or-setup'
+      TClick 760 640; Start-Sleep -Seconds 4; TShot 'tut-05-after-more-info'
+      TClick 1150 700; Start-Sleep -Seconds 10; TShot 'tut-06-after-run-anyway'
+      Start-Sleep -Seconds 25; TShot 'tut-07-setup-progress'
+      RecStop
+      Get-Process FluxRec-Setup,RipoTeamLauncher -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+      Start-Sleep -Seconds 3
+    } else { Write-Host "WARNING no browser-downloaded setup"; TShot 'tut-03-no-download' }
+    # 5) Launcher library (Play button surface)
+    $launcher = "$env:GAME_DIR\RipoTeamLauncher.exe"
+    if (Test-Path $launcher) {
+      RecStart 'seg-launcher'
+      Start-Process $launcher -ArgumentList "--play","--dir",$env:GAME_DIR | Out-Null
+      Start-Sleep -Seconds 20; TShot 'tut-08-launcher-library'; RecStop
+      Get-Process RipoTeamLauncher,FluxRec-Setup -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    }
+    # Downscale segments for branch publish (<38MB each)
+    Get-ChildItem "$env:OUT\video\seg-*.mp4" | ForEach-Object {
+      $dst = "$env:OUT\tutorial\$($_.BaseName).mp4"
+      & $ff -y -i $_.FullName -vf "scale=1280:720" -c:v libx264 -preset veryfast -crf 27 -maxrate 1600k -bufsize 3200k -pix_fmt yuv420p -movflags +faststart $dst 2>&1 | Select-Object -Last 1 | Write-Host
+      Write-Host "$($_.Name) $($_.Length) -> $((Get-Item $dst -ErrorAction SilentlyContinue).Length)"
+    }
+    "tutorial filmed run $env:GITHUB_RUN_ID $(Get-Date -Format o)" | Set-Content "$env:OUT\tutorial\RUN.txt"
   }
-} catch { Write-Host "trailer capture v3 failed: $_" }
+} catch { Write-Host "tutorial filming failed: $_" }
