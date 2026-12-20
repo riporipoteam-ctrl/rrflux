@@ -1371,6 +1371,83 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		return c.json({ success: true as const, total: countRow?.n ?? accounts.length, limit, offset, accounts })
 	})
 
+	// Player detail for the website admin New Accounts panel: click a profile
+	// to see whether they ever played, last seen, owned rooms, photos, friends.
+	.get('/api/admin/v1/players/detail', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const accountId = Number(c.req.query('accountId') ?? 0)
+		if (!Number.isInteger(accountId) || accountId <= 0)
+			return c.json({ success: false as const, error: 'accountId is required' }, 400)
+		const pdb = (c.env.DB as unknown as { withSession?: (c: string) => D1Database }).withSession?.('first-primary') ?? c.env.DB
+		const row = await pdb.prepare('SELECT data FROM account WHERE account_id = ?1')
+			.bind(accountId).first<{ data: string }>()
+		if (!row) return c.json({ success: false as const, error: 'no such player' }, 404)
+		let a: Record<string, unknown> = {}
+		try { a = JSON.parse(row.data) } catch {}
+		const str = (v: unknown) => (typeof v === 'string' ? v : null)
+		const [presence, roomsRes, roomCount, photosRes, photoCount, friendsRes, linked, progression] = await Promise.all([
+			getPresence(c.env.DB, accountId).catch(() => null),
+			pdb.prepare(`SELECT data, visits FROM room WHERE creator_account_id = ?1 AND is_dorm IS NOT 1 ORDER BY room_id DESC LIMIT 24`)
+				.bind(accountId).all<{ data: string; visits: number }>().catch(() => ({ results: [] as { data: string; visits: number }[] })),
+			pdb.prepare(`SELECT COUNT(*) AS n FROM room WHERE creator_account_id = ?1 AND is_dorm IS NOT 1`)
+				.bind(accountId).first<{ n: number }>().catch(() => null),
+			pdb.prepare(`SELECT data FROM image WHERE player_id = ?1 ORDER BY id DESC LIMIT 24`)
+				.bind(accountId).all<{ data: string }>().catch(() => ({ results: [] as { data: string }[] })),
+			pdb.prepare(`SELECT COUNT(*) AS n FROM image WHERE player_id = ?1`)
+				.bind(accountId).first<{ n: number }>().catch(() => null),
+			pdb.prepare(`SELECT CASE WHEN requester_id = ?1 THEN target_id ELSE requester_id END AS fid FROM relationship WHERE relationship_type = 3 AND (requester_id = ?1 OR target_id = ?1) LIMIT 60`)
+				.bind(accountId).all<{ fid: number }>().catch(() => ({ results: [] as { fid: number }[] })),
+			pdb.prepare(`SELECT account_id FROM flux_social_links WHERE account_id = ?1`)
+				.bind(accountId).first<{ account_id: number }>().catch(() => null),
+			getProgression(c.env.DB, accountId).catch(() => null),
+		])
+		const rooms = (roomsRes.results ?? []).flatMap((r) => {
+			try {
+				const room = JSON.parse(r.data) as Record<string, unknown>
+				return [{ roomId: room.RoomId ?? null, name: str(room.Name) ?? 'Untitled room',
+					imageName: str(room.ImageName), description: str(room.Description),
+					visits: r.visits ?? 0, accessibility: typeof room.Accessibility === 'number' ? room.Accessibility : null }]
+			} catch { return [] }
+		})
+		const photos = (photosRes.results ?? []).flatMap((r) => {
+			try {
+				const img = JSON.parse(r.data) as { Id?: number; ImageName?: string; RoomId?: number | null; CreatedAt?: string }
+				return img.ImageName ? [{ id: img.Id ?? null, imageUrl: `https://img.ripo-ripoteam.workers.dev/${img.ImageName}`, roomId: img.RoomId ?? null, createdAt: img.CreatedAt ?? null }] : []
+			} catch { return [] }
+		})
+		const friendIds = (friendsRes.results ?? []).map((r) => r.fid)
+		const friendAccounts = friendIds.length ? await getAccountsByIds(c.env.DB, friendIds).catch(() => []) : []
+		const friends = friendAccounts.map((f) => ({ accountId: f.accountId, username: f.username, displayName: f.displayName, profileImage: f.profileImage }))
+		const currentRoomId = presence ? presenceRoomId((presence as { roomInstance?: unknown }).roomInstance) : null
+		const currentRoom = currentRoomId !== null ? await getRoomById(c.env.DB, currentRoomId).catch(() => null) : null
+		const lastLoginTime = str(a.lastLoginTime)
+		return c.json({
+			success: true as const,
+			player: {
+				accountId,
+				username: str(a.username) ?? `Player${accountId}`,
+				displayName: str(a.displayName) ?? '',
+				profileImage: str(a.profileImage) ?? '',
+				bannerImage: str(a.bannerImage) ?? '',
+				bio: str(a.bio),
+				createdAt: str(a.createdAt),
+				lastLoginTime,
+				online: presence !== null,
+				everPlayed: Boolean(lastLoginTime || presence || photos.length || rooms.length),
+				source: linked ? 'website' : 'game',
+				isDeveloper: a.isDeveloper === true,
+				isModerator: a.isModerator === true,
+				hasPlus: a.hasPlus === true,
+				level: progression && typeof (progression as { level?: unknown }).level === 'number' ? (progression as { level: number }).level : null,
+				currentRoom: currentRoom ? { roomId: currentRoom.RoomId, name: currentRoom.Name, imageName: currentRoom.ImageName ?? null } : null,
+			},
+			rooms, roomCount: roomCount?.n ?? rooms.length,
+			photos, photoCount: photoCount?.n ?? photos.length,
+			friends, friendCount: friendIds.length,
+		})
+	})
+
 	// ---- Ban appeals ------------------------------------------------------------
 	// Public submit from flux.sitey.my/appeal (ban screen links there with an
 	// appeal code FLUX-<reportId>); admin list for the website panel.
