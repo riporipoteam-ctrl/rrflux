@@ -227,9 +227,10 @@ def main() -> None:
                 "--ks-pass", f"pass:{args.password}", "--key-pass", f"pass:{args.password}",
                 "--v1-signing-enabled", "false",
                 "--v2-signing-enabled", "true", "--v3-signing-enabled", "true",
+                "--min-sdk-version", "24",
                 "--out", str(signed), str(aligned),
             )
-            run(apksigner, "verify", "--verbose", signed)
+            run(apksigner, "verify", "--verbose", "--min-sdk-version", "24", signed)
             run(zipalign, "-c", "-P", "16", "4", signed)
 
         output.parent.mkdir(parents=True, exist_ok=True)
