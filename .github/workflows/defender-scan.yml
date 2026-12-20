@@ -1,6 +1,9 @@
 name: Defender false-positive scan
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/defender-scan.yml"
 permissions:
   actions: read
   contents: read
@@ -22,7 +25,7 @@ jobs:
         shell: pwsh
         run: |
           & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate
-          $files = @(Get-Item FluxRec-Setup.exe) + @(Get-ChildItem artifact -Recurse -File -Include *.exe,*.dll)
+          $files = @(Get-Item FluxRec-Setup.exe) + @(Get-ChildItem artifact -Recurse -File -Include *.exe,*.dll) + @(Get-ChildItem game/installer/assets -Recurse -File -Include *.exe,*.dll)
           foreach ($f in $files) {
             Write-Host "=== Scanning $($f.FullName) ($($f.Length) bytes) ==="
             & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $f.FullName -DisableRemediation
