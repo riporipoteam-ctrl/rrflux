@@ -1,0 +1,65 @@
+name: Agent Android 2026 diagnostics
+
+on:
+  push:
+    branches: [agent/android-2026-diag]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools build-tools;35.0.0"
+      - name: Download Quest APK
+        run: |
+          set -euo pipefail
+          curl -sL --fail -o "$RUNNER_TEMP/quest.apk" https://github.com/riporipoteam-ctrl/rrflux/releases/download/fluxrec-quest-v1/FluxRec-Quest-2026032301.apk
+          ls -l "$RUNNER_TEMP/quest.apk"
+      - name: Inspect APK
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p diag
+          {
+            echo "## aapt2 badging (filtered)"
+            "$BT/aapt2" dump badging "$RUNNER_TEMP/quest.apk" | grep -Ev "^application-label-" || true
+            echo
+            echo "## manifest xmltree"
+            "$BT/aapt2" dump xmltree "$RUNNER_TEMP/quest.apk" --file AndroidManifest.xml || true
+            echo
+            echo "## native libs"
+            unzip -l "$RUNNER_TEMP/quest.apk" | grep -E "lib/" || true
+            echo
+            echo "## dex entries"
+            unzip -l "$RUNNER_TEMP/quest.apk" | grep -E "classes.*dex" || true
+          } > diag/report-apk.txt 2>&1
+          mkdir -p "$RUNNER_TEMP/lib"
+          unzip -o -j "$RUNNER_TEMP/quest.apk" 'lib/arm64-v8a/libil2cpp.so' 'lib/arm64-v8a/libmain.so' -d "$RUNNER_TEMP/lib" >/dev/null || true
+          ls -l "$RUNNER_TEMP/lib" || true
+          {
+            echo "## libil2cpp interesting strings"
+            for pat in UnityTlsContext VerifyCallback BestHTTP Tachyon Photon ovrplatformloader ovr_Message_IsError pairip libpairipcore UnityPlayerActivity; do
+              echo "### $pat"
+              strings -n 6 "$RUNNER_TEMP/lib/libil2cpp.so" | grep -c "$pat" || true
+              strings -n 6 "$RUNNER_TEMP/lib/libil2cpp.so" | grep "$pat" | head -25 || true
+            done
+            echo "## libmain strings"
+            strings -n 5 "$RUNNER_TEMP/lib/libmain.so" | head -80 || true
+          } > diag/report-lib.txt 2>&1
+          wc -c diag/*.txt
+      - name: Commit diagnostics
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag
+          git commit -m "Add Android 2026 Quest APK diagnostics" || true
+          git push
