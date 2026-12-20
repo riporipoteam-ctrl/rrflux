@@ -1,0 +1,960 @@
+## Application entries in manifest
+46:    <application android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:enableOnBackInvokedCallback="false" android:extractNativeLibs="true" android:icon="@mipmap/app_icon" android:label="@string/app_name" android:name="com.pairip.application.Application">
+70:        <activity android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale" android:exported="true" android:launchMode="singleTask" android:name="com.againstgravity.recroom.GooglePlayNativeActivity" android:taskAffinity="" android:theme="@style/UnityThemeSelector">
+149:        <activity android:name="com.unity3d.player.UnityPlayerActivity"/>
+203:        <activity android:exported="false" android:name="com.pairip.licensecheck.LicenseActivity"/>
+204:        <provider android:authorities="com.AgainstGravity.RecRoom.com.pairip.licensecheck.LicenseContentProvider" android:exported="false" android:name="com.pairip.licensecheck.LicenseContentProvider"/>
+210:    </application>
+
+## com/pairip/application/Application.smali
+### base_out/smali/com/pairip/application/Application.smali
+.class public Lcom/pairip/application/Application;
+.super Landroid/app/Application;
+
+
+# direct methods
+.method static constructor <clinit>()V
+    .locals 3
+
+    invoke-static {}, Lcom/pairip/StartupLauncher;->launch()V
+
+    return-void
+.end method
+
+.method public constructor <init>()V
+    .locals 0
+
+    invoke-direct {p0}, Landroid/app/Application;-><init>()V
+
+    return-void
+.end method
+
+
+# virtual methods
+.method protected attachBaseContext(Landroid/content/Context;)V
+    .locals 0
+
+    invoke-static {p1}, Lcom/pairip/VMRunner;->setContext(Landroid/content/Context;)V
+
+    invoke-static {p1}, Lcom/pairip/SignatureCheck;->verifyIntegrity(Landroid/content/Context;)V
+
+    invoke-super {p0, p1}, Lcom/pairip/application/Application;->attachBaseContext(Landroid/content/Context;)V
+
+    return-void
+.end method
+
+## PairIP smali inventory
+55422 base_out/smali/com/pairip/licensecheck/LicenseClient.smali
+22896 base_out/smali/com/pairip/VMRunner.smali
+16975 base_out/smali/com/pairip/licensecheck/LicenseResponseHelper.smali
+10658 base_out/smali/com/pairip/licensecheck/LicenseActivity.smali
+6857 base_out/smali/com/pairip/licensecheck/LicenseClient$LicenseCheckState.smali
+6181 base_out/smali/com/pairip/InitContextProvider.smali
+4671 base_out/smali/com/pairip/SignatureCheck.smali
+4466 base_out/smali/com/pairip/licensecheck/LicenseActivity$ActivityType.smali
+3965 base_out/smali/com/pairip/licensecheck/LicenseContentProvider.smali
+3866 base_out/smali/com/pairip/licensecheck/ILicenseV2ResultListener$Stub.smali
+1894 base_out/smali/com/pairip/licensecheck/RepeatedCheckMetadata.smali
+1869 base_out/smali/com/pairip/Utils$1.smali
+1864 base_out/smali/com/pairip/licensecheck/LicenseClient$DelayedTaskExecutorImpl.smali
+1827 base_out/smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda7.smali
+1776 base_out/smali/com/pairip/licensecheck/LicenseClient$2.smali
+1672 base_out/smali/com/pairip/VMRunner$1.smali
+1548 base_out/smali/com/pairip/StartupLauncher.smali
+1498 base_out/smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda9.smali
+1420 base_out/smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda0.smali
+1363 base_out/smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda6.smali
+1363 base_out/smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda5.smali
+1270 base_out/smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda1.smali
+1207 base_out/smali/com/pairip/VMRunner$VMRunnerException.smali
+1156 base_out/smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda2.smali
+1047 base_out/smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda1.smali
+1029 base_out/smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda4.smali
+1029 base_out/smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda0.smali
+980 base_out/smali/com/pairip/licensecheck/LicenseCheckException.smali
+969 base_out/smali/com/pairip/licensecheck/ILicenseV2ResultListener.smali
+947 base_out/smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda3.smali
+815 base_out/smali/com/pairip/application/Application.smali
+780 base_out/smali/com/pairip/SignatureCheck$SignatureTamperedException.smali
+730 base_out/smali/com/pairip/Utils.smali
+727 base_out/smali/com/pairip/licensecheck/LicenseClient$1.smali
+720 base_out/smali/com/pairip/licensecheck/LicenseClient$DelayedTaskExecutor.smali
+674 base_out/smali/com/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor.smali
+643 base_out/smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda2.smali
+641 base_out/smali/com/pairip/VmDecryptor.smali
+582 base_out/smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda8.smali
+128 base_out/smali/com/pairip/licensecheck/LicenseClient-IA.smali
+
+## StartupLauncher
+### base_out/smali/com/pairip/StartupLauncher.smali
+.class public final Lcom/pairip/StartupLauncher;
+.super Ljava/lang/Object;
+.source "StartupLauncher.java"
+
+
+# static fields
+.field private static launchCalled:Z = false
+
+.field private static startupProgramName:Ljava/lang/String; = "5lpwtySzcIOj4MQQ"
+
+
+# direct methods
+.method static constructor <clinit>()V
+    .locals 0
+
+    return-void
+.end method
+
+.method private constructor <init>()V
+    .locals 0
+
+    .line 17
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method public static declared-synchronized launch()V
+    .locals 3
+
+    const-class v0, Lcom/pairip/StartupLauncher;
+
+    monitor-enter v0
+
+    .line 10
+    :try_start_0
+    sget-boolean v1, Lcom/pairip/StartupLauncher;->launchCalled:Z
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    if-eqz v1, :cond_0
+
+    .line 11
+    monitor-exit v0
+
+    return-void
+
+    :cond_0
+    const/4 v1, 0x1
+
+    .line 13
+    :try_start_1
+    sput-boolean v1, Lcom/pairip/StartupLauncher;->launchCalled:Z
+
+    .line 14
+    sget-object v1, Lcom/pairip/StartupLauncher;->startupProgramName:Ljava/lang/String;
+
+    const/4 v2, 0x0
+
+    invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+    :try_end_1
+    .catchall {:try_start_1 .. :try_end_1} :catchall_0
+
+    .line 15
+    monitor-exit v0
+
+    return-void
+
+    :catchall_0
+    move-exception v1
+
+    :try_start_2
+    monitor-exit v0
+    :try_end_2
+    .catchall {:try_start_2 .. :try_end_2} :catchall_0
+
+    throw v1
+.end method
+
+## LicenseClient key methods
+### base_out/smali/com/pairip/licensecheck/LicenseClient.smali
+14:        Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;,
+55:.field protected static licenseCheckState:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState; = null
+83:.method public static synthetic $r8$lambda$8YRQpF8qc5JOZUcKq79QHnbGjYY(Lcom/pairip/licensecheck/LicenseClient;Lcom/pairip/licensecheck/RepeatedCheckMetadata;)V
+86:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->lambda$scheduleRepeatedLicenseCheck$0(Lcom/pairip/licensecheck/RepeatedCheckMetadata;)V
+91:.method public static synthetic $r8$lambda$GS82Fij7VQePgSFog-s63-Rcyb0(Lcom/pairip/licensecheck/LicenseClient;)V
+94:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->lambda$initializeLicenseCheck$0()V
+99:.method public static synthetic $r8$lambda$gb-vmUiJUmqdCloCudVdY-igh7I(Lcom/pairip/licensecheck/LicenseClient;Landroid/os/IBinder;)V
+102:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->lambda$onServiceConnected$1(Landroid/os/IBinder;)V
+107:.method public static synthetic $r8$lambda$ot_XkRbEJeEFG1Hy-d3H6N4DX_I(Lcom/pairip/licensecheck/LicenseClient;Lcom/pairip/licensecheck/RepeatedCheckMetadata;Landroid/os/Bundle;)V
+110:    invoke-direct {p0, p1, p2}, Lcom/pairip/licensecheck/LicenseClient;->lambda$processResponse$0(Lcom/pairip/licensecheck/RepeatedCheckMetadata;Landroid/os/Bundle;)V
+115:.method public static synthetic $r8$lambda$q2q7YKfx3jIZHqiUNn7fQ55wwzI(Lcom/pairip/licensecheck/LicenseClient;Z)V
+118:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->lambda$initializeLicenseCheck$1(Z)V
+123:.method public static synthetic $r8$lambda$tTRuJInP7s484yRu-m6AsnoI1z4(Lcom/pairip/licensecheck/LicenseClient;)V
+126:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->connectToLicensingService()V
+131:.method public static synthetic $r8$lambda$xzrAfByzooHDT9oIsgTdQvzthuE(Lcom/pairip/licensecheck/LicenseClient;Landroid/os/IBinder;)V
+134:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->lambda$onServiceConnected$0(Landroid/os/IBinder;)V
+139:.method static bridge synthetic -$$Nest$mprocessResponse(Lcom/pairip/licensecheck/LicenseClient;ILandroid/os/Bundle;)V
+142:    invoke-direct {p0, p1, p2}, Lcom/pairip/licensecheck/LicenseClient;->processResponse(ILandroid/os/Bundle;)V
+147:.method static constructor <clinit>()V
+153:    invoke-direct {v0}, Lcom/pairip/licensecheck/LicenseClient$1;-><init>()V
+155:    sput-object v0, Lcom/pairip/licensecheck/LicenseClient;->exitAction:Ljava/lang/Runnable;
+158:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->CHECK_REQUIRED:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+160:    sput-object v0, Lcom/pairip/licensecheck/LicenseClient;->licenseCheckState:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+165:    invoke-direct {v0}, Lcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda2;-><init>()V
+167:    sput-object v0, Lcom/pairip/licensecheck/LicenseClient;->backgroundRunner:Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;
+172:    invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
+176:    invoke-direct {v0, v1}, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
+178:    sput-object v0, Lcom/pairip/licensecheck/LicenseClient;->handler:Landroid/os/Handler;
+181:    invoke-static {v0}, Ljava/util/Objects;->requireNonNull(Ljava/lang/Object;)Ljava/lang/Object;
+185:    invoke-direct {v1, v0}, Lcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda3;-><init>(Landroid/os/Handler;)V
+187:    sput-object v1, Lcom/pairip/licensecheck/LicenseClient;->mainThreadRunner:Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;
+192:.method public constructor <init>(Landroid/content/Context;)V
+204:    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+211:    invoke-direct {v0, v1}, Lcom/pairip/licensecheck/LicenseClient$DelayedTaskExecutorImpl;-><init>(Lcom/pairip/licensecheck/LicenseClient-IA;)V
+234:.method private checkLicenseInternal(Landroid/os/IBinder;)V
+261:    invoke-direct {p1, v0}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;)V
+263:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->retryOrThrow(Lcom/pairip/licensecheck/LicenseCheckException;)V
+273:    invoke-static {v2, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+276:    invoke-static {}, Landroid/os/Parcel;->obtain()Landroid/os/Parcel;
+281:    invoke-static {}, Landroid/os/Parcel;->obtain()Landroid/os/Parcel;
+287:    invoke-direct {p0, v1, p1}, Lcom/pairip/licensecheck/LicenseClient;->populateInputDataForLicenseCheckV2(Landroid/os/Parcel;Landroid/os/IBinder;)V
+294:    invoke-interface {p1, v4, v1, v3, v5}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
+305:    invoke-direct {p1, v4}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;)V
+307:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->handleError(Lcom/pairip/licensecheck/LicenseCheckException;)V
+315:    invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
+318:    invoke-virtual {v3}, Landroid/os/Parcel;->recycle()V
+321:    invoke-static {v2, v0}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+339:    invoke-direct {v4, v5, p1}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;Ljava/lang/Throwable;)V
+341:    invoke-direct {p0, v4}, Lcom/pairip/licensecheck/LicenseClient;->handleError(Lcom/pairip/licensecheck/LicenseCheckException;)V
+353:    invoke-direct {v4, v5, p1}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;Ljava/lang/Throwable;)V
+355:    invoke-direct {p0, v4}, Lcom/pairip/licensecheck/LicenseClient;->retryOrThrow(Lcom/pairip/licensecheck/LicenseCheckException;)V
+361:    invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
+364:    invoke-virtual {v3}, Landroid/os/Parcel;->recycle()V
+367:    invoke-static {v2, v0}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+373:    invoke-virtual {v1}, Landroid/os/Parcel;->recycle()V
+376:    invoke-virtual {v3}, Landroid/os/Parcel;->recycle()V
+379:    invoke-static {v2, v0}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+385:.method private connectToLicensingService()V
+393:    invoke-static {v0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+400:    invoke-direct {v0, v1}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+405:    invoke-virtual {v0, v2}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+410:    invoke-virtual {v0, v1}, Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
+421:    invoke-virtual {v1, v0, p0, v2}, Landroid/content/Context;->bindService(Landroid/content/Intent;Landroid/content/ServiceConnection;I)Z
+434:    invoke-direct {v0, v1}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;)V
+436:    invoke-direct {p0, v0}, Lcom/pairip/licensecheck/LicenseClient;->retryOrThrow(Lcom/pairip/licensecheck/LicenseCheckException;)V
+449:    invoke-direct {v1, v2, v0}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;Ljava/lang/Throwable;)V
+451:    invoke-direct {p0, v1}, Lcom/pairip/licensecheck/LicenseClient;->retryOrThrow(Lcom/pairip/licensecheck/LicenseCheckException;)V
+456:.method private createCloseAppIntentOrExitIfAppInBackground()Landroid/content/Intent;
+460:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->isForeground()Z
+467:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient;->exitAction:Ljava/lang/Runnable;
+469:    invoke-interface {v0}, Ljava/lang/Runnable;->run()V
+479:    invoke-direct {v0, v1, v2}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+484:    invoke-virtual {v0, v1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+489:    invoke-virtual {v0, v1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+494:    invoke-virtual {v0, v1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+499:.method private static createResultListener(Lcom/pairip/licensecheck/LicenseClient;)Lcom/pairip/licensecheck/ILicenseV2ResultListener;
+513:    invoke-direct {v0, p0}, Lcom/pairip/licensecheck/LicenseClient$2;-><init>(Lcom/pairip/licensecheck/LicenseClient;)V
+518:.method public static getLicensePubKey()Ljava/lang/String;
+522:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient;->licensePubKey:Ljava/lang/String;
+527:.method private handleError(Lcom/pairip/licensecheck/LicenseCheckException;)V
+539:    invoke-static {p1}, Landroid/util/Log;->getStackTraceString(Ljava/lang/Throwable;)Ljava/lang/String;
+547:    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+549:    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+551:    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+557:    invoke-static {v0, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+560:    sget-object p1, Lcom/pairip/licensecheck/LicenseClient;->licenseCheckState:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+562:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->FULL_CHECK_OK:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+564:    invoke-virtual {p1, v0}, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->equals(Ljava/lang/Object;)Z
+574:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->startErrorDialogActivity()V
+579:.method private isForeground()Z
+585:    invoke-direct {v0}, Landroid/app/ActivityManager$RunningAppProcessInfo;-><init>()V
+588:    invoke-static {v0}, Landroid/app/ActivityManager;->getMyMemoryState(Landroid/app/ActivityManager$RunningAppProcessInfo;)V
+607:.method private synthetic lambda$initializeLicenseCheck$0()V
+611:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->performLocalInstallerCheck()Z
+616:    sget-object v1, Lcom/pairip/licensecheck/LicenseClient;->mainThreadRunner:Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;
+620:    invoke-direct {v2, p0, v0}, Lcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda1;-><init>(Lcom/pairip/licensecheck/LicenseClient;Z)V
+622:    invoke-interface {v1, v2}, Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;->run(Ljava/lang/Runnable;)V
+627:.method private synthetic lambda$initializeLicenseCheck$1(Z)V
+633:    sget-object p1, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->LOCAL_CHECK_OK:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+635:    sput-object p1, Lcom/pairip/licensecheck/LicenseClient;->licenseCheckState:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+639:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->connectToLicensingService()V
+644:.method private synthetic lambda$onServiceConnected$0(Landroid/os/IBinder;)V
+649:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->checkLicenseInternal(Landroid/os/IBinder;)V
+659:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->handleError(Lcom/pairip/licensecheck/LicenseCheckException;)V
+664:.method private synthetic lambda$onServiceConnected$1(Landroid/os/IBinder;)V
+669:    invoke-virtual {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->reportSuccessfulLicenseCheck(Landroid/os/IBinder;)V
+679:    invoke-static {p1}, Landroid/util/Log;->getStackTraceString(Ljava/lang/Throwable;)Ljava/lang/String;
+687:    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+689:    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+691:    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+697:    invoke-static {v0, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+702:.method private synthetic lambda$processResponse$0(Lcom/pairip/licensecheck/RepeatedCheckMetadata;Landroid/os/Bundle;)V
+708:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->REPEATED_CHECK_REQUIRED:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+710:    sput-object v0, Lcom/pairip/licensecheck/LicenseClient;->licenseCheckState:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+713:    invoke-virtual {p0}, Lcom/pairip/licensecheck/LicenseClient;->getElapsedRealtimeMillis()J
+720:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->scheduleRepeatedLicenseCheck(Lcom/pairip/licensecheck/RepeatedCheckMetadata;)V
+726:    sget-object p1, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->FULL_CHECK_OK:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+728:    sput-object p1, Lcom/pairip/licensecheck/LicenseClient;->licenseCheckState:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+732:    sput-object p2, Lcom/pairip/licensecheck/LicenseClient;->responsePayload:Landroid/os/Bundle;
+737:.method static synthetic lambda$reportSuccessfulLicenseCheck$0()V
+741:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->LOCAL_CHECK_REPORTED:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+743:    sput-object v0, Lcom/pairip/licensecheck/LicenseClient;->licenseCheckState:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+748:.method private synthetic lambda$scheduleRepeatedLicenseCheck$0(Lcom/pairip/licensecheck/RepeatedCheckMetadata;)V
+752:    invoke-virtual {p0}, Lcom/pairip/licensecheck/LicenseClient;->getElapsedRealtimeMillis()J
+762:    invoke-virtual {p0}, Lcom/pairip/licensecheck/LicenseClient;->getCurrentTimeMillis()J
+767:    invoke-virtual {p1}, Lcom/pairip/licensecheck/RepeatedCheckMetadata;->getTimeToRetryMillis()J
+776:    invoke-virtual {p1}, Lcom/pairip/licensecheck/RepeatedCheckMetadata;->getDurationToRetryMillis()J
+792:    invoke-static {v0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+795:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->scheduleRepeatedLicenseCheck(Lcom/pairip/licensecheck/RepeatedCheckMetadata;)V
+807:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->connectToLicensingService()V
+812:.method static synthetic lambda$static$0(Ljava/lang/Runnable;)V
+818:    invoke-direct {v0, p0}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
+820:    invoke-virtual {v0}, Ljava/lang/Thread;->start()V
+825:.method private performLocalInstallerCheck()Z
+843:    invoke-static {v0, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+851:    invoke-virtual {v2}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
+860:    invoke-static {v0, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+866:    sget-object v3, Lcom/pairip/licensecheck/LicenseClient;->packageName:Ljava/lang/String;
+868:    invoke-virtual {v2, v3, v1}, Landroid/content/pm/PackageManager;->getPackageInfo(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;
+901:    sget-object v3, Lcom/pairip/licensecheck/LicenseClient;->packageName:Ljava/lang/String;
+903:    invoke-virtual {v2, v3}, Landroid/content/pm/PackageManager;->getInstallSourceInfo(Ljava/lang/String;)Landroid/content/pm/InstallSourceInfo;
+912:    invoke-static {v0, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+918:    invoke-virtual {v2}, Landroid/content/pm/InstallSourceInfo;->getInstallingPackageName()Ljava/lang/String;
+927:    invoke-virtual {v2, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+943:    invoke-static {v0, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+952:    invoke-static {v0, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+961:    invoke-static {v0, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+973:    invoke-static {v0, v3, v2}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+978:.method private populateInputDataForLicenseCheckV2(Landroid/os/Parcel;Landroid/os/IBinder;)V
+998:    invoke-interface {p2}, Landroid/os/IBinder;->getInterfaceDescriptor()Ljava/lang/String;
+1002:    invoke-virtual {p1, p2}, Landroid/os/Parcel;->writeInterfaceToken(Ljava/lang/String;)V
+1005:    sget-object p2, Lcom/pairip/licensecheck/LicenseClient;->packageName:Ljava/lang/String;
+1007:    invoke-virtual {p1, p2}, Landroid/os/Parcel;->writeString(Ljava/lang/String;)V
+1010:    invoke-static {p0}, Lcom/pairip/licensecheck/LicenseClient;->createResultListener(Lcom/pairip/licensecheck/LicenseClient;)Lcom/pairip/licensecheck/ILicenseV2ResultListener;
+1014:    invoke-interface {p2}, Lcom/pairip/licensecheck/ILicenseV2ResultListener;->asBinder()Landroid/os/IBinder;
+1018:    invoke-virtual {p1, p2}, Landroid/os/Parcel;->writeStrongBinder(Landroid/os/IBinder;)V
+1023:    invoke-virtual {p1, p2}, Landroid/os/Parcel;->writeInt(I)V
+1028:.method private populateInputDataForReportAutoVerifiedLicense(Landroid/os/Parcel;Landroid/os/IBinder;)V
+1048:    invoke-interface {p2}, Landroid/os/IBinder;->getInterfaceDescriptor()Ljava/lang/String;
+1052:    invoke-virtual {p1, p2}, Landroid/os/Parcel;->writeInterfaceToken(Ljava/lang/String;)V
+1055:    sget-object p2, Lcom/pairip/licensecheck/LicenseClient;->packageName:Ljava/lang/String;
+1057:    invoke-virtual {p1, p2}, Landroid/os/Parcel;->writeString(Ljava/lang/String;)V
+1062:    invoke-virtual {p1, p2}, Landroid/os/Parcel;->writeInt(I)V
+1067:.method private processResponse(ILandroid/os/Bundle;)V
+1088:    sget-object p1, Lcom/pairip/licensecheck/LicenseClient;->packageName:Ljava/lang/String;
+1090:    invoke-static {p2, p1}, Lcom/pairip/licensecheck/LicenseResponseHelper;->validateResponse(Landroid/os/Bundle;Ljava/lang/String;)V
+1097:    invoke-static {p1, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+1105:    invoke-static {p2}, Lcom/pairip/licensecheck/LicenseResponseHelper;->getRepeatedCheckMetadata(Landroid/os/Bundle;)Lcom/pairip/licensecheck/RepeatedCheckMetadata;
+1116:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient;->mainThreadRunner:Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;
+1120:    invoke-direct {v1, p0, p1, p2}, Lcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda7;-><init>(Lcom/pairip/licensecheck/LicenseClient;Lcom/pairip/licensecheck/RepeatedCheckMetadata;Landroid/os/Bundle;)V
+1122:    invoke-interface {v0, v1}, Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;->run(Ljava/lang/Runnable;)V
+1134:    invoke-virtual {p2, p1}, Landroid/os/Bundle;->getParcelable(Ljava/lang/String;)Landroid/os/Parcelable;
+1141:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->startPaywallActivity(Landroid/app/PendingIntent;)V
+1152:    invoke-static {p1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+1164:    invoke-static {v0, v1}, Ljava/lang/String;->format(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
+1168:    invoke-direct {p2, p1}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;)V
+1178:    invoke-direct {p1, p2}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;)V
+1188:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->handleError(Lcom/pairip/licensecheck/LicenseCheckException;)V
+1193:.method private retryOrThrow(Lcom/pairip/licensecheck/LicenseCheckException;)V
+1207:    invoke-direct {p0, p1, v0}, Lcom/pairip/licensecheck/LicenseClient;->retryOrThrow(Lcom/pairip/licensecheck/LicenseCheckException;Z)V
+1212:.method private retryOrThrow(Lcom/pairip/licensecheck/LicenseCheckException;Z)V
+1246:    invoke-direct {v3, p0}, Lcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda0;-><init>(Lcom/pairip/licensecheck/LicenseClient;)V
+1250:    invoke-interface {v0, v3, v4, v5}, Lcom/pairip/licensecheck/LicenseClient$DelayedTaskExecutor;->schedule(Ljava/lang/Runnable;J)V
+1256:    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+1267:    invoke-virtual {p1}, Lcom/pairip/licensecheck/LicenseCheckException;->getMessage()Ljava/lang/String;
+1274:    invoke-static {v3, v4}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+1293:    invoke-static {p1, v2}, Ljava/lang/String;->format(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
+1298:    invoke-static {v1, p1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+1306:    invoke-static {p1}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
+1314:    invoke-direct {p2, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+1316:    invoke-virtual {p2, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+1318:    invoke-virtual {p2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+1322:    invoke-static {v1, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+1328:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->handleError(Lcom/pairip/licensecheck/LicenseCheckException;)V
+1333:.method private scheduleRepeatedLicenseCheck(Lcom/pairip/licensecheck/RepeatedCheckMetadata;)V
+1345:    invoke-virtual {p0}, Lcom/pairip/licensecheck/LicenseClient;->getCurrentTimeMillis()J
+1350:    invoke-virtual {p1}, Lcom/pairip/licensecheck/RepeatedCheckMetadata;->getDurationToRetryMillis()J
+1355:    invoke-virtual {p1}, Lcom/pairip/licensecheck/RepeatedCheckMetadata;->getTimeToRetryMillis()J
+1363:    invoke-static {v0, v1, v4, v5}, Ljava/lang/Math;->max(JJ)J
+1368:    invoke-static {v2, v3, v0, v1}, Ljava/lang/Math;->min(JJ)J
+1375:    invoke-static {v0, v1, v2, v3}, Ljava/lang/Math;->min(JJ)J
+1395:    invoke-virtual {v2, p0}, Landroid/content/Context;->unbindService(Landroid/content/ServiceConnection;)V
+1407:    invoke-static {v4, v5, v2}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+1416:    invoke-direct {v5, p0, p1}, Lcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda9;-><init>(Lcom/pairip/licensecheck/LicenseClient;Lcom/pairip/licensecheck/RepeatedCheckMetadata;)V
+1418:    invoke-interface {v2, v5, v0, v1}, Lcom/pairip/licensecheck/LicenseClient$DelayedTaskExecutor;->schedule(Ljava/lang/Runnable;J)V
+1421:    invoke-static {v0, v1}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+1433:    invoke-static {p1, v0}, Ljava/lang/String;->format(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
+1437:    invoke-static {v4, p1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+1442:.method private startErrorDialogActivity()V
+1446:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->createCloseAppIntentOrExitIfAppInBackground()Landroid/content/Intent;
+1453:    sget-object v2, Lcom/pairip/licensecheck/LicenseActivity$ActivityType;->ERROR_DIALOG:Lcom/pairip/licensecheck/LicenseActivity$ActivityType;
+1455:    invoke-virtual {v0, v1, v2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/io/Serializable;)Landroid/content/Intent;
+1460:    invoke-virtual {v1, v0}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+1465:.method private startPaywallActivity(Landroid/app/PendingIntent;)V
+1477:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->createCloseAppIntentOrExitIfAppInBackground()Landroid/content/Intent;
+1484:    invoke-virtual {v0, v1, p1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+1489:    sget-object v1, Lcom/pairip/licensecheck/LicenseActivity$ActivityType;->PAYWALL:Lcom/pairip/licensecheck/LicenseActivity$ActivityType;
+1491:    invoke-virtual {v0, p1, v1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/io/Serializable;)Landroid/content/Intent;
+1496:    invoke-virtual {p1, v0}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+1503:.method protected getCurrentTimeMillis()J
+1507:    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+1514:.method protected getElapsedRealtimeMillis()J
+1518:    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
+1525:.method public initializeLicenseCheck()V
+1529:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient;->licenseCheckState:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+1531:    invoke-virtual {v0}, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->ordinal()I
+1549:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->connectToLicensingService()V
+1556:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient;->responsePayload:Landroid/os/Bundle;
+1558:    sget-object v1, Lcom/pairip/licensecheck/LicenseClient;->packageName:Ljava/lang/String;
+1560:    invoke-static {v0, v1}, Lcom/pairip/licensecheck/LicenseResponseHelper;->validateResponse(Landroid/os/Bundle;Ljava/lang/String;)V
+1570:    invoke-direct {p0, v0}, Lcom/pairip/licensecheck/LicenseClient;->handleError(Lcom/pairip/licensecheck/LicenseCheckException;)V
+1581:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient;->backgroundRunner:Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;
+1585:    invoke-direct {v1, p0}, Lcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda4;-><init>(Lcom/pairip/licensecheck/LicenseClient;)V
+1587:    invoke-interface {v0, v1}, Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;->run(Ljava/lang/Runnable;)V
+1593:    invoke-direct {p0}, Lcom/pairip/licensecheck/LicenseClient;->connectToLicensingService()V
+1598:.method public onServiceConnected(Landroid/content/ComponentName;Landroid/os/IBinder;)V
+1616:    invoke-static {p1, v0}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+1619:    sget-object p1, Lcom/pairip/licensecheck/LicenseClient;->licenseCheckState:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+1621:    invoke-virtual {p1}, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->ordinal()I
+1639:    sget-object p1, Lcom/pairip/licensecheck/LicenseClient;->backgroundRunner:Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;
+1643:    invoke-direct {v0, p0, p2}, Lcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda6;-><init>(Lcom/pairip/licensecheck/LicenseClient;Landroid/os/IBinder;)V
+1645:    invoke-interface {p1, v0}, Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;->run(Ljava/lang/Runnable;)V
+1651:    sget-object p1, Lcom/pairip/licensecheck/LicenseClient;->backgroundRunner:Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;
+1655:    invoke-direct {v0, p0, p2}, Lcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda5;-><init>(Lcom/pairip/licensecheck/LicenseClient;Landroid/os/IBinder;)V
+1657:    invoke-interface {p1, v0}, Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;->run(Ljava/lang/Runnable;)V
+1662:.method public onServiceDisconnected(Landroid/content/ComponentName;)V
+1674:    sget-object p1, Lcom/pairip/licensecheck/LicenseClient;->licenseCheckState:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+1676:    sget-object v0, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->REPEATED_CHECK_REQUIRED:Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;
+1678:    invoke-virtual {p1, v0}, Lcom/pairip/licensecheck/LicenseClient$LicenseCheckState;->equals(Ljava/lang/Object;)Z
+1693:    invoke-static {v0, p1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+1701:    invoke-static {v0, p1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
+1708:    invoke-direct {p1, v0}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;)V
+1710:    invoke-direct {p0, p1}, Lcom/pairip/licensecheck/LicenseClient;->retryOrThrow(Lcom/pairip/licensecheck/LicenseCheckException;)V
+1715:.method public reportSuccessfulLicenseCheck(Landroid/os/IBinder;)V
+1747:    invoke-direct {p1, v0}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;)V
+1749:    invoke-direct {p0, p1, v2}, Lcom/pairip/licensecheck/LicenseClient;->retryOrThrow(Lcom/pairip/licensecheck/LicenseCheckException;Z)V
+1759:    invoke-static {v4, v3}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+1762:    invoke-static {}, Landroid/os/Parcel;->obtain()Landroid/os/Parcel;
+1767:    invoke-static {}, Landroid/os/Parcel;->obtain()Landroid/os/Parcel;
+1773:    invoke-direct {p0, v3, p1}, Lcom/pairip/licensecheck/LicenseClient;->populateInputDataForReportAutoVerifiedLicense(Landroid/os/Parcel;Landroid/os/IBinder;)V
+1780:    invoke-interface {p1, v6, v3, v5, v7}, Landroid/os/IBinder;->transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z
+1789:    invoke-static {v4, v6}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+1795:    sget-object p1, Lcom/pairip/licensecheck/LicenseClient;->mainThreadRunner:Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;
+1799:    invoke-direct {v6}, Lcom/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda8;-><init>()V
+1801:    invoke-interface {p1, v6}, Lcom/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor;->run(Ljava/lang/Runnable;)V
+1809:    invoke-virtual {v3}, Landroid/os/Parcel;->recycle()V
+1812:    invoke-virtual {v5}, Landroid/os/Parcel;->recycle()V
+1815:    invoke-static {v4, v0}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+1829:    invoke-static {p1}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
+1835:    invoke-direct {v2, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+1837:    invoke-virtual {v2, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+1839:    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+1843:    invoke-static {v4, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+1855:    invoke-direct {v1, v6, p1}, Lcom/pairip/licensecheck/LicenseCheckException;-><init>(Ljava/lang/String;Ljava/lang/Throwable;)V
+1857:    invoke-direct {p0, v1, v2}, Lcom/pairip/licensecheck/LicenseClient;->retryOrThrow(Lcom/pairip/licensecheck/LicenseCheckException;Z)V
+1863:    invoke-virtual {v3}, Landroid/os/Parcel;->recycle()V
+1866:    invoke-virtual {v5}, Landroid/os/Parcel;->recycle()V
+1869:    invoke-static {v4, v0}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+1875:    invoke-virtual {v3}, Landroid/os/Parcel;->recycle()V
+1878:    invoke-virtual {v5}, Landroid/os/Parcel;->recycle()V
+1881:    invoke-static {v4, v0}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+
+## SignatureCheck
+### base_out/smali/com/pairip/SignatureCheck.smali
+.class public Lcom/pairip/SignatureCheck;
+.super Ljava/lang/Object;
+.source "SignatureCheck.java"
+
+
+# annotations
+.annotation system Ldalvik/annotation/MemberClasses;
+    value = {
+        Lcom/pairip/SignatureCheck$SignatureTamperedException;
+    }
+.end annotation
+
+
+# static fields
+.field private static final ALLOWLISTED_SIG:Ljava/lang/String; = "Vn3kj4pUblROi2S+QfRRL9nhsaO2uoHQg6+dpEtxdTE="
+
+.field private static final TAG:Ljava/lang/String; = "SignatureCheck"
+
+.field private static expectedLegacyUpgradedSignature:Ljava/lang/String; = "6StlFWZ32bAITQl32mhrVgWRW3MmMSddql3bwxMHCM0="
+
+.field private static expectedSignature:Ljava/lang/String; = "6StlFWZ32bAITQl32mhrVgWRW3MmMSddql3bwxMHCM0="
+
+.field private static expectedTestSignature:Ljava/lang/String; = "6StlFWZ32bAITQl32mhrVgWRW3MmMSddql3bwxMHCM0="
+
+
+# direct methods
+.method private constructor <init>()V
+    .locals 0
+
+    .line 77
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method public static verifyIntegrity(Landroid/content/Context;)V
+    .locals 2
+    .annotation system Ldalvik/annotation/MethodParameters;
+        accessFlags = {
+            0x0
+        }
+        names = {
+            "context"
+        }
+    .end annotation
+
+    .line 42
+    :try_start_0
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
+
+    move-result-object v0
+
+    .line 43
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+
+    move-result-object p0
+
+    const/16 v1, 0x40
+
+    invoke-virtual {v0, p0, v1}, Landroid/content/pm/PackageManager;->getPackageInfo(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;
+
+    move-result-object p0
+
+    .line 44
+    const-string v0, "SHA-256"
+
+    .line 46
+    invoke-static {v0}, Ljava/security/MessageDigest;->getInstance(Ljava/lang/String;)Ljava/security/MessageDigest;
+
+    move-result-object v0
+
+    iget-object p0, p0, Landroid/content/pm/PackageInfo;->signatures:[Landroid/content/pm/Signature;
+
+    const/4 v1, 0x0
+
+    aget-object p0, p0, v1
+
+    invoke-virtual {p0}, Landroid/content/pm/Signature;->toByteArray()[B
+
+    move-result-object p0
+
+    invoke-virtual {v0, p0}, Ljava/security/MessageDigest;->digest([B)[B
+
+    move-result-object p0
+
+    const/4 v0, 0x2
+
+    .line 45
+    invoke-static {p0, v0}, Landroid/util/Base64;->encodeToString([BI)Ljava/lang/String;
+
+    move-result-object p0
+    :try_end_0
+    .catch Ljava/security/NoSuchAlgorithmException; {:try_start_0 .. :try_end_0} :catch_0
+    .catch Landroid/content/pm/PackageManager$NameNotFoundException; {:try_start_0 .. :try_end_0} :catch_0
+
+    goto :goto_0
+
+    :catch_0
+    const/4 p0, 0x0
+
+    .line 54
+    :goto_0
+    invoke-static {p0}, Lcom/pairip/SignatureCheck;->verifySignatureMatches(Ljava/lang/String;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_1
+
+    sget-object v0, Lcom/pairip/SignatureCheck;->expectedTestSignature:Ljava/lang/String;
+
+    .line 55
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_1
+
+    const-string v0, "Vn3kj4pUblROi2S+QfRRL9nhsaO2uoHQg6+dpEtxdTE="
+
+    .line 56
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_0
+
+    goto :goto_1
+
+    .line 57
+    :cond_0
+    new-instance p0, Lcom/pairip/SignatureCheck$SignatureTamperedException;
+
+    const-string v0, "Apk signature is invalid."
+
+    invoke-direct {p0, v0}, Lcom/pairip/SignatureCheck$SignatureTamperedException;-><init>(Ljava/lang/String;)V
+
+    throw p0
+
+    .line 59
+    :cond_1
+    :goto_1
+    const-string p0, "SignatureCheck"
+
+    const-string v0, "Signature check ok"
+
+    invoke-static {p0, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+
+    return-void
+.end method
+
+.method public static verifySignatureMatches(Ljava/lang/String;)Z
+    .locals 1
+    .annotation system Ldalvik/annotation/MethodParameters;
+        accessFlags = {
+            0x0
+        }
+        names = {
+            "signature"
+        }
+    .end annotation
+
+    .line 74
+    sget-object v0, Lcom/pairip/SignatureCheck;->expectedSignature:Ljava/lang/String;
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_1
+
+    sget-object v0, Lcom/pairip/SignatureCheck;->expectedLegacyUpgradedSignature:Ljava/lang/String;
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_0
+
+    goto :goto_0
+
+    :cond_0
+    const/4 p0, 0x0
+
+    return p0
+
+    :cond_1
+    :goto_0
+    const/4 p0, 0x1
+
+    return p0
+.end method
+
+## Smali refs to pairip application / StartupLauncher / LicenseActivity / SignatureCheck
+base_out/smali/com/pairip/StartupLauncher.smali
+base_out/smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda1.smali
+base_out/smali/com/pairip/licensecheck/LicenseClient.smali
+base_out/smali/com/pairip/licensecheck/LicenseActivity$ActivityType.smali
+base_out/smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda0.smali
+base_out/smali/com/pairip/licensecheck/LicenseActivity.smali
+base_out/smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda2.smali
+base_out/smali/com/pairip/application/Application.smali
+base_out/smali/com/pairip/SignatureCheck.smali
+base_out/smali/com/pairip/SignatureCheck$SignatureTamperedException.smali
+base_out/smali/androidx/core/app/CoreComponentFactory.smali
+
+## libpairipcore.so strings
+__cxa_finalize
+__cxa_atexit
+__register_atfork
+dl_iterate_phdr
+dlclose
+dlerror
+dlopen
+dlsym
+fflush
+memcmp
+readdir
+strcmp
+pthread_cond_broadcast
+strtoull
+pthread_mutex_lock
+fwrite
+getpid
+pthread_mutex_unlock
+memset
+abort
+pthread_join
+posix_memalign
+__system_property_foreach
+pthread_rwlock_rdlock
+__stack_chk_fail
+calloc
+pthread_detach
+__errno
+openlog
+pthread_rwlock_unlock
+vasprintf
+__system_property_get
+memcpy
+memchr
+vfprintf
+pthread_setspecific
+fprintf
+pthread_rwlock_wrlock
+memmove
+closelog
+pthread_cond_destroy
+opendir
+android_set_abort_message
+pthread_key_delete
+pthread_mutex_destroy
+pthread_getspecific
+malloc
+pthread_create
+snprintf
+fputc
+syslog
+realloc
+pthread_key_create
+getauxval
+remove
+pthread_cond_signal
+pthread_cond_wait
+closedir
+pthread_once
+syscall
+strlen
+strncmp
+strerror_r
+getpagesize
+__system_property_read
+fmodf
+ExecuteProgram
+JNI_OnUnload
+JNI_OnLoad
+libdl.so
+libc.so
+libm.so
+liblog.so
+libpairipcore.so
+unspecified system_category error
+Pure virtual function called!
+_block_invoke
+VTT for 
+operator+=
+wchar_t
+unsigned short
+false
+unsigned long long
+ decltype(auto)
+libunwind: %s - %s
+DW_EH_PE_funcrel pointer encoding not supported
+%s failed to release mutex
+%s:%d: %s
+Ua9enable_ifI
+__float128
+decltype(auto)
+ imaginary
+android.intent.action.VIEW
+getSavedFloatRegister
+typename 
+libunwind: malformed DW_CFA_def_cfa DWARF unwind, reg too big
+operator=
+operator,
+operator>=
+__int128
+requires
+unsigned long _Accum
+0123456789ABCDEF
+libunwind: malformed DW_CFA_val_offset DWARF unwind, reg (%lu) out of range
+CIE version is not 1 or 3
+__thread_specific_ptr construction failed
+operator.*
+sizeof 
+ [enable_if:
+this 
+_Unwind_Resume() can't return
+libunwind: malformed DW_CFA_def_cfa_sf DWARF unwind, reg too big
+Can't binary search on variable length encoded data.
+out/llvm-project/libcxxabi/src/private_typeinfo.cpp
+operator&
+operator<<
+operator|
+operator>>
+yptnk
+::friend 
+_Fract
+unsigned long _Fract
+char8_t
+std::nullptr_t
+objcproto
+bad_optional_access was thrown in -fno-exceptions mode
+thread constructor failed
+getULEB128
+unspecified generic_category error
+thread::join failed
+%s failed to acquire mutex
+operator==
+operator++
+static_cast
+[abi:
+short _Fract
+ro.arch
+libunwind: malformed DW_CFA_offset_extended DWARF unwind, reg too big
+FDE has zero length
+libc++
+long double
+unsigned _Accum
+ complex
+unsigned 
+truncated uleb128 expression
+libunwind: unsupported .eh_frame_hdr version: %u at %lx
+terminate_handler unexpectedly returned
+catching a class without an object?
+non-virtual thunk to 
+Invalid access!
+operator&&
+dynamic_cast
+Popping empty vector!
+noexcept
+unsupported arm64 register
+unsupported restore location for register
+getTableEntrySize
+condition_variable wait failed
+__cxa_guard_release
+uncaught
+typeinfo name for 
+operator co_await
+reinterpret_cast
+'unnamed
+_Sat long _Accum
+exynos9810
+length_error was thrown in -fno-exceptions mode with message "%s"
+bad_variant_access was thrown in -fno-exceptions mode
+truncated sleb128 expression
+DW_OP_piece not implemented
+std::bad_alloc
+operator&=
+operator[]
+operator<
+operator new[]
+operator|=
+decimal128
+_Sat unsigned long _Fract
+_Float
+union
+evaluateExpression
+terminating due to %s exception of type %s
+operator delete[]
+sizeof...
+out/llvm-project/libcxxabi/src/demangle/Utility.h
+unwind_phase2
+malformed uleb128 expression
+unsupported restore location for float register
+sizeof... 
+const_cast
+operator~
+operator>>=
+short
+unsigned __int128
+libunwind: malformed DW_CFA_register DWARF unwind, reg2 too big
+DW_EH_PE_aligned pointer encoding not supported
+getSavedRegister
+thread::detach failed
+decltype
+operator.
+operator-
+operator name does not start with 'operator'
+basic_
+double
+_Sat unsigned long _Accum
+_Sat long _Fract
+getRegister
+FDE is really a CIE
+initializer for module 
+(anonymous namespace)
+operator<=>
+unsigned _Fract
+_Sat _Accum
+string_view::substr
+terminating due to %s foreign exception
+thread-local initialization routine for 
+guard variable for 
+alignof 
+operator*
+unsigned char
+> typename 
+ vector[
+libunwind: malformed DW_CFA_expression DWARF unwind, reg too big
+mutex lock failed
+terminate_handler unexpectedly threw an exception
+unexpected
+vtable for 
+operator*=
+ noexcept
+throw 
+string literal
+long _Fract
+_Sat unsigned _Fract
+char32_t
+libunwind: malformed DW_CFA_offset_extended_sf DWARF unwind, reg too big
+typeinfo for 
+out/llvm-project/libcxxabi/src/demangle/ItaniumDemangle.h
+shrinkToSize() can't expand!
+unknown pointer encoding
+getSLEB128
+DW_OP_deref_size with bad size
+operator<=
+long _Accum
+_BitInt
+objc_object
+out/llvm-project/libcxxabi/src/fallback_malloc.cpp
+out_of_range was thrown in -fno-exceptions mode with message "%s"
+during phase1 personality function said it would stop here, but now in phase2 it did not stop here
+libunwind: unsupported .eh_frame_hdr at %lx: need at least 4 bytes of data but only got %zd
+operator--
+<char, std::char_traits<char>
+setRegister
+__cxa_guard_abort
+____Z
+ const
+decimal32
+_Sat short _Accum
+libunwind: malformed DW_CFA_restore_extended DWARF unwind, reg too big
+DW_EH_PE_textrel pointer encoding not supported
+DWARF opcode not implemented
+thread-local wrapper routine for 
+_GLOBAL__N
+operator()
+libunwind: malformed DW_CFA_val_expression DWARF unwind, reg too big
+Unknown error %d
+__cxa_guard_acquire
+noexcept 
+operator delete
+ ... 
+ at offset 
+allocator
+unsigned int
+unknown register
+'block-literal'
+basic_iostream
+std::bfloat16_t
+_Sat short _Fract
+vector
+DW_EH_PE_datarel is invalid with a datarelBase of 0
+Unknown DWARF encoding for search table.
+terminating due to %s exception of type %s: %s
+invocation function for block in 
+covariant return thunk to 
+operator%
+signed char
+{...}
+long long
+decimal64
+libunwind: malformed DW_CFA_GNU_negative_offset_extended DWARF unwind, reg too big
+basic_string
+template parameter object for 
+construction vtable for 
+operator/=
+operator!
+operator->*
+, std::allocator<char>
+unsigned short _Fract
+__next_prime overflow
+libunwind: malformed DW_CFA_register DWARF unwind, reg too big
+libunwind: malformed DW_CFA_def_cfa_register DWARF unwind, reg too big
