@@ -1,0 +1,34 @@
+name: Defender false-positive scan
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  scan:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download setup and build artifact
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/riporipoteam-ctrl/rrflux/releases/download/ripo-team-launcher-v1.1.77/FluxRec-Setup.exe" -OutFile FluxRec-Setup.exe
+          New-Item -ItemType Directory -Force artifact | Out-Null
+          gh run download 50646318195 -n Ripo-Team-Launcher-Setup -D artifact
+          Get-ChildItem -Recurse -File FluxRec-Setup.exe,artifact | ForEach-Object { Write-Host $_.FullName $_.Length }
+      - name: Scan with Microsoft Defender
+        shell: pwsh
+        run: |
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate
+          $files = @(Get-Item FluxRec-Setup.exe) + @(Get-ChildItem artifact -Recurse -File -Include *.exe,*.dll)
+          foreach ($f in $files) {
+            Write-Host "=== Scanning $($f.FullName) ($($f.Length) bytes) ==="
+            & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $f.FullName -DisableRemediation
+            Write-Host "EXITCODE=$LASTEXITCODE"
+          }
+          Start-Sleep -Seconds 2
+          Write-Host "=== DETECTIONS ==="
+          Get-MpThreatDetection | ForEach-Object { $_ | Format-List * | Out-String | Write-Host }
+          Get-MpThreat | ForEach-Object { $_ | Format-List * | Out-String | Write-Host }
