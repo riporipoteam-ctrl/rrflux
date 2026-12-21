@@ -1,574 +1,238 @@
 {
-  "accounts": [
-    {
-      "id": "bb47472865954858c5044e5521884bf1",
-      "name": "Ripo.ripoteam@gmail.com's Account"
-    }
-  ],
-  "api_hours": {
-    "data": {
-      "viewer": {
-        "accounts": [
-          {
-            "workersInvocationsAdaptive": [
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T11:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 238605,
-                  "subrequests": 52
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-20T20:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 975,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T01:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1447,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T12:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 242179,
-                  "subrequests": 99
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T10:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1434,
-                  "subrequests": 1
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T03:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 2567,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T02:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 42950,
-                  "subrequests": 484
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T09:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1442,
-                  "subrequests": 5
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T06:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1427,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T16:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1186,
-                  "subrequests": 229
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-20T21:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1451,
-                  "subrequests": 6
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T00:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1493,
-                  "subrequests": 35
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T17:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T15:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1380,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-20T22:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1450,
-                  "subrequests": 30
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T07:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1430,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T04:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1425,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T13:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 88525,
-                  "subrequests": 40
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T18:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 59136,
-                  "subrequests": 124
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T19:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 72859,
-                  "subrequests": 107
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T14:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1429,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T08:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1466,
-                  "subrequests": 9
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-21T05:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1433,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "datetimeHour": "2026-12-20T23:00:00Z"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1412,
-                  "subrequests": 0
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "errors": null
+ "by_status": [
+  {
+   "d": {
+    "status": "clientDisconnected"
+   },
+   "n": 1
   },
-  "by_script": {
-    "data": {
-      "viewer": {
-        "accounts": [
-          {
-            "workersInvocationsAdaptive": [
-              {
-                "dimensions": {
-                  "scriptName": "link"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 7,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "clubs"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 141,
-                  "subrequests": 102
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "img"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 405,
-                  "subrequests": 692
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "cards"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 23,
-                  "subrequests": 8
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "cdn"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 46,
-                  "subrequests": 94
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "rooms"
-                },
-                "sum": {
-                  "errors": 286,
-                  "requests": 840,
-                  "subrequests": 235
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "api"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 769102,
-                  "subrequests": 1221
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "chat"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 119,
-                  "subrequests": 117
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "www"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 44,
-                  "subrequests": 78
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "econ"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1062,
-                  "subrequests": 1378
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "commerce"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 92,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "ripobot-api"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 7,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "notify"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 36,
-                  "subrequests": 22
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "moderation"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 2,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "playersettings"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 272,
-                  "subrequests": 549
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "mono"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 285,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "discovery"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 10,
-                  "subrequests": 5
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "leaderboard"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 10,
-                  "subrequests": 2
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "platformnotifications"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 45,
-                  "subrequests": 37
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "lists"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 217,
-                  "subrequests": 27
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "match"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 2173,
-                  "subrequests": 945
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "roomcomments"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 2,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "ns"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 62,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "fluxrec-api"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 8,
-                  "subrequests": 3
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "datacollection"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 253,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "ai"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 165,
-                  "subrequests": 163
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "accounts"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 729,
-                  "subrequests": 616
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "storage"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 193,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "ripoai-nvidia"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 1432,
-                  "subrequests": 0
-                }
-              },
-              {
-                "dimensions": {
-                  "scriptName": "auth"
-                },
-                "sum": {
-                  "errors": 0,
-                  "requests": 67,
-                  "subrequests": 14
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "errors": null
+  {
+   "d": {
+    "status": "success"
+   },
+   "n": 768750
   }
+ ],
+ "by_http": [
+  {
+   "d": {
+    "httpResponseStatus": 404
+   },
+   "n": 44
+  },
+  {
+   "d": {
+    "httpResponseStatus": 500
+   },
+   "n": 15
+  },
+  {
+   "d": {
+    "httpResponseStatus": 204
+   },
+   "n": 45
+  },
+  {
+   "d": {
+    "httpResponseStatus": 401
+   },
+   "n": 62
+  },
+  {
+   "d": {
+    "httpResponseStatus": 200
+   },
+   "n": 768579
+  },
+  {
+   "d": {
+    "httpResponseStatus": 0
+   },
+   "n": 1
+  },
+  {
+   "d": {
+    "httpResponseStatus": 400
+   },
+   "n": 5
+  }
+ ],
+ "by_colo_hour": [
+  {
+   "d": {
+    "coloCode": "ZAG",
+    "datetimeHour": "2026-12-21T12:00:00Z"
+   },
+   "n": 240774
+  },
+  {
+   "d": {
+    "coloCode": "ZAG",
+    "datetimeHour": "2026-12-21T11:00:00Z"
+   },
+   "n": 237182
+  },
+  {
+   "d": {
+    "coloCode": "ZAG",
+    "datetimeHour": "2026-12-21T13:00:00Z"
+   },
+   "n": 87083
+  },
+  {
+   "d": {
+    "coloCode": "EWR",
+    "datetimeHour": "2026-12-21T18:00:00Z"
+   },
+   "n": 59134
+  },
+  {
+   "d": {
+    "coloCode": "EWR",
+    "datetimeHour": "2026-12-21T19:00:00Z"
+   },
+   "n": 47727
+  },
+  {
+   "d": {
+    "coloCode": "MCI",
+    "datetimeHour": "2026-12-21T02:00:00Z"
+   },
+   "n": 39549
+  },
+  {
+   "d": {
+    "coloCode": "ZAG",
+    "datetimeHour": "2026-12-21T19:00:00Z"
+   },
+   "n": 24276
+  },
+  {
+   "d": {
+    "coloCode": "DEN",
+    "datetimeHour": "2026-12-21T02:00:00Z"
+   },
+   "n": 2407
+  },
+  {
+   "d": {
+    "coloCode": "MCI",
+    "datetimeHour": "2026-12-21T03:00:00Z"
+   },
+   "n": 1165
+  },
+  {
+   "d": {
+    "coloCode": "BOS",
+    "datetimeHour": "2026-12-21T19:00:00Z"
+   },
+   "n": 830
+  },
+  {
+   "d": {
+    "coloCode": "ORD",
+    "datetimeHour": "2026-12-21T10:00:00Z"
+   },
+   "n": 342
+  },
+  {
+   "d": {
+    "coloCode": "ORD",
+    "datetimeHour": "2026-12-21T07:00:00Z"
+   },
+   "n": 283
+  },
+  {
+   "d": {
+    "coloCode": "DFW",
+    "datetimeHour": "2026-12-21T01:00:00Z"
+   },
+   "n": 269
+  },
+  {
+   "d": {
+    "coloCode": "EWR",
+    "datetimeHour": "2026-12-21T06:00:00Z"
+   },
+   "n": 264
+  },
+  {
+   "d": {
+    "coloCode": "MIA",
+    "datetimeHour": "2026-12-21T03:00:00Z"
+   },
+   "n": 260
+  },
+  {
+   "d": {
+    "coloCode": "EWR",
+    "datetimeHour": "2026-12-21T03:00:00Z"
+   },
+   "n": 259
+  },
+  {
+   "d": {
+    "coloCode": "DFW",
+    "datetimeHour": "2026-12-21T13:00:00Z"
+   },
+   "n": 259
+  },
+  {
+   "d": {
+    "coloCode": "ORD",
+    "datetimeHour": "2026-12-21T09:00:00Z"
+   },
+   "n": 248
+  },
+  {
+   "d": {
+    "coloCode": "ATL",
+    "datetimeHour": "2026-12-21T04:00:00Z"
+   },
+   "n": 248
+  },
+  {
+   "d": {
+    "coloCode": "LAX",
+    "datetimeHour": "2026-12-21T05:00:00Z"
+   },
+   "n": 247
+  },
+  {
+   "d": {
+    "coloCode": "SJC",
+    "datetimeHour": "2026-12-21T08:00:00Z"
+   },
+   "n": 240
+  },
+  {
+   "d": {
+    "coloCode": "EWR",
+    "datetimeHour": "2026-12-21T05:00:00Z"
+   },
+   "n": 240
+  },
+  {
+   "d": {
+    "coloCode": "DEN",
+    "datetimeHour": "2026-12-21T01:00:00Z"
+   },
+   "n": 228
+  },
+  {
+   "d": {
+    "coloCode": "MIA",
+    "datetimeHour": "2026-12-21T10:00:00Z"
+   },
+   "n": 228
+  }
+ ],
+ "by_cache": [
+  {
+   "d": {
+    "cacheStatus": "unknown"
+   },
+   "n": 768751
+  }
+ ]
 }
