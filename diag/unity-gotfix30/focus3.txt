@@ -1,0 +1,4 @@
+  mCurrentFocus=Window{73244ff u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
+  mFocusedApp=ActivityRecord{5936fc8 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
+    topResumedActivity=ActivityRecord{5936fc8 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
+  ResumedActivity: ActivityRecord{5936fc8 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
