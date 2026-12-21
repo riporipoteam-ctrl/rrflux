@@ -77,6 +77,24 @@ def copy_zip_without_signatures(
     replacements: dict[str, Path],
     crc_overrides: dict[str, int] | None = None,
 ) -> None:
+    """Copy entries without signatures; skip zipfile's read-time CRC check because apktool
+    leaves a stale CRC in the header of rebuilt entries (resources.arsc)."""
+    original_update_crc = getattr(zipfile.ZipExtFile, "_update_crc", None)
+    if original_update_crc is not None:
+        zipfile.ZipExtFile._update_crc = lambda self, newdata: None
+    try:
+        _copy_zip_without_signatures(source, target, replacements, crc_overrides)
+    finally:
+        if original_update_crc is not None:
+            zipfile.ZipExtFile._update_crc = original_update_crc
+
+
+def _copy_zip_without_signatures(
+    source: Path,
+    target: Path,
+    replacements: dict[str, Path],
+    crc_overrides: dict[str, int] | None = None,
+) -> None:
     overrides = crc_overrides or {}
     try:
         with zipfile.ZipFile(source, "r") as incoming, zipfile.ZipFile(target, "w", allowZip64=False) as outgoing:
