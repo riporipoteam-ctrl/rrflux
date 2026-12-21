@@ -52,6 +52,8 @@ jobs:
           PY
           )
             echo "keyhex_len=${#KEYHEX}"
+            printf '%s' "$KEYHEX" | xxd -r -p > "$RUNNER_TEMP/universal.key"
+            ls -l "$RUNNER_TEMP/universal.key"
             for f in assets-out/assets/*; do
               [ -f "$f" ] || continue
               magic=$(od -An -tx1 -N4 "$f" | tr -d ' \n')
@@ -59,11 +61,10 @@ jobs:
               [ "$magic" = "00494150" ] || continue
               name=$(basename "$f")
               "$bin" find-key "$f" > "diag/phone/vmstr/$name.key.txt" 2>&1 || true
-              if [ -n "$KEYHEX" ]; then
-                "$bin" strings "$f" -K "$KEYHEX" --show-addr > "diag/phone/vmstr/$name.ukeys.txt" 2>&1 || true
-                wc -l "diag/phone/vmstr/$name.ukeys.txt"
-                head -30 "diag/phone/vmstr/$name.ukeys.txt"
-              fi
+              head -5 "diag/phone/vmstr/$name.key.txt"
+              "$bin" strings "$f" -K "$RUNNER_TEMP/universal.key" --show-addr > "diag/phone/vmstr/$name.ukeys.txt" 2>&1 || true
+              wc -l "diag/phone/vmstr/$name.ukeys.txt"
+              head -30 "diag/phone/vmstr/$name.ukeys.txt"
             done
             for f in diag/phone/vmstr/*.ukeys.txt; do
               [ -f "$f" ] || continue
