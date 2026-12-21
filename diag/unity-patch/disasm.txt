@@ -1,0 +1,143 @@
+=== disasm 0x62d600..0x62d700 ===
+000000000062d600 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xc4>:
+  62d600:	4c9f2874 	st1	{v20.4s-v23.4s}, [x3], #64
+  62d604:	54fffb63 	b.cc	62d570 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x34>  // b.lo, b.ul, b.last
+  62d608:	d65f03c0 	ret
+  62d60c:	f81f0ffe 	str	x30, [sp, #-16]!
+  62d610:	d0009968 	adrp	x8, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d614:	9118a108 	add	x8, x8, #0x628
+  62d618:	08dffd09 	ldarb	w9, [x8]
+  62d61c:	d0009968 	adrp	x8, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d620:	360001a9 	tbz	w9, #0, 62d654 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x118>
+  62d624:	d0009969 	adrp	x9, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d628:	9118e129 	add	x9, x9, #0x638
+  62d62c:	08dffd2a 	ldarb	w10, [x9]
+  62d630:	d0009969 	adrp	x9, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d634:	3600028a 	tbz	w10, #0, 62d684 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x148>
+  62d638:	39588908 	ldrb	w8, [x8, #1570]
+  62d63c:	3958c129 	ldrb	w9, [x9, #1584]
+  62d640:	7100011f 	cmp	w8, #0x0
+  62d644:	1a9f07e8 	cset	w8, ne	// ne = any
+  62d648:	0a080120 	and	w0, w9, w8
+  62d64c:	f84107fe 	ldr	x30, [sp], #16
+  62d650:	d65f03c0 	ret
+  62d654:	d0009960 	adrp	x0, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d658:	9118a000 	add	x0, x0, #0x628
+  62d65c:	944a146b 	bl	18b2808 <UNITY_TT_RunIns@@Base+0x56344c>
+  62d660:	d0009968 	adrp	x8, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d664:	34fffe00 	cbz	w0, 62d624 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xe8>
+  62d668:	d0009960 	adrp	x0, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d66c:	52800029 	mov	w9, #0x1                   	// #1
+  62d670:	9118a000 	add	x0, x0, #0x628
+  62d674:	39188909 	strb	w9, [x8, #1570]
+  62d678:	944a14bb 	bl	18b2964 <UNITY_TT_RunIns@@Base+0x5635a8>
+  62d67c:	d0009968 	adrp	x8, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d680:	17ffffe9 	b	62d624 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xe8>
+  62d684:	d0009960 	adrp	x0, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d688:	9118e000 	add	x0, x0, #0x638
+  62d68c:	944a145f 	bl	18b2808 <UNITY_TT_RunIns@@Base+0x56344c>
+  62d690:	d0009969 	adrp	x9, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d694:	d0009968 	adrp	x8, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d698:	34fffd00 	cbz	w0, 62d638 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfc>
+  62d69c:	9400ce87 	bl	6610b8 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x33b7c>
+  62d6a0:	12000009 	and	w9, w0, #0x1
+  62d6a4:	d0009960 	adrp	x0, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d6a8:	d0009968 	adrp	x8, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d6ac:	9118e000 	add	x0, x0, #0x638
+  62d6b0:	3918c109 	strb	w9, [x8, #1584]
+  62d6b4:	944a14ac 	bl	18b2964 <UNITY_TT_RunIns@@Base+0x5635a8>
+  62d6b8:	d0009969 	adrp	x9, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d6bc:	d0009968 	adrp	x8, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+  62d6c0:	17ffffde 	b	62d638 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfc>
+  62d6c4:	d10183ff 	sub	sp, sp, #0x60
+  62d6c8:	a90267fe 	stp	x30, x25, [sp, #32]
+  62d6cc:	a9035ff8 	stp	x24, x23, [sp, #48]
+  62d6d0:	a90457f6 	stp	x22, x21, [sp, #64]
+  62d6d4:	a9054ff4 	stp	x20, x19, [sp, #80]
+  62d6d8:	b9405408 	ldr	w8, [x0, #84]
+  62d6dc:	aa0303f3 	mov	x19, x3
+  62d6e0:	51000d08 	sub	w8, w8, #0x3
+  62d6e4:	7100091f 	cmp	w8, #0x2
+  62d6e8:	540000e2 	b.cs	62d704 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1c8>  // b.hs, b.nlast
+  62d6ec:	f9400c08 	ldr	x8, [x0, #24]
+  62d6f0:	aa0003f4 	mov	x20, x0
+  62d6f4:	b4000308 	cbz	x8, 62d754 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x218>
+  62d6f8:	f0ffdb80 	adrp	x0, 1a0000 <_s_SkinVertices_NEON@@Base-0x48c680>
+  62d6fc:	9107dc00 	add	x0, x0, #0x1f7
+=== disasm 0x18b27a0..0x18b28a0 ===
+00000000018b27a0 <UNITY_TT_RunIns@@Base+0x5633e4>:
+ 18b27a0:	910003fd 	mov	x29, sp
+ 18b27a4:	94000010 	bl	18b27e4 <UNITY_TT_RunIns@@Base+0x563428>
+ 18b27a8:	b4000040 	cbz	x0, 18b27b0 <UNITY_TT_RunIns@@Base+0x5633f4>
+ 18b27ac:	b9400800 	ldr	w0, [x0, #8]
+ 18b27b0:	a8c17bfd 	ldp	x29, x30, [sp], #16
+ 18b27b4:	d50323bf 	autiasp
+ 18b27b8:	d65f03c0 	ret
+ 18b27bc:	9400037f 	bl	18b35b8 <UNITY_TT_RunIns@@Base+0x5641fc>
+ 18b27c0:	d503233f 	paciasp
+ 18b27c4:	a9bf7bfd 	stp	x29, x30, [sp, #-16]!
+ 18b27c8:	910003fd 	mov	x29, sp
+ 18b27cc:	b0000540 	adrp	x0, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+ 18b27d0:	91044000 	add	x0, x0, #0x110
+ 18b27d4:	94000ac4 	bl	18b52e4 <UNITY_TT_RunIns@@Base+0x565f28>
+ 18b27d8:	a8c17bfd 	ldp	x29, x30, [sp], #16
+ 18b27dc:	d50323bf 	autiasp
+ 18b27e0:	d65f03c0 	ret
+ 18b27e4:	d503233f 	paciasp
+ 18b27e8:	a9bf7bfd 	stp	x29, x30, [sp, #-16]!
+ 18b27ec:	910003fd 	mov	x29, sp
+ 18b27f0:	b0000540 	adrp	x0, 195b000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x166f8>
+ 18b27f4:	91044000 	add	x0, x0, #0x110
+ 18b27f8:	94000abb 	bl	18b52e4 <UNITY_TT_RunIns@@Base+0x565f28>
+ 18b27fc:	a8c17bfd 	ldp	x29, x30, [sp], #16
+ 18b2800:	d50323bf 	autiasp
+ 18b2804:	d65f03c0 	ret
+ 18b2808:	d503233f 	paciasp
+ 18b280c:	a9bc7bfd 	stp	x29, x30, [sp, #-64]!
+ 18b2810:	f9000bf7 	str	x23, [sp, #16]
+ 18b2814:	a90257f6 	stp	x22, x21, [sp, #32]
+ 18b2818:	a9034ff4 	stp	x20, x19, [sp, #48]
+ 18b281c:	910003fd 	mov	x29, sp
+ 18b2820:	08dffc08 	ldarb	w8, [x0]
+ 18b2824:	72001d1f 	tst	w8, #0xff
+ 18b2828:	54000060 	b.eq	18b2834 <UNITY_TT_RunIns@@Base+0x563478>  // b.none
+ 18b282c:	2a1f03f3 	mov	w19, wzr
+ 18b2830:	1400002a 	b	18b28d8 <UNITY_TT_RunIns@@Base+0x56351c>
+ 18b2834:	aa0003f3 	mov	x19, x0
+ 18b2838:	d0000d00 	adrp	x0, 1a54000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x10f6f8>
+ 18b283c:	910d6000 	add	x0, x0, #0x358
+ 18b2840:	94001d74 	bl	18b9e10 <dladdr@plt>
+ 18b2844:	35000580 	cbnz	w0, 18b28f4 <UNITY_TT_RunIns@@Base+0x563538>
+ 18b2848:	39400677 	ldrb	w23, [x19, #1]
+ 18b284c:	360800f7 	tbz	w23, #1, 18b2868 <UNITY_TT_RunIns@@Base+0x5634ac>
+ 18b2850:	b9400675 	ldr	w21, [x19, #4]
+ 18b2854:	52801640 	mov	w0, #0xb2                  	// #178
+ 18b2858:	94001d7a 	bl	18b9e40 <AChoreographer_postFrameCallback@plt>
+ 18b285c:	aa0003f4 	mov	x20, x0
+ 18b2860:	6b1402bf 	cmp	w21, w20
+ 18b2864:	540005c0 	b.eq	18b291c <UNITY_TT_RunIns@@Base+0x563560>  // b.none
+ 18b2868:	d0000d15 	adrp	x21, 1a54000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x10f6f8>
+ 18b286c:	d0000d16 	adrp	x22, 1a54000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x10f6f8>
+ 18b2870:	910e02b5 	add	x21, x21, #0x380
+ 18b2874:	910d62d6 	add	x22, x22, #0x358
+ 18b2878:	39400668 	ldrb	w8, [x19, #1]
+ 18b287c:	360800e8 	tbz	w8, #1, 18b2898 <UNITY_TT_RunIns@@Base+0x5634dc>
+ 18b2880:	321e0108 	orr	w8, w8, #0x4
+ 18b2884:	39000668 	strb	w8, [x19, #1]
+ 18b2888:	aa1503e0 	mov	x0, x21
+ 18b288c:	aa1603e1 	mov	x1, x22
+ 18b2890:	94001d64 	bl	18b9e20 <AChoreographer_getInstance@plt>
+ 18b2894:	17fffff9 	b	18b2878 <UNITY_TT_RunIns@@Base+0x5634bc>
+ 18b2898:	7100051f 	cmp	w8, #0x1
+ 18b289c:	54000061 	b.ne	18b28a8 <UNITY_TT_RunIns@@Base+0x5634ec>  // b.any
+=== syms near 0x18b2840 ===
+=== relocs mentioning 18b9870 ===
+=== relocs for r_offset near 0x18b2840 region ===
+
+Relocation section '.rela.dyn' at offset 0xe798 contains 60707 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+00000000018bcce0  0000000000000403 R_AARCH64_RELATIVE                        18bcce0
+00000000018bcce8  0000000000000403 R_AARCH64_RELATIVE                        266df5
+=== relocs with r_offset in 0x18b27a0..0x18b28a0 ===
+=== relocs in 0x62d600..0x62d700 ===
+=== dynsym main/plt-like symbols ===
