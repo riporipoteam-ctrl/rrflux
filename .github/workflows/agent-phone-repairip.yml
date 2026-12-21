@@ -14,7 +14,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK
@@ -22,6 +22,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools build-tools;35.0.0"
       - name: Download input XAPK
         run: |
           set -euo pipefail
@@ -35,27 +39,6 @@ jobs:
           mkdir -p xapk-splits
           unzip -q -o "$xapk" '*.apk' -d xapk-splits
           ls -l xapk-splits
-      - name: Download RePairip
-        run: |
-          set -euo pipefail
-          mkdir -p diag/repairip
-          rm -rf diag/repairip/out
-          curl -L --fail -o RePairip.jar https://github.com/ispointer/RePairip/releases/download/2.9.20/RePairip-v2.9.20.jar
-          ls -l RePairip.jar
-      - name: Inspect RePairip CLI bytecode
-        run: |
-          set +e
-          javap -p -c -cp RePairip.jar com.repairip.Main > diag/repairip/javap-Main.log 2>&1
-          javap -p -cp RePairip.jar com.repairip.Main > diag/repairip/javap-Main-nocode.log 2>&1
-          javap -p -c -cp RePairip.jar hS > diag/repairip/javap-hS.log 2>&1
-          javap -p -c -cp RePairip.jar hT > diag/repairip/javap-hT.log 2>&1
-          javap -p -cp RePairip.jar gA > diag/repairip/javap-gA.log 2>&1
-          javap -p -cp RePairip.jar gA.a > /dev/null 2>&1
-          grep -a -o -E '(Usage|pairip|json|--[a-z-]+|-t|-i|-o)' diag/repairip/javap-Main.log | sort | uniq -c | sort -nr | head -40 > diag/repairip/javap-Main-strings.log 2>&1
-          wc -c diag/repairip/javap-*.log
-      - name: Run RePairip on .apks bundle
-        run: |
-          set +e
           python3 - <<'PY'
           import zipfile, glob, os
           files = sorted(glob.glob('xapk-splits/*.apk'))
@@ -65,11 +48,23 @@ jobs:
                   z.write(f, os.path.basename(f))
           print('wrote app.apks', os.path.getsize('app.apks'))
           PY
-          timeout 2400 java -Xmx8g -jar RePairip.jar app.apks > diag/repairip/run-apks.log 2>&1
-          echo "exit=$?" >> diag/repairip/run-apks.log
-          tail -c 4000 diag/repairip/run-apks.log
-          ls -l *.apk *.json *.txt 2>/dev/null || true
-      - name: Analyze pairip.json
+          rm -rf xapk.zip xapk-input xapk-splits
+      - name: Download RePairip jars
+        run: |
+          set -euo pipefail
+          mkdir -p diag/repairip
+          rm -rf diag/repairip/out
+          curl -L --fail -o RePairip.jar https://github.com/ispointer/RePairip/releases/download/2.9.20/RePairip-v2.9.20.jar
+          curl -L --fail -o RePairip-1910.jar https://github.com/ispointer/RePairip/releases/download/1.9.10/RePairip.1.9.10.jar
+          ls -l RePairip*.jar
+      - name: Dump pairip.json with RePairip 2.9.20
+        run: |
+          set +e
+          timeout 1200 java -Xmx8g -jar RePairip.jar app.apks > diag/repairip/run-dump.log 2>&1
+          echo "exit=$?" >> diag/repairip/run-dump.log
+          tail -c 1500 diag/repairip/run-dump.log
+          ls -l pairip.json 2>/dev/null || true
+      - name: Sanitize pairip.json
         if: always()
         run: |
           set +e
@@ -79,8 +74,6 @@ jobs:
               print('no pairip.json')
               raise SystemExit(0)
           data = json.load(open('pairip.json'))
-          out = []
-          out.append('top_type=%s top_len=%d' % (type(data).__name__, len(data)))
           bad = []
 
           def walk(node, path):
@@ -92,17 +85,14 @@ jobs:
                       walk(v, path + '[%d]' % i)
               else:
                   if not isinstance(node, str):
-                      bad.append((path, type(node).__name__, repr(node)[:200]))
+                      bad.append((path, type(node).__name__, repr(node)[:120]))
 
-          for k, v in data.items():
-              out.append('entry %r keys=%s' % (k, list(v.keys()) if isinstance(v, dict) else type(v).__name__))
           walk(data, '')
-          out.append('non_string_values=%d' % len(bad))
-          for p, t, r in bad[:80]:
-              out.append('BAD %s type=%s val=%s' % (p, t, r))
-          open('diag/repairip/pairip-issues.log', 'w').write('\n'.join(out) + '\n')
+          log = ['entries=%d' % len(data), 'non_string=%d' % len(bad)]
+          for p, t, r in bad[:60]:
+              log.append('BAD %s type=%s val=%s' % (p, t, r))
+          open('diag/repairip/pairip-issues.log', 'w').write('\n'.join(log) + '\n')
 
-          # sanitize: coerce non-string leaf values to strings
           def fix(node):
               if isinstance(node, dict):
                   return {k: fix(v) for k, v in node.items()}
@@ -111,7 +101,7 @@ jobs:
               if isinstance(node, str):
                   return node
               if node is None:
-                  return 'null'
+                  return ''
               if isinstance(node, bool):
                   return 'true' if node else 'false'
               if isinstance(node, (int, float)):
@@ -119,22 +109,33 @@ jobs:
               return json.dumps(node)
 
           fixed = fix(data)
-          json.dump(fixed, open('pairip.fixed.json', 'w'))
-          print('wrote pairip.fixed.json', os.path.getsize('pairip.fixed.json'))
+          json.dump(fixed, open('pairip.sanitize.json', 'w'))
+          print('wrote pairip.sanitize.json', os.path.getsize('pairip.sanitize.json'))
           PY
-          tail -60 diag/repairip/pairip-issues.log 2>/dev/null || true
-      - name: Try RePairip translate with sanitized json
+          cat diag/repairip/pairip-issues.log 2>/dev/null | head -30
+      - name: Translate with RePairip 1.9.10 (-t pairip.sanitize.json)
         run: |
           set +e
-          if [ -f pairip.fixed.json ]; then
-            cp pairip.json pairip.orig.json
-            cp pairip.fixed.json pairip.json
-            timeout 900 java -Xmx8g -jar RePairip.jar app.apks > diag/repairip/run-fixed.log 2>&1
-            echo "exit=$?" >> diag/repairip/run-fixed.log
-            tail -c 4000 diag/repairip/run-fixed.log
-            cp pairip.orig.json pairip.json 2>/dev/null || true
+          timeout 2400 java -Xmx8g -jar RePairip-1910.jar -i app.apks -t pairip.sanitize.json > diag/repairip/run-1910.log 2>&1
+          echo "exit=$?" >> diag/repairip/run-1910.log
+          tail -c 4000 diag/repairip/run-1910.log
+          ls -l *.apk *.json 2>/dev/null || true
+      - name: Sign translated APK
+        run: |
+          set +e
+          if [ -f app_translated.apk ]; then
+            keytool -genkeypair -keystore fluxrec-test.jks -storepass android -keypass android -alias fluxrec -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Flux Rec, O=Flux Rec, C=US" > diag/repairip/keytool.log 2>&1
+            apksigner sign --ks fluxrec-test.jks --ks-pass pass:android --key-pass pass:android --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --out app_translated_signed.apk app_translated.apk > diag/repairip/sign.log 2>&1
+            echo "sign exit=$?" >> diag/repairip/sign.log
+            ls -l app_translated_signed.apk 2>/dev/null || true
+            unzip -l app_translated_signed.apk | grep -E 'pairip|classes.dex|classes2.dex' | head -20 > diag/repairip/apk-inspect.log 2>&1
+            apksigner verify --print-certs app_translated_signed.apk >> diag/repairip/apk-inspect.log 2>&1
+            cat diag/repairip/apk-inspect.log
+            rm -f app_merged.apk
+          else
+            echo 'no app_translated.apk produced' > diag/repairip/sign.log
           fi
-          ls -l *.apk *.json *.txt 2>/dev/null || true
+          rm -rf fluxrec-test.jks app.apks
       - name: Collect outputs
         if: always()
         run: |
