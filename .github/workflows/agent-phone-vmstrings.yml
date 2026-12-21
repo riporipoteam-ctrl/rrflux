@@ -41,16 +41,16 @@ jobs:
             bin=$(find "$RUNNER_TEMP/pairip-vm/target/release" -maxdepth 1 -type f -perm -100 -name 'pairip' | head -1)
             echo "bin=$bin"
             KEYHEX=$(python3 - "$RUNNER_TEMP/pairip-vm/pairipcore/strings.py" <<'PY'
-import ast, re, sys, pathlib
-src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-m = re.search(r"KEY\s*=\s*\((.*?)\n\)", src, re.S)
-try:
-    key = ast.literal_eval("(" + m.group(1) + ")")
-    print(key.hex() if isinstance(key, (bytes, bytearray)) else "")
-except Exception:
-    print("")
-PY
-)
+          import ast, re, sys, pathlib
+          src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          m = re.search(r"KEY\s*=\s*\((.*?)\n\)", src, re.S)
+          try:
+              key = ast.literal_eval("(" + m.group(1) + ")")
+              print(key.hex() if isinstance(key, (bytes, bytearray)) else "")
+          except Exception:
+              print("")
+          PY
+          )
             echo "keyhex_len=${#KEYHEX}"
             for f in assets-out/assets/*; do
               [ -f "$f" ] || continue
