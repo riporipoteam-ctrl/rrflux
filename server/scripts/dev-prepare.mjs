@@ -116,7 +116,9 @@ for (const w of workers) {
 	cfg.name = dev(cfg.name || w)
 	for (const d of cfg.d1_databases || []) {
 		d.database_name = 'recflare-dev'
-		d.database_id = d1Id
+		// Keep the "local" placeholder: run-wrangler-deploy/-migrate splice RECFLARE_D1 (the dev id
+		// exported below), and run-wrangler-migrate refuses a config without the placeholder.
+		d.database_id = 'local'
 	}
 	cfg.kv_namespaces = (cfg.kv_namespaces || []).map((kv) => ({ binding: kv.binding, ...kv, id: kvIds[kv.binding], preview_id: undefined }))
 	for (const s of cfg.services || []) if (devSet.has(s.service)) s.service = dev(s.service)
