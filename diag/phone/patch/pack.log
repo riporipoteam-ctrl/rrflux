@@ -1,3 +1,13 @@
+startup-launcher: work-pairip/decoded/smali/com/pairip/StartupLauncher.smali launch -> no-op
+I: Using Apktool 3.0.3 on com.AgainstGravity.RecRoom.apk with 4 threads
+I: AndroidManifest.xml and resources have not changed.
+I: smali_classes2 has not changed.
+I: Smaling smali folder into classes.dex...
+I: Building apk file...
+I: Importing assets...
+I: Importing unknown files...
+I: Built apk into: work-pairip/base-patched-nostartup.apk
+startup-launcher: rebuilt work-pairip/base-patched-nostartup.apk (41679102 bytes)
 pairip stub: /home/runner/work/rrflux/rrflux/work-pairip/libpairipcore-stub.so (5232 bytes)
 Verifies
 Verified using v1 scheme (JAR signing): false
@@ -32,4 +42,4 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: c0842ee31bd57ee965aada8e8928d39df4f9ffbe31721db8972755b07dd1095d
+SHA-256: 2429102c1ec24b439e6583485b71c9fcc49663968a21e9dde73fad0ceae18b1e
