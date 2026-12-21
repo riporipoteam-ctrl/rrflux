@@ -1,0 +1,101 @@
+name: Agent phone PairIP static analysis
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-pairip-analyze.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools ndk;27.2.12479018 build-tools;35.0.0'
+      - name: Install apktool
+        run: |
+          set -euo pipefail
+          url=$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(a["browser_download_url"] for a in d["assets"] if a["name"].endswith(".jar") and "apktool" in a["name"].lower()))')
+          curl -fsSL "$url" -o "$RUNNER_TEMP/apktool.jar"
+      - name: Download XAPK splits
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
+          mkdir -p xapk-input xapk-splits
+          unzip -q -o "$RUNNER_TEMP/phone.zip" -d xapk-input
+          xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d xapk-splits
+          ls -l xapk-splits
+      - name: Decode original base APK
+        run: |
+          set -euo pipefail
+          base=xapk-splits/com.AgainstGravity.RecRoom.apk
+          test -f "$base"
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f -o work-src "$base" > /dev/null
+      - name: Analyze PairIP Java
+        run: |
+          set -euo pipefail
+          out=diag/pairip-analysis
+          mkdir -p "$out"
+          find work-src/smali* -path '*com/pairip*' -name '*.smali' | sed 's|^work-src/||' | sort > "$out/pairip-files.txt"
+          echo "pairip smali files: $(wc -l < "$out/pairip-files.txt")"
+          for n in SignatureCheck VMRunner application/Application StartupLauncher InitContextProvider Utils licensecheck/LicenseClient; do
+            f=$(find work-src -path "*/com/pairip/$n.smali" | head -1)
+            if [ -n "$f" ]; then cp "$f" "$out/orig-$(echo "$n" | tr '/' '_').smali"; fi
+          done
+          grep -nE '<application|android:name="com.pairip|GET_SIGN' work-src/AndroidManifest.xml | head -20 > "$out/manifest-app.txt" || true
+          grep -rlnE 'SignatureCheck|verifySignatureMatches' work-src/smali* > "$out/xref-files.txt" || true
+          wc -l "$out/xref-files.txt" || true
+          : > "$out/xref-context.txt"
+          while read -r f; do
+            echo "== $f" >> "$out/xref-context.txt"
+            grep -n -B4 -A4 -E 'SignatureCheck|verifySignatureMatches' "$f" | head -80 >> "$out/xref-context.txt" || true
+          done < "$out/xref-files.txt"
+          grep -rln 'Lcom/pairip/VMRunner;' work-src/smali* | head -40 > "$out/vmrunner-refs.txt" || true
+          wc -l "$out/xref-context.txt"
+          head -80 "$out/xref-context.txt"
+      - name: Analyze PairIP native
+        run: |
+          set -euo pipefail
+          out=diag/pairip-analysis
+          tools="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p work-nat
+          unzip -q -o xapk-splits/config.arm64_v8a.apk 'lib/arm64-v8a/libpairipcore.so' -d work-nat
+          lib=work-nat/lib/arm64-v8a/libpairipcore.so
+          { ls -l "$lib"; sha256sum "$lib"; } > "$out/native-info.txt"
+          "$tools/llvm-readelf" -d "$lib" > "$out/readelf-dynamic.txt" || true
+          "$tools/llvm-readelf" --dyn-syms -W "$lib" > "$out/readelf-dynsyms.txt" || true
+          strings -n 5 "$lib" | sort -u > "$out/native-strings-all.txt"
+          grep -Ei 'sign|cert|package|zip|sha|hash|pairip|vmrunner|license|integrity|tamper|apk$|mali|jni' "$out/native-strings-all.txt" | head -250 > "$out/native-strings-key.txt" || true
+          for pc in 5d784 52cd0 5a460 789bc; do
+            lo=$((0x$pc - 0x120)); hi=$((0x$pc + 0x120))
+            "$tools/llvm-objdump" -d --start-address=$lo --stop-address=$hi "$lib" > "$out/disasm-$pc.txt" || true
+          done
+          echo "--- key strings ---"
+          head -120 "$out/native-strings-key.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pairip-analysis
+          path: diag/pairip-analysis/
+          retention-days: 7
+      - name: Commit analysis
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/pairip-analysis || true
+          git commit -m 'Add PairIP static analysis' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
