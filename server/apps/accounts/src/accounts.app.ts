@@ -157,34 +157,92 @@ async function photoRows(db: D1Database, accountId: number): Promise<Array<{ dat
 	return rows.results ?? []
 }
 
-/** Narrow room cards for a profile (the `/fluxsocial/rooms` projection). */
+/**
+ * Narrow room cards for a profile (the `/fluxsocial/rooms` projection).
+ *
+ * The counters do NOT live in the room blob: `serializeRoom` zeroes
+ * `Stats.VisitCount/CheerCount/FavoriteCount` on every write (the blob must
+ * never hold a stale copy), visits are owned by the `room.visits` column and
+ * cheers/favorites by the `interaction` table. Reading `d.Visits` off the
+ * blob therefore always served 0 visits and no cheers at all — the website's
+ * "Your rooms" cards showed 0/0 for rooms with real traffic. Read the same
+ * sources the rooms worker's `attachStats` does.
+ *
+ * Accessibility is the client's RoomAccessibility ordinal: Private=0,
+ * Public=1, Unlisted=2. (This used to call Unlisted "private" and Private
+ * public.) The dorm is excluded in both modes: it is auto-provisioned, not
+ * a room the player made, matching the game client's My Rooms list.
+ */
 async function roomCards(db: D1Database, accountId: number, publicOnly: boolean) {
 	const rows = await db
-		.prepare('SELECT data FROM room WHERE creator_account_id = ? ORDER BY visits DESC LIMIT 100')
+		.prepare(
+			'SELECT data, visits FROM room WHERE creator_account_id = ? ORDER BY visits DESC LIMIT 100'
+		)
 		.bind(accountId)
-		.all<{ data: string }>()
-	return (rows.results ?? [])
+		.all<{ data: string; visits: number | null }>()
+	const cards = (rows.results ?? [])
 		.map((r) => {
 			try {
 				const d = JSON.parse(r.data)
+				if (d.IsDorm === true) return null
 				// Public profile: same listability rule as rooms' ownedby/:id
 				// (public, non-dorm, not opted out of lists).
-				if (publicOnly && (d.Accessibility !== 1 || d.IsDorm === true || d.ExcludeFromLists === true))
-					return null
+				if (publicOnly && (d.Accessibility !== 1 || d.ExcludeFromLists === true)) return null
 				return {
-					roomId: d.RoomId,
+					roomId: d.RoomId as number,
 					name: d.Name,
 					description: d.Description,
 					imageName: d.ImageName,
-					visits: d.Visits ?? 0,
-					isPrivate: d.Accessibility === 2,
+					visits: r.visits ?? 0,
+					cheers: 0,
+					favorites: 0,
+					maxPlayers: typeof d.MaxPlayers === 'number' ? d.MaxPlayers : 0,
+					creatorAccountId: accountId,
+					accessibility: typeof d.Accessibility === 'number' ? d.Accessibility : 0,
+					isPrivate: d.Accessibility === 0,
+					isPublic: d.Accessibility === 1,
 					isRRO: d.IsRRO ?? false,
+					tags: [] as string[],
 				}
 			} catch {
 				return null
 			}
 		})
 		.filter((r) => r !== null)
+	if (cards.length === 0) return cards
+	// Cheers/favorites (interaction) and tags (room_tag) in one query each,
+	// chunked under D1's 100-bound-parameter cap. A missing table in a test
+	// database must not take the whole profile down with it.
+	const byId = new Map(cards.map((card) => [card.roomId, card]))
+	const ids = [...byId.keys()]
+	for (let i = 0; i < ids.length; i += 90) {
+		const chunk = ids.slice(i, i + 90)
+		const placeholders = chunk.map((_, j) => `?${j + 1}`).join(',')
+		const [stats, tags] = await Promise.all([
+			db
+				.prepare(
+					`SELECT room_id, SUM(cheered) AS cheers, SUM(favorited) AS favorites
+					 FROM interaction WHERE room_id IN (${placeholders}) GROUP BY room_id`
+				)
+				.bind(...chunk)
+				.all<{ room_id: number; cheers: number | null; favorites: number | null }>()
+				.catch(() => ({ results: [] as Array<{ room_id: number; cheers: number | null; favorites: number | null }> })),
+			db
+				.prepare(`SELECT room_id, tag FROM room_tag WHERE room_id IN (${placeholders})`)
+				.bind(...chunk)
+				.all<{ room_id: number; tag: string }>()
+				.catch(() => ({ results: [] as Array<{ room_id: number; tag: string }> })),
+		])
+		for (const row of stats.results ?? []) {
+			const card = byId.get(row.room_id)
+			if (card) {
+				card.cheers = row.cheers ?? 0
+				card.favorites = row.favorites ?? 0
+			}
+		}
+		for (const row of tags.results ?? []) byId.get(row.room_id)?.tags.push(row.tag)
+	}
+	return cards
 }
 
 /** Public-visibility photo cards for a profile (the photos/public projection). */
@@ -1718,6 +1776,45 @@ const app = new Hono<App>()
 			})
 				.filter((p) => p !== null)
 			return c.json({ photos })
+		}
+	)
+
+	// Lightweight creator cards for room listings: the website's Public Rooms
+	// grid needs a name/avatar per room creator, and the full profile
+	// aggregate (rooms + photos + a token-balance econ call) per creator is
+	// far too heavy for that. One batched account read, public fields only;
+	// ids with no account row (seeded template creators) are simply absent.
+	.get(
+		'/fluxsocial/creators/public',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: 'Public creator cards by account id (batch)',
+			description:
+				'`?ids=121,135` — username, display name and profile image for each ' +
+				'account that exists, for labelling room cards with their creator.',
+			responses: {
+				200: json(JsonObject, 'Creator cards for the ids that exist'),
+			},
+		}),
+		async (c) => {
+			const ids = [
+				...new Set(
+					(c.req.query('ids') ?? '')
+						.split(',')
+						.map((part) => Number.parseInt(part, 10))
+						.filter((id) => Number.isInteger(id) && id > 0)
+				),
+			].slice(0, 50)
+			const accounts = ids.length > 0 ? await getAccountsByIds(c.env.DB, ids) : []
+			c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+			return c.json({
+				creators: accounts.map((account) => ({
+					accountId: account.accountId,
+					username: account.username,
+					displayName: account.displayName,
+					profileImage: account.profileImage,
+				})),
+			})
 		}
 	)
 

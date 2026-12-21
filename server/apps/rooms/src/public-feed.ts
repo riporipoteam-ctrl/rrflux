@@ -3,6 +3,11 @@ import type { App } from './context'
 
 export const ROOM_CARD_FIELDS = [
 	'RoomId',
+	// The website's Public Rooms grid labels every card with its creator;
+	// without the id it cannot tell one player's room from another's (or
+	// from a seeded template), which read as "other players' rooms are
+	// missing" even though they were in the feed.
+	'CreatorAccountId',
 	'Name',
 	'Description',
 	'ImageName',
@@ -227,7 +232,7 @@ export function createPublicFeed(options: PublicFeedOptions = {}): MiddlewareHan
 		const url = new URL(c.req.url)
 		url.pathname = route.keyPath
 		url.search = ''
-		url.searchParams.set('feedVersion', '2')
+		url.searchParams.set('feedVersion', '3')
 		url.searchParams.set('take', String(take))
 		if (!route.autocomplete) url.searchParams.set('skip', String(skip))
 		for (const [name, value] of Object.entries(route.params)) url.searchParams.set(name, value)
