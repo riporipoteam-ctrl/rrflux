@@ -1,0 +1,256 @@
+pairip split: xapk-splits/config.arm64_v8a.apk
+unity split: xapk-splits/config.arm64_v8a.apk
+work/pairip/lib/arm64-v8a:
+total 524920
+-rw-r--r-- 1 runner runner    956512 Jan  1  1981 libAVProMovieCaptureNative.so
+-rw-r--r-- 1 runner runner    714912 Jan  1  1981 libAVProVideo2Native.so
+-rw-r--r-- 1 runner runner    157880 Jan  1  1981 libAudio360-JNI.so
+-rw-r--r-- 1 runner runner   3339440 Jan  1  1981 libAudio360.so
+-rw-r--r-- 1 runner runner   1768192 Jan  1  1981 libAudioPluginDissonance.so
+-rw-r--r-- 1 runner runner     51296 Jan  1  1981 libFirebaseCppAnalytics.so
+-rw-r--r-- 1 runner runner   4270944 Jan  1  1981 libFirebaseCppApp-12_10_1.so
+-rw-r--r-- 1 runner runner     51304 Jan  1  1981 libFirebaseCppDynamicLinks.so
+-rw-r--r-- 1 runner runner     67760 Jan  1  1981 libFirebaseCppMessaging.so
+-rw-r--r-- 1 runner runner    707696 Jan  1  1981 libRRTexture.so
+-rw-r--r-- 1 runner runner   4534472 Jan  1  1981 lib_burst_generated.so
+-rw-r--r-- 1 runner runner    594632 Jan  1  1981 libbacktrace-android.so
+-rw-r--r-- 1 runner runner   3973120 Jan  1  1981 libcurl.so
+-rw-r--r-- 1 runner runner 462670128 Jan  1  1981 libil2cpp.so
+-rw-r--r-- 1 runner runner  10111752 Jan  1  1981 libjingle_peerconnection_so.so
+-rw-r--r-- 1 runner runner      6728 Jan  1  1981 libmain.so
+-rw-r--r-- 1 runner runner    430360 Jan  1  1981 libopus-recroom.so
+-rw-r--r-- 1 runner runner    386960 Jan  1  1981 libopus.so
+-rw-r--r-- 1 runner runner     10120 Jan  1  1981 libopusJNI.so
+-rw-r--r-- 1 runner runner    527480 Jan  1  1981 libpairipcore.so
+-rw-r--r-- 1 runner runner    255616 Jan  1  1981 libresample-rh.so
+-rw-r--r-- 1 runner runner     22560 Jan  1  1981 libsamplerate-android.so
+-rw-r--r-- 1 runner runner  27674992 Jan  1  1981 libunity.so
+-rw-r--r-- 1 runner runner  14185904 Jan  1  1981 libwebrtc.so
+
+work/unity/lib/arm64-v8a:
+total 524920
+-rw-r--r-- 1 runner runner    956512 Jan  1  1981 libAVProMovieCaptureNative.so
+-rw-r--r-- 1 runner runner    714912 Jan  1  1981 libAVProVideo2Native.so
+-rw-r--r-- 1 runner runner    157880 Jan  1  1981 libAudio360-JNI.so
+-rw-r--r-- 1 runner runner   3339440 Jan  1  1981 libAudio360.so
+-rw-r--r-- 1 runner runner   1768192 Jan  1  1981 libAudioPluginDissonance.so
+-rw-r--r-- 1 runner runner     51296 Jan  1  1981 libFirebaseCppAnalytics.so
+-rw-r--r-- 1 runner runner   4270944 Jan  1  1981 libFirebaseCppApp-12_10_1.so
+-rw-r--r-- 1 runner runner     51304 Jan  1  1981 libFirebaseCppDynamicLinks.so
+-rw-r--r-- 1 runner runner     67760 Jan  1  1981 libFirebaseCppMessaging.so
+-rw-r--r-- 1 runner runner    707696 Jan  1  1981 libRRTexture.so
+-rw-r--r-- 1 runner runner   4534472 Jan  1  1981 lib_burst_generated.so
+-rw-r--r-- 1 runner runner    594632 Jan  1  1981 libbacktrace-android.so
+-rw-r--r-- 1 runner runner   3973120 Jan  1  1981 libcurl.so
+-rw-r--r-- 1 runner runner 462670128 Jan  1  1981 libil2cpp.so
+-rw-r--r-- 1 runner runner  10111752 Jan  1  1981 libjingle_peerconnection_so.so
+-rw-r--r-- 1 runner runner      6728 Jan  1  1981 libmain.so
+-rw-r--r-- 1 runner runner    430360 Jan  1  1981 libopus-recroom.so
+-rw-r--r-- 1 runner runner    386960 Jan  1  1981 libopus.so
+-rw-r--r-- 1 runner runner     10120 Jan  1  1981 libopusJNI.so
+-rw-r--r-- 1 runner runner    527480 Jan  1  1981 libpairipcore.so
+-rw-r--r-- 1 runner runner    255616 Jan  1  1981 libresample-rh.so
+-rw-r--r-- 1 runner runner     22560 Jan  1  1981 libsamplerate-android.so
+-rw-r--r-- 1 runner runner  27674992 Jan  1  1981 libunity.so
+-rw-r--r-- 1 runner runner  14185904 Jan  1  1981 libwebrtc.so
+=== headers ===
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          525816 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         9
+  Size of section headers:           64 (bytes)
+  Number of section headers:         26
+  Section header string table index: 25
+=== dynamic ===
+Dynamic section at offset 0x7fa60 contains 28 entries:
+  Tag                Type           Name/Value
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x000000000000000e (SONAME)       Library soname: [libpairipcore.so]
+  0x000000000000001e (FLAGS)        BIND_NOW 
+  0x000000006ffffffb (FLAGS_1)      NOW 
+  0x0000000000000007 (RELA)         0xe98
+  0x0000000000000008 (RELASZ)       40224 (bytes)
+  0x0000000000000009 (RELAENT)      24 (bytes)
+  0x000000006ffffff9 (RELACOUNT)    1675
+  0x0000000000000017 (JMPREL)       0xabb8
+  0x0000000000000002 (PLTRELSZ)     1656 (bytes)
+  0x0000000000000003 (PLTGOT)       0x7fcd8
+  0x0000000000000014 (PLTREL)       RELA
+  0x0000000000000006 (SYMTAB)       0x2d0
+  0x000000000000000b (SYMENT)       24 (bytes)
+  0x0000000000000005 (STRTAB)       0xae0
+  0x000000000000000a (STRSZ)        950 (bytes)
+  0x000000006ffffef5 (GNU_HASH)     0xab8
+  0x0000000000000019 (INIT_ARRAY)   0x7fa28
+  0x000000000000001b (INIT_ARRAYSZ) 56 (bytes)
+  0x000000000000001a (FINI_ARRAY)   0x7fa18
+  0x000000000000001c (FINI_ARRAYSZ) 16 (bytes)
+  0x000000006ffffff0 (VERSYM)       0x9c0
+  0x000000006ffffffe (VERNEED)      0xa54
+  0x000000006fffffff (VERNEEDNUM)   3
+  0x0000000000000000 (NULL)         0x0
+=== sections ===
+There are 26 section headers, starting at offset 0x805f8:
+
+Section Headers:
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] .dynsym           DYNSYM          00000000000002d0 0002d0 0006f0 18   A  5   1  8
+  [ 2] .gnu.version      VERSYM          00000000000009c0 0009c0 000094 02   A  1   0  2
+  [ 3] .gnu.version_r    VERNEED         0000000000000a54 000a54 000060 00   A  5   3  4
+  [ 4] .gnu.hash         GNU_HASH        0000000000000ab8 000ab8 000028 00   A  1   0  8
+  [ 5] .dynstr           STRTAB          0000000000000ae0 000ae0 0003b6 00   A  0   0  1
+  [ 6] .rela.dyn         RELA            0000000000000e98 000e98 009d20 18   A  1   0  8
+  [ 7] .rela.plt         RELA            000000000000abb8 00abb8 000678 18  AI  1  20  8
+  [ 8] .gcc_except_table PROGBITS        000000000000b230 00b230 000b48 00   A  0   0  4
+  [ 9] .rodata           PROGBITS        000000000000bd80 00bd80 004250 00 AMSR  0   0 16
+  [10] .eh_frame_hdr     PROGBITS        000000000000ffd0 00ffd0 0016bc 00   A  0   0  4
+  [11] .eh_frame         PROGBITS        0000000000011690 011690 004fd8 00   A  0   0  8
+  [12] .text             PROGBITS        0000000000016670 016670 062bf0 00  AX  0   0 16
+  [13] __lcxx_override   PROGBITS        0000000000079260 079260 0000c8 00  AX  0   0  4
+  [14] .plt              PROGBITS        0000000000079330 079330 000470 00  AX  0   0 16
+  [15] .data.rel.ro      PROGBITS        000000000007c000 07c000 003a18 00  WA  0   0  8
+  [16] .fini_array       FINI_ARRAY      000000000007fa18 07fa18 000010 00  WA  0   0  8
+  [17] .init_array       INIT_ARRAY      000000000007fa28 07fa28 000038 00  WA  0   0  8
+  [18] .dynamic          DYNAMIC         000000000007fa60 07fa60 0001c0 10  WA  5   0  8
+  [19] .got              PROGBITS        000000000007fc20 07fc20 0000b8 00  WA  0   0  8
+  [20] .got.plt          PROGBITS        000000000007fcd8 07fcd8 000240 00  WA  0   0  8
+  [21] .relro_padding    NOBITS          000000000007ff18 07ff18 0000e8 00  WA  0   0  1
+  [22] .data             PROGBITS        0000000000083f18 07ff18 000110 00  WA  0   0  8
+  [23] .bss              NOBITS          0000000000084030 080028 000fb0 00  WA  0   0 16
+  [24] .ARM.attributes   LOPROC+0x3      0000000000000000 080028 0004c8 00      0   0  1
+  [25] .shstrtab         STRTAB          0000000000000000 0804f0 000103 00      0   0  1
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  R (retain), p (processor specific)
+=== dynamic symbols ===
+
+Symbol table '.dynsym' contains 74 entries:
+   Num:    Value          Size Type    Bind   Vis       Ndx Name
+     0: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT   UND 
+     1: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __cxa_finalize@LIBC
+     2: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __cxa_atexit@LIBC
+     3: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __register_atfork@LIBC
+     4: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND dl_iterate_phdr@LIBC
+     5: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND dlclose@LIBC
+     6: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND dlerror@LIBC
+     7: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND dlopen@LIBC
+     8: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND dlsym@LIBC
+     9: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND fflush@LIBC
+    10: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND memcmp@LIBC
+    11: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND readdir@LIBC
+    12: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND strcmp@LIBC
+    13: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_broadcast@LIBC
+    14: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND strtoull@LIBC
+    15: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_lock@LIBC
+    16: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND fwrite@LIBC
+    17: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND getpid@LIBC
+    18: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_unlock@LIBC
+    19: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND memset@LIBC
+    20: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND abort@LIBC
+    21: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_join@LIBC
+    22: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND posix_memalign@LIBC
+    23: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __system_property_foreach@LIBC
+    24: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_rwlock_rdlock@LIBC
+    25: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __stack_chk_fail@LIBC
+    26: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND calloc@LIBC
+    27: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_detach@LIBC
+    28: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __errno@LIBC
+    29: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND openlog@LIBC
+    30: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_rwlock_unlock@LIBC
+    31: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND vasprintf@LIBC
+    32: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __system_property_get@LIBC
+    33: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND memcpy@LIBC
+    34: 0000000000000000     0 OBJECT  GLOBAL DEFAULT   UND __sF@LIBC
+    35: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND memchr@LIBC
+    36: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND vfprintf@LIBC
+    37: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_setspecific@LIBC
+    38: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND fprintf@LIBC
+    39: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_rwlock_wrlock@LIBC
+    40: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND memmove@LIBC
+    41: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND closelog@LIBC
+    42: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND stat@LIBC
+    43: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_destroy@LIBC
+    44: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND opendir@LIBC
+    45: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND android_set_abort_message@LIBC
+    46: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_key_delete@LIBC
+    47: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_mutex_destroy@LIBC
+    48: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_getspecific@LIBC
+    49: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND free@LIBC
+    50: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND malloc@LIBC
+    51: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_create@LIBC
+    52: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND snprintf@LIBC
+    53: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND fputc@LIBC
+    54: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND syslog@LIBC
+    55: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND realloc@LIBC
+    56: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_key_create@LIBC
+    57: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND getauxval@LIBC
+    58: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND remove@LIBC
+    59: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_signal@LIBC
+    60: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_cond_wait@LIBC
+    61: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND closedir@LIBC
+    62: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND pthread_once@LIBC
+    63: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND syscall@LIBC
+    64: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND strlen@LIBC
+    65: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND strncmp@LIBC
+    66: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND strerror_r@LIBC
+    67: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND getpagesize@LIBC
+    68: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND __system_property_read@LIBC
+    69: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND fmodf@LIBC
+    70: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND fmod@LIBC
+    71: 000000000005a460  1896 FUNC    GLOBAL DEFAULT    13 ExecuteProgram
+    72: 0000000000075368   836 FUNC    GLOBAL DEFAULT    13 JNI_OnUnload
+    73: 00000000000756ac  6228 FUNC    GLOBAL DEFAULT    13 JNI_OnLoad
+=== interesting strings ===
+    e85 libpairipcore.so
+   e98c N12_GLOBAL__N_116itanium_demangle8FoldExprE
+   e9f3 N12_GLOBAL__N_116itanium_demangle10BracedExprE
+=== unity/libil2cpp needed ===
+--- work/unity/lib/arm64-v8a/libunity.so
+  0x0000000000000001 (NEEDED)       Shared library: [libpairipcore.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libandroid.so]
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libz.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libEGL.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libmediandk.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+  0x000000000000000e (SONAME)       Library soname: [libunity.so]
+  0x0000000000000019 (INIT_ARRAY)   0x19389f8
+  0x000000000000001b (INIT_ARRAYSZ) 3680 (bytes)
+  0x000000000000000c (INIT)         0x1a64000
+--- work/unity/lib/arm64-v8a/libil2cpp.so
+  0x0000000000000001 (NEEDED)       Shared library: [libpairipcore.so]
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+  0x000000000000000e (SONAME)       Library soname: [libil2cpp.so]
+  0x0000000000000019 (INIT_ARRAY)   0x1a8dfd48
+  0x000000000000001b (INIT_ARRAYSZ) 168 (bytes)
+  0x000000000000000c (INIT)         0x1b92c000
+--- work/pairip/lib/arm64-v8a/libmain.so
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+  0x000000000000000e (SONAME)       Library soname: [libmain.so]
