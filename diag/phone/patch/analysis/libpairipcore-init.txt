@@ -1,4 +1,4 @@
-libpairipcore: config.arm64_v8a.apk:lib/arm64-v8a/libpairipcore.so size=5736
+libpairipcore: config.arm64_v8a.apk:lib/arm64-v8a/libpairipcore.so size=527480
 == readelf -l -W ==
 
 Elf file type is DYN (Shared object file)
@@ -8,55 +8,1564 @@ There are 9 program headers, starting at offset 64
 Program Headers:
   Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
   PHDR           0x000040 0x0000000000000040 0x0000000000000040 0x0001f8 0x0001f8 R   0x8
-  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x0006a8 0x0006a8 R   0x1000
-  LOAD           0x0006a8 0x00000000000016a8 0x00000000000016a8 0x000128 0x000128 R E 0x1000
-  LOAD           0x0007d0 0x00000000000027d0 0x00000000000027d0 0x0001c8 0x000830 RW  0x1000
-  DYNAMIC        0x0007e8 0x00000000000027e8 0x00000000000027e8 0x000170 0x000170 RW  0x8
-  GNU_RELRO      0x0007d0 0x00000000000027d0 0x00000000000027d0 0x0001c8 0x000830 R   0x1
-  GNU_EH_FRAME   0x000568 0x0000000000000568 0x0000000000000568 0x000054 0x000054 R   0x4
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x0797a0 0x0797a0 R E 0x4000
+  LOAD           0x07c000 0x000000000007c000 0x000000000007c000 0x003f18 0x004000 RW  0x4000
+  LOAD           0x07ff18 0x0000000000083f18 0x0000000000083f18 0x000110 0x0010c8 RW  0x4000
+  DYNAMIC        0x07fa60 0x000000000007fa60 0x000000000007fa60 0x0001c0 0x0001c0 RW  0x8
+  GNU_RELRO      0x07c000 0x000000000007c000 0x000000000007c000 0x003f18 0x004000 R   0x1
+  GNU_EH_FRAME   0x00ffd0 0x000000000000ffd0 0x000000000000ffd0 0x0016bc 0x0016bc R   0x4
   GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
   NOTE           0x000238 0x0000000000000238 0x0000000000000238 0x000098 0x000098 R   0x4
 
  Section to Segment mapping:
   Segment Sections...
    00     
-   01     .note.android.ident .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .rodata .eh_frame_hdr .eh_frame 
-   02     .text .plt 
-   03     .data.rel.ro .fini_array .dynamic .got .got.plt .relro_padding 
+   01     .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .gcc_except_table .rodata .eh_frame_hdr .eh_frame .text __lcxx_override .plt 
+   02     .data.rel.ro .fini_array .init_array .dynamic .got .got.plt .relro_padding 
+   03     .data .bss 
    04     .dynamic 
-   05     .data.rel.ro .fini_array .dynamic .got .got.plt .relro_padding 
+   05     .data.rel.ro .fini_array .init_array .dynamic .got .got.plt .relro_padding 
    06     .eh_frame_hdr 
    07     
-   08     .note.android.ident 
-   None   .comment .symtab .shstrtab .strtab 
+   08     
+   None   .ARM.attributes .shstrtab 
 
 == readelf -d -W ==
-Dynamic section at offset 0x7e8 contains 23 entries:
+Dynamic section at offset 0x7fa60 contains 28 entries:
   Tag                Type           Name/Value
   0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
   0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x000000000000000e (SONAME)       Library soname: [libpairipcore.so]
   0x000000000000001e (FLAGS)        BIND_NOW 
   0x000000006ffffffb (FLAGS_1)      NOW 
-  0x0000000000000007 (RELA)         0x468
-  0x0000000000000008 (RELASZ)       96 (bytes)
+  0x0000000000000007 (RELA)         0xe98
+  0x0000000000000008 (RELASZ)       40224 (bytes)
   0x0000000000000009 (RELAENT)      24 (bytes)
-  0x000000006ffffff9 (RELACOUNT)    3
-  0x0000000000000017 (JMPREL)       0x4c8
-  0x0000000000000002 (PLTRELSZ)     96 (bytes)
-  0x0000000000000003 (PLTGOT)       0x2960
+  0x000000006ffffff9 (RELACOUNT)    1675
+  0x0000000000000017 (JMPREL)       0xabb8
+  0x0000000000000002 (PLTRELSZ)     1656 (bytes)
+  0x0000000000000003 (PLTGOT)       0x7fcd8
   0x0000000000000014 (PLTREL)       RELA
   0x0000000000000006 (SYMTAB)       0x2d0
   0x000000000000000b (SYMENT)       24 (bytes)
-  0x0000000000000005 (STRTAB)       0x3e8
-  0x000000000000000a (STRSZ)        128 (bytes)
-  0x000000006ffffef5 (GNU_HASH)     0x3c0
-  0x000000000000001a (FINI_ARRAY)   0x27d8
+  0x0000000000000005 (STRTAB)       0xae0
+  0x000000000000000a (STRSZ)        950 (bytes)
+  0x000000006ffffef5 (GNU_HASH)     0xab8
+  0x0000000000000019 (INIT_ARRAY)   0x7fa28
+  0x000000000000001b (INIT_ARRAYSZ) 56 (bytes)
+  0x000000000000001a (FINI_ARRAY)   0x7fa18
   0x000000000000001c (FINI_ARRAYSZ) 16 (bytes)
-  0x000000006ffffff0 (VERSYM)       0x390
-  0x000000006ffffffe (VERNEED)      0x3a0
-  0x000000006fffffff (VERNEEDNUM)   1
+  0x000000006ffffff0 (VERSYM)       0x9c0
+  0x000000006ffffffe (VERNEED)      0xa54
+  0x000000006fffffff (VERNEEDNUM)   3
   0x0000000000000000 (NULL)         0x0
 
-init_array section: None
+init_array section: (522792, 522792)
+init_array targets (40): 0x2a118, 0x2a39c, 0x2a7cc, 0x2a830, 0x2a894, 0x2a8b0, 0x2a8cc, 0x1aca8, 0x1c594, 0x7c2f8, 0x1d054, 0x7c2d0, 0x7c1e8, 0x7c210, 0x7c238, 0x7c2a0, 0x1cf98, 0x7c278, 0x1c238, 0x7c150, 0x7c128, 0x83f50, 0x83f48, 0x848e0, 0x7c1c0, 0x1cf2c, 0x7c1f8, 0x7c310, 0x7c328, 0x29610, 0x84070, 0x84070, 0x84870, 0x7c0a8, 0x7c0f0, 0x1cd9c, 0x1ceac, 0xc6b2, 0xffc0, 0xffc8
+-- disasm init target 0x2a118 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   2a118: d503233f     	paciasp
+   2a11c: d101c3ff     	sub	sp, sp, #0x70
+   2a120: f90033fe     	str	x30, [sp, #0x60]
+   2a124: 52800200     	mov	w0, #0x10               // =16
+   2a128: 94013d66     	bl	0x796c0 <getauxval@plt>
+   2a12c: 374000e0     	tbnz	w0, #0x8, 0x2a148 <.text+0x13ad8>
+   2a130: d00002c9     	adrp	x9, 0x84000
+   2a134: f94033fe     	ldr	x30, [sp, #0x60]
+   2a138: 392d813f     	strb	wzr, [x9, #0xb60]
+   2a13c: 9101c3ff     	add	sp, sp, #0x70
+   2a140: d50323bf     	autiasp
+   2a144: d65f03c0     	ret
+   2a148: d503201f     	nop
+   2a14c: 50f118e0     	adr	x0, 0xc46a
+   2a150: 910013e1     	add	x1, sp, #0x4
+   2a154: 94013cfb     	bl	0x79540 <__system_property_get@plt>
+   2a158: 7100041f     	cmp	w0, #0x1
+   2a15c: 540001cb     	b.lt	0x2a194 <.text+0x13b24>
+   2a160: d0ffff01     	adrp	x1, 0xc000
+   2a164: 911c4c21     	add	x1, x1, #0x713
+   2a168: 910013e0     	add	x0, sp, #0x4
+   2a16c: 52800142     	mov	w2, #0xa                // =10
+   2a170: 94013d74     	bl	0x79740 <strncmp@plt>
+   2a174: 7100001f     	cmp	w0, #0x0
+   2a178: 1a9f07e8     	cset	w8, ne
+   2a17c: d00002c9     	adrp	x9, 0x84000
+   2a180: f94033fe     	ldr	x30, [sp, #0x60]
+   2a184: 392d8128     	strb	w8, [x9, #0xb60]
+   2a188: 9101c3ff     	add	sp, sp, #0x70
+   2a18c: d50323bf     	autiasp
+   2a190: d65f03c0     	ret
+   2a194: 52800028     	mov	w8, #0x1                // =1
+   2a198: d00002c9     	adrp	x9, 0x84000
+   2a19c: f94033fe     	ldr	x30, [sp, #0x60]
+   2a1a0: 392d8128     	strb	w8, [x9, #0xb60]
+   2a1a4: 9101c3ff     	add	sp, sp, #0x70
+   2a1a8: d50323bf     	autiasp
+   2a1ac: d65f03c0     	ret
+   2a1b0: d503245f     	bti	c
+   2a1b4: b7f00060     	tbnz	x0, #0x3e, 0x2a1c0 <.text+0x13b50>
+   2a1b8: aa1f03e8     	mov	x8, xzr
+   2a1bc: 14000002     	b	0x2a1c4 <.text+0x13b54>
+   2a1c0: f9400828     	ldr	x8, [x1, #0x10]
+   2a1c4: a9bb6ffc     	stp	x28, x27, [sp, #-0x50]!
+   2a1c8: a90167fa     	stp	x26, x25, [sp, #0x10]
+   2a1cc: a9025ff8     	stp	x24, x23, [sp, #0x20]
+   2a1d0: a90357f6     	stp	x22, x21, [sp, #0x30]
+   2a1d4: a9044ff4     	stp	x20, x19, [sp, #0x40]
+   2a1d8: 4e080d01     	dup	v1.2d, x8
+   2a1dc: b0ffff29     	adrp	x9, 0xf000
+   2a1e0: b0ffff2a     	adrp	x10, 0xf000
+   2a1e4: b0ffff2b     	adrp	x11, 0xf000
+   2a1e8: b0ffff2c     	adrp	x12, 0xf000
+   2a1ec: 3dc19d20     	ldr	q0, [x9, #0x670]
+   2a1f0: 3dc16942     	ldr	q2, [x10, #0x5a0]
+   2a1f4: 3dc17963     	ldr	q3, [x11, #0x5e0]
+   2a1f8: 3dc15584     	ldr	q4, [x12, #0x550]
+   2a1fc: 6ee04425     	ushl	v5.2d, v1.2d, v0.2d
+   2a200: b0ffff29     	adrp	x9, 0xf000
+   2a204: b0ffff2a     	adrp	x10, 0xf000
+   2a208: 6ee24422     	ushl	v2.2d, v1.2d, v2.2d
+   2a20c: 6ee34420     	ushl	v0.2d, v1.2d, v3.2d
+   2a210: 6ee44421     	ushl	v1.2d, v1.2d, v4.2d
+   2a214: b0ffff2b     	adrp	x11, 0xf000
+   2a218: b0ffff2c     	adrp	x12, 0xf000
+   2a21c: 3dc15943     	ldr	q3, [x10, #0x560]
+   2a220: 3dc15d64     	ldr	q4, [x11, #0x570]
+   2a224: 3dc16126     	ldr	q6, [x9, #0x580]
+   2a228: 3dc1a587     	ldr	q7, [x12, #0x690]
+   2a22c: 4e231c42     	and	v2.16b, v2.16b, v3.16b
+   2a230: d346fc02     	lsr	x2, x0, #6
+   2a234: d347fc0e     	lsr	x14, x0, #7
+   2a238: 4e241ca3     	and	v3.16b, v5.16b, v4.16b
+   2a23c: 4e261c24     	and	v4.16b, v1.16b, v6.16b
+   2a240: 4e271c05     	and	v5.16b, v0.16b, v7.16b
+   2a244: d34efc05     	lsr	x5, x0, #14
+   2a248: d354fc06     	lsr	x6, x0, #20
+   2a24c: d349fc07     	lsr	x7, x0, #9
+   2a250: d379e013     	lsl	x19, x0, #7
+   2a254: d36ba816     	lsl	x22, x0, #21
+
+-- disasm init target 0x2a39c --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   2a39c: d503245f     	bti	c
+   2a3a0: d00002c8     	adrp	x8, 0x84000
+   2a3a4: f945b508     	ldr	x8, [x8, #0xb68]
+   2a3a8: b4000048     	cbz	x8, 0x2a3b0 <.text+0x13d40>
+   2a3ac: d65f03c0     	ret
+   2a3b0: d503233f     	paciasp
+   2a3b4: d101c3ff     	sub	sp, sp, #0x70
+   2a3b8: a9064ffe     	stp	x30, x19, [sp, #0x60]
+   2a3bc: d503201f     	nop
+   2a3c0: 50f10540     	adr	x0, 0xc46a
+   2a3c4: 910003e1     	mov	x1, sp
+   2a3c8: 94013c5e     	bl	0x79540 <__system_property_get@plt>
+   2a3cc: 7100001f     	cmp	w0, #0x0
+   2a3d0: 540000ed     	b.le	0x2a3ec <.text+0x13d7c>
+   2a3d4: d0ffff01     	adrp	x1, 0xc000
+   2a3d8: 911c4c21     	add	x1, x1, #0x713
+   2a3dc: 910003e0     	mov	x0, sp
+   2a3e0: 52800142     	mov	w2, #0xa                // =10
+   2a3e4: 94013cd7     	bl	0x79740 <strncmp@plt>
+   2a3e8: 34000180     	cbz	w0, 0x2a418 <.text+0x13da8>
+   2a3ec: 52800200     	mov	w0, #0x10               // =16
+   2a3f0: 94013cb4     	bl	0x796c0 <getauxval@plt>
+   2a3f4: aa0003f3     	mov	x19, x0
+   2a3f8: 52800340     	mov	w0, #0x1a               // =26
+   2a3fc: 94013cb1     	bl	0x796c0 <getauxval@plt>
+   2a400: 52800308     	mov	w8, #0x18               // =24
+   2a404: f9000be0     	str	x0, [sp, #0x10]
+   2a408: b2420260     	orr	x0, x19, #0x4000000000000000
+   2a40c: 910003e1     	mov	x1, sp
+   2a410: a9004fe8     	stp	x8, x19, [sp]
+   2a414: 97ffff67     	bl	0x2a1b0 <.text+0x13b40>
+   2a418: a9464ffe     	ldp	x30, x19, [sp, #0x60]
+   2a41c: 9101c3ff     	add	sp, sp, #0x70
+   2a420: d50323bf     	autiasp
+   2a424: d65f03c0     	ret
+		...
+   2a430: d503245f     	bti	c
+   2a434: d00002d0     	adrp	x16, 0x84000
+   2a438: 396d8210     	ldrb	w16, [x16, #0xb60]
+   2a43c: 34000070     	cbz	w16, 0x2a448 <.text+0x13dd8>
+   2a440: b8e00020     	ldaddal	w0, w0, [x1]
+   2a444: d65f03c0     	ret
+   2a448: 2a0003f0     	mov	w16, w0
+   2a44c: 885ffc20     	ldaxr	w0, [x1]
+   2a450: 0b100011     	add	w17, w0, w16
+   2a454: 880ffc31     	stlxr	w15, w17, [x1]
+   2a458: 35ffffaf     	cbnz	w15, 0x2a44c <.text+0x13ddc>
+   2a45c: d65f03c0     	ret
+   2a460: d503245f     	bti	c
+   2a464: d00002d0     	adrp	x16, 0x84000
+   2a468: 396d8210     	ldrb	w16, [x16, #0xb60]
+   2a46c: 34000070     	cbz	w16, 0x2a478 <.text+0x13e08>
+   2a470: f8200020     	ldadd	x0, x0, [x1]
+   2a474: d65f03c0     	ret
+   2a478: aa0003f0     	mov	x16, x0
+   2a47c: c85f7c20     	ldxr	x0, [x1]
+   2a480: 8b100011     	add	x17, x0, x16
+   2a484: c80f7c31     	stxr	w15, x17, [x1]
+   2a488: 35ffffaf     	cbnz	w15, 0x2a47c <.text+0x13e0c>
+   2a48c: d65f03c0     	ret
+   2a490: d503245f     	bti	c
+   2a494: d00002d0     	adrp	x16, 0x84000
+   2a498: 396d8210     	ldrb	w16, [x16, #0xb60]
+   2a49c: 34000070     	cbz	w16, 0x2a4a8 <.text+0x13e38>
+   2a4a0: f8e00020     	ldaddal	x0, x0, [x1]
+   2a4a4: d65f03c0     	ret
+   2a4a8: aa0003f0     	mov	x16, x0
+   2a4ac: c85ffc20     	ldaxr	x0, [x1]
+   2a4b0: 8b100011     	add	x17, x0, x16
+   2a4b4: c80ffc31     	stlxr	w15, x17, [x1]
+   2a4b8: 35ffffaf     	cbnz	w15, 0x2a4ac <.text+0x13e3c>
+   2a4bc: d65f03c0     	ret
+   2a4c0: aa0003e1     	mov	x1, x0
+   2a4c4: d503201f     	nop
+   2a4c8: 50f112a0     	adr	x0, 0xc71e
+   2a4cc: 97ffc7cd     	bl	0x1c400 <.text+0x5d90>
+   2a4d0: f0ffff00     	adrp	x0, 0xd000
+   2a4d4: 91098800     	add	x0, x0, #0x262
+   2a4d8: 97fffffa     	bl	0x2a4c0 <.text+0x13e50>
+
+-- disasm init target 0x2a7cc --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   2a7cc: d10503ff     	sub	sp, sp, #0x140
+   2a7d0: a9127bfd     	stp	x29, x30, [sp, #0x120]
+   2a7d4: d503201f     	nop
+   2a7d8: 10f29261     	adr	x1, 0xfa24
+   2a7dc: a9134ff4     	stp	x20, x19, [sp, #0x130]
+   2a7e0: d53bd053     	mrs	x19, TPIDR_EL0
+   2a7e4: 910043e0     	add	x0, sp, #0x10
+   2a7e8: f9401668     	ldr	x8, [x19, #0x28]
+   2a7ec: 52802102     	mov	w2, #0x108              // =264
+   2a7f0: 910043f4     	add	x20, sp, #0x10
+   2a7f4: f9008fe8     	str	x8, [sp, #0x118]
+   2a7f8: 94013b56     	bl	0x79550 <memcpy@plt>
+   2a7fc: 91002288     	add	x8, x20, #0x8
+   2a800: 910003e0     	mov	x0, sp
+   2a804: a90023f4     	stp	x20, x8, [sp]
+   2a808: 94000038     	bl	0x2a8e8 <.text+0x14278>
+   2a80c: f9401668     	ldr	x8, [x19, #0x28]
+   2a810: f9408fe9     	ldr	x9, [sp, #0x118]
+   2a814: eb09011f     	cmp	x8, x9
+   2a818: 540000a1     	b.ne	0x2a82c <.text+0x141bc>
+   2a81c: a9534ff4     	ldp	x20, x19, [sp, #0x130]
+   2a820: a9527bfd     	ldp	x29, x30, [sp, #0x120]
+   2a824: 910503ff     	add	sp, sp, #0x140
+   2a828: d65f03c0     	ret
+   2a82c: 94013b29     	bl	0x794d0 <__stack_chk_fail@plt>
+   2a830: d10503ff     	sub	sp, sp, #0x140
+   2a834: a9127bfd     	stp	x29, x30, [sp, #0x120]
+   2a838: d503201f     	nop
+   2a83c: 10f298c1     	adr	x1, 0xfb54
+   2a840: a9134ff4     	stp	x20, x19, [sp, #0x130]
+   2a844: d53bd053     	mrs	x19, TPIDR_EL0
+   2a848: 910043e0     	add	x0, sp, #0x10
+   2a84c: f9401668     	ldr	x8, [x19, #0x28]
+   2a850: 52802102     	mov	w2, #0x108              // =264
+   2a854: 910043f4     	add	x20, sp, #0x10
+   2a858: f9008fe8     	str	x8, [sp, #0x118]
+   2a85c: 94013b3d     	bl	0x79550 <memcpy@plt>
+   2a860: 91002288     	add	x8, x20, #0x8
+   2a864: 910003e0     	mov	x0, sp
+   2a868: a90023f4     	stp	x20, x8, [sp]
+   2a86c: 94000541     	bl	0x2bd70 <.text+0x15700>
+   2a870: f9401668     	ldr	x8, [x19, #0x28]
+   2a874: f9408fe9     	ldr	x9, [sp, #0x118]
+   2a878: eb09011f     	cmp	x8, x9
+   2a87c: 540000a1     	b.ne	0x2a890 <.text+0x14220>
+   2a880: a9534ff4     	ldp	x20, x19, [sp, #0x130]
+   2a884: a9527bfd     	ldp	x29, x30, [sp, #0x120]
+   2a888: 910503ff     	add	sp, sp, #0x140
+   2a88c: d65f03c0     	ret
+   2a890: 94013b10     	bl	0x794d0 <__stack_chk_fail@plt>
+   2a894: b00002a0     	adrp	x0, 0x7f000
+   2a898: d00002c1     	adrp	x1, 0x84000
+   2a89c: 9139a021     	add	x1, x1, #0xe68
+   2a8a0: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8a4: d503201f     	nop
+   2a8a8: 1028bac2     	adr	x2, 0x7c000
+   2a8ac: 14013aad     	b	0x79360 <__cxa_atexit@plt>
+   2a8b0: b00002a0     	adrp	x0, 0x7f000
+   2a8b4: d00002c1     	adrp	x1, 0x84000
+   2a8b8: 913a4021     	add	x1, x1, #0xe90
+   2a8bc: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8c0: d503201f     	nop
+   2a8c4: 1028b9e2     	adr	x2, 0x7c000
+   2a8c8: 14013aa6     	b	0x79360 <__cxa_atexit@plt>
+   2a8cc: b00002a0     	adrp	x0, 0x7f000
+   2a8d0: d00002c1     	adrp	x1, 0x84000
+   2a8d4: 913ae021     	add	x1, x1, #0xeb8
+   2a8d8: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8dc: d503201f     	nop
+   2a8e0: 1028b902     	adr	x2, 0x7c000
+   2a8e4: 14013a9f     	b	0x79360 <__cxa_atexit@plt>
+   2a8e8: d10503ff     	sub	sp, sp, #0x140
+   2a8ec: a9127bfd     	stp	x29, x30, [sp, #0x120]
+   2a8f0: a9134ff4     	stp	x20, x19, [sp, #0x130]
+   2a8f4: d53bd048     	mrs	x8, TPIDR_EL0
+   2a8f8: f9401508     	ldr	x8, [x8, #0x28]
+   2a8fc: f9008fe8     	str	x8, [sp, #0x118]
+   2a900: f9000be0     	str	x0, [sp, #0x10]
+   2a904: f9400bf3     	ldr	x19, [sp, #0x10]
+   2a908: f90007ff     	str	xzr, [sp, #0x8]
+
+-- disasm init target 0x2a830 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   2a830: d10503ff     	sub	sp, sp, #0x140
+   2a834: a9127bfd     	stp	x29, x30, [sp, #0x120]
+   2a838: d503201f     	nop
+   2a83c: 10f298c1     	adr	x1, 0xfb54
+   2a840: a9134ff4     	stp	x20, x19, [sp, #0x130]
+   2a844: d53bd053     	mrs	x19, TPIDR_EL0
+   2a848: 910043e0     	add	x0, sp, #0x10
+   2a84c: f9401668     	ldr	x8, [x19, #0x28]
+   2a850: 52802102     	mov	w2, #0x108              // =264
+   2a854: 910043f4     	add	x20, sp, #0x10
+   2a858: f9008fe8     	str	x8, [sp, #0x118]
+   2a85c: 94013b3d     	bl	0x79550 <memcpy@plt>
+   2a860: 91002288     	add	x8, x20, #0x8
+   2a864: 910003e0     	mov	x0, sp
+   2a868: a90023f4     	stp	x20, x8, [sp]
+   2a86c: 94000541     	bl	0x2bd70 <.text+0x15700>
+   2a870: f9401668     	ldr	x8, [x19, #0x28]
+   2a874: f9408fe9     	ldr	x9, [sp, #0x118]
+   2a878: eb09011f     	cmp	x8, x9
+   2a87c: 540000a1     	b.ne	0x2a890 <.text+0x14220>
+   2a880: a9534ff4     	ldp	x20, x19, [sp, #0x130]
+   2a884: a9527bfd     	ldp	x29, x30, [sp, #0x120]
+   2a888: 910503ff     	add	sp, sp, #0x140
+   2a88c: d65f03c0     	ret
+   2a890: 94013b10     	bl	0x794d0 <__stack_chk_fail@plt>
+   2a894: b00002a0     	adrp	x0, 0x7f000
+   2a898: d00002c1     	adrp	x1, 0x84000
+   2a89c: 9139a021     	add	x1, x1, #0xe68
+   2a8a0: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8a4: d503201f     	nop
+   2a8a8: 1028bac2     	adr	x2, 0x7c000
+   2a8ac: 14013aad     	b	0x79360 <__cxa_atexit@plt>
+   2a8b0: b00002a0     	adrp	x0, 0x7f000
+   2a8b4: d00002c1     	adrp	x1, 0x84000
+   2a8b8: 913a4021     	add	x1, x1, #0xe90
+   2a8bc: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8c0: d503201f     	nop
+   2a8c4: 1028b9e2     	adr	x2, 0x7c000
+   2a8c8: 14013aa6     	b	0x79360 <__cxa_atexit@plt>
+   2a8cc: b00002a0     	adrp	x0, 0x7f000
+   2a8d0: d00002c1     	adrp	x1, 0x84000
+   2a8d4: 913ae021     	add	x1, x1, #0xeb8
+   2a8d8: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8dc: d503201f     	nop
+   2a8e0: 1028b902     	adr	x2, 0x7c000
+   2a8e4: 14013a9f     	b	0x79360 <__cxa_atexit@plt>
+   2a8e8: d10503ff     	sub	sp, sp, #0x140
+   2a8ec: a9127bfd     	stp	x29, x30, [sp, #0x120]
+   2a8f0: a9134ff4     	stp	x20, x19, [sp, #0x130]
+   2a8f4: d53bd048     	mrs	x8, TPIDR_EL0
+   2a8f8: f9401508     	ldr	x8, [x8, #0x28]
+   2a8fc: f9008fe8     	str	x8, [sp, #0x118]
+   2a900: f9000be0     	str	x0, [sp, #0x10]
+   2a904: f9400bf3     	ldr	x19, [sp, #0x10]
+   2a908: f90007ff     	str	xzr, [sp, #0x8]
+   2a90c: f94007e8     	ldr	x8, [sp, #0x8]
+   2a910: f104011f     	cmp	x8, #0x100
+   2a914: 54000043     	b.lo	0x2a91c <.text+0x142ac>
+   2a918: 14000014     	b	0x2a968 <.text+0x142f8>
+   2a91c: f9400660     	ldr	x0, [x19, #0x8]
+   2a920: f94007e1     	ldr	x1, [sp, #0x8]
+   2a924: 9400001d     	bl	0x2a998 <.text+0x14328>
+   2a928: 39400014     	ldrb	w20, [x0]
+   2a92c: f9400260     	ldr	x0, [x19]
+   2a930: f94007e8     	ldr	x8, [sp, #0x8]
+   2a934: d28000e9     	mov	x9, #0x7                // =7
+   2a938: 8a090101     	and	x1, x8, x9
+   2a93c: 94000019     	bl	0x2a9a0 <.text+0x14330>
+   2a940: 39400008     	ldrb	w8, [x0]
+   2a944: 4a080294     	eor	w20, w20, w8
+   2a948: f94007e1     	ldr	x1, [sp, #0x8]
+   2a94c: 910063e0     	add	x0, sp, #0x18
+   2a950: 94000016     	bl	0x2a9a8 <.text+0x14338>
+   2a954: 39000014     	strb	w20, [x0]
+   2a958: f94007e8     	ldr	x8, [sp, #0x8]
+   2a95c: 91000508     	add	x8, x8, #0x1
+   2a960: f90007e8     	str	x8, [sp, #0x8]
+   2a964: 17ffffea     	b	0x2a90c <.text+0x1429c>
+   2a968: 910063e0     	add	x0, sp, #0x18
+   2a96c: 94000011     	bl	0x2a9b0 <.text+0x14340>
+
+-- disasm init target 0x2a894 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   2a894: b00002a0     	adrp	x0, 0x7f000
+   2a898: d00002c1     	adrp	x1, 0x84000
+   2a89c: 9139a021     	add	x1, x1, #0xe68
+   2a8a0: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8a4: d503201f     	nop
+   2a8a8: 1028bac2     	adr	x2, 0x7c000
+   2a8ac: 14013aad     	b	0x79360 <__cxa_atexit@plt>
+   2a8b0: b00002a0     	adrp	x0, 0x7f000
+   2a8b4: d00002c1     	adrp	x1, 0x84000
+   2a8b8: 913a4021     	add	x1, x1, #0xe90
+   2a8bc: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8c0: d503201f     	nop
+   2a8c4: 1028b9e2     	adr	x2, 0x7c000
+   2a8c8: 14013aa6     	b	0x79360 <__cxa_atexit@plt>
+   2a8cc: b00002a0     	adrp	x0, 0x7f000
+   2a8d0: d00002c1     	adrp	x1, 0x84000
+   2a8d4: 913ae021     	add	x1, x1, #0xeb8
+   2a8d8: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8dc: d503201f     	nop
+   2a8e0: 1028b902     	adr	x2, 0x7c000
+   2a8e4: 14013a9f     	b	0x79360 <__cxa_atexit@plt>
+   2a8e8: d10503ff     	sub	sp, sp, #0x140
+   2a8ec: a9127bfd     	stp	x29, x30, [sp, #0x120]
+   2a8f0: a9134ff4     	stp	x20, x19, [sp, #0x130]
+   2a8f4: d53bd048     	mrs	x8, TPIDR_EL0
+   2a8f8: f9401508     	ldr	x8, [x8, #0x28]
+   2a8fc: f9008fe8     	str	x8, [sp, #0x118]
+   2a900: f9000be0     	str	x0, [sp, #0x10]
+   2a904: f9400bf3     	ldr	x19, [sp, #0x10]
+   2a908: f90007ff     	str	xzr, [sp, #0x8]
+   2a90c: f94007e8     	ldr	x8, [sp, #0x8]
+   2a910: f104011f     	cmp	x8, #0x100
+   2a914: 54000043     	b.lo	0x2a91c <.text+0x142ac>
+   2a918: 14000014     	b	0x2a968 <.text+0x142f8>
+   2a91c: f9400660     	ldr	x0, [x19, #0x8]
+   2a920: f94007e1     	ldr	x1, [sp, #0x8]
+   2a924: 9400001d     	bl	0x2a998 <.text+0x14328>
+   2a928: 39400014     	ldrb	w20, [x0]
+   2a92c: f9400260     	ldr	x0, [x19]
+   2a930: f94007e8     	ldr	x8, [sp, #0x8]
+   2a934: d28000e9     	mov	x9, #0x7                // =7
+   2a938: 8a090101     	and	x1, x8, x9
+   2a93c: 94000019     	bl	0x2a9a0 <.text+0x14330>
+   2a940: 39400008     	ldrb	w8, [x0]
+   2a944: 4a080294     	eor	w20, w20, w8
+   2a948: f94007e1     	ldr	x1, [sp, #0x8]
+   2a94c: 910063e0     	add	x0, sp, #0x18
+   2a950: 94000016     	bl	0x2a9a8 <.text+0x14338>
+   2a954: 39000014     	strb	w20, [x0]
+   2a958: f94007e8     	ldr	x8, [sp, #0x8]
+   2a95c: 91000508     	add	x8, x8, #0x1
+   2a960: f90007e8     	str	x8, [sp, #0x8]
+   2a964: 17ffffea     	b	0x2a90c <.text+0x1429c>
+   2a968: 910063e0     	add	x0, sp, #0x18
+   2a96c: 94000011     	bl	0x2a9b0 <.text+0x14340>
+   2a970: d53bd048     	mrs	x8, TPIDR_EL0
+   2a974: f9401508     	ldr	x8, [x8, #0x28]
+   2a978: f9408fe9     	ldr	x9, [sp, #0x118]
+   2a97c: eb09011f     	cmp	x8, x9
+   2a980: 540000a1     	b.ne	0x2a994 <.text+0x14324>
+   2a984: a9534ff4     	ldp	x20, x19, [sp, #0x130]
+   2a988: a9527bfd     	ldp	x29, x30, [sp, #0x120]
+   2a98c: 910503ff     	add	sp, sp, #0x140
+   2a990: d65f03c0     	ret
+   2a994: 94013acf     	bl	0x794d0 <__stack_chk_fail@plt>
+   2a998: 8b010000     	add	x0, x0, x1
+   2a99c: d65f03c0     	ret
+   2a9a0: 8b010000     	add	x0, x0, x1
+   2a9a4: d65f03c0     	ret
+   2a9a8: 8b010000     	add	x0, x0, x1
+   2a9ac: d65f03c0     	ret
+   2a9b0: ad410001     	ldp	q1, q0, [x0, #0x20]
+   2a9b4: d00002c8     	adrp	x8, 0x84000
+   2a9b8: 913b8108     	add	x8, x8, #0xee0
+   2a9bc: ad400c02     	ldp	q2, q3, [x0]
+   2a9c0: ad010101     	stp	q1, q0, [x8, #0x20]
+   2a9c4: ad000d02     	stp	q2, q3, [x8]
+   2a9c8: ad430001     	ldp	q1, q0, [x0, #0x60]
+   2a9cc: ad420c02     	ldp	q2, q3, [x0, #0x40]
+   2a9d0: ad030101     	stp	q1, q0, [x8, #0x60]
+
+-- disasm init target 0x2a8b0 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   2a8b0: b00002a0     	adrp	x0, 0x7f000
+   2a8b4: d00002c1     	adrp	x1, 0x84000
+   2a8b8: 913a4021     	add	x1, x1, #0xe90
+   2a8bc: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8c0: d503201f     	nop
+   2a8c4: 1028b9e2     	adr	x2, 0x7c000
+   2a8c8: 14013aa6     	b	0x79360 <__cxa_atexit@plt>
+   2a8cc: b00002a0     	adrp	x0, 0x7f000
+   2a8d0: d00002c1     	adrp	x1, 0x84000
+   2a8d4: 913ae021     	add	x1, x1, #0xeb8
+   2a8d8: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8dc: d503201f     	nop
+   2a8e0: 1028b902     	adr	x2, 0x7c000
+   2a8e4: 14013a9f     	b	0x79360 <__cxa_atexit@plt>
+   2a8e8: d10503ff     	sub	sp, sp, #0x140
+   2a8ec: a9127bfd     	stp	x29, x30, [sp, #0x120]
+   2a8f0: a9134ff4     	stp	x20, x19, [sp, #0x130]
+   2a8f4: d53bd048     	mrs	x8, TPIDR_EL0
+   2a8f8: f9401508     	ldr	x8, [x8, #0x28]
+   2a8fc: f9008fe8     	str	x8, [sp, #0x118]
+   2a900: f9000be0     	str	x0, [sp, #0x10]
+   2a904: f9400bf3     	ldr	x19, [sp, #0x10]
+   2a908: f90007ff     	str	xzr, [sp, #0x8]
+   2a90c: f94007e8     	ldr	x8, [sp, #0x8]
+   2a910: f104011f     	cmp	x8, #0x100
+   2a914: 54000043     	b.lo	0x2a91c <.text+0x142ac>
+   2a918: 14000014     	b	0x2a968 <.text+0x142f8>
+   2a91c: f9400660     	ldr	x0, [x19, #0x8]
+   2a920: f94007e1     	ldr	x1, [sp, #0x8]
+   2a924: 9400001d     	bl	0x2a998 <.text+0x14328>
+   2a928: 39400014     	ldrb	w20, [x0]
+   2a92c: f9400260     	ldr	x0, [x19]
+   2a930: f94007e8     	ldr	x8, [sp, #0x8]
+   2a934: d28000e9     	mov	x9, #0x7                // =7
+   2a938: 8a090101     	and	x1, x8, x9
+   2a93c: 94000019     	bl	0x2a9a0 <.text+0x14330>
+   2a940: 39400008     	ldrb	w8, [x0]
+   2a944: 4a080294     	eor	w20, w20, w8
+   2a948: f94007e1     	ldr	x1, [sp, #0x8]
+   2a94c: 910063e0     	add	x0, sp, #0x18
+   2a950: 94000016     	bl	0x2a9a8 <.text+0x14338>
+   2a954: 39000014     	strb	w20, [x0]
+   2a958: f94007e8     	ldr	x8, [sp, #0x8]
+   2a95c: 91000508     	add	x8, x8, #0x1
+   2a960: f90007e8     	str	x8, [sp, #0x8]
+   2a964: 17ffffea     	b	0x2a90c <.text+0x1429c>
+   2a968: 910063e0     	add	x0, sp, #0x18
+   2a96c: 94000011     	bl	0x2a9b0 <.text+0x14340>
+   2a970: d53bd048     	mrs	x8, TPIDR_EL0
+   2a974: f9401508     	ldr	x8, [x8, #0x28]
+   2a978: f9408fe9     	ldr	x9, [sp, #0x118]
+   2a97c: eb09011f     	cmp	x8, x9
+   2a980: 540000a1     	b.ne	0x2a994 <.text+0x14324>
+   2a984: a9534ff4     	ldp	x20, x19, [sp, #0x130]
+   2a988: a9527bfd     	ldp	x29, x30, [sp, #0x120]
+   2a98c: 910503ff     	add	sp, sp, #0x140
+   2a990: d65f03c0     	ret
+   2a994: 94013acf     	bl	0x794d0 <__stack_chk_fail@plt>
+   2a998: 8b010000     	add	x0, x0, x1
+   2a99c: d65f03c0     	ret
+   2a9a0: 8b010000     	add	x0, x0, x1
+   2a9a4: d65f03c0     	ret
+   2a9a8: 8b010000     	add	x0, x0, x1
+   2a9ac: d65f03c0     	ret
+   2a9b0: ad410001     	ldp	q1, q0, [x0, #0x20]
+   2a9b4: d00002c8     	adrp	x8, 0x84000
+   2a9b8: 913b8108     	add	x8, x8, #0xee0
+   2a9bc: ad400c02     	ldp	q2, q3, [x0]
+   2a9c0: ad010101     	stp	q1, q0, [x8, #0x20]
+   2a9c4: ad000d02     	stp	q2, q3, [x8]
+   2a9c8: ad430001     	ldp	q1, q0, [x0, #0x60]
+   2a9cc: ad420c02     	ldp	q2, q3, [x0, #0x40]
+   2a9d0: ad030101     	stp	q1, q0, [x8, #0x60]
+   2a9d4: ad020d02     	stp	q2, q3, [x8, #0x40]
+   2a9d8: ad450001     	ldp	q1, q0, [x0, #0xa0]
+   2a9dc: ad440c02     	ldp	q2, q3, [x0, #0x80]
+   2a9e0: ad050101     	stp	q1, q0, [x8, #0xa0]
+   2a9e4: ad040d02     	stp	q2, q3, [x8, #0x80]
+   2a9e8: ad470001     	ldp	q1, q0, [x0, #0xe0]
+   2a9ec: ad460c02     	ldp	q2, q3, [x0, #0xc0]
+
+-- disasm init target 0x2a8cc --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   2a8cc: b00002a0     	adrp	x0, 0x7f000
+   2a8d0: d00002c1     	adrp	x1, 0x84000
+   2a8d4: 913ae021     	add	x1, x1, #0xeb8
+   2a8d8: f9461800     	ldr	x0, [x0, #0xc30]
+   2a8dc: d503201f     	nop
+   2a8e0: 1028b902     	adr	x2, 0x7c000
+   2a8e4: 14013a9f     	b	0x79360 <__cxa_atexit@plt>
+   2a8e8: d10503ff     	sub	sp, sp, #0x140
+   2a8ec: a9127bfd     	stp	x29, x30, [sp, #0x120]
+   2a8f0: a9134ff4     	stp	x20, x19, [sp, #0x130]
+   2a8f4: d53bd048     	mrs	x8, TPIDR_EL0
+   2a8f8: f9401508     	ldr	x8, [x8, #0x28]
+   2a8fc: f9008fe8     	str	x8, [sp, #0x118]
+   2a900: f9000be0     	str	x0, [sp, #0x10]
+   2a904: f9400bf3     	ldr	x19, [sp, #0x10]
+   2a908: f90007ff     	str	xzr, [sp, #0x8]
+   2a90c: f94007e8     	ldr	x8, [sp, #0x8]
+   2a910: f104011f     	cmp	x8, #0x100
+   2a914: 54000043     	b.lo	0x2a91c <.text+0x142ac>
+   2a918: 14000014     	b	0x2a968 <.text+0x142f8>
+   2a91c: f9400660     	ldr	x0, [x19, #0x8]
+   2a920: f94007e1     	ldr	x1, [sp, #0x8]
+   2a924: 9400001d     	bl	0x2a998 <.text+0x14328>
+   2a928: 39400014     	ldrb	w20, [x0]
+   2a92c: f9400260     	ldr	x0, [x19]
+   2a930: f94007e8     	ldr	x8, [sp, #0x8]
+   2a934: d28000e9     	mov	x9, #0x7                // =7
+   2a938: 8a090101     	and	x1, x8, x9
+   2a93c: 94000019     	bl	0x2a9a0 <.text+0x14330>
+   2a940: 39400008     	ldrb	w8, [x0]
+   2a944: 4a080294     	eor	w20, w20, w8
+   2a948: f94007e1     	ldr	x1, [sp, #0x8]
+   2a94c: 910063e0     	add	x0, sp, #0x18
+   2a950: 94000016     	bl	0x2a9a8 <.text+0x14338>
+   2a954: 39000014     	strb	w20, [x0]
+   2a958: f94007e8     	ldr	x8, [sp, #0x8]
+   2a95c: 91000508     	add	x8, x8, #0x1
+   2a960: f90007e8     	str	x8, [sp, #0x8]
+   2a964: 17ffffea     	b	0x2a90c <.text+0x1429c>
+   2a968: 910063e0     	add	x0, sp, #0x18
+   2a96c: 94000011     	bl	0x2a9b0 <.text+0x14340>
+   2a970: d53bd048     	mrs	x8, TPIDR_EL0
+   2a974: f9401508     	ldr	x8, [x8, #0x28]
+   2a978: f9408fe9     	ldr	x9, [sp, #0x118]
+   2a97c: eb09011f     	cmp	x8, x9
+   2a980: 540000a1     	b.ne	0x2a994 <.text+0x14324>
+   2a984: a9534ff4     	ldp	x20, x19, [sp, #0x130]
+   2a988: a9527bfd     	ldp	x29, x30, [sp, #0x120]
+   2a98c: 910503ff     	add	sp, sp, #0x140
+   2a990: d65f03c0     	ret
+   2a994: 94013acf     	bl	0x794d0 <__stack_chk_fail@plt>
+   2a998: 8b010000     	add	x0, x0, x1
+   2a99c: d65f03c0     	ret
+   2a9a0: 8b010000     	add	x0, x0, x1
+   2a9a4: d65f03c0     	ret
+   2a9a8: 8b010000     	add	x0, x0, x1
+   2a9ac: d65f03c0     	ret
+   2a9b0: ad410001     	ldp	q1, q0, [x0, #0x20]
+   2a9b4: d00002c8     	adrp	x8, 0x84000
+   2a9b8: 913b8108     	add	x8, x8, #0xee0
+   2a9bc: ad400c02     	ldp	q2, q3, [x0]
+   2a9c0: ad010101     	stp	q1, q0, [x8, #0x20]
+   2a9c4: ad000d02     	stp	q2, q3, [x8]
+   2a9c8: ad430001     	ldp	q1, q0, [x0, #0x60]
+   2a9cc: ad420c02     	ldp	q2, q3, [x0, #0x40]
+   2a9d0: ad030101     	stp	q1, q0, [x8, #0x60]
+   2a9d4: ad020d02     	stp	q2, q3, [x8, #0x40]
+   2a9d8: ad450001     	ldp	q1, q0, [x0, #0xa0]
+   2a9dc: ad440c02     	ldp	q2, q3, [x0, #0x80]
+   2a9e0: ad050101     	stp	q1, q0, [x8, #0xa0]
+   2a9e4: ad040d02     	stp	q2, q3, [x8, #0x80]
+   2a9e8: ad470001     	ldp	q1, q0, [x0, #0xe0]
+   2a9ec: ad460c02     	ldp	q2, q3, [x0, #0xc0]
+   2a9f0: ad070101     	stp	q1, q0, [x8, #0xe0]
+   2a9f4: ad060d02     	stp	q2, q3, [x8, #0xc0]
+   2a9f8: d65f03c0     	ret
+   2a9fc: f100407f     	cmp	x3, #0x10
+   2aa00: 54001881     	b.ne	0x2ad10 <.text+0x146a0>
+   2aa04: a9bb6ffe     	stp	x30, x27, [sp, #-0x50]!
+   2aa08: 3dc00040     	ldr	q0, [x2]
+
+-- disasm init target 0x1aca8 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   1aca8: d50324df     	bti	jc
+   1acac: a9410c02     	ldp	x2, x3, [x0, #0x10]
+   1acb0: a9421404     	ldp	x4, x5, [x0, #0x20]
+   1acb4: a9431c06     	ldp	x6, x7, [x0, #0x30]
+   1acb8: a9442408     	ldp	x8, x9, [x0, #0x40]
+   1acbc: a9452c0a     	ldp	x10, x11, [x0, #0x50]
+   1acc0: a946340c     	ldp	x12, x13, [x0, #0x60]
+   1acc4: a9473c0e     	ldp	x14, x15, [x0, #0x70]
+   1acc8: a9494c12     	ldp	x18, x19, [x0, #0x90]
+   1accc: a94a5414     	ldp	x20, x21, [x0, #0xa0]
+   1acd0: a94b5c16     	ldp	x22, x23, [x0, #0xb0]
+   1acd4: a94c6418     	ldp	x24, x25, [x0, #0xc0]
+   1acd8: a94d6c1a     	ldp	x26, x27, [x0, #0xd0]
+   1acdc: a94e741c     	ldp	x28, x29, [x0, #0xe0]
+   1ace0: f940801e     	ldr	x30, [x0, #0x100]
+   1ace4: 6d510400     	ldp	d0, d1, [x0, #0x110]
+   1ace8: 6d520c02     	ldp	d2, d3, [x0, #0x120]
+   1acec: 6d531404     	ldp	d4, d5, [x0, #0x130]
+   1acf0: 6d541c06     	ldp	d6, d7, [x0, #0x140]
+   1acf4: 6d552408     	ldp	d8, d9, [x0, #0x150]
+   1acf8: 6d562c0a     	ldp	d10, d11, [x0, #0x160]
+   1acfc: 6d57340c     	ldp	d12, d13, [x0, #0x170]
+   1ad00: 6d583c0e     	ldp	d14, d15, [x0, #0x180]
+   1ad04: 6d594410     	ldp	d16, d17, [x0, #0x190]
+   1ad08: 6d5a4c12     	ldp	d18, d19, [x0, #0x1a0]
+   1ad0c: 6d5b5414     	ldp	d20, d21, [x0, #0x1b0]
+   1ad10: 6d5c5c16     	ldp	d22, d23, [x0, #0x1c0]
+   1ad14: 6d5d6418     	ldp	d24, d25, [x0, #0x1d0]
+   1ad18: 6d5e6c1a     	ldp	d26, d27, [x0, #0x1e0]
+   1ad1c: 6d5f741c     	ldp	d28, d29, [x0, #0x1f0]
+   1ad20: fd41001e     	ldr	d30, [x0, #0x200]
+   1ad24: fd41041f     	ldr	d31, [x0, #0x208]
+   1ad28: f9407c10     	ldr	x16, [x0, #0xf8]
+   1ad2c: a9400400     	ldp	x0, x1, [x0]
+   1ad30: 9100021f     	mov	sp, x16
+   1ad34: d2800030     	mov	x16, #0x1               // =1
+   1ad38: d503251f     	chkfeat	x16
+   1ad3c: b5000050     	cbnz	x16, 0x1ad44 <.text+0x46d4>
+   1ad40: d50b771e     	gcspushm	x30
+   1ad44: d65f03c0     	ret
+   1ad48: d503245f     	bti	c
+   1ad4c: d65f03c0     	ret
+   1ad50: d503233f     	paciasp
+   1ad54: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1ad58: f9000bf3     	str	x19, [sp, #0x10]
+   1ad5c: 910003fd     	mov	x29, sp
+   1ad60: 91004001     	add	x1, x0, #0x10
+   1ad64: aa0003f3     	mov	x19, x0
+   1ad68: c8dffc28     	ldar	x8, [x1]
+   1ad6c: b4000108     	cbz	x8, 0x1ad8c <.text+0x471c>
+   1ad70: 92800000     	mov	x0, #-0x1               // =-1
+   1ad74: 94003dc7     	bl	0x2a490 <.text+0x13e20>
+   1ad78: b40000a0     	cbz	x0, 0x1ad8c <.text+0x471c>
+   1ad7c: f9400bf3     	ldr	x19, [sp, #0x10]
+   1ad80: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1ad84: d50323bf     	autiasp
+   1ad88: d65f03c0     	ret
+   1ad8c: f9400268     	ldr	x8, [x19]
+   1ad90: aa1303e0     	mov	x0, x19
+   1ad94: f9400bf3     	ldr	x19, [sp, #0x10]
+   1ad98: f9401110     	ldr	x16, [x8, #0x20]
+   1ad9c: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1ada0: d50323bf     	autiasp
+   1ada4: d61f0200     	br	x16
+   1ada8: d503245f     	bti	c
+   1adac: aa1f03e0     	mov	x0, xzr
+   1adb0: d65f03c0     	ret
+   1adb4: d503233f     	paciasp
+   1adb8: a9bd7bfd     	stp	x29, x30, [sp, #-0x30]!
+   1adbc: a90157f6     	stp	x22, x21, [sp, #0x10]
+   1adc0: a9024ff4     	stp	x20, x19, [sp, #0x20]
+   1adc4: 910003fd     	mov	x29, sp
+   1adc8: aa0003f4     	mov	x20, x0
+   1adcc: aa0103e0     	mov	x0, x1
+   1add0: aa0103f3     	mov	x19, x1
+   1add4: 94017a57     	bl	0x79730 <strlen@plt>
+   1add8: aa0003f5     	mov	x21, x0
+   1addc: 91006400     	add	x0, x0, #0x19
+   1ade0: 94017920     	bl	0x79260 <JNI_OnLoad+0x3bb4>
+   1ade4: 91006016     	add	x22, x0, #0x18
+
+-- disasm init target 0x1c594 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   1c594: d503233f     	paciasp
+   1c598: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1c59c: 910003fd     	mov	x29, sp
+   1c5a0: 94017420     	bl	0x79620 <pthread_mutex_destroy@plt>
+   1c5a4: a8c17bfd     	ldp	x29, x30, [sp], #0x10
+   1c5a8: d50323bf     	autiasp
+   1c5ac: d65f03c0     	ret
+   1c5b0: 97ffe851     	bl	0x166f4 <.text+0x84>
+   1c5b4: d503233f     	paciasp
+   1c5b8: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1c5bc: 910003fd     	mov	x29, sp
+   1c5c0: 9401739c     	bl	0x79430 <pthread_mutex_lock@plt>
+   1c5c4: 35000080     	cbnz	w0, 0x1c5d4 <.text+0x5f64>
+   1c5c8: a8c17bfd     	ldp	x29, x30, [sp], #0x10
+   1c5cc: d50323bf     	autiasp
+   1c5d0: d65f03c0     	ret
+   1c5d4: d503201f     	nop
+   1c5d8: 30f834e1     	adr	x1, 0xcc75
+   1c5dc: 97ffff25     	bl	0x1c270 <.text+0x5c00>
+   1c5e0: d503233f     	paciasp
+   1c5e4: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1c5e8: 910003fd     	mov	x29, sp
+   1c5ec: 9401739d     	bl	0x79460 <pthread_mutex_unlock@plt>
+   1c5f0: a8c17bfd     	ldp	x29, x30, [sp], #0x10
+   1c5f4: d50323bf     	autiasp
+   1c5f8: d65f03c0     	ret
+   1c5fc: 97ffe83e     	bl	0x166f4 <.text+0x84>
+   1c600: d503245f     	bti	c
+   1c604: 39402008     	ldrb	w8, [x0, #0x8]
+   1c608: 7100051f     	cmp	w8, #0x1
+   1c60c: 54000061     	b.ne	0x1c618 <.text+0x5fa8>
+   1c610: f9400000     	ldr	x0, [x0]
+   1c614: 17fffff3     	b	0x1c5e0 <.text+0x5f70>
+   1c618: d65f03c0     	ret
+   1c61c: d503245f     	bti	c
+   1c620: f9400008     	ldr	x8, [x0]
+   1c624: b5000048     	cbnz	x8, 0x1c62c <.text+0x5fbc>
+   1c628: d65f03c0     	ret
+   1c62c: d503233f     	paciasp
+   1c630: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1c634: 910003fd     	mov	x29, sp
+   1c638: 940001b3     	bl	0x1cd04 <.text+0x6694>
+   1c63c: d503233f     	paciasp
+   1c640: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1c644: f9000bf3     	str	x19, [sp, #0x10]
+   1c648: 910003fd     	mov	x29, sp
+   1c64c: f9400008     	ldr	x8, [x0]
+   1c650: b4000128     	cbz	x8, 0x1c674 <.text+0x6004>
+   1c654: aa0003f3     	mov	x19, x0
+   1c658: 9400000b     	bl	0x1c684 <.text+0x6014>
+   1c65c: 350000e0     	cbnz	w0, 0x1c678 <.text+0x6008>
+   1c660: f900027f     	str	xzr, [x19]
+   1c664: f9400bf3     	ldr	x19, [sp, #0x10]
+   1c668: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1c66c: d50323bf     	autiasp
+   1c670: d65f03c0     	ret
+   1c674: 528002c0     	mov	w0, #0x16               // =22
+   1c678: d503201f     	nop
+   1c67c: 30f7ec01     	adr	x1, 0xc3fd
+   1c680: 97fffefc     	bl	0x1c270 <.text+0x5c00>
+   1c684: d503245f     	bti	c
+   1c688: f9400000     	ldr	x0, [x0]
+   1c68c: aa1f03e1     	mov	x1, xzr
+   1c690: 14017380     	b	0x79490 <pthread_join@plt>
+   1c694: d503233f     	paciasp
+   1c698: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1c69c: f9000bf3     	str	x19, [sp, #0x10]
+   1c6a0: 910003fd     	mov	x29, sp
+   1c6a4: f9400008     	ldr	x8, [x0]
+   1c6a8: b4000128     	cbz	x8, 0x1c6cc <.text+0x605c>
+   1c6ac: aa0003f3     	mov	x19, x0
+   1c6b0: 9400000b     	bl	0x1c6dc <.text+0x606c>
+   1c6b4: 350000e0     	cbnz	w0, 0x1c6d0 <.text+0x6060>
+   1c6b8: f900027f     	str	xzr, [x19]
+   1c6bc: f9400bf3     	ldr	x19, [sp, #0x10]
+   1c6c0: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1c6c4: d50323bf     	autiasp
+   1c6c8: d65f03c0     	ret
+   1c6cc: 528002c0     	mov	w0, #0x16               // =22
+   1c6d0: 90ffff81     	adrp	x1, 0xc000
+
+-- disasm init target 0x7c2f8 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x1d054 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   1d054: d503233f     	paciasp
+   1d058: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1d05c: f9000bf3     	str	x19, [sp, #0x10]
+   1d060: 910003fd     	mov	x29, sp
+   1d064: d0000308     	adrp	x8, 0x7f000
+   1d068: aa0003f3     	mov	x19, x0
+   1d06c: f9463108     	ldr	x8, [x8, #0xc60]
+   1d070: 91004108     	add	x8, x8, #0x10
+   1d074: f8008408     	str	x8, [x0], #0x8
+   1d078: 97ffffd7     	bl	0x1cfd4 <.text+0x6964>
+   1d07c: aa1303e0     	mov	x0, x19
+   1d080: f9400bf3     	ldr	x19, [sp, #0x10]
+   1d084: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d088: d50323bf     	autiasp
+   1d08c: 17ffffa8     	b	0x1cf2c <.text+0x68bc>
+   1d090: d503233f     	paciasp
+   1d094: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1d098: f9000bf3     	str	x19, [sp, #0x10]
+   1d09c: 910003fd     	mov	x29, sp
+   1d0a0: aa0003f3     	mov	x19, x0
+   1d0a4: 97ffffec     	bl	0x1d054 <.text+0x69e4>
+   1d0a8: 9400001b     	bl	0x1d114 <.text+0x6aa4>
+   1d0ac: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d0b0: d50323bf     	autiasp
+   1d0b4: 14002fa3     	b	0x28f40 <.text+0x128d0>
+   1d0b8: d503245f     	bti	c
+   1d0bc: f9400400     	ldr	x0, [x0, #0x8]
+   1d0c0: d65f03c0     	ret
+   1d0c4: d503233f     	paciasp
+   1d0c8: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1d0cc: f9000bf3     	str	x19, [sp, #0x10]
+   1d0d0: 910003fd     	mov	x29, sp
+   1d0d4: aa0003f3     	mov	x19, x0
+   1d0d8: 97ffffb0     	bl	0x1cf98 <.text+0x6928>
+   1d0dc: 9400000e     	bl	0x1d114 <.text+0x6aa4>
+   1d0e0: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d0e4: d50323bf     	autiasp
+   1d0e8: 14002f96     	b	0x28f40 <.text+0x128d0>
+   1d0ec: d503233f     	paciasp
+   1d0f0: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1d0f4: f9000bf3     	str	x19, [sp, #0x10]
+   1d0f8: 910003fd     	mov	x29, sp
+   1d0fc: aa0003f3     	mov	x19, x0
+   1d100: 97ffffd5     	bl	0x1d054 <.text+0x69e4>
+   1d104: 94000004     	bl	0x1d114 <.text+0x6aa4>
+   1d108: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d10c: d50323bf     	autiasp
+   1d110: 14002f8c     	b	0x28f40 <.text+0x128d0>
+   1d114: aa1303e0     	mov	x0, x19
+   1d118: f9400bf3     	ldr	x19, [sp, #0x10]
+   1d11c: 52800201     	mov	w1, #0x10               // =16
+   1d120: d65f03c0     	ret
+   1d124: d503233f     	paciasp
+   1d128: d105c3ff     	sub	sp, sp, #0x170
+   1d12c: a9127bfd     	stp	x29, x30, [sp, #0x120]
+   1d130: f9009bfc     	str	x28, [sp, #0x130]
+   1d134: a9145ff8     	stp	x24, x23, [sp, #0x140]
+   1d138: a91557f6     	stp	x22, x21, [sp, #0x150]
+   1d13c: a9164ff4     	stp	x20, x19, [sp, #0x160]
+   1d140: 910483fd     	add	x29, sp, #0x120
+   1d144: a9088be1     	stp	x1, x2, [sp, #0x88]
+   1d148: d0000314     	adrp	x20, 0x7f000
+   1d14c: aa0003f3     	mov	x19, x0
+   1d150: a90993e3     	stp	x3, x4, [sp, #0x98]
+   1d154: d503201f     	nop
+   1d158: 70f83a40     	adr	x0, 0xd8a3
+   1d15c: a90a9be5     	stp	x5, x6, [sp, #0xa8]
+   1d160: 52800161     	mov	w1, #0xb                // =11
+   1d164: 52800022     	mov	w2, #0x1                // =1
+   1d168: f9005fe7     	str	x7, [sp, #0xb8]
+   1d16c: ad0007e0     	stp	q0, q1, [sp]
+   1d170: ad010fe2     	stp	q2, q3, [sp, #0x20]
+   1d174: ad0217e4     	stp	q4, q5, [sp, #0x40]
+   1d178: ad031fe6     	stp	q6, q7, [sp, #0x60]
+   1d17c: f9461694     	ldr	x20, [x20, #0xc28]
+   1d180: 9104c283     	add	x3, x20, #0x130
+   1d184: 940170af     	bl	0x79440 <fwrite@plt>
+   1d188: 928006f5     	mov	x21, #-0x38             // =-56
+   1d18c: 910003e8     	mov	x8, sp
+   1d190: 910223e9     	add	x9, sp, #0x88
+
+-- disasm init target 0x7c2d0 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x7c1e8 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x7c210 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x7c238 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x7c2a0 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x1cf98 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   1cf98: d503233f     	paciasp
+   1cf9c: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1cfa0: f9000bf3     	str	x19, [sp, #0x10]
+   1cfa4: 910003fd     	mov	x29, sp
+   1cfa8: f0000308     	adrp	x8, 0x7f000
+   1cfac: aa0003f3     	mov	x19, x0
+   1cfb0: f9462d08     	ldr	x8, [x8, #0xc58]
+   1cfb4: 91004108     	add	x8, x8, #0x10
+   1cfb8: f8008408     	str	x8, [x0], #0x8
+   1cfbc: 94000006     	bl	0x1cfd4 <.text+0x6964>
+   1cfc0: aa1303e0     	mov	x0, x19
+   1cfc4: f9400bf3     	ldr	x19, [sp, #0x10]
+   1cfc8: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1cfcc: d50323bf     	autiasp
+   1cfd0: 17ffffd7     	b	0x1cf2c <.text+0x68bc>
+   1cfd4: d503233f     	paciasp
+   1cfd8: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1cfdc: f9000bf3     	str	x19, [sp, #0x10]
+   1cfe0: 910003fd     	mov	x29, sp
+   1cfe4: f9400013     	ldr	x19, [x0]
+   1cfe8: 12800000     	mov	w0, #-0x1               // =-1
+   1cfec: d1002261     	sub	x1, x19, #0x8
+   1cff0: 94003510     	bl	0x2a430 <.text+0x13dc0>
+   1cff4: 7100041f     	cmp	w0, #0x1
+   1cff8: 540000a4     	b.mi	0x1d00c <.text+0x699c>
+   1cffc: f9400bf3     	ldr	x19, [sp, #0x10]
+   1d000: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d004: d50323bf     	autiasp
+   1d008: d65f03c0     	ret
+   1d00c: d1006260     	sub	x0, x19, #0x18
+   1d010: f9400bf3     	ldr	x19, [sp, #0x10]
+   1d014: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d018: d50323bf     	autiasp
+   1d01c: 14002fc7     	b	0x28f38 <.text+0x128c8>
+   1d020: d503233f     	paciasp
+   1d024: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1d028: f9000bf3     	str	x19, [sp, #0x10]
+   1d02c: 910003fd     	mov	x29, sp
+   1d030: aa0003f3     	mov	x19, x0
+   1d034: 97ffffd9     	bl	0x1cf98 <.text+0x6928>
+   1d038: 94000037     	bl	0x1d114 <.text+0x6aa4>
+   1d03c: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d040: d50323bf     	autiasp
+   1d044: 14002fbf     	b	0x28f40 <.text+0x128d0>
+   1d048: d503245f     	bti	c
+   1d04c: f9400400     	ldr	x0, [x0, #0x8]
+   1d050: d65f03c0     	ret
+   1d054: d503233f     	paciasp
+   1d058: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1d05c: f9000bf3     	str	x19, [sp, #0x10]
+   1d060: 910003fd     	mov	x29, sp
+   1d064: d0000308     	adrp	x8, 0x7f000
+   1d068: aa0003f3     	mov	x19, x0
+   1d06c: f9463108     	ldr	x8, [x8, #0xc60]
+   1d070: 91004108     	add	x8, x8, #0x10
+   1d074: f8008408     	str	x8, [x0], #0x8
+   1d078: 97ffffd7     	bl	0x1cfd4 <.text+0x6964>
+   1d07c: aa1303e0     	mov	x0, x19
+   1d080: f9400bf3     	ldr	x19, [sp, #0x10]
+   1d084: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d088: d50323bf     	autiasp
+   1d08c: 17ffffa8     	b	0x1cf2c <.text+0x68bc>
+   1d090: d503233f     	paciasp
+   1d094: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1d098: f9000bf3     	str	x19, [sp, #0x10]
+   1d09c: 910003fd     	mov	x29, sp
+   1d0a0: aa0003f3     	mov	x19, x0
+   1d0a4: 97ffffec     	bl	0x1d054 <.text+0x69e4>
+   1d0a8: 9400001b     	bl	0x1d114 <.text+0x6aa4>
+   1d0ac: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d0b0: d50323bf     	autiasp
+   1d0b4: 14002fa3     	b	0x28f40 <.text+0x128d0>
+   1d0b8: d503245f     	bti	c
+   1d0bc: f9400400     	ldr	x0, [x0, #0x8]
+   1d0c0: d65f03c0     	ret
+   1d0c4: d503233f     	paciasp
+   1d0c8: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1d0cc: f9000bf3     	str	x19, [sp, #0x10]
+   1d0d0: 910003fd     	mov	x29, sp
+   1d0d4: aa0003f3     	mov	x19, x0
+
+-- disasm init target 0x7c278 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x1c238 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   1c238: d503245f     	bti	c
+   1c23c: 14000386     	b	0x1d054 <.text+0x69e4>
+   1c240: d503233f     	paciasp
+   1c244: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1c248: f9000bf3     	str	x19, [sp, #0x10]
+   1c24c: 910003fd     	mov	x29, sp
+   1c250: aa0003f3     	mov	x19, x0
+   1c254: 97fffff9     	bl	0x1c238 <.text+0x5bc8>
+   1c258: aa1303e0     	mov	x0, x19
+   1c25c: f9400bf3     	ldr	x19, [sp, #0x10]
+   1c260: 52800401     	mov	w1, #0x20               // =32
+   1c264: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1c268: d50323bf     	autiasp
+   1c26c: 14003335     	b	0x28f40 <.text+0x128d0>
+   1c270: d503233f     	paciasp
+   1c274: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1c278: 910003fd     	mov	x29, sp
+   1c27c: aa0103e2     	mov	x2, x1
+   1c280: 2a0003e0     	mov	w0, w0
+   1c284: d503201f     	nop
+   1c288: 1033e581     	adr	x1, 0x83f38
+   1c28c: 94000001     	bl	0x1c290 <.text+0x5c20>
+   1c290: d503233f     	paciasp
+   1c294: a9bd7bfd     	stp	x29, x30, [sp, #-0x30]!
+   1c298: a90157f6     	stp	x22, x21, [sp, #0x10]
+   1c29c: a9024ff4     	stp	x20, x19, [sp, #0x20]
+   1c2a0: 910003fd     	mov	x29, sp
+   1c2a4: aa0003f6     	mov	x22, x0
+   1c2a8: 52800400     	mov	w0, #0x20               // =32
+   1c2ac: aa0203f4     	mov	x20, x2
+   1c2b0: aa0103f5     	mov	x21, x1
+   1c2b4: 94003341     	bl	0x28fb8 <.text+0x12948>
+   1c2b8: aa0003f3     	mov	x19, x0
+   1c2bc: aa1603e1     	mov	x1, x22
+   1c2c0: aa1503e2     	mov	x2, x21
+   1c2c4: aa1403e3     	mov	x3, x20
+   1c2c8: 97ffffb4     	bl	0x1c198 <.text+0x5b28>
+   1c2cc: f0000301     	adrp	x1, 0x7f000
+   1c2d0: f0000302     	adrp	x2, 0x7f000
+   1c2d4: aa1303e0     	mov	x0, x19
+   1c2d8: f9464421     	ldr	x1, [x1, #0xc88]
+   1c2dc: f9464042     	ldr	x2, [x2, #0xc80]
+   1c2e0: 940033a0     	bl	0x29160 <.text+0x12af0>
+   1c2e4: aa0003f4     	mov	x20, x0
+   1c2e8: aa1303e0     	mov	x0, x19
+   1c2ec: 9400336e     	bl	0x290a4 <.text+0x12a34>
+   1c2f0: aa1403e0     	mov	x0, x20
+   1c2f4: 97ffeb72     	bl	0x170bc <.text+0xa4c>
+   1c2f8: d503233f     	paciasp
+   1c2fc: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1c300: f9000bf3     	str	x19, [sp, #0x10]
+   1c304: 910003fd     	mov	x29, sp
+   1c308: aa0003f3     	mov	x19, x0
+   1c30c: 9400001e     	bl	0x1c384 <.text+0x5d14>
+   1c310: aa1303e0     	mov	x0, x19
+   1c314: f9400bf3     	ldr	x19, [sp, #0x10]
+   1c318: 52800101     	mov	w1, #0x8                // =8
+   1c31c: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1c320: d50323bf     	autiasp
+   1c324: 14003307     	b	0x28f40 <.text+0x128d0>
+   1c328: d503233f     	paciasp
+   1c32c: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1c330: f9000bf3     	str	x19, [sp, #0x10]
+   1c334: 910003fd     	mov	x29, sp
+   1c338: aa0003f3     	mov	x19, x0
+   1c33c: 94000012     	bl	0x1c384 <.text+0x5d14>
+   1c340: aa1303e0     	mov	x0, x19
+   1c344: f9400bf3     	ldr	x19, [sp, #0x10]
+   1c348: 52800101     	mov	w1, #0x8                // =8
+   1c34c: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1c350: d50323bf     	autiasp
+   1c354: 140032fb     	b	0x28f40 <.text+0x128d0>
+   1c358: d503245f     	bti	c
+   1c35c: 39400028     	ldrb	w8, [x1]
+   1c360: a940a42a     	ldp	x10, x9, [x1, #0x8]
+   1c364: d341fd0b     	lsr	x11, x8, #1
+   1c368: 7200011f     	tst	w8, #0x1
+   1c36c: 9a811521     	csinc	x1, x9, x1, ne
+   1c370: 9a8a0162     	csel	x2, x11, x10, eq
+   1c374: 17fffbf4     	b	0x1b344 <.text+0x4cd4>
+
+-- disasm init target 0x7c150 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x7c128 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x83f50 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x83f48 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x848e0 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x7c1c0 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x1cf2c --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   1cf2c: d503245f     	bti	c
+   1cf30: d65f03c0     	ret
+   1cf34: d503245f     	bti	c
+   1cf38: d503201f     	nop
+   1cf3c: 102f9428     	adr	x8, 0x7c1c0
+   1cf40: 14000013     	b	0x1cf8c <.text+0x691c>
+   1cf44: d503233f     	paciasp
+   1cf48: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1cf4c: f9000bf3     	str	x19, [sp, #0x10]
+   1cf50: 910003fd     	mov	x29, sp
+   1cf54: aa0003f3     	mov	x19, x0
+   1cf58: 97fffff5     	bl	0x1cf2c <.text+0x68bc>
+   1cf5c: 94000008     	bl	0x1cf7c <.text+0x690c>
+   1cf60: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1cf64: d50323bf     	autiasp
+   1cf68: 14002ff6     	b	0x28f40 <.text+0x128d0>
+   1cf6c: d503245f     	bti	c
+   1cf70: 90ffff80     	adrp	x0, 0xc000
+   1cf74: 911f6400     	add	x0, x0, #0x7d9
+   1cf78: d65f03c0     	ret
+   1cf7c: aa1303e0     	mov	x0, x19
+   1cf80: f9400bf3     	ldr	x19, [sp, #0x10]
+   1cf84: 52800101     	mov	w1, #0x8                // =8
+   1cf88: d65f03c0     	ret
+   1cf8c: 91004108     	add	x8, x8, #0x10
+   1cf90: f9000008     	str	x8, [x0]
+   1cf94: d65f03c0     	ret
+   1cf98: d503233f     	paciasp
+   1cf9c: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1cfa0: f9000bf3     	str	x19, [sp, #0x10]
+   1cfa4: 910003fd     	mov	x29, sp
+   1cfa8: f0000308     	adrp	x8, 0x7f000
+   1cfac: aa0003f3     	mov	x19, x0
+   1cfb0: f9462d08     	ldr	x8, [x8, #0xc58]
+   1cfb4: 91004108     	add	x8, x8, #0x10
+   1cfb8: f8008408     	str	x8, [x0], #0x8
+   1cfbc: 94000006     	bl	0x1cfd4 <.text+0x6964>
+   1cfc0: aa1303e0     	mov	x0, x19
+   1cfc4: f9400bf3     	ldr	x19, [sp, #0x10]
+   1cfc8: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1cfcc: d50323bf     	autiasp
+   1cfd0: 17ffffd7     	b	0x1cf2c <.text+0x68bc>
+   1cfd4: d503233f     	paciasp
+   1cfd8: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1cfdc: f9000bf3     	str	x19, [sp, #0x10]
+   1cfe0: 910003fd     	mov	x29, sp
+   1cfe4: f9400013     	ldr	x19, [x0]
+   1cfe8: 12800000     	mov	w0, #-0x1               // =-1
+   1cfec: d1002261     	sub	x1, x19, #0x8
+   1cff0: 94003510     	bl	0x2a430 <.text+0x13dc0>
+   1cff4: 7100041f     	cmp	w0, #0x1
+   1cff8: 540000a4     	b.mi	0x1d00c <.text+0x699c>
+   1cffc: f9400bf3     	ldr	x19, [sp, #0x10]
+   1d000: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d004: d50323bf     	autiasp
+   1d008: d65f03c0     	ret
+   1d00c: d1006260     	sub	x0, x19, #0x18
+   1d010: f9400bf3     	ldr	x19, [sp, #0x10]
+   1d014: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d018: d50323bf     	autiasp
+   1d01c: 14002fc7     	b	0x28f38 <.text+0x128c8>
+   1d020: d503233f     	paciasp
+   1d024: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1d028: f9000bf3     	str	x19, [sp, #0x10]
+   1d02c: 910003fd     	mov	x29, sp
+   1d030: aa0003f3     	mov	x19, x0
+   1d034: 97ffffd9     	bl	0x1cf98 <.text+0x6928>
+   1d038: 94000037     	bl	0x1d114 <.text+0x6aa4>
+   1d03c: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1d040: d50323bf     	autiasp
+   1d044: 14002fbf     	b	0x28f40 <.text+0x128d0>
+   1d048: d503245f     	bti	c
+   1d04c: f9400400     	ldr	x0, [x0, #0x8]
+   1d050: d65f03c0     	ret
+   1d054: d503233f     	paciasp
+   1d058: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1d05c: f9000bf3     	str	x19, [sp, #0x10]
+   1d060: 910003fd     	mov	x29, sp
+   1d064: d0000308     	adrp	x8, 0x7f000
+   1d068: aa0003f3     	mov	x19, x0
+
+-- disasm init target 0x7c1f8 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x7c310 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x7c328 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x29610 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   29610: d503233f     	paciasp
+   29614: d10343ff     	sub	sp, sp, #0xd0
+   29618: a9077bfd     	stp	x29, x30, [sp, #0x70]
+   2961c: a9086ffc     	stp	x28, x27, [sp, #0x80]
+   29620: a90967fa     	stp	x26, x25, [sp, #0x90]
+   29624: a90a5ff8     	stp	x24, x23, [sp, #0xa0]
+   29628: a90b57f6     	stp	x22, x21, [sp, #0xb0]
+   2962c: a90c4ff4     	stp	x20, x19, [sp, #0xc0]
+   29630: 9101c3fd     	add	x29, sp, #0x70
+   29634: 7100041f     	cmp	w0, #0x1
+   29638: 52800060     	mov	w0, #0x3                // =3
+   2963c: 54001e21     	b.ne	0x29a00 <.text+0x13390>
+   29640: aa0303f3     	mov	x19, x3
+   29644: b4001de3     	cbz	x3, 0x29a00 <.text+0x13390>
+   29648: aa0403f4     	mov	x20, x4
+   2964c: b4001da4     	cbz	x4, 0x29a00 <.text+0x13390>
+   29650: d2856008     	mov	x8, #0x2b00             // =11008
+   29654: 9278dc57     	and	x23, x2, #0xffffffffffffff00
+   29658: 7100183f     	cmp	w1, #0x6
+   2965c: f2a86568     	movk	x8, #0x432b, lsl #16
+   29660: 2a0103f5     	mov	w21, w1
+   29664: f2c9c8e8     	movk	x8, #0x4e47, lsl #32
+   29668: f2e86988     	movk	x8, #0x434c, lsl #48
+   2966c: fa4802e0     	ccmp	x23, x8, #0x0, eq
+   29670: 54000240     	b.eq	0x296b8 <.text+0x13048>
+   29674: 6f00e400     	movi	v0.2d, #0000000000000000
+   29678: f90023ff     	str	xzr, [sp, #0x40]
+   2967c: ad0103e0     	stp	q0, q0, [sp, #0x20]
+   29680: 37000395     	tbnz	w21, #0x0, 0x296f0 <.text+0x13080>
+   29684: 36081bf5     	tbz	w21, #0x1, 0x29a00 <.text+0x13390>
+   29688: 52800188     	mov	w8, #0xc                // =12
+   2968c: 6a35011f     	bics	wzr, w8, w21
+   29690: 54000341     	b.ne	0x296f8 <.text+0x13088>
+   29694: aa1f03f8     	mov	x24, xzr
+   29698: 52800048     	mov	w8, #0x2                // =2
+   2969c: b9004be8     	str	w8, [sp, #0x48]
+   296a0: 910083e2     	add	x2, sp, #0x20
+   296a4: aa1303e0     	mov	x0, x19
+   296a8: aa1403e1     	mov	x1, x20
+   296ac: 940000f0     	bl	0x29a6c <.text+0x133fc>
+   296b0: b7f801b8     	tbnz	x24, #0x3f, 0x296e4 <.text+0x13074>
+   296b4: 1400000d     	b	0x296e8 <.text+0x13078>
+   296b8: a97f2668     	ldp	x8, x9, [x19, #-0x10]
+   296bc: 910083e2     	add	x2, sp, #0x20
+   296c0: b89dc275     	ldursw	x21, [x19, #-0x24]
+   296c4: 3cde0260     	ldur	q0, [x19, #-0x20]
+   296c8: aa1303e0     	mov	x0, x19
+   296cc: aa1403e1     	mov	x1, x20
+   296d0: f90013f5     	str	x21, [sp, #0x20]
+   296d4: 3c8283e0     	stur	q0, [sp, #0x28]
+   296d8: a903a7e8     	stp	x8, x9, [sp, #0x38]
+   296dc: 940000e4     	bl	0x29a6c <.text+0x133fc>
+   296e0: 36f80055     	tbz	w21, #0x1f, 0x296e8 <.text+0x13078>
+   296e4: f81f027f     	stur	xzr, [x19, #-0x10]
+   296e8: 528000e0     	mov	w0, #0x7                // =7
+   296ec: 140000c5     	b	0x29a00 <.text+0x13390>
+   296f0: 721f0abf     	tst	w21, #0xe
+   296f4: 54001861     	b.ne	0x29a00 <.text+0x13390>
+   296f8: aa1403e0     	mov	x0, x20
+   296fc: 97ffb6e6     	bl	0x17294 <.text+0xc24>
+   29700: b4001380     	cbz	x0, 0x29970 <.text+0x13300>
+   29704: aa0003f6     	mov	x22, x0
+   29708: f9001be0     	str	x0, [sp, #0x30]
+   2970c: aa1403e0     	mov	x0, x20
+   29710: 97ffb704     	bl	0x17320 <.text+0xcb0>
+   29714: aa0003fa     	mov	x26, x0
+   29718: aa1403e0     	mov	x0, x20
+   2971c: 97ffb6eb     	bl	0x172c8 <.text+0xc58>
+   29720: aa1603e8     	mov	x8, x22
+   29724: aa0003f9     	mov	x25, x0
+   29728: f90003f6     	str	x22, [sp]
+   2972c: 38401501     	ldrb	w1, [x8], #0x1
+   29730: f81f83a8     	stur	x8, [x29, #-0x8]
+   29734: 7103fc3f     	cmp	w1, #0xff
+   29738: 540000e0     	b.eq	0x29754 <.text+0x130e4>
+   2973c: d10023a0     	sub	x0, x29, #0x8
+   29740: aa1f03e2     	mov	x2, xzr
+   29744: 940000ea     	bl	0x29aec <.text+0x1347c>
+   29748: f85f83a8     	ldur	x8, [x29, #-0x8]
+   2974c: f90007e0     	str	x0, [sp, #0x8]
+
+-- disasm init target 0x84070 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x84070 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x84870 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x7c0a8 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x7c0f0 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0x1cd9c --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   1cd9c: d503233f     	paciasp
+   1cda0: d100c3ff     	sub	sp, sp, #0x30
+   1cda4: a9017bfd     	stp	x29, x30, [sp, #0x10]
+   1cda8: a9024ff4     	stp	x20, x19, [sp, #0x20]
+   1cdac: 910043fd     	add	x29, sp, #0x10
+   1cdb0: 94000050     	bl	0x1cef0 <.text+0x6880>
+   1cdb4: b4000060     	cbz	x0, 0x1cdc0 <.text+0x6750>
+   1cdb8: f9400013     	ldr	x19, [x0]
+   1cdbc: b5000093     	cbnz	x19, 0x1cdcc <.text+0x675c>
+   1cdc0: d503201f     	nop
+   1cdc4: 70f85da0     	adr	x0, 0xd97b
+   1cdc8: 940000d7     	bl	0x1d124 <.text+0x6ab4>
+   1cdcc: 91018260     	add	x0, x19, #0x60
+   1cdd0: 94003071     	bl	0x28f94 <.text+0x12924>
+   1cdd4: 36000160     	tbz	w0, #0x0, 0x1ce00 <.text+0x6790>
+   1cdd8: 91018260     	add	x0, x19, #0x60
+   1cddc: 9400306b     	bl	0x28f88 <.text+0x12918>
+   1cde0: d2856028     	mov	x8, #0x2b01             // =11009
+   1cde4: f2a86568     	movk	x8, #0x432b, lsl #16
+   1cde8: f2c9c8e8     	movk	x8, #0x4e47, lsl #32
+   1cdec: f2e86988     	movk	x8, #0x434c, lsl #48
+   1cdf0: eb08001f     	cmp	x0, x8
+   1cdf4: 54000101     	b.ne	0x1ce14 <.text+0x67a4>
+   1cdf8: f9400668     	ldr	x8, [x19, #0x8]
+   1cdfc: 14000007     	b	0x1ce18 <.text+0x67a8>
+   1ce00: f0000328     	adrp	x8, 0x83000
+   1ce04: 90ffff80     	adrp	x0, 0xc000
+   1ce08: 912dec00     	add	x0, x0, #0xb7b
+   1ce0c: f947ad01     	ldr	x1, [x8, #0xf58]
+   1ce10: 940000c5     	bl	0x1d124 <.text+0x6ab4>
+   1ce14: 91020268     	add	x8, x19, #0x80
+   1ce18: f9400a74     	ldr	x20, [x19, #0x10]
+   1ce1c: aa1f03e1     	mov	x1, xzr
+   1ce20: aa1f03e2     	mov	x2, xzr
+   1ce24: aa1f03e3     	mov	x3, xzr
+   1ce28: f90007e8     	str	x8, [sp, #0x8]
+   1ce2c: f9400693     	ldr	x19, [x20, #0x8]
+   1ce30: aa1303e0     	mov	x0, x19
+   1ce34: 94000325     	bl	0x1dac8 <.text+0x7458>
+   1ce38: f0000308     	adrp	x8, 0x7f000
+   1ce3c: f100001f     	cmp	x0, #0x0
+   1ce40: 910023e2     	add	x2, sp, #0x8
+   1ce44: f9462908     	ldr	x8, [x8, #0xc50]
+   1ce48: 9a800273     	csel	x19, x19, x0, eq
+   1ce4c: aa1403e1     	mov	x1, x20
+   1ce50: f9400109     	ldr	x9, [x8]
+   1ce54: aa0803e0     	mov	x0, x8
+   1ce58: f9401129     	ldr	x9, [x9, #0x20]
+   1ce5c: d63f0120     	blr	x9
+   1ce60: 360001a0     	tbz	w0, #0x0, 0x1ce94 <.text+0x6824>
+   1ce64: f94007e0     	ldr	x0, [sp, #0x8]
+   1ce68: f0000329     	adrp	x9, 0x83000
+   1ce6c: f947ad34     	ldr	x20, [x9, #0xf58]
+   1ce70: f9400008     	ldr	x8, [x0]
+   1ce74: f9400908     	ldr	x8, [x8, #0x10]
+   1ce78: d63f0100     	blr	x8
+   1ce7c: aa0003e3     	mov	x3, x0
+   1ce80: b0ffff80     	adrp	x0, 0xd000
+   1ce84: 910b2800     	add	x0, x0, #0x2ca
+   1ce88: aa1403e1     	mov	x1, x20
+   1ce8c: aa1303e2     	mov	x2, x19
+   1ce90: 940000a5     	bl	0x1d124 <.text+0x6ab4>
+   1ce94: f0000328     	adrp	x8, 0x83000
+   1ce98: 90ffff80     	adrp	x0, 0xc000
+   1ce9c: 9121e800     	add	x0, x0, #0x87a
+   1cea0: f947ad01     	ldr	x1, [x8, #0xf58]
+   1cea4: aa1303e2     	mov	x2, x19
+   1cea8: 9400009f     	bl	0x1d124 <.text+0x6ab4>
+   1ceac: d503233f     	paciasp
+   1ceb0: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1ceb4: 910003fd     	mov	x29, sp
+   1ceb8: f0000328     	adrp	x8, 0x83000
+   1cebc: 90ffff89     	adrp	x9, 0xc000
+   1cec0: 9132e529     	add	x9, x9, #0xcb9
+   1cec4: f907ad09     	str	x9, [x8, #0xf58]
+   1cec8: 97ffff8f     	bl	0x1cd04 <.text+0x6694>
+   1cecc: d503233f     	paciasp
+   1ced0: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1ced4: 910003fd     	mov	x29, sp
+   1ced8: d503201f     	nop
+
+-- disasm init target 0x1ceac --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   1ceac: d503233f     	paciasp
+   1ceb0: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1ceb4: 910003fd     	mov	x29, sp
+   1ceb8: f0000328     	adrp	x8, 0x83000
+   1cebc: 90ffff89     	adrp	x9, 0xc000
+   1cec0: 9132e529     	add	x9, x9, #0xcb9
+   1cec4: f907ad09     	str	x9, [x8, #0xf58]
+   1cec8: 97ffff8f     	bl	0x1cd04 <.text+0x6694>
+   1cecc: d503233f     	paciasp
+   1ced0: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1ced4: 910003fd     	mov	x29, sp
+   1ced8: d503201f     	nop
+   1cedc: 10338420     	adr	x0, 0x83f60
+   1cee0: 940033d3     	bl	0x29e2c <.text+0x137bc>
+   1cee4: a8c17bfd     	ldp	x29, x30, [sp], #0x10
+   1cee8: d50323bf     	autiasp
+   1ceec: d65f03c0     	ret
+   1cef0: d503233f     	paciasp
+   1cef4: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1cef8: 910003fd     	mov	x29, sp
+   1cefc: d503201f     	nop
+   1cf00: 10338300     	adr	x0, 0x83f60
+   1cf04: 940033ca     	bl	0x29e2c <.text+0x137bc>
+   1cf08: a8c17bfd     	ldp	x29, x30, [sp], #0x10
+   1cf0c: d50323bf     	autiasp
+   1cf10: d65f03c0     	ret
+   1cf14: d503233f     	paciasp
+   1cf18: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+   1cf1c: 910003fd     	mov	x29, sp
+   1cf20: d503201f     	nop
+   1cf24: 50f78020     	adr	x0, 0xbf2a
+   1cf28: 9400007f     	bl	0x1d124 <.text+0x6ab4>
+   1cf2c: d503245f     	bti	c
+   1cf30: d65f03c0     	ret
+   1cf34: d503245f     	bti	c
+   1cf38: d503201f     	nop
+   1cf3c: 102f9428     	adr	x8, 0x7c1c0
+   1cf40: 14000013     	b	0x1cf8c <.text+0x691c>
+   1cf44: d503233f     	paciasp
+   1cf48: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1cf4c: f9000bf3     	str	x19, [sp, #0x10]
+   1cf50: 910003fd     	mov	x29, sp
+   1cf54: aa0003f3     	mov	x19, x0
+   1cf58: 97fffff5     	bl	0x1cf2c <.text+0x68bc>
+   1cf5c: 94000008     	bl	0x1cf7c <.text+0x690c>
+   1cf60: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1cf64: d50323bf     	autiasp
+   1cf68: 14002ff6     	b	0x28f40 <.text+0x128d0>
+   1cf6c: d503245f     	bti	c
+   1cf70: 90ffff80     	adrp	x0, 0xc000
+   1cf74: 911f6400     	add	x0, x0, #0x7d9
+   1cf78: d65f03c0     	ret
+   1cf7c: aa1303e0     	mov	x0, x19
+   1cf80: f9400bf3     	ldr	x19, [sp, #0x10]
+   1cf84: 52800101     	mov	w1, #0x8                // =8
+   1cf88: d65f03c0     	ret
+   1cf8c: 91004108     	add	x8, x8, #0x10
+   1cf90: f9000008     	str	x8, [x0]
+   1cf94: d65f03c0     	ret
+   1cf98: d503233f     	paciasp
+   1cf9c: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1cfa0: f9000bf3     	str	x19, [sp, #0x10]
+   1cfa4: 910003fd     	mov	x29, sp
+   1cfa8: f0000308     	adrp	x8, 0x7f000
+   1cfac: aa0003f3     	mov	x19, x0
+   1cfb0: f9462d08     	ldr	x8, [x8, #0xc58]
+   1cfb4: 91004108     	add	x8, x8, #0x10
+   1cfb8: f8008408     	str	x8, [x0], #0x8
+   1cfbc: 94000006     	bl	0x1cfd4 <.text+0x6964>
+   1cfc0: aa1303e0     	mov	x0, x19
+   1cfc4: f9400bf3     	ldr	x19, [sp, #0x10]
+   1cfc8: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+   1cfcc: d50323bf     	autiasp
+   1cfd0: 17ffffd7     	b	0x1cf2c <.text+0x68bc>
+   1cfd4: d503233f     	paciasp
+   1cfd8: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+   1cfdc: f9000bf3     	str	x19, [sp, #0x10]
+   1cfe0: 910003fd     	mov	x29, sp
+   1cfe4: f9400013     	ldr	x19, [x0]
+   1cfe8: 12800000     	mov	w0, #-0x1               // =-1
+
+-- disasm init target 0xc6b2 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0xffc0 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
+-- disasm init target 0xffc8 --
+
+/tmp/pairip-core-probe-heoxtmos/libpairipcore.so:	file format elf64-littleaarch64
+
 == strings with so/pairip paths ==
-libc.so | libdl.so | PairIPStub | pairip_stub.c
+libdl.so | libc.so | libm.so | liblog.so | libpairipcore.so

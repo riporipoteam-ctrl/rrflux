@@ -96,8 +96,8 @@ DT_INIT file offset=0x1a58000
 0x0001a64090: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 -- disasm around DT_INIT --
 
-/tmp/pairip-probe-dv2hme23/libunity.so:	file format elf64-littleaarch64
-/usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump: warning: '/tmp/pairip-probe-dv2hme23/libunity.so': no section overlaps the range [0x1a63fc0,0x1a64220) specified by --start-address/--stop-address
+/tmp/pairip-probe-8qdws_6t/libunity.so:	file format elf64-littleaarch64
+/usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump: warning: '/tmp/pairip-probe-8qdws_6t/libunity.so': no section overlaps the range [0x1a63fc0,0x1a64220) specified by --start-address/--stop-address
 
 init_array section: (26446328, 26438136)
 init_array entries resolved: 5317
