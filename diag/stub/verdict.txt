@@ -1,10 +1,10 @@
-      topResumedActivity=ActivityRecord{d717697 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
+      topResumedActivity=ActivityRecord{cfe4db1 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
 FAIL: game activity is not foreground
 FAIL: app crash recorded
-diag/stub/crash.log:12-21 18:26:02.726  1868  1868 F libc    : Fatal signal 4 (SIGILL), code 1 (ILL_ILLOPC), fault addr 0xf20407950610 in tid 1868 (Gravity.RecRoom), pid 1868 (Gravity.RecRoom)
-diag/stub/crash.log:12-21 18:26:02.890  1916  1916 F DEBUG   :       #02 pc 00000000000550f0  /apex/com.android.runtime/bin/linker64 (__dl__Z9do_dlopenPKciPK17android_dlextinfoPKv+2684) (BuildId: b656cfafda5dd42e61a3fcc425f0ecd7)
-diag/stub/crash.log:12-21 18:26:02.890  1916  1916 F DEBUG   :       #03 pc 00000000000501d8  /apex/com.android.runtime/bin/linker64 (__loader_dlopen+76) (BuildId: b656cfafda5dd42e61a3fcc425f0ecd7)
-diag/stub/crash.log:12-21 18:26:02.890  1916  1916 F DEBUG   :       #04 pc 0000000000010024  /apex/com.android.runtime/lib64/bionic/libdl.so (dlopen+16) (BuildId: 68dbee43b38ecf35adb7a992155439d5)
-diag/stub/main.log:12-21 18:26:02.713  1868  1896 D libEGL  : dlopen (libGLESv2_angle.so) success at 0x1de0abd2dc552429
-diag/stub/main.log:12-21 18:26:02.726  1868  1868 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffc0942a30 b=1 ra=0xf20408d87038 m0=0xf20407323000 m1=0xf207702d9e2c m2=0x0 m3=0x0
-diag/stub/main.log:12-21 18:26:03.349   232  1938 D libEGL  : dlopen (libGLESv2_angle.so) success at 0x1de0abd2dc552429
+diag/stub/crash.log:12-21 18:43:04.337  1863  1863 F libc    : Fatal signal 4 (SIGILL), code 1 (ILL_ILLOPC), fault addr 0xfff866edc610 in tid 1863 (Gravity.RecRoom), pid 1863 (Gravity.RecRoom)
+diag/stub/crash.log:12-21 18:43:04.505  1922  1922 F DEBUG   :       #02 pc 00000000000550f0  /apex/com.android.runtime/bin/linker64 (__dl__Z9do_dlopenPKciPK17android_dlextinfoPKv+2684) (BuildId: b656cfafda5dd42e61a3fcc425f0ecd7)
+diag/stub/crash.log:12-21 18:43:04.505  1922  1922 F DEBUG   :       #03 pc 00000000000501d8  /apex/com.android.runtime/bin/linker64 (__loader_dlopen+76) (BuildId: b656cfafda5dd42e61a3fcc425f0ecd7)
+diag/stub/crash.log:12-21 18:43:04.505  1922  1922 F DEBUG   :       #04 pc 0000000000010024  /apex/com.android.runtime/lib64/bionic/libdl.so (dlopen+16) (BuildId: 68dbee43b38ecf35adb7a992155439d5)
+diag/stub/main.log:12-21 18:43:04.317  1863  1898 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xa9357c982457c8ab
+diag/stub/main.log:12-21 18:43:04.337  1863  1863 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffd8d01ef0 b=1 ra=0xfff868313038 m0=0xfff8668af000 m1=0xfffbb31c8e2c m2=0x0 m3=0x0
+diag/stub/main.log:12-21 18:43:05.003   230  1940 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xa9357c982457c8ab
