@@ -166,7 +166,13 @@ app.all('/sections/*', proxyTo((env) => env.DISCOVERY))
 // Advertise the deployed worker names from @repo/ns. The old fluxrec-* clones still
 // exist in Cloudflare but are not the workers updated by this repository's deploy workflow;
 // advertising them caused clients to keep using stale API/Econ code after a deploy.
-app.get('/', (c) => c.json(buildEndpoints('ripo-ripoteam.workers.dev')))
+app.get('/', (c) =>
+	c.json(
+		c.env.DEV_CHANNEL === '1'
+			? buildEndpoints(c.env.DOMAIN ?? 'ripo-ripoteam.workers.dev', c.env.SUBDOMAINS)
+			: buildEndpoints('ripo-ripoteam.workers.dev')
+	)
+)
 
 // The generated spec. Documentation only — no request is validated against it (see
 // openapi.ts). `hide: true` keeps this route out of its own output.

@@ -1337,6 +1337,30 @@ const app = new Hono<App>()
 			// binding) would still yield a well-formed token — but one signed with an empty
 			// key, which every worker validates against, so anyone could forge it. Refuse to
 			// issue a token at all rather than complete the login with a forgeable credential.
+			// Flux Rec Dev channel (deploy-workers-dev.yml sets DEV_ALLOWED_USERNAMES only on
+			// the *-dev workers): only the owner and the CI test accounts get a token there.
+			// Unset on the public workers, so this is a no-op for the public game.
+			const devAllowed = String(c.env.DEV_ALLOWED_USERNAMES ?? '')
+				.split(',')
+				.map((name) => name.trim().toLowerCase())
+				.filter(Boolean)
+			if (devAllowed.length > 0) {
+				const devRow = await c.env.DB.prepare('SELECT username_lower AS u FROM account WHERE account_id = ?1')
+					.bind(Number(accountId))
+					.first<{ u: string | null }>()
+				if (!devRow?.u || !devAllowed.includes(devRow.u)) {
+					logger.info('dev channel: sign-in refused', { accountId, grantType })
+					return c.json(
+						{
+							error: 'access_denied',
+							error_description:
+								'Flux Rec Dev is a private test channel and only the owner account (Ripo6000) can sign in. Please use the public Flux Rec launcher.',
+						},
+						403
+					)
+				}
+			}
+
 			const jwtSecret = await c.env.JWT_SECRET.get()
 			if (jwtSecret === '') {
 				logger.error('refusing to issue token: JWT_SECRET is empty')
@@ -1648,6 +1672,12 @@ app.all('/sections/*', proxyTo((env) => env.DISCOVERY))
 // Service-discovery document: advertise the deployed worker names from @repo/ns.
 // The old fluxrec-* clones are not updated by this repository's deploy workflow, so
 // pointing clients at them leaves the game using stale API/Econ code after a deploy.
-app.get('/', (c) => c.json(buildEndpoints('ripo-ripoteam.workers.dev')))
+app.get('/', (c) =>
+	c.json(
+		c.env.DEV_CHANNEL === '1'
+			? buildEndpoints(c.env.DOMAIN ?? 'ripo-ripoteam.workers.dev', c.env.SUBDOMAINS)
+			: buildEndpoints('ripo-ripoteam.workers.dev')
+	)
+)
 
 export default app

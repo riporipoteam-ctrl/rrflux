@@ -1,0 +1,97 @@
+name: Deploy Workers (Flux Rec Dev)
+
+# Flux Rec Dev test channel. Deploys every worker the public game uses as a separate
+# `<name>-dev` worker on the same Cloudflare account, bound to the dev-only D1
+# `recflare-dev`, dev-only KV namespaces and a dev-only JWT key. The public workers,
+# their D1/KV and deploy-workers.yml are never touched (configs are rewritten in this
+# runner's checkout only, see server/scripts/dev-prepare.mjs).
+#
+# Seeding: prod D1 `recflare` is EXPORTED (read-only) and imported into recflare-dev
+# when recflare-dev is first created, or when the head commit message contains [reseed].
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'server/apps/**'
+      - 'server/packages/**'
+      - 'server/scripts/dev-prepare.mjs'
+      - '.github/workflows/deploy-workers-dev.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-workers-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy dev workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      RECFLARE_DOMAIN: ${{ secrets.RECFLARE_DOMAIN }}
+      RECFLARE_WORKERS_DEV: '1'
+      RECFLARE_SECRETS_STORE: ${{ secrets.RECFLARE_SECRETS_STORE }}
+      RECFLARE_STARTING_TOKENS: ${{ secrets.RECFLARE_STARTING_TOKENS }}
+      # Dev-only worker vars (become --var DEV_CHANNEL / DEV_ALLOWED_USERNAMES).
+      RECFLARE_DEV_CHANNEL: '1'
+      RECFLARE_DEV_ALLOWED_USERNAMES: 'Ripo6000,FluxTester42,FluxTester44'
+      # Dependency order: Durable Object host and service-binding targets first.
+      DEV_WORKERS: 'notify,econ,rooms,discovery,auth,accounts,api,lists,clubs,cdn,img,match,commerce,ai,chat,ns,link,cards,playersettings'
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.14.0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Ensure dev resources and rewrite configs (CI checkout only)
+        run: node scripts/dev-prepare.mjs "$DEV_WORKERS"
+
+      - name: Seed recflare-dev from prod (read-only export)
+        if: env.DEV_DB_CREATED == 'true' || contains(github.event.head_commit.message, '[reseed]')
+        working-directory: server/apps/auth
+        run: |
+          set -euo pipefail
+          pnpm exec wrangler d1 export recflare --remote --output /tmp/prod.sql
+          ls -l /tmp/prod.sql
+          pnpm exec wrangler d1 execute recflare-dev --remote --file /tmp/prod.sql --yes
+          rm -f /tmp/prod.sql
+
+      - name: Deploy dev workers
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra WORKERS <<< "$DEV_WORKERS"
+          for worker in "${WORKERS[@]}"; do
+            echo "=== Deploying ${worker}-dev ==="
+            (cd "apps/$worker" && pnpm run deploy --name "${worker}-dev" --var NAME:"${worker}-dev")
+          done
+
+      - name: Verify dev endpoints and dev login gate
+        run: |
+          set -uo pipefail
+          base="https://api-dev.${RECFLARE_DOMAIN}"
+          echo "--- api-dev discovery doc"; curl -s "$base/" | head -c 1500; echo
+          echo "--- ns-dev"; curl -s -o /dev/null -w '%{http_code}\n' "https://ns-dev.${RECFLARE_DOMAIN}/"
+          echo "--- auth-dev: anonymous create_account must be refused (403 dev channel)"
+          curl -s -w '\nHTTP %{http_code}\n' -X POST "https://auth-dev.${RECFLARE_DOMAIN}/connect/token" \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data 'grant_type=create_account&platform=0&platform_id=fluxrec-dev-gate-check' | head -c 800
+          echo "--- auth-dev: unknown user password grant must fail"
+          curl -s -w '\nHTTP %{http_code}\n' -X POST "https://auth-dev.${RECFLARE_DOMAIN}/connect/token" \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data 'grant_type=password&username=NotRipoDevCheck&password=x' | head -c 800

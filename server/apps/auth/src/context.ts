@@ -2,6 +2,11 @@ import type { HonoApp } from '@repo/hono-helpers'
 import type { SharedHonoEnv, SharedHonoVariables } from '@repo/hono-helpers/src/types'
 
 export type Env = SharedHonoEnv & {
+	/** Flux Rec Dev channel only (set by deploy-workers-dev.yml); unset on public workers. */
+	DEV_CHANNEL?: string
+	DEV_ALLOWED_USERNAMES?: string
+	SUBDOMAINS?: string
+	DOMAIN?: string
 	// Shared rooms/accounts D1 database. The `auth` worker owns the `accounts`
 	// table (creates accounts on signup, seeds the system + Coach accounts). Also
 	// seeds new players' presence to the Orientation room (the shared `presence`

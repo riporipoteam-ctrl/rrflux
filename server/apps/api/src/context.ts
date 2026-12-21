@@ -17,6 +17,9 @@ export type Env = SharedHonoEnv &
 	 * for local dev and tests.
 	 */
 	DOMAIN: string
+	/** Flux Rec Dev channel only (set by deploy-workers-dev.yml); unset on public workers. */
+	DEV_CHANNEL?: string
+	SUBDOMAINS?: string
 	/** Maximum accepted size of each API-owned image upload, in bytes. */
 	RECFLARE_MAX_API_UPLOAD_BYTES?: string
 	/**

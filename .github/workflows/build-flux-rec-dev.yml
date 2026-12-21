@@ -1,0 +1,75 @@
+name: Build Flux Rec Dev Launcher
+
+# Private "Flux Rec Dev" test launcher (owner-only; login is gated server-side on the
+# *-dev workers). Built from the `dev` branch only, uploaded as a workflow ARTIFACT, never
+# published as a release, so the public launcher (ripo-team-launcher-v*) and its updater
+# are untouched. game/installer/tools/dev-channel.sh rebrands the source in this runner's
+# checkout only: own install dir (C:\Games\FluxRecDev, %LOCALAPPDATA%\FluxRecDev), own
+# shortcuts/uninstall key, own update tag prefix (fluxrec-dev-v), ns host = api-dev.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - "game/installer/**"
+      - "game/patch-2025/**"
+      - "game/patch-2026/**"
+      - ".github/workflows/build-flux-rec-dev.yml"
+  workflow_dispatch: {}
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build 2025 client patch
+        working-directory: game/patch-2025
+        shell: pwsh
+        run: |
+          .\build.ps1 -Verbosity minimal
+          $patch = Join-Path $PWD 'x64\Release\2025Patch.dll'
+          if (-not (Test-Path -LiteralPath $patch)) { throw "Native patch output missing: $patch" }
+          Copy-Item -LiteralPath $patch -Destination '..\installer\assets\2025Patch.dll' -Force
+          Write-Host "Embedded 2025Patch.dll: $((Get-Item $patch).Length) bytes"
+
+      # Keep the embedded 2026 patch in sync with its native source.
+      - name: Build 2026 client patch
+        working-directory: game/patch-2026
+        shell: pwsh
+        run: |
+          .\build.ps1
+          Copy-Item -LiteralPath 'x64\Release\2026patch.dll' -Destination '..\installer\assets\2026patch.dll' -Force
+          Copy-Item -LiteralPath 'x64\Release\Injector.exe' -Destination '..\installer\assets\2026-Injector.exe' -Force
+
+      - name: Rebrand as Flux Rec Dev (CI checkout only)
+        shell: bash
+        run: bash game/installer/tools/dev-channel.sh
+
+      - name: Build Flux Rec Dev launcher
+        working-directory: game/installer
+        env:
+          FLUXREC_NS_HOST: api-dev.ripo-ripoteam.workers.dev
+          FLUXREC_PHOTON_RT: ${{ secrets.FLUXREC_PHOTON_RT }}
+          FLUXREC_PHOTON_VOICE: ${{ secrets.FLUXREC_PHOTON_VOICE }}
+          FLUXREC_PHOTON_CHAT: ${{ secrets.FLUXREC_PHOTON_CHAT }}
+          FLUXREC_PLAYIT_SECRET: ${{ secrets.PLAYIT_SECRET_KEY }}
+        run: cargo build --release
+
+      - name: Name the dev exe
+        shell: bash
+        run: |
+          cp game/installer/target/release/FluxRec-Setup.exe game/installer/target/release/FluxRecDev-Setup.exe
+          sha256sum game/installer/target/release/FluxRecDev-Setup.exe
+
+      - name: Upload Flux Rec Dev setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flux-Rec-Dev-Setup
+          retention-days: 30
+          path: game/installer/target/release/FluxRecDev-Setup.exe
