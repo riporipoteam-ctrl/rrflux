@@ -1,4 +1,13 @@
-2399588650 ./app_translated.apk
+1452282091 ./relparts/part-aa
+1452282091 ./candidate/FluxRec-Android-2026032301-repairip.apk
+11446155 ./candidate/FluxRec-Android-2026032301-repairip.apk.idsig
 849340 ./RePairip-1910.jar
 65608 ./pairip.json
 55875 ./pairip.sanitize.json
+6284 ./relparts/badging.txt
+6284 ./candidate/badging.txt
+948 ./relparts/signature.txt
+948 ./candidate/signature.txt
+145 ./candidate/apk-entries.txt
+106 ./relparts/SHA256SUMS.txt
+106 ./candidate/SHA256SUMS.txt

@@ -1,2 +1,1 @@
-/home/runner/work/_temp/b0a5e7e2-6fc6-432b-9292-c1d359f4d921.sh: line 4: apksigner: command not found
-sign exit=127
+sign with project keystore exit=0

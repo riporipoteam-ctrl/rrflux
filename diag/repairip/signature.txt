@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Flux Rec Android Release
+Signer #1 certificate SHA-256 digest: 0c29c0121841711b2bd9ea9f4e37dee55afee6bf564ebd7d3640b6cf17df7ee5
+Signer #1 certificate SHA-1 digest: ab910e43a74228a264d2ebc43836dab843f616cf
+Signer #1 certificate MD5 digest: 28f861e6ac459e7ca3942a2058490cdf
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: d1605123c9123b8030c2c71a8491347c9c8c6bd1d4de89caf09879cbee845bbb
+Signer #1 public key SHA-1 digest: 8fbeae84e95f1222c09ac755cd060af360e00216
+Signer #1 public key MD5 digest: a604bc774728edca1049b879cc1f6ce0
