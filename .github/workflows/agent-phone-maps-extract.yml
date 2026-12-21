@@ -1,0 +1,76 @@
+name: Agent phone maps extract
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-maps-extract.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Extract
+        run: |
+          python3 - <<'PY'
+          lines = open('diag/unity-gotfix8/main.log', errors='replace').read().splitlines()
+          blocks = []
+          cur = None
+          for ln in lines:
+              if 'FluxMap' in ln:
+                  body = ln.split('FluxMap', 1)[1].lstrip(' :')
+                  if cur is None:
+                      cur = []
+                  cur.append(body)
+              elif cur is not None:
+                  blocks.append(cur)
+                  cur = None
+          if cur:
+              blocks.append(cur)
+          out = ['blocks=%d' % len(blocks)]
+          if blocks:
+              first = blocks[0]
+              out.append('--- first block %d lines ---' % len(first))
+              out.extend(first)
+              libs = []
+              for l in first:
+                  p = l.split()
+                  if len(p) >= 6 and '-' in p[0]:
+                      try:
+                          a, b = [int(x, 16) for x in p[0].split('-')]
+                          off = int(p[2], 16)
+                      except Exception:
+                          continue
+                      libs.append((a - off, a, b, p[1], p[5]))
+              out.append('--- libs ---')
+              seen = set()
+              for base, a, b, perm, name in libs:
+                  if (base, name) in seen:
+                      continue
+                  seen.add((base, name))
+                  out.append('%016x %016x %016x %s %s' % (base, a, b, perm, name))
+              regs = {'x0': 0xb400e3057143e010, 'x2': 0xe306635227c4, 'x16': 0xe3030eb5f0f8, 'x18': 0xe3068f2c6000, 'x19': 0xe3030f760950, 'x23': 0xe3068ffbd01c, 'x24': 0xe3068ffc2c49, 'x25': 0xe3069012c000, 'x26': 0xe3068ffc7ed1, 'x28': 0xe302ff2a6bf4, 'lr': 0xe302fc8ef794}
+              out.append('--- regs (pid 2632) ---')
+              for rn in regs:
+                  rv = regs[rn]
+                  hit = None
+                  for base, a, b, perm, name in libs:
+                      if a <= rv < b:
+                          hit = (name, rv - base, perm, base)
+                          break
+                  out.append('%s=%016x -> %s' % (rn, rv, hit))
+          open('diag/unity-gotfix8/maps-extract.txt', 'w').write('\n'.join(out) + '\n')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add diag/unity-gotfix8/maps-extract.txt
+          git commit -m 'Add unity gotfix8 maps extract' || true
+          git push origin HEAD:agent/android-phone-patch
