@@ -52,9 +52,10 @@ def _entry(pool, start, utf8):
     return pool[pos:pos + v * 2], pos + v * 2 + 2
 
 
-def patch_axml(data):
-    rtype, rheader, _ = struct.unpack_from("<HHI", data, 0)
+def patch_axml_report(data):
+    rtype, rheader, rsize = struct.unpack_from("<HHI", data, 0)
     assert rtype == RES_XML_TYPE, rtype
+    assert rsize == len(data), (rsize, len(data))
     ctype, cheader, csize = struct.unpack_from("<HHI", data, 8)
     assert ctype == RES_STRING_POOL_TYPE, ctype
     pool = data[8:8 + csize]
@@ -92,10 +93,20 @@ def patch_axml(data):
     if nstyle:
         body += pool[cheader + 4 * nstr:cheader + 4 * nstr + 4 * nstyle]
     body += bytes(blob) + styles
-    new_pool = struct.pack("<HHI", RES_STRING_POOL_TYPE, cheader, cheader + len(body)) + body
+    # Chunk size covers the 8-byte chunk header plus the rebuilt body.
+    new_pool_size = 8 + len(body)
+    new_pool = struct.pack("<HHI", RES_STRING_POOL_TYPE, cheader, new_pool_size) + body
+    assert len(new_pool) == new_pool_size, (len(new_pool), new_pool_size)
     rest = data[8 + csize:]
-    out = struct.pack("<HHI", RES_XML_TYPE, rheader, 8 + len(new_pool) + len(rest)) + new_pool + rest
+    out_size = 8 + len(new_pool) + len(rest)
+    out = struct.pack("<HHI", RES_XML_TYPE, rheader, out_size) + new_pool + rest
+    assert len(out) == out_size, (len(out), out_size)
     return out, replaced
+
+
+def patch_axml(data):
+    """Return the patched binary AndroidManifest.xml bytes."""
+    return patch_axml_report(data)[0]
 
 
 def main() -> int:
@@ -104,7 +115,7 @@ def main() -> int:
         return 2
     with open(sys.argv[1], "rb") as fh:
         data = fh.read()
-    patched, replaced = patch_axml(data)
+    patched, replaced = patch_axml_report(data)
     with open(sys.argv[2], "wb") as fh:
         fh.write(patched)
     print("patched %d string(s); %d -> %d bytes" % (replaced, len(data), len(patched)))
