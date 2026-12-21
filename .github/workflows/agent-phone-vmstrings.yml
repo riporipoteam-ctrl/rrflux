@@ -1,4 +1,4 @@
-name: Agent phone PairIP VM string decode test
+name: Agent phone UnityPlayer resource inspect
 
 on:
   push:
@@ -9,69 +9,86 @@ permissions:
   contents: write
 
 jobs:
-  strings:
+  inspect:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Extract base APK assets
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "build-tools;35.0.0"
+      - name: Download apktool
         run: |
-          mkdir -p xapk-input base-apk assets-out diag/phone/vmstr
-          {
-            set +e
-            set -x
-            curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
-            unzip -q -o "$RUNNER_TEMP/phone.zip" -d xapk-input
-            xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
-            unzip -q -o "$xapk" '*com.AgainstGravity.RecRoom.apk' -d base-apk
-            base=$(find base-apk -name 'com.AgainstGravity.RecRoom.apk' -print -quit)
-            echo "base=$base"
-            unzip -q -o "$base" 'assets/*' -d assets-out
-            ls -l assets-out/assets | head -100
-            exit 0
-          } 2>&1 | tee diag/phone/vmstr/extract.log
-      - name: Build pairipcore-vm and decode strings per asset key
+          set -euo pipefail
+          url=$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(a["browser_download_url"] for a in d["assets"] if a["name"].endswith(".jar") and "apktool" in a["name"].lower()))')
+          curl -fsSL "$url" -o "$RUNNER_TEMP/apktool.jar"
+          java -jar "$RUNNER_TEMP/apktool.jar" --version
+      - name: Extract and inspect resources
         run: |
           {
-            set +e
-            set -x
-            git clone --depth 1 https://github.com/MatrixEditor/pairipcore-vm.git "$RUNNER_TEMP/pairip-vm"
-            cargo build --release --manifest-path "$RUNNER_TEMP/pairip-vm/Cargo.toml"
-            bin=$(find "$RUNNER_TEMP/pairip-vm/target/release" -maxdepth 1 -type f -perm -100 -name 'pairip' | head -1)
-            echo "bin=$bin" > diag/phone/vmstr/decode-info.txt
-            for f in assets-out/assets/*; do
-              [ -f "$f" ] || continue
-              magic=$(od -An -tx1 -N4 "$f" | tr -d ' \n')
-              [ "$magic" = "00494150" ] || continue
-              name=$(basename "$f")
-              "$bin" find-key "$f" > "diag/phone/vmstr/$name.key.txt" 2>&1 || true
-              mat=$(sed -n 's/.*material: //p' "diag/phone/vmstr/$name.key.txt" | head -1 | tr -d ' \r\n')
-              echo "== $name material_len=${#mat}" >> diag/phone/vmstr/decode-info.txt
-              if [ -n "$mat" ]; then
-                printf '%s' "$mat" | xxd -r -p > "$RUNNER_TEMP/k_$name.bin"
-                "$bin" strings "$f" -K "$RUNNER_TEMP/k_$name.bin" --show-addr > "diag/phone/vmstr/$name.strings.txt" 2>&1 || true
-              else
-                "$bin" strings "$f" --show-addr > "diag/phone/vmstr/$name.strings.txt" 2>&1 || true
-              fi
-              echo "lines=$(wc -l < "diag/phone/vmstr/$name.strings.txt")" >> diag/phone/vmstr/decode-info.txt
-              head -12 "diag/phone/vmstr/$name.strings.txt" >> diag/phone/vmstr/decode-info.txt
-            done
-            for f in diag/phone/vmstr/*.strings.txt; do
-              [ -f "$f" ] || continue
-              case "$(basename "$f")" in
-                5lpwtySzcIOj4MQQ.strings.txt) ;;
-                *) mv "$f" "$f.full"; head -30 "$f.full" > "$f"; rm -f "$f.full" ;;
-              esac
-            done
-            ls -l diag/phone/vmstr
-            exit 0
-          } 2>&1 | tee diag/phone/vmstr/decode.log
+          set +e
+          mkdir -p xapk-input base-apk diag/phone/inspect2
+          curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
+          unzip -q -o "$RUNNER_TEMP/phone.zip" -d xapk-input
+          xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d base-apk
+          ls -l base-apk
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          for apk in base-apk/*.apk; do
+            echo "=== split: $apk"
+            "$BT/aapt2" dump resources "$apk" > "$RUNNER_TEMP/res-$(basename "$apk").txt" 2>&1
+            echo "resdump lines=$(wc -l < "$RUNNER_TEMP/res-$(basename "$apk").txt")"
+            grep -n -i "game_view_content_description" "$RUNNER_TEMP/res-$(basename "$apk").txt" | head -10
+          done
+          base=base-apk/com.AgainstGravity.RecRoom.apk
+          "$BT/aapt2" dump resources "$base" > "$RUNNER_TEMP/orig-res.txt" 2>&1
+          echo "orig resdump lines=$(wc -l < "$RUNNER_TEMP/orig-res.txt")"
+          tail -5 "$RUNNER_TEMP/orig-res.txt"
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f -o decoded "$base" > diag/phone/inspect2/apktool-d.log 2>&1
+          echo "== decoded res grep game_view"
+          grep -rn "game_view_content_description" decoded/res 2>/dev/null | head -20
+          echo "== public.xml game_view"
+          grep -n "game_view" decoded/res/values/public.xml 2>/dev/null | head -10
+          echo "== values dirs"
+          ls -d decoded/res/values* | head -30
+          echo "== unity3d player smali listing"
+          for d in decoded/smali*/com/unity3d/player; do echo "-- $d"; ls "$d" | head -120; done
+          echo "== grep getIdentifier in unity3d player"
+          grep -rn "getIdentifier" decoded/smali*/com/unity3d/player 2>/dev/null | head -30
+          echo "== grep game_view in smali"
+          grep -rn "game_view_content_description" decoded/smali* 2>/dev/null | head -20
+          echo "== y0.smali"
+          for f in $(find decoded -path '*/com/unity3d/player/y0.smali' | head -3); do echo "-- $f"; sed -n '1,220p' "$f"; done
+          echo "== w.smali"
+          for f in $(find decoded -path '*/com/unity3d/player/w.smali' | head -3); do echo "-- $f"; sed -n '1,140p' "$f"; done
+          echo "== R string classes"
+          for f in $(find decoded -path '*R$string.smali' | head -10); do echo "-- $f"; grep -n "game_view" "$f"; done
+          } > diag/phone/inspect2/inspect.txt 2>&1
+      - name: Rebuild and compare resources
+        run: |
+          {
+          set +e
+          java -jar "$RUNNER_TEMP/apktool.jar" b decoded -o rebuilt.apk
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/aapt2" dump resources rebuilt.apk > "$RUNNER_TEMP/rebuilt-res.txt" 2>&1
+          echo "rebuilt resdump lines=$(wc -l < "$RUNNER_TEMP/rebuilt-res.txt")"
+          echo "== rebuilt game_view:"
+          grep -n -i "game_view" "$RUNNER_TEMP/rebuilt-res.txt" | head -10
+          echo "== rebuilt resdump tail:"
+          tail -5 "$RUNNER_TEMP/rebuilt-res.txt"
+          } > diag/phone/inspect2/rebuild.txt 2>&1
       - name: Commit results
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A diag/phone/vmstr || true
-          git commit -m "Add PairIP VM decoded strings" || true
+          git add -A diag/phone/inspect2 || true
+          git commit -m "Add UnityPlayer resource inspection" || true
           git pull --rebase --autostash || true
           for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
