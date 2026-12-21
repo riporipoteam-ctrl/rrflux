@@ -1,0 +1,169 @@
+name: Agent phone gotfix18 analyze libunity diffs
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix18.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot10-candidate
+          run-id: 50903480471
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Find gotfix17 run id
+        id: find
+        run: |
+          set -euo pipefail
+          rid=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/riporipoteam-ctrl/rrflux/actions/workflows/agent-phone-gotfix17.yml/runs?per_page=1&branch=agent/android-phone-patch" | python3 -c "import sys,json; print(json.load(sys.stdin)['workflow_runs'][0]['id'])")
+          echo "run_id=$rid" >> "$GITHUB_OUTPUT"
+          echo "gotfix17 run=$rid"
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot17-rwdiff
+          run-id: ${{ steps.find.outputs.run_id }}
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: rwdiff
+      - name: Analyze diff value types
+        run: |
+          set -euo pipefail
+          mkdir -p diag/libunity-rwdiff-analysis work
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          unzip -o -q "$apk" 'lib/arm64-v8a/libunity.so' -d work
+          ls -l rwdiff | head -40 | tee diag/libunity-rwdiff-analysis/artifact.txt
+          python3 - <<'PY'
+          import os, re, struct, subprocess
+          L='work/lib/arm64-v8a/libunity.so'
+          fb=open(L,'rb').read()
+          maps=open('rwdiff/maps.txt').read().splitlines()
+          allr=[]
+          uni=[]
+          for line in maps:
+              p=line.split()
+              if len(p)>=5:
+                  a,b=[int(x,16) for x in p[0].split('-')]
+                  nm=p[5] if len(p)>5 else 'anon'
+                  allr.append((a,b,nm))
+                  if len(p)>=6 and 'libunity.so' in p[5]:
+                      uni.append((a,b,int(p[2],16),p[1]))
+          base=min(a-o for a,b,o,per in uni)
+          def where(v):
+              for a,b,nm in allr:
+                  if a<=v<b:
+                      return nm
+              return None
+          relo=set()
+          p=subprocess.Popen(['readelf','-rW',L],stdout=subprocess.PIPE,text=True)
+          for line in p.stdout:
+              q=line.split()
+              if len(q)>=3 and len(q[0])==16 and q[2].startswith('R_AARCH64'):
+                  try: relo.add(int(q[0],16))
+                  except ValueError: pass
+          p.wait()
+          out=['base=0x%x file=%d relocs=%d' % (base,len(fb),len(relo))]
+          out.append('unity segments:')
+          for i,(a,b,o,per) in enumerate(uni):
+              out.append('  %d %x-%x off=%x %s' % (i,a-base,b-base,o,per))
+          def classify(v):
+              if base <= v < base + len(fb) + 0x2000000:
+                  return 'ptr_unity'
+              w=where(v)
+              if w is not None:
+                  return 'ptr_map'
+              lo=v & 0xffffffff; hi=v >> 32
+              if v==0: return 'zero'
+              if lo < 0x100000 and hi < 0x100000: return 'pair32'
+              if v < (1<<32): return 'small32'
+              if hi==0xffffffff and (lo & 0x80000000): return 'neg32'
+              if hi==0 and (lo & 0x80000000): return 'neg32_hi0'
+              return 'other'
+          for idx,(a,b,o,per) in enumerate(uni):
+              if 'x' in per: continue
+              f='rwdiff/seg%d.bin'%idx
+              if not os.path.exists(f):
+                  out.append('seg %d missing' % idx); continue
+              d=open(f,'rb').read()
+              if len(d)!=b-a:
+                  out.append('seg %d len %d != %d' % (idx,len(d),b-a)); continue
+              diffs=[]
+              for i in range(0,(len(d)//8)*8,8):
+                  fo=o+i
+                  if fo+8>len(fb): continue
+                  lv=struct.unpack_from('<Q',d,i)[0]
+                  fv=struct.unpack_from('<Q',fb,fo)[0]
+                  if lv==fv: continue
+                  va=a-base+i
+                  if va in relo: continue
+                  diffs.append((va,fv,lv,classify(lv)))
+              out.append('seg %d %x-%x diffs=%d' % (idx,a-base,b-base,len(diffs)))
+              if idx!=5: continue
+              from collections import Counter
+              cnt=Counter(c for _,_,_,c in diffs)
+              out.append('seg5 classes: %s' % cnt.most_common())
+              pages={}
+              for va,fv,lv,c in diffs:
+                  pg=va & ~0xfff
+                  pages.setdefault(pg,{'n':0,'val':0,'ptr':0,'sample_val':None,'sample_ptr':None})
+                  rec=pages[pg]; rec['n']+=1
+                  if c.startswith('ptr'):
+                      rec['ptr']+=1
+                      if rec['sample_ptr'] is None: rec['sample_ptr']=(va,fv,lv,c)
+                  else:
+                      rec['val']+=1
+                      if rec['sample_val'] is None: rec['sample_val']=(va,fv,lv,c)
+              out.append('seg5 page histogram (page diffs val ptr):')
+              for pg in sorted(pages):
+                  r=pages[pg]
+                  out.append('  %x n=%d val=%d ptr=%d' % (pg,r['n'],r['val'],r['ptr']))
+              out.append('seg5 nonptr sample:')
+              shown=0
+              for va,fv,lv,c in diffs:
+                  if c.startswith('ptr'): continue
+                  out.append('  va=0x%x file=0x%016x live=0x%016x %s' % (va,fv,lv,c))
+                  shown+=1
+                  if shown>=120: break
+              out.append('seg5 region 0x1948c00-0x1949020:')
+              for va in range(0x1948c00,0x1949020,8):
+                  i=None
+                  for a,b,o,per in uni:
+                      if a-base <= va < b-base:
+                          i=o+va-(a-base); break
+                  if i is None or i+8>len(fb): continue
+                  lv=struct.unpack_from('<Q',d,va-(a-base))[0] if (a-base)<=va<(b-base) else None
+                  fv=struct.unpack_from('<Q',fb,i)[0]
+                  mark='*' if lv is not None and lv!=fv else ' '
+                  out.append('  %s 0x%x file=0x%016x live=%s' % (mark,va,fv,('0x%016x'%lv) if lv is not None else 'NA'))
+          open('diag/libunity-rwdiff-analysis/summary.txt','w').write('\n'.join(out)+'\n')
+          print('\n'.join(out[:400]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gotfix18-analysis
+          path: diag/libunity-rwdiff-analysis/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/libunity-rwdiff-analysis || true
+          git commit -m "Add libunity rwdiff analysis" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
