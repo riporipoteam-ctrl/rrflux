@@ -119,7 +119,7 @@ asset LpUoLcUR5A5Bdyhf size=104653 head=0049415002000000 IAP2
   offset b'VMRunner': -1
   offset b'executeVM': -1
   offset b'dex\n': -1
-crash probe: wrote analysis/crash-789bc.txt lines=12
+crash probe: wrote analysis/crash-504ec.txt lines=12
 dumped /home/runner/work/rrflux/rrflux/diag/phone/patch/analysis/dump-AndroidManifest.xml (19855 bytes)
 dumped /home/runner/work/rrflux/rrflux/diag/phone/patch/analysis/dump-com_pairip_licensecheck_LicenseClient.smali (53691 bytes)
 dumped /home/runner/work/rrflux/rrflux/diag/phone/patch/analysis/dump-com_pairip_licensecheck_LicenseActivity.smali (10658 bytes)
@@ -129,18 +129,19 @@ dumped /home/runner/work/rrflux/rrflux/diag/phone/patch/analysis/dump-com_pairip
 dumped /home/runner/work/rrflux/rrflux/diag/phone/patch/analysis/dump-com_pairip_VMRunner$1.smali (1672 bytes)
 dumped /home/runner/work/rrflux/rrflux/diag/phone/patch/analysis/dump-com_pairip_SignatureCheck.smali (1219 bytes)
 dumped /home/runner/work/rrflux/rrflux/diag/phone/patch/analysis/dump-com_pairip_StartupLauncher.smali (1548 bytes)
+startup-launcher: launch() -> no-op (skip PairIP startup VM)
 app class: manifest application -> com.pairip.application.Application (restore PairIP startup)
 vmrunner: loggingEnabled -> true
 startup-launcher: kept active in work-pairip/decoded/smali/com/pairip/StartupLauncher.smali
 I: Using Apktool 3.0.3 on com.AgainstGravity.RecRoom.apk with 4 threads
-I: Building resources with aapt2...
-I: Smaling smali folder into classes.dex...
 I: smali_classes2 has not changed.
+I: Smaling smali folder into classes.dex...
+I: Building resources with aapt2...
 I: Building apk file...
 I: Importing assets...
 I: Importing unknown files...
 I: Built apk into: work-pairip/base-patched-startup.apk
-startup-launcher: rebuilt work-pairip/base-patched-startup.apk (41683645 bytes)
+startup-launcher: rebuilt work-pairip/base-patched-startup.apk (41683565 bytes)
 WARNING: pairip stub not found; packing without it
 Verifies
 Verified using v1 scheme (JAR signing): false
@@ -175,4 +176,4 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: a8e333ecfc15fba15463de80381f9d6b53d272baa1116c3a3379518daf885d87
+SHA-256: 04bb63aaef18a7ab1046f1d25dcf3eb0248a44d29ba0eb395a00de8196287814
