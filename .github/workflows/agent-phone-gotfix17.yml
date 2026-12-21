@@ -1,0 +1,251 @@
+name: Agent phone libunity rw diff clusters
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix17.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Download original XAPK and unzip libunity
+        run: |
+          set -euo pipefail
+          mkdir -p orig diag/libunity-rwdiff uni
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip 'https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip'
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          ls -l orig
+          rm -rf xapk.zip xapksrc
+          found=""
+          for f in orig/*.apk; do
+            if unzip -l "$f" | grep -q 'lib/arm64-v8a/libunity.so'; then found="$f"; break; fi
+          done
+          test -n "$found"
+          echo "libunity_in=$found" | tee diag/libunity-rwdiff/source.txt
+          unzip -o -q "$found" 'lib/arm64-v8a/libunity.so' -d uni
+          ls -l uni/lib/arm64-v8a/libunity.so
+      - name: Build static vm reader
+        run: |
+          set -euo pipefail
+          cat > vmread.c <<'EOF'
+          #define _GNU_SOURCE
+          #include <errno.h>
+          #include <fcntl.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <sys/uio.h>
+          #include <unistd.h>
+          int main(int argc, char **argv) {
+            if (argc < 5) { fprintf(stderr, "usage: vmread pid hexaddr len out\n"); return 2; }
+            pid_t pid = atoi(argv[1]);
+            unsigned long long addr = strtoull(argv[2], 0, 16);
+            size_t len = strtoull(argv[3], 0, 0);
+            const char *out = argv[4];
+            int ofd = open(out, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+            if (ofd < 0) { perror("open out"); return 3; }
+            char *buf = malloc(1 << 20);
+            if (!buf) return 4;
+            size_t done = 0;
+            int fails = 0;
+            while (done < len) {
+              size_t chunk = len - done;
+              if (chunk > (1 << 20)) chunk = 1 << 20;
+              struct iovec local = { buf, chunk };
+              struct iovec remote = { (void *)(addr + done), chunk };
+              ssize_t n = process_vm_readv(pid, &local, 1, &remote, 1, 0);
+              if (n <= 0) {
+                char path[64];
+                snprintf(path, sizeof path, "/proc/%d/mem", (int)pid);
+                int fd = open(path, O_RDONLY);
+                if (fd >= 0) n = pread(fd, buf, chunk, (off_t)(addr + done));
+                if (fd >= 0) close(fd);
+              }
+              if (n <= 0) {
+                fprintf(stderr, "read failed at 0x%llx: %s\n", addr + done, strerror(errno));
+                fails++;
+                if (fails > 3) break;
+                done += chunk;
+                continue;
+              }
+              if (write(ofd, buf, (size_t)n) != n) { perror("write out"); return 5; }
+              done += (size_t)n;
+            }
+            close(ofd);
+            printf("wrote %zu bytes fails=%d\n", done, fails);
+            return fails ? 6 : 0;
+          }
+          EOF
+          gcc -O2 -static -o vmread vmread.c
+          ls -l vmread
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+      - name: Install original splits and dump live libunity data
+        run: |
+          set -euo pipefail
+          os() { docker exec --user 2000 control "$@"; }
+          base=orig/com.AgainstGravity.RecRoom.apk
+          mapfile -t splits < <(find orig -maxdepth 1 -name '*.apk' -printf '%p\n' | sort)
+          total=0
+          for f in "${splits[@]}"; do total=$(( total + $(stat -c %s "$f") )); done
+          session=$(docker exec --user 2000 control cmd package install-create -S "$total" | tr -dc '0-9')
+          [[ $session =~ ^[0-9]+$ ]]
+          : > diag/libunity-rwdiff/write.log
+          for f in "${splits[@]}"; do
+            name=$(basename "$f"); if [ "$f" = "$base" ]; then name=base.apk; fi
+            docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s "$f")" "$session" "$name" - < "$f" | tee -a diag/libunity-rwdiff/write.log
+          done
+          test "$(grep -c '^Success' diag/libunity-rwdiff/write.log)" = "${#splits[@]}"
+          os cmd package install-commit "$session" | tee diag/libunity-rwdiff/install.log
+          grep -qx Success diag/libunity-rwdiff/install.log
+          os logcat -c -b all || true
+          timeout 90 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/libunity-rwdiff/start.log || true
+          docker cp vmread control:/data/local/tmp/vmread
+          docker exec control chmod 755 /data/local/tmp/vmread
+          python3 - <<'PY'
+          import subprocess, time, os
+          os.makedirs('diag/libunity-rwdiff', exist_ok=True)
+          PKG='com.AgainstGravity.RecRoom'
+          def sh(cmd):
+              return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout
+          pid=''
+          maps=''
+          for i in range(400):
+              p=sh(f"docker exec control pidof {PKG}").split()
+              pid=p[0] if p else ''
+              if pid:
+                  maps=sh(f"docker exec control cat /proc/{pid}/maps")
+                  if 'libil2cpp.so' in maps and 'libunity.so' in maps: break
+              time.sleep(0.2)
+          time.sleep(2)
+          maps=sh(f"docker exec control cat /proc/{pid}/maps")
+          open('diag/libunity-rwdiff/pid.txt','w').write(f'pid={pid}\n')
+          open('diag/libunity-rwdiff/maps.txt','w').write(maps)
+          segs=[]
+          for line in maps.splitlines():
+              p=line.split()
+              if len(p)>=6 and 'libunity.so' in p[5]:
+                  a,b=[int(x,16) for x in p[0].split('-')]
+                  segs.append((a,b,int(p[2],16),p[1]))
+          with open('diag/libunity-rwdiff/pid.txt','a') as f:
+              f.write('segs=' + ';'.join('%x-%x off=%x %s' % (a,b,o,perm) for a,b,o,perm in segs) + '\n')
+          for idx,(a,b,off,perm) in enumerate(segs):
+              if 'x' in perm: continue
+              size=b-a
+              if size > 64*1024*1024: continue
+              dev=f'/data/local/tmp/seg{idx}.bin'
+              sh(f"docker exec control /data/local/tmp/vmread {pid} 0x{a:x} {size} {dev}")
+              subprocess.run(f"docker cp control:{dev} diag/libunity-rwdiff/seg{idx}.bin", shell=True, capture_output=True)
+          print(open('diag/libunity-rwdiff/pid.txt').read())
+          PY
+      - name: Analyze clusters
+        run: |
+          set -euo pipefail
+          cp uni/lib/arm64-v8a/libunity.so libunity.so
+          readelf -SW libunity.so > diag/libunity-rwdiff/sections.txt || true
+          python3 - <<'PY'
+          import subprocess, os, struct, gzip, base64
+          L='libunity.so'
+          fb=open(L,'rb').read()
+          lines=open('diag/libunity-rwdiff/maps.txt').read().splitlines()
+          segs=[]
+          for line in lines:
+              p=line.split()
+              if len(p)>=6 and 'libunity.so' in p[5]:
+                  a,b=[int(x,16) for x in p[0].split('-')]
+                  segs.append((a,b,int(p[2],16),p[1]))
+          base=min(s[0]-s[2] for s in segs)
+          relo=set()
+          p=subprocess.Popen(['readelf','-rW',L],stdout=subprocess.PIPE,text=True)
+          for line in p.stdout:
+              parts=line.split()
+              if len(parts)>=3 and len(parts[0])==16 and parts[2].startswith('R_AARCH64'):
+                  try: relo.add(int(parts[0],16))
+                  except ValueError: pass
+          p.wait()
+          out=['base=0x%x relocs=%d file_size=%d' % (base,len(relo),len(fb))]
+          chk=0x1948d68
+          fo_chk=chk-0x3000
+          out.append('check 0x1948d68 file=0x%x' % struct.unpack_from('<I',fb,fo_chk)[0])
+          for idx,(a,b,off,perm) in enumerate(segs):
+              if 'x' in perm: continue
+              f='diag/libunity-rwdiff/seg%d.bin'%idx
+              if not os.path.exists(f): continue
+              d=open(f,'rb').read()
+              if len(d)!=b-a: out.append('seg %d len_mismatch' % idx); continue
+              diffs=[]
+              for i in range(0,(len(d)//8)*8,8):
+                  fo=off+i
+                  if fo+8>len(fb): continue
+                  live=struct.unpack_from('<Q',d,i)[0]
+                  fv=struct.unpack_from('<Q',fb,fo)[0]
+                  if live==fv: continue
+                  va=a-base+i
+                  if va in relo: continue
+                  diffs.append((va,i,fv,live))
+              out.append('seg %d %x-%x off=%x len=%d diffs=%d' % (idx,a-base,b-base,off,len(d),len(diffs)))
+              if a-base <= chk < b-base:
+                  out.append('check 0x1948d68 live=%s' % hex(struct.unpack_from('<Q',d,chk-(a-base))[0]))
+              runs=[]
+              cur=None
+              for va,i,fv,live in diffs:
+                  if cur is not None and va==cur[1]+8:
+                      cur[1]=va; cur[2].append(i); cur[3]+=1
+                  else:
+                      cur=[va,va,[i],1]; runs.append(cur)
+              for r in runs:
+                  out.append('  run 0x%x-0x%x qwords=%d bytes=%d' % (r[0],r[1],r[3],r[3]*8))
+              saved=0
+              for r in sorted(runs, key=lambda r:-r[3]):
+                  if r[3] < 16: continue
+                  if saved >= 12: break
+                  start=r[0]; idxs=r[2]
+                  blob=b''.join(d[i:i+8] for i in idxs)
+                  name='run_%x_live.bin.gz.b64' % start
+                  open('diag/libunity-rwdiff/'+name,'w').write(base64.b64encode(gzip.compress(blob)).decode()+'\n')
+                  out.append('  saved %s start=0x%x n=%d first_live=%s' % (name,start,r[3],' '.join(hex(struct.unpack_from('<Q',d,i)[0]) for i in idxs[:4])))
+                  saved+=1
+          open('diag/libunity-rwdiff/report.txt','w').write('\n'.join(out)+'\n')
+          print('\n'.join(out))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot17-rwdiff
+          path: diag/libunity-rwdiff/
+          retention-days: 7
+      - name: Commit cluster report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f diag/libunity-rwdiff/seg*.bin
+          git add diag/libunity-rwdiff || true
+          git commit -m "Add libunity rw diff cluster report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
