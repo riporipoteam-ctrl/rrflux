@@ -1,0 +1,237 @@
+name: Agent phone unity init skip test
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-unity-skip.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxrec-phone-stub-candidate
+          run-id: 50868126202
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Patch libunity init_array in stub APK
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p diag/stub boot candidate
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" in.apk
+          python3 - <<'PY'
+          import struct
+          from copy import copy
+          from zipfile import ZipFile
+          zin = ZipFile('in.apk')
+          raw = zin.read('lib/arm64-v8a/libunity.so')
+          data = bytearray(raw)
+          e_shoff = struct.unpack_from('<Q', data, 0x28)[0]
+          e_shentsize, e_shnum = struct.unpack_from('<HH', data, 0x3a)
+          secs = []
+          for i in range(e_shnum):
+              off = e_shoff + i*e_shentsize
+              sh_name, sh_type, sh_flags, sh_addr, sh_offset, sh_size = struct.unpack_from('<IIQQQQ', data, off)
+              secs.append((sh_type, sh_addr, sh_offset, sh_size))
+          init_arrays = [s for s in secs if s[0] == 14]
+          relas = [s for s in secs if s[0] == 4]
+          texts = sorted([s for s in secs if s[0] == 1 and s[3] > 0x100000], key=lambda s: s[3], reverse=True)
+          t = texts[0]
+          toff, taddr, tsize = t[2], t[1], t[3]
+          blob = bytes(data[toff:toff+tsize])
+          idx = blob.find(b'\xc0\x03\x5f\xd6', 0x200000)
+          if idx < 0:
+              idx = blob.find(b'\xc0\x03\x5f\xd6')
+          ret_gadget = taddr + idx
+          lo, hi = 0x62c620, 0x63c620
+          lines = ['ret_gadget=' + hex(ret_gadget), 'init_arrays=' + str(init_arrays), 'relas=' + str(relas)]
+          patched = 0
+          found = []
+          for stype, saddr, soff, ssize in relas:
+              if stype != 4:
+                  continue
+              for i in range(0, ssize, 24):
+                  r_offset, r_info, r_addend = struct.unpack_from('<QQq', data, soff+i)
+                  if (r_info & 0xffffffff) != 1027:
+                      continue
+                  for ia in init_arrays:
+                      if ia[1] <= r_offset < ia[1] + ia[3]:
+                          found.append((r_offset, r_addend))
+                          if lo <= r_addend < hi:
+                              struct.pack_into('<q', data, soff+i+16, ret_gadget)
+                              patched += 1
+                              lines.append('PATCH ' + hex(r_offset) + ' ' + hex(r_addend) + ' -> ' + hex(ret_gadget))
+          lines.append('init_targets_total=' + str(len(found)))
+          for off, tgt in found[:120]:
+              lines.append('target ' + hex(off) + ' ' + hex(tgt))
+          lines.append('patched=' + str(patched))
+          open('boot/libunity.so','wb').write(data)
+          open('diag/stub/unity-init.txt','w').write('\n'.join(lines) + '\n')
+          print('\n'.join(lines[:220]))
+          zout = ZipFile('out.apk','w', allowZip64=True)
+          for item in zin.infolist():
+              entry = copy(item)
+              entry.extra = b''
+              if item.filename == 'lib/arm64-v8a/libunity.so':
+                  zout.writestr(entry, bytes(data))
+              else:
+                  with zin.open(item) as r, zout.open(entry, 'w') as w:
+                      while True:
+                          chunk = r.read(1048576)
+                          if not chunk:
+                              break
+                          w.write(chunk)
+          zout.close()
+          zin.close()
+          print('repacked out.apk')
+          PY
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -P 16 -f 4 out.apk aligned.apk
+          rm -f out.apk
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032301-unityskip.apk aligned.apk > diag/stub/sign.log 2>&1
+            echo "sign with project keystore exit=$?" >> diag/stub/sign.log
+          else
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Flux Rec Mobile" > diag/stub/keytool.log 2>&1
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android --out candidate/FluxRec-Android-2026032301-unityskip.apk aligned.apk > diag/stub/sign.log 2>&1
+            echo "sign with test keystore exit=$?" >> diag/stub/sign.log
+          fi
+          rm -f fluxrec-key.jks aligned.apk in.apk
+          "$tools/apksigner" verify --verbose --print-certs candidate/FluxRec-Android-2026032301-unityskip.apk > candidate/signature.txt 2>&1 || true
+          (cd candidate && sha256sum FluxRec-Android-2026032301-unityskip.apk | tee SHA256SUMS.txt)
+          tail -20 diag/stub/sign.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unityskip-candidate
+          path: candidate/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unityskip-build-logs
+          path: diag/stub/
+          retention-days: 7
+      - name: Commit build logs
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/stub || true
+          git commit -m 'Add unity init skip build logs' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: unityskip-candidate
+          path: candidate-dl
+      - name: Pick candidate APK
+        run: |
+          set -euo pipefail
+          apk=$(find candidate-dl -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          ls -l candidate.apk
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+          test "$(docker exec control getprop ro.product.cpu.abilist)" = arm64-v8a
+      - name: Install and launch
+        run: |
+          set -euo pipefail
+          mkdir -p diag/stub
+          os() { docker exec --user 2000 control "$@"; }
+          session=$(os cmd package install-create | tr -dc '0-9')
+          [[ $session =~ ^[0-9]+$ ]]
+          docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s candidate.apk)" "$session" base.apk - < candidate.apk | tee diag/stub/write.log
+          grep -q '^Success' diag/stub/write.log
+          os cmd package install-commit "$session" | tee diag/stub/install.log
+          grep -qx Success diag/stub/install.log
+          os logcat -c -b all || true
+          timeout 90 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/stub/start.log || true
+          sleep 75
+          os logcat -d -b crash > diag/stub/crash.log || true
+          os logcat -d -b main -b system > diag/stub/main.log || true
+          os dumpsys activity activities > diag/stub/activities.log || true
+          os dumpsys activity exit-info "$PKG" > diag/stub/exit.log || true
+          grep -E 'topResumedActivity|mResumedActivity' diag/stub/activities.log || true
+          grep -Ei 'FluxStub|VMRunner|pairip|ExecuteProgram|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|ClassNotFound|dlopen|JNI DETECTED|Unity' diag/stub/crash.log diag/stub/main.log | cut -c1-260 | head -200 || true
+      - name: Record verdict
+        if: always()
+        run: |
+          set +e
+          mkdir -p diag/stub
+          out=diag/stub/verdict.txt
+          : > "$out"
+          grep -E 'topResumedActivity|mResumedActivity' diag/stub/activities.log >> "$out" 2>/dev/null
+          if grep -Eq 'ResumedActivity.*com[.]AgainstGravity[.]RecRoom/' diag/stub/activities.log 2>/dev/null; then
+            echo 'PASS: translated game activity is foreground' >> "$out"
+          else
+            echo 'FAIL: game activity is not foreground' >> "$out"
+          fi
+          if grep -Fq 'APP CRASH' diag/stub/exit.log 2>/dev/null; then
+            echo 'FAIL: app crash recorded' >> "$out"
+          fi
+          grep -Ei 'UnsatisfiedLink|dlopen|pairip|FluxStub|ExecuteProgram|FATAL EXCEPTION|Fatal signal' diag/stub/crash.log diag/stub/main.log 2>/dev/null | cut -c1-240 | head -30 >> "$out"
+          cat "$out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unityskip-test-report
+          path: diag/stub/
+          retention-days: 7
+      - name: Commit test report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/stub || true
+          git commit -m "Add unity init skip test report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
