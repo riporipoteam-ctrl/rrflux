@@ -3,7 +3,7 @@ objdump=/usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/li
 
 == crash_pc_0x52cd0 (0x52b80..0x52e80) ==
 
-/tmp/pairip-crash-probe-82ijimf8/libpairipcore.so:	file format elf64-littleaarch64
+/tmp/pairip-crash-probe-c_8a_a4l/libpairipcore.so:	file format elf64-littleaarch64
 
 Disassembly of section .text:
 
@@ -204,7 +204,7 @@ Disassembly of section .text:
 
 == crash_pc_0x504ec (0x50380..0x50680) ==
 
-/tmp/pairip-crash-probe-82ijimf8/libpairipcore.so:	file format elf64-littleaarch64
+/tmp/pairip-crash-probe-c_8a_a4l/libpairipcore.so:	file format elf64-littleaarch64
 
 Disassembly of section .text:
 
@@ -405,7 +405,7 @@ Disassembly of section .text:
 
 == caller_0x4e43c (0x4e2c0..0x4e480) ==
 
-/tmp/pairip-crash-probe-82ijimf8/libpairipcore.so:	file format elf64-littleaarch64
+/tmp/pairip-crash-probe-c_8a_a4l/libpairipcore.so:	file format elf64-littleaarch64
 
 Disassembly of section .text:
 
@@ -526,7 +526,7 @@ Disassembly of section .text:
 
 == callee_0x2f704 (0x2f704..0x2f900) ==
 
-/tmp/pairip-crash-probe-82ijimf8/libpairipcore.so:	file format elf64-littleaarch64
+/tmp/pairip-crash-probe-c_8a_a4l/libpairipcore.so:	file format elf64-littleaarch64
 
 Disassembly of section .text:
 
@@ -662,7 +662,7 @@ Disassembly of section .text:
 
 == executeprogram_0x5a460 (0x5a460..0x5a700) ==
 
-/tmp/pairip-crash-probe-82ijimf8/libpairipcore.so:	file format elf64-littleaarch64
+/tmp/pairip-crash-probe-c_8a_a4l/libpairipcore.so:	file format elf64-littleaarch64
 
 Disassembly of section .text:
 
