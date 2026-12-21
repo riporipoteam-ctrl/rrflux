@@ -25,30 +25,33 @@ jobs:
           python3 - <<'PY'
           import json, urllib.request, os, datetime, traceback
           token = os.environ['CLOUDFLARE_API_TOKEN']
-          def get(url):
-              req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
-              with urllib.request.urlopen(req) as r:
-                  return json.load(r)
-          def gql(aid, query, start, end):
-              body = json.dumps({'query': query, 'variables': {'acct': aid, 'start': start.isoformat(), 'end': end.isoformat()}}).encode()
+          def gql(query, variables=None):
+              body = json.dumps({'query': query, 'variables': variables or {}}).encode()
               req = urllib.request.Request('https://api.cloudflare.com/client/v4/graphql', data=body, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
               try:
                   with urllib.request.urlopen(req) as r:
                       return json.load(r)
               except Exception as e:
                   return {'error': str(e)}
+          def get(url):
+              req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+              with urllib.request.urlopen(req) as r:
+                  return json.load(r)
           out = {}
           try:
               accs = get('https://api.cloudflare.com/client/v4/accounts')
               out['accounts'] = [{'id': a.get('id'), 'name': a.get('name')} for a in accs.get('result', [])]
+              schema = gql('{ __schema { types { name fields { name } } } }')
+              types = (schema.get('data') or {}).get('__schema', {}).get('types') or []
+              out['worker_types'] = {t['name']: [f['name'] for f in (t.get('fields') or [])] for t in types if 'worker' in (t.get('name') or '').lower()}
+              if not types:
+                  out['schema_error'] = schema.get('errors', schema)
               if out['accounts']:
                   aid = out['accounts'][0]['id']
                   end = datetime.datetime.now(datetime.timezone.utc)
                   start = end - datetime.timedelta(hours=24)
-                  q_path = '''query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 500, filter: {datetime_geq: $start, datetime_leq: $end, scriptName: "api"}) { sum { requests errors subrequests } dimensions { clientRequestPath } } } } }'''
                   q_hour = '''query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 200, filter: {datetime_geq: $start, datetime_leq: $end, scriptName: "api"}) { sum { requests errors subrequests } dimensions { datetimeHour } } } } }'''
-                  out['api_paths'] = gql(aid, q_path, start, end)
-                  out['api_hours'] = gql(aid, q_hour, start, end)
+                  out['api_hours'] = gql(q_hour, {'acct': aid, 'start': start.isoformat(), 'end': end.isoformat()})
           except Exception as e:
               out['error'] = str(e)
               out['trace'] = traceback.format_exc()
