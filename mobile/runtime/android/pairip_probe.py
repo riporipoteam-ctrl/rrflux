@@ -18,7 +18,9 @@ DUMP_FILES = (
     "com/pairip/VmDecryptor.smali",
     "com/pairip/InitContextProvider.smali",
     "com/pairip/Utils.smali",
+    "androidx/core/content/res/xCK/ZyfWrxBL.smali",
 )
+HOLDER_PROBE = "ZyfWrxBL"
 
 
 def dump_smali(decoded: Path, diag: Path, lines: list[str]) -> None:
@@ -59,6 +61,23 @@ def scan_readonly_static_strings(decoded: Path, lines: list[str]) -> None:
     lines.extend(classes[:120])
 
 
+def investigate_holders(decoded: Path, diag: Path, lines: list[str]) -> None:
+    hits = 0
+    for smali in sorted(decoded.glob("smali*")):
+        for f in smali.rglob("*.smali"):
+            text = f.read_text(encoding="utf-8", errors="replace")
+            if HOLDER_PROBE not in text:
+                continue
+            hits += 1
+            matched = [ln.strip()[:240] for ln in text.splitlines() if HOLDER_PROBE in ln]
+            lines.append(f"refs to {HOLDER_PROBE} in {f.relative_to(decoded)} ({len(matched)}): " + " | ".join(matched[:8]))
+            if hits >= 40:
+                break
+        if hits >= 40:
+            break
+    lines.append(f"files referencing {HOLDER_PROBE}: {hits}")
+
+
 def dump_crash_disasm(work: Path, diag: Path, lines: list[str]) -> None:
     xapk = os.environ.get("XAPK", "")
     if not xapk or not Path(xapk).is_file():
@@ -85,22 +104,10 @@ def dump_crash_disasm(work: Path, diag: Path, lines: list[str]) -> None:
         return
     ndk_bin = Path(os.environ.get("ANDROID_HOME", "")) / "ndk" / "27.2.12479018" / "toolchains" / "llvm" / "prebuilt" / "linux-x86_64" / "bin"
     objdump = ndk_bin / "llvm-objdump"
-    nm = ndk_bin / "llvm-nm"
     if objdump.is_file():
         res = subprocess.run([str(objdump), "-d", "--start-address=0x5d700", "--stop-address=0x5d800", str(core)], capture_output=True, text=True)
         (diag / "libpairipcore-0x5d784.txt").write_text(res.stdout, encoding="utf-8")
         lines.append(f"disasm around 0x5d784 saved ({len(res.stdout)} chars)")
-    if nm.is_file():
-        res = subprocess.run([str(nm), "-n", str(core)], capture_output=True, text=True)
-        prev = ""
-        for ln in res.stdout.splitlines():
-            parts = ln.split()
-            if len(parts) >= 3 and re.fullmatch(r"[0-9a-fA-F]+", parts[0]):
-                if int(parts[0], 16) <= 0x5D784:
-                    prev = ln
-                else:
-                    lines.append(f"nm around 0x5d784: prev={prev} next={ln}")
-                    break
     core.unlink(missing_ok=True)
 
 
@@ -110,6 +117,7 @@ def run(decoded: Path, work: Path, repo: Path) -> None:
     lines: list[str] = []
     try:
         dump_smali(decoded, diag, lines)
+        investigate_holders(decoded, diag, lines)
         scan_readonly_static_strings(decoded, lines)
         dump_crash_disasm(work, diag, lines)
     except Exception as exc:
