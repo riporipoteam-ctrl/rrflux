@@ -1,0 +1,25 @@
+total 524456
+-rw-r--r-- 1 runner runner    956512 Jan  1  1981 libAVProMovieCaptureNative.so
+-rw-r--r-- 1 runner runner    714912 Jan  1  1981 libAVProVideo2Native.so
+-rw-r--r-- 1 runner runner    157880 Jan  1  1981 libAudio360-JNI.so
+-rw-r--r-- 1 runner runner   3339440 Jan  1  1981 libAudio360.so
+-rw-r--r-- 1 runner runner   1768192 Jan  1  1981 libAudioPluginDissonance.so
+-rw-r--r-- 1 runner runner     51296 Jan  1  1981 libFirebaseCppAnalytics.so
+-rw-r--r-- 1 runner runner   4270944 Jan  1  1981 libFirebaseCppApp-12_10_1.so
+-rw-r--r-- 1 runner runner     51304 Jan  1  1981 libFirebaseCppDynamicLinks.so
+-rw-r--r-- 1 runner runner     67760 Jan  1  1981 libFirebaseCppMessaging.so
+-rw-r--r-- 1 runner runner    707696 Jan  1  1981 libRRTexture.so
+-rw-r--r-- 1 runner runner   4534472 Jan  1  1981 lib_burst_generated.so
+-rw-r--r-- 1 runner runner    594632 Jan  1  1981 libbacktrace-android.so
+-rw-r--r-- 1 runner runner   3973120 Jan  1  1981 libcurl.so
+-rw-r--r-- 1 runner runner 462670128 Jan  1  1981 libil2cpp.so
+-rw-r--r-- 1 runner runner  10111752 Jan  1  1981 libjingle_peerconnection_so.so
+-rw-r--r-- 1 runner runner      6728 Jan  1  1981 libmain.so
+-rw-r--r-- 1 runner runner    430360 Jan  1  1981 libopus-recroom.so
+-rw-r--r-- 1 runner runner    386960 Jan  1  1981 libopus.so
+-rw-r--r-- 1 runner runner     10120 Jan  1  1981 libopusJNI.so
+-rwxr-xr-x 1 runner runner     51968 Dec 21 18:22 libpairipcore.so
+-rw-r--r-- 1 runner runner    255616 Jan  1  1981 libresample-rh.so
+-rw-r--r-- 1 runner runner     22560 Jan  1  1981 libsamplerate-android.so
+-rw-r--r-- 1 runner runner  27674992 Jan  1  1981 libunity.so
+-rw-r--r-- 1 runner runner  14185904 Jan  1  1981 libwebrtc.so
