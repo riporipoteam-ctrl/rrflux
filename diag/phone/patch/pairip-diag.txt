@@ -1,0 +1,216 @@
+manifest application tag: <application android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:enableOnBackInvokedCallback="false" android:extractNativeLibs="true" android:icon="@mipmap/app_icon" android:label="@string/app_name" android:name="android.app.Application"
+pairip classes in smali: 40
+  smali/com/pairip/InitContextProvider.smali (6181 bytes)
+  smali/com/pairip/SignatureCheck$SignatureTamperedException.smali (780 bytes)
+  smali/com/pairip/SignatureCheck.smali (1219 bytes)
+  smali/com/pairip/StartupLauncher.smali (1548 bytes)
+  smali/com/pairip/Utils$1.smali (1869 bytes)
+  smali/com/pairip/Utils.smali (730 bytes)
+  smali/com/pairip/VMRunner$1.smali (1672 bytes)
+  smali/com/pairip/VMRunner$VMRunnerException.smali (1207 bytes)
+  smali/com/pairip/VMRunner.smali (22896 bytes)
+  smali/com/pairip/VmDecryptor.smali (641 bytes)
+  smali/com/pairip/application/Application.smali (815 bytes)
+  smali/com/pairip/licensecheck/ILicenseV2ResultListener$Stub.smali (3866 bytes)
+  smali/com/pairip/licensecheck/ILicenseV2ResultListener.smali (969 bytes)
+  smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda0.smali (1420 bytes)
+  smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda1.smali (1047 bytes)
+  smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda2.smali (1156 bytes)
+  smali/com/pairip/licensecheck/LicenseActivity$ActivityType.smali (4466 bytes)
+  smali/com/pairip/licensecheck/LicenseActivity.smali (10658 bytes)
+  smali/com/pairip/licensecheck/LicenseCheckException.smali (980 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda0.smali (1029 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda1.smali (1270 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda2.smali (643 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda3.smali (947 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda4.smali (1029 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda5.smali (1363 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda6.smali (1363 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda7.smali (1827 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda8.smali (582 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda9.smali (1498 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$1.smali (727 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$2.smali (1776 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$DelayedTaskExecutor.smali (720 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$DelayedTaskExecutorImpl.smali (1864 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor.smali (674 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$LicenseCheckState.smali (6857 bytes)
+  smali/com/pairip/licensecheck/LicenseClient-IA.smali (128 bytes)
+  smali/com/pairip/licensecheck/LicenseClient.smali (53691 bytes)
+  smali/com/pairip/licensecheck/LicenseContentProvider.smali (3965 bytes)
+  smali/com/pairip/licensecheck/LicenseResponseHelper.smali (16975 bytes)
+  smali/com/pairip/licensecheck/RepeatedCheckMetadata.smali (1894 bytes)
+classes referencing PairIP runtime: 26
+  smali/androidx/core/app/CoreComponentFactory.smali vm=0 startup=1 pairipcore=0
+  smali/androidx/core/content/pm/ShortcutManagerCompat$1.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/diagnostics/DiagnosticsReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/utils/ForceStopRunnable$BroadcastReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/workers/CombineContinuationsWorker.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/background/systemalarm/ConstraintProxy.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/background/systemalarm/RescheduleReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/constraints/trackers/BroadcastReceiverConstraintTracker$broadcastReceiver$1.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/exoplayer/AudioBecomingNoisyManager$AudioBecomingNoisyReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/exoplayer/StreamVolumeManager$VolumeChangeReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/common/util/NetworkTypeObserver$Receiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/exoplayer/scheduler/RequirementsWatcher$DeviceStatusChangeReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/exoplayer/audio/AudioCapabilitiesReceiver$HdmiAudioPlugBroadcastReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/com/pairip/VMRunner$1.smali vm=8 startup=0 pairipcore=0
+  smali/com/pairip/StartupLauncher.smali vm=1 startup=6 pairipcore=0
+  smali/com/pairip/VMRunner.smali vm=58 startup=0 pairipcore=1
+  smali/com/pairip/VMRunner$VMRunnerException.smali vm=5 startup=0 pairipcore=0
+  smali/com/pairip/application/Application.smali vm=1 startup=1 pairipcore=0
+  smali/com/google/android/play/core/assetpacks/internal/m.smali vm=1 startup=0 pairipcore=0
+  smali/com/google/android/gms/cloudmessaging/CloudMessagingReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/com/google/android/gms/measurement/AppMeasurementReceiver.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/org/fmod/FmodAndroidAudioManager$1.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/org/webrtc/NetworkMonitorAutoDetect.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/com/google/firebase/messaging/MessageForwardingService.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/com/google/firebase/messaging/cpp/RegistrationIntentService.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/com/singular/sdk/internal/BroadcastReceivers$NetworkChange.smali vm=1 startup=0 pairipcore=0
+asset 47Lvbov0NBpihlrA size=104513 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset 5lpwtySzcIOj4MQQ size=228051 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset ArV96tgKdlKI82ku size=106056 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset BxlUIMGHW9mOwfxZ size=213427 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset CqI3nm31tgXfoIWC size=104231 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset GvAy96OfkCwQJNm6 size=109613 head=0049415002000000 IAP2
+  embedded dex at 59082: version=035 file_size=1540 header_size=0x70 endian=0x12345678
+  saved recovered-GvAy96OfkCwQJNm6.dex
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': 59082
+asset KTduELQ90AZXmaAx size=104300 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset KY3zok6GL4FyZtl2 size=109846 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset LVZL3UUodtHyeVbe size=77752 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset LpUoLcUR5A5Bdyhf size=104653 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset QIBkEngs6QUOZ1MA size=102744 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset V4QGLaMUCVArGy1a size=105203 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset YBaHxB8956aXorAJ size=104150 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset aqiCFa7vWcda4X9m size=214133 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset axwskI4afIyzrum7 size=108374 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset bin/Data/Managed/Metadata/global-metadata.dat size=50516204 head=d8d3000080512f01
+asset bin/Data/Managed/Resources/Microsoft.Bcl.HashCode.dll-resources.dat size=595 head=3b00000001000000
+asset bin/Data/Managed/Resources/System.Data.dll-resources.dat size=93718 head=3100000001000000
+asset bin/Data/Managed/Resources/System.Drawing.dll-resources.dat size=25453 head=7500000006000000
+asset bin/Data/Managed/Resources/System.Text.Encodings.Web.dll-resources.dat size=435 head=3e00000001000000
+asset bin/Data/Managed/Resources/System.Text.Json.dll-resources.dat size=33482 head=3500000001000000
+asset bin/Data/Managed/Resources/mscorlib.dll-resources.dat size=337563 head=c900000007000000
+asset bin/Data/Resources/unity default resources size=3743124 head=0000000000000000
+asset bin/Data/Resources/unity_builtin_extra size=1479628 head=0000000000000000
+asset bin/Data/RuntimeInitializeOnLoads.json size=14692 head=7b22726f6f74223a
+asset bin/Data/ScriptingAssemblies.json size=18595 head=7b226e616d657322
+asset bin/Data/boot.config size=216 head=6766782d74687265
+asset bin/Data/globalgamemanagers size=9349140 head=0000000000000000
+asset bin/Data/globalgamemanagers.assets.split0 size=1048576 head=0000000000000000
+asset bin/Data/globalgamemanagers.assets.split1 size=1048576 head=4f776e65724e6f64
+asset bin/Data/globalgamemanagers.assets.split2 size=1048576 head=0000000000000000
+asset bin/Data/globalgamemanagers.assets.split3 size=1048576 head=610000000f000000
+asset bin/Data/globalgamemanagers.assets.split4 size=1048576 head=7f80818180808086
+asset bin/Data/globalgamemanagers.assets.split5 size=1048576 head=7b79787b7d7d7e7e
+asset bin/Data/globalgamemanagers.assets.split6 size=1048576 head=7e7e7e7e7d7c7d7e
+asset bin/Data/globalgamemanagers.assets.split7 size=975668 head=04c2e31782030111
+asset bin/Data/level0 size=17064 head=0000000000000000
+asset bin/Data/sharedassets0.assets.split0 size=1048576 head=0000000000000000
+asset bin/Data/sharedassets0.assets.split1 size=212052 head=2c4e2c542c5a2c60
+asset bin/Data/unity_app_guid size=36 head=3865386637383863
+asset dKZRADNXq3jerSZY size=105479 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset gXeGBlYMyCGAVRKc size=102989 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset info.txt size=172 head=6e616d653a205369
+asset lBKiWbcWs2d5fpLX size=106249 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset lzWzuU4PcS97FuCL size=104396 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset qNJjvve00jiBUj2u size=106771 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset sSZ2IN4fIRK4Pzjg size=105986 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset u66tWGkeqcWw8vS9 size=104456 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset vCk6uU8PNETFpU93 size=103620 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset xkwdEqPWdkAEqQDo size=103780 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1

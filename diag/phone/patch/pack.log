@@ -1,3 +1,125 @@
+pairip-diag:
+manifest application tag: <application android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:enableOnBackInvokedCallback="false" android:extractNativeLibs="true" android:icon="@mipmap/app_icon" android:label="@string/app_name" android:name="android.app.Application"
+pairip classes in smali: 40
+  smali/com/pairip/InitContextProvider.smali (6181 bytes)
+  smali/com/pairip/SignatureCheck$SignatureTamperedException.smali (780 bytes)
+  smali/com/pairip/SignatureCheck.smali (1219 bytes)
+  smali/com/pairip/StartupLauncher.smali (1548 bytes)
+  smali/com/pairip/Utils$1.smali (1869 bytes)
+  smali/com/pairip/Utils.smali (730 bytes)
+  smali/com/pairip/VMRunner$1.smali (1672 bytes)
+  smali/com/pairip/VMRunner$VMRunnerException.smali (1207 bytes)
+  smali/com/pairip/VMRunner.smali (22896 bytes)
+  smali/com/pairip/VmDecryptor.smali (641 bytes)
+  smali/com/pairip/application/Application.smali (815 bytes)
+  smali/com/pairip/licensecheck/ILicenseV2ResultListener$Stub.smali (3866 bytes)
+  smali/com/pairip/licensecheck/ILicenseV2ResultListener.smali (969 bytes)
+  smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda0.smali (1420 bytes)
+  smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda1.smali (1047 bytes)
+  smali/com/pairip/licensecheck/LicenseActivity$$ExternalSyntheticLambda2.smali (1156 bytes)
+  smali/com/pairip/licensecheck/LicenseActivity$ActivityType.smali (4466 bytes)
+  smali/com/pairip/licensecheck/LicenseActivity.smali (10658 bytes)
+  smali/com/pairip/licensecheck/LicenseCheckException.smali (980 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda0.smali (1029 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda1.smali (1270 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda2.smali (643 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda3.smali (947 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda4.smali (1029 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda5.smali (1363 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda6.smali (1363 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda7.smali (1827 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda8.smali (582 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$$ExternalSyntheticLambda9.smali (1498 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$1.smali (727 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$2.smali (1776 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$DelayedTaskExecutor.smali (720 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$DelayedTaskExecutorImpl.smali (1864 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$ImmediateTaskExecutor.smali (674 bytes)
+  smali/com/pairip/licensecheck/LicenseClient$LicenseCheckState.smali (6857 bytes)
+  smali/com/pairip/licensecheck/LicenseClient-IA.smali (128 bytes)
+  smali/com/pairip/licensecheck/LicenseClient.smali (53691 bytes)
+  smali/com/pairip/licensecheck/LicenseContentProvider.smali (3965 bytes)
+  smali/com/pairip/licensecheck/LicenseResponseHelper.smali (16975 bytes)
+  smali/com/pairip/licensecheck/RepeatedCheckMetadata.smali (1894 bytes)
+classes referencing PairIP runtime: 26
+  smali/androidx/core/app/CoreComponentFactory.smali vm=0 startup=1 pairipcore=0
+  smali/androidx/core/content/pm/ShortcutManagerCompat$1.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/diagnostics/DiagnosticsReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/utils/ForceStopRunnable$BroadcastReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/workers/CombineContinuationsWorker.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/background/systemalarm/ConstraintProxy.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/background/systemalarm/RescheduleReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/constraints/trackers/BroadcastReceiverConstraintTracker$broadcastReceiver$1.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/exoplayer/AudioBecomingNoisyManager$AudioBecomingNoisyReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/exoplayer/StreamVolumeManager$VolumeChangeReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/common/util/NetworkTypeObserver$Receiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/exoplayer/scheduler/RequirementsWatcher$DeviceStatusChangeReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/exoplayer/audio/AudioCapabilitiesReceiver$HdmiAudioPlugBroadcastReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/com/pairip/VMRunner$1.smali vm=8 startup=0 pairipcore=0
+  smali/com/pairip/StartupLauncher.smali vm=1 startup=6 pairipcore=0
+  smali/com/pairip/VMRunner.smali vm=58 startup=0 pairipcore=1
+  smali/com/pairip/VMRunner$VMRunnerException.smali vm=5 startup=0 pairipcore=0
+  smali/com/pairip/application/Application.smali vm=1 startup=1 pairipcore=0
+  smali/com/google/android/play/core/assetpacks/internal/m.smali vm=1 startup=0 pairipcore=0
+  smali/com/google/android/gms/cloudmessaging/CloudMessagingReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/com/google/android/gms/measurement/AppMeasurementReceiver.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/org/fmod/FmodAndroidAudioManager$1.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/org/webrtc/NetworkMonitorAutoDetect.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/com/google/firebase/messaging/MessageForwardingService.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/com/google/firebase/messaging/cpp/RegistrationIntentService.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/com/singular/sdk/internal/BroadcastReceivers$NetworkChange.smali vm=1 startup=0 pairipcore=0
+asset 47Lvbov0NBpihlrA size=104513 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset 5lpwtySzcIOj4MQQ size=228051 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset ArV96tgKdlKI82ku size=106056 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset BxlUIMGHW9mOwfxZ size=213427 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset CqI3nm31tgXfoIWC size=104231 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset GvAy96OfkCwQJNm6 size=109613 head=0049415002000000 IAP2
+  embedded dex at 59082: version=035 file_size=1540 header_size=0x70 endian=0x12345678
+  saved recovered-GvAy96OfkCwQJNm6.dex
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': 59082
+asset KTduELQ90AZXmaAx size=104300 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset KY3zok6GL4FyZtl2 size=109846 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset LVZL3UUodtHyeVbe size=77752 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+asset LpUoLcUR5A5Bdyhf size=104653 head=0049415002000000 IAP2
+  no dex magic in first 64MB
+  offset b'VMRunner': -1
+  offset b'executeVM': -1
+  offset b'dex\n': -1
+app class: pairip Application super is android/app/Application; keeping android.app.Application
 startup-launcher: work-pairip/decoded/smali/com/pairip/StartupLauncher.smali launch -> no-op
 I: Using Apktool 3.0.3 on com.AgainstGravity.RecRoom.apk with 4 threads
 I: AndroidManifest.xml and resources have not changed.
@@ -42,4 +164,4 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: 2429102c1ec24b439e6583485b71c9fcc49663968a21e9dde73fad0ceae18b1e
+SHA-256: 52f93c73ec2bce523242798cb5d88fe77ccf6ca026ed01f9a091316879f8ac16
