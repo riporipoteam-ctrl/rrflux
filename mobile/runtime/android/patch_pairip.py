@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -12,6 +13,85 @@ from pathlib import Path
 def run(*args) -> None:
     print("+", " ".join(str(a) for a in args), flush=True)
     subprocess.run([str(a) for a in args], check=True)
+
+
+def find_tool(name: str) -> str:
+    ndk = Path(os.environ.get("ANDROID_HOME", "")) / "ndk" / "27.2.12479018" / "toolchains" / "llvm" / "prebuilt" / "linux-x86_64" / "bin" / name
+    if ndk.exists():
+        return str(ndk)
+    found = shutil.which(name)
+    if found:
+        return found
+    raise SystemExit(f"tool not found: {name}")
+
+
+def capture(args: list[str], out: Path) -> None:
+    try:
+        proc = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        out.write_text(proc.stdout, encoding="utf-8")
+    except Exception as exc:  # analysis must never break the build
+        out.write_text(f"failed: {exc}\n", encoding="utf-8")
+
+
+def analyze_native(decoded: Path, work: Path) -> None:
+    """Dump enough about libpairipcore / libunity to plan the native bypass."""
+    libdir = decoded / "lib" / "arm64-v8a"
+    core = libdir / "libpairipcore.so"
+    out = work.parent / "diag" / "phone" / "patch" / "analysis"
+    out.mkdir(parents=True, exist_ok=True)
+    print(f"native analysis: libdir exists={libdir.exists()} core exists={core.exists()}", flush=True)
+    if not core.exists():
+        return
+    readelf = find_tool("llvm-readelf")
+    objdump = find_tool("llvm-objdump")
+    nm = find_tool("llvm-nm")
+
+    capture([readelf, "-Ws", str(core)], out / "libpairipcore.syms.txt")
+    capture([readelf, "-d", str(core)], out / "libpairipcore.dynamic.txt")
+    capture([nm, "-D", str(core)], out / "libpairipcore.nm.txt")
+    capture([objdump, "-h", str(core)], out / "libpairipcore.sections.txt")
+    capture([objdump, "-d", "--start-address=0x36000", "--stop-address=0x36c00", str(core)], out / "libpairipcore-0x36734.txt")
+
+    for lib in ("libunity.so", "libil2cpp.so"):
+        path = libdir / lib
+        if not path.exists():
+            continue
+        capture([readelf, "-d", str(path)], out / f"{lib}.dynamic.txt")
+        capture([readelf, "-r", str(path)], out / f"{lib}.relocs.txt")
+        dyn = (out / f"{lib}.dynamic.txt").read_text(encoding="utf-8", errors="replace")
+        rel = (out / f"{lib}.relocs.txt").read_text(encoding="utf-8", errors="replace")
+        hits = [line for line in (dyn + "\n" + rel).splitlines() if "pairip" in line.lower() or "ExecuteProgram" in line or "JNI_OnLoad" in line]
+        (out / f"{lib}.pairip-links.txt").write_text("\n".join(hits[:200]) + "\n", encoding="utf-8")
+
+    # Find the symbol containing the crash pc and list interesting strings.
+    syms = (out / "libpairipcore.syms.txt").read_text(encoding="utf-8", errors="replace")
+    near = []
+    for line in syms.splitlines():
+        cols = line.split()
+        if len(cols) >= 8 and cols[0].endswith(":"):
+            try:
+                val = int(cols[1], 16)
+                size = int(cols[2])
+            except ValueError:
+                continue
+            if val <= 0x36734 < val + max(size, 1):
+                near.append(line)
+    print("native analysis symbols covering 0x36734:", near or "none", flush=True)
+
+    raw = core.read_bytes()
+    strings = []
+    for m in re.finditer(rb"[ -~]{5,}", raw):
+        text = m.group().decode("ascii", "replace")
+        if re.search(r"sign|tamper|integrity|licen|play|pairip|fatal|crash|debug|frida|root|emul|hook", text, re.I):
+            strings.append(f"{m.start():x} {text}")
+    (out / "libpairipcore.interesting-strings.txt").write_text("\n".join(strings[:250]) + "\n", encoding="utf-8")
+
+    for name in ("libpairipcore-0x36734.txt", "libunity.pairip-links.txt", "libil2cpp.pairip-links.txt", "libpairipcore.nm.txt"):
+        path = out / name
+        if path.exists():
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            print(f"--- {name} ({len(lines)} lines) ---", flush=True)
+            print("\n".join(lines[:120]), flush=True)
 
 
 def replace_method(text: str, signature: str, body: str) -> str:
@@ -43,6 +123,8 @@ def main() -> None:
         shutil.rmtree(decoded)
     args.work.mkdir(parents=True, exist_ok=True)
     run(args.java, "-jar", args.apktool, "d", "-f", "-o", decoded, args.base_apk)
+
+    analyze_native(decoded, args.work)
 
     # Keep the original manifest (PairIP Application stays in place) and only
     # neutralise the Java-level signature/licence checks, so PairIP's own
