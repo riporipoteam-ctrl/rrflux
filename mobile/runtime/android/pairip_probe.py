@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -68,6 +69,34 @@ def dump_smali(decoded: Path, out_dir: Path, names: list[str]) -> None:
             print(f"dumped {target} ({target.stat().st_size} bytes)", flush=True)
 
 
+def disable_startup_launcher(decoded: Path) -> None:
+    """Stop the PairIP startup VM program (5lpwtySzcIOj4MQQ) from running in
+    Application.<clinit>: it crashes inside libpairipcore's interpreter on the
+    re-signed APK. The real libpairipcore.so and PairIP Application class stay,
+    so libunity's DT_INIT can still call ExecuteProgram(BxlUIMGHW9mOwfxZ)."""
+    replaced = 0
+    for smali in sorted(decoded.glob("smali*")):
+        cand = smali / "com/pairip/StartupLauncher.smali"
+        if not cand.is_file():
+            continue
+        text = cand.read_text(encoding="utf-8")
+        pattern = re.compile(
+            r"\.method public static declared-synchronized launch\(\)V\n.*?\n\.end method",
+            re.S,
+        )
+        body = ".method public static declared-synchronized launch()V\n    .locals 0\n\n    return-void\n.end method"
+        new_text, count = pattern.subn(lambda _m: body, text, count=1)
+        if count == 1:
+            cand.write_text(new_text, encoding="utf-8")
+            replaced += 1
+            print("startup-launcher: launch() -> no-op (skip PairIP startup VM)", flush=True)
+        else:
+            print("startup-launcher: launch() signature not found", flush=True)
+        break
+    if replaced == 0:
+        print("startup-launcher: not found, nothing patched", flush=True)
+
+
 def run(decoded: Path, work: Path, repo: Path) -> None:
     out_dir = repo / "diag" / "phone" / "patch" / "analysis"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -80,17 +109,17 @@ def run(decoded: Path, work: Path, repo: Path) -> None:
         lines.append(f"libpairipcore: {entry} size={lib.stat().st_size if lib.is_file() else 0}")
         lines.append("objdump=" + str(objdump))
         windows = [
+            ("crash_pc_0x504ec", 0x50380, 0x50680),
+            ("caller_0x4e43c", 0x4e2c0, 0x4e600),
             ("crash_pc_0x789bc", 0x78840, 0x78c40),
             ("caller_0x36d34", 0x36c40, 0x36f40),
-            ("jni_onload_0x756ac", 0x756ac, 0x75c00),
             ("executeprogram_0x5a460", 0x5a460, 0x5a700),
-            ("text_tail_0x78500", 0x78500, 0x79260),
         ]
         for label, lo, hi in windows:
             lines.append(f"\n== {label} ({lo:#x}..{hi:#x}) ==")
             lines.append(dump_disasm(lib, objdump, lo, hi) if lib.is_file() else "lib missing")
-    (out_dir / "crash-789bc.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("crash probe: wrote analysis/crash-789bc.txt lines=%d" % len(lines), flush=True)
+        (out_dir / "crash-504ec.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print("crash probe: wrote analysis/crash-504ec.txt lines=%d" % len(lines), flush=True)
     names = [
         "AndroidManifest.xml",
         "com/pairip/licensecheck/LicenseClient.smali",
@@ -103,3 +132,4 @@ def run(decoded: Path, work: Path, repo: Path) -> None:
         "com/pairip/StartupLauncher.smali",
     ]
     dump_smali(decoded, out_dir, names)
+    disable_startup_launcher(decoded)
