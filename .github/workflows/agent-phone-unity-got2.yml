@@ -1,0 +1,177 @@
+name: Agent phone unity got analyze 2
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-unity-got2.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download original libunity.so
+        run: |
+          set -euo pipefail
+          mkdir -p orig diag/unity-got2
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip 'https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip'
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          mkdir -p libu
+          unzip -o -q orig/config.arm64_v8a.apk 'lib/arm64-v8a/libunity.so' -d libu
+          rm -rf xapk.zip xapksrc
+          ls -l libu/lib/arm64-v8a/libunity.so
+      - name: Static ELF analysis
+        run: |
+          set -euo pipefail
+          U=libu/lib/arm64-v8a/libunity.so
+          readelf -dW "$U" > diag/unity-got2/dynamic.txt
+          readelf -SW "$U" > diag/unity-got2/sections.txt
+          readelf -rW "$U" > diag/unity-got2/relocs.txt
+          readelf -sW --dyn-syms "$U" > diag/unity-got2/dynsyms.txt
+          python3 - <<'PY'
+          import re
+          dyn = open('diag/unity-got2/dynamic.txt').read()
+          hits = [l for l in dyn.splitlines() if re.search(r'BIND_NOW|FLAGS|JMPREL|PLTRELSZ|PLTREL|RELACOUNT|ANDROID_REL|RELRSZ', l)]
+          rel = open('diag/unity-got2/relocs.txt').read().splitlines()
+          cnt = {}
+          addr_map = {}
+          for l in rel:
+              p = l.split()
+              if len(p) >= 3 and len(p[0]) == 16 and p[0].startswith('000000000'):
+                  try:
+                      a = int(p[0], 16)
+                  except ValueError:
+                      continue
+                  cnt[p[2]] = cnt.get(p[2], 0) + 1
+                  addr_map[a] = l.strip()
+          with open('diag/unity-got2/report.txt','w') as f:
+              f.write('\n'.join(hits)+'\n')
+              f.write('reloc_type_counts=%r\n' % cnt)
+              f.write('reloc_total=%d\n' % len(addr_map))
+              f.write('reloc_193cc50=%r\n' % addr_map.get(0x193cc50))
+              f.write('reloc_193c990=%r\n' % addr_map.get(0x193c990))
+              f.write('relocs_in_gotplt=%d\n' % sum(1 for a in addr_map if 0x193c978 <= a < 0x193c978+0x1240))
+              for l in open('diag/unity-got2/sections.txt'):
+                  if any(k in l for k in ['.got', '.rela', '.rel ', '.rel.', '.dynsym', '.dynamic']):
+                      f.write(l.rstrip()+'\n')
+          print(open('diag/unity-got2/report.txt').read()[:4000])
+          PY
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+      - name: Resolve hidden GOT slots to symbols
+        run: |
+          set -euo pipefail
+          mkdir -p libs
+          python3 - <<'PY'
+          import base64, struct, os, subprocess
+          got = base64.b64decode(open('diag/unity-got/got.bin.b64').read())
+          got_v = 0x193c978
+          maps = []
+          for line in open('diag/unity-got/maps-full.txt'):
+              p = line.split()
+              if len(p) >= 5 and '-' in p[0]:
+                  try:
+                      a, b = [int(x, 16) for x in p[0].split('-')]
+                      off = int(p[2], 16)
+                  except ValueError:
+                      continue
+                  path = p[5] if len(p) > 5 else ''
+                  maps.append((a, b, off, path))
+          libs = {}
+          for a, b, off, path in maps:
+              if path.startswith('/'):
+                  base = a - off
+                  if path not in libs or base < libs[path]:
+                      libs[path] = base
+          def libof(v):
+              for a, b, off, path in maps:
+                  if a <= v < b and path:
+                      return path, v - (a - off)
+              return None, None
+          out = []
+          needed = {}
+          for i in range(len(got)//8):
+              slot = got_v + i*8
+              mv = struct.unpack('<Q', got[i*8:i*8+8])[0]
+              if mv == 0 or mv == 0x18b9870:
+                  continue
+              path, rel = libof(mv)
+              if path and path.startswith('/'):
+                  out.append((slot, mv, path, rel))
+                  needed[path] = None
+          print('resolved_ptrs=%d unique_libs=%d' % (len(out), len(needed)))
+          for path in needed:
+              name = path.lstrip('/').replace('/', '_')
+              dst = 'libs/' + name
+              if not os.path.exists(dst):
+                  subprocess.run(['docker', 'cp', 'control:' + path, dst], check=False)
+              needed[path] = dst if os.path.exists(dst) else None
+          syms = {}
+          for path, f in needed.items():
+              if not f:
+                  continue
+              o = subprocess.run(['readelf', '-sW', '--dyn-syms', f], capture_output=True, text=True).stdout
+              tab = []
+              for line in o.splitlines():
+                  p = line.split()
+                  if len(p) >= 8 and p[3] in ('FUNC','OBJECT','IFUNC','NOTYPE'):
+                      try: val = int(p[1], 16)
+                      except ValueError: continue
+                      try: sz = int(p[2], 0)
+                      except ValueError: sz = 0
+                      tab.append((val, sz, p[7], p[3]))
+              syms[path] = tab
+          lines = []
+          unresolved = 0
+          for slot, mv, path, rel in out:
+              name = None
+              for val, sz, nm, typ in syms.get(path, []):
+                  if val == rel and typ in ('FUNC','IFUNC','OBJECT'):
+                      name = nm
+                      break
+              if not name:
+                  best = None
+                  for val, sz, nm, typ in syms.get(path, []):
+                      if val <= rel and (sz == 0 or rel < val + sz):
+                          if best is None or val > best[0]:
+                              best = (val, nm, sz)
+                  if best:
+                      name = best[1] + ('+0x%x' % (rel - best[0]) if rel != best[0] else '')
+              if not name:
+                  unresolved += 1
+              lines.append('slot=0x%x mv=0x%x lib=%s rel=0x%x sym=%s' % (slot, mv, path, rel or 0, name))
+          open('diag/unity-got2/slots-resolved.txt','w').write('\n'.join(lines)+'\n')
+          print('unresolved=%d' % unresolved)
+          print('\n'.join(lines[:15]))
+          PY
+          ls -l libs | head -20
+          rm -rf libs
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/unity-got2 || true
+          git commit -m 'Add hidden GOT slot symbol resolution report' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
