@@ -210,9 +210,9 @@ jobs:
             cp candidate/signature.txt candidate/badging.txt candidate/SHA256SUMS.txt relparts/ 2>/dev/null || true
             ls -lh relparts
             if gh release view fluxrec-android-phone-v1 >/dev/null 2>&1; then
-              gh release upload fluxrec-android-phone-v1 relparts/* --clobber
+              timeout 240 gh release upload fluxrec-android-phone-v1 relparts/* --clobber || echo 'release upload timed out or failed; artifact carries candidate'
             else
-              gh release create fluxrec-android-phone-v1 relparts/* --prerelease --title 'FluxRec Android phone RePairip candidate' --notes 'Untested candidate: merged splits, PairIP translated with RePairip using static pairip.json dump, signed. Reassemble: cat part-* > FluxRec-Android-2026032301-repairip.apk'
+              timeout 240 gh release create fluxrec-android-phone-v1 relparts/* --prerelease --title 'FluxRec Android phone RePairip candidate' --notes 'Untested candidate: merged splits, PairIP translated with RePairip using static pairip.json dump, signed. Reassemble: cat part-* > FluxRec-Android-2026032301-repairip.apk' || echo 'release create timed out or failed; artifact carries candidate'
             fi
             echo "release upload exit=$?"
           else
@@ -257,15 +257,17 @@ jobs:
       PKG: com.AgainstGravity.RecRoom
     steps:
       - uses: actions/checkout@v4
-      - name: Download candidate APK
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxrec-phone-repairip-candidate
+          path: candidate-dl
+      - name: Pick candidate APK
         run: |
           set -euo pipefail
-          mkdir -p parts
-          gh release download fluxrec-android-phone-v1 --pattern 'part-*' --dir parts --clobber
-          cat parts/part-* > candidate.apk
-          rm -rf parts
+          apk=$(find candidate-dl -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          ls -l candidate.apk
       - name: Start offline ARM64 Android 14 image
         run: |
           set -euo pipefail
