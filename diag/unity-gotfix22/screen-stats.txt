@@ -1,0 +1,1 @@
+pil-fail ModuleNotFoundError("No module named 'PIL'")
