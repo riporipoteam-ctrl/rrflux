@@ -1,0 +1,39 @@
+candidate dex=classes2.dex,classes.dex libs=lib/arm64-v8a/lib_burst_generated.so,lib/arm64-v8a/libAudio360-JNI.so,lib/arm64-v8a/libAudio360.so,lib/arm64-v8a/libAudioPluginDissonance.so,lib/arm64-v8a/libAVProMovieCaptureNative.so,lib/arm64-v8a/libAVProVideo2Native.so,lib/arm64-v8a/libbacktrace-android.so,lib/arm64-v8a/libcurl.so,lib/arm64-v8a/libFirebaseCppAnalytics.so,lib/arm64-v8a/libFirebaseCppApp-12_10_1.so,lib/arm64-v8a/libFirebaseCppDynamicLinks.so,lib/arm64-v8a/libFirebaseCppMessaging.so,lib/arm64-v8a/libil2cpp.so,lib/arm64-v8a/libjingle_peerconnection_so.so,lib/arm64-v8a/libmain.so,lib/arm64-v8a/libopus-recroom.so,lib/arm64-v8a/libopus.so,lib/arm64-v8a/libopusJNI.so,lib/arm64-v8a/libresample-rh.so,lib/arm64-v8a/libRRTexture.so,lib/arm64-v8a/libsamplerate-android.so,lib/arm64-v8a/libunity.so,lib/arm64-v8a/libwebrtc.so,lib/arm64-v8a/libpairipcore.so
+cand libunity sha256=497a9e1c0ff8f6b263d2e2ac686d65325404c369ac98e0a09d750707ee85b9ea size=27674992
+orig libunity sha256=497a9e1c0ff8f6b263d2e2ac686d65325404c369ac98e0a09d750707ee85b9ea size=27674992 identical=True
+needle pairip: libunity=True libmain=False
+needle VMRunner: libunity=False libmain=False
+needle BxlUIMGHW9mOwfxZ: libunity=True libmain=False
+needle 5lpwtySzcIOj4MQQ: libunity=False libmain=False
+needle ExecuteProgram: libunity=True libmain=False
+needle JNI_OnLoad: libunity=True libmain=True
+needle vmByteCodeFile: libunity=False libmain=False
+needle com/pairip: libunity=False libmain=False
+needle pairipcore: libunity=True libmain=False
+libunity DT_NEEDED=['libpairipcore.so', 'libandroid.so', 'liblog.so', 'libz.so', 'libEGL.so', 'libmediandk.so', 'libm.so', 'libdl.so', 'libc.so']
+libmain DT_NEEDED=['liblog.so', 'libm.so', 'libdl.so', 'libc.so']
+libpairipcore DT_NEEDED=['libdl.so', 'libc.so', 'libm.so', 'liblog.so']
+crash vaddr 0x62d610 in section .text addr=0x62c620 size=0x128d248
+.init_array at 0x19389f8 entries: 0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+  init[0x0] head=7f454c46020101000000000000000000
+libunity bytes 0x62d5d0..: 9eaef946cf7d660f61ae955cda248d88ac3979413d9fa22c40d532b1e83db5c7c346f9dde74e18ae895695f1d98b3252355d9b1a8d2194788e669dcb0e59fa342a2098a0050a7170cf5f094ddd04e8d6151399ca4a9371d7a1e9028b041f5ba741b8ed1221ec0b4bb7a0315ac34decc66e840a43f758ab80e7bd8dac558981203b1f45a5ccb3e453ce5731a7533ea0ee8ef107732907e54dd80ae26d580787b79305903e4c6f3863f88d8148cc7a627c8fa9ed7b60857be46cbc72eb4167d1f9a4d091a834b96b1b10b75eca848660e18859f2353353283dbdf260c6613251f502aa37eea706d8b7235f7f3beb5497f8548bf2ecb7b30a72b2925c647bf1dbbd
+bytes at crash pc: 2a2098a0050a7170cf5f094ddd04e8d6
