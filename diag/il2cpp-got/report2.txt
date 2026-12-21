@@ -1,0 +1,6 @@
+base=ee6a21eab000 c_v=1989b000 c_len=19300352 dump_len=31571968 file_size=462670128
+segs=[('0x1989b000', '0x1ab03000', '0x19899000'), ('0x1ab03000', '0x1ab05000', '0x1ab01000'), ('0x1ab05000', '0x1b6b7000', '0x1ab02000')]
+got_sections=[('.got', 445513664, 445505472, 2243344), ('.got.plt', 447757008, 447748816, 4664)]
+relocs=2944050
+got_diff_slots=200
+resolved_slots=200
