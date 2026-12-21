@@ -691,10 +691,17 @@ async function publicProfile(c: Context<App>, accountId: number, stored?: Accoun
 		getPrivacy(c.env.DB, accountId),
 	])
 	if (!accountRow) return c.json({ success: false, error: 'no such player' }, 404)
-	const [rooms, photos, tokens] = await Promise.all([
+	const [rooms, photos, tokens, prog, friendRow, roomRow] = await Promise.all([
 		privacy.showRooms ? roomCards(c.env.DB, accountId, true) : Promise.resolve([]),
 		privacy.showPhotos ? publicPhotoCards(c.env.DB, accountId) : Promise.resolve([]),
 		econTokenBalance(c, accountId),
+		// Real level/XP (no progression row = level 1, 0 XP, same as game).
+		c.env.DB.prepare('SELECT level, xp FROM progression WHERE account_id = ?1')
+			.bind(accountId).first<{ level: number; xp: number }>().catch(() => null),
+		c.env.DB.prepare('SELECT COUNT(*) AS n FROM relationship WHERE relationship_type = 3 AND (requester_id = ?1 OR target_id = ?1)')
+			.bind(accountId).first<{ n: number }>().catch(() => null),
+		c.env.DB.prepare('SELECT COUNT(*) AS n FROM room WHERE creator_account_id = ?1 AND is_dorm IS NOT 1')
+			.bind(accountId).first<{ n: number }>().catch(() => null),
 	])
 	c.header('Cache-Control', 'public, max-age=5, stale-while-revalidate=30')
 	return c.json({
@@ -703,6 +710,10 @@ async function publicProfile(c: Context<App>, accountId: number, stored?: Accoun
 		rooms,
 		photos,
 		tokens,
+		level: prog?.level ?? 1,
+		xp: prog?.xp ?? 0,
+		friendCount: friendRow?.n ?? 0,
+		roomCount: roomRow?.n ?? rooms.length,
 	})
 }
 
@@ -1784,6 +1795,30 @@ const app = new Hono<App>()
 	// aggregate (rooms + photos + a token-balance econ call) per creator is
 	// far too heavy for that. One batched account read, public fields only;
 	// ids with no account row (seeded template creators) are simply absent.
+	.get(
+		'/fluxsocial/stats',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: 'Live players online + total accounts (public)',
+			responses: { 200: json(JsonObject, 'Players online and account total') },
+		}),
+		async (c) => {
+			const pdb = (c.env.DB as unknown as { withSession?: (s: string) => D1Database }).withSession?.('first-primary') ?? c.env.DB
+			const now = Math.floor(Date.now() / 1000)
+			const [presence, total] = await Promise.all([
+				pdb.prepare('SELECT data FROM presence WHERE expires_at > ?1').bind(now)
+					.all<{ data: string }>().catch(() => ({ results: [] as { data: string }[] })),
+				pdb.prepare('SELECT COUNT(*) AS n FROM account').first<{ n: number }>().catch(() => null),
+			])
+			const onlineIds = new Set<number>()
+			for (const r of presence.results ?? []) {
+				try { const d = JSON.parse(r.data); if (typeof d.accountId === 'number') onlineIds.add(d.accountId) } catch {}
+			}
+			c.header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60')
+			return c.json({ playersOnline: onlineIds.size, accounts: total?.n ?? 0 })
+		}
+	)
+
 	.get(
 		'/fluxsocial/creators/public',
 		describeRoute({
