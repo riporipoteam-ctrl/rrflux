@@ -39,20 +39,74 @@ jobs:
       - name: Build pairip bootstrap dex
         run: |
           set -euo pipefail
-          mkdir -p boot/src/com/pairip/application boot/classes
+          mkdir -p boot/src/com/pairip/application boot/src/com/pairip/licensecheck boot/classes
           cat > boot/src/com/pairip/VMRunner.java <<'EOF'
           package com.pairip;
 
           import android.content.Context;
+          import java.util.concurrent.Future;
 
           public class VMRunner {
-              private static Context context;
+              private static final String TAG = "VMRunner";
+              private static final int PACKAGE_MANAGER_TRIES = 5;
+              private static String apkPath = null;
+              private static Context context = null;
+              private static Future job = null;
+              private static String loggingEnabled = "false";
+              private static int versionCode = 0x16d120e;
               static {
                   System.loadLibrary("pairipcore");
               }
               public static native Object executeVM(byte[] vmCode, Object[] args);
               public static void setContext(Context c) { context = c; }
               public static Context getContext() { return context; }
+              public static Future getJob() { return job; }
+              public static boolean isDebuggingEnabled() { return "true".equals(loggingEnabled); }
+          }
+          EOF
+          cat > boot/src/com/pairip/VmDecryptor.java <<'EOF'
+          package com.pairip;
+
+          public class VmDecryptor {
+              public VmDecryptor() {}
+              public byte[] decrypt(byte[] encryptedBytecode, int versionCode, boolean isDebuggingEnabled) {
+                  return encryptedBytecode;
+              }
+          }
+          EOF
+          cat > boot/src/com/pairip/SignatureCheck.java <<'EOF'
+          package com.pairip;
+
+          import android.content.Context;
+
+          public class SignatureCheck {
+              private static final String TAG = "SignatureCheck";
+              private static final String ALLOWLISTED_SIG = "Vn3kj4pUblROi2S+QfRRL9nhsaO2uoHQg6+dpEtxdTE=";
+              private static String expectedLegacyUpgradedSignature = "6StlFWZ32bAITQl32mhrVgWRW3MmMSddql3bwxMHCM0=";
+              private static String expectedSignature = "6StlFWZ32bAITQl32mhrVgWRW3MmMSddql3bwxMHCM0=";
+              private static String expectedTestSignature = "6StlFWZ32bAITQl32mhrVgWRW3MmMSddql3bwxMHCM0=";
+              public SignatureCheck() {}
+              public static void verifyIntegrity(Context context) {}
+              public static boolean verifySignatureMatches(String sig) { return true; }
+          }
+          EOF
+          cat > boot/src/com/pairip/Utils.java <<'EOF'
+          package com.pairip;
+
+          import java.util.concurrent.ThreadFactory;
+
+          public final class Utils {
+              private Utils() {}
+              public static ThreadFactory createThreadFactory(final boolean isDaemon, final int priority) {
+                  return new ThreadFactory() {
+                      public Thread newThread(Runnable r) {
+                          Thread t = new Thread(r);
+                          t.setDaemon(isDaemon);
+                          t.setPriority(priority);
+                          return t;
+                      }
+                  };
+              }
           }
           EOF
           cat > boot/src/com/pairip/application/Application.java <<'EOF'
@@ -118,8 +172,43 @@ jobs:
           }
           EOF
           javac -source 8 -target 8 -bootclasspath "$ANDROID_HOME/platforms/android-35/android.jar" -d boot/classes $(find boot/src -name '*.java')
-          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 24 --lib "$ANDROID_HOME/platforms/android-35/android.jar" --output boot boot/classes/com/pairip/VMRunner.class boot/classes/com/pairip/application/Application.class
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 24 --lib "$ANDROID_HOME/platforms/android-35/android.jar" --output boot $(find boot/classes -name '*.class')
           ls -l boot/classes.dex
+      - name: Disassemble pairipcore crash region
+        run: |
+          set +e
+          python3 -m pip install --break-system-packages --quiet capstone
+          mkdir -p diag/boot
+          python3 - <<'PY'
+          import struct, zipfile
+          from capstone import Cs, CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN
+          with zipfile.ZipFile('candidate.apk') as z:
+              data = z.read('lib/arm64-v8a/libpairipcore.so')
+          e_phoff = struct.unpack_from('<Q', data, 0x20)[0]
+          e_phentsize = struct.unpack_from('<H', data, 0x36)[0]
+          e_phnum = struct.unpack_from('<H', data, 0x38)[0]
+          segs = []
+          for i in range(e_phnum):
+              off = e_phoff + i * e_phentsize
+              p_type, p_flags, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_align = struct.unpack_from('<IIQQQQQQ', data, off)
+              if p_type == 1:
+                  segs.append((p_vaddr, p_offset, p_filesz))
+          def read_vaddr(va, n):
+              for v, o, sz in segs:
+                  if v <= va < v + sz:
+                      d = o + (va - v)
+                      return data[d:d + n]
+              return b''
+          md = Cs(CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN)
+          out = []
+          for va in (0x3aaf0, 0x3abf0):
+              out.append('=== vaddr 0x%x ===' % va)
+              code = read_vaddr(va, 0x1a0)
+              for insn in md.disasm(code, va):
+                  out.append('0x%x: %-9s %s' % (insn.address, insn.mnemonic, insn.op_str))
+          open('diag/boot/pairip-crash-disasm.txt', 'w').write('\n'.join(out) + '\n')
+          print('\n'.join(out[:80]))
+          PY
       - name: Patch manifest add classes3 align sign
         env:
           KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
@@ -265,7 +354,8 @@ jobs:
           os dumpsys activity activities > diag/boot/activities.log || true
           os dumpsys activity exit-info "$PKG" > diag/boot/exit.log || true
           grep -E 'topResumedActivity|mResumedActivity' diag/boot/activities.log || true
-          grep -Ei 'FluxPairIP|pairip|ExecuteProgram|VMRunner|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|JNI|AndroidRuntime|ClassNotFound|dlopen' diag/boot/crash.log diag/boot/main.log | cut -c1-300 | head -200 || true
+          grep -Ei 'FluxPairIP|pairip|ExecuteProgram|VMRunner|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|JNI|AndroidRuntime|ClassNotFound|dlopen' diag/boot/crash.log diag/boot/main.log | cut -c1-300 | head -200 > diag/boot/pairip.log || true
+          cat diag/boot/pairip.log
       - name: Record verdict
         if: always()
         run: |
