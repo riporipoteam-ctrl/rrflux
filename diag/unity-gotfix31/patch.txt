@@ -1,0 +1,18 @@
+-rw-r--r-- 1 runner runner 1452253553 Dec 21 23:24 cand_in.apk
+--- dex check ---
+Q(Lcom/google/firebase/Firebase;)Lcom/google/firebase/messaging/FirebaseMessaging;
+U(Lcom/google/firebase/ktx/Firebase;)Lcom/google/firebase/messaging/FirebaseMessaging;
+KLcom/google/firebase/messaging/FirebaseMessaging$$ExternalSyntheticLambda0;
+LLcom/google/firebase/messaging/FirebaseMessaging$$ExternalSyntheticLambda10;
+LLcom/google/firebase/messaging/FirebaseMessaging$$ExternalSyntheticLambda11;
+LLcom/google/firebase/messaging/FirebaseMessaging$$ExternalSyntheticLambda12;
+--- firebase libs ---
+    51296  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppAnalytics.so
+  4270944  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppApp-12_10_1.so
+    51304  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppDynamicLinks.so
+    67760  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppMessaging.so
+-rw-r--r-- 1 runner runner 4270944 Dec 21 23:24 work/fbapp.so
+  8290: 00000000001a2be4   332 FUNC    GLOBAL DEFAULT   10 _ZN20google_play_services17CheckAvailabilityEP7_JNIEnvP8_jobject
+symbol=_ZN20google_play_services17CheckAvailabilityEP7_JNIEnvP8_jobject vaddr=0x1a2be4 size=332
+file_offset=0x1a2be4 orig=f657bda9f44f01a9 patched=00008052c0035fd6
+repacked=4270944 sha256=94308a8beade4f34cf5d5dcefb0d99e68cef5d8767ea66e217d13072f435cac9
