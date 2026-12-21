@@ -1,0 +1,116 @@
+name: Agent phone gotfix28 candidate with splits
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix28.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Find gotfix20 run id
+        id: find
+        run: |
+          set -euo pipefail
+          rid=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/riporipoteam-ctrl/rrflux/actions/workflows/agent-phone-gotfix20.yml/runs?per_page=1&branch=agent/android-phone-patch" | python3 -c "import sys,json; print(json.load(sys.stdin)['workflow_runs'][0]['id'])")
+          echo "run_id=$rid" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot20-candidate
+          run-id: ${{ steps.find.outputs.run_id }}
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Download original XAPK splits
+        run: |
+          set -euo pipefail
+          mkdir -p orig diag/unity-gotfix28
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip 'https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip'
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          ls -l orig | tee diag/unity-gotfix28/orig-apks.txt
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          rm -rf xapk.zip xapksrc
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+      - name: Install candidate plus splits and test
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix28
+          os() { docker exec --user 1000 control "$@"; }
+          os logcat -c -b all || true
+          baseorig=""
+          for f in orig/*.apk; do
+            if unzip -l "$f" | grep -q 'lib/arm64-v8a/libunity.so'; then baseorig="$f"; break; fi
+          done
+          echo "baseorig=$baseorig" | tee -a diag/unity-gotfix28/install-plan.txt
+          splits=()
+          for f in orig/*.apk; do
+            if [ "$f" = "$baseorig" ]; then continue; fi
+            splits+=("$f")
+          done
+          total=$(stat -c %s candidate.apk)
+          for f in "${splits[@]}"; do total=$(( total + $(stat -c %s "$f") )); done
+          echo "total=$total splits=${#splits[@]}" | tee -a diag/unity-gotfix28/install-plan.txt
+          session=$(docker exec --user 1000 control cmd package install-create -S "$total" | tr -dc '0-9')
+          : > diag/unity-gotfix28/write.log
+          docker exec -i --user 1000 control cmd package install-write -S "$(stat -c %s candidate.apk)" "$session" base.apk - < candidate.apk | tee -a diag/unity-gotfix28/write.log
+          for f in "${splits[@]}"; do
+            docker exec -i --user 1000 control cmd package install-write -S "$(stat -c %s "$f")" "$session" "$(basename "$f")" - < "$f" | tee -a diag/unity-gotfix28/write.log
+          done
+          grep -c '^Success' diag/unity-gotfix28/write.log | tee -a diag/unity-gotfix28/install-plan.txt
+          docker exec --user 1000 control cmd package install-commit "$session" | tee diag/unity-gotfix28/install.log
+          grep -qx Success diag/unity-gotfix28/install.log
+          timeout 8 docker exec control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/unity-gotfix28/start.log || true
+          sleep 25
+          pid=$(docker exec control pidof "$PKG" | awk '{print $1}' || true)
+          echo "after_pid=$pid" | tee diag/unity-gotfix28/verdict.txt
+          docker exec control screencap -p /data/local/tmp/s1.png || true
+          docker cp control:/data/local/tmp/s1.png diag/unity-gotfix28/screen.png || true
+          docker exec control logcat -d -b main -b system > diag/unity-gotfix28/main.log || true
+          grep -a -E 'FluxGOT|FluxStub|CRASH|SIGSEGV|Exception|il2cpp|RecRoom|Unity|Displayed|Fully drawn|missing' diag/unity-gotfix28/main.log | tail -600 >> diag/unity-gotfix28/verdict.txt || true
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -5 > diag/unity-gotfix28/focus.txt || true
+          rm -f diag/unity-gotfix28/main.log || true
+          wc -c diag/unity-gotfix28/* || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot28-splits-report
+          path: diag/unity-gotfix28/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag/unity-gotfix28 || true
+          git commit -m "Add unity GOT fixup 28 splits test report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
