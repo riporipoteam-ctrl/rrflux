@@ -1,0 +1,124 @@
+name: Agent phone resign boot control
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-resign-boot.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  resign:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Download original XAPK splits
+        run: |
+          set -euo pipefail
+          mkdir -p orig
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip 'https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip'
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          echo "xapk=$xapk"
+          unzip -q -o "$xapk" '*.apk' -d orig
+          ls -l orig
+          rm -rf xapk.zip xapksrc
+      - name: Re-sign splits with fresh key only
+        run: |
+          set -euo pipefail
+          mkdir -p diag/resign-boot resign
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q -o bt.zip 'android-15/lib/apksigner.jar' -d btsdk
+          signer=btsdk/android-15/lib/apksigner.jar
+          keytool -genkeypair -keystore resign.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Flux Rec Mobile' > diag/resign-boot/keytool.log 2>&1
+          for f in orig/*.apk; do
+            out=resign/$(basename "$f")
+            java -jar "$signer" sign --ks resign.jks --ks-pass pass:android --key-pass pass:android --ks-key-alias fluxrec-mobile --in "$f" --out "$out"
+            java -jar "$signer" verify --print-certs "$out" | head -8 >> diag/resign-boot/verify.log
+          done
+          rm -rf bt.zip btsdk orig resign.jks
+          ls -l resign
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+          test "$(docker exec control getprop ro.product.cpu.abilist)" = arm64-v8a
+      - name: Install resigned splits and launch
+        run: |
+          set -euo pipefail
+          mkdir -p diag/resign-boot
+          os() { docker exec --user 2000 control "$@"; }
+          files=(resign/*.apk)
+          echo "files=${files[*]}"
+          test "${#files[@]}" = 4
+          session=$(docker exec --user 2000 control cmd package install-create | tr -dc '0-9')
+          [[ $session =~ ^[0-9]+$ ]]
+          : > diag/resign-boot/write.log
+          for f in "${files[@]}"; do
+            name=$(basename "$f")
+            if [ "$name" = "com.AgainstGravity.RecRoom.apk" ]; then name=base.apk; fi
+            docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s "$f")" "$session" "$name" - < "$f" | tee -a diag/resign-boot/write.log
+          done
+          test "$(grep -c '^Success' diag/resign-boot/write.log)" = "${#files[@]}"
+          set +e
+          os cmd package install-commit "$session" | tee diag/resign-boot/install.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "commit_rc=$rc"
+          test "$rc" = 0
+          os logcat -c -b all || true
+          timeout 90 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/resign-boot/start.log || true
+          sleep 75
+          os logcat -d -b crash > diag/resign-boot/crash.log || true
+          os logcat -d -b main -b system > diag/resign-boot/main.log || true
+          os dumpsys activity activities > diag/resign-boot/activities.log || true
+          os dumpsys activity exit-info "$PKG" > diag/resign-boot/exit.log || true
+          grep -E 'topResumedActivity|mResumedActivity' diag/resign-boot/activities.log || true
+          grep -Ei 'VMRunner|pairip|ExecuteProgram|LicenseActivity|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|ClassNotFound|dlopen|JNI DETECTED|Unity' diag/resign-boot/crash.log diag/resign-boot/main.log | cut -c1-260 | head -300 > diag/resign-boot/pairip.log || true
+          tail -120 diag/resign-boot/pairip.log || true
+      - name: Record verdict
+        if: always()
+        run: |
+          set +e
+          out=diag/resign-boot/verdict.txt
+          : > "$out"
+          grep -E 'topResumedActivity|mResumedActivity' diag/resign-boot/activities.log >> "$out" 2>/dev/null
+          crash=0
+          if grep -Fq 'APP CRASH' diag/resign-boot/exit.log 2>/dev/null; then crash=1; fi
+          if grep -Eq 'FATAL EXCEPTION|Fatal signal' diag/resign-boot/crash.log 2>/dev/null; then crash=1; fi
+          echo "crash=$crash" >> "$out"
+          cat "$out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resign-boot-report
+          path: diag/resign-boot/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/resign-boot || true
+          git commit -m 'Add re-signed original XAPK boot report' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
