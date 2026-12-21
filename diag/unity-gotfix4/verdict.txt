@@ -1,0 +1,61 @@
+PASS: game activity is foreground
+diag/unity-gotfix4/main.log:12-21 20:06:01.531 17073 17102 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:01.544 17073 17073 I FluxGOT : fixups base=0xe22ba60b1000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:01.544 17073 17073 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:01.577 17073 17073 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:01.650 17108 17137 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:01.662 17108 17108 I FluxGOT : fixups base=0xe22ba5f7c000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:01.662 17108 17108 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:01.694 17108 17108 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:01.766 17143 17172 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:01.778 17143 17143 I FluxGOT : fixups base=0xe22ba6335000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:01.778 17143 17143 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:01.811 17143 17143 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:01.895 17178 17209 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:01.903 17178 17178 I FluxGOT : fixups base=0xe22ba4b5c000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:01.903 17178 17178 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:01.937 17178 17178 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.011 17213 17242 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:02.023 17213 17213 I FluxGOT : fixups base=0xe22ba6d3d000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:02.023 17213 17213 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.057 17213 17213 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.133 17248 17277 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:02.147 17248 17248 I FluxGOT : fixups base=0xe22ba722f000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:02.147 17248 17248 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.180 17248 17248 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.253 17283 17312 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:02.267 17283 17283 I FluxGOT : fixups base=0xe22ba60db000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:02.267 17283 17283 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.299 17283 17283 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.370 17318 17346 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:02.385 17318 17318 I FluxGOT : fixups base=0xe22ba8e1b000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:02.385 17318 17318 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.417 17318 17318 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.492 17353 17382 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:02.506 17353 17353 I FluxGOT : fixups base=0xe22ba8afb000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:02.506 17353 17353 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.538 17353 17353 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.614 17388 17419 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:02.622 17388 17388 I FluxGOT : fixups base=0xe22ba509c000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:02.622 17388 17388 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.655 17388 17388 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.742 17423 17452 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:02.756 17423 17423 I FluxGOT : fixups base=0xe22ba7efd000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:02.756 17423 17423 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.788 17423 17423 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.858 17458 17485 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:02.873 17458 17458 I FluxGOT : fixups base=0xe22ba6683000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:02.873 17458 17458 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.906 17458 17458 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:02.982 17493 17520 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:02.994 17493 17493 I FluxGOT : fixups base=0xe22ba80af000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:02.994 17493 17493 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:03.028 17493 17493 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:03.105 17528 17557 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:03.118 17528 17528 I FluxGOT : fixups base=0xe22ba3d83000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:03.118 17528 17528 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:03.152 17528 17528 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:03.227 17563 17592 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xaabade454692be3b
+diag/unity-gotfix4/main.log:12-21 20:06:03.241 17563 17563 I FluxGOT : fixups base=0xe22ba6022000 mprotect=0 ok=200 bad=0 total=200
+diag/unity-gotfix4/main.log:12-21 20:06:03.241 17563 17563 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff6bbf2d0 b=1
+diag/unity-gotfix4/main.log:12-21 20:06:03.274 17563 17563 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfffff6bbf2d0 b=1
