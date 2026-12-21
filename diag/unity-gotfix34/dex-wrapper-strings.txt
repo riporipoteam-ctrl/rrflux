@@ -1,0 +1,8 @@
+=== work/dex/classes.dex ===
+=== work/dex/classes2.dex ===
+7Lcom/unity3d/player/UnityCoreAssetPacksStatusCallbacks;
+9Lcom/unity3d/player/IAssetPackManagerStatusQueryCallback;
+<Lcom/unity3d/player/IAssetPackManagerDownloadStatusCallback;
+DLcom/unity3d/player/IAssetPackManagerMobileDataConfirmationCallback;
+OAssetPackManagerWrapper should be created only once. Use getInstance() instead.
+=== work/dex/classes3.dex ===
