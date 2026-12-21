@@ -1,0 +1,64 @@
+name: Agent phone unity disasm
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-unity-disasm.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  disasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install aarch64 binutils
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitydec-candidate
+          run-id: 50875666756
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Disassemble crash path
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-patch
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          unzip -p "$apk" lib/arm64-v8a/libunity.so > libunity.so
+          ls -l libunity.so
+          {
+            echo '=== disasm 0x62d600..0x62d700 ==='
+            aarch64-linux-gnu-objdump -d --start-address=0x62d600 --stop-address=0x62d700 libunity.so | tail -n +7
+            echo '=== disasm 0x18b27a0..0x18b28a0 ==='
+            aarch64-linux-gnu-objdump -d --start-address=0x18b27a0 --stop-address=0x18b28a0 libunity.so | tail -n +7
+            echo '=== syms near 0x18b2840 ==='
+            aarch64-linux-gnu-readelf -sW libunity.so | awk '{v=$2; if (v ~ /^[0-9a-f]+$/) { n=strtonum("0x" v); if (n >= 0x18b1000 && n <= 0x18b9900) print $0 } }' | head -60
+            echo '=== relocs mentioning 18b9870 ==='
+            aarch64-linux-gnu-readelf -rW libunity.so | grep -i '18b9870' | head -40
+            echo '=== relocs for r_offset near 0x18b2840 region ==='
+            aarch64-linux-gnu-readelf -rW libunity.so | awk '{ off=strtonum("0x" $1); } NR>0 { print }' | head -5
+            echo '=== relocs with r_offset in 0x18b27a0..0x18b28a0 ==='
+            aarch64-linux-gnu-readelf -rW libunity.so | awk '{o=$1; if (o ~ /^[0-9a-f]+$/) { n=strtonum("0x" o); if (n >= 0x18b27a0 && n < 0x18b28a0) print } }' | head -40
+            echo '=== relocs in 0x62d600..0x62d700 ==='
+            aarch64-linux-gnu-readelf -rW libunity.so | awk '{o=$1; if (o ~ /^[0-9a-f]+$/) { n=strtonum("0x" o); if (n >= 0x62d600 && n < 0x62d700) print } }' | head -20
+            echo '=== dynsym main/plt-like symbols ==='
+            aarch64-linux-gnu-readelf -sW libunity.so | grep -E ' (bl|plt|stub|tramp)' | head -20
+          } > diag/unity-patch/disasm.txt 2>&1 || true
+          sed -n '1,200p' diag/unity-patch/disasm.txt
+      - name: Commit disasm
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/unity-patch/disasm.txt || true
+          git commit -m 'Add libunity crash-path disasm' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
