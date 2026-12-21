@@ -1,0 +1,323 @@
+--- 54 ---
+53: /// modules are fingerprinted before the staged install can be committed.
+54: const CLIENT_ZIP_MIRRORS: &[&str] = &[
+55:     "https://archive.recagain.site/download/manifest/8867414017562658247",
+56: ];
+57: /// The newest client build verified against the bundled native patch and live services.
+58: pub(crate) const CLIENT_BUILD: &str = "20260323.14";
+59: pub(crate) const CLIENT_ZIP_SIZE: u64 = 4_543_084_133;
+60: const CLIENT_2026_FINGERPRINTS: &[(&str, &str)] = &[
+61:     ("GameAssembly.dll", "a6d90770cdfda4043eadb278a16198ed0907c3ba2ac09bc37d06cd4dd22a1d84"),
+62:     ("Referee.dll", "5868c90a7c67757f3b678aa356cbd933d646c9749e0acaa31b7dcc9eaee12ead"),
+63:     ("UnityPlayer.dll", "30f4a99c49566b2c5045469b5a39572dd2298adc31f7fe2bc39d8bb8fc9d75bb"),
+64: ];
+65: // 2025 client uses 2025Patch (native DLL injection) instead of BepInEx.
+66: // v0.3.0: 2025 client migration — BepInEx removed.
+67: const PATCH2025_URL: &str = "https://github.com/recflare/patch-2025/releases/download/v0.0.8/2025Patch-v0.0.8-x64.zip";
+68: // (v0.3.0: 2025Patch files are embedded — see patch2025.rs.)
+--- 59 ---
+58: pub(crate) const CLIENT_BUILD: &str = "20260323.14";
+59: pub(crate) const CLIENT_ZIP_SIZE: u64 = 4_543_084_133;
+60: const CLIENT_2026_FINGERPRINTS: &[(&str, &str)] = &[
+61:     ("GameAssembly.dll", "a6d90770cdfda4043eadb278a16198ed0907c3ba2ac09bc37d06cd4dd22a1d84"),
+62:     ("Referee.dll", "5868c90a7c67757f3b678aa356cbd933d646c9749e0acaa31b7dcc9eaee12ead"),
+63:     ("UnityPlayer.dll", "30f4a99c49566b2c5045469b5a39572dd2298adc31f7fe2bc39d8bb8fc9d75bb"),
+64: ];
+65: // 2025 client uses 2025Patch (native DLL injection) instead of BepInEx.
+66: // v0.3.0: 2025 client migration — BepInEx removed.
+67: const PATCH2025_URL: &str = "https://github.com/recflare/patch-2025/releases/download/v0.0.8/2025Patch-v0.0.8-x64.zip";
+68: // (v0.3.0: 2025Patch files are embedded — see patch2025.rs.)
+69: /// Flux Rec branding bundles that replace the client logo, including the
+70: /// loading-screen logo. Each file is verified by MD5 before replacing the
+71: /// stock bundle; backups are kept as `.stock` files.
+72: const LOGO_BUNDLES: &[(&str, &str, u64)] = &[
+73:     // (filename, md5, size)
+--- 509 ---
+508: /// are even resumable across mirrors since the bytes are identical.
+509: pub(crate) async fn download_mirrored(
+510:     client: &reqwest::Client,
+511:     urls: &[&str],
+512:     dest: &Path,
+513:     expected_md5: Option<&str>,
+514:     expected_size: Option<u64>,
+515:     label: &str,
+516:     progress: Option<(&progress::Progress, &'static str)>,
+517: ) -> Result<(), String> {
+518:     let mut last_err = format!("{label}: no mirrors configured");
+519:     for (i, url) in urls.iter().enumerate() {
+520:         if i > 0 {
+521:             println!("[{label}] mirror {} failed ({last_err}); trying mirror {} ...", i, i + 1);
+522:             if let Some((p, stage)) = progress {
+523:                 p.set_stage(stage);
+--- 698 ---
+697: /// cached ZIP can otherwise pass the size check and fail on every reinstall.
+698: fn validate_client_zip(path: &Path) -> Result<(), String> {
+699:     let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+700:     let archive = zip::ZipArchive::new(file)
+701:         .map_err(|error| format!("invalid ZIP archive: {error}"))?;
+702:     if archive.len() == 0 {
+703:         return Err("ZIP archive contains no entries".to_string());
+704:     }
+705:     Ok(())
+706: }
+707: 
+708: /// Remove unkeyed range chunks left by pre-fingerprint launcher versions.
+709: fn remove_legacy_client_segments(path: &Path) {
+710:     for index in 0..segmented::SEGMENTS {
+711:         let mut legacy = path.as_os_str().to_owned();
+712:         legacy.push(format!(".seg{index}"));
+--- 717 ---
+716: 
+717: fn clear_client_segment_cache(path: &Path) {
+718:     remove_legacy_client_segments(path);
+719:     // `fetch_single` stores its resumable stream at `with_extension("part")`.
+720:     // It must also be discarded after a complete archive fails ZIP validation.
+721:     let single_stream_part = path.with_extension("part");
+722:     let _ = std::fs::remove_file(single_stream_part);
+723:     for url in CLIENT_ZIP_MIRRORS {
+724:         segmented::clear_partial_cache(path, url, None, Some(CLIENT_ZIP_SIZE));
+725:     }
+726: }
+727: 
+728: /// Ensure the Windows hosts file maps ns.rec.net to the backend IP.
+729: /// The 2023 client resolves ns.rec.net itself via System.Net.Dns, bypassing
+730: /// the plugin's HTTP-level redirect. On machines where that dead hostname
+731: /// doesn't resolve (e.g., certain ISPs), the game hangs at "Connecting to
+--- 723 ---
+722:     let _ = std::fs::remove_file(single_stream_part);
+723:     for url in CLIENT_ZIP_MIRRORS {
+724:         segmented::clear_partial_cache(path, url, None, Some(CLIENT_ZIP_SIZE));
+725:     }
+726: }
+727: 
+728: /// Ensure the Windows hosts file maps ns.rec.net to the backend IP.
+729: /// The 2023 client resolves ns.rec.net itself via System.Net.Dns, bypassing
+730: /// the plugin's HTTP-level redirect. On machines where that dead hostname
+731: /// doesn't resolve (e.g., certain ISPs), the game hangs at "Connecting to
+732: /// server..." forever. This maps it to the backend so DNS succeeds.
+733: /// Idempotent, fail-soft (a hosts write failure never breaks the install).
+734: #[cfg(windows)]
+735: pub(crate) fn ensure_ns_hosts_entry(ns_host: &str) {
+736:     // Resolve ns_host to an IP (shared helper: IP literals pass through,
+737:     // schemes/paths are stripped). None when offline/unresolvable.
+--- 724 ---
+723:     for url in CLIENT_ZIP_MIRRORS {
+724:         segmented::clear_partial_cache(path, url, None, Some(CLIENT_ZIP_SIZE));
+725:     }
+726: }
+727: 
+728: /// Ensure the Windows hosts file maps ns.rec.net to the backend IP.
+729: /// The 2023 client resolves ns.rec.net itself via System.Net.Dns, bypassing
+730: /// the plugin's HTTP-level redirect. On machines where that dead hostname
+731: /// doesn't resolve (e.g., certain ISPs), the game hangs at "Connecting to
+732: /// server..." forever. This maps it to the backend so DNS succeeds.
+733: /// Idempotent, fail-soft (a hosts write failure never breaks the install).
+734: #[cfg(windows)]
+735: pub(crate) fn ensure_ns_hosts_entry(ns_host: &str) {
+736:     // Resolve ns_host to an IP (shared helper: IP literals pass through,
+737:     // schemes/paths are stripped). None when offline/unresolvable.
+738:     let ip = match crate::defender::resolve_backend_ip(ns_host) {
+--- 1221 ---
+1220:     let cache = client_download_cache_path();
+1221:     let archived = if std::fs::metadata(&cache).map(|m| m.len()).ok() == Some(CLIENT_ZIP_SIZE) {
+1222:         Some((cache.as_path(), "RecRoom_Data/StreamingAssets/aa/StandaloneWindows64/6d3223da354de646ab79d5660dcac9d2.bundle"))
+1223:     } else {
+1224:         None
+1225:     };
+1226:     restore_ui_bundle(target, "1a8cdcfb9e56ef380db629469581829a", 19_822_299,
+1227:         "869c3734bd8470c237c8ab0efa8433e3", 15_994_007, archived)
+1228: }
+1229: 
+1230: fn restore_ui_bundle(target: &Path, legacy_md5: &str, legacy_size: u64,
+1231:     stock_md5: &str, stock_size: u64, archive: Option<(&Path, &str)>) -> Result<bool, String> {
+1232:     if !file_ok(target, Some(legacy_md5), Some(legacy_size)) {
+1233:         return Ok(false);
+1234:     }
+1235:     let backup = target.with_extension("bundle.stock");
+--- 1741 ---
+1740:     let client_zip = client_download_cache_path();
+1741:     if client_zip.is_file() && validate_client_zip(&client_zip).is_err() {
+1742:         println!("[client] cached archive is invalid; clearing it before download.");
+1743:         std::fs::remove_file(&client_zip).map_err(|error| {
+1744:             format!(
+1745:                 "remove invalid cached client archive {}: {error}",
+1746:                 client_zip.display()
+1747:             )
+1748:         })?;
+1749:         clear_client_segment_cache(&client_zip);
+1750:     }
+1751:     remove_legacy_client_segments(&client_zip);
+1752:     download_mirrored(
+1753:         client,
+1754:         CLIENT_ZIP_MIRRORS,
+1755:         &client_zip,
+--- 1749 ---
+1748:         })?;
+1749:         clear_client_segment_cache(&client_zip);
+1750:     }
+1751:     remove_legacy_client_segments(&client_zip);
+1752:     download_mirrored(
+1753:         client,
+1754:         CLIENT_ZIP_MIRRORS,
+1755:         &client_zip,
+1756:         None,
+1757:         Some(CLIENT_ZIP_SIZE),
+1758:         "client",
+1759:         Some((progress, "Downloading game files…")),
+1760:     )
+1761:     .await?;
+1762:     if let Err(error) = validate_client_zip(&client_zip) {
+1763:         let _ = std::fs::remove_file(&client_zip);
+--- 1752 ---
+1751:     remove_legacy_client_segments(&client_zip);
+1752:     download_mirrored(
+1753:         client,
+1754:         CLIENT_ZIP_MIRRORS,
+1755:         &client_zip,
+1756:         None,
+1757:         Some(CLIENT_ZIP_SIZE),
+1758:         "client",
+1759:         Some((progress, "Downloading game files…")),
+1760:     )
+1761:     .await?;
+1762:     if let Err(error) = validate_client_zip(&client_zip) {
+1763:         let _ = std::fs::remove_file(&client_zip);
+1764:         clear_client_segment_cache(&client_zip);
+1765:         println!("[client] range download produced an invalid ZIP ({error}); retrying as one stream.");
+1766:         let mut retry_error = Some(error);
+--- 1754 ---
+1753:         client,
+1754:         CLIENT_ZIP_MIRRORS,
+1755:         &client_zip,
+1756:         None,
+1757:         Some(CLIENT_ZIP_SIZE),
+1758:         "client",
+1759:         Some((progress, "Downloading game files…")),
+1760:     )
+1761:     .await?;
+1762:     if let Err(error) = validate_client_zip(&client_zip) {
+1763:         let _ = std::fs::remove_file(&client_zip);
+1764:         clear_client_segment_cache(&client_zip);
+1765:         println!("[client] range download produced an invalid ZIP ({error}); retrying as one stream.");
+1766:         let mut retry_error = Some(error);
+1767:         for url in CLIENT_ZIP_MIRRORS {
+1768:             // The stream cache is shared by mirror URLs. Never resume a failed
+--- 1757 ---
+1756:         None,
+1757:         Some(CLIENT_ZIP_SIZE),
+1758:         "client",
+1759:         Some((progress, "Downloading game files…")),
+1760:     )
+1761:     .await?;
+1762:     if let Err(error) = validate_client_zip(&client_zip) {
+1763:         let _ = std::fs::remove_file(&client_zip);
+1764:         clear_client_segment_cache(&client_zip);
+1765:         println!("[client] range download produced an invalid ZIP ({error}); retrying as one stream.");
+1766:         let mut retry_error = Some(error);
+1767:         for url in CLIENT_ZIP_MIRRORS {
+1768:             // The stream cache is shared by mirror URLs. Never resume a failed
+1769:             // attempt from one origin against another origin.
+1770:             let _ = std::fs::remove_file(client_zip.with_extension("part"));
+1771:             match segmented::download_single_stream(
+--- 1762 ---
+1761:     .await?;
+1762:     if let Err(error) = validate_client_zip(&client_zip) {
+1763:         let _ = std::fs::remove_file(&client_zip);
+1764:         clear_client_segment_cache(&client_zip);
+1765:         println!("[client] range download produced an invalid ZIP ({error}); retrying as one stream.");
+1766:         let mut retry_error = Some(error);
+1767:         for url in CLIENT_ZIP_MIRRORS {
+1768:             // The stream cache is shared by mirror URLs. Never resume a failed
+1769:             // attempt from one origin against another origin.
+1770:             let _ = std::fs::remove_file(client_zip.with_extension("part"));
+1771:             match segmented::download_single_stream(
+1772:                 client,
+1773:                 url,
+1774:                 &client_zip,
+1775:                 None,
+1776:                 Some(CLIENT_ZIP_SIZE),
+--- 1764 ---
+1763:         let _ = std::fs::remove_file(&client_zip);
+1764:         clear_client_segment_cache(&client_zip);
+1765:         println!("[client] range download produced an invalid ZIP ({error}); retrying as one stream.");
+1766:         let mut retry_error = Some(error);
+1767:         for url in CLIENT_ZIP_MIRRORS {
+1768:             // The stream cache is shared by mirror URLs. Never resume a failed
+1769:             // attempt from one origin against another origin.
+1770:             let _ = std::fs::remove_file(client_zip.with_extension("part"));
+1771:             match segmented::download_single_stream(
+1772:                 client,
+1773:                 url,
+1774:                 &client_zip,
+1775:                 None,
+1776:                 Some(CLIENT_ZIP_SIZE),
+1777:                 "client single-stream retry",
+1778:                 Some((progress, "Downloading game files…")),
+--- 1767 ---
+1766:         let mut retry_error = Some(error);
+1767:         for url in CLIENT_ZIP_MIRRORS {
+1768:             // The stream cache is shared by mirror URLs. Never resume a failed
+1769:             // attempt from one origin against another origin.
+1770:             let _ = std::fs::remove_file(client_zip.with_extension("part"));
+1771:             match segmented::download_single_stream(
+1772:                 client,
+1773:                 url,
+1774:                 &client_zip,
+1775:                 None,
+1776:                 Some(CLIENT_ZIP_SIZE),
+1777:                 "client single-stream retry",
+1778:                 Some((progress, "Downloading game files…")),
+1779:             )
+1780:             .await
+1781:             {
+--- 1776 ---
+1775:                 None,
+1776:                 Some(CLIENT_ZIP_SIZE),
+1777:                 "client single-stream retry",
+1778:                 Some((progress, "Downloading game files…")),
+1779:             )
+1780:             .await
+1781:             {
+1782:                 Ok(()) => match validate_client_zip(&client_zip) {
+1783:                     Ok(()) => {
+1784:                         retry_error = None;
+1785:                         break;
+1786:                     }
+1787:                     Err(error) => {
+1788:                         let _ = std::fs::remove_file(&client_zip);
+1789:                         retry_error = Some(format!("single-stream ZIP validation failed: {error}"));
+1790:                     }
+--- 1782 ---
+1781:             {
+1782:                 Ok(()) => match validate_client_zip(&client_zip) {
+1783:                     Ok(()) => {
+1784:                         retry_error = None;
+1785:                         break;
+1786:                     }
+1787:                     Err(error) => {
+1788:                         let _ = std::fs::remove_file(&client_zip);
+1789:                         retry_error = Some(format!("single-stream ZIP validation failed: {error}"));
+1790:                     }
+1791:                 },
+1792:                 Err(error) => {
+1793:                     retry_error = Some(format!("single-stream download failed: {error}"));
+1794:                 }
+1795:             }
+1796:         }
+--- 1992 ---
+1991: /// Returns the zip path.
+1992: pub(crate) async fn fetch_patch2025_zip(
+1993:     client: &reqwest::Client,
+1994:     progress: &progress::Progress,
+1995: ) -> Result<std::path::PathBuf, String> {
+1996:     let dest = std::env::temp_dir().join("fluxrec-patch2025.zip");
+1997:     // Reuse a valid cached copy when present (no size check — GitHub release).
+1998:     if dest.exists() {
+1999:         println!("[patch2025] reusing cached zip.");
+2000:         return Ok(dest);
+2001:     }
+2002:     download(
+2003:         client,
+2004:         PATCH2025_URL,
+2005:         &dest,
+2006:         None,

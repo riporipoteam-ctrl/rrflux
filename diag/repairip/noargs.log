@@ -1,0 +1,2 @@
+Usage: java -jar RePairip.jar <input.apk>
+noargs exit=0
