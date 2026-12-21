@@ -29,6 +29,63 @@ jobs:
           unzip -q -o "$xapk" '*.apk' -d orig
           ls -l orig
           rm -rf xapk.zip xapksrc
+      - name: Build static vm reader
+        run: |
+          set -euo pipefail
+          cat > vmread.c <<'EOF'
+          #define _GNU_SOURCE
+          #include <errno.h>
+          #include <fcntl.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <sys/uio.h>
+          #include <unistd.h>
+          int main(int argc, char **argv) {
+            if (argc < 5) { fprintf(stderr, "usage: vmread pid hexaddr len out\n"); return 2; }
+            pid_t pid = atoi(argv[1]);
+            unsigned long long addr = strtoull(argv[2], 0, 16);
+            size_t len = strtoull(argv[3], 0, 0);
+            const char *out = argv[4];
+            int ofd = open(out, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+            if (ofd < 0) { perror("open out"); return 3; }
+            int mfd = open("/proc/self/mem", O_RDONLY);
+            (void)mfd;
+            char *buf = malloc(1 << 20);
+            if (!buf) return 4;
+            size_t done = 0;
+            int fails = 0;
+            while (done < len) {
+              size_t chunk = len - done;
+              if (chunk > (1 << 20)) chunk = 1 << 20;
+              struct iovec local = { buf, chunk };
+              struct iovec remote = { (void *)(addr + done), chunk };
+              ssize_t n = process_vm_readv(pid, &local, 1, &remote, 1, 0);
+              if (n <= 0) {
+                char path[64];
+                snprintf(path, sizeof path, "/proc/%d/mem", (int)pid);
+                int fd = open(path, O_RDONLY);
+                if (fd >= 0) n = pread(fd, buf, chunk, (off_t)(addr + done));
+                if (fd >= 0) close(fd);
+              }
+              if (n <= 0) {
+                fprintf(stderr, "read failed at 0x%llx: %s\n", addr + done, strerror(errno));
+                fails++;
+                if (fails > 3) break;
+                done += chunk;
+                continue;
+              }
+              if (write(ofd, buf, (size_t)n) != n) { perror("write out"); return 5; }
+              done += (size_t)n;
+            }
+            close(ofd);
+            printf("wrote %zu bytes fails=%d\n", done, fails);
+            return fails ? 6 : 0;
+          }
+          EOF
+          gcc -O2 -static -o vmread vmread.c
+          file vmread || true
+          ls -l vmread
       - name: Start offline ARM64 Android 14 image
         run: |
           set -euo pipefail
@@ -66,22 +123,33 @@ jobs:
         run: |
           set -euo pipefail
           docker exec control setenforce 0 2>/dev/null || true
-          docker exec control sh -c 'echo 0 > /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || true'
+          docker exec control getenforce > diag/unity-dec/state.txt 2>&1 || true
+          docker exec control id >> diag/unity-dec/state.txt 2>&1 || true
+          docker cp vmread control:/data/local/tmp/vmread
+          docker exec control chmod 755 /data/local/tmp/vmread
+          docker exec control uname -a >> diag/unity-dec/state.txt 2>&1 || true
           pid=$(docker exec control pidof "$PKG" | awk '{print $1}')
           echo "pid=$pid" | tee diag/unity-dec/pid.txt
           test -n "$pid"
-          docker exec control cat /proc/$pid/maps > diag/unity-dec/maps.txt
-          grep libunity diag/unity-dec/maps.txt || true
-          base=$(awk '$6 ~ /libunity\.so$/ && $3 == "00000000" {split($1, a, "-"); print a[1]; exit}' diag/unity-dec/maps.txt)
+          docker exec control cat /proc/$pid/maps > maps-full.txt
+          grep libunity maps-full.txt > diag/unity-dec/maps-libunity.txt || true
+          cat diag/unity-dec/maps-libunity.txt
+          base=$(awk '$6 ~ /libunity\.so$/ && $3 == "00000000" {split($1, a, "-"); print a[1]; exit}' diag/unity-dec/maps-libunity.txt)
           echo "base=$base" | tee -a diag/unity-dec/pid.txt
           test -n "$base"
-          skip=$(( 0x$base + 0x62c620 ))
-          docker exec control dd if=/proc/$pid/mem of=/tmp/mem.bin iflag=skip_bytes,count_bytes bs=1048576 skip=$skip count=$(( 0x400000 )) status=none || echo 'dd-mem-failed' | tee diag/unity-dec/dd.err
-          docker exec control ls -l /tmp/mem.bin || true
-          docker cp control:/tmp/mem.bin mem.bin || true
+          addr=$(printf '0x%x' $(( 0x$base + 0x62c620 )))
+          echo "addr=$addr" | tee -a diag/unity-dec/pid.txt
+          set +e
+          docker exec control /data/local/tmp/vmread "$pid" "$addr" $(( 0x400000 )) /data/local/tmp/mem.bin > diag/unity-dec/vmread.log 2>&1
+          rc=$?
+          echo "vmread_rc=$rc" | tee -a diag/unity-dec/vmread.log
+          set -e
+          cat diag/unity-dec/vmread.log
+          docker exec control ls -l /data/local/tmp/mem.bin || true
+          docker cp control:/data/local/tmp/mem.bin mem.bin || true
           ls -l mem.bin || true
           docker exec --user 2000 control logcat -d -b main > diag/unity-dec/main.log || true
-          grep -Ei 'Unity   :|Fatal signal|dlopen' diag/unity-dec/main.log | tail -40 || true
+          grep -Ei 'Unity   :|Fatal signal|dlopen' diag/unity-dec/main.log | tail -30 || true
       - name: Analyze dump vs original libunity
         run: |
           set -euo pipefail
@@ -134,7 +202,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           ls -l diag/unity-dec
           git add diag/unity-dec || true
-          git commit -m 'Add libunity decrypted page dump' || true
+          git commit -m 'Update libunity decrypt dump (vmread)' || true
           git pull --rebase --autostash || true
           for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
       - uses: actions/upload-artifact@v4
