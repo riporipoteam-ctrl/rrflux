@@ -34,7 +34,6 @@ jobs:
           unzip -q -o xapk.zip -d xapk-input
           xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
           test -n "$xapk"
-          echo "XAPK=$xapk" >> "$GITHUB_ENV"
           ls -l "$xapk"
           mkdir -p xapk-splits
           unzip -q -o "$xapk" '*.apk' -d xapk-splits
@@ -120,22 +119,91 @@ jobs:
           echo "exit=$?" >> diag/repairip/run-1910.log
           tail -c 4000 diag/repairip/run-1910.log
           ls -l *.apk *.json 2>/dev/null || true
-      - name: Sign translated APK
+          rm -f app_merged.apk app.apks
+      - name: Compact align sign translated APK
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
         run: |
           set +e
-          if [ -f app_translated.apk ]; then
-            keytool -genkeypair -keystore fluxrec-test.jks -storepass android -keypass android -alias fluxrec -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Flux Rec, O=Flux Rec, C=US" > diag/repairip/keytool.log 2>&1
-            apksigner sign --ks fluxrec-test.jks --ks-pass pass:android --key-pass pass:android --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --out app_translated_signed.apk app_translated.apk > diag/repairip/sign.log 2>&1
-            echo "sign exit=$?" >> diag/repairip/sign.log
-            ls -l app_translated_signed.apk 2>/dev/null || true
-            unzip -l app_translated_signed.apk | grep -E 'pairip|classes.dex|classes2.dex' | head -20 > diag/repairip/apk-inspect.log 2>&1
-            apksigner verify --print-certs app_translated_signed.apk >> diag/repairip/apk-inspect.log 2>&1
-            cat diag/repairip/apk-inspect.log
-            rm -f app_merged.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p candidate diag/repairip
+          if [ ! -f app_translated.apk ]; then echo 'no app_translated.apk produced' > diag/repairip/sign-mode.log; exit 0; fi
+          python3 - <<'PY'
+          import os
+          from copy import copy
+          from shutil import copyfileobj
+          from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
+          keep = ('.mp4', '.webm', '.ogg', '.wav', '.mp3', '.aac', '.m4a', '.bank', '.so', '.dex')
+          with ZipFile('app_translated.apk') as source, ZipFile('compact.apk', 'w', allowZip64=False) as target:
+              for item in source.infolist():
+                  entry = copy(item)
+                  entry.extra = b''
+                  n = item.filename.lower()
+                  if not item.is_dir() and entry.compress_type == ZIP_STORED and n.startswith('assets/') and not n.endswith(keep):
+                      entry.compress_type = ZIP_DEFLATED
+                  with source.open(item) as src, target.open(entry, 'w') as dst:
+                      copyfileobj(src, dst, 1024 * 1024)
+          print('compact bytes', os.path.getsize('compact.apk'))
+          PY
+          rm -f app_translated.apk
+          "$tools/zipalign" -P 16 -f 4 compact.apk aligned.apk
+          rm -f compact.apk
+          ls -l aligned.apk
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+            keytool -list -keystore fluxrec-key.jks -alias fluxrec-mobile -storepass:env STORE_PASSWORD > /dev/null
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032301-repairip.apk aligned.apk > diag/repairip/sign.log 2>&1
+            echo "sign with project keystore exit=$?" >> diag/repairip/sign.log
+            echo project-keystore > diag/repairip/sign-mode.log
           else
-            echo 'no app_translated.apk produced' > diag/repairip/sign.log
+            echo 'project keystore secrets absent; using generated test key' > diag/repairip/sign-mode.log
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Flux Rec Mobile" > diag/repairip/keytool.log 2>&1
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android --out candidate/FluxRec-Android-2026032301-repairip.apk aligned.apk > diag/repairip/sign.log 2>&1
+            echo "sign with test keystore exit=$?" >> diag/repairip/sign.log
           fi
-          rm -rf fluxrec-test.jks app.apks
+          rm -f fluxrec-key.jks aligned.apk
+          "$tools/apksigner" verify --verbose --print-certs candidate/FluxRec-Android-2026032301-repairip.apk > candidate/signature.txt 2>&1 || true
+          "$tools/aapt2" dump badging candidate/FluxRec-Android-2026032301-repairip.apk > candidate/badging.txt 2>&1 || true
+          unzip -l candidate/FluxRec-Android-2026032301-repairip.apk | grep -Ei 'pairip|classes[0-9]*\.dex' > candidate/apk-entries.txt 2>&1 || true
+          (cd candidate && sha256sum FluxRec-Android-2026032301-repairip.apk | tee SHA256SUMS.txt)
+          cp candidate/signature.txt candidate/badging.txt candidate/apk-entries.txt candidate/SHA256SUMS.txt diag/repairip/ 2>/dev/null || true
+          tail -20 diag/repairip/sign.log
+          grep -E 'package:|application-label|launchable-activity' candidate/badging.txt || true
+          cat candidate/apk-entries.txt
+          stat -c 'signed apk bytes: %s' candidate/FluxRec-Android-2026032301-repairip.apk
+      - name: Upload candidate artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fluxrec-phone-repairip-candidate
+          path: candidate/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+      - name: Publish candidate to GitHub release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          apk=candidate/FluxRec-Android-2026032301-repairip.apk
+          if [ -f "$apk" ]; then
+            mkdir -p relparts
+            split -b 1900M "$apk" relparts/part-
+            cp candidate/signature.txt candidate/badging.txt candidate/SHA256SUMS.txt relparts/ 2>/dev/null || true
+            ls -lh relparts
+            if gh release view fluxrec-android-phone-v1 >/dev/null 2>&1; then
+              gh release upload fluxrec-android-phone-v1 relparts/* --clobber
+            else
+              gh release create fluxrec-android-phone-v1 relparts/* --prerelease --title 'FluxRec Android phone RePairip candidate' --notes 'Untested candidate: merged splits, PairIP translated with RePairip using static pairip.json dump, signed. Reassemble: cat part-* > FluxRec-Android-2026032301-repairip.apk'
+            fi
+            echo "release upload exit=$?"
+          else
+            echo 'no candidate apk; skip publish'
+          fi
       - name: Collect outputs
         if: always()
         run: |
