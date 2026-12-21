@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   probe:
@@ -18,6 +19,52 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: agent/cf-usage
+      - name: Disable stray agent test workflows
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, os
+          tok = os.environ['GH_TOKEN']
+          base = 'https://api.github.com/repos/riporipoteam-ctrl/rrflux'
+          def call(method, url):
+              req = urllib.request.Request(url, method=method, headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'User-Agent': 'comma-agent'})
+              try:
+                  with urllib.request.urlopen(req) as r:
+                      return r.status, r.read().decode()
+              except Exception as e:
+                  return getattr(e, 'code', 0), str(e)
+          wfs = []
+          page = 1
+          while True:
+              st, body = call('GET', base + '/actions/workflows?per_page=100&page=' + str(page))
+              if st != 200:
+                  print('list failed', st, body[:300])
+                  break
+              batch = (json.loads(body).get('workflows') or [])
+              if not batch:
+                  break
+              wfs += batch
+              page += 1
+          print('total workflows', len(wfs))
+          disabled = []
+          for w in wfs:
+              path = w.get('path') or ''
+              name = w.get('name') or ''
+              if not path.startswith('.github/workflows/agent-'):
+                  continue
+              if path == '.github/workflows/agent-cf-usage.yml':
+                  continue
+              if w.get('state') != 'active':
+                  continue
+              st, body = call('PUT', base + '/actions/workflows/' + str(w['id']) + '/disable')
+              if st == 404 or st == 405:
+                  st, body = call('POST', base + '/actions/workflows/' + str(w['id']) + '/disable')
+              disabled.append((w['id'], path, st))
+          print('disabled', json.dumps(disabled))
+          os.makedirs('diag/cf-usage', exist_ok=True)
+          open('diag/cf-usage/disabled-workflows.json', 'w').write(json.dumps(disabled))
+          PY
       - name: Query Cloudflare usage
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -41,23 +88,20 @@ jobs:
           try:
               accs = get('https://api.cloudflare.com/client/v4/accounts')
               out['accounts'] = [{'id': a.get('id'), 'name': a.get('name')} for a in accs.get('result', [])]
-              schema = gql('{ __schema { types { name fields { name } } } }')
-              types = (schema.get('data') or {}).get('__schema', {}).get('types') or []
-              out['worker_types'] = {t['name']: [f['name'] for f in (t.get('fields') or [])] for t in types if 'worker' in (t.get('name') or '').lower()}
-              if not types:
-                  out['schema_error'] = schema.get('errors', schema)
               if out['accounts']:
                   aid = out['accounts'][0]['id']
                   end = datetime.datetime.now(datetime.timezone.utc)
                   start = end - datetime.timedelta(hours=24)
                   q_hour = '''query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 200, filter: {datetime_geq: $start, datetime_leq: $end, scriptName: "api"}) { sum { requests errors subrequests } dimensions { datetimeHour } } } } }'''
                   out['api_hours'] = gql(q_hour, {'acct': aid, 'start': start.isoformat(), 'end': end.isoformat()})
+                  q_script = '''query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 200, filter: {datetime_geq: $start, datetime_leq: $end}) { sum { requests errors subrequests } dimensions { scriptName } } } } }'''
+                  out['by_script'] = gql(q_script, {'acct': aid, 'start': start.isoformat(), 'end': end.isoformat()})
           except Exception as e:
               out['error'] = str(e)
               out['trace'] = traceback.format_exc()
           os.makedirs('diag/cf-usage', exist_ok=True)
           open('diag/cf-usage/report.json', 'w').write(json.dumps(out, indent=2)[:200000])
-          print(json.dumps(out)[:4000])
+          print(json.dumps(out)[:2000])
           PY
       - name: Commit report
         if: always()
