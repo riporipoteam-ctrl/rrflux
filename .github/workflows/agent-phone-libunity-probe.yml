@@ -1,0 +1,169 @@
+name: Agent phone libunity probe
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-libunity-probe.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install capstone
+        run: python3 -m pip install capstone
+      - name: Download candidate and original splits
+        run: |
+          set -euo pipefail
+          mkdir -p cand orig diag/libunity-probe
+          gh release download fluxrec-android-phone-v1 --pattern 'part-*' --dir cand --clobber
+          cat cand/part-* > candidate.apk
+          rm -rf cand
+          curl -L --fail --retry 3 -o phone.zip 'https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip'
+          mkdir -p origsrc
+          unzip -q -o phone.zip -d origsrc
+          xapk=$(find origsrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          rm -rf phone.zip origsrc
+          ls -l candidate.apk orig
+      - name: Probe libunity crash site
+        run: |
+          python3 - <<'PY'
+          import hashlib, glob, struct, zipfile
+          from capstone import Cs, CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN
+          NL = chr(10)
+          Z = bytes([0])
+          out = []
+          def log(s):
+              out.append(s)
+          with zipfile.ZipFile('candidate.apk') as z:
+              names = z.namelist()
+              cand_lib = z.read('lib/arm64-v8a/libunity.so')
+              cand_main = z.read('lib/arm64-v8a/libmain.so')
+              cand_pairip = z.read('lib/arm64-v8a/libpairipcore.so') if 'lib/arm64-v8a/libpairipcore.so' in names else b''
+              log('candidate dex=' + ','.join(n for n in names if n.endswith('.dex')) + ' libs=' + ','.join(n for n in names if n.endswith('.so')))
+          orig_lib = None
+          for p in sorted(glob.glob('orig/*.apk')):
+              with zipfile.ZipFile(p) as z:
+                  if 'lib/arm64-v8a/libunity.so' in z.namelist():
+                      orig_lib = z.read('lib/arm64-v8a/libunity.so')
+          if orig_lib is None:
+              log('orig libunity not found in orig splits')
+          else:
+              log('cand libunity sha256=%s size=%d' % (hashlib.sha256(cand_lib).hexdigest(), len(cand_lib)))
+              log('orig libunity sha256=%s size=%d identical=%s' % (hashlib.sha256(orig_lib).hexdigest(), len(orig_lib), orig_lib == cand_lib))
+          for needle in ['pairip', 'VMRunner', 'BxlUIMGHW9mOwfxZ', '5lpwtySzcIOj4MQQ', 'ExecuteProgram', 'JNI_OnLoad', 'vmByteCodeFile', 'com/pairip', 'pairipcore']:
+              nb = needle.encode()
+              log('needle %s: libunity=%s libmain=%s' % (needle, nb in cand_lib, nb in cand_main))
+          def parse(data, tag):
+              e_phoff = struct.unpack_from('<Q', data, 0x20)[0]
+              e_phentsize = struct.unpack_from('<H', data, 0x36)[0]
+              e_phnum = struct.unpack_from('<H', data, 0x38)[0]
+              segs = []
+              dyn = None
+              for i in range(e_phnum):
+                  off = e_phoff + i * e_phentsize
+                  p_type, p_flags, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_align = struct.unpack_from('<IIQQQQQQ', data, off)
+                  if p_type == 1:
+                      segs.append((p_vaddr, p_offset, p_filesz, p_flags))
+                  elif p_type == 2:
+                      dyn = (p_offset, p_filesz)
+              def read_vaddr(va, n):
+                  for v, o, sz, fl in segs:
+                      if v <= va < v + sz:
+                          d = o + (va - v)
+                          return data[d:d + min(n, v + sz - va)]
+                  return b''
+              needed = []
+              if dyn:
+                  doff, dsz = dyn
+                  entries = []
+                  for i in range(dsz // 16):
+                      d_tag, d_val = struct.unpack_from('<qQ', data, doff + i * 16)
+                      entries.append((d_tag, d_val))
+                      if d_tag == 0:
+                          break
+                  strtab = None
+                  for d_tag, d_val in entries:
+                      if d_tag == 5:
+                          strtab = d_val
+                  if strtab:
+                      sd = read_vaddr(strtab, 8192)
+                      for d_tag, d_val in entries:
+                          if d_tag == 1:
+                              e = sd.find(Z, d_val)
+                              if e < 0:
+                                  e = len(sd)
+                              needed.append(sd[d_val:e].decode('utf-8', 'replace'))
+              log('%s DT_NEEDED=%s' % (tag, needed))
+              return segs, read_vaddr
+          segs, read_unity = parse(cand_lib, 'libunity')
+          parse(cand_main, 'libmain')
+          if cand_pairip:
+              parse(cand_pairip, 'libpairipcore')
+          def sections(data):
+              e_shoff = struct.unpack_from('<Q', data, 0x28)[0]
+              e_shentsize = struct.unpack_from('<H', data, 0x3a)[0]
+              e_shnum = struct.unpack_from('<H', data, 0x3c)[0]
+              e_shstrndx = struct.unpack_from('<H', data, 0x3e)[0]
+              res = []
+              if not e_shoff or not e_shnum:
+                  return res
+              shstr_off = struct.unpack_from('<Q', data, e_shoff + e_shstrndx * e_shentsize + 0x18)[0]
+              for i in range(e_shnum):
+                  off = e_shoff + i * e_shentsize
+                  sh_name, sh_type = struct.unpack_from('<II', data, off)
+                  sh_flags, sh_addr, sh_offset, sh_size = struct.unpack_from('<QQQQ', data, off + 8)
+                  e = data.find(Z, shstr_off + sh_name)
+                  nm = data[shstr_off + sh_name:e].decode('utf-8', 'replace')
+                  res.append((nm, sh_addr, sh_offset, sh_size, sh_type))
+              return res
+          secs = sections(cand_lib)
+          for nm, addr, off, size, typ in secs:
+              if addr and addr <= 0x62d610 < addr + size:
+                  log('crash vaddr 0x62d610 in section %s addr=0x%x size=0x%x' % (nm, addr, size))
+          for nm, addr, off, size, typ in secs:
+              if nm.startswith('.init_array'):
+                  n = size // 8
+                  vals = struct.unpack_from('<%dQ' % n, cand_lib, off)
+                  log('%s at 0x%x entries: %s' % (nm, addr, ','.join('0x%x' % v for v in vals[:20])))
+                  for v in vals[:20]:
+                      log('  init[0x%x] head=%s' % (v, read_unity(v, 16).hex()))
+          base = 0x62d610
+          blob = read_unity(base - 0x40, 0x100)
+          log('libunity bytes 0x%x..: %s' % (base - 0x40, blob.hex()))
+          md = Cs(CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN)
+          for ins in md.disasm(blob, base - 0x40):
+              mark = '  <== CRASH' if ins.address == base else ''
+              log('  0x%x: %-10s %s%s' % (ins.address, ins.mnemonic, ins.op_str, mark))
+          log('bytes at crash pc: ' + read_unity(base, 16).hex())
+          open('diag/libunity-probe/libunity-probe.txt', 'w').write(NL.join(out) + NL)
+          print(NL.join(out))
+          PY
+      - name: Upload probe logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libunity-probe
+          path: diag/libunity-probe/
+          retention-days: 7
+      - name: Commit probe logs
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/libunity-probe || true
+          git commit -m 'Add libunity probe logs' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
