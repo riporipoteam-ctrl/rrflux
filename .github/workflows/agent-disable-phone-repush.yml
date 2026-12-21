@@ -1,0 +1,44 @@
+name: Disable phone patch on push
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-disable-phone-repush.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  disable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+          fetch-depth: 0
+      - name: Rewrite trigger to workflow_dispatch only
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          p = '.github/workflows/agent-phone-pairip-patch.yml'
+          s = open(p).read()
+          old = "on:\n  push:\n    branches: [agent/android-phone-patch]\n    paths-ignore:\n      - 'diag/**'\n  workflow_dispatch: {}\n"
+          new = "on:\n  workflow_dispatch: {}\n"
+          if old in s:
+              s = s.replace(old, new, 1)
+              open(p, 'w').write(s)
+              print('rewrote trigger')
+          elif 'on:\n  workflow_dispatch: {}' in s:
+              print('already disabled')
+          else:
+              raise SystemExit('trigger block not found')
+          PY
+          git diff -- .github/workflows/agent-phone-pairip-patch.yml | head -30
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .github/workflows/agent-phone-pairip-patch.yml
+          git diff --cached --quiet || git commit -m 'Stop phone pairip patch workflow from clobbering release on every branch push'
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
