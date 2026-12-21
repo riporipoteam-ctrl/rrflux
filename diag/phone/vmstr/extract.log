@@ -1,0 +1,54 @@
++ curl -L --fail --retry 3 --retry-all-errors -o /home/runner/work/_temp/phone.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0           00:01              0  0      0   0      0   0      0      0      0           00:01              0  0      0   0      0   0      0      0      0           00:01              0
+  0      0   0      0   0      0      0      0           00:01              0 10  1.34G  10 149.4M   0      0 55.67M      0   00:24   00:02   00:22 149.4M 22  1.34G  22 305.7M   0      0 82.98M      0   00:16   00:03   00:13 152.9M 32  1.34G  32 451.7M   0      0 96.46M      0   00:14   00:04   00:10 150.6M 45  1.34G  45 620.0M   0      0 108.9M      0   00:12   00:05   00:07 154.8M 56  1.34G  56 781.7M   0      0 116.8M      0   00:11   00:06   00:05 156.2M 67  1.34G  67 930.0M   0      0 120.1M      0   00:11   00:07   00:04 154.4M 79  1.34G  79  1.06G   0      0 124.6M      0   00:11   00:08   00:03 154.9M 89  1.34G  89  1.20G   0      0 125.9M      0   00:10   00:09   00:01 153.0M100  1.34G 100  1.34G   0      0 127.9M      0   00:10   00:10         153.0M100  1.34G 100  1.34G   0      0 127.9M      0   00:10   00:10         153.0M100  1.34G 100  1.34G   0      0 127.9M      0   00:10   00:10         153.0M
++ unzip -q -o /home/runner/work/_temp/phone.zip -d xapk-input
++ find xapk-input -maxdepth 3 -type f
++ head -40
+xapk-input/__MACOSX/._RecRoom_2026032301.xapk
+xapk-input/RecRoom_2026032301.xapk
+++ find xapk-input -type f -name '*.xapk' -printf '%s %p\n'
+++ sort -nr
+++ head -1
+++ cut '-d ' -f2-
++ xapk=xapk-input/RecRoom_2026032301.xapk
++ echo xapk=xapk-input/RecRoom_2026032301.xapk
+xapk=xapk-input/RecRoom_2026032301.xapk
++ unzip -q -o xapk-input/RecRoom_2026032301.xapk '*com.AgainstGravity.RecRoom.apk' -d base-apk
+++ find base-apk -name com.AgainstGravity.RecRoom.apk -print -quit
++ base=base-apk/com.AgainstGravity.RecRoom.apk
+++ stat -c %s base-apk/com.AgainstGravity.RecRoom.apk
++ echo 'base=base-apk/com.AgainstGravity.RecRoom.apk (41707077 bytes)'
+base=base-apk/com.AgainstGravity.RecRoom.apk (41707077 bytes)
++ unzip -q -o base-apk/com.AgainstGravity.RecRoom.apk 'assets/*' -d assets-out
++ ls -l assets-out/assets
++ head -100
+total 2828
+-rw-r--r-- 1 runner runner 104513 Jan  1  1981 47Lvbov0NBpihlrA
+-rw-r--r-- 1 runner runner 228051 Jan  1  1981 5lpwtySzcIOj4MQQ
+-rw-r--r-- 1 runner runner 106056 Jan  1  1981 ArV96tgKdlKI82ku
+-rw-r--r-- 1 runner runner 213427 Jan  1  1981 BxlUIMGHW9mOwfxZ
+-rw-r--r-- 1 runner runner 104231 Jan  1  1981 CqI3nm31tgXfoIWC
+-rw-r--r-- 1 runner runner 109613 Jan  1  1981 GvAy96OfkCwQJNm6
+-rw-r--r-- 1 runner runner 104300 Jan  1  1981 KTduELQ90AZXmaAx
+-rw-r--r-- 1 runner runner 109846 Jan  1  1981 KY3zok6GL4FyZtl2
+-rw-r--r-- 1 runner runner  77752 Jan  1  1981 LVZL3UUodtHyeVbe
+-rw-r--r-- 1 runner runner 104653 Jan  1  1981 LpUoLcUR5A5Bdyhf
+-rw-r--r-- 1 runner runner 102744 Jan  1  1981 QIBkEngs6QUOZ1MA
+-rw-r--r-- 1 runner runner 105203 Jan  1  1981 V4QGLaMUCVArGy1a
+-rw-r--r-- 1 runner runner 104150 Jan  1  1981 YBaHxB8956aXorAJ
+-rw-r--r-- 1 runner runner 214133 Jan  1  1981 aqiCFa7vWcda4X9m
+-rw-r--r-- 1 runner runner 108374 Jan  1  1981 axwskI4afIyzrum7
+drwxr-xr-x 3 runner runner   4096 Dec 21 11:43 bin
+-rw-r--r-- 1 runner runner 105479 Jan  1  1981 dKZRADNXq3jerSZY
+-rw-r--r-- 1 runner runner 102989 Jan  1  1981 gXeGBlYMyCGAVRKc
+-rw-r--r-- 1 runner runner    172 Jan  1  1981 info.txt
+-rw-r--r-- 1 runner runner 106249 Jan  1  1981 lBKiWbcWs2d5fpLX
+-rw-r--r-- 1 runner runner 104396 Jan  1  1981 lzWzuU4PcS97FuCL
+-rw-r--r-- 1 runner runner 106771 Jan  1  1981 qNJjvve00jiBUj2u
+-rw-r--r-- 1 runner runner 105986 Jan  1  1981 sSZ2IN4fIRK4Pzjg
+-rw-r--r-- 1 runner runner 104456 Jan  1  1981 u66tWGkeqcWw8vS9
+-rw-r--r-- 1 runner runner 103620 Jan  1  1981 vCk6uU8PNETFpU93
+-rw-r--r-- 1 runner runner 103780 Jan  1  1981 xkwdEqPWdkAEqQDo
++ exit 0
