@@ -1,0 +1,5 @@
+  7907652  1981-01-01 01:01   classes2.dex
+  8095476  1981-01-01 01:01   classes.dex
+462670128  1981-01-01 01:01   lib/arm64-v8a/libil2cpp.so
+ 50516204  1981-01-01 01:01   assets/bin/Data/Managed/Metadata/global-metadata.dat
+     5084  2026-12-21 18:21   classes3.dex

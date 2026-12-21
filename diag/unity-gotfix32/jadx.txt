@@ -1,0 +1,7 @@
+jadx_url=https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip
+hitdex=work/dex/classes.dex
+INFO  - loading ...
+INFO  - Saving class 'com.google.android.play.core.assetpacks.AssetPackManager' to file '/home/runner/work/rrflux/rrflux/work/src/sources/com/google/android/play/core/assetpacks/AssetPackManager.java'
+INFO  - done
+INFO  - loading ...
+ERROR - Incorrect arguments: Input class not found: com.google.android.play.core.assetpacks.AssetPackManagerImpl
