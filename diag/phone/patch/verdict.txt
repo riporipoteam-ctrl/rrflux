@@ -32,3 +32,5 @@ FAIL: game activity is not foreground
 FAIL: game activity is not foreground
       topResumedActivity=ActivityRecord{cb88d29 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
 FAIL: game activity is not foreground
+      topResumedActivity=ActivityRecord{6fa0cc1 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
+FAIL: game activity is not foreground
