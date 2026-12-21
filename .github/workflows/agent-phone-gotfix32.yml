@@ -1,0 +1,92 @@
+name: Agent phone gotfix32 asset pack analysis
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix32.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Find gotfix20 run id
+        id: find
+        run: |
+          set -euo pipefail
+          rid=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/riporipoteam-ctrl/rrflux/actions/workflows/agent-phone-gotfix20.yml/runs?per_page=1&branch=agent/android-phone-patch" | python3 -c "import sys,json; print(json.load(sys.stdin)['workflow_runs'][0]['id'])")
+          echo "run_id=$rid" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot20-candidate
+          run-id: ${{ steps.find.outputs.run_id }}
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Analyze asset pack references
+        run: |
+          set -euo pipefail
+          mkdir -p work/dex diag/unity-gotfix32
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          unzip -l candidate.apk | grep -E 'classes[0-9]*[.]dex|global-metadata|libil2cpp' | tee diag/unity-gotfix32/entries.txt
+          unzip -q -o candidate.apk 'classes*.dex' -d work/dex
+          for f in work/dex/classes*.dex; do
+            echo "=== $f ==="
+            strings -a "$f" | grep -i -E 'play/core/assetpacks|AssetPackManager|OutfitsAssetPack|assetpack' | sort -u | head -120
+          done > diag/unity-gotfix32/dex-assetpack.txt 2>&1 || true
+          unzip -p candidate.apk 'classes*.dex' | strings -a | grep -oE 'Lcom/google/android/play/core/assetpacks/[A-Za-z0-9_$]+;' | sort -u | head -150 > diag/unity-gotfix32/assetpacks-classes.txt || true
+          unzip -p candidate.apk 'classes*.dex' | strings -a | grep -a -E 'OutfitsAssetPack' | sort -u | head -30 > diag/unity-gotfix32/dex-outfits.txt || true
+          unzip -p candidate.apk 'assets/bin/Data/Managed/Metadata/global-metadata.dat' > work/gm.dat 2> diag/unity-gotfix32/gm.err || true
+          ls -l work/gm.dat | tee diag/unity-gotfix32/gm.err
+          strings -a work/gm.dat | grep -a -E 'OutfitsAssetPack|Waiting for asset pack|UnityDataAssetPack|UnityStreamingAssetsPack|asset pack' | sort -u | head -100 > diag/unity-gotfix32/metadata-strings.txt || true
+      - name: Manifest metadata
+        run: |
+          set -euo pipefail
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q -o bt.zip -d bt
+          a2=$(find bt -name aapt2 | head -1)
+          "$a2" dump xmltree --file AndroidManifest.xml candidate.apk > diag/unity-gotfix32/manifest.txt 2>&1 || true
+          grep -a -i -E 'meta-data|split|asset|pack' diag/unity-gotfix32/manifest.txt | head -150 > diag/unity-gotfix32/manifest-filtered.txt || true
+      - name: Decompile play core assetpacks
+        run: |
+          set -euo pipefail
+          rel=$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest)
+          url=$(printf '%s' "$rel" | python3 -c 'import sys,json; d=json.load(sys.stdin); print([a["browser_download_url"] for a in d["assets"] if a["name"].endswith(".zip")][0])')
+          echo "jadx_url=$url" | tee diag/unity-gotfix32/jadx.txt
+          curl -fsSL -o jadx.zip "$url"
+          unzip -q -o jadx.zip -d jadx
+          chmod +x jadx/bin/jadx
+          hitdex=$(grep -l -a 'Lcom/google/android/play/core/assetpacks/AssetPackManager;' work/dex/classes*.dex | head -1 || true)
+          echo "hitdex=$hitdex" | tee -a diag/unity-gotfix32/jadx.txt
+          if [ -n "$hitdex" ]; then
+            jadx/bin/jadx -d work/src --single-class com.google.android.play.core.assetpacks.AssetPackManager "$hitdex" >> diag/unity-gotfix32/jadx.txt 2>&1 || true
+            jadx/bin/jadx -d work/src --single-class com.google.android.play.core.assetpacks.AssetPackManagerImpl "$hitdex" >> diag/unity-gotfix32/jadx.txt 2>&1 || true
+            for j in $(find work/src -name 'AssetPackManager*.java' | head -4); do echo "=== $j ==="; sed -n '1,220p' "$j"; done > diag/unity-gotfix32/assetpack-java.txt 2>&1 || true
+          fi
+          wc -c diag/unity-gotfix32/* || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot32-analysis
+          path: diag/unity-gotfix32/
+          retention-days: 7
+      - name: Commit analysis
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag/unity-gotfix32 || true
+          git commit -m "Add unity GOT fixup 32 asset pack analysis" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
