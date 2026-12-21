@@ -45,10 +45,10 @@ jobs:
                   aid = out['accounts'][0]['id']
                   end = datetime.datetime.now(datetime.timezone.utc)
                   start = end - datetime.timedelta(hours=24)
-                  q1 = '''query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 1000, filter: {datetime_geq: $start, datetime_leq: $end}) { sum { requests errors subrequests } dimensions { scriptName } } } } }'''
-                  q2 = '''query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 1000, filter: {datetime_geq: $start, datetime_leq: $end}) { sum { requests errors subrequests } dimensions { scriptName datetimeHour } } } } }'''
-                  out['by_script'] = gql(aid, q1, start, end)
-                  out['by_script_hour'] = gql(aid, q2, start, end)
+                  q_path = '''query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 500, filter: {datetime_geq: $start, datetime_leq: $end, scriptName: "api"}) { sum { requests errors subrequests } dimensions { clientRequestPath } } } } }'''
+                  q_hour = '''query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 200, filter: {datetime_geq: $start, datetime_leq: $end, scriptName: "api"}) { sum { requests errors subrequests } dimensions { datetimeHour } } } } }'''
+                  out['api_paths'] = gql(aid, q_path, start, end)
+                  out['api_hours'] = gql(aid, q_hour, start, end)
           except Exception as e:
               out['error'] = str(e)
               out['trace'] = traceback.format_exc()
