@@ -1,4 +1,4 @@
 0000000000000340 T ExecuteProgram
-0000000000000384 T JNI_OnLoad
-00000000000003c0 T JNI_OnUnload
+00000000000003c0 T JNI_OnLoad
+00000000000003f0 T JNI_OnUnload
                  U __android_log_print

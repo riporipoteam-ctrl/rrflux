@@ -1,0 +1,497 @@
+aarch64-linux-gnu-objdump: orig-libpairipcore.so: error: bad subsection length (9025 > max=1188)
+aarch64-linux-gnu-objdump: orig-libpairipcore.so: error: could not parse subsection at offset 24
+
+orig-libpairipcore.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+000000000005a460 <.text+0x43df0>:
+   5a460:	d10683ff 	sub	sp, sp, #0x1a0
+   5a464:	a9147bfd 	stp	x29, x30, [sp, #320]
+   5a468:	a9156ffc 	stp	x28, x27, [sp, #336]
+   5a46c:	a91667fa 	stp	x26, x25, [sp, #352]
+   5a470:	a9175ff8 	stp	x24, x23, [sp, #368]
+   5a474:	a91857f6 	stp	x22, x21, [sp, #384]
+   5a478:	aa0003f6 	mov	x22, x0
+   5a47c:	d503201f 	nop
+   5a480:	1014da40 	adr	x0, 83fc8 <fmod@plt+0xa838>
+   5a484:	a9194ff4 	stp	x20, x19, [sp, #400]
+   5a488:	d53bd05a 	mrs	x26, tpidr_el0
+   5a48c:	f9401748 	ldr	x8, [x26, #40]
+   5a490:	aa0203f3 	mov	x19, x2
+   5a494:	aa0103f4 	mov	x20, x1
+   5a498:	f9009fe8 	str	x8, [sp, #312]
+   5a49c:	97ff3e64 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a4a0:	39400008 	ldrb	w8, [x0]
+   5a4a4:	7100051f 	cmp	w8, #0x1
+   5a4a8:	540030c1 	b.ne	5aac0 <ExecuteProgram@@Base+0x660>  // b.any
+   5a4ac:	d503201f 	nop
+   5a4b0:	1014d9c0 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5a4b4:	97ff3e5e 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a4b8:	f9400015 	ldr	x21, [x0]
+   5a4bc:	b4002eb5 	cbz	x21, 5aa90 <ExecuteProgram@@Base+0x630>
+   5a4c0:	d0000149 	adrp	x9, 84000 <fmod@plt+0xa870>
+   5a4c4:	9131e929 	add	x9, x9, #0xc7a
+   5a4c8:	f100029f 	cmp	x20, #0x0
+   5a4cc:	3940012a 	ldrb	w10, [x9]
+   5a4d0:	fa400a64 	ccmp	x19, #0x0, #0x4, eq	// eq = none
+   5a4d4:	1a9f07e8 	cset	w8, ne	// ne = any
+   5a4d8:	7100055f 	cmp	w10, #0x1
+   5a4dc:	54002da1 	b.ne	5aa90 <ExecuteProgram@@Base+0x630>  // b.any
+   5a4e0:	d1002929 	sub	x9, x9, #0xa
+   5a4e4:	f940f92a 	ldr	x10, [x9, #496]
+   5a4e8:	b4002d4a 	cbz	x10, 5aa90 <ExecuteProgram@@Base+0x630>
+   5a4ec:	b4002d36 	cbz	x22, 5aa90 <ExecuteProgram@@Base+0x630>
+   5a4f0:	37002d08 	tbnz	w8, #0, 5aa90 <ExecuteProgram@@Base+0x630>
+   5a4f4:	f940f528 	ldr	x8, [x9, #488]
+   5a4f8:	b4002cc8 	cbz	x8, 5aa90 <ExecuteProgram@@Base+0x630>
+   5a4fc:	aa1603e0 	mov	x0, x22
+   5a500:	94007c8c 	bl	79730 <strlen@plt>
+   5a504:	b100201f 	cmn	x0, #0x8
+   5a508:	540035e2 	b.cs	5abc4 <ExecuteProgram@@Base+0x764>  // b.hs, b.nlast
+   5a50c:	aa0003f7 	mov	x23, x0
+   5a510:	f1005c1f 	cmp	x0, #0x17
+   5a514:	540000e2 	b.cs	5a530 <ExecuteProgram@@Base+0xd0>  // b.hs, b.nlast
+   5a518:	531f7ae8 	lsl	w8, w23, #1
+   5a51c:	9103c3e9 	add	x9, sp, #0xf0
+   5a520:	b2400138 	orr	x24, x9, #0x1
+   5a524:	3903c3e8 	strb	w8, [sp, #240]
+   5a528:	b5000197 	cbnz	x23, 5a558 <ExecuteProgram@@Base+0xf8>
+   5a52c:	1400000f 	b	5a568 <ExecuteProgram@@Base+0x108>
+   5a530:	b2400ae8 	orr	x8, x23, #0x7
+   5a534:	52800349 	mov	w9, #0x1a                  	// #26
+   5a538:	f1005d1f 	cmp	x8, #0x17
+   5a53c:	9a880539 	csinc	x25, x9, x8, eq	// eq = none
+   5a540:	aa1903e0 	mov	x0, x25
+   5a544:	94007b47 	bl	79260 <JNI_OnLoad@@Base+0x3bb4>
+   5a548:	b2400328 	orr	x8, x25, #0x1
+   5a54c:	aa0003f8 	mov	x24, x0
+   5a550:	a90f83f7 	stp	x23, x0, [sp, #248]
+   5a554:	f9007be8 	str	x8, [sp, #240]
+   5a558:	aa1803e0 	mov	x0, x24
+   5a55c:	aa1603e1 	mov	x1, x22
+   5a560:	aa1703e2 	mov	x2, x23
+   5a564:	94007bfb 	bl	79550 <memcpy@plt>
+   5a568:	d503201f 	nop
+   5a56c:	1014d2e0 	adr	x0, 83fc8 <fmod@plt+0xa838>
+   5a570:	38376b1f 	strb	wzr, [x24, x23]
+   5a574:	97ff3e2e 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a578:	39400008 	ldrb	w8, [x0]
+   5a57c:	7100051f 	cmp	w8, #0x1
+   5a580:	54002ba1 	b.ne	5aaf4 <ExecuteProgram@@Base+0x694>  // b.any
+   5a584:	d503201f 	nop
+   5a588:	1014d300 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5a58c:	97ff3e28 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a590:	f9400000 	ldr	x0, [x0]
+   5a594:	3943c3e8 	ldrb	w8, [sp, #240]
+   5a598:	f9400009 	ldr	x9, [x0]
+   5a59c:	f94083ea 	ldr	x10, [sp, #256]
+   5a5a0:	7200011f 	tst	w8, #0x1
+   5a5a4:	9103c3e8 	add	x8, sp, #0xf0
+   5a5a8:	f9429d29 	ldr	x9, [x9, #1336]
+   5a5ac:	9a881541 	csinc	x1, x10, x8, ne	// ne = any
+   5a5b0:	d63f0120 	blr	x9
+   5a5b4:	aa0003f6 	mov	x22, x0
+   5a5b8:	d503201f 	nop
+   5a5bc:	1014d060 	adr	x0, 83fc8 <fmod@plt+0xa838>
+   5a5c0:	97ff3e1b 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a5c4:	39400008 	ldrb	w8, [x0]
+   5a5c8:	7100051f 	cmp	w8, #0x1
+   5a5cc:	54002b01 	b.ne	5ab2c <ExecuteProgram@@Base+0x6cc>  // b.any
+   5a5d0:	d503201f 	nop
+   5a5d4:	1014d0a0 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5a5d8:	97ff3e15 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a5dc:	f9400017 	ldr	x23, [x0]
+   5a5e0:	9101c3e8 	add	x8, sp, #0x70
+   5a5e4:	b0000129 	adrp	x9, 7f000 <fmod@plt+0x5870>
+   5a5e8:	9122c129 	add	x9, x9, #0x8b0
+   5a5ec:	91004118 	add	x24, x8, #0x10
+   5a5f0:	3943c3e8 	ldrb	w8, [sp, #240]
+   5a5f4:	f9003bf6 	str	x22, [sp, #112]
+   5a5f8:	a9085fe9 	stp	x9, x23, [sp, #128]
+   5a5fc:	f90053f8 	str	x24, [sp, #160]
+   5a600:	360000a8 	tbz	w8, #0, 5a614 <ExecuteProgram@@Base+0x1b4>
+   5a604:	f9407be8 	ldr	x8, [sp, #240]
+   5a608:	f94083e0 	ldr	x0, [sp, #256]
+   5a60c:	927ff901 	and	x1, x8, #0xfffffffffffffffe
+   5a610:	97ff3a4c 	bl	28f40 <ExecuteProgram@@Base-0x31520>
+   5a614:	52800220 	mov	w0, #0x11                  	// #17
+   5a618:	94007b26 	bl	792b0 <JNI_OnLoad@@Base+0x3c04>
+   5a61c:	52800d48 	mov	w8, #0x6a                  	// #106
+   5a620:	52800c29 	mov	w9, #0x61                  	// #97
+   5a624:	52800eca 	mov	w10, #0x76                  	// #118
+   5a628:	a9007c1f 	stp	xzr, xzr, [x0]
+   5a62c:	52800d8b 	mov	w11, #0x6c                  	// #108
+   5a630:	3900401f 	strb	wzr, [x0, #16]
+   5a634:	39000008 	strb	w8, [x0]
+   5a638:	39000409 	strb	w9, [x0, #1]
+   5a63c:	3900080a 	strb	w10, [x0, #2]
+   5a640:	528005ea 	mov	w10, #0x2f                  	// #47
+   5a644:	39000c09 	strb	w9, [x0, #3]
+   5a648:	3900100a 	strb	w10, [x0, #4]
+   5a64c:	3900140b 	strb	w11, [x0, #5]
+   5a650:	39001809 	strb	w9, [x0, #6]
+   5a654:	52800dc9 	mov	w9, #0x6e                  	// #110
+   5a658:	39001c09 	strb	w9, [x0, #7]
+   5a65c:	52800ce9 	mov	w9, #0x67                  	// #103
+   5a660:	39002009 	strb	w9, [x0, #8]
+   5a664:	528009e9 	mov	w9, #0x4f                  	// #79
+   5a668:	3900240a 	strb	w10, [x0, #9]
+   5a66c:	39002809 	strb	w9, [x0, #10]
+   5a670:	52800c49 	mov	w9, #0x62                  	// #98
+   5a674:	39002c09 	strb	w9, [x0, #11]
+   5a678:	39003008 	strb	w8, [x0, #12]
+   5a67c:	52800ca8 	mov	w8, #0x65                  	// #101
+   5a680:	39003408 	strb	w8, [x0, #13]
+   5a684:	52800c68 	mov	w8, #0x63                  	// #99
+   5a688:	39003808 	strb	w8, [x0, #14]
+   5a68c:	52800e88 	mov	w8, #0x74                  	// #116
+   5a690:	39003c08 	strb	w8, [x0, #15]
+   5a694:	52800408 	mov	w8, #0x20                  	// #32
+   5a698:	3900401f 	strb	wzr, [x0, #16]
+   5a69c:	3903c3e8 	strb	w8, [sp, #240]
+   5a6a0:	39400008 	ldrb	w8, [x0]
+   5a6a4:	3903c7e8 	strb	w8, [sp, #241]
+   5a6a8:	39400408 	ldrb	w8, [x0, #1]
+   5a6ac:	3903cbe8 	strb	w8, [sp, #242]
+   5a6b0:	39400808 	ldrb	w8, [x0, #2]
+   5a6b4:	3903cfe8 	strb	w8, [sp, #243]
+   5a6b8:	39400c08 	ldrb	w8, [x0, #3]
+   5a6bc:	3903d3e8 	strb	w8, [sp, #244]
+   5a6c0:	39401008 	ldrb	w8, [x0, #4]
+   5a6c4:	3903d7e8 	strb	w8, [sp, #245]
+   5a6c8:	39401408 	ldrb	w8, [x0, #5]
+   5a6cc:	3903dbe8 	strb	w8, [sp, #246]
+   5a6d0:	39401808 	ldrb	w8, [x0, #6]
+   5a6d4:	3903dfe8 	strb	w8, [sp, #247]
+   5a6d8:	39401c08 	ldrb	w8, [x0, #7]
+   5a6dc:	3903e3e8 	strb	w8, [sp, #248]
+   5a6e0:	39402008 	ldrb	w8, [x0, #8]
+   5a6e4:	3903e7e8 	strb	w8, [sp, #249]
+   5a6e8:	39402408 	ldrb	w8, [x0, #9]
+   5a6ec:	3903ebe8 	strb	w8, [sp, #250]
+   5a6f0:	39402808 	ldrb	w8, [x0, #10]
+   5a6f4:	3903efe8 	strb	w8, [sp, #251]
+   5a6f8:	39402c08 	ldrb	w8, [x0, #11]
+   5a6fc:	3903f3e8 	strb	w8, [sp, #252]
+   5a700:	39403008 	ldrb	w8, [x0, #12]
+   5a704:	3903f7e8 	strb	w8, [sp, #253]
+   5a708:	39403408 	ldrb	w8, [x0, #13]
+   5a70c:	3903fbe8 	strb	w8, [sp, #254]
+   5a710:	39403808 	ldrb	w8, [x0, #14]
+   5a714:	3903ffe8 	strb	w8, [sp, #255]
+   5a718:	39403c08 	ldrb	w8, [x0, #15]
+   5a71c:	390407ff 	strb	wzr, [sp, #257]
+   5a720:	390403e8 	strb	w8, [sp, #256]
+   5a724:	97ff3a09 	bl	28f48 <ExecuteProgram@@Base-0x31518>
+   5a728:	3943c3e8 	ldrb	w8, [sp, #240]
+   5a72c:	f94002a9 	ldr	x9, [x21]
+   5a730:	aa1503e0 	mov	x0, x21
+   5a734:	f94083ea 	ldr	x10, [sp, #256]
+   5a738:	7200011f 	tst	w8, #0x1
+   5a73c:	9103c3e8 	add	x8, sp, #0xf0
+   5a740:	f9401929 	ldr	x9, [x9, #48]
+   5a744:	9a881541 	csinc	x1, x10, x8, ne	// ne = any
+   5a748:	d63f0120 	blr	x9
+   5a74c:	aa0003f6 	mov	x22, x0
+   5a750:	d503201f 	nop
+   5a754:	1014c3a0 	adr	x0, 83fc8 <fmod@plt+0xa838>
+   5a758:	97ff3db5 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a75c:	39400008 	ldrb	w8, [x0]
+   5a760:	7100051f 	cmp	w8, #0x1
+   5a764:	54001fc1 	b.ne	5ab5c <ExecuteProgram@@Base+0x6fc>  // b.any
+   5a768:	d503201f 	nop
+   5a76c:	1014c3e0 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5a770:	97ff3daf 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a774:	f9400017 	ldr	x23, [x0]
+   5a778:	b0000129 	adrp	x9, 7f000 <fmod@plt+0x5870>
+   5a77c:	9122c129 	add	x9, x9, #0x8b0
+   5a780:	9102c3e8 	add	x8, sp, #0xb0
+   5a784:	a90c5fe9 	stp	x9, x23, [sp, #192]
+   5a788:	3943c3e9 	ldrb	w9, [sp, #240]
+   5a78c:	91004119 	add	x25, x8, #0x10
+   5a790:	f9005bf6 	str	x22, [sp, #176]
+   5a794:	f90073f9 	str	x25, [sp, #224]
+   5a798:	360000c9 	tbz	w9, #0, 5a7b0 <ExecuteProgram@@Base+0x350>
+   5a79c:	f9407be8 	ldr	x8, [sp, #240]
+   5a7a0:	f94083e0 	ldr	x0, [sp, #256]
+   5a7a4:	927ff901 	and	x1, x8, #0xfffffffffffffffe
+   5a7a8:	97ff39e6 	bl	28f40 <ExecuteProgram@@Base-0x31520>
+   5a7ac:	f9405bf6 	ldr	x22, [sp, #176]
+   5a7b0:	f94002a8 	ldr	x8, [x21]
+   5a7b4:	aa1503e0 	mov	x0, x21
+   5a7b8:	2a1303e1 	mov	w1, w19
+   5a7bc:	aa1603e2 	mov	x2, x22
+   5a7c0:	aa1f03e3 	mov	x3, xzr
+   5a7c4:	f942b108 	ldr	x8, [x8, #1376]
+   5a7c8:	d63f0100 	blr	x8
+   5a7cc:	aa0003f6 	mov	x22, x0
+   5a7d0:	d503201f 	nop
+   5a7d4:	1014bfa0 	adr	x0, 83fc8 <fmod@plt+0xa838>
+   5a7d8:	97ff3d95 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a7dc:	39400008 	ldrb	w8, [x0]
+   5a7e0:	7100051f 	cmp	w8, #0x1
+   5a7e4:	54001d41 	b.ne	5ab8c <ExecuteProgram@@Base+0x72c>  // b.any
+   5a7e8:	d503201f 	nop
+   5a7ec:	1014bfe0 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5a7f0:	97ff3d8f 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a7f4:	f9400017 	ldr	x23, [x0]
+   5a7f8:	9100c3e8 	add	x8, sp, #0x30
+   5a7fc:	b0000129 	adrp	x9, 7f000 <fmod@plt+0x5870>
+   5a800:	9122c129 	add	x9, x9, #0x8b0
+   5a804:	9100411b 	add	x27, x8, #0x10
+   5a808:	f9001bf6 	str	x22, [sp, #48]
+   5a80c:	a9045fe9 	stp	x9, x23, [sp, #64]
+   5a810:	f90033fb 	str	x27, [sp, #96]
+   5a814:	b4000b93 	cbz	x19, 5a984 <ExecuteProgram@@Base+0x524>
+   5a818:	9103c3e8 	add	x8, sp, #0xf0
+   5a81c:	d503201f 	nop
+   5a820:	1014be40 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5a824:	a900e7fb 	stp	x27, x25, [sp, #8]
+   5a828:	9100411b 	add	x27, x8, #0x10
+   5a82c:	a901ebf8 	stp	x24, x26, [sp, #24]
+   5a830:	97ff3d7f 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a834:	aa0003f6 	mov	x22, x0
+   5a838:	aa1f03e8 	mov	x8, xzr
+   5a83c:	d503201f 	nop
+   5a840:	1014bc57 	adr	x23, 83fc8 <fmod@plt+0xa838>
+   5a844:	d000015c 	adrp	x28, 84000 <fmod@plt+0xa870>
+   5a848:	9133639c 	add	x28, x28, #0xcd8
+   5a84c:	5280003d 	mov	w29, #0x1                   	// #1
+   5a850:	14000009 	b	5a874 <ExecuteProgram@@Base+0x414>
+   5a854:	52800408 	mov	w8, #0x20                  	// #32
+   5a858:	f9400009 	ldr	x9, [x0]
+   5a85c:	f8686928 	ldr	x8, [x9, x8]
+   5a860:	d63f0100 	blr	x8
+   5a864:	93407fa8 	sxtw	x8, w29
+   5a868:	110007bd 	add	w29, w29, #0x1
+   5a86c:	eb08027f 	cmp	x19, x8
+   5a870:	54000849 	b.ls	5a978 <ExecuteProgram@@Base+0x518>  // b.plast
+   5a874:	f9401bf8 	ldr	x24, [sp, #48]
+   5a878:	f8687a99 	ldr	x25, [x20, x8, lsl #3]
+   5a87c:	aa1703e0 	mov	x0, x23
+   5a880:	97ff3d6b 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a884:	39400008 	ldrb	w8, [x0]
+   5a888:	7100051f 	cmp	w8, #0x1
+   5a88c:	54000521 	b.ne	5a930 <ExecuteProgram@@Base+0x4d0>  // b.any
+   5a890:	f94002c0 	ldr	x0, [x22]
+   5a894:	f9400381 	ldr	x1, [x28]
+   5a898:	f9403b82 	ldr	x2, [x28, #112]
+   5a89c:	aa1903e3 	mov	x3, x25
+   5a8a0:	97fff2f3 	bl	5746c <ExecuteProgram@@Base-0x2ff4>
+   5a8a4:	aa0003f9 	mov	x25, x0
+   5a8a8:	aa1703e0 	mov	x0, x23
+   5a8ac:	97ff3d60 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a8b0:	39400008 	ldrb	w8, [x0]
+   5a8b4:	7100051f 	cmp	w8, #0x1
+   5a8b8:	54000501 	b.ne	5a958 <ExecuteProgram@@Base+0x4f8>  // b.any
+   5a8bc:	f94002da 	ldr	x26, [x22]
+   5a8c0:	b0000128 	adrp	x8, 7f000 <fmod@plt+0x5870>
+   5a8c4:	9122c108 	add	x8, x8, #0x8b0
+   5a8c8:	f9007bf9 	str	x25, [sp, #240]
+   5a8cc:	a9106be8 	stp	x8, x26, [sp, #256]
+   5a8d0:	510007a2 	sub	w2, w29, #0x1
+   5a8d4:	aa1503e0 	mov	x0, x21
+   5a8d8:	f90093fb 	str	x27, [sp, #288]
+   5a8dc:	aa1803e1 	mov	x1, x24
+   5a8e0:	aa1903e3 	mov	x3, x25
+   5a8e4:	f94002a8 	ldr	x8, [x21]
+   5a8e8:	f942b908 	ldr	x8, [x8, #1392]
+   5a8ec:	d63f0100 	blr	x8
+   5a8f0:	f9407be8 	ldr	x8, [sp, #240]
+   5a8f4:	f9007bff 	str	xzr, [sp, #240]
+   5a8f8:	b4000108 	cbz	x8, 5a918 <ExecuteProgram@@Base+0x4b8>
+   5a8fc:	f94093e0 	ldr	x0, [sp, #288]
+   5a900:	f90017e8 	str	x8, [sp, #40]
+   5a904:	b40015c0 	cbz	x0, 5abbc <ExecuteProgram@@Base+0x75c>
+   5a908:	f9400008 	ldr	x8, [x0]
+   5a90c:	9100a3e1 	add	x1, sp, #0x28
+   5a910:	f9401908 	ldr	x8, [x8, #48]
+   5a914:	d63f0100 	blr	x8
+   5a918:	f94093e0 	ldr	x0, [sp, #288]
+   5a91c:	eb1b001f 	cmp	x0, x27
+   5a920:	54fff9a0 	b.eq	5a854 <ExecuteProgram@@Base+0x3f4>  // b.none
+   5a924:	b4fffa00 	cbz	x0, 5a864 <ExecuteProgram@@Base+0x404>
+   5a928:	52800508 	mov	w8, #0x28                  	// #40
+   5a92c:	17ffffcb 	b	5a858 <ExecuteProgram@@Base+0x3f8>
+   5a930:	940000a6 	bl	5abc8 <ExecuteProgram@@Base+0x768>
+   5a934:	aa0003fa 	mov	x26, x0
+   5a938:	f90002c0 	str	x0, [x22]
+   5a93c:	aa1703e0 	mov	x0, x23
+   5a940:	97ff3d3b 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a944:	aa0003e8 	mov	x8, x0
+   5a948:	aa1a03e0 	mov	x0, x26
+   5a94c:	52800029 	mov	w9, #0x1                   	// #1
+   5a950:	39000109 	strb	w9, [x8]
+   5a954:	17ffffd0 	b	5a894 <ExecuteProgram@@Base+0x434>
+   5a958:	9400009c 	bl	5abc8 <ExecuteProgram@@Base+0x768>
+   5a95c:	aa0003fa 	mov	x26, x0
+   5a960:	f90002c0 	str	x0, [x22]
+   5a964:	aa1703e0 	mov	x0, x23
+   5a968:	97ff3d31 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5a96c:	52800028 	mov	w8, #0x1                   	// #1
+   5a970:	39000008 	strb	w8, [x0]
+   5a974:	17ffffd3 	b	5a8c0 <ExecuteProgram@@Base+0x460>
+   5a978:	a941ebf8 	ldp	x24, x26, [sp, #24]
+   5a97c:	f9401bf6 	ldr	x22, [sp, #48]
+   5a980:	a940e7fb 	ldp	x27, x25, [sp, #8]
+   5a984:	d0000148 	adrp	x8, 84000 <fmod@plt+0xa870>
+   5a988:	91396108 	add	x8, x8, #0xe58
+   5a98c:	f9403be3 	ldr	x3, [sp, #112]
+   5a990:	a9400901 	ldp	x1, x2, [x8]
+   5a994:	aa1503e0 	mov	x0, x21
+   5a998:	aa1603e4 	mov	x4, x22
+   5a99c:	940059c5 	bl	710b0 <ExecuteProgram@@Base+0x16c50>
+   5a9a0:	f9401be8 	ldr	x8, [sp, #48]
+   5a9a4:	f9001bff 	str	xzr, [sp, #48]
+   5a9a8:	b4000108 	cbz	x8, 5a9c8 <ExecuteProgram@@Base+0x568>
+   5a9ac:	f94033e0 	ldr	x0, [sp, #96]
+   5a9b0:	f9007be8 	str	x8, [sp, #240]
+   5a9b4:	b4001040 	cbz	x0, 5abbc <ExecuteProgram@@Base+0x75c>
+   5a9b8:	f9400008 	ldr	x8, [x0]
+   5a9bc:	9103c3e1 	add	x1, sp, #0xf0
+   5a9c0:	f9401908 	ldr	x8, [x8, #48]
+   5a9c4:	d63f0100 	blr	x8
+   5a9c8:	f94033e0 	ldr	x0, [sp, #96]
+   5a9cc:	eb1b001f 	cmp	x0, x27
+   5a9d0:	54000080 	b.eq	5a9e0 <ExecuteProgram@@Base+0x580>  // b.none
+   5a9d4:	b40000e0 	cbz	x0, 5a9f0 <ExecuteProgram@@Base+0x590>
+   5a9d8:	52800508 	mov	w8, #0x28                  	// #40
+   5a9dc:	14000002 	b	5a9e4 <ExecuteProgram@@Base+0x584>
+   5a9e0:	52800408 	mov	w8, #0x20                  	// #32
+   5a9e4:	f9400009 	ldr	x9, [x0]
+   5a9e8:	f8686928 	ldr	x8, [x9, x8]
+   5a9ec:	d63f0100 	blr	x8
+   5a9f0:	f9405be8 	ldr	x8, [sp, #176]
+   5a9f4:	f9005bff 	str	xzr, [sp, #176]
+   5a9f8:	b4000108 	cbz	x8, 5aa18 <ExecuteProgram@@Base+0x5b8>
+   5a9fc:	f94073e0 	ldr	x0, [sp, #224]
+   5aa00:	f9007be8 	str	x8, [sp, #240]
+   5aa04:	b4000dc0 	cbz	x0, 5abbc <ExecuteProgram@@Base+0x75c>
+   5aa08:	f9400008 	ldr	x8, [x0]
+   5aa0c:	9103c3e1 	add	x1, sp, #0xf0
+   5aa10:	f9401908 	ldr	x8, [x8, #48]
+   5aa14:	d63f0100 	blr	x8
+   5aa18:	f94073e0 	ldr	x0, [sp, #224]
+   5aa1c:	eb19001f 	cmp	x0, x25
+   5aa20:	54000080 	b.eq	5aa30 <ExecuteProgram@@Base+0x5d0>  // b.none
+   5aa24:	b40000e0 	cbz	x0, 5aa40 <ExecuteProgram@@Base+0x5e0>
+   5aa28:	52800508 	mov	w8, #0x28                  	// #40
+   5aa2c:	14000002 	b	5aa34 <ExecuteProgram@@Base+0x5d4>
+   5aa30:	52800408 	mov	w8, #0x20                  	// #32
+   5aa34:	f9400009 	ldr	x9, [x0]
+   5aa38:	f8686928 	ldr	x8, [x9, x8]
+   5aa3c:	d63f0100 	blr	x8
+   5aa40:	f9403be8 	ldr	x8, [sp, #112]
+   5aa44:	f9003bff 	str	xzr, [sp, #112]
+   5aa48:	b4000108 	cbz	x8, 5aa68 <ExecuteProgram@@Base+0x608>
+   5aa4c:	f94053e0 	ldr	x0, [sp, #160]
+   5aa50:	f9007be8 	str	x8, [sp, #240]
+   5aa54:	b4000b40 	cbz	x0, 5abbc <ExecuteProgram@@Base+0x75c>
+   5aa58:	f9400008 	ldr	x8, [x0]
+   5aa5c:	9103c3e1 	add	x1, sp, #0xf0
+   5aa60:	f9401908 	ldr	x8, [x8, #48]
+   5aa64:	d63f0100 	blr	x8
+   5aa68:	f94053e0 	ldr	x0, [sp, #160]
+   5aa6c:	eb18001f 	cmp	x0, x24
+   5aa70:	54000080 	b.eq	5aa80 <ExecuteProgram@@Base+0x620>  // b.none
+   5aa74:	b40000e0 	cbz	x0, 5aa90 <ExecuteProgram@@Base+0x630>
+   5aa78:	52800508 	mov	w8, #0x28                  	// #40
+   5aa7c:	14000002 	b	5aa84 <ExecuteProgram@@Base+0x624>
+   5aa80:	52800408 	mov	w8, #0x20                  	// #32
+   5aa84:	f9400009 	ldr	x9, [x0]
+   5aa88:	f8686928 	ldr	x8, [x9, x8]
+   5aa8c:	d63f0100 	blr	x8
+   5aa90:	f9401748 	ldr	x8, [x26, #40]
+   5aa94:	f9409fe9 	ldr	x9, [sp, #312]
+   5aa98:	eb09011f 	cmp	x8, x9
+   5aa9c:	54000921 	b.ne	5abc0 <ExecuteProgram@@Base+0x760>  // b.any
+   5aaa0:	a9594ff4 	ldp	x20, x19, [sp, #400]
+   5aaa4:	a95857f6 	ldp	x22, x21, [sp, #384]
+   5aaa8:	a9575ff8 	ldp	x24, x23, [sp, #368]
+   5aaac:	a95667fa 	ldp	x26, x25, [sp, #352]
+   5aab0:	a9556ffc 	ldp	x28, x27, [sp, #336]
+   5aab4:	a9547bfd 	ldp	x29, x30, [sp, #320]
+   5aab8:	910683ff 	add	sp, sp, #0x1a0
+   5aabc:	d65f03c0 	ret
+   5aac0:	94000042 	bl	5abc8 <ExecuteProgram@@Base+0x768>
+   5aac4:	aa0003f5 	mov	x21, x0
+   5aac8:	d503201f 	nop
+   5aacc:	1014a8e0 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5aad0:	97ff3cd7 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5aad4:	f9000015 	str	x21, [x0]
+   5aad8:	d503201f 	nop
+   5aadc:	1014a760 	adr	x0, 83fc8 <fmod@plt+0xa838>
+   5aae0:	97ff3cd3 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5aae4:	52800028 	mov	w8, #0x1                   	// #1
+   5aae8:	39000008 	strb	w8, [x0]
+   5aaec:	b5ffceb5 	cbnz	x21, 5a4c0 <ExecuteProgram@@Base+0x60>
+   5aaf0:	17ffffe8 	b	5aa90 <ExecuteProgram@@Base+0x630>
+   5aaf4:	94000035 	bl	5abc8 <ExecuteProgram@@Base+0x768>
+   5aaf8:	aa0003f6 	mov	x22, x0
+   5aafc:	d503201f 	nop
+   5ab00:	1014a740 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5ab04:	97ff3cca 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5ab08:	f9000016 	str	x22, [x0]
+   5ab0c:	d503201f 	nop
+   5ab10:	1014a5c0 	adr	x0, 83fc8 <fmod@plt+0xa838>
+   5ab14:	97ff3cc6 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5ab18:	aa0003e8 	mov	x8, x0
+   5ab1c:	aa1603e0 	mov	x0, x22
+   5ab20:	52800029 	mov	w9, #0x1                   	// #1
+   5ab24:	39000109 	strb	w9, [x8]
+   5ab28:	17fffe9b 	b	5a594 <ExecuteProgram@@Base+0x134>
+   5ab2c:	94000027 	bl	5abc8 <ExecuteProgram@@Base+0x768>
+   5ab30:	aa0003f7 	mov	x23, x0
+   5ab34:	d503201f 	nop
+   5ab38:	1014a580 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5ab3c:	97ff3cbc 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5ab40:	f9000017 	str	x23, [x0]
+   5ab44:	d503201f 	nop
+   5ab48:	1014a400 	adr	x0, 83fc8 <fmod@plt+0xa838>
+   5ab4c:	97ff3cb8 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5ab50:	52800028 	mov	w8, #0x1                   	// #1
+   5ab54:	39000008 	strb	w8, [x0]
+   5ab58:	17fffea2 	b	5a5e0 <ExecuteProgram@@Base+0x180>
+   5ab5c:	9400001b 	bl	5abc8 <ExecuteProgram@@Base+0x768>
+   5ab60:	aa0003f7 	mov	x23, x0
+   5ab64:	d503201f 	nop
+   5ab68:	1014a400 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5ab6c:	97ff3cb0 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5ab70:	f9000017 	str	x23, [x0]
+   5ab74:	d503201f 	nop
+   5ab78:	1014a280 	adr	x0, 83fc8 <fmod@plt+0xa838>
+   5ab7c:	97ff3cac 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5ab80:	52800028 	mov	w8, #0x1                   	// #1
+   5ab84:	39000008 	strb	w8, [x0]
+   5ab88:	17fffefc 	b	5a778 <ExecuteProgram@@Base+0x318>
+   5ab8c:	9400000f 	bl	5abc8 <ExecuteProgram@@Base+0x768>
+   5ab90:	aa0003f7 	mov	x23, x0
+   5ab94:	d503201f 	nop
+   5ab98:	1014a280 	adr	x0, 83fe8 <fmod@plt+0xa858>
+   5ab9c:	97ff3ca4 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5aba0:	f9000017 	str	x23, [x0]
+   5aba4:	d503201f 	nop
+   5aba8:	1014a100 	adr	x0, 83fc8 <fmod@plt+0xa838>
+   5abac:	97ff3ca0 	bl	29e2c <ExecuteProgram@@Base-0x30634>
+   5abb0:	52800028 	mov	w8, #0x1                   	// #1
+   5abb4:	39000008 	strb	w8, [x0]
+   5abb8:	17ffff10 	b	5a7f8 <ExecuteProgram@@Base+0x398>
+   5abbc:	97ff3e52 	bl	2a504 <ExecuteProgram@@Base-0x2ff5c>
+   5abc0:	94007a44 	bl	794d0 <__stack_chk_fail@plt>
+   5abc4:	97ff3eff 	bl	2a7c0 <ExecuteProgram@@Base-0x2fca0>
+   5abc8:	d10143ff 	sub	sp, sp, #0x50
+   5abcc:	a90357fe 	stp	x30, x21, [sp, #48]
+   5abd0:	a9044ff4 	stp	x20, x19, [sp, #64]
+   5abd4:	d53bd053 	mrs	x19, tpidr_el0
+   5abd8:	d0000154 	adrp	x20, 84000 <fmod@plt+0xa870>
+   5abdc:	f9401668 	ldr	x8, [x19, #40]
+   5abe0:	f90017e8 	str	x8, [sp, #40]
+   5abe4:	f946c688 	ldr	x8, [x20, #3464]
+   5abe8:	f90003ff 	str	xzr, [sp]
+   5abec:	b40002e8 	cbz	x8, 5ac48 <ExecuteProgram@@Base+0x7e8>
+   5abf0:	d0000148 	adrp	x8, 84000 <fmod@plt+0xa870>
+   5abf4:	b94c8115 	ldr	w21, [x8, #3200]
+   5abf8:	34000295 	cbz	w21, 5ac48 <ExecuteProgram@@Base+0x7e8>
+   5abfc:	94007a15 	bl	79450 <getpid@plt>
