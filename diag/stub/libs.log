@@ -18,7 +18,7 @@ total 524424
 -rwxr-xr-x 1 system system    430360 1981-01-01 01:01 libopus-recroom.so
 -rwxr-xr-x 1 system system    386960 1981-01-01 01:01 libopus.so
 -rwxr-xr-x 1 system system     10120 1981-01-01 01:01 libopusJNI.so
--rwxr-xr-x 1 system system     18552 2026-12-21 18:09 libpairipcore.so
+-rwxr-xr-x 1 system system     18552 2026-12-21 18:22 libpairipcore.so
 -rwxr-xr-x 1 system system    255616 1981-01-01 01:01 libresample-rh.so
 -rwxr-xr-x 1 system system     22560 1981-01-01 01:01 libsamplerate-android.so
 -rwxr-xr-x 1 system system  27674992 1981-01-01 01:01 libunity.so
