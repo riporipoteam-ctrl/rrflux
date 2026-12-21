@@ -1,0 +1,22 @@
+{
+  "accounts": [
+    {
+      "id": "bb47472865954858c5044e5521884bf1",
+      "name": "Ripo.ripoteam@gmail.com's Account"
+    }
+  ],
+  "accounts_ok": true,
+  "graphql": {
+    "data": null,
+    "errors": [
+      {
+        "message": "unknown field \"outcome\"",
+        "path": null,
+        "extensions": {
+          "timestamp": "2026-12-21T20:02:31.621076454Z",
+          "ray_id": "a6d97c232e470d10-PDX"
+        }
+      }
+    ]
+  }
+}
