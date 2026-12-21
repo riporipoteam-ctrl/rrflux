@@ -33,7 +33,7 @@ jobs:
           cat cand/part-* > candidate.apk
           rm -rf cand
           ls -l candidate.apk
-          unzip -l candidate.apk | grep -Ei 'pairip|classes[0-9]*\.dex|lib/arm64' | head -30 || true
+          unzip -l candidate.apk | grep -Ei 'pairip|classes[0-9]*[.]dex|lib/arm64' | head -30 || true
       - name: Build no-op PairIP stub dex
         run: |
           set -euo pipefail
@@ -139,7 +139,31 @@ jobs:
           javac -source 8 -target 8 -bootclasspath "$ANDROID_HOME/platforms/android-35/android.jar" -d boot/classes $(find boot/src -name '*.java')
           "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 24 --lib "$ANDROID_HOME/platforms/android-35/android.jar" --output boot $(find boot/classes -name '*.class')
           ls -l boot/classes.dex
-      - name: Repack with stub dex and without libpairipcore
+      - name: Build stub libpairipcore.so
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          mkdir -p boot/lib
+          cat > boot/libpairipcore_stub.c <<'EOF'
+          typedef unsigned long size_t;
+          extern int __android_log_print(int prio, const char *tag, const char *fmt, ...);
+          __attribute__((visibility("default"))) void *ExecuteProgram(const char *name, void *a, void *b) {
+              __android_log_print(4, "FluxStub", "ExecuteProgram stub name=%s a=%p b=%p", name ? name : "(null)", a, b);
+              return 0;
+          }
+          __attribute__((visibility("default"))) int JNI_OnLoad(void *vm, void *res) {
+              __android_log_print(4, "FluxStub", "pairip stub JNI_OnLoad");
+              return 0x00010006;
+          }
+          __attribute__((visibility("default"))) void JNI_OnUnload(void *vm, void *res) {}
+          EOF
+          aarch64-linux-gnu-gcc -shared -fPIC -nostdlib -O2 -Wl,-soname,libpairipcore.so -Wl,-z,max-page-size=16384 -o boot/lib/libpairipcore.so boot/libpairipcore_stub.c
+          aarch64-linux-gnu-readelf -d boot/lib/libpairipcore.so > boot/lib-stub-dynamic.txt || true
+          aarch64-linux-gnu-nm -D boot/lib/libpairipcore.so > boot/lib-stub-syms.txt || true
+          cat boot/lib-stub-dynamic.txt boot/lib-stub-syms.txt
+          ls -l boot/lib/libpairipcore.so
+      - name: Repack with stub dex and stub libpairipcore
         env:
           KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
           STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
@@ -161,11 +185,14 @@ jobs:
                   with src.open(item) as r, dst.open(entry, 'w') as w:
                       copyfileobj(r, w, 1024 * 1024)
               dst.write('boot/classes.dex', 'classes3.dex')
+              dst.write('boot/lib/libpairipcore.so', 'lib/arm64-v8a/libpairipcore.so')
           print('repacked')
           PY
           ls -l stub.apk
           tools="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p candidate diag/stub
+          cp boot/lib-stub-dynamic.txt diag/stub/lib-stub-dynamic.txt || true
+          cp boot/lib-stub-syms.txt diag/stub/lib-stub-syms.txt || true
           "$tools/zipalign" -P 16 -f 4 stub.apk aligned.apk
           rm -f stub.apk
           if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
@@ -184,7 +211,7 @@ jobs:
           "$tools/apksigner" verify --verbose --print-certs candidate/FluxRec-Android-2026032301-stub.apk > candidate/signature.txt 2>&1 || true
           "$tools/aapt2" dump xmltree candidate/FluxRec-Android-2026032301-stub.apk --file AndroidManifest.xml > diag/stub/manifest-tree.txt 2>&1 || true
           grep -nE 'E: application|android.app.Application|com.pairip' diag/stub/manifest-tree.txt | head -10 || true
-          unzip -l candidate/FluxRec-Android-2026032301-stub.apk | grep -Ei 'pairip|classes[0-9]*\.dex|lib/arm64' | head -20 > candidate/apk-entries.txt 2>&1 || true
+          unzip -l candidate/FluxRec-Android-2026032301-stub.apk | grep -Ei 'pairip|classes[0-9]*[.]dex|lib/arm64' | head -20 > candidate/apk-entries.txt 2>&1 || true
           cat candidate/apk-entries.txt
           (cd candidate && sha256sum FluxRec-Android-2026032301-stub.apk | tee SHA256SUMS.txt)
           tail -20 diag/stub/sign.log
@@ -264,10 +291,10 @@ jobs:
           os logcat -d -b main -b system > diag/stub/main.log || true
           os dumpsys activity activities > diag/stub/activities.log || true
           os dumpsys activity exit-info "$PKG" > diag/stub/exit.log || true
-          grep -E 'topResumedActivity|mResumedActivity' diag/stub/activities.log || true
-          grep -Ei 'FluxStub|VMRunner|pairip|ExecuteProgram|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|ClassNotFound|dlopen|JNI DETECTED' diag/stub/crash.log diag/stub/main.log | cut -c1-260 | head -200 || true
           os screencap -p /sdcard/screen.png || true
           docker cp control:/sdcard/screen.png diag/stub/screen.png || true
+          grep -E 'topResumedActivity|mResumedActivity' diag/stub/activities.log || true
+          grep -Ei 'FluxStub|VMRunner|pairip|ExecuteProgram|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|ClassNotFound|dlopen|JNI DETECTED' diag/stub/crash.log diag/stub/main.log | cut -c1-260 | head -200 || true
       - name: Record verdict
         if: always()
         run: |
@@ -276,7 +303,7 @@ jobs:
           out=diag/stub/verdict.txt
           : > "$out"
           grep -E 'topResumedActivity|mResumedActivity' diag/stub/activities.log >> "$out" 2>/dev/null
-          if grep -Eq 'ResumedActivity.*com\.AgainstGravity\.RecRoom/' diag/stub/activities.log 2>/dev/null; then
+          if grep -Eq 'ResumedActivity.*com[.]AgainstGravity[.]RecRoom/' diag/stub/activities.log 2>/dev/null; then
             echo 'PASS: translated game activity is foreground' >> "$out"
           else
             echo 'FAIL: game activity is not foreground' >> "$out"
@@ -284,7 +311,7 @@ jobs:
           if grep -Fq 'APP CRASH' diag/stub/exit.log 2>/dev/null; then
             echo 'FAIL: app crash recorded' >> "$out"
           fi
-          grep -Ei 'UnsatisfiedLink|dlopen|pairip|FluxStub|FATAL EXCEPTION|Fatal signal' diag/stub/crash.log diag/stub/main.log 2>/dev/null | cut -c1-240 | head -20 >> "$out"
+          grep -Ei 'UnsatisfiedLink|dlopen|pairip|FluxStub|ExecuteProgram|FATAL EXCEPTION|Fatal signal' diag/stub/crash.log diag/stub/main.log 2>/dev/null | cut -c1-240 | head -30 >> "$out"
           cat "$out"
       - uses: actions/upload-artifact@v4
         if: always()
