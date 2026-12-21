@@ -1,13 +1,31 @@
 --------- beginning of crash
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: FATAL EXCEPTION: WM.task-1
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: Process: com.AgainstGravity.RecRoom, PID: 1940
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: java.lang.IllegalArgumentException: column 'QrVtIA' does not exist. Available columns: id, state, worker_class_name, input_merger_class_name, input, output, initial_delay, interval_duration, flex_duration, run_attempt_count, backoff_policy, backoff_delay_duration, last_enqueue_time, minimum_retention_duration, schedule_requested_at, run_in_foreground, out_of_quota_policy, period_count, generation, required_network_type, requires_charging, requires_device_idle, requires_battery_not_low, requires_storage_not_low, trigger_content_update_delay, trigger_max_content_delay, content_uri_triggers
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.room.util.CursorUtil.getColumnIndexOrThrow(CursorUtil.kt:99)
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.work.impl.model.WorkSpecDao_Impl.getRunningWork(WorkSpecDao_Impl.java:2180)
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.work.impl.utils.ForceStopRunnable.cleanUp(ForceStopRunnable.java:287)
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.work.impl.utils.ForceStopRunnable.forceStopRunnable(ForceStopRunnable.java:242)
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.work.impl.utils.ForceStopRunnable.run(ForceStopRunnable.java:134)
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.work.impl.utils.SerialExecutorImpl$Task.run(SerialExecutorImpl.java:96)
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: FATAL EXCEPTION: main
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: Process: com.AgainstGravity.RecRoom, PID: 1918
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: java.lang.RuntimeException: Unable to start activity ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}: android.content.res.Resources$NotFoundException: String resource ID #0x0
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3822)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:3963)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:103)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:139)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:96)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2468)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:294)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8248)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: Caused by: android.content.res.Resources$NotFoundException: String resource ID #0x0
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.content.res.Resources.getText(Resources.java:455)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.content.res.Resources.getString(Resources.java:548)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at com.unity3d.player.y0.a(Unknown Source:21)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at com.unity3d.player.y0.<init>(Unknown Source:111)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at com.unity3d.player.w.<init>(Unknown Source:7)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at com.unity3d.player.UnityPlayerForActivityOrService.<init>(Unknown Source:30)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at com.recroom.googleplaynative.UnityPlayerActivity.onCreate(UnityPlayerActivity.java:48)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at com.recroom.googleplaynative.SignInActivity.onCreate(SignInActivity.java:74)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.Activity.performCreate(Activity.java:8621)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.Activity.performCreate(Activity.java:8599)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1456)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3804)
+12-21 11:42:53.968  1918  1918 E AndroidRuntime: 	... 12 more
