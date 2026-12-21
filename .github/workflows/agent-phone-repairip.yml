@@ -38,6 +38,7 @@ jobs:
           mkdir -p xapk-splits
           unzip -q -o "$xapk" '*.apk' -d xapk-splits
           ls -l xapk-splits
+          cp xapk-splits/*config.arm64_v8a.apk orig-config.apk
           python3 - <<'PY'
           import zipfile, glob, os
           files = sorted(glob.glob('xapk-splits/*.apk'))
@@ -132,7 +133,7 @@ jobs:
           import sys
           from copy import copy
           from shutil import copyfileobj
-          from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
+          from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
           sys.path.insert(0, 'mobile/runtime/android/repairip')
           from fix_manifest import patch_axml
           keep = ('.mp4', '.webm', '.ogg', '.wav', '.mp3', '.aac', '.m4a', '.bank', '.so', '.dex')
@@ -145,19 +146,21 @@ jobs:
                       with target.open(entry, 'w') as dst:
                           dst.write(patch_axml(source.read(item)))
                       continue
-                  if not item.is_dir() and n.endswith('.so'):
-                      data = source.read(item)
-                      if b'libpairipcore.so\x00' in data:
-                          cnt = data.count(b'libpairipcore.so\x00')
-                          data = data.replace(b'libpairipcore.so\x00', b'liblog.so' + b'\x00' * (len(b'libpairipcore.so\x00') - len(b'liblog.so')))
-                          print('patched DT_NEEDED libpairipcore in %s x%d' % (item.filename, cnt))
-                      with target.open(entry, 'w') as dst:
-                          dst.write(data)
-                      continue
                   if not item.is_dir() and entry.compress_type == ZIP_STORED and n.startswith('assets/') and not n.endswith(keep):
                       entry.compress_type = ZIP_DEFLATED
                   with source.open(item) as src, target.open(entry, 'w') as dst:
                       copyfileobj(src, dst, 1024 * 1024)
+              if 'lib/arm64-v8a/libpairipcore.so' not in source.namelist():
+                  try:
+                      with ZipFile('orig-config.apk') as cfg:
+                          data = cfg.read('lib/arm64-v8a/libpairipcore.so')
+                      entry = ZipInfo('lib/arm64-v8a/libpairipcore.so')
+                      entry.compress_type = ZIP_STORED
+                      with target.open(entry, 'w') as dst:
+                          dst.write(data)
+                      print('restored libpairipcore.so bytes=%d' % len(data))
+                  except Exception as e:
+                      print('could not restore libpairipcore.so:', e)
           print('compact bytes', os.path.getsize('compact.apk'))
           PY
           rm -f app_translated.apk
