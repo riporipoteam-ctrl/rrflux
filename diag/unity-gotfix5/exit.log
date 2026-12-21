@@ -1,0 +1,68 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
+  package: com.AgainstGravity.RecRoom
+    Historical Process Exit for uid=10087
+        ApplicationExitInfo #0:
+          timestamp=2026-12-21 20:39:03.415 pid=9967 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-21 20:39:03.286 pid=9925 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #2:
+          timestamp=2026-12-21 20:39:03.163 pid=9890 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #3:
+          timestamp=2026-12-21 20:39:03.057 pid=9855 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #4:
+          timestamp=2026-12-21 20:39:02.943 pid=9820 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #5:
+          timestamp=2026-12-21 20:39:02.839 pid=9785 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #6:
+          timestamp=2026-12-21 20:39:02.730 pid=9750 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #7:
+          timestamp=2026-12-21 20:39:02.626 pid=9715 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #8:
+          timestamp=2026-12-21 20:39:02.519 pid=9680 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #9:
+          timestamp=2026-12-21 20:39:02.411 pid=9645 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #10:
+          timestamp=2026-12-21 20:39:02.306 pid=9610 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #11:
+          timestamp=2026-12-21 20:39:02.196 pid=9575 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #12:
+          timestamp=2026-12-21 20:39:02.092 pid=9540 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #13:
+          timestamp=2026-12-21 20:39:01.985 pid=9505 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #14:
+          timestamp=2026-12-21 20:39:01.873 pid=9470 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #15:
+          timestamp=2026-12-21 20:39:01.762 pid=9435 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
