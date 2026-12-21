@@ -67,15 +67,28 @@ jobs:
             magic=$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')
             [ "$magic" = "00494150" ] || continue
             name=$(basename "$f")
-            echo "== $name =="
-            "$bin" find-key "$f" | tee "diag/phone/patch/vm/$name.key.txt" || true
-            key=$(sed -n 's/.*material: //p' "diag/phone/patch/vm/$name.key.txt" | head -1)
+            echo "== $name == ($(stat -c %s "$f") bytes)"
+            "$bin" find-key "$f" > "diag/phone/patch/vm/$name.key.txt" 2>&1 || true
+            echo "--- key ---"; cat "diag/phone/patch/vm/$name.key.txt"
+            key=$(sed -n 's/.*material: //p' "diag/phone/patch/vm/$name.key.txt" | head -1 | tr -d ' \r\n')
+            echo "keylen=${#key}"
             if [ -n "$key" ]; then
-              "$bin" strings "$f" -K "$key" --show-addr > "diag/phone/patch/vm/$name.strings.txt" || true
+              "$bin" strings "$f" -K "$key" --show-addr > "diag/phone/patch/vm/$name.strings.txt" 2> "diag/phone/patch/vm/$name.err.txt" || true
+              echo "--- stderr ---"; head -20 "diag/phone/patch/vm/$name.err.txt" || true
+              echo "--- strings head ---"; head -30 "diag/phone/patch/vm/$name.strings.txt" || true
+              wc -l "diag/phone/patch/vm/$name.strings.txt" || true
+              if [ ! -s "diag/phone/patch/vm/$name.strings.txt" ]; then
+                echo "try dynamic resolution"
+                "$bin" strings "$f" --show-addr > "diag/phone/patch/vm/$name.strings.txt" 2> "diag/phone/patch/vm/$name.err2.txt" || true
+                head -20 "diag/phone/patch/vm/$name.err2.txt" || true
+                head -30 "diag/phone/patch/vm/$name.strings.txt" || true
+                wc -l "diag/phone/patch/vm/$name.strings.txt" || true
+              fi
             else
-              "$bin" strings "$f" --show-addr > "diag/phone/patch/vm/$name.strings.txt" || true
+              "$bin" strings "$f" --show-addr > "diag/phone/patch/vm/$name.strings.txt" 2>&1 || true
+              wc -l "diag/phone/patch/vm/$name.strings.txt" || true
             fi
-            wc -l "diag/phone/patch/vm/$name.strings.txt" || true
+            rm -f "diag/phone/patch/vm/$name.err.txt" "diag/phone/patch/vm/$name.err2.txt"
           done
       - name: Build mobile runtime hook
         run: |

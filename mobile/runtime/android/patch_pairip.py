@@ -103,6 +103,36 @@ def initialize_string_vaults(decoded: Path) -> None:
     print(f"vault-init: set {total} static String fields to placeholders in {classes} classes", flush=True)
 
 
+def strip_workmanager_auto_init(decoded: Path) -> None:
+    """Drop androidx.startup's WorkManagerInitializer meta-data so WorkManager does
+    not auto-start; its Room column names come from the PairIP string vault that we
+    had to replace with placeholder strings."""
+    manifest = decoded / "AndroidManifest.xml"
+    text = manifest.read_text(encoding="utf-8")
+    new_text, count = re.subn(
+        r'<meta-data\b[^>]*android:name="androidx\.work\.WorkManagerInitializer"[^>]*/>\s*',
+        "",
+        text,
+        flags=re.S,
+    )
+    diag = decoded.parent.parent / "diag" / "phone" / "patch"
+    try:
+        diag.mkdir(parents=True, exist_ok=True)
+        hits = [
+            line
+            for line in text.splitlines()
+            if "startup" in line.lower() or "workmanager" in line.lower()
+        ]
+        (diag / "manifest-startup.txt").write_text("\n".join(hits) + "\n", encoding="utf-8")
+    except Exception as exc:
+        print(f"manifest startup log write failed: {exc!r}", flush=True)
+    if count:
+        manifest.write_text(new_text, encoding="utf-8")
+        print(f"manifest: removed {count} WorkManagerInitializer meta-data entries", flush=True)
+    else:
+        print("manifest: WorkManagerInitializer meta-data not found", flush=True)
+
+
 def replace_method(text: str, signature: str, body: str) -> str:
     pattern = re.compile(r"\.method [^\n]*" + re.escape(signature) + r"\n.*?\n\.end method", re.S)
     new_text, count = pattern.subn(lambda _m: body, text, count=1)
@@ -150,6 +180,8 @@ def main() -> None:
         print(f"manifest: application -> android.app.Application, removed {removed} pairip licensecheck lines", flush=True)
     else:
         print("manifest: PairIP Application entry not present; skipped", flush=True)
+
+    strip_workmanager_auto_init(decoded)
 
     smali = find_smali_dir(decoded, "com/pairip")
 
