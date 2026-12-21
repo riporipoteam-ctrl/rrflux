@@ -1,0 +1,145 @@
+name: Agent phone unity decrypt dump
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-unity-decrypt-dump.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  dump:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download original XAPK splits
+        run: |
+          set -euo pipefail
+          mkdir -p orig diag/unity-dec
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip 'https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip'
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          ls -l orig
+          rm -rf xapk.zip xapksrc
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+      - name: Install original splits and launch
+        run: |
+          set -euo pipefail
+          os() { docker exec --user 2000 control "$@"; }
+          base=orig/com.AgainstGravity.RecRoom.apk
+          mapfile -t splits < <(find orig -maxdepth 1 -name '*.apk' -printf '%p\n' | sort)
+          total=0
+          for f in "${splits[@]}"; do total=$(( total + $(stat -c %s "$f") )); done
+          session=$(docker exec --user 2000 control cmd package install-create -S "$total" | tr -dc '0-9')
+          [[ $session =~ ^[0-9]+$ ]]
+          : > diag/unity-dec/write.log
+          for f in "${splits[@]}"; do
+            name=$(basename "$f"); if [ "$f" = "$base" ]; then name=base.apk; fi
+            docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s "$f")" "$session" "$name" - < "$f" | tee -a diag/unity-dec/write.log
+          done
+          test "$(grep -c '^Success' diag/unity-dec/write.log)" = "${#splits[@]}"
+          os cmd package install-commit "$session" | tee diag/unity-dec/install.log
+          grep -qx Success diag/unity-dec/install.log
+          os logcat -c -b all || true
+          timeout 90 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/unity-dec/start.log || true
+          sleep 15
+      - name: Dump libunity page from live process
+        run: |
+          set -euo pipefail
+          docker exec control setenforce 0 2>/dev/null || true
+          docker exec control sh -c 'echo 0 > /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || true'
+          pid=$(docker exec control pidof "$PKG" | awk '{print $1}')
+          echo "pid=$pid" | tee diag/unity-dec/pid.txt
+          test -n "$pid"
+          docker exec control cat /proc/$pid/maps > diag/unity-dec/maps.txt
+          grep libunity diag/unity-dec/maps.txt || true
+          base=$(awk '$6 ~ /libunity\.so$/ && $3 == "00000000" {split($1, a, "-"); print a[1]; exit}' diag/unity-dec/maps.txt)
+          echo "base=$base" | tee -a diag/unity-dec/pid.txt
+          test -n "$base"
+          skip=$(( 0x$base + 0x62c620 ))
+          docker exec control dd if=/proc/$pid/mem of=/tmp/mem.bin iflag=skip_bytes,count_bytes bs=1048576 skip=$skip count=$(( 0x400000 )) status=none || echo 'dd-mem-failed' | tee diag/unity-dec/dd.err
+          docker exec control ls -l /tmp/mem.bin || true
+          docker cp control:/tmp/mem.bin mem.bin || true
+          ls -l mem.bin || true
+          docker exec --user 2000 control logcat -d -b main > diag/unity-dec/main.log || true
+          grep -Ei 'Unity   :|Fatal signal|dlopen' diag/unity-dec/main.log | tail -40 || true
+      - name: Analyze dump vs original libunity
+        run: |
+          set -euo pipefail
+          mkdir -p libu
+          unzip -o -q orig/config.arm64_v8a.apk 'lib/arm64-v8a/libunity.so' -d libu
+          python3 - <<'PY'
+          import base64, gzip, os
+          file_b = open('libu/lib/arm64-v8a/libunity.so','rb').read()
+          if not os.path.exists('mem.bin'):
+              open('diag/unity-dec/diff.txt','w').write('no mem.bin\n')
+              raise SystemExit(0)
+          mem = open('mem.bin','rb').read()
+          vaddr = 0x62c620
+          off = vaddr - 0x1000
+          n = min(len(mem), len(file_b) - off)
+          orig = file_b[off:off+n]
+          diff_ranges = []
+          i = 0
+          while i < n:
+              if mem[i] != orig[i]:
+                  j = i
+                  while j < n and mem[j] != orig[j]:
+                      j += 1
+                  diff_ranges.append((i, j))
+                  i = j
+              else:
+                  i += 1
+          changed = sum(b - a for a, b in diff_ranges)
+          pages = ''.join('1' if mem[p:p+4096] != orig[p:p+4096] else '0' for p in range(0, n, 4096))
+          lines = [
+              'mem_len=0x%x vaddr=0x%x file_off=0x%x n=0x%x changed=%d' % (len(mem), vaddr, off, n, changed),
+              'ranges=' + ','.join('%x-%x' % (a, b) for a, b in diff_ranges[:200]),
+              'page4k_bits=' + pages[:256],
+          ]
+          open('diag/unity-dec/diff.txt','w').write('\n'.join(lines) + '\n')
+          print('\n'.join(lines))
+          if diff_ranges:
+              lo = diff_ranges[0][0] & ~0xfff
+              hi = (diff_ranges[-1][1] + 0xfff) & ~0xfff
+              name = 'dec-from-0x%x-to-0x%x.bin.gz.b64' % (vaddr + lo, vaddr + hi)
+              open('diag/unity-dec/' + name, 'w').write(base64.b64encode(gzip.compress(mem[lo:hi], 9)).decode() + '\n')
+              open('diag/unity-dec/dec.txt','w').write('vaddr_start=0x%x\nvaddr_end=0x%x\nfile_off_start=0x%x\nb64=%s\n' % (vaddr + lo, vaddr + hi, off + lo, 'diag/unity-dec/' + name))
+          PY
+          rm -f diag/unity-dec/mem.bin
+      - name: Commit dump
+        if: always()
+        run: |
+          rm -f diag/unity-dec/mem.bin
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          ls -l diag/unity-dec
+          git add diag/unity-dec || true
+          git commit -m 'Add libunity decrypted page dump' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unity-dec-dump
+          path: diag/unity-dec/
+          retention-days: 7
