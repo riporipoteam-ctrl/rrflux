@@ -1,0 +1,18 @@
+ 0x000000000000001e (FLAGS)              BIND_NOW
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffff9 (RELACOUNT)          60455
+ 0x0000000000000017 (JMPREL)             0x1722e0
+ 0x0000000000000002 (PLTRELSZ)           9168 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+reloc_type_counts={'R_AARCH64_RELATIVE': 60455, 'R_AARCH64_ABS64': 199, 'R_AARCH64_GLOB_DAT': 53, 'R_AARCH64_JUMP_SLOT': 382}
+reloc_total=61089
+reloc_193cc50=None
+reloc_193c990='000000000193c990  0000000200000402 R_AARCH64_JUMP_SLOT    0000000000000000 __cxa_finalize@LIBC + 0'
+relocs_in_gotplt=381
+  [ 3] .dynsym           DYNSYM          0000000001a6c100 1a5c100 004368 18   A  8   1  8
+  [ 9] .rela.dyn         RELA            000000000000e798 00e798 163b48 18   A  3   0  8
+  [10] .rela.plt         RELA            00000000001722e0 1722e0 0023d0 18  AI  3  22  8
+  [17] .data.rel.ro      PROGBITS        00000000018bcce0 18bace0 07bd08 00  WA  0   0 16
+  [20] .dynamic          DYNAMIC         0000000001a78000 1a64000 000230 10  WA  8   0  8
+  [21] .got              PROGBITS        0000000001939a68 1937a68 002f10 00  WA  0   0  8
+  [22] .got.plt          PROGBITS        000000000193c978 193a978 001240 00  WA  0   0  8
