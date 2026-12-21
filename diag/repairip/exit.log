@@ -3,6 +3,6 @@ Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
   package: com.AgainstGravity.RecRoom
     Historical Process Exit for uid=10087
         ApplicationExitInfo #0:
-          timestamp=2026-12-21 15:24:31.825 pid=1863 realUid=10087 packageUid=10087 definingUid=10087 user=0
-          process=com.AgainstGravity.RecRoom reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6
+          timestamp=2026-12-21 15:47:49.299 pid=2033 realUid=10087 packageUid=10087 definingUid=10087 user=0
+          process=com.AgainstGravity.RecRoom reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=4
           importance=100 pss=0.00 rss=0.00 description=crash state=empty trace=null
