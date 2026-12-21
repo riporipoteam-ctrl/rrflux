@@ -1,0 +1,81 @@
+name: Agent phone PairIP VM string decode test
+
+on:
+  push:
+    branches: [agent/android-phone-strings]
+  workflow_dispatch: {}
+
+jobs:
+  strings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract base APK assets
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
+          mkdir -p xapk-input base-apk assets-out diag/phone/vmstr
+          unzip -q -o "$RUNNER_TEMP/phone.zip" -d xapk-input
+          xapk=$(find xapk-input -type f -name '*.xapk' -print | head -1)
+          test -n "$xapk"
+          echo "xapk=$xapk"
+          unzip -q -o "$xapk" '*com.AgainstGravity.RecRoom.apk' -d base-apk || true
+          base=$(find base-apk -name 'com.AgainstGravity.RecRoom.apk' -print -quit)
+          test -n "$base"
+          echo "base=$base ($(stat -c %s "$base") bytes)"
+          unzip -q -o "$base" 'assets/*' -d assets-out
+          ls -lh assets-out/assets | head -60
+      - name: Build pairipcore-vm and test decode keys
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/MatrixEditor/pairipcore-vm.git "$RUNNER_TEMP/pairip-vm"
+          cargo build --release --manifest-path "$RUNNER_TEMP/pairip-vm/Cargo.toml"
+          bin=$(find "$RUNNER_TEMP/pairip-vm/target/release" -maxdepth 1 -type f -perm -100 -name 'pairip' | head -1)
+          test -n "$bin"
+          KEYHEX=$(python3 - "$RUNNER_TEMP/pairip-vm/pairipcore/strings.py" <<'PY'
+          import ast, re, sys, pathlib
+          src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          m = re.search(r"KEY\s*=\s*\((.*?)\n\)", src, re.S)
+          try:
+              key = ast.literal_eval("(" + m.group(1) + ")")
+              print(key.hex() if isinstance(key, (bytes, bytearray)) else "")
+          except Exception:
+              print("")
+          PY
+          )
+          echo "universal key hex length: ${#KEYHEX}"
+          for f in assets-out/assets/*; do
+            [ -f "$f" ] || continue
+            magic=$(od -An -tx1 -N4 "$f" | tr -d ' \n')
+            [ "$magic" = "00494150" ] || continue
+            name=$(basename "$f")
+            echo "== $name == ($(stat -c %s "$f") bytes)"
+            "$bin" find-key "$f" > "diag/phone/vmstr/$name.key.txt" 2>&1 || true
+            head -8 "diag/phone/vmstr/$name.key.txt" || true
+            if [ -n "$KEYHEX" ]; then
+              "$bin" strings "$f" -K "$KEYHEX" --show-addr > "diag/phone/vmstr/$name.ukeys.txt" 2> "diag/phone/vmstr/$name.err.txt" || true
+              echo "universal-key strings lines: $(wc -l < "diag/phone/vmstr/$name.ukeys.txt")"
+              head -12 "diag/phone/vmstr/$name.ukeys.txt" || true
+              head -2 "diag/phone/vmstr/$name.err.txt" || true
+            fi
+          done
+          for f in diag/phone/vmstr/*.ukeys.txt; do
+            [ -f "$f" ] || continue
+            case "$(basename "$f")" in
+              5lpwtySzcIOj4MQQ.ukeys.txt) head -400 "$f" > "$f.trim" && mv "$f.trim" "$f" ;;
+              *) head -40 "$f" > "$f.trim" && mv "$f.trim" "$f" ;;
+            esac
+          done
+          rm -f diag/phone/vmstr/*.err.txt
+          ls -l diag/phone/vmstr | head -80
+      - name: Commit results
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A diag/phone/vmstr || true
+          git commit -m "Add PairIP VM string decode test output" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
