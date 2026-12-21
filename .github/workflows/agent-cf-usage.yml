@@ -29,30 +29,26 @@ jobs:
               req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
               with urllib.request.urlopen(req) as r:
                   return json.load(r)
+          def gql(aid, query, start, end):
+              body = json.dumps({'query': query, 'variables': {'acct': aid, 'start': start.isoformat(), 'end': end.isoformat()}}).encode()
+              req = urllib.request.Request('https://api.cloudflare.com/client/v4/graphql', data=body, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+              try:
+                  with urllib.request.urlopen(req) as r:
+                      return json.load(r)
+              except Exception as e:
+                  return {'error': str(e)}
           out = {}
           try:
               accs = get('https://api.cloudflare.com/client/v4/accounts')
               out['accounts'] = [{'id': a.get('id'), 'name': a.get('name')} for a in accs.get('result', [])]
-              out['accounts_ok'] = accs.get('success')
               if out['accounts']:
                   aid = out['accounts'][0]['id']
                   end = datetime.datetime.now(datetime.timezone.utc)
                   start = end - datetime.timedelta(hours=24)
-                  q = '''query($acct: String!, $start: Time!, $end: Time!) {
-                    viewer { accounts(filter: {accountTag: $acct}) {
-                      workersInvocationsAdaptive(limit: 1000, filter: {datetime_geq: $start, datetime_leq: $end}) {
-                        sum { requests errors subrequests }
-                        dimensions { scriptName status outcome }
-                      }
-                    }}
-                  }'''
-                  body = json.dumps({'query': q, 'variables': {'acct': aid, 'start': start.isoformat(), 'end': end.isoformat()}}).encode()
-                  req = urllib.request.Request('https://api.cloudflare.com/client/v4/graphql', data=body, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
-                  try:
-                      with urllib.request.urlopen(req) as r:
-                          out['graphql'] = json.load(r)
-                  except Exception as e:
-                      out['graphql_error'] = str(e)
+                  q1 = '''query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 1000, filter: {datetime_geq: $start, datetime_leq: $end}) { sum { requests errors subrequests } dimensions { scriptName } } } } }'''
+                  q2 = '''query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 1000, filter: {datetime_geq: $start, datetime_leq: $end}) { sum { requests errors subrequests } dimensions { scriptName datetimeHour } } } } }'''
+                  out['by_script'] = gql(aid, q1, start, end)
+                  out['by_script_hour'] = gql(aid, q2, start, end)
           except Exception as e:
               out['error'] = str(e)
               out['trace'] = traceback.format_exc()
