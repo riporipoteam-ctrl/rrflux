@@ -1,0 +1,104 @@
+name: Agent phone RePairip translate
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-repairip.yml'
+      - 'mobile/runtime/android/repairip/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools build-tools;35.0.0"
+      - name: Download input XAPK
+        run: |
+          set -euo pipefail
+          mkdir -p xapk-input
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
+          unzip -q -o xapk.zip -d xapk-input
+          xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          test -n "$xapk"
+          echo "XAPK=$xapk" >> "$GITHUB_ENV"
+          ls -l "$xapk"
+          mkdir -p xapk-splits
+          unzip -q -o "$xapk" '*.apk' -d xapk-splits
+          ls -l xapk-splits
+      - name: Download RePairip
+        run: |
+          set -euo pipefail
+          mkdir -p diag/repairip
+          curl -L --fail -o RePairip.jar https://github.com/ispointer/RePairip/releases/download/2.9.20/RePairip-v2.9.20.jar
+          ls -l RePairip.jar
+      - name: Inspect RePairip CLI
+        run: |
+          set +e
+          java -jar RePairip.jar -v > diag/repairip/version.log 2>&1
+          echo "version exit=$?" >> diag/repairip/version.log
+          java -jar RePairip.jar -h > diag/repairip/help.log 2>&1
+          echo "help exit=$?" >> diag/repairip/help.log
+          timeout 60 java -jar RePairip.jar > diag/repairip/noargs.log 2>&1
+          echo "noargs exit=$?" >> diag/repairip/noargs.log
+          cat diag/repairip/version.log diag/repairip/help.log diag/repairip/noargs.log | head -200
+      - name: Run RePairip on .apks bundle
+        run: |
+          set +e
+          python3 - <<'PY'
+          import zipfile, glob, os
+          files = sorted(glob.glob('xapk-splits/*.apk'))
+          print('apk files:', [os.path.basename(f) for f in files])
+          with zipfile.ZipFile('app.apks', 'w', zipfile.ZIP_STORED) as z:
+              for f in files:
+                  z.write(f, os.path.basename(f))
+          print('wrote app.apks', os.path.getsize('app.apks'))
+          PY
+          timeout 1500 java -jar RePairip.jar -i app.apks > diag/repairip/run-apks.log 2>&1
+          echo "exit=$?" >> diag/repairip/run-apks.log
+          tail -80 diag/repairip/run-apks.log
+          ls -l *.apk *.json *.txt 2>/dev/null || true
+      - name: Run RePairip on .xapk directly
+        run: |
+          set +e
+          timeout 1500 java -jar RePairip.jar -i "$XAPK" > diag/repairip/run-xapk.log 2>&1
+          echo "exit=$?" >> diag/repairip/run-xapk.log
+          tail -80 diag/repairip/run-xapk.log
+          ls -l *.apk *.json *.txt 2>/dev/null || true
+      - name: Collect outputs
+        if: always()
+        run: |
+          set +e
+          mkdir -p diag/repairip/out
+          ls -la > diag/repairip/files.log 2>&1
+          for f in *.json *.txt; do [ -f "$f" ] && cp "$f" diag/repairip/out/; done
+          for f in *_merged.apk *_patched.apk *_translated.apk *_fixed.apk *_final.apk; do [ -f "$f" ] && cp "$f" diag/repairip/out/; done
+          ls -l diag/repairip/out || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: repairip-logs
+          path: diag/repairip/
+          retention-days: 7
+      - name: Commit repairip logs
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A diag/repairip 2>/dev/null || true
+          git commit -m "Add RePairip probe logs" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
