@@ -37,6 +37,68 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p boot/src/com/pairip/application boot/classes
+          cat > boot/src/com/pairip/VMRunner.java <<'EOF'
+          package com.pairip;
+
+          import android.content.Context;
+          import java.util.concurrent.Future;
+
+          public class VMRunner {
+              private static final String TAG = "VMRunner";
+              private static final int PACKAGE_MANAGER_TRIES = 5;
+              private static String apkPath = null;
+              private static Context context = null;
+              private static Future job = null;
+              private static String loggingEnabled = "false";
+              private static int versionCode = 0x16d120e;
+              public static native Object executeVM(byte[] vmCode, Object[] args);
+              public static void setContext(Context c) { context = c; }
+              public static Context getContext() { return context; }
+              public static Future getJob() { return job; }
+              public static void setJob(Future f) { job = f; }
+              public static boolean isDebuggingEnabled() { return "true".equals(loggingEnabled); }
+          }
+          EOF
+          cat > boot/src/com/pairip/VmDecryptor.java <<'EOF'
+          package com.pairip;
+
+          public class VmDecryptor {
+              public VmDecryptor() {}
+              public byte[] decrypt(byte[] encryptedBytecode, int versionCode, boolean isDebuggingEnabled) {
+                  return encryptedBytecode;
+              }
+          }
+          EOF
+          cat > boot/src/com/pairip/SignatureCheck.java <<'EOF'
+          package com.pairip;
+
+          import android.content.Context;
+
+          public class SignatureCheck {
+              public SignatureCheck() {}
+              public static void verifyIntegrity(Context context) {}
+              public static boolean verifySignatureMatches(String sig) { return true; }
+          }
+          EOF
+          cat > boot/src/com/pairip/Utils.java <<'EOF'
+          package com.pairip;
+
+          import java.util.concurrent.ThreadFactory;
+
+          public final class Utils {
+              private Utils() {}
+              public static ThreadFactory createThreadFactory(final boolean isDaemon, final int priority) {
+                  return new ThreadFactory() {
+                      public Thread newThread(Runnable r) {
+                          Thread t = new Thread(r);
+                          t.setDaemon(isDaemon);
+                          t.setPriority(priority);
+                          return t;
+                      }
+                  };
+              }
+          }
+          EOF
           cat > boot/src/com/pairip/application/Application.java <<'EOF'
           package com.pairip.application;
 
@@ -181,7 +243,7 @@ jobs:
           os dumpsys activity activities > diag/loadcore/activities.log || true
           os dumpsys activity exit-info "$PKG" > diag/loadcore/exit.log || true
           grep -E 'topResumedActivity|mResumedActivity' diag/loadcore/activities.log || true
-          grep -Ei 'FluxLoadCore|pairip|ExecuteProgram|VMRunner|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|ClassNotFound|dlopen' diag/loadcore/crash.log diag/loadcore/main.log | cut -c1-260 | head -200 > diag/loadcore/pairip.log || true
+          grep -Ei 'FluxLoadCore|pairip|ExecuteProgram|VMRunner|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|ClassNotFound|dlopen|JNI DETECTED' diag/loadcore/crash.log diag/loadcore/main.log | cut -c1-260 | head -200 > diag/loadcore/pairip.log || true
           cat diag/loadcore/pairip.log
       - name: Record verdict
         if: always()
