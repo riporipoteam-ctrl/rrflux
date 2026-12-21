@@ -1,0 +1,295 @@
+after_pid=1913
+12-21 23:07:58.264  1165  1732 W ModernMediaScanner: android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+12-21 23:07:58.412   226   226 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(417): Inappropriate ioctl for device
+12-21 23:07:58.984   226   274 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(417): Inappropriate ioctl for device
+12-21 23:07:58.991   226   271 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(417): Inappropriate ioctl for device
+12-21 23:07:59.068  1165  1732 W ModernMediaScanner: android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+12-21 23:07:59.293   226   241 E Binder  : 	at android.content.ContentProviderProxy.openTypedAssetFile(ContentProviderNative.java:812)
+12-21 23:07:59.293   226   241 E Binder  : 	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:2043)
+12-21 23:07:59.293   226   241 E Binder  : 	at android.content.ContentResolver.openAssetFileDescriptor(ContentResolver.java:1858)
+12-21 23:07:59.316  1165  1333 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Download
+12-21 23:07:59.327  1165  1333 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Android
+12-21 23:07:59.330  1165  1333 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Android/media
+12-21 23:07:59.411   226   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/launchers/com.android.launcher30.xml: Inappropriate ioctl for device
+12-21 23:07:59.411   226   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/launchers/com.android.systemui0.xml: Inappropriate ioctl for device
+12-21 23:07:59.412   226   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.documentsui.xml: Inappropriate ioctl for device
+12-21 23:07:59.415   226   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.contacts.xml: Inappropriate ioctl for device
+12-21 23:07:59.416   226   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-21 23:07:59.417   226   254 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(417): Inappropriate ioctl for device
+12-21 23:07:59.419   226   254 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(417): Inappropriate ioctl for device
+12-21 23:08:00.253   226   254 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-21 23:08:03.618   615   643 W ssioncontroller: ApkAssets: Deleting an ApkAssets object '<empty> and /system/framework/framework-res.apk' with 1 weak references
+12-21 23:08:03.674   610   644 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/system_ext/priv-app/Launcher3QuickStep/Launcher3QuickStep.apk' with 1 weak references
+12-21 23:08:04.331   226   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-21 23:08:04.332   226   348 E RolesPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/roles.xml: Inappropriate ioctl for device
+12-21 23:08:11.592   226   274 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-21 23:08:11.597   226   274 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(465): Inappropriate ioctl for device
+12-21 23:08:11.601   226   271 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(466): Inappropriate ioctl for device
+12-21 23:08:11.644  1889  1889 W ziparchive: Unable to open '/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/base.dm': No such file or directory
+12-21 23:08:11.644  1889  1889 W ziparchive: Unable to open '/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/base.dm': No such file or directory
+12-21 23:08:11.649  1889  1889 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=6:7:8:9 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=6 --zip-location=/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/base.apk --oat-fd=7 --oat-location=/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/oat/arm64/base.odex --output-vdex-fd=8 --swap-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA== --instruction-set=arm64 --instruction-set-features=default --instruction-set-variant=generic --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xdeny-art-apex-data-files --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-21 23:08:11.649  1889  1889 I artd    : Opened FDs: 6:/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/base.apk 7:/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/oat/arm64/base.odex.bq1oqu.tmp 8:/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/oat/arm64/base.vdex.yJISX1.tmp 9:/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/oat/arm64/base.odex.swap.6Ithq4.tmp 
+12-21 23:08:11.670  1892  1892 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=6 --zip-location=/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/base.apk --oat-fd=7 --oat-location=/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/oat/arm64/base.odex --output-vdex-fd=8 --swap-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA== --instruction-set=arm64 --instruction-set-features=default --instruction-set-variant=generic --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xdeny-art-apex-data-files --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-21 23:08:11.670  1892  1892 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=8 --class-loader-context=PCL[] --classpath-dir=/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-21 23:08:12.076   226   274 I ArtService: Dexopt result: [packageName = com.AgainstGravity.RecRoom] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/base.apk, primaryAbi=true, abi=arm64-v8a, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=429, dex2oatCpuTimeMillis=830, sizeBytes=16493324, sizeBeforeBytes=0}
+12-21 23:08:12.078   226   274 V BackupManagerService: [UserID:0] restoreAtInstall pkg=com.AgainstGravity.RecRoom token=1 restoreSet=0
+12-21 23:08:12.081   615  1898 E BackupHelper: java.io.FileNotFoundException: /data/user_de/0/com.android.permissioncontroller/files/delayed_restore_permissions.xml: open failed: ENOENT (No such file or directory)
+12-21 23:08:12.081   615  1898 E BackupHelper: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-21 23:08:12.087   226   569 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10087, mPackageName='com.AgainstGravity.RecRoom, mAppProcessToken='null'}
+12-21 23:08:12.089   830   830 D CarrierSvcBindHelper: onPackageAdded: com.AgainstGravity.RecRoom
+12-21 23:08:12.095   615   615 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.AgainstGravity.RecRoom, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-21 23:08:12.096   863   907 D SessionCommitReceiver: Removing PromiseIcon for package: com.AgainstGravity.RecRoom, install reason: 0, alreadyAddedPromiseIcon: false
+12-21 23:08:12.109   830   830 D CarrierSvcBindHelper: onPackageModified: com.AgainstGravity.RecRoom
+12-21 23:08:12.160   226   241 V SplashScreenExceptionList: SplashScreen checking exception for package com.AgainstGravity.RecRoom (target sdk:35) -> false
+12-21 23:08:12.166   226   241 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-21 23:08:12.174   610   682 V WindowManagerShell: Transition requested: android.os.BinderProxy@d503816 TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=570365 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@342c597} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{56c5384 com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-21 23:08:12.176   226   256 I ActivityManager: Start proc 1913:com.AgainstGravity.RecRoom/u0a87 for next-top-activity {com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
+12-21 23:08:12.185  1913  1913 I Gravity.RecRoom: Using CollectorTypeCC GC.
+12-21 23:08:12.187  1913  1913 E Gravity.RecRoom: Not starting debugger since process cannot load the jdwp agent.
+12-21 23:08:12.196  1913  1913 W ziparchive: Unable to open '/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/split_UnityDataAssetPack.dm': No such file or directory
+12-21 23:08:12.196  1913  1913 W ziparchive: Unable to open '/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/split_UnityDataAssetPack.dm': No such file or directory
+12-21 23:08:12.198  1913  1913 W Gravity.RecRoom: Entry not found
+12-21 23:08:12.198  1913  1913 W ziparchive: Unable to open '/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-21 23:08:12.198  1913  1913 W ziparchive: Unable to open '/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-21 23:08:12.199  1913  1913 W Gravity.RecRoom: Entry not found
+12-21 23:08:12.199  1913  1913 D nativeloader: Configuring clns-4 for other apk /data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/base.apk:/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/split_UnityDataAssetPack.apk:/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/split_UnityStreamingAssetsPack.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/lib/arm64:/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/base.apk!/lib/arm64-v8a:/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.AgainstGravity.RecRoom
+12-21 23:08:12.210  1913  1913 V GraphicsEnvironment: ANGLE GameManagerService for com.AgainstGravity.RecRoom: false
+12-21 23:08:12.210  1913  1913 V GraphicsEnvironment: com.AgainstGravity.RecRoom is not listed in per-application setting
+12-21 23:08:12.219   226   240 D CoreBackPreview: Window{cb356a0 u0 Splash Screen com.AgainstGravity.RecRoom}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ec97391, mPriority=0, mIsAnimationCallback=false}
+12-21 23:08:12.223  1913  1933 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:08:12.228  1913  1931 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-21 23:08:12.232  1913  1937 I FA      :   adb shell setprop debug.firebase.analytics.app com.AgainstGravity.RecRoom
+12-21 23:08:12.233   610   682 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@bc445f7
+12-21 23:08:12.234   226   246 V WindowManager: Sent Transition #7 createdAt=12-21 23:08:12.157 via request=TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=570365 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{df2cb93 Task{1820904 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{119a7d0 com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-21 23:08:12.234   226   246 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{df2cb93 Task{1820904 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x580b7cd sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{RemoteToken{3ee03c9 Task{e1a6585 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x75c8740 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 23:08:12.245  1913  1945 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:08:12.246  1913  1945 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:08:12.246    38    38 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-21 23:08:12.247    38    38 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/files/: Operation not supported on transport endpoint
+12-21 23:08:12.256  1913  1913 I FluxGOT : unity fixups base=0xe04246756000 mprotect=0 ok=200 bad=0 total=200
+12-21 23:08:12.256  1913  1913 I FluxGOT : datafix n=19 base=0xe04246756000 mprotect=0
+12-21 23:08:12.258  1913  1913 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffe40176e0 b=1
+12-21 23:08:12.295  1913  1913 I FluxGOT : il2cpp fixups base=0xe04213633000 mprotect=0 ok=200 bad=0 total=200
+12-21 23:08:12.295  1913  1913 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xffffe40176e0 b=1
+12-21 23:08:12.295  1913  1913 V Unity   : Context Type: ActivityOrService
+12-21 23:08:12.306  1913  1913 W RecRoom : getDynamicLink:onFailure
+12-21 23:08:12.306  1913  1913 W RecRoom : com.google.android.gms.common.api.ApiException: 17: API: DynamicLinks.API is not available on this device. Connection failed with: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at com.google.android.gms.common.internal.ApiExceptionUtil.fromStatus(com.google.android.gms:play-services-base@@18.6.0:3)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at com.google.android.gms.common.api.internal.ApiExceptionMapper.getException(com.google.android.gms:play-services-base@@18.6.0:1)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at com.google.android.gms.common.api.internal.zag.zad(com.google.android.gms:play-services-base@@18.6.0:1)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaF(com.google.android.gms:play-services-base@@18.6.0:7)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaE(com.google.android.gms:play-services-base@@18.6.0:2)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zar(com.google.android.gms:play-services-base@@18.6.0:26)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zao(com.google.android.gms:play-services-base@@18.6.0:13)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zap(com.google.android.gms:play-services-base@@18.6.0:8)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at com.google.android.gms.common.api.internal.GoogleApiManager.handleMessage(com.google.android.gms:play-services-base@@18.6.0:64)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at android.os.Looper.loop(Looper.java:294)
+12-21 23:08:12.306  1913  1913 W RecRoom : 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 23:08:12.322  1913  1942 E adservices: Failed to bind to measurement service: java.lang.IllegalStateException: Service is not available.
+12-21 23:08:12.334  1913  1937 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:08:12.339  1913  1937 W GooglePlayServicesUtil: Google Play services is missing.
+12-21 23:08:12.343  1913  1937 E FA      : Task exception on worker thread: java.lang.IllegalArgumentException: Given String is empty or null: com.google.android.gms.measurement.internal.zzlw.zzT(com.google.android.gms:play-services-measurement-impl@@22.4.0:1)
+12-21 23:08:12.351   226   240 D CoreBackPreview: Window{56fafcf u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1fd0019, mPriority=0, mIsAnimationCallback=false}
+12-21 23:08:12.368  1913  1939 D vulkan  : searching for layers in '/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/lib/arm64'
+12-21 23:08:12.369  1913  1939 D vulkan  : searching for layers in '/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/base.apk!/lib/arm64-v8a'
+12-21 23:08:12.371  1913  1939 D vulkan  : searching for layers in '/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/split_UnityDataAssetPack.apk!/lib/arm64-v8a'
+12-21 23:08:12.371  1913  1939 D vulkan  : searching for layers in '/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a'
+12-21 23:08:12.460   226   246 I ActivityTaskManager: Displayed com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity for user 0: +306ms
+12-21 23:08:12.484   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:12.488   226   656 I ImeTracker: com.AgainstGravity.RecRoom:96237a27: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-21 23:08:12.488   226   656 I ImeTracker: com.AgainstGravity.RecRoom:96237a27: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-21 23:08:12.493  1913  1964 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-21 23:08:12.497   226   656 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-21 23:08:12.533  1913  1937 E FA      : Failed to open freshly created database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-21 23:08:12.533  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-21 23:08:12.533  1913  1937 E FA      : Task exception on worker thread: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-21 23:08:12.534  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.534  1913  1937 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.534  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.534  1913  1937 E FA      : Task exception while flushing queue: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.536  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.536  1913  1937 E FA      : Error querying database.: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.536  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.536  1913  1937 E FA      : Error storing into table. key: consent_settings, app_id, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.536  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.536  1913  1937 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.536  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.536  1913  1937 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.537  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.537  1913  1937 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.537  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.537  1913  1937 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.537  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.537  1913  1937 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.539  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.539  1913  1937 E FA      : Error storing default event parameters. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.539  1913  1937 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.539  1913  1937 E FA      : Error checking backfill conditions: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:08:12.547  1913  1964 I PlayCore: UID: [10087]  PID: [1913] AssetPackServiceListenerRegistry : registerListener
+12-21 23:08:12.548  1913  1964 E PlayCore: UID: [10087]  PID: [1913] AssetPackServiceImpl : onError(-11)
+12-21 23:08:12.549  1913  1964 E PlayCore: UID: [10087]  PID: [1913] AssetPackServiceImpl : onError(-11)
+12-21 23:08:12.549  1913  1992 E PlayCore: UID: [10087]  PID: [1913] AssetPackServiceImpl : onError(-11)
+12-21 23:08:12.549  1913  1992 W PlayCore: UID: [10087]  PID: [1913] AssetPackManager : Could not sync active asset packs. com.google.android.play.core.assetpacks.AssetPackException: -11: Asset Pack Download Error(-11): The Play Store app is either not installed or not the official version. (https://developer.android.com/reference/com/google/android/play/core/assetpacks/model/AssetPackErrorCode.html#PLAY_STORE_NOT_FOUND)
+12-21 23:08:12.550    38    38 E vold    : Failed to set project id on /data/media/0/Android/obb/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-21 23:08:12.551   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:12.553  1913  1964 I Unity   : SystemInfo CPU = ARM64, Cores = 4, Memory = 15941mb
+12-21 23:08:12.553  1913  1964 I Unity   : SystemInfo ARM big.LITTLE configuration: 4 big (mask: 0xf), 0 little (mask: 0x0)
+12-21 23:08:12.553  1913  1964 I Unity   : ApplicationInfo 'com.AgainstGravity.RecRoom', Version '2026032301', Min API Level '26', Target API Level '35'
+12-21 23:08:12.553  1913  1964 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-21 23:08:12.554  1913  1964 I Unity   : Device Model 'redroid redroid14_arm64_only', OS 'Android OS 14 (API 34)'
+12-21 23:08:12.618   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:12.684   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:12.751   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:12.817   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:12.884   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:12.951   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:12.955   226   656 D CoreBackPreview: Window{cb356a0 u0 Splash Screen com.AgainstGravity.RecRoom EXITING}: Setting back callback null
+12-21 23:08:12.955   226   660 W InputManager-JNI: Input channel object 'cb356a0 Splash Screen com.AgainstGravity.RecRoom (client)' was disposed without first being removed with the input manager!
+12-21 23:08:13.017   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.084   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.151   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.217   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.285   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.299   226   254 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-21 23:08:13.351   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.417   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.484   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.550   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.617   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.684   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:13.750   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:14.833  1913  1964 I Gravity.RecRoom: Thread[31,tid=1964,Native,Thread*=0xb400e0436b465df0,peer=0x12f78df8,"UnityMain"] recursive attempt to load library "/data/app/~~ZEk0DRYd1bg2le4MHd6pDA==/com.AgainstGravity.RecRoom-pP4bB5N4Up2nqsDdOL8PwA==/lib/arm64/libAVProVideo2Native.so"
+12-21 23:08:15.001  1913  1964 I AVProVideo: 📜 (UnityPlugin.cpp:211) UnityPluginLoad - AVPro Video version 3.2.8-ultra build 2507211624
+12-21 23:08:15.001  1913  1964 I AVProVideo: 💬️ (UnityPlugin.cpp:145) OnUnityGfxDeviceEventInitialize - Using null renderer
+12-21 23:08:15.033  1913  1964 I Unity   : Company Name: Against Gravity
+12-21 23:08:15.033  1913  1964 I Unity   : Product Name: Rec Room
+12-21 23:08:15.117   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:15.128   776   797 E DeviceConfigUtils: android.content.pm.PackageManager$NameNotFoundException: com.android.go.tethering
+12-21 23:08:15.131    38    38 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-21 23:08:15.131    38    38 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/cache/: Operation not supported on transport endpoint
+12-21 23:08:15.166   226   703 I WindowManager: finishDrawing of orientation change: Window{56fafcf u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} 45ms
+12-21 23:08:15.168   226   246 V WindowManager:     info={id=8 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{df2cb93 Task{1820904 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=CHANGE f=NONE p=WCT{RemoteToken{eba35ce DefaultTaskDisplayArea@16814722}} leash=Surface(name=Task=8)/@0x580b7cd sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:0},{WCT{RemoteToken{eba35ce DefaultTaskDisplayArea@16814722}} m=CHANGE f=NONE p=WCT{RemoteToken{d01dcef Display{#0 state=ON size=1280x720 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x160c2c3 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:-1},{WCT{RemoteToken{d01dcef Display{#0 state=ON size=1280x720 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x5d02317 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:-1}]}
+12-21 23:08:15.170   610   682 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@bc445f7
+12-21 23:08:15.206  1913  1964 D Gravity.RecRoom: PlayerBase::PlayerBase()
+12-21 23:08:15.418   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: Client (1) --> Device (2)
+12-21 23:08:15.418   114   114 E CompositionEngine: [com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity#106] Invalid device requested composition type change: Client (1) --> Device (2)
+12-21 23:08:15.484   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: Client (1) --> Device (2)
+12-21 23:08:15.484   114   114 E CompositionEngine: [com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity#106] Invalid device requested composition type change: Client (1) --> Device (2)
+12-21 23:08:15.551   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: Client (1) --> Device (2)
+12-21 23:08:15.551   114   114 E CompositionEngine: [com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity#106] Invalid device requested composition type change: Client (1) --> Device (2)
+12-21 23:08:15.618   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:15.684   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:15.751   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:16.001  1913  1964 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+12-21 23:08:17.271  1913  1945 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:08:17.271  1913  1945 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:08:18.130   226   703 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-21 23:08:18.274   226   703 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-21 23:08:18.535  1913  1964 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/app_resources_lib.dm': No such file or directory
+12-21 23:08:18.536  1913  1964 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/google_api_resources_lib.dm': No such file or directory
+12-21 23:08:18.543  1913  1964 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:08:18.545  1913  2061 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-21 23:08:18.546  1913  2063 E FirebaseInstanceId: Google Play services missing or without correct permission.
+12-21 23:08:18.546  1913  1964 E Unity   : Exception while invoking delegate for OMDCZLOVNVU.DRYWPHZMHIR:
+12-21 23:08:18.546  1913  1964 E Unity   : Failed to resolve instance of type RecRoom.MarketingAnalytics.JPNOPYIYQJW: Failed to create new injected instance - Exception has been thrown by the target of an invocation.
+12-21 23:08:18.546  1913  1964 E Unity   : Exception has been thrown by the target of an invocation.
+12-21 23:08:18.546  1913  1964 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-21 23:08:18.546  1913  1964 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-21 23:08:18.546  1913  1964 E Unity   : 
+12-21 23:08:18.547  1913  1964 E Unity   : InitializationException:  Firebase modules failed to initialize: messaging (missing dependency)
+12-21 23:08:18.547  1913  1964 E Unity   :   at Firebase.FirebaseApp.CreateAndTrack (Firebase.FirebaseApp+CreateDelegate createDelegate, Firebase.FirebaseApp existingProxy) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.547  1913  1964 E Unity   :   at RecRoom.Firebase.QPRECMGOKXJ.PTIUAWJQTIW () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.547  1913  1964 E Unity   :   at RecRoom.MarketingAnalytics.GOESZPHIMNQ.GKSORJLJDMZ () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.547  1913  1964 E Unity   :   at System.Linq.Enumerable+WhereSelectListIterator`2[TSource,TResult].MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.547  1913  1964 E Unity   :   at System.Collections.Generic.List`1[T].AddEnumerable (System.Collections.Generic.IEnumerable`1[T] enumerable) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.547  1913  1964 E Unity   :   at System.Linq.Enumerable.ToList[TSource] (System.Collections.Generic.IEnumerable`1[T] source) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.547  1913  1964 E Unity   :   at RecRoom.MarketingAnalytics.YEJUKHBPYVB.GKSORJLJDMZ () [0x00000] in <00000000000000000
+12-21 23:08:18.591  1913  1964 E Unity   : Exception while invoking delegate for RecRoom.ObjectModel.ObjectModelBootstrap.BeginApplication:
+12-21 23:08:18.591  1913  1964 E Unity   : Failed to resolve instance: Cannot inject into dead resolved instance for key (RecRoom.MarketingAnalytics.JROTHIIJVZB)
+12-21 23:08:18.591  1913  1964 E Unity   : Cannot inject into dead resolved instance for key (RecRoom.MarketingAnalytics.JROTHIIJVZB)
+12-21 23:08:18.591  1913  1964 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-21 23:08:18.591  1913  1964 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-21 23:08:18.591  1913  1964 E Unity   : 
+12-21 23:08:18.592  1913  1964 E Unity   : InvalidOperationException: Cannot inject into dead resolved instance for key (RecRoom.MarketingAnalytics.JROTHIIJVZB)
+12-21 23:08:18.592  1913  1964 E Unity   :   at UJect.Assertions.DZSZUQWVHLM.OPZDVPCOBSJ[f] (UJect.QPNMFQWMJDW a, System.String b, f c) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.592  1913  1964 E Unity   :   at UJect.TNEKCCANHHI.HWDRVPNRQRN (UJect.InjectionKey a, UJect.Resolvers.OMFWQDPTIKR b) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.592  1913  1964 E Unity   :   at UJect.TNEKCCANHHI.ZSFEMCSGQHE () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.592  1913  1964 E Unity   :   at UJect.TNEKCCANHHI.GWIJDFEVSVJ[j] (UJect.InjectionKey a, j& b) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.592  1913  1964 E Unity   :   at UJect.TNEKCCANHHI.LRBGKMPHKRZ (System.Type a, System.String b, System.Object& dependency) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.592  1913  1964 E Unity   :   at RecRoom.Foundation.Service.Services+ROQHMRUSRUV.Get (System.Type type) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.592  1913  1964 E Unity   :   at RecRoom.BMKZZJAIQUZ.ZOAAZBVUTVJ[c] (RecRoom.Foundation.Service.ODEDMYTJIPB a) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.592  1913  1964 E Unity   :   at Re
+12-21 23:08:18.595  1913  1964 E Unity   : Exception while invoking delegate for RecNet.Core.NQCHVFUMTPA:
+12-21 23:08:18.595  1913  1964 E Unity   : No dependency of type RecNet.AAWFAVSIYDA found
+12-21 23:08:18.595  1913  1964 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-21 23:08:18.595  1913  1964 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-21 23:08:18.595  1913  1964 E Unity   : 
+12-21 23:08:18.595  1913  1964 E Unity   : ArgumentException: No dependency of type RecNet.AAWFAVSIYDA found
+12-21 23:08:18.595  1913  1964 E Unity   :   at UJect.TNEKCCANHHI.Get[TInterface] (System.String customId) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.595  1913  1964 E Unity   :   at RecNet.Core.NQCHVFUMTPA () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.595  1913  1964 E Unity   :   at RecRoom.Initialization.RuntimeInitializationHelper.CDQZHVZSTMX[a] () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.595  1913  1964 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-21 23:08:18.595  1913  1964 E Unity   : 
+12-21 23:08:18.596  1913  1964 E Unity   : Exception while invoking delegate for RecNet.Data.NAWUXMVYEOA.DRYWPHZMHIR:
+12-21 23:08:18.596  1913  1964 E Unity   : No dependency of type RecRoom.Analytics.AccessInterfaces.XGHVQINIOKV found
+12-21 23:08:18.596  1913  1964 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-21 23:08:18.596  1913  1964 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-21 23:08:18.596  1913  1964 E Unity   : 
+12-21 23:08:18.596  1913  1964 E Unity   : ArgumentException: No dependency of type RecRoom.Analytics.AccessInterfaces.XGHVQINIOKV found
+12-21 23:08:18.596  1913  1964 E Unity   :   at UJect.TNEKCCANHHI.Get[TInterface] (System.String customId) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.596  1913  1964 E Unity   :   at RecNet.Data.NAWUXMVYEOA.LVUPSFRWXMC () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.596  1913  1964 E Unity   :   at RecRoom.Initialization.RuntimeInitializationHelper.CDQZHVZSTMX[a] () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.596  1913  1964 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-21 23:08:18.596  1913  1964 E Unity   : 
+12-21 23:08:18.599  1913  1964 E Unity   : ArgumentException: No dependency of type RecRoom.IAWYQZXWWGW found
+12-21 23:08:18.599  1913  1964 E Unity   :   at UJect.TNEKCCANHHI.Get[TInterface] (System.String customId) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.599  1913  1964 E Unity   :   at RecRoomGameRoot.Awake () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.599  1913  1964 E Unity   : 
+12-21 23:08:18.600  1913  1964 E Unity   : ArgumentException: No dependency of type AmplitudeAnalytics.VNFTYYKESJR found
+12-21 23:08:18.600  1913  1964 E Unity   :   at UJect.TNEKCCANHHI.Get[TInterface] (System.String customId) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.600  1913  1964 E Unity   :   at AmplitudeAnalytics.AmplitudeAnalyticsClient.Awake () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.600  1913  1964 E Unity   : 
+12-21 23:08:18.615   226   241 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-21 23:08:18.617  1913  1964 I Unity   : RecRoomNativeInterface initialized
+12-21 23:08:18.699  1913  1964 E Unity   : [15:08:18] [0] [0.0000] [Error] [Unity | Error] Exception while invoking delegate for RecRoom.ZVQZQZBDATE.RPJGEDVAPHM:
+12-21 23:08:18.699  1913  1964 E Unity   : No dependency of type RecRoom.CJIETWQIHNP found
+12-21 23:08:18.699  1913  1964 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-21 23:08:18.699  1913  1964 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-21 23:08:18.699  1913  1964 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-21 23:08:18.699  1913  1964 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:AfterSceneLoad()
+12-21 23:08:18.699  1913  1964 E Unity   : 
+12-21 23:08:18.700  1913  1964 E Unity   : Exception: [15:08:18] [0] [0.0004] [Exception] [Unity | Error] No dependency of type RecRoom.CJIETWQIHNP found
+12-21 23:08:18.700  1913  1964 E Unity   :   at UJect.TNEKCCANHHI.Get[TInterface] (System.String customId) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.700  1913  1964 E Unity   :   at RecRoom.ZVQZQZBDATE.RPJGEDVAPHM () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.700  1913  1964 E Unity   :   at RecRoom.Initialization.RuntimeInitializationHelper.CDQZHVZSTMX[a] () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.700  1913  1964 E Unity   :   at RecRoom.Initialization.RuntimeInitializationHelper.AfterSceneLoad () [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.700  1913  1964 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:LogException(Exception, Object)
+12-21 23:08:18.700  1913  1964 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-21 23:08:18.700  1913  1964 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:AfterSceneLoad()
+12-21 23:08:18.700  1913  1964 E Unity   : 
+12-21 23:08:18.712  1913  1964 I Unity   : [15:08:18] [0] [0.0131] [Log] [Unity] ShapeRenderingSys with Legacy Renderer
+12-21 23:08:18.741  1913  1964 E Unity   : Exception: [15:08:18] [0] [0.0411] [Exception] [Unity | Error] Object reference not set to an instance of an object.
+12-21 23:08:18.741  1913  1964 E Unity   :   at RecRoomGameRoot.OnApplicationFocus (System.Boolean focus) [0x00000] in <00000000000000000000000000000000>:0 
+12-21 23:08:18.741  1913  1964 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:LogException(Exception, Object)
+12-21 23:08:18.741  1913  1964 E Unity   : UnityEngine.Debug:CallOverridenDebugHandler(Exception, Object)
+12-21 23:08:18.741  1913  1964 E Unity   : 
+12-21 23:08:18.742   226   703 I MediaFocusControl: requestAudioFocus() from uid/pid 10087/1913 AA=USAGE_GAME/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@79f4266<native proxy object> callingPack=com.AgainstGravity.RecRoom req=1 flags=0x1 sdk=35
+12-21 23:08:18.810  1913  1964 I Unity   : [15:08:18] [0] [0.1106] [Log] [Unity] RenderGraph is now disabled.
+12-21 23:08:18.816  1913  1964 I Unity   : [15:08:18] [0] [0.1165] [Log] [Unity] MCluster RenderPipeline Constructor(False)
+12-21 23:08:18.862  1100  1116 W id.ext.services: ApkAssets: Deleting an ApkAssets object '<empty> and /system/framework/framework-res.apk' with 1 weak references
+12-21 23:08:18.884   114   114 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-21 23:08:18.932   226   246 I ActivityTaskManager: Fully drawn com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity: +6s781ms
+12-21 23:08:22.191   226   271 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(162): Inappropriate ioctl for device
+12-21 23:08:22.239   830   830 D CarrierSvcBindHelper: onPackageModified: com.AgainstGravity.RecRoom
+12-21 23:08:24.716  1165  1732 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/s1.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-21 23:08:31.750  1332  1347 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.mediaprovider/priv-app/MediaProvider@UD2A.240505.001.W1/MediaProvider.apk' with 1 weak references
+12-21 23:08:31.751  1332  1347 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DownloadProvider/DownloadProvider.apk' with 1 weak references
+12-21 23:08:31.751  1332  1347 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ExternalStorageProvider/ExternalStorageProvider.apk' with 1 weak references
+12-21 23:08:31.751  1332  1347 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/MtpService/MtpService.apk' with 1 weak references
+12-21 23:08:38.983   226   524 W BestClock: java.time.DateTimeException: Missing network time fix
+12-21 23:08:38.985   226   524 E NetworkStats: java.lang.IllegalStateException: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-21 23:08:38.985   226   524 E NetworkStats: Caused by: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-21 23:08:38.985   226   524 E NetworkStats: Caused by: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-21 23:08:49.966  1165  1732 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/s2.png doesn't appear under [/system/media, /oem/media, /system/product/media]
