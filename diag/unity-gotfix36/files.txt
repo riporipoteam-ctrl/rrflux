@@ -1,0 +1,4 @@
+total 15640
+-rw-r--r-- 1 runner runner 8095476 Jan  1  1981 classes.dex
+-rw-r--r-- 1 runner runner 7907652 Jan  1  1981 classes2.dex
+-rw-r--r-- 1 runner runner    5084 Dec 21 18:21 classes3.dex
