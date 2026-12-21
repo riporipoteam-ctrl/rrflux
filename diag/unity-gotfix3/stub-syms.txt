@@ -1,0 +1,6 @@
+0000000000002c90 T ExecuteProgram
+0000000000002e60 T JNI_OnLoad
+0000000000002e90 T JNI_OnUnload
+                 U __android_log_print
+                 U dlopen
+                 U dlsym
