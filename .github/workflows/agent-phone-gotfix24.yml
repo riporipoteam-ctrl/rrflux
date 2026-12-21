@@ -1,0 +1,70 @@
+name: Agent phone gotfix24 screen ascii
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix24.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Analyze gotfix22 screenshot
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix24
+          pip install --quiet pillow
+          curl -fsSL -o screen.png https://raw.githubusercontent.com/riporipoteam-ctrl/rrflux/agent/android-phone-patch/diag/unity-gotfix22/screen.png
+          python3 - <<'PY' | tee diag/unity-gotfix24/screen-ascii.txt
+          from PIL import Image
+          im = Image.open('screen.png').convert('RGB')
+          w,h = im.size
+          print('size', im.size)
+          colors = sorted(im.getcolors(100000000), reverse=True)
+          total = w*h
+          print('distinct', len(colors))
+          for c,rgb in colors[:12]:
+              print(rgb, c, '%.2f%%' % (100*c/total))
+          cols, rows = 48, 40
+          chars = ' .:-=+*#%@'
+          small = im.resize((cols, rows))
+          for y in range(rows):
+              line = ''
+              for x in range(cols):
+                  r,g,b = small.getpixel((x,y))
+                  lum = (r*299+g*587+b*114)//1000
+                  line += chars[min(9, lum*10//256)]
+              print(line)
+          bg = colors[0][1]
+          px = im.load()
+          minx,miny,maxx,maxy = w,h,0,0
+          for y in range(0,h,4):
+              for x in range(0,w,4):
+                  if abs(px[x,y][0]-bg[0])+abs(px[x,y][1]-bg[1])+abs(px[x,y][2]-bg[2]) > 24:
+                      minx=min(minx,x); miny=min(miny,y); maxx=max(maxx,x); maxy=max(maxy,y)
+          print('nonbg-bbox', minx,miny,maxx,maxy, 'bg', bg)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot24-ascii
+          path: diag/unity-gotfix24/
+          retention-days: 7
+      - name: Commit ascii
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag/unity-gotfix24 || true
+          git commit -m "Add unity GOT fixup 24 screen ascii report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
