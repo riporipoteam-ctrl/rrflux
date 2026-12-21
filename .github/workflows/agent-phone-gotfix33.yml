@@ -1,0 +1,120 @@
+name: Agent phone gotfix33 asset pack reference scan
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix33.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Find gotfix20 run id
+        id: find
+        run: |
+          set -euo pipefail
+          rid=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/riporipoteam-ctrl/rrflux/actions/workflows/agent-phone-gotfix20.yml/runs?per_page=1&branch=agent/android-phone-patch" | python3 -c "import sys,json; print(json.load(sys.stdin)['workflow_runs'][0]['id'])")
+          echo "run_id=$rid" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot20-candidate
+          run-id: ${{ steps.find.outputs.run_id }}
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Download original splits
+        run: |
+          set -euo pipefail
+          mkdir -p orig diag/unity-gotfix33
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip 'https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip'
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          cp "$apk" candidate.apk
+          ls -l candidate.apk orig | tee diag/unity-gotfix33/files.txt
+      - name: Scan zips for OutfitsAssetPack references
+        run: |
+          python3 - <<'PY'
+          import zipfile, glob
+          needles = [b'OutfitsAssetPack', b'AssetPackConfig', b'Waiting for asset pack']
+          out = open('diag/unity-gotfix33/scan.txt','w')
+          for apk in ['candidate.apk'] + sorted(glob.glob('orig/*.apk')):
+              try:
+                  z = zipfile.ZipFile(apk)
+              except Exception as e:
+                  out.write('ERR ' + apk + ' ' + str(e) + '\n'); continue
+              infos = z.infolist()
+              out.write('APK ' + apk + ' entries=' + str(len(infos)) + '\n')
+              names = [i.filename for i in infos if any(k in i.filename.lower() for k in ('assetpack','asset_pack','assetpacks'))]
+              for nm in names[:80]:
+                  out.write('  NAME ' + nm + '\n')
+              for info in infos:
+                  if info.is_dir(): continue
+                  try:
+                      with z.open(info) as f:
+                          carry = b''
+                          pos = 0
+                          while True:
+                              chunk = f.read(8388608)
+                              if not chunk: break
+                              buf = carry + chunk
+                              for n in needles:
+                                  idx = buf.find(n)
+                                  if idx >= 0:
+                                      ctx = buf[max(0,idx-80):idx+120].decode('latin1','replace')
+                                      out.write('HIT ' + apk + ' :: ' + info.filename + ' @' + str(pos - len(carry) + idx) + ' :: ' + repr(ctx) + '\n')
+                              carry = buf[-200:]
+                              pos += len(chunk)
+                  except Exception:
+                      pass
+              out.write('DONE ' + apk + '\n')
+          out.close()
+          PY
+          wc -c diag/unity-gotfix33/scan.txt
+          head -c 20000 diag/unity-gotfix33/scan.txt > diag/unity-gotfix33/scan-head.txt || true
+          tail -c 20000 diag/unity-gotfix33/scan.txt > diag/unity-gotfix33/scan-tail.txt || true
+      - name: Decompile Unity AssetPackManagerWrapper
+        run: |
+          set -euo pipefail
+          mkdir -p work/dex
+          unzip -q -o candidate.apk 'classes*.dex' -d work/dex
+          rel=$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest)
+          url=$(printf '%s' "$rel" | python3 -c 'import sys,json; d=json.load(sys.stdin); print([a["browser_download_url"] for a in d["assets"] if a["name"].endswith(".zip")][0])')
+          curl -fsSL -o jadx.zip "$url"
+          unzip -q -o jadx.zip -d jadx
+          chmod +x jadx/bin/jadx
+          hitdex=$(grep -l -a 'Lcom/unity3d/player/AssetPackManagerWrapper;' work/dex/classes*.dex | head -1 || true)
+          echo "hitdex=$hitdex" | tee diag/unity-gotfix33/jadx.txt
+          if [ -n "$hitdex" ]; then
+            jadx/bin/jadx -d work/src --single-class com.unity3d.player.AssetPackManagerWrapper "$hitdex" >> diag/unity-gotfix33/jadx.txt 2>&1 || true
+            jadx/bin/jadx -d work/src --single-class com.unity3d.player.UnityCoreAssetPacksStatusCallbacks "$hitdex" >> diag/unity-gotfix33/jadx.txt 2>&1 || true
+            for j in $(find work/src -name '*.java' | head -20); do echo "=== $j ==="; cat "$j"; done > diag/unity-gotfix33/wrapper-java.txt 2>&1 || true
+          fi
+          wc -c diag/unity-gotfix33/* || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot33-scan
+          path: diag/unity-gotfix33/
+          retention-days: 7
+      - name: Commit scan
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag/unity-gotfix33 || true
+          git commit -m "Add unity GOT fixup 33 asset pack reference scan" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
