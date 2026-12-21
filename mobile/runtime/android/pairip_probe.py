@@ -69,6 +69,19 @@ def dump_smali(decoded: Path, out_dir: Path, names: list[str]) -> None:
             print(f"dumped {target} ({target.stat().st_size} bytes)", flush=True)
 
 
+def replace_method_by_name(text: str, method_name: str, return_type: str) -> tuple[str, int]:
+    pattern = re.compile(
+        r"\.method ([^\n]*?)" + re.escape(method_name) + r"(\([^\n]*\)" + re.escape(return_type) + r")\n.*?\n\.end method",
+        re.S,
+    )
+
+    def repl(m: re.Match) -> str:
+        return f".method {m.group(1)}{method_name}{m.group(2)}\n    .locals 0\n\n    return-void\n.end method"
+
+    new_text, count = pattern.subn(repl, text, count=1)
+    return new_text, count
+
+
 def disable_startup_launcher(decoded: Path) -> None:
     """Stop the PairIP startup VM program (5lpwtySzcIOj4MQQ) from running in
     Application.<clinit>: it crashes inside libpairipcore's interpreter on the
@@ -80,12 +93,7 @@ def disable_startup_launcher(decoded: Path) -> None:
         if not cand.is_file():
             continue
         text = cand.read_text(encoding="utf-8")
-        pattern = re.compile(
-            r"\.method public static declared-synchronized launch\(\)V\n.*?\n\.end method",
-            re.S,
-        )
-        body = ".method public static declared-synchronized launch()V\n    .locals 0\n\n    return-void\n.end method"
-        new_text, count = pattern.subn(lambda _m: body, text, count=1)
+        new_text, count = replace_method_by_name(text, "launch", "V")
         if count == 1:
             cand.write_text(new_text, encoding="utf-8")
             replaced += 1
@@ -95,6 +103,60 @@ def disable_startup_launcher(decoded: Path) -> None:
         break
     if replaced == 0:
         print("startup-launcher: not found, nothing patched", flush=True)
+
+
+def neutralize_license_failures(decoded: Path) -> None:
+    for smali in sorted(decoded.glob("smali*")):
+        pkg = smali / "com/pairip/licensecheck"
+        if not pkg.is_dir():
+            continue
+        client = pkg / "LicenseClient.smali"
+        if client.is_file():
+            text = client.read_text(encoding="utf-8")
+            before = text
+            text = text.replace("CHECK_REQUIRED", "FULL_CHECK_OK")
+            for mname in ("startPaywallActivity", "startErrorDialogActivity"):
+                text, count = replace_method_by_name(text, mname, "V")
+                print(f"license: {mname} -> no-op ({count})", flush=True)
+            if text != before:
+                client.write_text(text, encoding="utf-8")
+        exit_action = pkg / "LicenseClient$1.smali"
+        if exit_action.is_file():
+            text = exit_action.read_text(encoding="utf-8")
+            text, count = replace_method_by_name(text, "run", "V")
+            if count == 1:
+                exit_action.write_text(text, encoding="utf-8")
+                print("license: exitAction.run() -> no-op", flush=True)
+        break
+
+
+def scan_vm_program_refs(decoded: Path, out_dir: Path) -> None:
+    needles = ["BxlUIMGHW9mOwfxZ", "5lpwtySzcIOj4MQQ", "VMRunner;->invoke"]
+    lines: list[str] = []
+    for smali in sorted(decoded.glob("smali*")):
+        for path in sorted(smali.rglob("*.smali")):
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            if not any(n in text for n in needles):
+                continue
+            src = text.splitlines()
+            lines.append(f"== {path.relative_to(decoded)}")
+            for i, line in enumerate(src):
+                if any(n in line for n in needles):
+                    lo = max(0, i - 6)
+                    hi = min(len(src), i + 4)
+                    lines.extend("  " + l for l in src[lo:hi])
+                    lines.append("  ---")
+                    if len(lines) > 500:
+                        break
+            if len(lines) > 500:
+                break
+        if len(lines) > 500:
+            break
+    (out_dir / "vm-program-refs.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"vm-program-refs: wrote {len(lines)} lines", flush=True)
 
 
 def run(decoded: Path, work: Path, repo: Path) -> None:
@@ -109,17 +171,18 @@ def run(decoded: Path, work: Path, repo: Path) -> None:
         lines.append(f"libpairipcore: {entry} size={lib.stat().st_size if lib.is_file() else 0}")
         lines.append("objdump=" + str(objdump))
         windows = [
+            ("crash_pc_0x52cd0", 0x52b80, 0x52e80),
             ("crash_pc_0x504ec", 0x50380, 0x50680),
-            ("caller_0x4e43c", 0x4e2c0, 0x4e600),
-            ("crash_pc_0x789bc", 0x78840, 0x78c40),
-            ("caller_0x36d34", 0x36c40, 0x36f40),
+            ("caller_0x4e43c", 0x4e2c0, 0x4e480),
+            ("callee_0x2f704", 0x2f704, 0x2f900),
             ("executeprogram_0x5a460", 0x5a460, 0x5a700),
         ]
         for label, lo, hi in windows:
             lines.append(f"\n== {label} ({lo:#x}..{hi:#x}) ==")
             lines.append(dump_disasm(lib, objdump, lo, hi) if lib.is_file() else "lib missing")
-        (out_dir / "crash-504ec.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        print("crash probe: wrote analysis/crash-504ec.txt lines=%d" % len(lines), flush=True)
+        (out_dir / "crash-52cd0.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print("crash probe: wrote analysis/crash-52cd0.txt lines=%d" % len(lines), flush=True)
+    scan_vm_program_refs(decoded, out_dir)
     names = [
         "AndroidManifest.xml",
         "com/pairip/licensecheck/LicenseClient.smali",
@@ -133,3 +196,4 @@ def run(decoded: Path, work: Path, repo: Path) -> None:
     ]
     dump_smali(decoded, out_dir, names)
     disable_startup_launcher(decoded)
+    neutralize_license_failures(decoded)
