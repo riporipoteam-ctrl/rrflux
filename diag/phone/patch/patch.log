@@ -1,8 +1,8 @@
 + /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin/java -jar /home/runner/work/_temp/apktool.jar d -f -o work-pairip/decoded xapk-splits/com.AgainstGravity.RecRoom.apk
 I: Using Apktool 3.0.3 on com.AgainstGravity.RecRoom.apk with 4 threads
 I: Baksmaling classes.dex...
-I: Baksmaling classes2.dex...
 I: Loading resource table...
+I: Baksmaling classes2.dex...
 I: Decoding value resources...
 I: Loading resource table from file: /home/runner/.local/share/apktool/framework/1.apk
 I: Decoding file resources...
@@ -11,103 +11,13 @@ I: Decoding AndroidManifest.xml with resources...
 I: Copying original files...
 I: Copying assets...
 I: Copying unknown files...
-native analysis extracted: config.arm64_v8a.apk:lib/arm64-v8a/libpairipcore.so -> libpairipcore.so (527480 bytes); config.arm64_v8a.apk:lib/arm64-v8a/libunity.so -> libunity.so (27674992 bytes)
-native analysis symbols covering 0x36734: none
---- libpairipcore.init-array.txt (7 lines) ---
-
-/tmp/pairip-native-t5gd3pz5/libpairipcore.so:	file format elf64-littleaarch64
-Contents of section .init_array:
- 7fa28 00000000 00000000 00000000 00000000  ................
- 7fa38 00000000 00000000 00000000 00000000  ................
- 7fa48 00000000 00000000 00000000 00000000  ................
- 7fa58 00000000 00000000                    ........
---- libpairipcore-execute-program.txt (118 lines) ---
-
-/tmp/pairip-native-t5gd3pz5/libpairipcore.so:	file format elf64-littleaarch64
-
-Disassembly of section .text:
-
-0000000000016670 <.text>:
-   5a460: d10683ff     	sub	sp, sp, #0x1a0
-   5a464: a9147bfd     	stp	x29, x30, [sp, #0x140]
-   5a468: a9156ffc     	stp	x28, x27, [sp, #0x150]
-   5a46c: a91667fa     	stp	x26, x25, [sp, #0x160]
-   5a470: a9175ff8     	stp	x24, x23, [sp, #0x170]
-   5a474: a91857f6     	stp	x22, x21, [sp, #0x180]
-   5a478: aa0003f6     	mov	x22, x0
-   5a47c: d503201f     	nop
-   5a480: 1014da40     	adr	x0, 0x83fc8
-   5a484: a9194ff4     	stp	x20, x19, [sp, #0x190]
-   5a488: d53bd05a     	mrs	x26, TPIDR_EL0
-   5a48c: f9401748     	ldr	x8, [x26, #0x28]
-   5a490: aa0203f3     	mov	x19, x2
-   5a494: aa0103f4     	mov	x20, x1
-   5a498: f9009fe8     	str	x8, [sp, #0x138]
-   5a49c: 97ff3e64     	bl	0x29e2c <.text+0x137bc>
-   5a4a0: 39400008     	ldrb	w8, [x0]
-   5a4a4: 7100051f     	cmp	w8, #0x1
-   5a4a8: 540030c1     	b.ne	0x5aac0 <.text+0x44450>
-   5a4ac: d503201f     	nop
-   5a4b0: 1014d9c0     	adr	x0, 0x83fe8
-   5a4b4: 97ff3e5e     	bl	0x29e2c <.text+0x137bc>
-   5a4b8: f9400015     	ldr	x21, [x0]
-   5a4bc: b4002eb5     	cbz	x21, 0x5aa90 <.text+0x44420>
-   5a4c0: d0000149     	adrp	x9, 0x84000
-   5a4c4: 9131e929     	add	x9, x9, #0xc7a
-   5a4c8: f100029f     	cmp	x20, #0x0
-   5a4cc: 3940012a     	ldrb	w10, [x9]
-   5a4d0: fa400a64     	ccmp	x19, #0x0, #0x4, eq
-   5a4d4: 1a9f07e8     	cset	w8, ne
-   5a4d8: 7100055f     	cmp	w10, #0x1
-   5a4dc: 54002da1     	b.ne	0x5aa90 <.text+0x44420>
-   5a4e0: d1002929     	sub	x9, x9, #0xa
-   5a4e4: f940f92a     	ldr	x10, [x9, #0x1f0]
-   5a4e8: b4002d4a     	cbz	x10, 0x5aa90 <.text+0x44420>
-   5a4ec: b4002d36     	cbz	x22, 0x5aa90 <.text+0x44420>
-   5a4f0: 37002d08     	tbnz	w8, #0x0, 0x5aa90 <.text+0x44420>
-   5a4f4: f940f528     	ldr	x8, [x9, #0x1e8]
-   5a4f8: b4002cc8     	cbz	x8, 0x5aa90 <.text+0x44420>
-   5a4fc: aa1603e0     	mov	x0, x22
-   5a500: 94007c8c     	bl	0x79730 <strlen@plt>
-   5a504: b100201f     	cmn	x0, #0x8
-   5a508: 540035e2     	b.hs	0x5abc4 <.text+0x44554>
-   5a50c: aa0003f7     	mov	x23, x0
-   5a510: f1005c1f     	cmp	x0, #0x17
-   5a514: 540000e2     	b.hs	0x5a530 <.text+0x43ec0>
-   5a518: 531f7ae8     	lsl	w8, w23, #1
-   5a51c: 9103c3e9     	add	x9, sp, #0xf0
-   5a520: b2400138     	orr	x24, x9, #0x1
-   5a524: 3903c3e8     	strb	w8, [sp, #0xf0]
-   5a528: b5000197     	cbnz	x23, 0x5a558 <.text+0x43ee8>
-   5a52c: 1400000f     	b	0x5a568 <.text+0x43ef8>
-   5a530: b2400ae8     	orr	x8, x23, #0x7
-   5a534: 52800349     	mov	w9, #0x1a               // =26
-   5a538: f1005d1f     	cmp	x8, #0x17
-   5a53c: 9a880539     	csinc	x25, x9, x8, eq
-   5a540: aa1903e0     	mov	x0, x25
-   5a544: 94007b47     	bl	0x79260 <JNI_OnLoad+0x3bb4>
-   5a548: b2400328     	orr	x8, x25, #0x1
-   5a54c: aa0003f8     	mov	x24, x0
-   5a550: a90f83f7     	stp	x23, x0, [sp, #0xf8]
-   5a554: f9007be8     	str	x8, [sp, #0xf0]
-   5a558: aa1803e0     	mov	x0, x24
-   5a55c: aa1603e1     	mov	x1, x22
-   5a560: aa1703e2     	mov	x2, x23
-   5a564: 94007bfb     	bl	0x79550 <memcpy@plt>
-   5a568: d503201f     	nop
-   5a56c: 1014d2e0     	adr	x0, 0x83fc8
-   5a570: 38376b1f     	strb	wzr, [x24, x23]
-   5a574: 97ff3e2e     	bl	0x29e2c <.text+0x137bc>
-   5a578: 39400008     	ldrb	w8, [x0]
-   5a57c: 7100051f     	cmp	w8, #0x1
-   5a580: 54002ba1     	b.ne	0x5aaf4 <.text+0x44484>
-   5a584: d503201f     	nop
 + /usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang -shared -fPIC -O2 -o work-pairip/libpairipcore-stub.so /home/runner/work/rrflux/rrflux/mobile/runtime/android/pairip_stub.c
 built libpairipcore stub: work-pairip/libpairipcore-stub.so (5232 bytes)
 replaced libpairipcore.so with stub in config.arm64_v8a.apk
 manifest: application -> android.app.Application, removed 2 pairip licensecheck lines
 smali: SignatureCheck.verifyIntegrity -> no-op, verifySignatureMatches -> true
 smali: LicenseClient.initializeLicenseCheck -> set FULL_CHECK_OK and return
+vault-init: set 1498 static String fields to placeholders in 32 classes
 + /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin/java -jar /home/runner/work/_temp/apktool.jar b work-pairip/decoded -o work-pairip/base-patched.apk
 I: Using Apktool 3.0.3 on com.AgainstGravity.RecRoom.apk with 4 threads
 I: Smaling smali folder into classes.dex...
@@ -117,4 +27,4 @@ I: Building apk file...
 I: Importing assets...
 I: Importing unknown files...
 I: Built apk into: work-pairip/base-patched.apk
-rebuilt base APK: work-pairip/base-patched.apk (41679182 bytes)
+rebuilt base APK: work-pairip/base-patched.apk (41683706 bytes)

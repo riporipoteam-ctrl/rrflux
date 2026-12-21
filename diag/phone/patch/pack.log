@@ -170,36 +170,9 @@ refs to ZyfWrxBL in smali_classes2/org/webrtc/SessionDescription$Type.smali (1):
 refs to ZyfWrxBL in smali_classes2/com/google/common/primitives/SignedBytes.smali (1): sget-object p0, Landroidx/core/content/res/xCK/ZyfWrxBL;->JyMwGCBEhFGl:Ljava/lang/String;
 refs to ZyfWrxBL in smali_classes2/com/google/firebase/dynamiclinks/FirebaseDynamicLinksKt.smali (1): sget-object p1, Landroidx/core/content/res/xCK/ZyfWrxBL;->vPbRTjE:Ljava/lang/String;
 files referencing ZyfWrxBL: 40
-static String fields declared null and never written: 1499 in 33 classes
-  smali/kotlin/js/bJId/BgitTOxHpToypW.smali: DeCAY, EQJFffJ, GFgScINrFj, GQaCkKQgB, HPHaqZuQnZ, IQqxutL, JOdPDCBQUwnhuw, JatpqQdIezG
-  smali/androidx/privacysandbox/ads/adservices/java/adselection/WyX/KuVFoMMJsLpJgd.smali: AyoOhIsDuOIrMg, CMSSQP, CnnDLCuakZ, EqnRjGt, Eqq, FeqhrQ, FfGB, GlvLBmKMAgHCZN
-  smali/androidx/core/graphics/CEa/jOayQcysY.smali: BhdOllhTAj, Caxvt, DxhczYTPIfaIjJb, DzTmFtvEsTq, EYH, EsLNwOMEitZBPTz, FHKmYaZAuxXcPz, GuLtjryN
-  smali/androidx/core/content/res/xCK/ZyfWrxBL.smali: BBLsnksMTGcekB, BPIWLntYmtyyhJP, BgImKeIqIgOP, DGIEOIBqSYcqd, DTmFSIGcJiRgF, ELA, EcCMGSsJoS, FabZ
-  smali/androidx/core/view/animation/fUas/ezoBUgptBexe.smali: ApcoR, CuXocXAWtgowtA, GHxRvXeYBGZpiFH, GOh, GiCncWxdidfuOBf, GppmLAm, HNBuZj, HYevi
-  smali/androidx/work/impl/model/zH/ugVOKGncnz.smali: ASEcrs, Byu, DLhjrfEeFkUbaLy, DitLkgsSMRkVFD, FGPuSERRpJcuwe, Ffc, GMCPRYK, GNKieSQdBNbKg
-  smali/androidx/customview/view/ZsQ/qeRz.smali: AOO, AtMteMTUHVb, CqmMuNrCxq, DqrbuZQdpm, GHgs, GIjShASvucsl, GghuD, Hpyu
-  smali/androidx/activity/jTx/RJatUGRjSf.smali: AEvLrYxPImWfLk, BSJnPIFikH, DbyvMnve, DenfigT, Dxg, FKBptHNryFbBh, Ffwrug, GUeIzTXggOMGe
-  smali/androidx/activity/result/nRzR/GAYARV.smali: BqEOXAZfCiO, CWtOwYN, CeRegH, CmbiDx, EPmNMMLqAbOaq, EWQnQRUTfNrV, EzRyCPfTDICBJMi, GcpH
-  smali/androidx/lifecycle/runtime/YbRi/irNeNUhw.smali: AWjwvmsGKe, CgyrH, DZZSi, HuujQ, HxVfCpChtP, IJbWMxgCFBiy, IhCO, Jkx
-  smali/androidx/documentfile/EZs/sJeZ.smali: CTXF, EpvosHledO, GrcAxdi, HGhxAaL, HmHXIbidYJhfFE, JqSwuG, KVvNMITNKNgcd, Khzaq
-  smali/androidx/startup/JSkm/ERcu.smali: CPzOLaZK, DZHRIMhqbfb, EXDh, FbPYOC, GbODu, HHo, HSkAKWpCloAC, IAiwtqnWbB
-  smali/androidx/media3/exoplayer/trackselection/hsvh/rINjFnlotbtBXC.smali: AbHsoFBih, ErPmXHigaNHlf, FpS, FyhvcvxW, JPAfeKiVS, JbKvD, KrAikOuMoM, LeazGbJ
-  smali/androidx/media3/exoplayer/trackselection/hsvh/UrEWhKmpPMTYAu.smali: BuqBK, DpvGwUkHZfFAFS, EJhrBmIDsuPYG, GOEoghWOgrp, GPgLfeGQpfKT, Gqb, ISUWoXW, IeDbHKsNuThWlH
-  smali/androidx/media3/exoplayer/metadata/qlv/JsWPdV.smali: BgeElnOEgfRLrYA, GHdukU, LpPM, NPAXlUB, PSnKth, RLqYnJynCGjjaE, RUBXcSFAONg, RfIdFMmzZXfWav
-  smali/androidx/media3/extractor/avi/eV/HJjh.smali: BlrIfRIdStUVY, EtnrlNYRPQi, FuiDvlgv, FyNPxuzzu, HeCiGEIaciasXj, JdF, LSuYzUayAbf, LSzRJp
-  smali/androidx/media3/extractor/avi/eV/GxUYzMmmV.smali: ApEsKt, Awpkku, BKqMQosS, BYfAEbvuBd, HCLkAzXZAVUi, HJNduG, Huyh, IoWbV
-  smali/androidx/media3/extractor/wav/tuK/KacpFQ.smali: AFchbAVdOuSYmq, AIESfOlMhFcA, CPtbZNh, CPwXgv, DSnd, EaqoWRrVK, EddoL, FjewpTZeVx
-  smali/org/checkerframework/common/reflection/qual/Tdtk/kqHWQuNCpR.smali: BhOJx, CzcVXQLVRi, EfGdYEDHuDamZ, EwhAjBhXhFycHNI, GrnXHC, GzeicxzwVcsoAkX, HCLZkuEAkCoGN, IDhl
-  smali/com/google/android/play/core/review/testing/UKP/ZuEYXCCES.smali: AiLYsHSJ, BAhNGQGMqyERCtE, BBNrNVliM, CEwx, CdUqTAhgecnrwwz, DdshVRscfRHWp, EKHkjHfTGquV, EXI
-  smali/com/google/android/gms/measurement/fvC/AefSsyIm.smali: AtYfTCEtOZWyrm, BDZulxifIu, BIQIbvgKeo, BOYwwWIiI, CHk, CNKU, Dqhuqt, EMlP
-  smali/com/google/android/gms/internal/auth/uSp/piIRcyPLUF.smali: AQKhK, BXC, BeSDQQYCTQG, BgkM, EreVYhs, FxpYHoboMIWiTP, HWuEYrgLh, IZaSp
-  smali/com/google/common/xml/Ng/RhVP.smali: ABVJ, BNQ, GVjh, HhfqgL, HrSevB, IZcfcDyPOHftH, KYRDCjql, MAvgvLettFk
-  smali/com/google/firebase/installations/MUGh/vijKF.smali: AHRGyztlFu, AxMtlv, CZaKu, CdUap, EWy, Erm, GmrXQ, GqSBCSogSIsOXF
-  smali/com/google/firebase/events/BllO/JXbHCAVnJPWSl.smali: DMfqe, DoEWDzDvtJk, GWNIyDyI, HEYCWDsno, IRdiqvoc, JRMiRqGC, LnHJGdRWHwWsYJo, MPBmXmrO
-  smali/com/google/firebase/unity/messaging/voHg/VmJJzQPZziCiim.smali: AzhKQtu, BbRtAFbeI, CugbnSIvntjm, EKfzcr, IrnZrnft, JfdYnmek, OZtTX, OnbKmFP
-  smali/com/google/firebase/ktx/ul/kOjpeciJ.smali: Ayo, BRnlzuSre, CMqD, CrSWwwe, DJySOuWjDWgd, GAI, Hqt, IMxnBm
-  smali/com/google/firebase/util/oNlN/yPpKQNOiKBe.smali: CWJpLdAZNNPufFq, DqNJKvy, FTYOeT, FrPFhp, HffuhYhx, IkiLG, JRyuOMagI, KuLzry
-  smali/okhttp3/jQ/OEYuegfYDJb.smali: ANUDNFEnfsBpk, ClbFWcLHybJzQcF, CwANBEKMtPf, Ddbj, EcwSolK, JOFkxdpZQaLf, JRn, KRSvK
+static String fields declared null and never written: 1 in 1 classes
+  smali_classes2/com/google/gson/Gson.smali: DEFAULT_DATE_PATTERN
+disasm around 0x5d784 saved (2953 chars)
 app class: pairip Application super is android/app/Application; keeping android.app.Application
 startup-launcher: work-pairip/decoded/smali/com/pairip/StartupLauncher.smali launch -> no-op
 I: Using Apktool 3.0.3 on com.AgainstGravity.RecRoom.apk with 4 threads
@@ -210,7 +183,7 @@ I: Building apk file...
 I: Importing assets...
 I: Importing unknown files...
 I: Built apk into: work-pairip/base-patched-nostartup.apk
-startup-launcher: rebuilt work-pairip/base-patched-nostartup.apk (41679102 bytes)
+startup-launcher: rebuilt work-pairip/base-patched-nostartup.apk (41683626 bytes)
 pairip stub: /home/runner/work/rrflux/rrflux/work-pairip/libpairipcore-stub.so (5232 bytes)
 Verifies
 Verified using v1 scheme (JAR signing): false
@@ -245,4 +218,4 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: f961e8ac32bee26cea52fa52ef580306bd2c64220a9c72a9acd757b225380ab9
+SHA-256: e86387044a017ffc865e9e2145fac965827e0d24780d36cac56a44526a1b321b
