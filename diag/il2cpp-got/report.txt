@@ -1,0 +1,7 @@
+base=e27ad28ae000 rw_v=1ab05000 rw_len=12263424 rx_v=a1f0000 text_len=262144 file_size=462670128
+rw_file_off=0x1ab02000 rx_file_off=0xa1ef000
+text_diff=50881 first=0x82c last=0xcfdb
+got_sections=[('.got', 445513664, 445505472, 2243344), ('.got.plt', 447757008, 447748816, 4664)]
+relocs=2944050
+got_diff_slots=0
+resolved_slots=0

@@ -1,0 +1,1 @@
+vaddr_start=0xa1f0000 file_off=0xa1ef000 len=0x40000 diffs=50881 last_diff=0xcfdb
