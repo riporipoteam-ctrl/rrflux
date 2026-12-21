@@ -44,20 +44,9 @@ def main() -> None:
     args.work.mkdir(parents=True, exist_ok=True)
     run(args.java, "-jar", args.apktool, "d", "-f", "-o", decoded, args.base_apk)
 
-    manifest = decoded / "AndroidManifest.xml"
-    text = manifest.read_text(encoding="utf-8")
-    old_name = 'android:name="com.pairip.application.Application"'
-    if old_name not in text:
-        raise SystemExit("PairIP Application entry not found in AndroidManifest.xml")
-    text = text.replace(old_name, 'android:name="android.app.Application"')
-    lines = text.splitlines(keepends=True)
-    kept = [line for line in lines if "com.pairip.licensecheck." not in line]
-    removed = len(lines) - len(kept)
-    if removed < 2:
-        raise SystemExit(f"expected to drop the pairip LicenseActivity and LicenseContentProvider entries, removed {removed}")
-    manifest.write_text("".join(kept), encoding="utf-8")
-    print(f"manifest: application -> android.app.Application, removed {removed} pairip licensecheck lines", flush=True)
-
+    # Keep the original manifest (PairIP Application stays in place) and only
+    # neutralise the Java-level signature/licence checks, so PairIP's own
+    # startup path still runs before Unity loads.
     smali = find_smali_dir(decoded, "com/pairip")
 
     signature = smali / "com/pairip/SignatureCheck.smali"
