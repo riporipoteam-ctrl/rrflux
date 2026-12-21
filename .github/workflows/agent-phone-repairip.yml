@@ -14,7 +14,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK
@@ -43,18 +43,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p diag/repairip
+          rm -rf diag/repairip/out
           curl -L --fail -o RePairip.jar https://github.com/ispointer/RePairip/releases/download/2.9.20/RePairip-v2.9.20.jar
           ls -l RePairip.jar
-      - name: Inspect RePairip CLI
+      - name: Inspect RePairip jar
         run: |
           set +e
-          java -jar RePairip.jar -v > diag/repairip/version.log 2>&1
-          echo "version exit=$?" >> diag/repairip/version.log
-          java -jar RePairip.jar -h > diag/repairip/help.log 2>&1
-          echo "help exit=$?" >> diag/repairip/help.log
-          timeout 60 java -jar RePairip.jar > diag/repairip/noargs.log 2>&1
+          unzip -l RePairip.jar | head -80 > diag/repairip/jar-list.log 2>&1
+          unzip -p RePairip.jar META-INF/MANIFEST.MF > diag/repairip/manifest.log 2>&1
+          java -version > diag/repairip/java-version.log 2>&1
+          java -jar RePairip.jar > diag/repairip/noargs.log 2>&1
           echo "noargs exit=$?" >> diag/repairip/noargs.log
-          cat diag/repairip/version.log diag/repairip/help.log diag/repairip/noargs.log | head -200
+          cat diag/repairip/manifest.log diag/repairip/noargs.log
       - name: Run RePairip on .apks bundle
         run: |
           set +e
@@ -67,16 +67,9 @@ jobs:
                   z.write(f, os.path.basename(f))
           print('wrote app.apks', os.path.getsize('app.apks'))
           PY
-          timeout 1500 java -jar RePairip.jar -i app.apks > diag/repairip/run-apks.log 2>&1
+          timeout 2400 java -Xmx8g -jar RePairip.jar app.apks > diag/repairip/run-apks.log 2>&1
           echo "exit=$?" >> diag/repairip/run-apks.log
-          tail -80 diag/repairip/run-apks.log
-          ls -l *.apk *.json *.txt 2>/dev/null || true
-      - name: Run RePairip on .xapk directly
-        run: |
-          set +e
-          timeout 1500 java -jar RePairip.jar -i "$XAPK" > diag/repairip/run-xapk.log 2>&1
-          echo "exit=$?" >> diag/repairip/run-xapk.log
-          tail -80 diag/repairip/run-xapk.log
+          tail -120 diag/repairip/run-apks.log
           ls -l *.apk *.json *.txt 2>/dev/null || true
       - name: Collect outputs
         if: always()
@@ -84,8 +77,12 @@ jobs:
           set +e
           mkdir -p diag/repairip/out
           ls -la > diag/repairip/files.log 2>&1
-          for f in *.json *.txt; do [ -f "$f" ] && cp "$f" diag/repairip/out/; done
-          for f in *_merged.apk *_patched.apk *_translated.apk *_fixed.apk *_final.apk; do [ -f "$f" ] && cp "$f" diag/repairip/out/; done
+          find . -maxdepth 2 -newer RePairip.jar -type f -printf '%s %p\n' | sort -nr | head -60 > diag/repairip/newfiles.log 2>&1
+          for f in *.json *.txt; do
+            [ -f "$f" ] || continue
+            sz=$(stat -c%s "$f")
+            if [ "$sz" -lt 2000000 ]; then cp "$f" diag/repairip/out/; fi
+          done
           ls -l diag/repairip/out || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -98,7 +95,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A diag/repairip 2>/dev/null || true
+          rm -f diag/repairip/out/*.apk
+          git add diag/repairip || true
           git commit -m "Add RePairip probe logs" || true
           git pull --rebase --autostash || true
           for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
