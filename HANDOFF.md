@@ -1,3 +1,39 @@
+# DEV CHANNEL — "Flux Rec Dev" (added 2026-12-21, branch `dev`)
+
+Owner-only test channel so features are tried before the public game. Public game,
+public workers, `main`, `ripo-team-launcher-v*` releases and the public updater are untouched.
+
+- **Branch:** `dev` (from main). Never merge to main without the owner.
+- **Workers:** `.github/workflows/deploy-workers-dev.yml` (push to `dev` touching server/**)
+  deploys 19 workers as `<name>-dev.ripo-ripoteam.workers.dev`
+  (notify, econ, rooms, discovery, auth, accounts, api, lists, clubs, cdn, img, match,
+  commerce, ai, chat, ns, link, cards, playersettings). `server/scripts/dev-prepare.mjs`
+  rewrites wrangler.jsonc in the runner only: `-dev` names, `-dev` service/DO targets,
+  D1 `recflare-dev`, KV `fluxrec-dev-<BINDING>`, JWT key `JWT_SECRET_DEV` (dev tokens are
+  invalid on public workers and vice versa), no crons.
+- **Data:** D1 `recflare-dev` (id d0f392e2-4f94-4c35-9e1b-40b64390149d) seeded once from a
+  read-only export of prod `recflare` on 2026-12-21 (60,170 statements, 17.6 MB). Reseed:
+  push to dev with `[reseed]` in the commit message.
+- **Login gate:** auth worker refuses to issue any token (403 `access_denied`, "Flux Rec Dev is
+  a private test channel…") unless the account username is in `DEV_ALLOWED_USERNAMES`
+  = `Ripo6000,FluxTester42,FluxTester44` (set only on dev). Unset on public = no-op.
+  api/auth `/` discovery doc uses DOMAIN+SUBDOMAINS only when `DEV_CHANNEL=1`.
+- **Dev launcher:** `.github/workflows/build-flux-rec-dev.yml` (push to `dev` touching
+  game/**) runs `game/installer/tools/dev-channel.sh` (CI-only rebrand) and builds
+  `FluxRecDev-Setup.exe` with ns host `api-dev.ripo-ripoteam.workers.dev`. Own install dir
+  `C:\Games\FluxRecDev`, `%LOCALAPPDATA%\FluxRecDev`, shortcuts "Flux Rec Dev Launcher",
+  uninstall key `RipoTeam.FluxRecDev`, window title "Flux Rec Dev [DEV]", update prefix
+  `fluxrec-dev-v` (no such releases are published, so it never self-updates; install new
+  artifacts by hand). Delivered as workflow artifact `Flux-Rec-Dev-Setup` (30 days), not a release.
+- **Known dev limits:** cdn.rec.net / img hosts in the 2026 patch still map to the public
+  cdn/img (read-only for dev; dev tokens can't write there). Tachyon = existing public relay.
+  Dev shares the account's 100k req/day Workers quota — keep dev traffic small.
+- **Request-cap evidence:** `agent/cf-usage` probe (diag/cf-usage/report.json) shows the
+  `api` worker alone at ~768k invocations/24h, ~240k/hour from ZAG at 12–14h CET on
+  2026-12-21, 99.97% HTTP 200 — i.e. a client-side API polling/retry loop, not cdn Range
+  chunks, is the main burner. Moving cdn/img off run_worker_first is NOT done yet (their
+  blobs live in R2/blob store, so it needs a GitHub-Releases/HF mirror + client URL change).
+
 # Flux Rec — HANDOFF: Radio Stations 42–50 (Update 50)
 
 Written 2026-12-18 ~15:10 CET for another AI to take over.

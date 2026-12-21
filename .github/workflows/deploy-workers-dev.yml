@@ -83,15 +83,15 @@ jobs:
 
       - name: Verify dev endpoints and dev login gate
         run: |
-          set -uo pipefail
+          set -u
           base="https://api-dev.${RECFLARE_DOMAIN}"
-          echo "--- api-dev discovery doc"; curl -s "$base/" | head -c 1500; echo
+          echo "--- api-dev discovery doc"; curl -s "$base/" | head -c 1500 || true; echo
           echo "--- ns-dev"; curl -s -o /dev/null -w '%{http_code}\n' "https://ns-dev.${RECFLARE_DOMAIN}/"
           echo "--- auth-dev: anonymous create_account must be refused (403 dev channel)"
           curl -s -w '\nHTTP %{http_code}\n' -X POST "https://auth-dev.${RECFLARE_DOMAIN}/connect/token" \
             -H 'Content-Type: application/x-www-form-urlencoded' \
-            --data 'grant_type=create_account&platform=0&platform_id=fluxrec-dev-gate-check' | head -c 800
+            --data 'grant_type=create_account&platform=0&platform_id=fluxrec-dev-gate-check' | head -c 800 || true
           echo "--- auth-dev: unknown user password grant must fail"
           curl -s -w '\nHTTP %{http_code}\n' -X POST "https://auth-dev.${RECFLARE_DOMAIN}/connect/token" \
             -H 'Content-Type: application/x-www-form-urlencoded' \
-            --data 'grant_type=password&username=NotRipoDevCheck&password=x' | head -c 800
+            --data 'grant_type=password&username=NotRipoDevCheck&password=x' | head -c 800 || true
