@@ -53,6 +53,30 @@ jobs:
           base=$(find xapk-splits -type f -name 'com.AgainstGravity.RecRoom.apk' -print -quit)
           test -n "$base"
           python3 mobile/runtime/android/patch_pairip.py --base-apk "$base" --apktool "$RUNNER_TEMP/apktool.jar" --work work-pairip --out work-pairip/base-patched.apk 2>&1 | tee diag/phone/patch/patch.log
+      - name: Decode PairIP VM strings
+        run: |
+          set -euo pipefail
+          mkdir -p diag/phone/patch/vm
+          git clone --depth 1 https://github.com/MatrixEditor/pairipcore-vm.git "$RUNNER_TEMP/pairip-vm"
+          cargo build --release --manifest-path "$RUNNER_TEMP/pairip-vm/Cargo.toml"
+          bin=$(find "$RUNNER_TEMP/pairip-vm/target/release" -maxdepth 1 -type f -perm -100 -name 'pairip' | head -1)
+          test -n "$bin"
+          echo "pairip tool: $bin"
+          for f in work-pairip/decoded/assets/*; do
+            [ -f "$f" ] || continue
+            magic=$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')
+            [ "$magic" = "00494150" ] || continue
+            name=$(basename "$f")
+            echo "== $name =="
+            "$bin" find-key "$f" | tee "diag/phone/patch/vm/$name.key.txt" || true
+            key=$(sed -n 's/.*material: //p' "diag/phone/patch/vm/$name.key.txt" | head -1)
+            if [ -n "$key" ]; then
+              "$bin" strings "$f" -K "$key" --show-addr > "diag/phone/patch/vm/$name.strings.txt" || true
+            else
+              "$bin" strings "$f" --show-addr > "diag/phone/patch/vm/$name.strings.txt" || true
+            fi
+            wc -l "diag/phone/patch/vm/$name.strings.txt" || true
+          done
       - name: Build mobile runtime hook
         run: |
           set -euo pipefail
@@ -88,10 +112,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase || true
-          git add diag/phone/patch 2>/dev/null || true
+          git add -A diag/phone/patch 2>/dev/null || true
           git commit -m "Add phone PairIP patch logs" || true
-          git push || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
 
   test:
     needs: build
@@ -177,7 +201,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase || true
-          git add diag/phone/patch || true
+          git add -A diag/phone/patch || true
           git commit -m "Add phone PairIP bypass test report" || true
-          git push || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done

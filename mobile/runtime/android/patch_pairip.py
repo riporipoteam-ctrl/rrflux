@@ -7,7 +7,6 @@ import os
 import re
 import shutil
 import subprocess
-import tempfile
 import zipfile
 from pathlib import Path
 
@@ -25,29 +24,6 @@ def find_tool(name: str) -> str:
     if found:
         return found
     raise SystemExit(f"tool not found: {name}")
-
-
-def capture(args: list[str], out: Path) -> None:
-    try:
-        proc = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        out.write_text(proc.stdout, encoding="utf-8")
-    except Exception as exc:
-        out.write_text(f"failed: {exc}\n", encoding="utf-8")
-
-
-def capture_matches(args: list[str], out: Path, patterns: tuple[str, ...], limit: int = 400) -> None:
-    hits: list[str] = []
-    try:
-        proc = subprocess.Popen(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            low = line.lower()
-            if any(p.lower() in low for p in patterns):
-                hits.append(line.rstrip("\n"))
-        proc.wait()
-    except Exception as exc:
-        hits.append(f"failed: {exc}")
-    out.write_text("\n".join(hits[:limit]) + "\n", encoding="utf-8")
 
 
 def build_pairip_stub(work: Path) -> Path:
@@ -82,68 +58,49 @@ def replace_libpairipcore(apk_dir: Path, stub: Path) -> None:
         print(f"replaced libpairipcore.so with stub in {apk.name}", flush=True)
 
 
-def analyze_native(apk_dir: Path, work: Path) -> None:
-    """Dump enough about libpairipcore / libunity to plan the native bypass."""
-    out = work.parent / "diag" / "phone" / "patch" / "analysis"
-    out.mkdir(parents=True, exist_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix="pairip-native-"))
-    extracted = []
-    for apk in sorted(apk_dir.glob("*.apk")):
-        try:
-            with zipfile.ZipFile(apk) as z:
-                for name in z.namelist():
-                    base = name.rsplit("/", 1)[-1]
-                    if base in ("libpairipcore.so", "libunity.so"):
-                        dest = tmp / base
-                        dest.write_bytes(z.read(name))
-                        extracted.append(f"{apk.name}:{name} -> {dest.name} ({dest.stat().st_size} bytes)")
-        except Exception as exc:
-            extracted.append(f"{apk.name}: error {exc}")
-    print("native analysis extracted: " + ("; ".join(extracted) or "none"), flush=True)
-    (out / "extracted.txt").write_text("\n".join(extracted) + "\n", encoding="utf-8")
-    core = tmp / "libpairipcore.so"
-    if not core.exists():
-        return
-    readelf = find_tool("llvm-readelf")
-    objdump = find_tool("llvm-objdump")
-    nm = find_tool("llvm-nm")
-
-    capture([readelf, "-Ws", str(core)], out / "libpairipcore.syms.txt")
-    capture([readelf, "-d", str(core)], out / "libpairipcore.dynamic.txt")
-    capture([nm, "-D", str(core)], out / "libpairipcore.nm.txt")
-    capture([objdump, "-h", str(core)], out / "libpairipcore.sections.txt")
-    capture([objdump, "-d", "--start-address=0x36680", "--stop-address=0x367c0", str(core)], out / "libpairipcore-0x36734.txt")
-    capture([objdump, "-s", "--section=.init_array", str(core)], out / "libpairipcore.init-array.txt")
-    capture([objdump, "-d", "--start-address=0x5a460", "--stop-address=0x5a620", str(core)], out / "libpairipcore-execute-program.txt")
-
-    for lib in ("libunity.so",):
-        path = tmp / lib
-        if not path.exists():
-            continue
-        capture([readelf, "-d", str(path)], out / f"{lib}.dynamic.txt")
-        capture_matches([readelf, "-r", str(path)], out / f"{lib}.pairip-links.txt", ("pairip", "ExecuteProgram", "JNI_OnLoad"))
-
-    syms = (out / "libpairipcore.syms.txt").read_text(encoding="utf-8", errors="replace")
-    near = []
-    for line in syms.splitlines():
-        cols = line.split()
-        if len(cols) >= 8 and cols[0].endswith(":"):
-            try:
-                val = int(cols[1], 16)
-                size = int(cols[2])
-            except ValueError:
+def initialize_string_vaults(decoded: Path) -> None:
+    """PairIP's startup VM program normally fills the static String fields of the
+    field-only 'vault' classes. With libpairipcore stubbed that never runs, so every
+    such field stays null and the first reader crashes (e.g. FirebaseInitProvider
+    NPE 'Null libraryName'). Give each one a non-null placeholder (its own name)."""
+    total = 0
+    classes = 0
+    names: list[str] = []
+    for smali in sorted(decoded.glob("smali*")):
+        for path in sorted(smali.rglob("*.smali")):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if ".method " in text:
                 continue
-            if val <= 0x36734 < val + max(size, 1):
-                near.append(line)
-    print("native analysis symbols covering 0x36734:", near or "none", flush=True)
-
-    for name in ("libpairipcore.init-array.txt", "libpairipcore-execute-program.txt"):
-        path = out / name
-        if path.exists():
-            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-            print(f"--- {name} ({len(lines)} lines) ---", flush=True)
-            print("\n".join(lines[:80]), flush=True)
-    shutil.rmtree(tmp, ignore_errors=True)
+            out: list[str] = []
+            updated = 0
+            for raw in text.splitlines(keepends=True):
+                line = raw.rstrip("\r\n")
+                if (
+                    line.startswith(".field ")
+                    and " static " in line
+                    and line.endswith(":Ljava/lang/String;")
+                    and " = " not in line
+                ):
+                    name = line.rsplit(" ", 1)[-1].split(":", 1)[0]
+                    out.append(line + ' = "' + name + '"' + "\n")
+                    updated += 1
+                    continue
+                out.append(raw)
+            if updated:
+                path.write_text("".join(out), encoding="utf-8")
+                total += updated
+                classes += 1
+                names.append(f"{path.relative_to(decoded)} fields={updated}")
+    diag = decoded.parent.parent / "diag" / "phone" / "patch"
+    try:
+        diag.mkdir(parents=True, exist_ok=True)
+        (diag / "vault-init.txt").write_text(
+            f"initialized vault fields: {total} in {classes} classes\n" + "\n".join(names) + "\n",
+            encoding="utf-8",
+        )
+    except Exception as exc:
+        print(f"vault-init log write failed: {exc!r}", flush=True)
+    print(f"vault-init: set {total} static String fields to placeholders in {classes} classes", flush=True)
 
 
 def replace_method(text: str, signature: str, body: str) -> str:
@@ -175,8 +132,6 @@ def main() -> None:
         shutil.rmtree(decoded)
     args.work.mkdir(parents=True, exist_ok=True)
     run(args.java, "-jar", args.apktool, "d", "-f", "-o", decoded, args.base_apk)
-
-    analyze_native(args.base_apk.parent, args.work)
 
     stub = build_pairip_stub(args.work)
     replace_libpairipcore(args.base_apk.parent, stub)
@@ -222,6 +177,8 @@ def main() -> None:
     )
     client.write_text(text, encoding="utf-8")
     print("smali: LicenseClient.initializeLicenseCheck -> set FULL_CHECK_OK and return", flush=True)
+
+    initialize_string_vaults(decoded)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     if args.out.exists():
