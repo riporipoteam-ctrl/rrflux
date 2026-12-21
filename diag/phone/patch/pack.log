@@ -14,27 +14,21 @@ Verified using v3.1 scheme (APK Signature Scheme v3.1): false
 Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
-Traceback (most recent call last):
-  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 261, in <module>
-    main()
-    ~~~~^^
-  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 219, in main
-    copy_zip_without_signatures(patched_base, unsigned, {}, base_crcs)
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 109, in copy_zip_without_signatures
-    write_entry(outgoing, info, entry, fake)
-    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/rrflux/rrflux/mobile/runtime/android/patch_pairip_xapk.py", line 68, in write_entry
-    shutil.copyfileobj(source, dst, 1024 * 1024)
-    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.14/shutil.py", line 256, in copyfileobj
-    while buf := fsrc_read(length):
-                 ~~~~~~~~~^^^^^^^^
-  File "/usr/lib/python3.14/zipfile/__init__.py", line 1097, in read
-    data = self._read1(n)
-  File "/usr/lib/python3.14/zipfile/__init__.py", line 1187, in _read1
-    self._update_crc(data)
-    ~~~~~~~~~~~~~~~~^^^^^^
-  File "/usr/lib/python3.14/zipfile/__init__.py", line 1115, in _update_crc
-    raise BadZipFile("Bad CRC-32 for file %r" % self.name)
-zipfile.BadZipFile: Bad CRC-32 for file 'resources.arsc'
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
+SHA-256: 876e7aa23b1ce92ea17a26863f36f24a27d36cf07c79aca363edd0ad5a44a5c7
