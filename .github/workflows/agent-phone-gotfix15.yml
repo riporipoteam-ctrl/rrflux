@@ -1,0 +1,182 @@
+name: Agent phone gotfix15 il2cpp table patch
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix15.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot10-candidate
+          run-id: 50903480471
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Patch candidate APK libil2cpp data table
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix15 candidate
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" in.apk
+          python3 - <<'PY'
+          import base64, gzip, struct
+          from copy import copy
+          from zipfile import ZipFile
+          blob = gzip.decompress(base64.b64decode(open('diag/il2cpp-rwdiff2/run_1af332a8_live.bin.gz.b64').read()))
+          print('blob_len', len(blob))
+          assert len(blob) == 51120, len(blob)
+          FOFF = 0x1af302a8
+          zin = ZipFile('in.apk')
+          zout = ZipFile('out.apk', 'w', allowZip64=True)
+          patched = 0
+          info = []
+          for item in zin.infolist():
+              entry = copy(item)
+              entry.extra = b''
+              if item.filename == 'lib/arm64-v8a/libil2cpp.so':
+                  data = bytearray(zin.read(item))
+                  info.append('libil2cpp_size=%d' % len(data))
+                  info.append('blob_first_words=' + ' '.join(hex(x) for x in struct.unpack_from('<4Q', blob, 0)))
+                  info.append('old_first_words=' + ' '.join(hex(x) for x in struct.unpack_from('<4Q', data, FOFF)))
+                  data[FOFF:FOFF+len(blob)] = blob
+                  zout.writestr(entry, bytes(data))
+                  patched = 1
+                  info.append('patched_offset=0x%x patched_len=%d' % (FOFF, len(blob)))
+              else:
+                  with zin.open(item) as r, zout.open(entry, 'w') as w:
+                      while True:
+                          chunk = r.read(1048576)
+                          if not chunk:
+                              break
+                          w.write(chunk)
+          zout.close()
+          zin.close()
+          assert patched == 1
+          open('diag/unity-gotfix15/patch.txt', 'w').write('\n'.join(info) + '\n')
+          print('\n'.join(info))
+          PY
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -P 16 -f 4 out.apk aligned.apk
+          rm -f out.apk
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032301-gotfix15.apk aligned.apk > diag/unity-gotfix15/sign.log 2>&1
+          else
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Flux Rec Mobile" > diag/unity-gotfix15/keytool.log 2>&1
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android --out candidate/FluxRec-Android-2026032301-gotfix15.apk aligned.apk > diag/unity-gotfix15/sign.log 2>&1
+          fi
+          rm -f fluxrec-key.jks aligned.apk in.apk
+          (cd candidate && sha256sum FluxRec-Android-2026032301-gotfix15.apk | tee SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot15-candidate
+          path: candidate/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+      - name: Commit build log
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/unity-gotfix15 || true
+          git commit -m "Add unity GOT fixup 15 build log" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot15-candidate
+          path: cand
+      - name: Pick candidate APK
+        run: |
+          set -euo pipefail
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          ls -l candidate.apk
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+      - name: Install and launch
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix15
+          os() { docker exec --user 1000 control "$@"; }
+          os logcat -c -b all || true
+          session=$(docker exec --user 1000 control cmd package install-create | tr -dc '0-9')
+          docker exec -i --user 1000 control cmd package install-write -S "$(stat -c %s candidate.apk)" "$session" base.apk - < candidate.apk | tee diag/unity-gotfix15/write.log
+          grep -q '^Success' diag/unity-gotfix15/write.log
+          docker exec --user 1000 control cmd package install-commit "$session" | tee diag/unity-gotfix15/install.log
+          grep -qx Success diag/unity-gotfix15/install.log
+          timeout 6 docker exec control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/unity-gotfix15/start.log || true
+          sleep 10
+          docker exec control logcat -d -b main -b system > diag/unity-gotfix15/main.log || true
+          grep -a -E 'FluxGOT|FluxStub|CRASH|il2cpp|RecRoom' diag/unity-gotfix15/main.log | tail -400 > diag/unity-gotfix15/verdict.txt || true
+          docker exec control sh -c 'cat /storage/emulated/0/Android/data/com.AgainstGravity.RecRoom/files/tombstone_00 2>/dev/null' > diag/unity-gotfix15/tombstone.txt || true
+          alive=$(docker exec control pidof "$PKG" | awk '{print $1}' || true)
+          echo "after_pid=$alive" | tee -a diag/unity-gotfix15/verdict.txt
+          wc -c diag/unity-gotfix15/*.log diag/unity-gotfix15/verdict.txt diag/unity-gotfix15/tombstone.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot15-test-report
+          path: diag/unity-gotfix15/
+          retention-days: 7
+      - name: Commit test report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/unity-gotfix15 || true
+          git commit -m "Add unity GOT fixup 15 report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
