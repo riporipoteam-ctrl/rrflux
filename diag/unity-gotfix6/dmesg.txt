@@ -1,0 +1,60 @@
+[  140.412907] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.414299] SELinux: SELinux: Loaded service context from:
+[  140.414314] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.414320] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.414954] SELinux: SELinux: Loaded service context from:
+[  140.414977] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.414995] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.426651] SELinux: SELinux: Loaded service context from:
+[  140.426671] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.426676] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.430158] SELinux: SELinux: Loaded service context from:
+[  140.430176] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.430180] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.479152] logd: logdr: UID=2000 GID=0 PID=5130 n tail=0 logMask=9 pid=0 start=0ns deadline=0ns
+[  140.486756] SELinux: SELinux: Loaded service context from:
+[  140.486819] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.486827] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.503204] SELinux: SELinux: Loaded service context from:
+[  140.503225] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.503229] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.516308] SELinux: SELinux: Loaded service context from:
+[  140.516435] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.516443] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.518236] SELinux: SELinux: Loaded service context from:
+[  140.518298] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.518308] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.539110] SELinux: SELinux: Loaded service context from:
+[  140.539125] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.539130] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.547377] SELinux: SELinux: Loaded service context from:
+[  140.547398] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.547404] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.549139] SELinux: SELinux: Loaded service context from:
+[  140.549156] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.549161] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.549990] SELinux: SELinux: Loaded service context from:
+[  140.550008] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.550014] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.552119] SELinux: SELinux: Loaded service context from:
+[  140.552139] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.552145] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.560788] SELinux: SELinux: Loaded service context from:
+[  140.561063] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.561074] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.575434] SELinux: SELinux: Loaded service context from:
+[  140.575452] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.575458] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.578060] logd: logdr: UID=2000 GID=0 PID=5183 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+[  140.638446] SELinux: SELinux: Loaded service context from:
+[  140.638465] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.638470] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.652034] SELinux: SELinux: Loaded service context from:
+[  140.652064] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.652068] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.665096] SELinux: SELinux: Loaded service context from:
+[  140.665122] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.665127] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  140.667430] SELinux: SELinux: Loaded service context from:
+[  140.667451] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  140.667456] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
