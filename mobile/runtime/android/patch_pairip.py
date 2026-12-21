@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -34,10 +35,26 @@ def capture(args: list[str], out: Path) -> None:
         out.write_text(f"failed: {exc}\n", encoding="utf-8")
 
 
+def capture_matches(args: list[str], out: Path, patterns: tuple[str, ...], limit: int = 400) -> None:
+    hits: list[str] = []
+    try:
+        proc = subprocess.Popen(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            low = line.lower()
+            if any(p.lower() in low for p in patterns):
+                hits.append(line.rstrip("\n"))
+        proc.wait()
+    except Exception as exc:
+        hits.append(f"failed: {exc}")
+    out.write_text("\n".join(hits[:limit]) + "\n", encoding="utf-8")
+
+
 def analyze_native(apk_dir: Path, work: Path) -> None:
     """Dump enough about libpairipcore / libunity to plan the native bypass."""
     out = work.parent / "diag" / "phone" / "patch" / "analysis"
     out.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="pairip-native-"))
     extracted = []
     for apk in sorted(apk_dir.glob("*.apk")):
         try:
@@ -45,14 +62,14 @@ def analyze_native(apk_dir: Path, work: Path) -> None:
                 for name in z.namelist():
                     base = name.rsplit("/", 1)[-1]
                     if base in ("libpairipcore.so", "libunity.so", "libil2cpp.so"):
-                        dest = out / base
+                        dest = tmp / base
                         dest.write_bytes(z.read(name))
                         extracted.append(f"{apk.name}:{name} -> {dest.name} ({dest.stat().st_size} bytes)")
         except Exception as exc:
             extracted.append(f"{apk.name}: error {exc}")
     print("native analysis extracted: " + ("; ".join(extracted) or "none"), flush=True)
     (out / "extracted.txt").write_text("\n".join(extracted) + "\n", encoding="utf-8")
-    core = out / "libpairipcore.so"
+    core = tmp / "libpairipcore.so"
     if not core.exists():
         return
     readelf = find_tool("llvm-readelf")
@@ -63,18 +80,14 @@ def analyze_native(apk_dir: Path, work: Path) -> None:
     capture([readelf, "-d", str(core)], out / "libpairipcore.dynamic.txt")
     capture([nm, "-D", str(core)], out / "libpairipcore.nm.txt")
     capture([objdump, "-h", str(core)], out / "libpairipcore.sections.txt")
-    capture([objdump, "-d", "--start-address=0x36000", "--stop-address=0x36c00", str(core)], out / "libpairipcore-0x36734.txt")
+    capture([objdump, "-d", "--start-address=0x36680", "--stop-address=0x367c0", str(core)], out / "libpairipcore-0x36734.txt")
 
-    for lib in ("libunity.so", "libil2cpp.so"):
-        path = out / lib
+    for lib in ("libunity.so",):
+        path = tmp / lib
         if not path.exists():
             continue
         capture([readelf, "-d", str(path)], out / f"{lib}.dynamic.txt")
-        capture([readelf, "-r", str(path)], out / f"{lib}.relocs.txt")
-        dyn = (out / f"{lib}.dynamic.txt").read_text(encoding="utf-8", errors="replace")
-        rel = (out / f"{lib}.relocs.txt").read_text(encoding="utf-8", errors="replace")
-        hits = [line for line in (dyn + "\n" + rel).splitlines() if "pairip" in line.lower() or "ExecuteProgram" in line or "JNI_OnLoad" in line]
-        (out / f"{lib}.pairip-links.txt").write_text("\n".join(hits[:200]) + "\n", encoding="utf-8")
+        capture_matches([readelf, "-r", str(path)], out / f"{lib}.pairip-links.txt", ("pairip", "ExecuteProgram", "JNI_OnLoad"))
 
     # Find the symbol containing the crash pc and list interesting strings.
     syms = (out / "libpairipcore.syms.txt").read_text(encoding="utf-8", errors="replace")
@@ -99,12 +112,13 @@ def analyze_native(apk_dir: Path, work: Path) -> None:
             strings.append(f"{m.start():x} {text}")
     (out / "libpairipcore.interesting-strings.txt").write_text("\n".join(strings[:250]) + "\n", encoding="utf-8")
 
-    for name in ("libpairipcore-0x36734.txt", "libunity.pairip-links.txt", "libil2cpp.pairip-links.txt", "libpairipcore.nm.txt"):
+    for name in ("libpairipcore-0x36734.txt", "libunity.pairip-links.txt", "libpairipcore.nm.txt"):
         path = out / name
         if path.exists():
             lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
             print(f"--- {name} ({len(lines)} lines) ---", flush=True)
-            print("\n".join(lines[:120]), flush=True)
+            print("\n".join(lines[:160]), flush=True)
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 def replace_method(text: str, signature: str, body: str) -> str:
