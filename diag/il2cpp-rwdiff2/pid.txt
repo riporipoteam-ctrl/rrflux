@@ -1,0 +1,2 @@
+pid=1893
+segs=ffa94283e000-ffa94ca2e000 off=0 r--p;ffa94ca2e000-ffa94ca3b000 off=a1ef000 r-xp;ffa94ca3b000-ffa95c0d9000 off=a1fc000 r-xp;ffa95c0d9000-ffa95d341000 off=19899000 r--p;ffa95d341000-ffa95d343000 off=1ab01000 rw-p;ffa95d343000-ffa95def5000 off=1ab02000 rw-p;ffa95e162000-ffa95e163000 off=1b91c000 rw-p;ffa95e16a000-ffa95e16b000 off=1b920000 r-xp;ffa95e172000-ffa95e187000 off=1b924000 r--p;ffa95e18e000-ffa95e18f000 off=1b93c000 rw-p

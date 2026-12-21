@@ -1,0 +1,1 @@
+libil2cpp_in=orig/config.arm64_v8a.apk
