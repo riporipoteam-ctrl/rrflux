@@ -36,102 +36,123 @@ import type { App } from './context'
 
 // strict: false so trailing-slash routes (e.g. `/gifts/consume/`) match either form.
 const app = new Hono<App>({ strict: false })
-	.use(
-		'*',
-		// middleware
-		(c, next) =>
-			useWorkersLogger(c.env.NAME, {
-				environment: c.env.ENVIRONMENT,
-				release: c.env.SENTRY_RELEASE,
-			})(c, next)
-	)
 
-	// The website (`www`) is a browser origin calling these endpoints directly, the way
-	// rec.net's own site called the game's API — so the responses need CORS headers or
-	// the browser discards them. `origin: '*'` is deliberate and safe HERE because these
-	// endpoints authenticate with a bearer token in the `Authorization` header, never a
-	// cookie: a hostile page can't read another origin's stored token, so there is no
-	// ambient credential for `*` to expose. Do not add cookie auth without narrowing it.
-	.use('*', withDefaultCors())
-	// v1.1.57: make public Cache-Control responses actually live at the edge.
-	// Cloudflare Workers bypass the shared cache unless the worker uses the
-	// Cache API, so every Watch page open was rebuilding the same JSON from D1/FS.
-	// Only responses that explicitly say `public` (never `no-store`) are stored,
-	// keyed by URL, and served straight back on the next Watch page open.
-	.use('*', async (c, next) => {
-		if (c.req.method !== 'GET') return next()
-		// Never cache under the vitest integration suite: tests mutate D1 between
-		// identical GET URLs and expect fresh responses.
-		if (String((c.env as { ENVIRONMENT?: string }).ENVIRONMENT ?? '').toLowerCase() === 'vitest') {
-			return next()
+app.use(
+	'*',
+	// middleware
+	(c, next) =>
+		useWorkersLogger(c.env.NAME, {
+			environment: c.env.ENVIRONMENT,
+			release: c.env.SENTRY_RELEASE,
+		})(c, next)
+)
+
+// The website (`www`) is a browser origin calling these endpoints directly, the way
+// rec.net's own site called the game's API — so the responses need CORS headers or
+// the browser discards them. `origin: '*'` is deliberate and safe HERE because these
+// endpoints authenticate with a bearer token in the `Authorization` header, never a
+// cookie: a hostile page can't read another origin's stored token, so there is no
+// ambient credential for `*` to expose. Do not add cookie auth without narrowing it.
+app.use('*', withDefaultCors())
+
+// v1.1.57: make public Cache-Control responses actually live at the edge.
+// Cloudflare Workers bypass the shared cache unless the worker uses the
+// Cache API, so every Watch page open was rebuilding the same JSON from D1/FS.
+// Only responses that explicitly say `public` (never `no-store`) are stored,
+// keyed by URL (+ an auth hash), and served straight back on the next Watch page open.
+app.use('*', async (c, next) => {
+	if (c.req.method !== 'GET') return next()
+	// Never cache under the vitest integration suite: tests mutate D1 between
+	// identical GET URLs and expect fresh responses.
+	if (String((c.env as { ENVIRONMENT?: string }).ENVIRONMENT ?? '').toLowerCase() === 'vitest') {
+		return next()
+	}
+	const cache =
+		typeof caches === 'undefined' ? null : (caches as unknown as { default?: Cache }).default
+	if (!cache) return next()
+	// Auth-scoped key: some 'public' catalog responses differ by caller/role;
+	// hashing the Authorization header keeps entries from leaking across users.
+	const auth = c.req.header('authorization') ?? ''
+	let authKey = ''
+	if (auth) {
+		let h = 2166136261
+		for (let i = 0; i < auth.length; i++) {
+			h = Math.imul(h ^ auth.charCodeAt(i), 16777619) >>> 0
 		}
-		const cache =
-			typeof caches === 'undefined' ? null : (caches as unknown as { default?: Cache }).default
-		if (!cache) return next()
-		// Auth-scoped key: some 'public' catalog responses differ by caller/role;
-		// hashing the Authorization header keeps entries from leaking across users.
-		const auth = c.req.header('authorization') ?? ''
-		let authKey = ''
-		if (auth) {
-			let h = 2166136261
-			for (let i = 0; i < auth.length; i++) {
-				h = Math.imul(h ^ auth.charCodeAt(i), 16777619) >>> 0
-			}
-			authKey = `.a${h.toString(36)}`
-		}
-		const key = new Request(c.req.url + authKey, { method: 'GET' })
-		let hit: Response | undefined
+		authKey = `.a${h.toString(36)}`
+	}
+	const key = new Request(c.req.url + authKey, { method: 'GET' })
+	const isRefresh = c.req.header('x-fluxrec-cache-refresh') === '1'
+	let hit: Response | undefined
+	if (!isRefresh) {
 		try {
 			hit = await cache.match(key)
 		} catch {
 			// Cache unavailable: fall through to the handler.
 		}
-		if (hit) {
-			// v1.1.72: an authenticated player's cache entry must be near-live. A cached
-			// feed/room/profile used to outlive a like, favorite, setting or edit by up to
-			// minutes, so the UI redrew stale counts/state. Within 2s a burst of opens still
-			// reuses the entry; after that the authenticated request rebuilds it.
-			if (auth) {
-				const at = Date.parse(hit.headers.get('date') ?? '')
-				if (!Number.isFinite(at) || Date.now() - at > 2000) hit = undefined
+	}
+	if (hit) {
+		// v1.1.80: authenticated Watch pages paint instantly from the edge. A stale
+		// entry used to be discarded and rebuilt on the request path (D1/FS queries
+		// before the first byte), so every page load waited on the origin. Now the
+		// cached body is returned immediately and one background refresh rebuilds
+		// it for the next open (near-live state within a couple of seconds).
+		if (auth) {
+			const at = Date.parse(hit.headers.get('date') ?? '')
+			if (!Number.isFinite(at) || Date.now() - at > 2000) {
+				try {
+					const headers = new Headers(c.req.raw.headers)
+					headers.set('x-fluxrec-cache-refresh', '1')
+					const refresh = new Request(c.req.url, { method: 'GET', headers })
+					c.executionCtx.waitUntil(
+						app
+							.fetch(refresh, c.env, c.executionCtx)
+							.then(() => undefined)
+							.catch(() => undefined)
+					)
+				} catch {
+					// No executionCtx (tests): serve the cached entry as-is.
+				}
 			}
 		}
-		if (hit) return hit
-		await next()
-		if (c.res.status !== 200) return
-		const cc = c.res.headers.get('cache-control') ?? ''
-		if (!cc.includes('public') || cc.includes('no-store')) return
-		try {
-			const res = c.res.clone()
-			c.executionCtx.waitUntil(cache.put(key, res))
-		} catch {
-			// No executionCtx (tests) or cache write failure: response is already served.
-		}
-	})
+		return hit
+	}
+	await next()
+	if (c.res.status !== 200) return
+	const cc = c.res.headers.get('cache-control') ?? ''
+	if (!cc.includes('public') || cc.includes('no-store')) return
+	try {
+		const res = c.res.clone()
+		c.executionCtx.waitUntil(cache.put(key, res))
+	} catch {
+		// No executionCtx (tests) or cache write failure: response is already served.
+	}
+})
 
-		.onError(withOnError())
-		.notFound(withNotFound())
-		// Item detail, room-shop and owned-inventory paths are owned by Econ. Older clients
-		// that address this API host still need the same response as the discovered Econ host.
-		.all('/api/avatar/v4/items', proxyTo((env) => env.ECON))
-		.all('/api/items/*', proxyTo((env) => env.ECON))
-		.all('/api/ugcPurchasables/*', proxyTo((env) => env.ECON))
-		.all('/econ/*', proxyTo((env) => env.ECON))
+app.onError(withOnError())
+app.notFound(withNotFound())
 
-	// ---- Controllers ----------------------------------------------------------
-	.route('/', configRoutes)
-	.route('/', socialRoutes)
-	.route('/', progressionRoutes)
-	.route('/', avatarRoutes)
-	.route('/', gameplayRoutes)
-	.route('/', eventRoutes)
-	.route('/', moderationRoutes)
-	.route('/', inventoryRoutes)
-	.route('/', roomRoutes)
-	.route('/', imageRoutes)
-	.route('/', accountRoutes)
-	.route('/', adminRoutes)
-	.route('/', clientGapRoutes)
+// Item detail, room-shop and owned-inventory paths are owned by Econ. Older clients
+// that address this API host still need the same response as the discovered Econ host.
+app.all('/api/avatar/v4/items', proxyTo((env) => env.ECON))
+app.all('/api/items/*', proxyTo((env) => env.ECON))
+app.all('/api/ugcPurchasables/*', proxyTo((env) => env.ECON))
+app.all('/econ/*', proxyTo((env) => env.ECON))
+
+// ---- Controllers ----------------------------------------------------------
+app.route('/', configRoutes)
+app.route('/', socialRoutes)
+app.route('/', progressionRoutes)
+app.route('/', avatarRoutes)
+app.route('/', gameplayRoutes)
+app.route('/', eventRoutes)
+app.route('/', moderationRoutes)
+app.route('/', inventoryRoutes)
+app.route('/', roomRoutes)
+app.route('/', imageRoutes)
+app.route('/', accountRoutes)
+app.route('/', adminRoutes)
+app.route('/', clientGapRoutes)
 
 // ---- ns-host service proxies ----------------------------------------------
 // Older client configs send service calls to this worker; these proxies call the owning
