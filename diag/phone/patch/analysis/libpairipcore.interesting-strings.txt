@@ -1,0 +1,22 @@
+daa pthread_cond_signal
+e85 libpairipcore.so
+bf72 unsigned short
+bf87 unsigned long long
+c11e unsigned long _Accum
+c33f unsigned long _Fract
+c4f3 unsigned _Accum
+c50c unsigned 
+c83b _Sat unsigned long _Fract
+c996 unsigned __int128
+caac _Sat unsigned long _Accum
+cb4b unsigned _Fract
+cbf6 unsigned char
+cd16 _Sat unsigned _Fract
+d1de unsigned int
+d343 signed char
+d45f unsigned short _Fract
+d6c3 _Sat unsigned short _Accum
+d771 unsigned long
+d786 _Sat unsigned _Accum
+d90a unsigned short _Accum
+d9f4 _Sat unsigned short _Fract

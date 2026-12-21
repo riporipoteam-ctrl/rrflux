@@ -1,0 +1,86 @@
+
+/tmp/pairip-native-vjyv82tx/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   36680: 2a1303e2     	mov	w2, w19
+   36684: b9000ece     	str	w14, [x22, #0xc]
+   36688: 4a0b01ab     	eor	w11, w13, w11
+   3668c: 1100592d     	add	w13, w9, #0x16
+   36690: b86e4918     	ldr	w24, [x8, w14, uxtw]
+   36694: b9000ecf     	str	w15, [x22, #0xc]
+   36698: 1100312e     	add	w14, w9, #0xc
+   3669c: b86f4919     	ldr	w25, [x8, w15, uxtw]
+   366a0: b9000ece     	str	w14, [x22, #0xc]
+   366a4: 1100412f     	add	w15, w9, #0x10
+   366a8: b86e491d     	ldr	w29, [x8, w14, uxtw]
+   366ac: b9000ecf     	str	w15, [x22, #0xc]
+   366b0: 4a0c016b     	eor	w11, w11, w12
+   366b4: b86f490c     	ldr	w12, [x8, w15, uxtw]
+   366b8: 2a0b015a     	orr	w26, w10, w11
+   366bc: 1100892e     	add	w14, w9, #0x22
+   366c0: 4a0c034a     	eor	w10, w26, w12
+   366c4: 1100512c     	add	w12, w9, #0x14
+   366c8: b9000ecc     	str	w12, [x22, #0xc]
+   366cc: 1ad4094b     	udiv	w11, w10, w20
+   366d0: 78ec491b     	ldrsh	w27, [x8, w12, uxtw]
+   366d4: b9000ecd     	str	w13, [x22, #0xc]
+   366d8: 1100792c     	add	w12, w9, #0x1e
+   366dc: f86d490d     	ldr	x13, [x8, w13, uxtw]
+   366e0: b9000ecc     	str	w12, [x22, #0xc]
+   366e4: b86c490c     	ldr	w12, [x8, w12, uxtw]
+   366e8: b9000ece     	str	w14, [x22, #0xc]
+   366ec: f90267ed     	str	x13, [sp, #0x4c8]
+   366f0: b86e4908     	ldr	w8, [x8, w14, uxtw]
+   366f4: 4a0c034c     	eor	w12, w26, w12
+   366f8: 4a080348     	eor	w8, w26, w8
+   366fc: 1ad4098d     	udiv	w13, w12, w20
+   36700: 1b14a963     	msub	w3, w11, w20, w10
+   36704: 1ad4090e     	udiv	w14, w8, w20
+   36708: 1b14b1ac     	msub	w12, w13, w20, w12
+   3670c: 1100992d     	add	w13, w9, #0x26
+   36710: b9000ecd     	str	w13, [x22, #0xc]
+   36714: 1100a929     	add	w9, w9, #0x2a
+   36718: b86d483c     	ldr	w28, [x1, w13, uxtw]
+   3671c: b9000ec9     	str	w9, [x22, #0xc]
+   36720: f86c4835     	ldr	x21, [x1, w12, uxtw]
+   36724: 1b14a1d7     	msub	w23, w14, w20, w8
+   36728: 9400828e     	bl	0x57160 <.text+0x40af0>
+   3672c: f94002c8     	ldr	x8, [x22]
+   36730: f8774903     	ldr	x3, [x8, w23, uxtw]
+   36734: a941a46a     	ldp	x10, x9, [x3, #0x18]
+   36738: cb0a0129     	sub	x9, x9, x10
+   3673c: f140153f     	cmp	x9, #0x5, lsl #12       // =0x5000
+   36740: 54000248     	b.hi	0x36788 <.text+0x20118>
+   36744: 395783e8     	ldrb	w8, [sp, #0x5e0]
+   36748: f942fbeb     	ldr	x11, [sp, #0x5f0]
+   3674c: aa1503e0     	mov	x0, x21
+   36750: f942f7ec     	ldr	x12, [sp, #0x5e8]
+   36754: 521f1909     	eor	w9, w8, #0xfe
+   36758: 121f190a     	and	w10, w8, #0xfe
+   3675c: d341fd08     	lsr	x8, x8, #1
+   36760: 11000929     	add	w9, w9, #0x2
+   36764: 4b0a03ea     	neg	w10, w10
+   36768: 12001d29     	and	w9, w9, #0xff
+   3676c: 121f194a     	and	w10, w10, #0xfe
+   36770: 6b0a013f     	cmp	w9, w10
+   36774: f94203e9     	ldr	x9, [sp, #0x400]
+   36778: 9a8c0102     	csel	x2, x8, x12, eq
+   3677c: 9a8b0121     	csel	x1, x9, x11, eq
+   36780: 94005427     	bl	0x4b81c <.text+0x351ac>
+   36784: f94002c8     	ldr	x8, [x22]
+   36788: d28464a9     	mov	x9, #0x2325             // =8997
+   3678c: d280367e     	mov	x30, #0x1b3             // =435
+   36790: f2b08449     	movk	x9, #0x8422, lsl #16
+   36794: f2c0201e     	movk	x30, #0x100, lsl #32
+   36798: f2d39c89     	movk	x9, #0x9ce4, lsl #32
+   3679c: f2f97e49     	movk	x9, #0xcbf2, lsl #48
+   367a0: 3400025b     	cbz	w27, 0x367e8 <.text+0x20178>
+   367a4: 4a1d0349     	eor	w9, w26, w29
+   367a8: aa1f03eb     	mov	x11, xzr
+   367ac: 5280002c     	mov	w12, #0x1               // =1
+   367b0: 1ad4092a     	udiv	w10, w9, w20
+   367b4: 1b14a549     	msub	w9, w10, w20, w9
+   367b8: 8b29410a     	add	x10, x8, w9, uxtw
+   367bc: d28464a9     	mov	x9, #0x2325             // =8997

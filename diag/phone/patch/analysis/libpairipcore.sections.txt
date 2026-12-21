@@ -1,0 +1,31 @@
+
+/tmp/pairip-native-vjyv82tx/libpairipcore.so:	file format elf64-littleaarch64
+
+Sections:
+Idx Name              Size     VMA              Type
+  0                   00000000 0000000000000000 
+  1 .dynsym           000006f0 00000000000002d0 
+  2 .gnu.version      00000094 00000000000009c0 
+  3 .gnu.version_r    00000060 0000000000000a54 
+  4 .gnu.hash         00000028 0000000000000ab8 
+  5 .dynstr           000003b6 0000000000000ae0 
+  6 .rela.dyn         00009d20 0000000000000e98 
+  7 .rela.plt         00000678 000000000000abb8 
+  8 .gcc_except_table 00000b48 000000000000b230 DATA
+  9 .rodata           00004250 000000000000bd80 DATA
+ 10 .eh_frame_hdr     000016bc 000000000000ffd0 DATA
+ 11 .eh_frame         00004fd8 0000000000011690 DATA
+ 12 .text             00062bf0 0000000000016670 TEXT
+ 13 __lcxx_override   000000c8 0000000000079260 TEXT
+ 14 .plt              00000470 0000000000079330 TEXT
+ 15 .data.rel.ro      00003a18 000000000007c000 DATA
+ 16 .fini_array       00000010 000000000007fa18 
+ 17 .init_array       00000038 000000000007fa28 
+ 18 .dynamic          000001c0 000000000007fa60 
+ 19 .got              000000b8 000000000007fc20 DATA
+ 20 .got.plt          00000240 000000000007fcd8 DATA
+ 21 .relro_padding    000000e8 000000000007ff18 BSS
+ 22 .data             00000110 0000000000083f18 DATA
+ 23 .bss              00000fb0 0000000000084030 BSS
+ 24 .ARM.attributes   000004c8 0000000000000000 
+ 25 .shstrtab         00000103 0000000000000000 
