@@ -1,0 +1,79 @@
+name: Agent phone PairIP inspect
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [agent/android-phone-inspect]
+
+permissions:
+  contents: write
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "ndk;27.2.12479018"
+      - name: Download XAPK splits
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
+          mkdir -p xapk-input xapk-splits
+          unzip -q -o "$RUNNER_TEMP/phone.zip" -d xapk-input
+          xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d xapk-splits
+          ls -l xapk-splits
+      - name: Analyze libpairipcore and friends
+        run: |
+          set -euo pipefail
+          tool="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export PATH="$tool:$PATH"
+          mkdir -p diag/phone/pairip work
+          out=diag/phone/pairip/report.txt
+          : > "$out"
+          for apk in xapk-splits/*.apk; do
+            if unzip -l "$apk" | grep -q 'lib/arm64-v8a/libpairipcore.so'; then
+              echo "pairip split: $apk" | tee -a "$out"
+              unzip -q -o "$apk" 'lib/arm64-v8a/*' -d work/pairip
+            fi
+            if unzip -l "$apk" | grep -q 'lib/arm64-v8a/libil2cpp.so'; then
+              echo "unity split: $apk" | tee -a "$out"
+              unzip -q -o "$apk" 'lib/arm64-v8a/*' -d work/unity
+            fi
+          done
+          ls -l work/pairip/lib/arm64-v8a work/unity/lib/arm64-v8a | tee -a "$out"
+          so=work/pairip/lib/arm64-v8a/libpairipcore.so
+          echo "=== headers ===" >> "$out"
+          llvm-readelf -h "$so" >> "$out"
+          echo "=== dynamic ===" >> "$out"
+          llvm-readelf -d "$so" >> "$out"
+          echo "=== sections ===" >> "$out"
+          llvm-readelf -S "$so" >> "$out"
+          echo "=== dynamic symbols ===" >> "$out"
+          llvm-readelf --dyn-syms -W "$so" >> "$out"
+          echo "=== interesting strings ===" >> "$out"
+          strings -a -t x "$so" | grep -Ei 'pairip|integrity|signature|crc|licens|check|tamper|dex|zip|hook|frida|ptrace' | head -200 >> "$out" || true
+          echo "=== unity/libil2cpp needed ===" >> "$out"
+          for f in work/unity/lib/arm64-v8a/libunity.so work/unity/lib/arm64-v8a/libil2cpp.so work/pairip/lib/arm64-v8a/libmain.so; do
+            [ -f "$f" ] || continue
+            echo "--- $f" >> "$out"
+            llvm-readelf -d "$f" | grep -E 'NEEDED|SONAME|INIT' >> "$out" || true
+            llvm-readelf --dyn-syms -W "$f" | grep -Ei 'pairip' >> "$out" || true
+          done
+          echo "=== disasm around 0x36734 ===" > diag/phone/pairip/disasm.txt
+          llvm-objdump -d --start-address=0x36500 --stop-address=0x36900 "$so" >> diag/phone/pairip/disasm.txt
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git pull --rebase || true
+            git add diag/phone/pairip 2>/dev/null || true
+            git commit -m "Add phone PairIP inspection report" || true
+            git push && break || sleep 5
+          done
