@@ -1,26 +1,13 @@
 --------- beginning of crash
-12-21 10:04:08.709  1923  1923 F libc    : Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0xb400f59f9e263308 in tid 1923 (Gravity.RecRoom), pid 1923 (Gravity.RecRoom)
-12-21 10:04:08.825  1944  1944 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
-12-21 10:04:08.825  1944  1944 F DEBUG   : Build fingerprint: 'redroid/redroid_arm64_only/redroid_arm64_only:14/UD2A.240505.001.W1/eng.frank.20240527.152423:userdebug/test-keys'
-12-21 10:04:08.825  1944  1944 F DEBUG   : Revision: '0'
-12-21 10:04:08.825  1944  1944 F DEBUG   : ABI: 'arm64'
-12-21 10:04:08.825  1944  1944 F DEBUG   : Timestamp: 2026-12-21 10:04:08.736730141+0000
-12-21 10:04:08.825  1944  1944 F DEBUG   : Process uptime: 1s
-12-21 10:04:08.825  1944  1944 F DEBUG   : Cmdline: com.AgainstGravity.RecRoom
-12-21 10:04:08.825  1944  1944 F DEBUG   : pid: 1923, tid: 1923, name: Gravity.RecRoom  >>> com.AgainstGravity.RecRoom <<<
-12-21 10:04:08.825  1944  1944 F DEBUG   : uid: 10087
-12-21 10:04:08.825  1944  1944 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
-12-21 10:04:08.825  1944  1944 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
-12-21 10:04:08.825  1944  1944 F DEBUG   : signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0xb400f59f9e263308
-12-21 10:04:08.825  1944  1944 F DEBUG   :     x0  b400f59f9e263300  x1  0000fffff09484f0  x2  0000f5a0c1b86904  x3  0000fffff0948118
-12-21 10:04:08.825  1944  1944 F DEBUG   :     x4  00000000000000f0  x5  0000f59e1b70abda  x6  00000000ffffffff  x7  0000f59e1b8d2a18
-12-21 10:04:08.825  1944  1944 F DEBUG   :     x8  e8d0376690f42582  x9  0000fffff09484f0  x10 b400f59f9e20f410  x11 0000000000000001
-12-21 10:04:08.825  1944  1944 F DEBUG   :     x12 0000000000007885  x13 0000000000000080  x14 0000f5a0d1ec1200  x15 9a1cff137fc00000
-12-21 10:04:08.825  1944  1944 F DEBUG   :     x16 0000f59dfc77ee60  x17 0000f5a0c1b54280  x18 0000f5a0d3038000  x19 b400f59f9e263300
-12-21 10:04:08.825  1944  1944 F DEBUG   :     x20 0000fffff09484f0  x21 0000000000000000  x22 0000f5a0d2165000  x23 0000000000000000
-12-21 10:04:08.825  1944  1944 F DEBUG   :     x24 00000000fe446f73  x25 00000000fffc53ef  x26 0000fffff0948710  x27 0000000000000847
-12-21 10:04:08.825  1944  1944 F DEBUG   :     x28 000000005e26830a  x29 0000000000029cb9
-12-21 10:04:08.825  1944  1944 F DEBUG   :     lr  0000f59dfc764120  sp  0000fffff09481b0  pc  0000f59dfc75c784  pst 0000000080001000
-12-21 10:04:08.825  1944  1944 F DEBUG   : 1 total frames
-12-21 10:04:08.825  1944  1944 F DEBUG   : backtrace:
-12-21 10:04:08.825  1944  1944 F DEBUG   :       #00 pc 000000000005d784  /data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/lib/arm64/libpairipcore.so
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: FATAL EXCEPTION: WM.task-1
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: Process: com.AgainstGravity.RecRoom, PID: 1940
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: java.lang.IllegalArgumentException: column 'QrVtIA' does not exist. Available columns: id, state, worker_class_name, input_merger_class_name, input, output, initial_delay, interval_duration, flex_duration, run_attempt_count, backoff_policy, backoff_delay_duration, last_enqueue_time, minimum_retention_duration, schedule_requested_at, run_in_foreground, out_of_quota_policy, period_count, generation, required_network_type, requires_charging, requires_device_idle, requires_battery_not_low, requires_storage_not_low, trigger_content_update_delay, trigger_max_content_delay, content_uri_triggers
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.room.util.CursorUtil.getColumnIndexOrThrow(CursorUtil.kt:99)
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.work.impl.model.WorkSpecDao_Impl.getRunningWork(WorkSpecDao_Impl.java:2180)
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.work.impl.utils.ForceStopRunnable.cleanUp(ForceStopRunnable.java:287)
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.work.impl.utils.ForceStopRunnable.forceStopRunnable(ForceStopRunnable.java:242)
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.work.impl.utils.ForceStopRunnable.run(ForceStopRunnable.java:134)
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at androidx.work.impl.utils.SerialExecutorImpl$Task.run(SerialExecutorImpl.java:96)
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 11:17:54.342  1940  1964 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)

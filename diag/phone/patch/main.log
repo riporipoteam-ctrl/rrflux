@@ -1,199 +1,281 @@
 --------- beginning of system
-12-21 10:04:08.635   234  1515 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10087; state: DISABLED
-12-21 10:04:08.635   234  1515 W ActivityTaskManager: callingPackage for (uid=2000, pid=1920) has no WPC
-12-21 10:04:08.635   234  1515 D CompatibilityChangeReporter: Compat change id reported: 244637991; UID 2000; state: ENABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10087; state: DISABLED
-12-21 10:04:08.636   234  1515 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10087; state: DISABLED
-12-21 10:04:08.638   234  1515 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10087; state: ENABLED
+12-21 11:17:54.244   235   927 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10087; state: DISABLED
+12-21 11:17:54.244   235   927 W ActivityTaskManager: callingPackage for (uid=2000, pid=1937) has no WPC
+12-21 11:17:54.244   235   927 D CompatibilityChangeReporter: Compat change id reported: 244637991; UID 2000; state: ENABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10087; state: DISABLED
+12-21 11:17:54.245   235   927 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10087; state: DISABLED
+12-21 11:17:54.247   235   927 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10087; state: ENABLED
 --------- beginning of main
-12-21 10:04:08.639   234  1515 E CellBroadcastUtils: getDefaultCellBroadcastReceiverPackageName: no package found
-12-21 10:04:08.639    98    98 D hwcomposer: VSYNC event status:1
-12-21 10:04:08.640   234  1515 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10087; state: DISABLED
-12-21 10:04:08.640   234  1515 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10087; state: DISABLED
-12-21 10:04:08.640   234  1515 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 10087; state: ENABLED
-12-21 10:04:08.641   234  1515 V SplashScreenExceptionList: SplashScreen checking exception for package com.AgainstGravity.RecRoom (target sdk:35) -> false
-12-21 10:04:08.641   234  1515 D CompatibilityChangeReporter: Compat change id reported: 205907456; UID 10087; state: ENABLED
-12-21 10:04:08.642   234  1515 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
-12-21 10:04:08.642   605   667 V WindowManagerShell: Transition requested: android.os.BinderProxy@345f46b TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=733058 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@b03dbc8} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{24bb461 com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
-12-21 10:04:08.645   605   667 D WindowManagerShell: setLauncherKeepClearAreaHeight: visible=false, height=220
-12-21 10:04:08.645   234   256 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10087; state: DISABLED
-12-21 10:04:08.645   234   256 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10087; state: DISABLED
-12-21 10:04:08.645   234   256 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10087; state: DISABLED
-12-21 10:04:08.645   234   256 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10087; state: ENABLED
-12-21 10:04:08.646   234   263 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10087; state: ENABLED
-12-21 10:04:08.646   605   685 D SplashScreenView: Build android.window.SplashScreenView{1293700 V.E...... ......ID 0,0-0,0}
-12-21 10:04:08.646   605   685 D SplashScreenView: Icon: view: android.widget.ImageView{74e9b39 V.ED..... ......I. 0,0-0,0 #10204f1 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@6d9a57e size: 384
-12-21 10:04:08.646   605   685 D SplashScreenView: Branding: view: android.view.View{88c0adf G.ED..... ......I. 0,0-0,0 #10204f0 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
-12-21 10:04:08.647   234   306 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10087; state: ENABLED
-12-21 10:04:08.651   161   161 D Zygote  : Forked child process 1923
-12-21 10:04:08.652   234   263 I ActivityManager: Start proc 1923:com.AgainstGravity.RecRoom/u0a87 for next-top-activity {com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
-12-21 10:04:08.659  1923  1923 I Zygote  : seccomp disabled by setenforce 0
-12-21 10:04:08.659  1923  1923 I Gravity.RecRoom: Using CollectorTypeCC GC.
-12-21 10:04:08.661  1923  1923 E Gravity.RecRoom: Not starting debugger since process cannot load the jdwp agent.
-12-21 10:04:08.666  1923  1923 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10087; state: ENABLED
-12-21 10:04:08.666  1923  1923 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10087; state: ENABLED
-12-21 10:04:08.667   234   303 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10087; state: ENABLED
-12-21 10:04:08.669  1923  1923 W ziparchive: Unable to open '/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_UnityDataAssetPack.dm': No such file or directory
-12-21 10:04:08.669  1923  1923 W ziparchive: Unable to open '/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_UnityDataAssetPack.dm': No such file or directory
-12-21 10:04:08.671  1923  1923 W Gravity.RecRoom: Entry not found
-12-21 10:04:08.671  1923  1923 W ziparchive: Unable to open '/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_UnityStreamingAssetsPack.dm': No such file or directory
-12-21 10:04:08.671  1923  1923 W ziparchive: Unable to open '/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_UnityStreamingAssetsPack.dm': No such file or directory
-12-21 10:04:08.671  1923  1923 W Gravity.RecRoom: Entry not found
-12-21 10:04:08.671  1923  1923 W ziparchive: Unable to open '/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_config.arm64_v8a.dm': No such file or directory
-12-21 10:04:08.671  1923  1923 W ziparchive: Unable to open '/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_config.arm64_v8a.dm': No such file or directory
-12-21 10:04:08.671  1923  1923 W Gravity.RecRoom: Entry not found
-12-21 10:04:08.672  1923  1923 D nativeloader: Configuring clns-4 for other apk /data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/base.apk:/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_UnityDataAssetPack.apk:/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_UnityStreamingAssetsPack.apk:/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_config.arm64_v8a.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/lib/arm64:/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/base.apk!/lib/arm64-v8a:/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~BOwfY7G15g8k7m4j46INLA==/com.AgainstGravity.RecRoom-V_x7Uu7elBAzbX9z4xBAfQ==/split_UnityStreamingAssetsPack.apk!/lib/arm64-
-12-21 10:04:08.684   234  1018 D CoreBackPreview: Window{213e732 u0 Splash Screen com.AgainstGravity.RecRoom}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c3d2a8a, mPriority=0, mIsAnimationCallback=false}
-12-21 10:04:08.688   605   705 E OpenGLRenderer: Unable to match the desired swap behavior.
-12-21 10:04:08.698   234   253 V WindowManager: Sent Transition #7 createdAt=12-21 10:04:08.639 via request=TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=733058 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{ee29371 Task{83fc3f7 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{9cb6556 com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
-12-21 10:04:08.698   234   253 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
-12-21 10:04:08.698   234   253 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{ee29371 Task{83fc3f7 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x9bd58fb sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{RemoteToken{d3bf5ad Task{4acc94b #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x6ca8b94 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
-12-21 10:04:08.698   605   667 V WindowManagerShell: onTransitionReady android.os.BinderProxy@345f46b: {id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@7711e2} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x82676d7 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@f1a973} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x1e04bc4 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
-12-21 10:04:08.698   605   667 V WindowManagerShell: Playing animation for (#7)android.os.BinderProxy@345f46b@0
-12-21 10:04:08.698   605   667 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@afaf5e
-12-21 10:04:08.698   605   667 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@2f07f3f
-12-21 10:04:08.698   605   667 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@e5900c
-12-21 10:04:08.698   605   667 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@8ea2d55
-12-21 10:04:08.698   605   667 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@a43636a
-12-21 10:04:08.698   605   667 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
-12-21 10:04:08.698   605   667 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@4f7d05b
-12-21 10:04:08.698   605   667 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@61a0f8
-12-21 10:04:08.699   605   667 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@7711e2} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x82676d7 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@f1a973} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x1e04bc4 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
-12-21 10:04:08.699   605   667 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@6d49d1, appThread = android.app.IApplicationThread$Stub$Proxy@3ac4c36, debugName = QuickstepLaunchHome }}
-12-21 10:04:08.699   605   667 V WindowManagerShell:  Delegate animation for #7 to null
-12-21 10:04:08.699   605   667 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultTransitionHandler@7591737
-12-21 10:04:08.699   605   667 V WindowManagerShell: start default transition animation, info = {id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@7711e2} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x82676d7 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@f1a973} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x1e04bc4 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
-12-21 10:04:08.699   605   667 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@7afc4a9 animAttr=0x13 type=OPEN isEntrance=false
-12-21 10:04:08.699   605   667 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@426d3eb animAttr=0x12 type=OPEN isEntrance=true
-12-21 10:04:08.700   605   667 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@7591737
-12-21 10:04:08.708   234  1018 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=http://play.google.com/... flg=0x10000000 pkg=com.android.vending} with LAUNCH_MULTIPLE from uid 10087 result code=-91
-12-21 10:04:08.709  1923  1923 W Gravity.RecRoom: Call to JNI FindClass with dots in name: "±¸VVz\W×¬y-±Î¹–Xm±—7“É+Í¹uL?è•¤‹–M@«5ËGLúÏ|¿ªrRpïuJÀæçu#±os^	Îys-P.ñ:{<’ªoœ‘KÂúnþ\k<ù}bTñ¿ÔBÅ¦³ÖîÒ¯w²Á±N&e{o¶xø‚)
-12-21 10:04:08.709  1923  1923 W Gravity.RecRoom: Œßh³·Q<Ð$vlfi#Ÿ¢Ç½ƒ–B—ý5&¡žÑY«º6’—ª»jìªïm·›ÜáÄÄkžÚhˆPNY­)
-12-21 10:04:08.709  1923  1923 W Gravity.RecRoom: ýWKø'…æ[a,`Tòpº÷èÚÊÂF2µ"
-12-21 10:04:08.732  1944  1944 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
-12-21 10:04:08.733    56    56 I tombstoned: received crash request for pid 1923
-12-21 10:04:08.733  1944  1944 I crash_dump64: performing dump of process 1923 (target tid = 1923)
-12-21 10:04:08.817   117   117 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
-12-21 10:04:08.824  1944  1944 E libprotobuf-native: [libprotobuf ERROR external/protobuf/src/google/protobuf/wire_format_lite.cc:618] String field 'LogMessage.message' contains invalid UTF-8 data when serializing a protocol buffer. Use the 'bytes' type if you intend to send raw bytes. 
-12-21 10:04:08.824  1944  1944 E libprotobuf-native: [libprotobuf ERROR external/protobuf/src/google/protobuf/wire_format_lite.cc:618] String field 'LogMessage.message' contains invalid UTF-8 data when serializing a protocol buffer. Use the 'bytes' type if you intend to send raw bytes. 
-12-21 10:04:08.824  1944  1944 E libprotobuf-native: [libprotobuf ERROR external/protobuf/src/google/protobuf/wire_format_lite.cc:618] String field 'LogMessage.message' contains invalid UTF-8 data when serializing a protocol buffer. Use the 'bytes' type if you intend to send raw bytes. 
-12-21 10:04:08.832    56    56 E tombstoned: Tombstone written to: tombstone_04
-12-21 10:04:08.833   234   315 E NativeTombstoneManager: Tombstone has invalid selinux label (unconfined
-12-21 10:04:08.833   234   315 E NativeTombstoneManager: ), ignoring
-12-21 10:04:08.833   234  1951 I DropBoxManagerService: add tag=data_app_native_crash isTagEnabled=true flags=0x2
-12-21 10:04:08.835   234   315 I BootReceiver: Copying /data/tombstones/tombstone_04 to DropBox (SYSTEM_TOMBSTONE)
-12-21 10:04:08.835   234   315 I DropBoxManagerService: add tag=SYSTEM_TOMBSTONE isTagEnabled=true flags=0x6
-12-21 10:04:08.838   234   315 E NativeTombstoneManager: Tombstone has invalid selinux label (unconfined
-12-21 10:04:08.838   234   315 E NativeTombstoneManager: ), ignoring
-12-21 10:04:08.838   161   161 I Zygote  : Process 1923 exited due to signal 11 (Segmentation fault)
-12-21 10:04:08.839   234   303 I ActivityManager: Process com.AgainstGravity.RecRoom (pid 1923) has died: fg  TOP 
-12-21 10:04:08.839   234   254 D DisplayManagerService: Drop pending events for gone uid 10087
-12-21 10:04:08.840   234   315 I DropBoxManagerService: add tag=SYSTEM_TOMBSTONE_PROTO_WITH_HEADERS isTagEnabled=true flags=0x4
-12-21 10:04:08.983   605   605 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
-12-21 10:04:08.984   605   605 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
-12-21 10:04:09.016    98    98 D hwcomposer: VSYNC event status:0
-12-21 10:04:09.084   605   667 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#7)android.os.BinderProxy@345f46b@0
-12-21 10:04:09.085   234   253 V WindowManager: Finish Transition #7: created at 12-21 10:04:08.639 collect-started=0.032ms request-sent=3.4ms started=5.782ms ready=57.645ms sent=58.699ms finished=446.246ms
-12-21 10:04:09.086   605   667 V WindowManagerShell: Track 0 became idle
-12-21 10:04:09.086   605   667 V WindowManagerShell: All active transition animations finished
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: Failed to verity-protect runtime-permissions
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:80)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.lambda$new$0(RuntimePermissionsPersistenceImpl.java:86)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.$r8$lambda$5h47_iJJQtrg6YAo_U8axU1owJI(RuntimePermissionsPersistenceImpl.java:0)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl$$ExternalSyntheticLambda0.enableFsVerity(R8$$SyntheticClass:0)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.writeForUser(RuntimePermissionsPersistenceImpl.java:252)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.writePendingStates(Settings.java:5878)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.-$$Nest$mwritePendingStates(Settings.java:0)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence$PersistenceHandler.handleMessage(Settings.java:6133)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at android.os.Handler.dispatchMessage(Handler.java:106)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loopOnce(Looper.java:205)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loop(Looper.java:294)
-12-21 10:04:09.672   234   261 E RuntimePermissionsPersistenceImpl: 	at android.os.HandlerThread.run(HandlerThread.java:67)
-12-21 10:04:09.704  1340  1340 I ProvidersCache: Updating roots due to change on user 0at content://com.android.providers.media.documents/root
-12-21 10:04:10.087    98    98 D hwcomposer: VSYNC event status:1
-12-21 10:04:10.483    98    98 D hwcomposer: VSYNC event status:0
-12-21 10:04:11.644   234  1561 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
-12-21 10:04:11.997  1885  1887 I AidlLazyServiceRegistrar: Process has 0 (of 1 available) client(s) in use after notification artd has clients: 0
-12-21 10:04:11.997  1885  1887 I AidlLazyServiceRegistrar: Trying to shut down the service. No clients in use for any service in process.
-12-21 10:04:11.997  1885  1887 I AidlLazyServiceRegistrar: Unregistered all clients and exiting
-12-21 10:04:13.192   234   262 I ActivityManager: Skip zero pid ANR, process=WebViewLoader-arm64-v8a
-12-21 10:04:14.641   234   306 D OomAdjuster: Not killing cached processes
-12-21 10:04:14.641   234   306 W BroadcastLoopers: Found previously unknown looper Thread[appscheduling.default,5,main]
-12-21 10:04:14.798   234   574 I SdkSandboxManager: Reconciling sdk data package directories for 0
-12-21 10:04:16.397  1109  1118 W ndroid.settings: Cleared Reference was only reachable from finalizer (only reported once)
-12-21 10:04:17.681   116   122 W GpuWork : Failed to attach bpf program to power/gpu_work_period tracepoint [2(No such file or directory)]
-12-21 10:04:18.230  1087  1097 W id.ext.services: ApkAssets: Deleting an ApkAssets object '<empty> and /system/framework/framework-res.apk' with 1 weak references
-12-21 10:04:18.652   234   256 W ActivityTaskManager: Launch timeout has expired, giving up wake lock!
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: Failed to verity-protect package restrictions
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(324): Inappropriate ioctl for device
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:89)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:56)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at com.android.server.pm.ResilientAtomicFile.finishWrite(ResilientAtomicFile.java:146)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2336)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2171)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService.writePendingRestrictions(PackageManagerService.java:1481)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService$2.handleMessage(PackageManagerService.java:1508)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at android.os.Handler.dispatchMessage(Handler.java:102)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at android.os.Looper.loopOnce(Looper.java:205)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at android.os.Looper.loop(Looper.java:294)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at android.os.HandlerThread.run(HandlerThread.java:67)
-12-21 10:04:18.654   234   279 E ResilientAtomicFile: 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
-12-21 10:04:18.992    45  1897 I keystore2: system/security/keystore2/src/watchdog.rs:319 - Watchdog thread idle -> terminating. Have a great day.
-12-21 10:04:24.783   234  1832 D OomAdjuster: Not killing cached processes
-12-21 10:04:26.204  1659  1667 W putmethod.latin: Cleared Reference was only reachable from finalizer (only reported once)
-12-21 10:04:28.666   234   262 I ActivityManager: Skip zero pid ANR, process=com.AgainstGravity.RecRoom
-12-21 10:04:30.368  1293  1305 W droid.provision: Cleared Reference was only reachable from finalizer (only reported once)
-12-21 10:04:30.671   831   846 W System  : A resource failed to call AbstractCursor.close. 
-12-21 10:04:30.671   831   846 W System  : A resource failed to call AbstractCursor.close. 
-12-21 10:04:30.671   831   846 W System  : A resource failed to call AbstractCursor.close. 
-12-21 10:04:31.148  1340  1363 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ExternalStorageProvider/ExternalStorageProvider.apk' with 1 weak references
-12-21 10:04:31.148  1340  1363 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/MtpService/MtpService.apk' with 1 weak references
-12-21 10:04:31.148  1340  1363 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DownloadProvider/DownloadProvider.apk' with 1 weak references
-12-21 10:04:31.148  1340  1363 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.mediaprovider/priv-app/MediaProvider@UD2A.240505.001.W1/MediaProvider.apk' with 1 weak references
-12-21 10:04:38.357   234   531 W BestClock: java.time.DateTimeException: Missing network time fix
-12-21 10:04:38.357   234   531 E TrafficControllerJni: create PF_KEY socket failed: Address family not supported by protocol
-12-21 10:04:38.357   234   531 E NetworkStats: problem reading network stats
-12-21 10:04:38.357   234   531 E NetworkStats: java.lang.IllegalStateException: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.readNetworkStatsUidDetail(NetworkStatsService.java:2981)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.getNetworkStatsUidDetail(NetworkStatsService.java:2995)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.recordSnapshotLocked(NetworkStatsService.java:2274)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.performPollLocked(NetworkStatsService.java:2356)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.performPoll(NetworkStatsService.java:2329)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.-$$Nest$mperformPoll(NetworkStatsService.java:0)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService$3.onReceive(NetworkStatsService.java:2007)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1811)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.os.Handler.handleCallback(Handler.java:958)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.os.Handler.dispatchMessage(Handler.java:99)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.os.Looper.loopOnce(Looper.java:205)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.os.Looper.loop(Looper.java:294)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.os.HandlerThread.run(HandlerThread.java:67)
-12-21 10:04:38.357   234   531 E NetworkStats: Caused by: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.requestSwapActiveStatsMapLocked(NetworkStatsFactory.java:187)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.readNetworkStatsDetail(NetworkStatsFactory.java:210)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.readNetworkStatsUidDetail(NetworkStatsService.java:2979)
-12-21 10:04:38.357   234   531 E NetworkStats: 	... 14 more
-12-21 10:04:38.357   234   531 E NetworkStats: Caused by: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.BpfNetMaps.maybeThrow(BpfNetMaps.java:406)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.BpfNetMaps.swapActiveStatsMap(BpfNetMaps.java:941)
-12-21 10:04:38.357   234   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.requestSwapActiveStatsMapLocked(NetworkStatsFactory.java:185)
-12-21 10:04:38.357   234   531 E NetworkStats: 	... 16 more
-12-21 10:04:38.358   186   529 E BandwidthController: Updating quota globalAlert failed (Status[code: 2, msg: "[No such file or directory] : fopen("/proc/net/xt_quota/globalAlert", "we") failed"])
-12-21 10:04:38.358   186   529 I netd    : bandwidthSetGlobalAlert(2097152) <0.07ms>
+12-21 11:17:54.248   235   927 E CellBroadcastUtils: getDefaultCellBroadcastReceiverPackageName: no package found
+12-21 11:17:54.249   235   927 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10087; state: DISABLED
+12-21 11:17:54.249   235   927 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10087; state: DISABLED
+12-21 11:17:54.249   235   927 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 10087; state: ENABLED
+12-21 11:17:54.250   235   927 V SplashScreenExceptionList: SplashScreen checking exception for package com.AgainstGravity.RecRoom (target sdk:35) -> false
+12-21 11:17:54.250   235   927 D CompatibilityChangeReporter: Compat change id reported: 205907456; UID 10087; state: ENABLED
+12-21 11:17:54.251   235   927 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-21 11:17:54.251   609   677 V WindowManagerShell: Transition requested: android.os.BinderProxy@6144630 TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=111263 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@d24b2a9} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{ec5c02e com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-21 11:17:54.252   235   257 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10087; state: DISABLED
+12-21 11:17:54.252   235   257 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10087; state: DISABLED
+12-21 11:17:54.252   235   257 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10087; state: DISABLED
+12-21 11:17:54.252   235   257 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10087; state: ENABLED
+12-21 11:17:54.253   235   264 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10087; state: ENABLED
+12-21 11:17:54.255   609   677 D WindowManagerShell: setLauncherKeepClearAreaHeight: visible=false, height=220
+12-21 11:17:54.261   235   316 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10087; state: ENABLED
+12-21 11:17:54.262   609   700 D SplashScreenView: Build android.window.SplashScreenView{376f0fe V.E...... ......ID 0,0-0,0}
+12-21 11:17:54.262   609   700 D SplashScreenView: Icon: view: android.widget.ImageView{986305f V.ED..... ......I. 0,0-0,0 #10204f1 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@959baac size: 384
+12-21 11:17:54.262   609   700 D SplashScreenView: Branding: view: android.view.View{f1d1375 G.ED..... ......I. 0,0-0,0 #10204f0 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-21 11:17:54.264   168   168 D Zygote  : Forked child process 1940
+12-21 11:17:54.264   235   264 I ActivityManager: Start proc 1940:com.AgainstGravity.RecRoom/u0a87 for next-top-activity {com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
+12-21 11:17:54.270  1940  1940 I Zygote  : seccomp disabled by setenforce 0
+12-21 11:17:54.270  1940  1940 I Gravity.RecRoom: Using CollectorTypeCC GC.
+12-21 11:17:54.273  1940  1940 E Gravity.RecRoom: Not starting debugger since process cannot load the jdwp agent.
+12-21 11:17:54.281  1940  1940 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10087; state: ENABLED
+12-21 11:17:54.281  1940  1940 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10087; state: ENABLED
+12-21 11:17:54.282   235   250 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10087; state: ENABLED
+12-21 11:17:54.283  1940  1940 W ziparchive: Unable to open '/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_UnityDataAssetPack.dm': No such file or directory
+12-21 11:17:54.284  1940  1940 W ziparchive: Unable to open '/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_UnityDataAssetPack.dm': No such file or directory
+12-21 11:17:54.286  1940  1940 W Gravity.RecRoom: Entry not found
+12-21 11:17:54.286  1940  1940 W ziparchive: Unable to open '/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-21 11:17:54.286  1940  1940 W ziparchive: Unable to open '/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-21 11:17:54.286  1940  1940 W Gravity.RecRoom: Entry not found
+12-21 11:17:54.286  1940  1940 W ziparchive: Unable to open '/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_config.arm64_v8a.dm': No such file or directory
+12-21 11:17:54.286  1940  1940 W ziparchive: Unable to open '/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_config.arm64_v8a.dm': No such file or directory
+12-21 11:17:54.286  1940  1940 W Gravity.RecRoom: Entry not found
+12-21 11:17:54.287  1940  1940 D nativeloader: Configuring clns-4 for other apk /data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/base.apk:/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_UnityDataAssetPack.apk:/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_UnityStreamingAssetsPack.apk:/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_config.arm64_v8a.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/lib/arm64:/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/base.apk!/lib/arm64-v8a:/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~ay9WnfXhQf9Xg6mV0d0X4Q==/com.AgainstGravity.RecRoom-yHloEDH2Aj4PWCQoZOQ4Rw==/split_UnityStreamingAssetsPack.apk!/lib/arm64-
+12-21 11:17:54.294  1940  1940 V GraphicsEnvironment: Currently set values for:
+12-21 11:17:54.294  1940  1940 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-21 11:17:54.294  1940  1940 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-21 11:17:54.294  1940  1940 V GraphicsEnvironment: ANGLE GameManagerService for com.AgainstGravity.RecRoom: false
+12-21 11:17:54.294  1940  1940 V GraphicsEnvironment: com.AgainstGravity.RecRoom is not listed in per-application setting
+12-21 11:17:54.294  1940  1940 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-21 11:17:54.298  1940  1940 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10087; state: ENABLED
+12-21 11:17:54.302  1940  1940 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-21 11:17:54.302   117   117 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-21 11:17:54.304   235   250 D CoreBackPreview: Window{ffa3895 u0 Splash Screen com.AgainstGravity.RecRoom}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4e24802, mPriority=0, mIsAnimationCallback=false}
+12-21 11:17:54.305   609   713 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-21 11:17:54.306  1940  1957 W mUmypiZaD: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 11:17:54.306  1940  1957 E DynamiteModule: Invalid GmsCore APK, remote loading disabled.
+12-21 11:17:54.306  1940  1957 I DynamiteModule: Considering local module com.google.android.gms.measurement.dynamite:141 and remote module com.google.android.gms.measurement.dynamite:0
+12-21 11:17:54.306  1940  1957 I DynamiteModule: Selected local version of com.google.android.gms.measurement.dynamite
+12-21 11:17:54.306  1940  1957 E DynamiteModule: Invalid GmsCore APK, remote loading disabled.
+12-21 11:17:54.309  1940  1940 I FirebaseInitProvider: FirebaseApp initialization successful
+12-21 11:17:54.314  1940  1940 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+12-21 11:17:54.318   235   250 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-21 11:17:54.318   235   250 D PackageManager: Clear ephemeral installer activity
+12-21 11:17:54.319  1940  1960 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-21 11:17:54.320   235   254 V WindowManager: Sent Transition #8 createdAt=12-21 11:17:54.247 via request=TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=111263 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{b184f6f Task{57454ee #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{67d47c com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-21 11:17:54.320   235   254 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-21 11:17:54.321   235   254 V WindowManager:     info={id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{b184f6f Task{57454ee #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x9d57513 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{RemoteToken{2db7105 Task{dcec5c4 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x68b947f sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 11:17:54.324   609   677 V WindowManagerShell: onTransitionReady android.os.BinderProxy@6144630: {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@a326e29} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xe8fcc57 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@1bf95ae} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5c6b344 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 11:17:54.324   609   677 V WindowManagerShell: Playing animation for (#8)android.os.BinderProxy@6144630@0
+12-21 11:17:54.324   609   677 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@a23ebc2
+12-21 11:17:54.324   609   677 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@d2cadd3
+12-21 11:17:54.324   609   677 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@d2e7d10
+12-21 11:17:54.325   609   677 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@1465009
+12-21 11:17:54.325   609   677 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@749020e
+12-21 11:17:54.325   609   677 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-21 11:17:54.325   609   677 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@d8a542f
+12-21 11:17:54.325   609   677 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@4e65a3c
+12-21 11:17:54.325   609   677 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@a326e29} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xe8fcc57 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@1bf95ae} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5c6b344 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 11:17:54.325   609   677 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@be345fc, appThread = android.app.IApplicationThread$Stub$Proxy@bffc485, debugName = QuickstepLaunchHome }}
+12-21 11:17:54.325   609   677 V WindowManagerShell:  Delegate animation for #8 to null
+12-21 11:17:54.325   609   677 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultTransitionHandler@bfae3c5
+12-21 11:17:54.325   609   677 V WindowManagerShell: start default transition animation, info = {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@a326e29} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xe8fcc57 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@1bf95ae} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5c6b344 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 11:17:54.325   609   677 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@f9726dc animAttr=0x13 type=OPEN isEntrance=false
+12-21 11:17:54.325   609   677 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@cddd4c8 animAttr=0x12 type=OPEN isEntrance=true
+12-21 11:17:54.326  1940  1959 I FA      : App measurement initialized, version: 119002
+12-21 11:17:54.326  1940  1959 I FA      : To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-21 11:17:54.327  1940  1959 I FA      : To enable faster debug mode event logging run:
+12-21 11:17:54.327  1940  1959 I FA      :   adb shell setprop debug.firebase.analytics.app com.AgainstGravity.RecRoom
+12-21 11:17:54.327  1940  1959 D MeasurementManager: AdServicesInfo.version=7
+12-21 11:17:54.328   609   677 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@bfae3c5
+12-21 11:17:54.330  1940  1959 E FA      : Task exception on worker thread: java.lang.ExceptionInInitializerError: com.google.android.gms.measurement.internal.zzqf.zzai(com.google.android.gms:play-services-measurement-impl@@22.4.0:2)
+12-21 11:17:54.336  1940  1968 D libEGL  : dlopen (libGLESv2_angle.so) success at 0x854efa20b3673755
+12-21 11:17:54.344    39    43 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-21 11:17:54.344    39    43 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/files/: Operation not supported on transport endpoint
+12-21 11:17:54.345  1940  1970 W mUmypiZaD: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 11:17:54.345  1940  1970 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-21 11:17:54.345   235   710 W ActivityTaskManager:   Force finishing activity com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity
+12-21 11:17:54.346   235  1973 I DropBoxManagerService: add tag=data_app_crash isTagEnabled=true flags=0x2
+12-21 11:17:54.346  1940  1970 W mUmypiZaD: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 11:17:54.346  1940  1970 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-21 11:17:54.347   609   677 V WindowManagerShell: Transition requested: android.os.BinderProxy@368ac86 TransitionRequestInfo { type = 2, triggerTask = null, remoteTransition = null, displayChange = null, flags = 16 }
+12-21 11:17:54.349  1940  1964 I Process : Sending signal. PID: 1940 SIG: 9
+12-21 11:17:54.355   168   168 I Zygote  : Process 1940 exited due to signal 9 (Killed)
+12-21 11:17:54.357   235   710 I ActivityManager: Process com.AgainstGravity.RecRoom (pid 1940) has died: fg  TOP 
+12-21 11:17:54.358   235   255 D DisplayManagerService: Drop pending events for gone uid 10087
+12-21 11:17:54.360   867   867 D StatsLog: LAUNCHER_ONRESUME
+12-21 11:17:54.382   235   254 V WindowManager: Sent Transition #9 createdAt=12-21 11:17:54.346 via request=TransitionRequestInfo { type = 2, triggerTask = null, remoteTransition = null, displayChange = null, flags = 16 }
+12-21 11:17:54.382   235   254 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-21 11:17:54.382   235   254 V WindowManager:     info={id=9 t=CLOSE f=0x10 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{2db7105 Task{dcec5c4 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x68b947f sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{RemoteToken{b184f6f Task{57454ee #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0x9d57513 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 11:17:54.383   609   677 V WindowManagerShell: onTransitionReady android.os.BinderProxy@368ac86: {id=9 t=CLOSE f=0x10 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@592c65e} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x6762e3 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@2a34a3f} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0xab874e0 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 11:17:54.384   609   677 V WindowManagerShell: Transition (#9)android.os.BinderProxy@368ac86@0 ready while (#8)android.os.BinderProxy@6144630@0 is still animating. Notify the animating transition in case they can be merged
+12-21 11:17:54.384   609   677 D WindowManagerShell: setLauncherKeepClearAreaHeight: visible=true, height=220
+12-21 11:17:54.384   609   677 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#8)android.os.BinderProxy@6144630@0
+12-21 11:17:54.385   235   254 V WindowManager: Finish Transition #8: created at 12-21 11:17:54.247 collect-started=0.038ms request-sent=3.173ms started=3.714ms ready=68.722ms sent=71.395ms finished=137.06ms
+12-21 11:17:54.386   609   677 V WindowManagerShell: Playing animation for (#9)android.os.BinderProxy@368ac86@0
+12-21 11:17:54.386   609   677 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@a23ebc2
+12-21 11:17:54.386   609   677 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@d2cadd3
+12-21 11:17:54.386   609   677 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@d2e7d10
+12-21 11:17:54.386   609   677 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@1465009
+12-21 11:17:54.386   609   677 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@749020e
+12-21 11:17:54.386   609   677 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-21 11:17:54.386   609   677 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@d8a542f
+12-21 11:17:54.386   609   677 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@4e65a3c
+12-21 11:17:54.386   609   677 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=9 t=CLOSE f=0x10 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@592c65e} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x6762e3 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@2a34a3f} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0xab874e0 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 11:17:54.386   609   677 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@be345fc, appThread = android.app.IApplicationThread$Stub$Proxy@bffc485, debugName = QuickstepLaunchHome }}
+12-21 11:17:54.386   609   677 D RemoteTransitionHandler: Found filterPair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@be345fc, appThread = android.app.IApplicationThread$Stub$Proxy@bffc485, debugName = QuickstepLaunchHome }}
+12-21 11:17:54.386   609   677 V WindowManagerShell:  Delegate animation for #9 to RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@be345fc, appThread = android.app.IApplicationThread$Stub$Proxy@bffc485, debugName = QuickstepLaunchHome }
+12-21 11:17:54.387   609   677 V WindowManagerShell:  animated by com.android.wm.shell.transition.RemoteTransitionHandler@4e65a3c
+12-21 11:17:54.389   867   867 D b/279059025: current animation cancelled
+12-21 11:17:54.389   867   867 D b/279059025: creating animation fromState: Background toState: Normal
+12-21 11:17:54.438   609   699 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@ccd1f0a
+12-21 11:17:54.438   235   249 D CoreBackPreview: Window{ffa3895 u0 Splash Screen com.AgainstGravity.RecRoom EXITING}: Setting back callback null
+12-21 11:17:54.439   235   710 I ImeTracker: com.android.launcher3:e591f84e: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR
+12-21 11:17:54.439   235   710 I ImeTracker: com.android.launcher3:e591f84e: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-21 11:17:54.439   235   665 W InputManager-JNI: Input channel object 'ffa3895 Splash Screen com.AgainstGravity.RecRoom (client)' was disposed without first being removed with the input manager!
+12-21 11:17:54.556   609   609 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+12-21 11:17:54.556   609   609 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+12-21 11:17:54.770   609   677 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#9)android.os.BinderProxy@368ac86@0
+12-21 11:17:54.771   235   254 V WindowManager: Finish Transition #9: created at 12-21 11:17:54.346 collect-started=0.02ms request-sent=0.046ms started=2.72ms ready=13.014ms sent=35.868ms finished=424.897ms
+12-21 11:17:54.774   609   677 V WindowManagerShell: Track 0 became idle
+12-21 11:17:54.774   609   677 V WindowManagerShell: All active transition animations finished
+12-21 11:17:54.784   235  1983 D libEGL  : dlopen (libGLESv2_angle.so) success at 0x854efa20b3673755
+12-21 11:17:54.785   235  1983 W libEGL  : ANGLE Warn:vulkan_icd.cpp:346 (ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 11:17:54.785   235  1983 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 11:17:54.787   235  1983 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 43 usage b00: 3
+12-21 11:17:54.787   235  1983 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 11:17:54.787   235  1983 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 56 usage b00: 3
+12-21 11:17:54.787   235  1983 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 11:17:54.787   235  1983 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 59 usage b00: 3
+12-21 11:17:54.787   235  1983 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 11:17:54.787   235  1983 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 43 usage b00: 3
+12-21 11:17:54.787   235  1983 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 11:17:54.787   235  1983 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 56 usage b00: 3
+12-21 11:17:54.787   235  1983 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 11:17:54.787   235  1983 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 59 usage b00: 3
+12-21 11:17:54.787   235  1983 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 11:17:54.787   235  1983 I ANGLE   : Version (2.1.1 git hash: 35552d8fca88), Renderer (Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)))
+12-21 11:17:54.787   235  1983 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-21 11:17:54.846   235   257 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{151a269 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t-1 f}}
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: Failed to verity-protect runtime-permissions
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:80)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.lambda$new$0(RuntimePermissionsPersistenceImpl.java:86)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.$r8$lambda$5h47_iJJQtrg6YAo_U8axU1owJI(RuntimePermissionsPersistenceImpl.java:0)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl$$ExternalSyntheticLambda0.enableFsVerity(R8$$SyntheticClass:0)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.writeForUser(RuntimePermissionsPersistenceImpl.java:252)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.writePendingStates(Settings.java:5878)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.-$$Nest$mwritePendingStates(Settings.java:0)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence$PersistenceHandler.handleMessage(Settings.java:6133)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loop(Looper.java:294)
+12-21 11:17:54.861   235   262 E RuntimePermissionsPersistenceImpl: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 11:17:54.969   867  1236 V PerfettoTrigger: Not triggering com.android.telemetry.interaction-jank-monitor-78 - not enough time since last trigger
+12-21 11:17:55.790  1251  1251 I ProvidersCache: Updating roots due to change on user 0at content://com.android.providers.media.documents/root
+12-21 11:17:57.792  1903  1904 I AidlLazyServiceRegistrar: Process has 0 (of 1 available) client(s) in use after notification artd has clients: 0
+12-21 11:17:57.792  1903  1904 I AidlLazyServiceRegistrar: Trying to shut down the service. No clients in use for any service in process.
+12-21 11:17:57.793  1903  1904 I AidlLazyServiceRegistrar: Unregistered all clients and exiting
+12-21 11:17:57.963   235  1594 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 11:17:59.000  1309  1327 W droid.provision: Cleared Reference was only reachable from finalizer (only reported once)
+12-21 11:17:59.075   235   263 I ActivityManager: Skip zero pid ANR, process=WebViewLoader-arm64-v8a
+12-21 11:18:00.495   235   316 D OomAdjuster: Not killing cached processes
+12-21 11:18:00.495   235   316 I ActivityManager: PendingStartActivityUids startActivity to updateOomAdj delay:5649ms, uid:10065
+12-21 11:18:00.495   235   316 W BroadcastLoopers: Found previously unknown looper Thread[appscheduling.default,5,main]
+12-21 11:18:00.808   235   579 I SdkSandboxManager: Reconciling sdk data package directories for 0
+12-21 11:18:02.243  1098  1122 W ndroid.settings: Cleared Reference was only reachable from finalizer (only reported once)
+12-21 11:18:03.495   109   123 W GpuWork : Failed to attach bpf program to power/gpu_work_period tracepoint [2(No such file or directory)]
+12-21 11:18:04.097  1097  1109 W id.ext.services: ApkAssets: Deleting an ApkAssets object '<empty> and /system/framework/framework-res.apk' with 1 weak references
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: Failed to verity-protect package restrictions
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(392): Inappropriate ioctl for device
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:89)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:56)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at com.android.server.pm.ResilientAtomicFile.finishWrite(ResilientAtomicFile.java:146)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2336)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2171)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService.writePendingRestrictions(PackageManagerService.java:1481)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService$2.handleMessage(PackageManagerService.java:1508)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at android.os.Looper.loop(Looper.java:294)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 11:18:04.289   235   280 E ResilientAtomicFile: 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-21 11:18:04.324   831   831 D CarrierSvcBindHelper: onPackageModified: com.AgainstGravity.RecRoom
+12-21 11:18:04.325   831   831 D CarrierSvcBindHelper: No carrier app for: 0
+12-21 11:18:04.325   235   336 I InputReader: Reconfiguring input devices, changes=KEYBOARD_LAYOUTS
+12-21 11:18:04.327   235   262 W VoiceInteractionManager: no available voice recognition services found for user 0
+12-21 11:18:04.328   613   650 I PermissionControllerServiceImpl: Updating user sensitive for uid 10087
+12-21 11:18:04.328   609   609 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+12-21 11:18:04.365   867   867 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+12-21 11:18:04.568    45  1915 I keystore2: system/security/keystore2/src/watchdog.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+12-21 11:18:06.029  1280  1296 W putmethod.latin: Cleared Reference was only reachable from finalizer (only reported once)
+12-21 11:18:10.664   235  1027 D OomAdjuster: Not killing cached processes
+12-21 11:18:11.599  1251  1263 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/MtpService/MtpService.apk' with 1 weak references
+12-21 11:18:11.599  1251  1263 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DownloadProvider/DownloadProvider.apk' with 1 weak references
+12-21 11:18:11.599  1251  1263 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.mediaprovider/priv-app/MediaProvider@UD2A.240505.001.W1/MediaProvider.apk' with 1 weak references
+12-21 11:18:11.599  1251  1263 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ExternalStorageProvider/ExternalStorageProvider.apk' with 1 weak references
+12-21 11:18:16.557   831   843 W System  : A resource failed to call AbstractCursor.close. 
+12-21 11:18:16.557   831   843 W System  : A resource failed to call AbstractCursor.close. 
+12-21 11:18:16.557   831   843 W System  : A resource failed to call AbstractCursor.close. 
+12-21 11:18:24.215   235   535 W BestClock: java.time.DateTimeException: Missing network time fix
+12-21 11:18:24.215   235   535 E TrafficControllerJni: create PF_KEY socket failed: Address family not supported by protocol
+12-21 11:18:24.215   235   535 E NetworkStats: problem reading network stats
+12-21 11:18:24.215   235   535 E NetworkStats: java.lang.IllegalStateException: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.readNetworkStatsUidDetail(NetworkStatsService.java:2981)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.getNetworkStatsUidDetail(NetworkStatsService.java:2995)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.recordSnapshotLocked(NetworkStatsService.java:2274)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.performPollLocked(NetworkStatsService.java:2356)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.performPoll(NetworkStatsService.java:2329)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.-$$Nest$mperformPoll(NetworkStatsService.java:0)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService$3.onReceive(NetworkStatsService.java:2007)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1811)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.os.Looper.loop(Looper.java:294)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 11:18:24.215   235   535 E NetworkStats: Caused by: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.requestSwapActiveStatsMapLocked(NetworkStatsFactory.java:187)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.readNetworkStatsDetail(NetworkStatsFactory.java:210)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.readNetworkStatsUidDetail(NetworkStatsService.java:2979)
+12-21 11:18:24.215   235   535 E NetworkStats: 	... 14 more
+12-21 11:18:24.215   235   535 E NetworkStats: Caused by: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.BpfNetMaps.maybeThrow(BpfNetMaps.java:406)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.BpfNetMaps.swapActiveStatsMap(BpfNetMaps.java:941)
+12-21 11:18:24.215   235   535 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.requestSwapActiveStatsMapLocked(NetworkStatsFactory.java:185)
+12-21 11:18:24.215   235   535 E NetworkStats: 	... 16 more
+12-21 11:18:24.216   177   177 E BandwidthController: Updating quota globalAlert failed (Status[code: 2, msg: "[No such file or directory] : fopen("/proc/net/xt_quota/globalAlert", "we") failed"])
+12-21 11:18:24.216   177   177 I netd    : bandwidthSetGlobalAlert(2097152) <0.07ms>
