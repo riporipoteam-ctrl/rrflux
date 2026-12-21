@@ -1,0 +1,3 @@
+46:    <application android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:enableOnBackInvokedCallback="false" android:extractNativeLibs="true" android:icon="@mipmap/app_icon" android:label="@string/app_name" android:name="com.pairip.application.Application">
+203:        <activity android:exported="false" android:name="com.pairip.licensecheck.LicenseActivity"/>
+204:        <provider android:authorities="com.AgainstGravity.RecRoom.com.pairip.licensecheck.LicenseContentProvider" android:exported="false" android:name="com.pairip.licensecheck.LicenseContentProvider"/>

@@ -1,0 +1,150 @@
+
+work-nat/lib/arm64-v8a/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   5a340: 9100a128     	add	x8, x9, #0x28
+   5a344: 910483e9     	add	x9, sp, #0x120
+   5a348: a90da3e9     	stp	x9, x8, [sp, #0xd8]
+   5a34c: 928004e8     	mov	x8, #-0x28              // =-40
+   5a350: 910363e9     	add	x9, sp, #0xd8
+   5a354: f2dff008     	movk	x8, #0xff80, lsl #32
+   5a358: a90ea3ea     	stp	x10, x8, [sp, #0xe8]
+   5a35c: f9400008     	ldr	x8, [x0]
+   5a360: ad400520     	ldp	q0, q1, [x9]
+   5a364: f9408d08     	ldr	x8, [x8, #0x118]
+   5a368: ad0587e0     	stp	q0, q1, [sp, #0xb0]
+   5a36c: d63f0100     	blr	x8
+   5a370: f9401668     	ldr	x8, [x19, #0x28]
+   5a374: f9407fe9     	ldr	x9, [sp, #0xf8]
+   5a378: eb09011f     	cmp	x8, x9
+   5a37c: 540000a1     	b.ne	0x5a390 <.text+0x43d20>
+   5a380: a9514ffe     	ldp	x30, x19, [sp, #0x110]
+   5a384: f94083fd     	ldr	x29, [sp, #0x100]
+   5a388: 910483ff     	add	sp, sp, #0x120
+   5a38c: d65f03c0     	ret
+   5a390: 94007c50     	bl	0x794d0 <__stack_chk_fail@plt>
+   5a394: d10183ff     	sub	sp, sp, #0x60
+   5a398: a90267fe     	stp	x30, x25, [sp, #0x20]
+   5a39c: aa0203e1     	mov	x1, x2
+   5a3a0: a9035ff8     	stp	x24, x23, [sp, #0x30]
+   5a3a4: a90457f6     	stp	x22, x21, [sp, #0x40]
+   5a3a8: aa0203f5     	mov	x21, x2
+   5a3ac: a9054ff4     	stp	x20, x19, [sp, #0x50]
+   5a3b0: d53bd059     	mrs	x25, TPIDR_EL0
+   5a3b4: aa0303f3     	mov	x19, x3
+   5a3b8: f9401728     	ldr	x8, [x25, #0x28]
+   5a3bc: aa0003f4     	mov	x20, x0
+   5a3c0: f9000fe8     	str	x8, [sp, #0x18]
+   5a3c4: f9400008     	ldr	x8, [x0]
+   5a3c8: f942ad08     	ldr	x8, [x8, #0x558]
+   5a3cc: d63f0100     	blr	x8
+   5a3d0: 2a0003f6     	mov	w22, w0
+   5a3d4: 93407ed7     	sxtw	x23, w22
+   5a3d8: aa1703e0     	mov	x0, x23
+   5a3dc: 94007bb5     	bl	0x792b0 <JNI_OnLoad+0x3c04>
+   5a3e0: 2a1f03e1     	mov	w1, wzr
+   5a3e4: aa1703e2     	mov	x2, x23
+   5a3e8: aa0003f8     	mov	x24, x0
+   5a3ec: 94007c21     	bl	0x79470 <memset@plt>
+   5a3f0: f9400288     	ldr	x8, [x20]
+   5a3f4: aa1403e0     	mov	x0, x20
+   5a3f8: aa1503e1     	mov	x1, x21
+   5a3fc: 2a1f03e2     	mov	w2, wzr
+   5a400: 2a1603e3     	mov	w3, w22
+   5a404: aa1803e4     	mov	x4, x24
+   5a408: f9432108     	ldr	x8, [x8, #0x640]
+   5a40c: d63f0100     	blr	x8
+   5a410: 910023e0     	add	x0, sp, #0x8
+   5a414: aa1303e1     	mov	x1, x19
+   5a418: f90007f8     	str	x24, [sp, #0x8]
+   5a41c: 29027ff6     	stp	w22, wzr, [sp, #0x10]
+   5a420: 97ffcf87     	bl	0x4e23c <.text+0x37bcc>
+   5a424: aa0003f3     	mov	x19, x0
+   5a428: aa1803e0     	mov	x0, x24
+   5a42c: 97ff3ac7     	bl	0x28f48 <.text+0x128d8>
+   5a430: f9401728     	ldr	x8, [x25, #0x28]
+   5a434: f9400fe9     	ldr	x9, [sp, #0x18]
+   5a438: eb09011f     	cmp	x8, x9
+   5a43c: 54000101     	b.ne	0x5a45c <.text+0x43dec>
+   5a440: aa1303e0     	mov	x0, x19
+   5a444: a9454ff4     	ldp	x20, x19, [sp, #0x50]
+   5a448: a94457f6     	ldp	x22, x21, [sp, #0x40]
+   5a44c: a9435ff8     	ldp	x24, x23, [sp, #0x30]
+   5a450: a94267fe     	ldp	x30, x25, [sp, #0x20]
+   5a454: 910183ff     	add	sp, sp, #0x60
+   5a458: d65f03c0     	ret
+   5a45c: 94007c1d     	bl	0x794d0 <__stack_chk_fail@plt>
+   5a460: d10683ff     	sub	sp, sp, #0x1a0
+   5a464: a9147bfd     	stp	x29, x30, [sp, #0x140]
+   5a468: a9156ffc     	stp	x28, x27, [sp, #0x150]
+   5a46c: a91667fa     	stp	x26, x25, [sp, #0x160]
+   5a470: a9175ff8     	stp	x24, x23, [sp, #0x170]
+   5a474: a91857f6     	stp	x22, x21, [sp, #0x180]
+   5a478: aa0003f6     	mov	x22, x0
+   5a47c: d503201f     	nop
+   5a480: 1014da40     	adr	x0, 0x83fc8
+   5a484: a9194ff4     	stp	x20, x19, [sp, #0x190]
+   5a488: d53bd05a     	mrs	x26, TPIDR_EL0
+   5a48c: f9401748     	ldr	x8, [x26, #0x28]
+   5a490: aa0203f3     	mov	x19, x2
+   5a494: aa0103f4     	mov	x20, x1
+   5a498: f9009fe8     	str	x8, [sp, #0x138]
+   5a49c: 97ff3e64     	bl	0x29e2c <.text+0x137bc>
+   5a4a0: 39400008     	ldrb	w8, [x0]
+   5a4a4: 7100051f     	cmp	w8, #0x1
+   5a4a8: 540030c1     	b.ne	0x5aac0 <.text+0x44450>
+   5a4ac: d503201f     	nop
+   5a4b0: 1014d9c0     	adr	x0, 0x83fe8
+   5a4b4: 97ff3e5e     	bl	0x29e2c <.text+0x137bc>
+   5a4b8: f9400015     	ldr	x21, [x0]
+   5a4bc: b4002eb5     	cbz	x21, 0x5aa90 <.text+0x44420>
+   5a4c0: d0000149     	adrp	x9, 0x84000
+   5a4c4: 9131e929     	add	x9, x9, #0xc7a
+   5a4c8: f100029f     	cmp	x20, #0x0
+   5a4cc: 3940012a     	ldrb	w10, [x9]
+   5a4d0: fa400a64     	ccmp	x19, #0x0, #0x4, eq
+   5a4d4: 1a9f07e8     	cset	w8, ne
+   5a4d8: 7100055f     	cmp	w10, #0x1
+   5a4dc: 54002da1     	b.ne	0x5aa90 <.text+0x44420>
+   5a4e0: d1002929     	sub	x9, x9, #0xa
+   5a4e4: f940f92a     	ldr	x10, [x9, #0x1f0]
+   5a4e8: b4002d4a     	cbz	x10, 0x5aa90 <.text+0x44420>
+   5a4ec: b4002d36     	cbz	x22, 0x5aa90 <.text+0x44420>
+   5a4f0: 37002d08     	tbnz	w8, #0x0, 0x5aa90 <.text+0x44420>
+   5a4f4: f940f528     	ldr	x8, [x9, #0x1e8]
+   5a4f8: b4002cc8     	cbz	x8, 0x5aa90 <.text+0x44420>
+   5a4fc: aa1603e0     	mov	x0, x22
+   5a500: 94007c8c     	bl	0x79730 <strlen@plt>
+   5a504: b100201f     	cmn	x0, #0x8
+   5a508: 540035e2     	b.hs	0x5abc4 <.text+0x44554>
+   5a50c: aa0003f7     	mov	x23, x0
+   5a510: f1005c1f     	cmp	x0, #0x17
+   5a514: 540000e2     	b.hs	0x5a530 <.text+0x43ec0>
+   5a518: 531f7ae8     	lsl	w8, w23, #1
+   5a51c: 9103c3e9     	add	x9, sp, #0xf0
+   5a520: b2400138     	orr	x24, x9, #0x1
+   5a524: 3903c3e8     	strb	w8, [sp, #0xf0]
+   5a528: b5000197     	cbnz	x23, 0x5a558 <.text+0x43ee8>
+   5a52c: 1400000f     	b	0x5a568 <.text+0x43ef8>
+   5a530: b2400ae8     	orr	x8, x23, #0x7
+   5a534: 52800349     	mov	w9, #0x1a               // =26
+   5a538: f1005d1f     	cmp	x8, #0x17
+   5a53c: 9a880539     	csinc	x25, x9, x8, eq
+   5a540: aa1903e0     	mov	x0, x25
+   5a544: 94007b47     	bl	0x79260 <JNI_OnLoad+0x3bb4>
+   5a548: b2400328     	orr	x8, x25, #0x1
+   5a54c: aa0003f8     	mov	x24, x0
+   5a550: a90f83f7     	stp	x23, x0, [sp, #0xf8]
+   5a554: f9007be8     	str	x8, [sp, #0xf0]
+   5a558: aa1803e0     	mov	x0, x24
+   5a55c: aa1603e1     	mov	x1, x22
+   5a560: aa1703e2     	mov	x2, x23
+   5a564: 94007bfb     	bl	0x79550 <memcpy@plt>
+   5a568: d503201f     	nop
+   5a56c: 1014d2e0     	adr	x0, 0x83fc8
+   5a570: 38376b1f     	strb	wzr, [x24, x23]
+   5a574: 97ff3e2e     	bl	0x29e2c <.text+0x137bc>
+   5a578: 39400008     	ldrb	w8, [x0]
+   5a57c: 7100051f     	cmp	w8, #0x1

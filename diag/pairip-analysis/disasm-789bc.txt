@@ -1,0 +1,150 @@
+
+work-nat/lib/arm64-v8a/libpairipcore.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   7889c: eb09037f     	cmp	x27, x9
+   788a0: 54fff2e0     	b.eq	0x786fc <.text+0x6208c>
+   788a4: f27d077f     	tst	x27, #0x18
+   788a8: 540001a0     	b.eq	0x788dc <.text+0x6226c>
+   788ac: aa0903ec     	mov	x12, x9
+   788b0: 927df369     	and	x9, x27, #0xfffffffffffffff8
+   788b4: 8b1a018b     	add	x11, x12, x26
+   788b8: cb09018a     	sub	x10, x12, x9
+   788bc: 8b0c010c     	add	x12, x8, x12
+   788c0: 8b0b000b     	add	x11, x0, x11
+   788c4: fc408580     	ldr	d0, [x12], #0x8
+   788c8: b100214a     	adds	x10, x10, #0x8
+   788cc: fc008560     	str	d0, [x11], #0x8
+   788d0: 54ffffa1     	b.ne	0x788c4 <.text+0x62254>
+   788d4: eb09037f     	cmp	x27, x9
+   788d8: 54fff120     	b.eq	0x786fc <.text+0x6208c>
+   788dc: 8b1a012b     	add	x11, x9, x26
+   788e0: cb09036a     	sub	x10, x27, x9
+   788e4: 8b090108     	add	x8, x8, x9
+   788e8: 8b0b000b     	add	x11, x0, x11
+   788ec: 38401509     	ldrb	w9, [x8], #0x1
+   788f0: f100054a     	subs	x10, x10, #0x1
+   788f4: 38001569     	strb	w9, [x11], #0x1
+   788f8: 54ffffa1     	b.ne	0x788ec <.text+0x6227c>
+   788fc: 17ffff80     	b	0x786fc <.text+0x6208c>
+   78900: d503201f     	nop
+   78904: 1005b820     	adr	x0, 0x84008
+   78908: 97fec549     	bl	0x29e2c <.text+0x137bc>
+   7890c: 528002c8     	mov	w8, #0x16               // =22
+   78910: 1400000a     	b	0x78938 <.text+0x622c8>
+   78914: d503201f     	nop
+   78918: 1005b780     	adr	x0, 0x84008
+   7891c: 97fec544     	bl	0x29e2c <.text+0x137bc>
+   78920: 52800968     	mov	w8, #0x4b               // =75
+   78924: 14000005     	b	0x78938 <.text+0x622c8>
+   78928: d503201f     	nop
+   7892c: 1005b6e0     	adr	x0, 0x84008
+   78930: 97fec53f     	bl	0x29e2c <.text+0x137bc>
+   78934: 52800188     	mov	w8, #0xc                // =12
+   78938: b9000008     	str	w8, [x0]
+   7893c: 92800017     	mov	x23, #-0x1              // =-1
+   78940: 1400000a     	b	0x78968 <.text+0x622f8>
+   78944: 4b0003f4     	neg	w20, w0
+   78948: d503201f     	nop
+   7894c: 1005b5e0     	adr	x0, 0x84008
+   78950: 97fec537     	bl	0x29e2c <.text+0x137bc>
+   78954: aa1a03f7     	mov	x23, x26
+   78958: b9000014     	str	w20, [x0]
+   7895c: b4ffff17     	cbz	x23, 0x7893c <.text+0x622cc>
+   78960: f9400268     	ldr	x8, [x19]
+   78964: 3837691f     	strb	wzr, [x8, x23]
+   78968: aa1703e0     	mov	x0, x23
+   7896c: a9454ff4     	ldp	x20, x19, [sp, #0x50]
+   78970: a94457f6     	ldp	x22, x21, [sp, #0x40]
+   78974: a9435ff8     	ldp	x24, x23, [sp, #0x30]
+   78978: a94267fa     	ldp	x26, x25, [sp, #0x20]
+   7897c: a9416ffc     	ldp	x28, x27, [sp, #0x10]
+   78980: f84607fe     	ldr	x30, [sp], #0x60
+   78984: d65f03c0     	ret
+   78988: aa1a03f7     	mov	x23, x26
+   7898c: b5fffeba     	cbnz	x26, 0x78960 <.text+0x622f0>
+   78990: 17ffffeb     	b	0x7893c <.text+0x622cc>
+   78994: a9bb6ffe     	stp	x30, x27, [sp, #-0x50]!
+   78998: a90357f6     	stp	x22, x21, [sp, #0x30]
+   7899c: aa1f03f5     	mov	x21, xzr
+   789a0: aa0003e8     	mov	x8, x0
+   789a4: a9044ff4     	stp	x20, x19, [sp, #0x40]
+   789a8: aa0103f3     	mov	x19, x1
+   789ac: aa0003f4     	mov	x20, x0
+   789b0: a90167fa     	stp	x26, x25, [sp, #0x10]
+   789b4: a9025ff8     	stp	x24, x23, [sp, #0x20]
+   789b8: aa0803fb     	mov	x27, x8
+   789bc: 38401509     	ldrb	w9, [x8], #0x1
+   789c0: d10006b5     	sub	x21, x21, #0x1
+   789c4: 35ffffa9     	cbnz	w9, 0x789b8 <.text+0x62348>
+   789c8: aa3503f9     	mvn	x25, x21
+   789cc: 52800037     	mov	w23, #0x1               // =1
+   789d0: aa1303e8     	mov	x8, x19
+   789d4: aa0803fa     	mov	x26, x8
+   789d8: 38401509     	ldrb	w9, [x8], #0x1
+   789dc: d10006f7     	sub	x23, x23, #0x1
+   789e0: 35ffffa9     	cbnz	w9, 0x789d4 <.text+0x62364>
+   789e4: eb140368     	subs	x8, x27, x20
+   789e8: cb130358     	sub	x24, x26, x19
+   789ec: 8b080316     	add	x22, x24, x8
+   789f0: 910006c0     	add	x0, x22, #0x1
+   789f4: 94000317     	bl	0x79650 <malloc@plt>
+   789f8: eb140368     	subs	x8, x27, x20
+   789fc: 54000520     	b.eq	0x78aa0 <.text+0x62430>
+   78a00: f100211f     	cmp	x8, #0x8
+   78a04: aa1f03e9     	mov	x9, xzr
+   78a08: 54000423     	b.lo	0x78a8c <.text+0x6241c>
+   78a0c: cb14000a     	sub	x10, x0, x20
+   78a10: f100815f     	cmp	x10, #0x20
+   78a14: 540003c3     	b.lo	0x78a8c <.text+0x6241c>
+   78a18: f100811f     	cmp	x8, #0x20
+   78a1c: 54000062     	b.hs	0x78a28 <.text+0x623b8>
+   78a20: aa1f03e9     	mov	x9, xzr
+   78a24: 1400000f     	b	0x78a60 <.text+0x623f0>
+   78a28: 927be909     	and	x9, x8, #0xffffffffffffffe0
+   78a2c: 927beb2a     	and	x10, x25, #0xffffffffffffffe0
+   78a30: 9100400b     	add	x11, x0, #0x10
+   78a34: 9100428c     	add	x12, x20, #0x10
+   78a38: ad7f8580     	ldp	q0, q1, [x12, #-0x10]
+   78a3c: f100814a     	subs	x10, x10, #0x20
+   78a40: 9100818c     	add	x12, x12, #0x20
+   78a44: ad3f8560     	stp	q0, q1, [x11, #-0x10]
+   78a48: 9100816b     	add	x11, x11, #0x20
+   78a4c: 54ffff61     	b.ne	0x78a38 <.text+0x623c8>
+   78a50: eb09011f     	cmp	x8, x9
+   78a54: 54000260     	b.eq	0x78aa0 <.text+0x62430>
+   78a58: f27d051f     	tst	x8, #0x18
+   78a5c: 54000180     	b.eq	0x78a8c <.text+0x6241c>
+   78a60: 927df32a     	and	x10, x25, #0xfffffffffffffff8
+   78a64: 8b09000b     	add	x11, x0, x9
+   78a68: 8b09028c     	add	x12, x20, x9
+   78a6c: cb0a012a     	sub	x10, x9, x10
+   78a70: 927df109     	and	x9, x8, #0xfffffffffffffff8
+   78a74: fc408580     	ldr	d0, [x12], #0x8
+   78a78: b100214a     	adds	x10, x10, #0x8
+   78a7c: fc008560     	str	d0, [x11], #0x8
+   78a80: 54ffffa1     	b.ne	0x78a74 <.text+0x62404>
+   78a84: eb09011f     	cmp	x8, x9
+   78a88: 540000c0     	b.eq	0x78aa0 <.text+0x62430>
+   78a8c: 38696a8a     	ldrb	w10, [x20, x9]
+   78a90: 3829680a     	strb	w10, [x0, x9]
+   78a94: 91000529     	add	x9, x9, #0x1
+   78a98: eb09033f     	cmp	x25, x9
+   78a9c: 54ffff81     	b.ne	0x78a8c <.text+0x6241c>
+   78aa0: eb13035f     	cmp	x26, x19
+   78aa4: 54000660     	b.eq	0x78b70 <.text+0x62500>
+   78aa8: f100231f     	cmp	x24, #0x8
+   78aac: aa1f03e9     	mov	x9, xzr
+   78ab0: 540004e3     	b.lo	0x78b4c <.text+0x624dc>
+   78ab4: 8b080008     	add	x8, x0, x8
+   78ab8: cb130108     	sub	x8, x8, x19
+   78abc: f100811f     	cmp	x8, #0x20
+   78ac0: 54000463     	b.lo	0x78b4c <.text+0x624dc>
+   78ac4: f100831f     	cmp	x24, #0x20
+   78ac8: 54000062     	b.hs	0x78ad4 <.text+0x62464>
+   78acc: aa1f03e9     	mov	x9, xzr
+   78ad0: 14000011     	b	0x78b14 <.text+0x624a4>
+   78ad4: cb1703e8     	neg	x8, x23
+   78ad8: cb15000a     	sub	x10, x0, x21

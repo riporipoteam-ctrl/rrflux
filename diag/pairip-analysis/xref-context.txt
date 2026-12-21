@@ -1,0 +1,122 @@
+== work-src/smali/com/pairip/application/Application.smali
+25-    .locals 0
+26-
+27-    invoke-static {p1}, Lcom/pairip/VMRunner;->setContext(Landroid/content/Context;)V
+28-
+29:    invoke-static {p1}, Lcom/pairip/SignatureCheck;->verifyIntegrity(Landroid/content/Context;)V
+30-
+31-    invoke-super {p0, p1}, Lcom/pairip/application/Application;->attachBaseContext(Landroid/content/Context;)V
+32-
+33-    return-void
+== work-src/smali/com/pairip/SignatureCheck$SignatureTamperedException.smali
+1:.class Lcom/pairip/SignatureCheck$SignatureTamperedException;
+2-.super Ljava/lang/RuntimeException;
+3:.source "SignatureCheck.java"
+4-
+5-
+6-# annotations
+7-.annotation system Ldalvik/annotation/EnclosingClass;
+8:    value = Lcom/pairip/SignatureCheck;
+9-.end annotation
+10-
+11-.annotation system Ldalvik/annotation/InnerClass;
+12-    accessFlags = 0xa
+== work-src/smali/com/pairip/SignatureCheck.smali
+1:.class public Lcom/pairip/SignatureCheck;
+2-.super Ljava/lang/Object;
+3:.source "SignatureCheck.java"
+4-
+5-
+6-# annotations
+7-.annotation system Ldalvik/annotation/MemberClasses;
+8-    value = {
+9:        Lcom/pairip/SignatureCheck$SignatureTamperedException;
+10-    }
+11-.end annotation
+12-
+13-
+14-# static fields
+15-.field private static final ALLOWLISTED_SIG:Ljava/lang/String; = "Vn3kj4pUblROi2S+QfRRL9nhsaO2uoHQg6+dpEtxdTE="
+16-
+17:.field private static final TAG:Ljava/lang/String; = "SignatureCheck"
+18-
+19-.field private static expectedLegacyUpgradedSignature:Ljava/lang/String; = "6StlFWZ32bAITQl32mhrVgWRW3MmMSddql3bwxMHCM0="
+20-
+21-.field private static expectedSignature:Ljava/lang/String; = "6StlFWZ32bAITQl32mhrVgWRW3MmMSddql3bwxMHCM0="
+--
+99-    const/4 p0, 0x0
+100-
+101-    .line 54
+102-    :goto_0
+103:    invoke-static {p0}, Lcom/pairip/SignatureCheck;->verifySignatureMatches(Ljava/lang/String;)Z
+104-
+105-    move-result v0
+106-
+107-    if-nez v0, :cond_1
+108-
+109:    sget-object v0, Lcom/pairip/SignatureCheck;->expectedTestSignature:Ljava/lang/String;
+110-
+111-    .line 55
+112-    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+113-
+--
+127-    goto :goto_1
+128-
+129-    .line 57
+130-    :cond_0
+131:    new-instance p0, Lcom/pairip/SignatureCheck$SignatureTamperedException;
+132-
+133-    const-string v0, "Apk signature is invalid."
+134-
+135:    invoke-direct {p0, v0}, Lcom/pairip/SignatureCheck$SignatureTamperedException;-><init>(Ljava/lang/String;)V
+136-
+137-    throw p0
+138-
+139-    .line 59
+140-    :cond_1
+141-    :goto_1
+142:    const-string p0, "SignatureCheck"
+143-
+144-    const-string v0, "Signature check ok"
+145-
+146-    invoke-static {p0, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+147-
+148-    return-void
+149-.end method
+150-
+151:.method public static verifySignatureMatches(Ljava/lang/String;)Z
+152-    .locals 1
+153-    .annotation system Ldalvik/annotation/MethodParameters;
+154-        accessFlags = {
+155-            0x0
+--
+159-        }
+160-    .end annotation
+161-
+162-    .line 74
+163:    sget-object v0, Lcom/pairip/SignatureCheck;->expectedSignature:Ljava/lang/String;
+164-
+165-    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+166-
+167-    move-result v0
+168-
+169-    if-nez v0, :cond_1
+170-
+== work-src/smali_classes2/okhttp3/internal/SuppressSignatureCheck.smali
+1:.class public interface abstract annotation Lokhttp3/internal/SuppressSignatureCheck;
+2-.super Ljava/lang/Object;
+3:.source "SuppressSignatureCheck.kt"
+4-
+5-# interfaces
+6-.implements Ljava/lang/annotation/Annotation;
+7-
+--
+26-    d1 = {
+27-        "\u0000\n\n\u0002\u0018\u0002\n\u0002\u0010\u001b\n\u0000\u0008\u0087\u0002\u0018\u00002\u00020\u0001B\u0000\u00a8\u0006\u0002"
+28-    }
+29-    d2 = {
+30:        "Lokhttp3/internal/SuppressSignatureCheck;",
+31-        "",
+32-        "okhttp"
+33-    }
+34-    k = 0x1

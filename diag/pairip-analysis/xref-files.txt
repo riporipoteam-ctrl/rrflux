@@ -1,0 +1,4 @@
+work-src/smali/com/pairip/application/Application.smali
+work-src/smali/com/pairip/SignatureCheck$SignatureTamperedException.smali
+work-src/smali/com/pairip/SignatureCheck.smali
+work-src/smali_classes2/okhttp3/internal/SuppressSignatureCheck.smali
