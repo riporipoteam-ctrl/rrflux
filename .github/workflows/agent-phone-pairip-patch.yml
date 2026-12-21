@@ -53,6 +53,8 @@ jobs:
           base=$(find xapk-splits -type f -name 'com.AgainstGravity.RecRoom.apk' -print -quit)
           test -n "$base"
           python3 mobile/runtime/android/patch_pairip.py --base-apk "$base" --apktool "$RUNNER_TEMP/apktool.jar" --work work-pairip --out work-pairip/base-patched.apk 2>&1 | tee diag/phone/patch/patch.log
+          if [ -f work-pairip/libpairipcore-stub.so ]; then mv work-pairip/libpairipcore-stub.so work-pairip/libpairipcore-stub.so.disabled; fi
+          unzip -q -o "$XAPK" '*.apk' -d xapk-splits
       - name: Decode PairIP VM strings
         run: |
           set -euo pipefail
@@ -64,13 +66,13 @@ jobs:
           echo "pairip tool: $bin"
           for f in work-pairip/decoded/assets/*; do
             [ -f "$f" ] || continue
-            magic=$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')
+            magic=$(head -c 4 "$f" | od -An -tx1 | tr -d '[:space:]')
             [ "$magic" = "00494150" ] || continue
             name=$(basename "$f")
             echo "== $name == ($(stat -c %s "$f") bytes)"
             "$bin" find-key "$f" > "diag/phone/patch/vm/$name.key.txt" 2>&1 || true
             echo "--- key ---"; cat "diag/phone/patch/vm/$name.key.txt"
-            key=$(sed -n 's/.*material: //p' "diag/phone/patch/vm/$name.key.txt" | head -1 | tr -d ' \r\n')
+            key=$(sed -n 's/.*material: //p' "diag/phone/patch/vm/$name.key.txt" | head -1 | tr -d '[:space:]')
             echo "keylen=${#key}"
             if [ -n "$key" ]; then
               "$bin" strings "$f" -K "$key" --show-addr > "diag/phone/patch/vm/$name.strings.txt" 2> "diag/phone/patch/vm/$name.err.txt" || true
@@ -170,7 +172,7 @@ jobs:
           mkdir -p diag/phone/patch
           os() { docker exec --user 2000 control "$@"; }
           files=(splits/*.apk)
-          session=$(os cmd package install-create | sed -n 's/.*\[\([0-9]*\)\].*/\1/p')
+          session=$(os cmd package install-create | tr -dc '0-9')
           [[ $session =~ ^[0-9]+$ ]]
           for file in "${files[@]}"; do
             docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s "$file")" "$session" "${file##*/}" - < "$file" | tee write.log
@@ -179,6 +181,7 @@ jobs:
           os cmd package install-commit "$session" | tee diag/phone/patch/install.log
           grep -qx Success diag/phone/patch/install.log
           os pm path "$PKG" | tee -a diag/phone/patch/install.log
+          docker exec control sh -c 'ls -l /data/app/*/com.AgainstGravity.RecRoom*/lib/arm64' | tee diag/phone/patch/libs.log || true
           os logcat -c -b all || true
           timeout 40 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/phone/patch/start.log || true
           sleep 40
@@ -187,7 +190,7 @@ jobs:
           os dumpsys activity activities > diag/phone/patch/activities.log || true
           os dumpsys activity exit-info "$PKG" > diag/phone/patch/exit.log || true
           grep -E 'topResumedActivity|mResumedActivity' diag/phone/patch/activities.log || true
-          grep -Ei 'pairip|SignatureCheck|LicenseActivity|LicenseCheck|vending|FATAL EXCEPTION|Fatal signal|Unable to start activity|has died|AndroidRuntime' diag/phone/patch/crash.log diag/phone/patch/main.log | cut -c1-260 | head -160 || true
+          grep -Ei 'pairip|ExecuteProgram|VMRunner|SignatureCheck|LicenseActivity|LicenseCheck|vending|tamper|integrity|FATAL EXCEPTION|Fatal signal|Unable to start activity|has died|AndroidRuntime' diag/phone/patch/crash.log diag/phone/patch/main.log | cut -c1-260 | head -200 || true
           os screencap -p /sdcard/screen.png || true
           docker cp control:/sdcard/screen.png diag/phone/patch/screen.png || true
       - name: Check launch result
