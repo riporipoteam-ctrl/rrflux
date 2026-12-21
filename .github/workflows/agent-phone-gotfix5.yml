@@ -1,0 +1,86 @@
+name: Agent phone unity got fix 5 tombstone
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-gotfix5.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot4-candidate
+          run-id: 50885710709
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Pick candidate APK
+        run: |
+          set -euo pipefail
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          ls -l candidate.apk
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+      - name: Install and launch
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix5
+          os() { docker exec --user 2000 control "$@"; }
+          session=$(os cmd package install-create | tr -dc '0-9')
+          [[ $session =~ ^[0-9]+$ ]]
+          docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s candidate.apk)" "$session" base.apk - < candidate.apk | tee diag/unity-gotfix5/write.log
+          grep -q '^Success' diag/unity-gotfix5/write.log
+          os cmd package install-commit "$session" | tee diag/unity-gotfix5/install.log
+          grep -qx Success diag/unity-gotfix5/install.log
+          os logcat -c -b all || true
+          timeout 25 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/unity-gotfix5/start.log || true
+          sleep 25
+          os logcat -d -b main -b system > diag/unity-gotfix5/main.log || true
+          docker exec control sh -c 'ls -l /data/tombstones 2>&1; for f in /data/tombstones/tombstone_*; do echo "=== $f ==="; cat "$f"; done' > diag/unity-gotfix5/tombstones.txt 2>&1 || true
+          docker exec control sh -c 'dmesg | tail -120' > diag/unity-gotfix5/dmesg.txt 2>&1 || true
+          os dumpsys activity exit-info "$PKG" > diag/unity-gotfix5/exit.log || true
+          os dumpsys activity activities > diag/unity-gotfix5/activities.log || true
+          echo '--- tombstones size ---'; wc -c diag/unity-gotfix5/tombstones.txt || true
+          head -60 diag/unity-gotfix5/tombstones.txt || true
+          grep -Ei 'Fatal signal|backtrace|Cause:|signal 11|Abort message|>>>' diag/unity-gotfix5/tombstones.txt diag/unity-gotfix5/main.log 2>/dev/null | cut -c1-240 | head -80 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot5-test-report
+          path: diag/unity-gotfix5/
+          retention-days: 7
+      - name: Commit test report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/unity-gotfix5 || true
+          git commit -m "Add unity GOT fixup 5 tombstone report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
