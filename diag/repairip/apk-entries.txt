@@ -1,3 +1,1 @@
 Archive:  candidate/FluxRec-Android-2026032301-repairip.apk
-  7907652  1981-01-01 01:01   classes2.dex
-  8095476  1981-01-01 01:01   classes.dex

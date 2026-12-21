@@ -1,1 +1,15 @@
-sign with project keystore exit=0
+Exception in thread "main" com.android.apksig.apk.MinSdkVersionException: Failed to determine APK's minimum supported platform version. Use --min-sdk-version to override
+	at com.android.apksigner.ApkSignerTool.sign(ApkSignerTool.java:431)
+	at com.android.apksigner.ApkSignerTool.main(ApkSignerTool.java:94)
+Caused by: com.android.apksig.apk.MinSdkVersionException: Unable to determine APK's minimum supported Android platform version: malformed binary resource: AndroidManifest.xml
+	at com.android.apksig.apk.ApkUtils.getMinSdkVersionFromBinaryAndroidManifest(ApkUtils.java:297)
+	at com.android.apksig.ApkSigner.getMinSdkVersionFromApk(ApkSigner.java:1022)
+	at com.android.apksig.ApkSigner.sign(ApkSigner.java:301)
+	at com.android.apksig.ApkSigner.sign(ApkSigner.java:237)
+	at com.android.apksigner.ApkSignerTool.sign(ApkSignerTool.java:425)
+	... 1 more
+Caused by: com.android.apksig.internal.apk.AndroidBinXmlParser$XmlParserException: No XML chunk in file
+	at com.android.apksig.internal.apk.AndroidBinXmlParser.<init>(AndroidBinXmlParser.java:101)
+	at com.android.apksig.apk.ApkUtils.getMinSdkVersionFromBinaryAndroidManifest(ApkUtils.java:258)
+	... 5 more
+sign with project keystore exit=1
