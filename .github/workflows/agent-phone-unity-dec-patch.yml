@@ -1,0 +1,205 @@
+name: Agent phone unity decrypt patch
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-unity-dec-patch.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxrec-phone-stub-candidate
+          run-id: 50868126202
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Patch decrypted libunity text into stub APK
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-patch candidate
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" in.apk
+          python3 - <<'PY'
+          import base64, gzip, hashlib
+          from copy import copy
+          from zipfile import ZipFile
+          meta = dict(l.split('=', 1) for l in open('diag/unity-dec/dec.txt').read().splitlines() if '=' in l)
+          off = int(meta['file_off_start'], 16)
+          dec = gzip.decompress(base64.b64decode(open(meta['b64']).read()))
+          lines = ['dec_len=0x%x file_off=0x%x sha256=%s' % (len(dec), off, hashlib.sha256(dec).hexdigest())]
+          zin = ZipFile('in.apk')
+          raw = bytearray(zin.read('lib/arm64-v8a/libunity.so'))
+          assert off + len(dec) <= len(raw), 'dec too large'
+          before = bytes(raw[off:off+64])
+          raw[off:off+len(dec)] = dec
+          lines.append('changed_bytes=%d' % sum(1 for a, b in zip(before, dec) if a != b))
+          lines.append('hdr_before=' + before.hex())
+          lines.append('hdr_after=' + bytes(raw[off:off+64]).hex())
+          zout = ZipFile('out.apk', 'w', allowZip64=True)
+          for item in zin.infolist():
+              entry = copy(item)
+              entry.extra = b''
+              if item.filename == 'lib/arm64-v8a/libunity.so':
+                  zout.writestr(entry, bytes(raw))
+              else:
+                  with zin.open(item) as r, zout.open(entry, 'w') as w:
+                      while True:
+                          chunk = r.read(1048576)
+                          if not chunk:
+                              break
+                          w.write(chunk)
+          zout.close()
+          zin.close()
+          open('diag/unity-patch/patch.txt', 'w').write('\n'.join(lines) + '\n')
+          print('\n'.join(lines))
+          PY
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -P 16 -f 4 out.apk aligned.apk
+          rm -f out.apk
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032301-unitydec.apk aligned.apk > diag/unity-patch/sign.log 2>&1
+            echo "sign with project keystore exit=$?" >> diag/unity-patch/sign.log
+          else
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Flux Rec Mobile" > diag/unity-patch/keytool.log 2>&1
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android --out candidate/FluxRec-Android-2026032301-unitydec.apk aligned.apk > diag/unity-patch/sign.log 2>&1
+            echo "sign with test keystore exit=$?" >> diag/unity-patch/sign.log
+          fi
+          rm -f fluxrec-key.jks aligned.apk in.apk
+          "$tools/apksigner" verify --verbose --print-certs candidate/FluxRec-Android-2026032301-unitydec.apk > candidate/signature.txt 2>&1 || true
+          (cd candidate && sha256sum FluxRec-Android-2026032301-unitydec.apk | tee SHA256SUMS.txt)
+          tail -20 diag/unity-patch/sign.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitydec-candidate
+          path: candidate/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitydec-build-logs
+          path: diag/unity-patch/
+          retention-days: 7
+      - name: Commit build logs
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/unity-patch || true
+          git commit -m 'Add unity decrypted patch build logs' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitydec-candidate
+          path: candidate-dl
+      - name: Pick candidate APK
+        run: |
+          set -euo pipefail
+          apk=$(find candidate-dl -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          ls -l candidate.apk
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+          test "$(docker exec control getprop ro.product.cpu.abilist)" = arm64-v8a
+      - name: Install and launch
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-patch
+          os() { docker exec --user 2000 control "$@"; }
+          session=$(os cmd package install-create | tr -dc '0-9')
+          [[ $session =~ ^[0-9]+$ ]]
+          docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s candidate.apk)" "$session" base.apk - < candidate.apk | tee diag/unity-patch/write.log
+          grep -q '^Success' diag/unity-patch/write.log
+          os cmd package install-commit "$session" | tee diag/unity-patch/install.log
+          grep -qx Success diag/unity-patch/install.log
+          os logcat -c -b all || true
+          timeout 90 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/unity-patch/start.log || true
+          sleep 75
+          os logcat -d -b crash > diag/unity-patch/crash.log || true
+          os logcat -d -b main -b system > diag/unity-patch/main.log || true
+          os dumpsys activity activities > diag/unity-patch/activities.log || true
+          os dumpsys activity exit-info "$PKG" > diag/unity-patch/exit.log || true
+          grep -E 'topResumedActivity|mResumedActivity' diag/unity-patch/activities.log || true
+          grep -Ei 'FluxStub|VMRunner|pairip|ExecuteProgram|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|ClassNotFound|dlopen|JNI DETECTED|Unity' diag/unity-patch/crash.log diag/unity-patch/main.log | cut -c1-260 | head -200 || true
+      - name: Record verdict
+        if: always()
+        run: |
+          set +e
+          mkdir -p diag/unity-patch
+          out=diag/unity-patch/verdict.txt
+          : > "$out"
+          grep -E 'topResumedActivity|mResumedActivity' diag/unity-patch/activities.log >> "$out" 2>/dev/null
+          if grep -Eq 'ResumedActivity.*com[.]AgainstGravity[.]RecRoom/' diag/unity-patch/activities.log 2>/dev/null; then
+            echo 'PASS: game activity is foreground' >> "$out"
+          else
+            echo 'FAIL: game activity is not foreground' >> "$out"
+          fi
+          if grep -Fq 'APP CRASH' diag/unity-patch/exit.log 2>/dev/null; then
+            echo 'FAIL: app crash recorded' >> "$out"
+          fi
+          grep -Ei 'Unity   :|UnsatisfiedLink|dlopen|pairip|FluxStub|ExecuteProgram|FATAL EXCEPTION|Fatal signal' diag/unity-patch/crash.log diag/unity-patch/main.log 2>/dev/null | cut -c1-240 | head -40 >> "$out"
+          cat "$out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitydec-test-report
+          path: diag/unity-patch/
+          retention-days: 7
+      - name: Commit test report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/unity-patch || true
+          git commit -m "Add unity decrypt patch test report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
