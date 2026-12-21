@@ -41,7 +41,13 @@ jobs:
           package com.pairip;
 
           import android.content.Context;
+          import android.util.Log;
+          import java.io.ByteArrayOutputStream;
+          import java.io.IOException;
+          import java.io.InputStream;
           import java.util.concurrent.Future;
+          import java.util.zip.ZipEntry;
+          import java.util.zip.ZipFile;
 
           public class VMRunner {
               private static final String TAG = "VMRunner";
@@ -51,12 +57,61 @@ jobs:
               private static Future job = null;
               private static String loggingEnabled = "false";
               private static int versionCode = 0x16d120e;
+              static {
+                  System.loadLibrary("pairipcore");
+              }
               public static native Object executeVM(byte[] vmCode, Object[] args);
               public static void setContext(Context c) { context = c; }
               public static Context getContext() { return context; }
               public static Future getJob() { return job; }
               public static void setJob(Future f) { job = f; }
               public static boolean isDebuggingEnabled() { return "true".equals(loggingEnabled); }
+              public static Runnable createInvokeRunnable(final String name, final Object[] args) {
+                  return new Runnable() {
+                      public void run() { invoke(name, args); }
+                  };
+              }
+              private static byte[] readByteCode(String name) throws IOException {
+                  String apk = null;
+                  if (context != null) {
+                      try { apk = context.getApplicationInfo().sourceDir; } catch (Throwable t) { Log.e("FluxLoadCore", "sourceDir failed", t); }
+                  }
+                  if (apk == null) apk = apkPath;
+                  Log.i("FluxLoadCore", "readByteCode name=" + name + " apk=" + apk);
+                  ZipFile z = new ZipFile(apk);
+                  try {
+                      ZipEntry e = z.getEntry("assets/" + name);
+                      Log.i("FluxLoadCore", "asset entry=" + (e != null) + " size=" + (e == null ? -1L : e.getSize()));
+                      if (e == null) throw new IOException(name + " not found.");
+                      InputStream in = z.getInputStream(e);
+                      ByteArrayOutputStream out = new ByteArrayOutputStream();
+                      byte[] buf = new byte[65536];
+                      int n;
+                      while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                      in.close();
+                      byte[] code = out.toByteArray();
+                      apkPath = apk;
+                      return code;
+                  } finally {
+                      z.close();
+                  }
+              }
+              public static Object invoke(String vmByteCodeFile, Object[] args) {
+                  try {
+                      byte[] code = readByteCode(vmByteCodeFile);
+                      Log.i("FluxLoadCore", "invoke " + vmByteCodeFile + " bytes=" + code.length + " args=" + (args == null ? -1 : args.length));
+                      Object r = executeVM(code, args);
+                      Log.i("FluxLoadCore", "invoke returned " + r);
+                      return r;
+                  } catch (Throwable t) {
+                      Log.e("FluxLoadCore", "invoke failed " + vmByteCodeFile, t);
+                      return null;
+                  }
+              }
+              public static class VMRunnerException extends RuntimeException {
+                  public VMRunnerException(String m) { super(m); }
+                  public VMRunnerException(String m, Throwable t) { super(m, t); }
+              }
           }
           EOF
           cat > boot/src/com/pairip/VmDecryptor.java <<'EOF'
@@ -99,25 +154,56 @@ jobs:
               }
           }
           EOF
+          cat > boot/src/com/pairip/InitContextProvider.java <<'EOF'
+          package com.pairip;
+
+          import android.content.Context;
+
+          public class InitContextProvider {
+              public static Context tryToCreateContextForBindingApp() { return null; }
+          }
+          EOF
+          cat > boot/src/com/pairip/StartupLauncher.java <<'EOF'
+          package com.pairip;
+
+          import android.util.Log;
+
+          public final class StartupLauncher {
+              private static boolean launchCalled = false;
+              private static String startupProgramName = "5lpwtySzcIOj4MQQ";
+              private StartupLauncher() {}
+              public static synchronized void launch() {
+                  if (launchCalled) return;
+                  launchCalled = true;
+                  Log.i("FluxLoadCore", "StartupLauncher.launch skipped");
+              }
+          }
+          EOF
           cat > boot/src/com/pairip/application/Application.java <<'EOF'
           package com.pairip.application;
 
           import android.content.Context;
           import android.util.Log;
+          import com.pairip.VMRunner;
 
           public class Application extends android.app.Application {
               private static final String TAG = "FluxLoadCore";
 
               @Override
               protected void attachBaseContext(Context base) {
-                  super.attachBaseContext(base);
                   Log.i(TAG, "attachBaseContext start");
+                  try {
+                      VMRunner.setContext(base);
+                  } catch (Throwable t) {
+                      Log.e(TAG, "setContext failed", t);
+                  }
                   try {
                       System.loadLibrary("pairipcore");
                       Log.i(TAG, "pairipcore loaded");
                   } catch (Throwable t) {
                       Log.e(TAG, "pairipcore load failed", t);
                   }
+                  super.attachBaseContext(base);
               }
           }
           EOF
@@ -243,7 +329,7 @@ jobs:
           os dumpsys activity activities > diag/loadcore/activities.log || true
           os dumpsys activity exit-info "$PKG" > diag/loadcore/exit.log || true
           grep -E 'topResumedActivity|mResumedActivity' diag/loadcore/activities.log || true
-          grep -Ei 'FluxLoadCore|pairip|ExecuteProgram|VMRunner|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|ClassNotFound|dlopen|JNI DETECTED' diag/loadcore/crash.log diag/loadcore/main.log | cut -c1-260 | head -200 > diag/loadcore/pairip.log || true
+          grep -Ei 'FluxLoadCore|VMRunner|readByteCode|asset entry|pairip|ExecuteProgram|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|ClassNotFound|dlopen|JNI DETECTED' diag/loadcore/crash.log diag/loadcore/main.log | cut -c1-260 | head -300 > diag/loadcore/pairip.log || true
           cat diag/loadcore/pairip.log
       - name: Record verdict
         if: always()
@@ -257,7 +343,7 @@ jobs:
           if grep -Eq 'FATAL EXCEPTION|Fatal signal' diag/loadcore/crash.log 2>/dev/null; then crash=1; fi
           if [ "$crash" = 1 ]; then
             echo 'FAIL: app crashed' >> "$out"
-          elif grep -Eq 'ResumedActivity.*com\.AgainstGravity\.RecRoom/' diag/loadcore/activities.log 2>/dev/null; then
+          elif grep -Eq 'ResumedActivity.*com\\.AgainstGravity\\.RecRoom/' diag/loadcore/activities.log 2>/dev/null; then
             echo 'PASS: loadcore candidate activity is foreground and no crash' >> "$out"
           else
             echo 'FAIL: game activity is not foreground' >> "$out"
