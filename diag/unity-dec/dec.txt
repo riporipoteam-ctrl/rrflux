@@ -3,4 +3,4 @@ vaddr_end=0x18bbce0
 file_off_start=0x62b620
 len=0x128f6c0
 b64=diag/unity-dec/text-from-0x62c620.bin.gz.b64
-sha256=2d8a6c36ae596e4ca32347e4b2ccfc2e2206b4fe58831e98d96aeeace7b23f52
+sha256=66e760e24883100076a64755d7da5bb284dc2f698e684a50d9823901ee531faa
