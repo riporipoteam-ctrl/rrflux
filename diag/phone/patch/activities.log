@@ -1,19 +1,19 @@
 ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)
 Display #0 (activities from top to bottom):
-  * Task{9012b54 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+  * Task{c68d83c #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
     mLastNonFullscreenBounds=Rect(132, 256 - 588, 976)
     isSleeping=false
-    * Hist  #0: ActivityRecord{467daa7 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
+    * Hist  #0: ActivityRecord{bb00a2f u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
       packageName=com.AgainstGravity.RecRoom processName=com.AgainstGravity.RecRoom
       launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
       app=null
       Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity }
-      rootOfTask=true task=Task{9012b54 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
+      rootOfTask=true task=Task{c68d83c #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
       taskAffinity=null
       mActivityComponent=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity
-      baseDir=/data/app/~~nm82YWN2altG-MvvMYKRZw==/com.AgainstGravity.RecRoom-0Nx-EuzR3LS5JIu6Buj0fA==/base.apk
+      baseDir=/data/app/~~IyHufGIjUXyHZBjskqCGzA==/com.AgainstGravity.RecRoom-McZm_HTpuZL3kE_xaYY_Zw==/base.apk
       dataDir=/data/user/0/com.AgainstGravity.RecRoom
-      splitDir=[/data/app/~~nm82YWN2altG-MvvMYKRZw==/com.AgainstGravity.RecRoom-0Nx-EuzR3LS5JIu6Buj0fA==/split_UnityDataAssetPack.apk, /data/app/~~nm82YWN2altG-MvvMYKRZw==/com.AgainstGravity.RecRoom-0Nx-EuzR3LS5JIu6Buj0fA==/split_UnityStreamingAssetsPack.apk, /data/app/~~nm82YWN2altG-MvvMYKRZw==/com.AgainstGravity.RecRoom-0Nx-EuzR3LS5JIu6Buj0fA==/split_config.arm64_v8a.apk]
+      splitDir=[/data/app/~~IyHufGIjUXyHZBjskqCGzA==/com.AgainstGravity.RecRoom-McZm_HTpuZL3kE_xaYY_Zw==/split_UnityDataAssetPack.apk, /data/app/~~IyHufGIjUXyHZBjskqCGzA==/com.AgainstGravity.RecRoom-McZm_HTpuZL3kE_xaYY_Zw==/split_UnityStreamingAssetsPack.apk, /data/app/~~IyHufGIjUXyHZBjskqCGzA==/com.AgainstGravity.RecRoom-McZm_HTpuZL3kE_xaYY_Zw==/split_config.arm64_v8a.apk]
       stateNotNeeded=false componentSpecified=false mActivityType=standard
       compat={320dpi} labelRes=0x7f0b0007 icon=0x7f090000 theme=0x7f0c0007
       mLastReportedConfigurations:
@@ -30,14 +30,14 @@ Display #0 (activities from top to bottom):
       frozenBeforeDestroy=false forceNewConfig=false
       mActivityType=standard
       mImeInsetsFrozenUntilStartInput=false
-      windows=[Window{4917a33 u0 Splash Screen com.AgainstGravity.RecRoom}]
+      windows=[Window{8b0c86c u0 Splash Screen com.AgainstGravity.RecRoom}]
       windowType=2 waitingToShow=true
       mOccludesParent=true
       overrideOrientation=SCREEN_ORIENTATION_UNSPECIFIED
       requestedOrientation=SCREEN_ORIENTATION_UNSPECIFIED
       mVisibleRequested=true mVisible=true mClientVisible=true reportedDrawn=false reportedVisible=false
-      startingData=SplashScreenStartingData{e5fd23c waitForSyncTransactionCommit=false removeAfterTransaction= 0} firstWindowDrawn=false mIsExiting=false
-      startingWindow=Window{4917a33 u0 Splash Screen com.AgainstGravity.RecRoom} startingSurface=com.android.server.wm.StartingSurfaceController$StartingSurface@742fbc5 startingDisplayed=true startingMoved=false mVisibleSetFromTransferredStartingWindow=false
+      startingData=SplashScreenStartingData{fe48951 waitForSyncTransactionCommit=false removeAfterTransaction= 0} firstWindowDrawn=false mIsExiting=false
+      startingWindow=Window{8b0c86c u0 Splash Screen com.AgainstGravity.RecRoom} startingSurface=com.android.server.wm.StartingSurfaceController$StartingSurface@bcb55b6 startingDisplayed=true startingMoved=false mVisibleSetFromTransferredStartingWindow=false
       resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION
       mLastReportedMultiWindowMode=false mLastReportedPictureInPictureMode=false
       supportsSizeChanges=SIZE_CHANGES_UNSUPPORTED_METADATA
@@ -48,17 +48,17 @@ Display #0 (activities from top to bottom):
       mCameraCompatControlState=hidden
       mCameraCompatControlEnabled=false
 
-  * Task{6738df2 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
-    * Task{dc29324 #7 type=home I=com.android.launcher3/.uioverrides.QuickstepLauncher U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
-      mLastPausedActivity: ActivityRecord{451bfb7 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
+  * Task{18a7212 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+    * Task{a1a0ecc #7 type=home I=com.android.launcher3/.uioverrides.QuickstepLauncher U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+      mLastPausedActivity: ActivityRecord{dc0c0ff u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
       mLastNonFullscreenBounds=Rect(132, 256 - 588, 976)
       isSleeping=false
-      * Hist  #0: ActivityRecord{451bfb7 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
+      * Hist  #0: ActivityRecord{dc0c0ff u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
         packageName=com.android.launcher3 processName=com.android.launcher3
         launchedFromUid=0 launchedFromPackage=null launchedFromFeature=null userId=0
-        app=ProcessRecord{bf7b138 861:com.android.launcher3/u0a63}
+        app=ProcessRecord{66b3ac3 861:com.android.launcher3/u0a65}
         Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.android.launcher3/.uioverrides.QuickstepLauncher (has extras) }
-        rootOfTask=true task=Task{dc29324 #7 type=home I=com.android.launcher3/.uioverrides.QuickstepLauncher}
+        rootOfTask=true task=Task{a1a0ecc #7 type=home I=com.android.launcher3/.uioverrides.QuickstepLauncher}
         taskAffinity=null
         mActivityComponent=com.android.launcher3/.uioverrides.QuickstepLauncher
         baseDir=/system/system_ext/priv-app/Launcher3QuickStep/Launcher3QuickStep.apk
@@ -66,14 +66,14 @@ Display #0 (activities from top to bottom):
         stateNotNeeded=true componentSpecified=false mActivityType=home
         compat={320dpi} labelRes=0x7f11008f icon=0x7f080273 theme=0x7f12000c
         mLastReportedConfigurations:
-          mGlobalConfig={1.0 ?mcc0mnc [en_US] ldltr sw360dp w360dp h568dp 320dpi nrml port -touch -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 720, 1280) mAppBounds=Rect(0, 0 - 720, 1184) mMaxBounds=Rect(0, 0 - 720, 1280) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.1 s.39 fontWeightAdjustment=0}
+          mGlobalConfig={1.0 ?mcc0mnc [en_US] ldltr sw360dp w360dp h568dp 320dpi nrml port -touch -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 720, 1280) mAppBounds=Rect(0, 0 - 720, 1184) mMaxBounds=Rect(0, 0 - 720, 1280) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.1 s.40 fontWeightAdjustment=0}
           mOverrideConfig={1.0 ?mcc0mnc [en_US] ldltr sw360dp w360dp h568dp 320dpi nrml port -touch -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 720, 1280) mAppBounds=Rect(0, 0 - 720, 1184) mMaxBounds=Rect(0, 0 - 720, 1280) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} as.1 s.2 fontWeightAdjustment=0}
         CurrentConfiguration={1.0 ?mcc0mnc [en_US] ldltr sw360dp w360dp h568dp 320dpi nrml port -touch -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 720, 1280) mAppBounds=Rect(0, 0 - 720, 1184) mMaxBounds=Rect(0, 0 - 720, 1280) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} as.1 s.2 fontWeightAdjustment=0}
         RequestedOverrideConfiguration={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=undefined mDisplayWindowingMode=undefined mActivityType=home mAlwaysOnTop=undefined mRotation=undefined} ?fontWeightAdjustment}
         taskDescription: label="null" icon=null iconResource=/0 iconFilename=null primaryColor=fff1f0f7
           backgroundColor=fff1f0f7 statusBarColor=0 navigationBarColor=0
          backgroundColorFloating=fff1f0f7
-        launchFailed=false launchCount=1 lastLaunchTime=-53s662ms
+        launchFailed=false launchCount=1 lastLaunchTime=-51s248ms
         mHaveState=false mIcicle=null
         state=PAUSED delayedResume=false finishing=false
         keysPaused=false inHistory=true idle=true
@@ -81,7 +81,7 @@ Display #0 (activities from top to bottom):
         frozenBeforeDestroy=false forceNewConfig=false
         mActivityType=home
         mImeInsetsFrozenUntilStartInput=true
-        windows=[Window{fcab469 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}]
+        windows=[Window{6c3c442 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}]
         windowType=2
         mOccludesParent=true
         overrideOrientation=SCREEN_ORIENTATION_NOSENSOR
@@ -89,8 +89,8 @@ Display #0 (activities from top to bottom):
         mVisibleRequested=false mVisible=false mClientVisible=false reportedDrawn=false reportedVisible=false
         mNumInterestingWindows=1 mNumDrawnWindows=1 allDrawn=true lastAllDrawn=true)
         startingData=null firstWindowDrawn=true mIsExiting=false
-        nowVisible=false lastVisibleTime=-52s457ms
-        connections={ConnectionRecord{b805466 u0 com.android.launcher3/com.android.quickstep.TouchInteractionService:@54894c1 flags=0x0}}
+        nowVisible=false lastVisibleTime=-50s47ms
+        connections={ConnectionRecord{7b59292 u0 com.android.launcher3/com.android.quickstep.TouchInteractionService:@c28801d flags=0x0}}
         resizeMode=RESIZE_MODE_RESIZEABLE
         mLastReportedMultiWindowMode=false mLastReportedPictureInPictureMode=false
         supportsSizeChanges=SIZE_CHANGES_UNSUPPORTED_METADATA
@@ -101,37 +101,37 @@ Display #0 (activities from top to bottom):
         mCameraCompatControlState=hidden
         mCameraCompatControlEnabled=false
 
-  * Task{5ca9dd3 #2 type=undefined U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+  * Task{d084950 #2 type=undefined U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
     mCreatedByOrganizer=true
-    * Task{a17442f #4 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+    * Task{830aa7c #4 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
       mBounds=Rect(0, 1280 - 720, 1920)
       mCreatedByOrganizer=true
       isSleeping=false
-    * Task{c6dc009 #3 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+    * Task{cfc484e #3 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
       mCreatedByOrganizer=true
       isSleeping=false
 
   Resumed activities in task display areas (from top to bottom):
-    Resumed: ActivityRecord{467daa7 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
+    Resumed: ActivityRecord{bb00a2f u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
 
   Activities waiting to stop:
-    Task{dc29324 #7 type=home I=com.android.launcher3/.uioverrides.QuickstepLauncher}
-      Stop #0: ActivityRecord{451bfb7 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
+    Task{a1a0ecc #7 type=home I=com.android.launcher3/.uioverrides.QuickstepLauncher}
+      Stop #0: ActivityRecord{dc0c0ff u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
 
-  ResumedActivity: ActivityRecord{467daa7 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
+  ResumedActivity: ActivityRecord{bb00a2f u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
 
 ActivityTaskSupervisor state:
-  topDisplayFocusedRootTask=Task{9012b54 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
+  topDisplayFocusedRootTask=Task{c68d83c #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
   Display: mDisplayId=0 (organized)
     init=720x1280 320dpi mMinSizeOfResizeableTaskDp=220 cur=720x1280 app=720x1184 rng=720x672-1184x1136
     deferred=false mLayoutNeeded=false mTouchExcludeRegion=SkRegion((0,0,720,48)(0,1184,720,1280))
 
-  mLastOrientationSource=WindowedMagnification:0:31@265995604
-  deepestLastOrientationSource=ActivityRecord{467daa7 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
+  mLastOrientationSource=WindowedMagnification:0:31@109626484
+  deepestLastOrientationSource=ActivityRecord{bb00a2f u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
   overrideConfig={1.0 ?mcc0mnc [en_US] ldltr sw360dp w360dp h568dp 320dpi nrml port -touch -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 720, 1280) mAppBounds=Rect(0, 0 - 720, 1184) mMaxBounds=Rect(0, 0 - 720, 1280) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.1 s.35 fontWeightAdjustment=0}
-  mLayoutSeq=54
+  mLayoutSeq=58
   mCurrentFocus=null
-  mFocusedApp=ActivityRecord{451bfb7 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
+  mFocusedApp=ActivityRecord{dc0c0ff u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
 
   mHoldScreenWindow=null
   mObscuringWindow=null
@@ -187,22 +187,22 @@ ActivityTaskSupervisor state:
   Task display areas in top down Z order:
     TaskDisplayArea DefaultTaskDisplayArea
       overrideConfig={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=undefined} ?fontWeightAdjustment}
-      mPreferredTopFocusableRootTask=Task{9012b54 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
-      mLastFocusedRootTask=Task{6738df2 #1 type=home}
+      mPreferredTopFocusableRootTask=Task{c68d83c #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
+      mLastFocusedRootTask=Task{18a7212 #1 type=home}
       Application tokens in top down Z order:
-      * Task{9012b54 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+      * Task{c68d83c #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
         bounds=[0,0][720,1280]
-        * ActivityRecord{467daa7 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
-      * Task{6738df2 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+        * ActivityRecord{bb00a2f u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
+      * Task{18a7212 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
         bounds=[0,0][720,1280]
-        * Task{dc29324 #7 type=home I=com.android.launcher3/.uioverrides.QuickstepLauncher U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+        * Task{a1a0ecc #7 type=home I=com.android.launcher3/.uioverrides.QuickstepLauncher U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
           bounds=[0,0][720,1280]
-          * ActivityRecord{451bfb7 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
-      * Task{5ca9dd3 #2 type=undefined U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+          * ActivityRecord{dc0c0ff u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
+      * Task{d084950 #2 type=undefined U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
         bounds=[0,0][720,1280]
-        * Task{a17442f #4 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+        * Task{830aa7c #4 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
           bounds=[0,1280][720,1920]
-        * Task{c6dc009 #3 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
+        * Task{cfc484e #3 type=undefined U=0 rootTaskId=2 visible=false visibleRequested=false mode=multi-window translucent=true sz=0}
           bounds=[0,0][720,1280]
 
   no ScreenRotationAnimation 
@@ -226,24 +226,24 @@ ActivityTaskSupervisor state:
     mLastAppearance=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS
     mLastBehavior=DEFAULT
     mShowingDream=false mDreamingLockscreen=false
-    mStatusBar=Window{653b94f u0 StatusBar}
-    mExpandedPanel=Window{e061762 u0 NotificationShade}
+    mStatusBar=Window{771f3e8 u0 StatusBar}
+    mExpandedPanel=Window{e2b5cef u0 NotificationShade}
     isKeyguardShowing=false
-    mNavigationBar=Window{11ce52 u0 NavigationBar0}
+    mNavigationBar=Window{1f4fc1f u0 NavigationBar0}
     mNavBarOpacityMode=0
     mNavigationBarCanMove=true
     mNavigationBarPosition=4
-    mTopGestureHost=Window{653b94f u0 StatusBar}
-    mBottomGestureHost=Window{11ce52 u0 NavigationBar0}
-    mTopFullscreenOpaqueWindowState=Window{4917a33 u0 Splash Screen com.AgainstGravity.RecRoom}
-    mSystemBarColorApps={ActivityRecord{467daa7 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}}
-    mNavBarColorWindowCandidate=Window{4917a33 u0 Splash Screen com.AgainstGravity.RecRoom}
-    mNavBarBackgroundWindowCandidate=Window{4917a33 u0 Splash Screen com.AgainstGravity.RecRoom}
+    mTopGestureHost=Window{771f3e8 u0 StatusBar}
+    mBottomGestureHost=Window{1f4fc1f u0 NavigationBar0}
+    mTopFullscreenOpaqueWindowState=Window{8b0c86c u0 Splash Screen com.AgainstGravity.RecRoom}
+    mSystemBarColorApps={ActivityRecord{bb00a2f u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}}
+    mNavBarColorWindowCandidate=Window{8b0c86c u0 Splash Screen com.AgainstGravity.RecRoom}
+    mNavBarBackgroundWindowCandidate=Window{8b0c86c u0 Splash Screen com.AgainstGravity.RecRoom}
     mLastStatusBarAppearanceRegions=
       AppearanceRegion{LIGHT_STATUS_BARS bounds=[0,0][720,1280]}
     mLastLetterboxDetails=
     mStatusBarBackgroundWindows=
-      Window{4917a33 u0 Splash Screen com.AgainstGravity.RecRoom}
+      Window{8b0c86c u0 Splash Screen com.AgainstGravity.RecRoom}
     mTopIsFullscreen=false
     mForceShowNavigationBarEnabled=false mAllowLockscreenWhenOn=false
     mRemoteInsetsControllerControlsSystemBars=false
@@ -257,7 +257,7 @@ ActivityTaskSupervisor state:
       mSwipeStartThreshold=Rect(48, 48 - 48, 48)
       mSwipeDistanceThreshold=48
     Looper state:
-      Looper (android.ui, tid 22) {c9cc120}
+      Looper (android.ui, tid 22) {5faa240}
         (Total messages: 0, polling=true, quitting=false)
 
   DisplayRotation
@@ -291,80 +291,80 @@ ActivityTaskSupervisor state:
       mRoundedCornerFrame=Rect(0, 0 - 0, 0)
       mPrivacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=Rect(528, 0 - 692, 48) rotation=0}
       mDisplayShape=DisplayShape{ spec=42744253 displayWidth=720 displayHeight=1280 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}
-        InsetsSource id=edd00001 type=navigationBars frame=[0,1184][720,1280] visible=true flags=
-        InsetsSource id=edd00004 type=systemGestures frame=[0,0][0,0] visible=true flags=
-        InsetsSource id=edd00005 type=mandatorySystemGestures frame=[0,1184][720,1280] visible=true flags=
-        InsetsSource id=edd00006 type=tappableElement frame=[0,1184][720,1280] visible=true flags=
-        InsetsSource id=edd00024 type=systemGestures frame=[0,0][0,0] visible=true flags=
+        InsetsSource id=9bfd0001 type=navigationBars frame=[0,1184][720,1280] visible=true flags=
+        InsetsSource id=9bfd0004 type=systemGestures frame=[0,0][0,0] visible=true flags=
+        InsetsSource id=9bfd0005 type=mandatorySystemGestures frame=[0,1184][720,1280] visible=true flags=
+        InsetsSource id=9bfd0006 type=tappableElement frame=[0,1184][720,1280] visible=true flags=
+        InsetsSource id=9bfd0024 type=systemGestures frame=[0,0][0,0] visible=true flags=
+        InsetsSource id=ca950000 type=statusBars frame=[0,0][720,48] visible=true flags=
+        InsetsSource id=ca950005 type=mandatorySystemGestures frame=[0,0][720,48] visible=true flags=
+        InsetsSource id=ca950006 type=tappableElement frame=[0,0][720,48] visible=true flags=
         InsetsSource id=3 type=ime frame=[0,0][0,0] visible=false flags=
-        InsetsSource id=65060000 type=statusBars frame=[0,0][720,48] visible=true flags=
-        InsetsSource id=65060005 type=mandatorySystemGestures frame=[0,0][720,48] visible=true flags=
-        InsetsSource id=65060006 type=tappableElement frame=[0,0][720,48] visible=true flags=
     Control map:
-      Window{fcab469 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}:
+      Window{8b0c86c u0 Splash Screen com.AgainstGravity.RecRoom}:
+        InsetsSourceControl: {9bfd0001 mType=navigationBars initiallyVisible mSurfacePosition=Point(0, 1184) mInsetsHint=Insets{left=0, top=0, right=0, bottom=96}}
+        InsetsSourceControl: {ca950000 mType=statusBars initiallyVisible mSurfacePosition=Point(0, 0) mInsetsHint=Insets{left=0, top=48, right=0, bottom=0}}
+      Window{6c3c442 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}:
         InsetsSourceControl: {3 mType=ime mSurfacePosition=Point(40, 1184) mInsetsHint=Insets{left=0, top=0, right=0, bottom=0}}
-      Window{4917a33 u0 Splash Screen com.AgainstGravity.RecRoom}:
-        InsetsSourceControl: {edd00001 mType=navigationBars initiallyVisible mSurfacePosition=Point(0, 1184) mInsetsHint=Insets{left=0, top=0, right=0, bottom=96}}
-        InsetsSourceControl: {65060000 mType=statusBars initiallyVisible mSurfacePosition=Point(0, 0) mInsetsHint=Insets{left=0, top=48, right=0, bottom=0}}
     InsetsSourceProviders:
-      InsetsSourceProvider
-        mSource=InsetsSource id=65060006 type=tappableElement frame=[0,0][720,48] visible=true flags=
-        mSourceFrame=Rect(0, 0 - 720, 48)
-        mIsLeashReadyForDispatching=true
-        mWindowContainer=Window{653b94f u0 StatusBar}
-      InsetsSourceProvider
-        mSource=InsetsSource id=65060005 type=mandatorySystemGestures frame=[0,0][720,48] visible=true flags=
-        mSourceFrame=Rect(0, 0 - 720, 48)
-        mIsLeashReadyForDispatching=true
-        mWindowContainer=Window{653b94f u0 StatusBar}
-      InsetsSourceProvider
-        mSource=InsetsSource id=65060000 type=statusBars frame=[0,0][720,48] visible=true flags=
-        mSourceFrame=Rect(0, 0 - 720, 48)
-        mControl=InsetsSourceControl mId=65060000 mType=statusBars mLeash=Surface(name=Surface(name=653b94f StatusBar)/@0x2d5ef9b - animation-leash of insets_animation)/@0xd54fce6 mInitiallyVisible=true mSurfacePosition=Point(0, 0) mInsetsHint=Insets{left=0, top=48, right=0, bottom=0} mSkipAnimationOnce=false
-        mInsetsHint=Insets{left=0, top=48, right=0, bottom=0}
-        mIsLeashReadyForDispatching=true
-        mWindowContainer=Window{653b94f u0 StatusBar}
-        mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=653b94f StatusBar)/@0x2d5ef9b - animation-leash of insets_animation)/@0xd54fce6
-        mControlTarget=Window{4917a33 u0 Splash Screen com.AgainstGravity.RecRoom}
       ImeInsetsSourceProvider
         mSource=InsetsSource id=3 type=ime frame=[0,0][0,0] visible=false flags=
         mSourceFrame=Rect(40, 1280 - 680, 1280)
-        mControl=InsetsSourceControl mId=3 mType=ime mLeash=Surface(name=Surface(name=55ac435 InputMethod)/@0x3a8723b - animation-leash of insets_animation)/@0x221f227 mInitiallyVisible=false mSurfacePosition=Point(40, 1184) mInsetsHint=Insets{left=0, top=0, right=0, bottom=0} mSkipAnimationOnce=false
+        mControl=InsetsSourceControl mId=3 mType=ime mLeash=Surface(name=Surface(name=fa60faa InputMethod)/@0x1f8c738 - animation-leash of insets_animation)/@0x6af3353 mInitiallyVisible=false mSurfacePosition=Point(40, 1184) mInsetsHint=Insets{left=0, top=0, right=0, bottom=0} mSkipAnimationOnce=false
         mInsetsHint=Insets{left=0, top=0, right=0, bottom=0} stale
         mIsLeashReadyForDispatching=true
-        mWindowContainer=Window{55ac435 u0 InputMethod}
-        mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=55ac435 InputMethod)/@0x3a8723b - animation-leash of insets_animation)/@0x221f227
-        mControlTarget=Window{fcab469 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}
+        mWindowContainer=Window{fa60faa u0 InputMethod}
+        mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=fa60faa InputMethod)/@0x1f8c738 - animation-leash of insets_animation)/@0x6af3353
+        mControlTarget=Window{6c3c442 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}
         mImeShowing=false
       InsetsSourceProvider
-        mSource=InsetsSource id=edd00024 type=systemGestures frame=[0,0][0,0] visible=true flags=
+        mSource=InsetsSource id=ca950006 type=tappableElement frame=[0,0][720,48] visible=true flags=
+        mSourceFrame=Rect(0, 0 - 720, 48)
+        mIsLeashReadyForDispatching=true
+        mWindowContainer=Window{771f3e8 u0 StatusBar}
+      InsetsSourceProvider
+        mSource=InsetsSource id=ca950005 type=mandatorySystemGestures frame=[0,0][720,48] visible=true flags=
+        mSourceFrame=Rect(0, 0 - 720, 48)
+        mIsLeashReadyForDispatching=true
+        mWindowContainer=Window{771f3e8 u0 StatusBar}
+      InsetsSourceProvider
+        mSource=InsetsSource id=ca950000 type=statusBars frame=[0,0][720,48] visible=true flags=
+        mSourceFrame=Rect(0, 0 - 720, 48)
+        mControl=InsetsSourceControl mId=ca950000 mType=statusBars mLeash=Surface(name=Surface(name=771f3e8 StatusBar)/@0x86c9504 - animation-leash of insets_animation)/@0xf6e5490 mInitiallyVisible=true mSurfacePosition=Point(0, 0) mInsetsHint=Insets{left=0, top=48, right=0, bottom=0} mSkipAnimationOnce=false
+        mInsetsHint=Insets{left=0, top=48, right=0, bottom=0}
+        mIsLeashReadyForDispatching=true
+        mWindowContainer=Window{771f3e8 u0 StatusBar}
+        mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=771f3e8 StatusBar)/@0x86c9504 - animation-leash of insets_animation)/@0xf6e5490
+        mControlTarget=Window{8b0c86c u0 Splash Screen com.AgainstGravity.RecRoom}
+      InsetsSourceProvider
+        mSource=InsetsSource id=9bfd0024 type=systemGestures frame=[0,0][0,0] visible=true flags=
         mSourceFrame=Rect(0, 0 - 0, 0)
         mIsLeashReadyForDispatching=true
-        mWindowContainer=Window{11ce52 u0 NavigationBar0}
+        mWindowContainer=Window{1f4fc1f u0 NavigationBar0}
       InsetsSourceProvider
-        mSource=InsetsSource id=edd00006 type=tappableElement frame=[0,1184][720,1280] visible=true flags=
+        mSource=InsetsSource id=9bfd0006 type=tappableElement frame=[0,1184][720,1280] visible=true flags=
         mSourceFrame=Rect(0, 1184 - 720, 1280)
         mIsLeashReadyForDispatching=true
-        mWindowContainer=Window{11ce52 u0 NavigationBar0}
+        mWindowContainer=Window{1f4fc1f u0 NavigationBar0}
       InsetsSourceProvider
-        mSource=InsetsSource id=edd00005 type=mandatorySystemGestures frame=[0,1184][720,1280] visible=true flags=
+        mSource=InsetsSource id=9bfd0005 type=mandatorySystemGestures frame=[0,1184][720,1280] visible=true flags=
         mSourceFrame=Rect(0, 1184 - 720, 1280)
         mIsLeashReadyForDispatching=true
-        mWindowContainer=Window{11ce52 u0 NavigationBar0}
+        mWindowContainer=Window{1f4fc1f u0 NavigationBar0}
       InsetsSourceProvider
-        mSource=InsetsSource id=edd00004 type=systemGestures frame=[0,0][0,0] visible=true flags=
+        mSource=InsetsSource id=9bfd0004 type=systemGestures frame=[0,0][0,0] visible=true flags=
         mSourceFrame=Rect(0, 0 - 0, 0)
         mIsLeashReadyForDispatching=true
-        mWindowContainer=Window{11ce52 u0 NavigationBar0}
+        mWindowContainer=Window{1f4fc1f u0 NavigationBar0}
       InsetsSourceProvider
-        mSource=InsetsSource id=edd00001 type=navigationBars frame=[0,1184][720,1280] visible=true flags=
+        mSource=InsetsSource id=9bfd0001 type=navigationBars frame=[0,1184][720,1280] visible=true flags=
         mSourceFrame=Rect(0, 1184 - 720, 1280)
-        mControl=InsetsSourceControl mId=edd00001 mType=navigationBars mLeash=Surface(name=Surface(name=11ce52 NavigationBar0)/@0x19ea77 - animation-leash of insets_animation)/@0x1662cd4 mInitiallyVisible=true mSurfacePosition=Point(0, 1184) mInsetsHint=Insets{left=0, top=0, right=0, bottom=96} mSkipAnimationOnce=false
+        mControl=InsetsSourceControl mId=9bfd0001 mType=navigationBars mLeash=Surface(name=Surface(name=1f4fc1f NavigationBar0)/@0xbadaed - animation-leash of insets_animation)/@0x71e1189 mInitiallyVisible=true mSurfacePosition=Point(0, 1184) mInsetsHint=Insets{left=0, top=0, right=0, bottom=96} mSkipAnimationOnce=false
         mInsetsHint=Insets{left=0, top=0, right=0, bottom=96}
         mIsLeashReadyForDispatching=true
-        mWindowContainer=Window{11ce52 u0 NavigationBar0}
-        mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=11ce52 NavigationBar0)/@0x19ea77 - animation-leash of insets_animation)/@0x1662cd4
-        mControlTarget=Window{4917a33 u0 Splash Screen com.AgainstGravity.RecRoom}
+        mWindowContainer=Window{1f4fc1f u0 NavigationBar0}
+        mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=1f4fc1f NavigationBar0)/@0xbadaed - animation-leash of insets_animation)/@0x71e1189
+        mControlTarget=Window{8b0c86c u0 Splash Screen com.AgainstGravity.RecRoom}
   InsetsPolicy
     status: WINDOW_STATE_SHOWING
     nav: WINDOW_STATE_SHOWING
@@ -388,12 +388,12 @@ ActivityTaskSupervisor state:
   mNoHistoryActivities=[]
 
   TaskOrganizerController:
-      android.window.ITaskOrganizer$Stub$Proxy@a21de7d uid=10065:
-        (fullscreen) Task{6738df2 #1 type=home}
-        (fullscreen) Task{5ca9dd3 #2 type=undefined}
-        (multi-window) Task{c6dc009 #3 type=undefined}
-        (multi-window) Task{a17442f #4 type=undefined}
-        (fullscreen) Task{9012b54 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
+      android.window.ITaskOrganizer$Stub$Proxy@a1b658e uid=10064:
+        (fullscreen) Task{18a7212 #1 type=home}
+        (fullscreen) Task{d084950 #2 type=undefined}
+        (multi-window) Task{cfc484e #3 type=undefined}
+        (multi-window) Task{830aa7c #4 type=undefined}
+        (fullscreen) Task{c68d83c #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
 
   VisibleActivityProcess:[]
-  NumNonAppVisibleWindowUidMap:[ 10065:2]
+  NumNonAppVisibleWindowUidMap:[ 10064:2]
