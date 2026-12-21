@@ -138,8 +138,8 @@ app class: manifest application -> com.pairip.application.Application (restore P
 vmrunner: loggingEnabled -> true
 startup-launcher: kept active in work-pairip/decoded/smali/com/pairip/StartupLauncher.smali
 I: Using Apktool 3.0.3 on com.AgainstGravity.RecRoom.apk with 4 threads
-I: smali_classes2 has not changed.
 I: Smaling smali folder into classes.dex...
+I: smali_classes2 has not changed.
 I: Building resources with aapt2...
 I: Building apk file...
 I: Importing assets...
@@ -180,4 +180,4 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: 55648e0cdab0a410d8bcd974fdbb75a0a754a03166dd9f1db3a667fa1ebbee5d
+SHA-256: 39b1ca7df227bce9f3b56745a472a839e2fa2326709a3aaa3841b2787add74c7
