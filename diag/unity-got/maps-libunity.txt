@@ -1,0 +1,11 @@
+e1f92079b000-e1f922200000 r--p 00000000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
+e1fa42015000-e1fa42641000 r--p 00000000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
+e1fa42641000-e1fa4264e000 r-xp 0062b000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
+e1fa4264e000-e1fa438d1000 r-xp 00638000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
+e1fa438d1000-e1fa43951000 r--p 018ba000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
+e1fa43951000-e1fa43953000 rw-p 0193a000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
+e1fa43953000-e1fa43971000 rw-p 0193b000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
+e1fa43a71000-e1fa43a72000 rw-p 01a54000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
+e1fa43a79000-e1fa43a7a000 r-xp 01a58000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
+e1fa43a81000-e1fa43a88000 r--p 01a5c000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
+e1fa43a8d000-e1fa43a8e000 rw-p 01a64000 00:30 6815932                    /data/app/~~aq4Ii8gEdkSfYbyzVlx-YQ==/com.AgainstGravity.RecRoom-neGGgaaujr-IWzk63AsZZQ==/lib/arm64/libunity.so
