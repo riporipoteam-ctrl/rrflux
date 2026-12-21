@@ -1,0 +1,181 @@
+seg0 diffs=316 randfile=209
+  seg0 va=0x62b620 file=0x90009480d503245f live=0xe9a089f66f30fac2 other rf=0
+  seg0 va=0x62b628 file=0x144a349991338000 live=0x393fe8b6d0e5d189 other rf=0
+  seg0 va=0x62b630 file=0xd65f03c0d503245f live=0xb26d75e308504f5a other rf=1
+  seg0 va=0x62b638 file=0x144a239ad503245f live=0x01979ef984f8c566 other rf=1
+  seg0 va=0x62b640 file=0xb4000060d503245f live=0x1f0a1f8f0026453d other rf=0
+  seg0 va=0x62b648 file=0xd61f0200aa0003f0 live=0x88bc047b582b4599 other rf=0
+  seg0 va=0x62b650 file=0xd503245fd65f03c0 live=0xed522c8e67c87001 other rf=1
+  seg0 va=0x62b658 file=0x9119010890000008 live=0xaa92893cc78c98ee other rf=0
+  seg0 va=0x62b660 file=0x9133804290009482 live=0xe6972d7a5d7a68b0 other rf=0
+  seg0 va=0x62b668 file=0xaa0803e0aa0003e1 live=0xf3431602430fec0d other rf=0
+  seg0 va=0x62b670 file=0x00000000144a348c live=0x0c138219b0716622 other rf=0
+  seg0 va=0x62b678 file=0x0000000000000000 live=0x4018cfa48c1184a6 other rf=0
+  seg0 va=0x62b680 file=0xb8404465d2800189 live=0xcffe282ebe891cbc other rf=1
+  seg0 va=0x62b688 file=0x4cdfa8f48b051807 live=0x7fcdf32d65bbe0f2 other rf=1
+  seg0 va=0x62b690 file=0x4cdf78234c40a8f6 live=0xfb96a131abe756c1 other rf=1
+  seg0 va=0x62b698 file=0x4f8392800ddf8424 live=0xeb9751525e1c4254 other rf=1
+  seg0 va=0x62b6a0 file=0xeb02003f4fa39a81 live=0x7aed4bc7525ddfb5 other rf=0
+  seg0 va=0x62b6a8 file=0x4f8412a14fa312a0 live=0xb67df569493c0b0b other rf=1
+  seg0 va=0x62b6b0 file=0x8b051807b8404465 live=0xd1bc6de4cd1cc1c3 other rf=1
+  seg0 va=0x62b6b8 file=0x4fa412c14f831ac0 live=0xad00acd172e6877c other rf=1
+  seg0 va=0x62b6c0 file=0x540000804e37d400 live=0x018229e4b15aec1e other rf=0
+  seg0 va=0x62b6c8 file=0x4c8978814c897880 live=0x16bca90c1b5c837a other rf=0
+  seg0 va=0x62b6d0 file=0x4c89788054fffde3 live=0xff63b8cc8be5344f other rf=1
+  seg0 va=0x62b6d8 file=0x4d9f80810d9f8481 live=0x05fb33e4b1509089 other rf=1
+  seg0 va=0x62b6e0 file=0xd2800189d65f03c0 live=0x027cc70c5be3be43 other rf=1
+  seg0 va=0x62b6e8 file=0x8b051807b8404465 live=0xd0974bf152e37474 other rf=1
+  seg0 va=0x62b6f0 file=0x4c40a8f64cdfa8f4 live=0xe2e956e87a1d6c29 other rf=1
+  seg0 va=0x62b6f8 file=0x4f8392804cc97823 live=0x5670e58b487ac177 other rf=1
+  seg0 va=0x62b700 file=0x4fa312a0eb02003f live=0x83e30207881cf123 other rf=0
+  seg0 va=0x62b708 file=0x8b051807b8404465 live=0x6074af4ddd357486 other rf=1
+  seg0 va=0x62b710 file=0x4e37d4004f831ac0 live=0x976255be519d7ef1 other rf=0
+  seg0 va=0x62b718 file=0x4c89788054000060 live=0x895db471f3b370c6 other rf=0
+  seg0 va=0x62b720 file=0x0d9f848054fffe83 live=0x0f653269ca8dddc2 other rf=1
+  seg0 va=0x62b728 file=0xd65f03c04d9f8080 live=0x69f20801ed75f826 other rf=1
+  seg0 va=0x62b730 file=0xb8404465d2800189 live=0x92136cc3e49fee0c other rf=1
+  seg0 va=0x62b738 file=0x4cdfa8f48b051807 live=0xa44ce4cd520d548f other rf=1
+  seg0 va=0x62b740 file=0x4cdf78234c40a8f6 live=0x55b768e2a96de187 other rf=1
+  seg0 va=0x62b748 file=0x4cdf78250ddf8424 live=0xd13ecc22d3ef2172 other rf=1
+  seg0 va=0x62b750 file=0x4fa39a814f839280 live=0x79e4b3659cd69098 other rf=1
+  seg0 va=0x62b758 file=0xeb02003f4f859282 live=0xf64e118452e6e907 other rf=0
+  seg0 va=0x62b760 file=0x4f8412a14fa312a0 live=0xc51146d5709aec6e other rf=1
+  seg0 va=0x62b768 file=0xb84044654fa512a2 live=0x81b5fbd8e8d6bf91 other rf=1
+  seg0 va=0x62b770 file=0x4f831ac08b051807 live=0xc0652e5a98950b09 other rf=1
+  seg0 va=0x62b778 file=0x4f851ac24fa412c1 live=0xbf8b5843b36f566e other rf=1
+  seg0 va=0x62b780 file=0x6e1c64a24e37d400 live=0xd2bb793d28e9c09e other rf=0
+  seg0 va=0x62b788 file=0x4c897880540000a0 live=0xe1546d78b24f239e other rf=0
+  seg0 va=0x62b790 file=0x4c9f78824c897881 live=0xc7e3a6fe6383f570 other rf=1
+  seg0 va=0x62b798 file=0x4c89788054fffd23 live=0x863126c99a73e93f other rf=1
+  seg0 va=0x62b7a0 file=0x4c9f78824c897881 live=0xf0463b33c59fca4a other rf=1
+  seg0 va=0x62b7a8 file=0xd2800189d65f03c0 live=0xd1696e495e2c8800 other rf=1
+  seg0 va=0x62b7b0 file=0x4ddf8464d100604a live=0x4459e631f4811b60 other rf=0
+  seg0 va=0x62b7b8 file=0xd503201f28c11865 live=0xb53e4219204f8f01 other rf=1
+  seg0 va=0x62b7c0 file=0x4cdfa8f08b051807 live=0xaeeca89e56021063 other rf=1
+  seg0 va=0x62b7c8 file=0x4f849a144c40a8f2 live=0x23abb88652b16836 other rf=1
+  seg0 va=0x62b7d0 file=0x4f849a564f849a35 live=0x736834d4f98a22b9 other rf=0
+  seg0 va=0x62b7d8 file=0x8b0618074f849a77 live=0x667da258dc207052 other rf=1
+  seg0 va=0x62b7e0 file=0x4c40a8f24cdfa8f0 live=0xf769ce9fa78324ea other rf=1
+  seg0 va=0x62b7e8 file=0x4fa41a354fa41a14 live=0x336ca0ea0f7a7c8c other rf=0
+  seg0 va=0x62b7f0 file=0x4fa41a774fa41a56 live=0xd56fd902a964db9c other rf=0
+  seg0 va=0x62b7f8 file=0x0ddf84244cdf7823 live=0xafcf820bca7faa5c other rf=1
+seg5 diffs=7634 randfile=5345 plainfile=2289
+  randfile classes: [('other', 3706), ('pair32', 1375), ('zero', 208), ('small32', 37), ('ptr_unity', 19)]
+  plainfile classes: [('ptr_unity', 1199), ('pair32', 817), ('other', 234), ('zero', 22), ('small32', 12), ('ptr_map', 5)]
+page: diffs randfile
+  193e000 39 0
+  193f000 154 0
+  1940000 192 33
+  1941000 192 0
+  1942000 122 0
+  1943000 111 0
+  1944000 85 22
+  1945000 136 0
+  1946000 338 271
+  1947000 81 0
+  1948000 101 24
+  1949000 132 0
+  194a000 129 31
+  194b000 354 342
+  194c000 373 362
+  194d000 160 101
+  194e000 31 0
+  194f000 28 0
+  1950000 408 359
+  1951000 512 497
+  1952000 512 490
+  1953000 508 496
+  1954000 115 0
+  1955000 160 0
+  1956000 272 211
+  1957000 512 500
+  1958000 512 496
+  1959000 512 498
+  195a000 512 502
+  195b000 341 110
+randfile clusters=12 (qwords>=4 shown):
+  cluster 0x19404a8-0x19405a8 n=33 [('pair32', 24), ('other', 5), ('zero', 4)]
+    va=0x19404a8 file=0x0871a69a281139cf live=0x0000000000000000 zero
+    va=0x19404b0 file=0xf95dea980939b12e live=0x0000000000000000 zero
+    va=0x19404b8 file=0x789c50b12e8081a2 live=0x0000000000000000 zero
+    va=0x19404c0 file=0x6485d7301ed88460 live=0x0103010200050104 other
+    va=0x19404c8 file=0xaaf8a1f8457663bf live=0x0003000200040105 pair32
+    va=0x19404d0 file=0x352501e5268f7fd3 live=0x0204020502000201 other
+  cluster 0x1944160-0x1944208 n=22 [('pair32', 16), ('other', 4), ('zero', 2)]
+    va=0x1944160 file=0x757e21b921373477 live=0xbff0000000000000 other
+    va=0x1944168 file=0x1cd33fcb9764d70d live=0x0000000000000001 pair32
+    va=0x1944170 file=0x56ef2d4f5e99aa86 live=0x0000000b00000001 pair32
+    va=0x1944178 file=0x0bf56c5cd12ad383 live=0x0000000e0000000b pair32
+    va=0x1944180 file=0x87b612869e9e47ca live=0x0000000c00000017 pair32
+    va=0x1944188 file=0x50053dcc2e4b1dde live=0x000000200000000d pair32
+  cluster 0x19463b8-0x1946c38 n=271 [('other', 213), ('pair32', 26), ('small32', 25), ('zero', 7)]
+    va=0x19463b8 file=0x21c12f2b38aff99e live=0x0000000000000000 zero
+    va=0x19463c0 file=0x4b28d58452327275 live=0x0000000000000000 zero
+    va=0x19463c8 file=0x37f824dc16f71f5a live=0x0000000000000000 zero
+    va=0x19463d0 file=0x4fe586dace6fd069 live=0xffffffff00000000 other
+    va=0x19463d8 file=0x8e235ca338c421fa live=0xffffd8f03f800000 other
+    va=0x19463e0 file=0x2d40a5c8e725864e live=0x00000000ffffd8f0 small32
+  cluster 0x1948d50-0x1948e10 n=24 [('pair32', 15), ('other', 5), ('ptr_unity', 2), ('zero', 1), ('small32', 1)]
+    va=0x1948d50 file=0xa231aa801415874b live=0x0000f848161d344c ptr_unity
+    va=0x1948d58 file=0xa2414781cb094f2c live=0x0000000000000000 zero
+    va=0x1948d60 file=0x5a061915de24e4c5 live=0x0000f848161dd1a0 ptr_unity
+    va=0x1948d68 file=0xf9507b4569e87709 live=0x0000002000000010 pair32
+    va=0x1948d70 file=0x93bd0ab1a2016a3b live=0x0000006000000040 pair32
+    va=0x1948d78 file=0x1b6c45622ab68949 live=0x000000a000000080 pair32
+  cluster 0x194af00-0x194baf8 n=373 [('other', 373)]
+    va=0x194af00 file=0x1be185c87e92a606 live=0x220620041c040000 other
+    va=0x194af08 file=0x78890a74c18c18d0 live=0x2707260625052404 other
+    va=0x194af10 file=0xec0bfc6c472c956a live=0x2986290528852804 other
+    va=0x194af18 file=0xf31b542956e63bd8 live=0x2b882b072a872a06 other
+    va=0x194af20 file=0x924d5096bb37a830 live=0x2cc52c852c442c04 other
+    va=0x194af28 file=0xbd454f2fc8bcb4c0 live=0x2dc62d862d452d05 other
+  cluster 0x194c228-0x194cd30 n=345 [('pair32', 200), ('zero', 144), ('small32', 1)]
+    va=0x194c228 file=0x46ceb85f70b6c77a live=0x0000000400000001 pair32
+    va=0x194c230 file=0xca84def80182244e live=0x0000000f00000000 pair32
+    va=0x194c238 file=0x0a2c4fbb1c197023 live=0x0000000c00000003 pair32
+    va=0x194c240 file=0xbd6c7bcfa844548c live=0x0000000a00000005 pair32
+    va=0x194c248 file=0x255c907b7f603c6f live=0x0000000e00000001 pair32
+    va=0x194c250 file=0x6465234e3445583b live=0x0000000800000007 pair32
+  cluster 0x194cf70-0x194d340 n=118 [('pair32', 100), ('other', 12), ('zero', 6)]
+    va=0x194cf70 file=0xcf694c15e5a4e309 live=0x0000000500000002 pair32
+    va=0x194cf78 file=0x2b14c70cb1b22ae0 live=0x0000000100000004 pair32
+    va=0x194cf80 file=0xb7184af57af6fc02 live=0x0000000300000000 pair32
+    va=0x194cf88 file=0x04625a93140380c9 live=0x0000000100000000 pair32
+    va=0x194cf98 file=0xa9522debcf1acb92 live=0x0000000000000002 pair32
+    va=0x194cfa0 file=0x90ea02a747fd96c8 live=0x0000000000000001 pair32
+  cluster 0x1950280-0x19508d0 n=194 [('pair32', 138), ('other', 32), ('zero', 13), ('ptr_unity', 11)]
+    va=0x1950280 file=0xc2db2d8411c90e34 live=0x0000000a00000000 pair32
+    va=0x1950288 file=0xd6262764ebeebe43 live=0x00000000000045e0 pair32
+    va=0x1950290 file=0xe481e80226494ba3 live=0x0000000000000000 zero
+    va=0x1950298 file=0x59e6807eeecea192 live=0x0000000000000000 zero
+    va=0x19502a0 file=0x86fc56111faf4ab0 live=0x0000000000000000 zero
+    va=0x19502a8 file=0x4b2ae79160d8e85b live=0x0000000000000000 zero
+  cluster 0x1950a98-0x1953fd0 n=1648 [('other', 1072), ('pair32', 563), ('zero', 8), ('ptr_unity', 5)]
+    va=0x1950a98 file=0x6e73e88e76e6f28a live=0xffffffff00000000 other
+    va=0x1950aa0 file=0xdf98be5a97cdae9c live=0xffffffffffffffff other
+    va=0x1950aa8 file=0x7c50ca1fe7576cc5 live=0xffffffffffffffff other
+    va=0x1950ab0 file=0x8349b27342e6e535 live=0xfffffffeffffffff other
+    va=0x1950ab8 file=0x39f36e0a0d5770ed live=0xfffffffefffffffe other
+    va=0x1950ac0 file=0x7426b0789ef7149c live=0xfffffffdfffffffe other
+  cluster 0x1956908-0x195b100 n=2240 [('other', 1954), ('pair32', 286)]
+    va=0x1956908 file=0xd7a3cf9d753f1871 live=0x370b871835780fab other
+    va=0x1956910 file=0x177ff0d8ffb022a7 live=0x383de96b37c1c9e1 other
+    va=0x1956918 file=0x207e7f87e91104cb live=0x38ea7abb389cf780 other
+    va=0x1956920 file=0xa68a999dfb4cf090 live=0x395a00d53923bf18 other
+    va=0x1956928 file=0xa9c385880313a02b live=0x39aee1e5398c0138 other
+    va=0x1956930 file=0x37fed63ccf4318f0 live=0x3a00213c39d5a258 other
+  cluster 0x195b160-0x195b370 n=62 [('other', 30), ('zero', 16), ('small32', 10), ('pair32', 6)]
+    va=0x195b160 file=0x2064696f72646e41 live=0x0000000000000000 zero
+    va=0x195b168 file=0x3935303431373728 live=0x0000000000000000 zero
+    va=0x195b170 file=0x206465736162202c live=0x0000000000000000 zero
+    va=0x195b178 file=0x3136313472206e6f live=0x0000000000000000 zero
+    va=0x195b180 file=0x6c63202931633338 live=0x0000000000c20100 small32
+    va=0x195b188 file=0x7372657620676e61 live=0x0000000000000000 zero
+  cluster 0x195b3b8-0x195b4d8 n=15 [('zero', 7), ('other', 6), ('ptr_unity', 1), ('pair32', 1)]
+    va=0x195b3b8 file=0x656d6172665f6865 live=0x3f8000003f800000 other
+    va=0x195b3d0 file=0x7272615f696e6966 live=0xbf8000003f800000 other
+    va=0x195b3e0 file=0x745f747065637865 live=0x3f8000003f800000 other
+    va=0x195b3f8 file=0x737265762e756e67 live=0x3f8000003f800000 other
+    va=0x195b408 file=0x6e6f69737265762e live=0xbf8000003f800000 other
+    va=0x195b418 file=0x6e696c6775626564 live=0x0000000000000000 zero
+randfile small clusters qwords total=0
