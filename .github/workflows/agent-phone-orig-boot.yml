@@ -49,18 +49,31 @@ jobs:
           set -euo pipefail
           mkdir -p diag/orig-boot
           os() { docker exec --user 2000 control "$@"; }
-          base=$(find orig -maxdepth 1 -name '*.apk' ! -name '*config*' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
-          cfg=$(find orig -maxdepth 1 -name '*config.arm64_v8a.apk' | head -1)
-          echo "base=$base cfg=$cfg"
-          test -n "$base"
-          test -n "$cfg"
-          total=$(( $(stat -c %s "$base") + $(stat -c %s "$cfg") ))
-          session=$(os cmd package install-create -S "$total" | tr -dc '0-9')
+          base=orig/com.AgainstGravity.RecRoom.apk
+          test -f "$base"
+          mapfile -t splits < <(find orig -maxdepth 1 -name '*.apk' -printf '%p\n' | sort)
+          echo "splits=${splits[*]}"
+          test "${#splits[@]}" -ge 2
+          total=0
+          for f in "${splits[@]}"; do total=$(( total + $(stat -c %s "$f") )); done
+          echo "total=$total"
+          docker exec control df -h /data | tee diag/orig-boot/df.log || true
+          session=$(docker exec --user 2000 control cmd package install-create -S "$total" | tr -dc '0-9')
           [[ $session =~ ^[0-9]+$ ]]
-          docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s "$base")" "$session" base.apk - < "$base" | tee diag/orig-boot/write.log
-          docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s "$cfg")" "$session" split_config.arm64_v8a.apk - < "$cfg" | tee -a diag/orig-boot/write.log
-          grep -c '^Success' diag/orig-boot/write.log | grep -q 2
+          : > diag/orig-boot/write.log
+          for f in "${splits[@]}"; do
+            name=$(basename "$f")
+            if [ "$f" = "$base" ]; then name=base.apk; fi
+            docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s "$f")" "$session" "$name" - < "$f" | tee -a diag/orig-boot/write.log
+          done
+          test "$(grep -c '^Success' diag/orig-boot/write.log)" = "${#splits[@]}"
+          set +e
           os cmd package install-commit "$session" | tee diag/orig-boot/install.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "commit_rc=$rc"
+          os pm list packages | grep -i recroom | tee -a diag/orig-boot/install.log || true
+          test "$rc" = 0
           os logcat -c -b all || true
           timeout 90 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/orig-boot/start.log || true
           sleep 75
