@@ -1,0 +1,26 @@
+--------- beginning of crash
+12-21 17:25:40.929  1923  1923 F libc    : Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0xb400e06572adf6e8 in tid 1923 (Gravity.RecRoom), pid 1923 (Gravity.RecRoom)
+12-21 17:25:41.060  1944  1944 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-21 17:25:41.060  1944  1944 F DEBUG   : Build fingerprint: 'redroid/redroid_arm64_only/redroid_arm64_only:14/UD2A.240505.001.W1/eng.frank.20240527.152423:userdebug/test-keys'
+12-21 17:25:41.060  1944  1944 F DEBUG   : Revision: '0'
+12-21 17:25:41.060  1944  1944 F DEBUG   : ABI: 'arm64'
+12-21 17:25:41.060  1944  1944 F DEBUG   : Timestamp: 2026-12-21 17:25:40.965926220+0000
+12-21 17:25:41.060  1944  1944 F DEBUG   : Process uptime: 1s
+12-21 17:25:41.060  1944  1944 F DEBUG   : Cmdline: com.AgainstGravity.RecRoom
+12-21 17:25:41.060  1944  1944 F DEBUG   : pid: 1923, tid: 1923, name: Gravity.RecRoom  >>> com.AgainstGravity.RecRoom <<<
+12-21 17:25:41.060  1944  1944 F DEBUG   : uid: 10087
+12-21 17:25:41.060  1944  1944 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-21 17:25:41.060  1944  1944 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-21 17:25:41.060  1944  1944 F DEBUG   : signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0xb400e06572adf6e8
+12-21 17:25:41.060  1944  1944 F DEBUG   :     x0  0000ffffe9a6a8e0  x1  b400e066f2a175b0  x2  0000e067ac3ad7c4  x3  0000000000000010
+12-21 17:25:41.060  1944  1944 F DEBUG   :     x4  0000000000000000  x5  0000ffffe9a6a8e0  x6  4a00d1321cfefbdc  x7  7f7fff7f7fffffff
+12-21 17:25:41.060  1944  1944 F DEBUG   :     x8  0000e064efc9cf48  x9  0000e064efca58b0  x10 0000e064efca58b0  x11 0000000000000006
+12-21 17:25:41.060  1944  1944 F DEBUG   :     x12 0000000000000000  x13 0000e067d5e55080  x14 0000000071ddcbd0  x15 0000000000000084
+12-21 17:25:41.060  1944  1944 F DEBUG   :     x16 0000000000000001  x17 0000e067ac3014e8  x18 0000e067d51a0000  x19 b400e06572adf6e0
+12-21 17:25:41.060  1944  1944 F DEBUG   :     x20 0000ffffe9a6ac20  x21 b400e066f2a17580  x22 0000e067d5e6d000  x23 0000e067d5e55085
+12-21 17:25:41.060  1944  1944 F DEBUG   :     x24 0000ffffe9a6a8e0  x25 00000000ffff8a4b  x26 0000000008478b9c  x27 00000000830a46ff
+12-21 17:25:41.060  1944  1944 F DEBUG   :     x28 000000002a01d4c5  x29 00000000fffdcc7f
+12-21 17:25:41.060  1944  1944 F DEBUG   :     lr  0000e064efc83780  sp  0000ffffe9a6a8e0  pc  0000e064efc83784  pst 0000000060001000
+12-21 17:25:41.060  1944  1944 F DEBUG   : 1 total frames
+12-21 17:25:41.060  1944  1944 F DEBUG   : backtrace:
+12-21 17:25:41.060  1944  1944 F DEBUG   :       #00 pc 000000000005d784  /data/app/~~etB3iMYukf28KPLjhjauXg==/com.AgainstGravity.RecRoom-InAwWzmora81x_3tWMGCxA==/lib/arm64/libpairipcore.so
