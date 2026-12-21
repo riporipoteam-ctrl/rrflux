@@ -183,7 +183,7 @@ I: Building apk file...
 I: Importing assets...
 I: Importing unknown files...
 I: Built apk into: work-pairip/base-patched-nostartup.apk
-startup-launcher: rebuilt work-pairip/base-patched-nostartup.apk (41683626 bytes)
+startup-launcher: rebuilt work-pairip/base-patched-nostartup.apk (41683579 bytes)
 pairip stub: /home/runner/work/rrflux/rrflux/work-pairip/libpairipcore-stub.so (5232 bytes)
 Verifies
 Verified using v1 scheme (JAR signing): false
@@ -218,4 +218,4 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: e86387044a017ffc865e9e2145fac965827e0d24780d36cac56a44526a1b321b
+SHA-256: 4f11bcde904c56f0075145cb98eec114df1d88583040563fd30ee507fd45a5df

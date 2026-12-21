@@ -1,0 +1,2 @@
+        <provider android:authorities="com.AgainstGravity.RecRoom.androidx-startup" android:exported="false" android:name="androidx.startup.InitializationProvider">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" android:value="androidx.startup"/>
