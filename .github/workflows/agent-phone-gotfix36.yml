@@ -1,0 +1,68 @@
+name: Agent phone gotfix36 wrapper decompile retry
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix36.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Find gotfix20 run id
+        id: find
+        run: |
+          set -euo pipefail
+          rid=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/riporipoteam-ctrl/rrflux/actions/workflows/agent-phone-gotfix20.yml/runs?per_page=1&branch=agent/android-phone-patch" | python3 -c "import sys,json; print(json.load(sys.stdin)['workflow_runs'][0]['id'])")
+          echo "run_id=$rid" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot20-candidate
+          run-id: ${{ steps.find.outputs.run_id }}
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Decompile classes2 fully
+        run: |
+          set -uo pipefail
+          mkdir -p diag/unity-gotfix36/java work/dex
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          cp "$apk" candidate.apk
+          unzip -q -o candidate.apk 'classes*.dex' -d work/dex
+          ls -l work/dex > diag/unity-gotfix36/files.txt 2>&1 || true
+          curl -fsSL -o jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip 2> diag/unity-gotfix36/jadx.txt || curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -o jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip >> diag/unity-gotfix36/jadx.txt 2>&1 || true
+          unzip -q -o jadx.zip -d jadx || true
+          chmod +x jadx/bin/jadx 2>/dev/null || true
+          timeout 2400 jadx/bin/jadx -d work/src2 --no-res work/dex/classes2.dex >> diag/unity-gotfix36/jadx.txt 2>&1 || true
+          find work/src2 -type f -name '*.java' > diag/unity-gotfix36/java-files.txt 2>/dev/null || true
+          wc -l diag/unity-gotfix36/java-files.txt >> diag/unity-gotfix36/jadx.txt 2>&1 || true
+          grep -l -i -E 'AssetPack|assetpack' $(cat diag/unity-gotfix36/java-files.txt | head -5000) 2>/dev/null | head -80 > diag/unity-gotfix36/java-hits.txt || true
+          while read -r j; do cp "$j" diag/unity-gotfix36/java/ 2>/dev/null || true; done < diag/unity-gotfix36/java-hits.txt
+          for j in $(cat diag/unity-gotfix36/java-hits.txt); do echo "=== $j ==="; sed -n '1,300p' "$j"; done > diag/unity-gotfix36/wrapper-java.txt 2>&1 || true
+          ls work/src2/sources/com/unity3d/player 2>/dev/null | head -200 > diag/unity-gotfix36/player-classes.txt || true
+          wc -c diag/unity-gotfix36/*.txt 2>/dev/null | tail -30 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot36-analysis
+          path: diag/unity-gotfix36/
+          retention-days: 7
+      - name: Commit analysis
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag/unity-gotfix36 || true
+          git commit -m "Add unity GOT fixup 36 wrapper decompile report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
