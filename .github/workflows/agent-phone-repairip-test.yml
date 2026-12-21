@@ -1,0 +1,104 @@
+name: Agent phone RePairip test
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-repairip-test.yml'
+      - 'mobile/runtime/android/repairip/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download candidate APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          gh release download fluxrec-android-phone-v1 --pattern 'part-*' --dir parts --clobber
+          cat parts/part-* > candidate.apk
+          rm -rf parts
+          ls -l candidate.apk
+          sha256sum candidate.apk
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+          test "$(docker exec control getprop ro.product.cpu.abilist)" = arm64-v8a
+      - name: Install and launch
+        run: |
+          set -euo pipefail
+          mkdir -p diag/repairip-test
+          os() { docker exec --user 2000 control "$@"; }
+          session=$(os cmd package install-create | tr -dc '0-9')
+          [[ $session =~ ^[0-9]+$ ]]
+          docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s candidate.apk)" "$session" base.apk - < candidate.apk | tee diag/repairip-test/write.log
+          grep -q '^Success' diag/repairip-test/write.log
+          os cmd package install-commit "$session" | tee diag/repairip-test/install.log
+          grep -qx Success diag/repairip-test/install.log
+          os pm path "$PKG" | tee -a diag/repairip-test/install.log
+          docker exec control sh -c 'ls -l /data/app/*/com.AgainstGravity.RecRoom*/lib/arm64' | tee diag/repairip-test/libs.log || true
+          os logcat -c -b all || true
+          timeout 90 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/repairip-test/start.log || true
+          sleep 60
+          os logcat -d -b crash > diag/repairip-test/crash.log || true
+          os logcat -d -b main -b system > diag/repairip-test/main.log || true
+          os dumpsys activity activities > diag/repairip-test/activities.log || true
+          os dumpsys activity exit-info "$PKG" > diag/repairip-test/exit.log || true
+          grep -E 'topResumedActivity|mResumedActivity' diag/repairip-test/activities.log || true
+          grep -Ei 'pairip|ExecuteProgram|VMRunner|SignatureCheck|LicenseActivity|LicenseCheck|vending|tamper|integrity|FATAL EXCEPTION|Fatal signal|Unable to start activity|has died|AndroidRuntime|UnsatisfiedLink|dlopen' diag/repairip-test/crash.log diag/repairip-test/main.log | cut -c1-260 | head -200 || true
+          os screencap -p /sdcard/screen.png || true
+          docker cp control:/sdcard/screen.png diag/repairip-test/screen.png || true
+          rm -f candidate.apk
+      - name: Record verdict
+        if: always()
+        run: |
+          set +e
+          mkdir -p diag/repairip-test
+          out=diag/repairip-test/verdict.txt
+          : > "$out"
+          grep -E 'topResumedActivity|mResumedActivity' diag/repairip-test/activities.log >> "$out" 2>/dev/null
+          if grep -Eq 'ResumedActivity.*com\.AgainstGravity\.RecRoom/' diag/repairip-test/activities.log 2>/dev/null; then
+            echo 'PASS: translated game activity is foreground' >> "$out"
+          else
+            echo 'FAIL: game activity is not foreground' >> "$out"
+          fi
+          if grep -Fq 'APP CRASH' diag/repairip-test/exit.log 2>/dev/null; then
+            echo 'FAIL: app crash recorded' >> "$out"
+          fi
+          grep -Ei 'UnsatisfiedLink|dlopen|pairip|FATAL EXCEPTION|Fatal signal' diag/repairip-test/crash.log diag/repairip-test/main.log 2>/dev/null | cut -c1-240 | head -20 >> "$out"
+          cat "$out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: repairip-test-report
+          path: diag/repairip-test/
+          retention-days: 7
+      - name: Commit test report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/repairip-test || true
+          git commit -m "Add RePairip test report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
