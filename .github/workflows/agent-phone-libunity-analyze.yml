@@ -1,0 +1,206 @@
+name: Agent phone libunity analyze
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-libunity-analyze.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install capstone pyelftools
+        run: python3 -m pip install capstone pyelftools
+      - name: Download candidate
+        run: |
+          set -euo pipefail
+          mkdir -p cand diag/libunity-analyze
+          gh release download fluxrec-android-phone-v1 --pattern 'part-*' --dir cand --clobber
+          cat cand/part-* > candidate.apk
+          rm -rf cand
+          ls -l candidate.apk
+      - name: Analyze libunity
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, math, struct, zipfile
+          from capstone import Cs, CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN
+          from elftools.elf.elffile import ELFFile
+          from elftools.elf.dynamic import DynamicSection
+          OUT = []
+          def log(s):
+              OUT.append(str(s))
+          def flush():
+              open('diag/libunity-analyze/report.txt', 'w').write(chr(10).join(OUT) + chr(10))
+          try:
+              with zipfile.ZipFile('candidate.apk') as z:
+                  names = z.namelist()
+                  data = z.read('lib/arm64-v8a/libunity.so')
+                  pairip = z.read('lib/arm64-v8a/libpairipcore.so') if 'lib/arm64-v8a/libpairipcore.so' in names else b''
+              log('libunity size=%d sha256=%s' % (len(data), hashlib.sha256(data).hexdigest()))
+              log('pairipcore size=%d' % len(pairip))
+              open('libunity.so', 'wb').write(data)
+              elf = ELFFile(io.BytesIO(data))
+              segs = []
+              for seg in elf.iter_segments():
+                  if seg['p_type'] == 'PT_LOAD':
+                      segs.append((seg['p_vaddr'], seg['p_offset'], seg['p_filesz'], seg['p_memsz'], seg['p_flags']))
+                      log('LOAD vaddr=0x%x off=0x%x filesz=0x%x memsz=0x%x flags=0x%x' % segs[-1])
+                  elif seg['p_type'] == 'PT_DYNAMIC':
+                      log('DYNAMIC off=0x%x size=0x%x' % (seg['p_offset'], seg['p_filesz']))
+              def v2o(va):
+                  for v, o, f, m, fl in segs:
+                      if v <= va < v + f:
+                          return o + (va - v)
+                  return None
+              def rva(va, n):
+                  o = v2o(va)
+                  if o is None:
+                      return b''
+                  return data[o:o + n]
+              for sec in elf.iter_sections():
+                  log('SEC %-22s type=%-16s addr=0x%x off=0x%x size=0x%x flags=0x%x' % (sec.name, sec['sh_type'], sec['sh_addr'], sec['sh_offset'], sec['sh_size'], sec['sh_flags']))
+              dyn = {}
+              for sec in elf.iter_sections():
+                  if isinstance(sec, DynamicSection):
+                      for tag in sec.iter_tags():
+                          t = tag.entry.d_tag
+                          if t in ('DT_INIT', 'DT_FINI', 'DT_INIT_ARRAY', 'DT_INIT_ARRAYSZ', 'DT_FINI_ARRAY', 'DT_FINI_ARRAYSZ', 'DT_PREINIT_ARRAY', 'DT_PREINIT_ARRAYSZ'):
+                              dyn[t] = tag.entry.d_val
+                              log('DYN %s = 0x%x' % (t, tag.entry.d_val))
+              md = Cs(CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN)
+              md.skipdata = True
+              def disasm(va, n, label, maxn=60):
+                  blob = rva(va, n)
+                  log('=== disasm %s va=0x%x nbytes=%d' % (label, va, len(blob)))
+                  c = 0
+                  for a, sz, mn, ops in md.disasm_lite(blob, va):
+                      log('  0x%x: %-9s %s' % (a, mn, ops))
+                      c += 1
+                      if c >= maxn:
+                          break
+                  log('  (lines=%d)' % c)
+              if 'DT_INIT' in dyn:
+                  disasm(dyn['DT_INIT'], 256, 'DT_INIT', 60)
+              ia = dyn.get('DT_INIT_ARRAY', 0)
+              isz = dyn.get('DT_INIT_ARRAYSZ', 0)
+              if ia:
+                  o = v2o(ia)
+                  log('INIT_ARRAY va=0x%x off=0x%x sz=0x%x' % (ia, o or 0, isz))
+                  if o is not None:
+                      vals = struct.unpack_from('<%dQ' % (isz // 8), data, o)
+                      log('entries=%s' % ','.join(hex(v) for v in vals))
+                      for i, v in enumerate(vals[:8]):
+                          if v:
+                              log(' init[%d].head=%s' % (i, rva(v, 16).hex()))
+                              disasm(v, 128, 'init[%d]' % i, 30)
+              log('crash-site bytes 0x62d5c0: ' + rva(0x62d5c0, 0x160).hex())
+              disasm(0x62d5c0, 0x160, 'crash-site', 70)
+              dynsym = elf.get_section_by_name('.dynsym')
+              if dynsym:
+                  for sym in dynsym.iter_symbols():
+                      v = sym['st_value']
+                      if 0x62b000 <= v <= 0x62f000:
+                          log('SYM %s 0x%x size=%d' % (sym.name, v, sym['st_size']))
+              tsec = elf.get_section_by_name('.text')
+              ta, to, ts = tsec['sh_addr'], tsec['sh_offset'], tsec['sh_size']
+              log('.text va=0x%x off=0x%x size=0x%x' % (ta, to, ts))
+              def page_info(off, va):
+                  page = data[off:off + 0x1000]
+                  fr = [0] * 256
+                  for b in page:
+                      fr[b] += 1
+                  ent = -sum((c / len(page)) * math.log2(c / len(page)) for c in fr if c)
+                  nbytes = 0
+                  for a, sz, mn, ops in md.disasm_lite(page[:512], va):
+                      if mn == '.byte':
+                          break
+                      nbytes += sz
+                  return ent, nbytes
+              n = 0
+              for i in range(0, ts, 0x10000):
+                  off = to + i
+                  if off + 0x1000 > len(data):
+                      break
+                  ent, nb = page_info(off, ta + i)
+                  log('page +0x%06x va=0x%x ent=%.3f decoded_first512=%d' % (i, ta + i, ent, nb))
+                  n += 1
+                  if n >= 40:
+                      break
+              got_va = None
+              for sec in elf.iter_sections():
+                  if sec.name == '.rela.plt':
+                      for r in sec.iter_relocations():
+                          sym = dynsym.get_symbol(r['r_info_sym']) if dynsym else None
+                          if sym and sym.name == 'ExecuteProgram':
+                              got_va = r['r_offset']
+                              log('ExecuteProgram GOT=0x%x' % got_va)
+              stub = None
+              if got_va:
+                  for pname in ('.plt', '.plt.sec'):
+                      ps = elf.get_section_by_name(pname)
+                      if not ps:
+                          continue
+                      pva, poff, psz = ps['sh_addr'], ps['sh_offset'], ps['sh_size']
+                      page = None
+                      for a, sz, mn, ops in md.disasm_lite(data[poff:poff + psz], pva):
+                          if mn == 'adrp':
+                              try:
+                                  page = int(ops.split(',')[1].strip().lstrip('#'), 16)
+                              except Exception:
+                                  page = None
+                          elif mn in ('add', 'ldr') and page is not None and '#' in ops:
+                              s = ops.rsplit('#', 1)[1]
+                              s = ''.join(ch for ch in s if ch in '0123456789abcdef')
+                              try:
+                                  imm = int(s, 16)
+                              except Exception:
+                                  continue
+                              if page + imm == got_va:
+                                  stub = pva + ((a - pva) // 16) * 16
+                                  log('PLT hit GOT at 0x%x (%s %s) stub=0x%x in %s' % (a, mn, ops, stub, pname))
+              if stub:
+                  hits = []
+                  for a, sz, mn, ops in md.disasm_lite(data[to:to + ts], ta):
+                      if mn == 'bl' and ops.startswith('#'):
+                          try:
+                              t = int(ops[1:], 16)
+                          except Exception:
+                              continue
+                          if t == stub:
+                              hits.append(a)
+                  log('BL to ExecuteProgramplt count=%d first=%s' % (len(hits), ','.join(hex(x) for x in hits[:40])))
+              flush()
+          except Exception as e:
+              import traceback
+              log('ERROR ' + repr(e))
+              log(traceback.format_exc())
+              flush()
+          print(chr(10).join(OUT[-60:]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: libunity-analyze
+          path: diag/libunity-analyze/
+          retention-days: 7
+      - name: Commit analysis
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/libunity-analyze || true
+          git commit -m 'Add libunity analysis report' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
