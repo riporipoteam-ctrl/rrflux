@@ -5,6 +5,9 @@ on:
     branches: [agent/android-phone-strings]
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 jobs:
   strings:
     runs-on: ubuntu-latest
@@ -25,12 +28,13 @@ jobs:
           test -n "$base"
           echo "base=$base ($(stat -c %s "$base") bytes)"
           unzip -q -o "$base" 'assets/*' -d assets-out
+          { echo "xapk=$xapk"; echo "base=$base"; ls -l assets-out/assets | head -80; } > diag/phone/vmstr/assets-info.txt
           ls -lh assets-out/assets | head -60
       - name: Build pairipcore-vm and test decode keys
         run: |
           set -euo pipefail
           git clone --depth 1 https://github.com/MatrixEditor/pairipcore-vm.git "$RUNNER_TEMP/pairip-vm"
-          cargo build --release --manifest-path "$RUNNER_TEMP/pairip-vm/Cargo.toml"
+          cargo build --release --manifest-path "$RUNNER_TEMP/pairip-vm/Cargo.toml" 2>&1 | tail -5
           bin=$(find "$RUNNER_TEMP/pairip-vm/target/release" -maxdepth 1 -type f -perm -100 -name 'pairip' | head -1)
           test -n "$bin"
           KEYHEX=$(python3 - "$RUNNER_TEMP/pairip-vm/pairipcore/strings.py" <<'PY'
@@ -44,20 +48,18 @@ jobs:
               print("")
           PY
           )
-          echo "universal key hex length: ${#KEYHEX}"
+          { echo "tool=$bin"; echo "universal_key_hex_len=${#KEYHEX}"; } > diag/phone/vmstr/decode-info.txt
           for f in assets-out/assets/*; do
             [ -f "$f" ] || continue
             magic=$(od -An -tx1 -N4 "$f" | tr -d ' \n')
+            echo "$magic $(basename "$f") $(stat -c %s "$f")" >> diag/phone/vmstr/decode-info.txt
             [ "$magic" = "00494150" ] || continue
             name=$(basename "$f")
-            echo "== $name == ($(stat -c %s "$f") bytes)"
             "$bin" find-key "$f" > "diag/phone/vmstr/$name.key.txt" 2>&1 || true
-            head -8 "diag/phone/vmstr/$name.key.txt" || true
             if [ -n "$KEYHEX" ]; then
-              "$bin" strings "$f" -K "$KEYHEX" --show-addr > "diag/phone/vmstr/$name.ukeys.txt" 2> "diag/phone/vmstr/$name.err.txt" || true
-              echo "universal-key strings lines: $(wc -l < "diag/phone/vmstr/$name.ukeys.txt")"
-              head -12 "diag/phone/vmstr/$name.ukeys.txt" || true
-              head -2 "diag/phone/vmstr/$name.err.txt" || true
+              "$bin" strings "$f" -K "$KEYHEX" --show-addr > "diag/phone/vmstr/$name.ukeys.txt" 2> "$RUNNER_TEMP/ukeys.err" || true
+              wc -l "diag/phone/vmstr/$name.ukeys.txt" >> diag/phone/vmstr/decode-info.txt
+              head -40 "diag/phone/vmstr/$name.ukeys.txt" >> diag/phone/vmstr/decode-info.txt
             fi
           done
           for f in diag/phone/vmstr/*.ukeys.txt; do
@@ -67,7 +69,6 @@ jobs:
               *) head -40 "$f" > "$f.trim" && mv "$f.trim" "$f" ;;
             esac
           done
-          rm -f diag/phone/vmstr/*.err.txt
           ls -l diag/phone/vmstr | head -80
       - name: Commit results
         if: always()
