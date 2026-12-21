@@ -133,6 +133,50 @@ def strip_workmanager_auto_init(decoded: Path) -> None:
         print("manifest: WorkManagerInitializer meta-data not found", flush=True)
 
 
+def patch_get_identifier_types(decoded: Path) -> None:
+    """UnityPlayer passes a PairIP vault field as the defType argument of
+    Resources.getIdentifier(name, type, package). With a placeholder there the
+    lookup returns 0 and getString(0) throws Resources$NotFoundException, so
+    replace that vault sget with the literal type when it feeds getIdentifier."""
+    sget_re = re.compile(
+        r"^(\s*)sget-object\s+(v\d+|p\d+),\s+L[^;]+;->[^:]+:Ljava/lang/String;\s*$"
+    )
+    inv_re = re.compile(
+        r"Resources;->getIdentifier\(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;\)I"
+    )
+    total = 0
+    affected = 0
+    for smali in sorted(decoded.glob("smali*")):
+        for path in sorted(smali.rglob("*.smali")):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if "getIdentifier" not in text:
+                continue
+            lines = text.splitlines(keepends=True)
+            changed = 0
+            for i, raw in enumerate(lines):
+                m = sget_re.match(raw.rstrip("\r\n"))
+                if not m:
+                    continue
+                indent, reg = m.group(1), m.group(2)
+                for j in range(i + 1, min(i + 4, len(lines))):
+                    nxt = lines[j].strip()
+                    if not nxt or nxt.startswith("#"):
+                        continue
+                    if nxt.startswith("invoke-") and inv_re.search(nxt):
+                        m2 = re.search(r"\{(.+?)\}", nxt)
+                        if m2:
+                            args = [a.strip() for a in m2.group(1).split(",")]
+                            if len(args) >= 4 and args[2] == reg:
+                                lines[i] = f'{indent}const-string {reg}, "string"\n'
+                                changed += 1
+                    break
+            if changed:
+                path.write_text("".join(lines), encoding="utf-8")
+                total += changed
+                affected += 1
+    print(f'smali: hardcoded getIdentifier type to "string" at {total} sites in {affected} files', flush=True)
+
+
 def replace_method(text: str, signature: str, body: str) -> str:
     pattern = re.compile(r"\.method [^\n]*" + re.escape(signature) + r"\n.*?\n\.end method", re.S)
     new_text, count = pattern.subn(lambda _m: body, text, count=1)
@@ -211,6 +255,7 @@ def main() -> None:
     print("smali: LicenseClient.initializeLicenseCheck -> set FULL_CHECK_OK and return", flush=True)
 
     initialize_string_vaults(decoded)
+    patch_get_identifier_types(decoded)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     if args.out.exists():
