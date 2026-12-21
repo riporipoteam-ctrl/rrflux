@@ -1,0 +1,56 @@
+name: Agent CF crash ctx
+
+on:
+  push:
+    branches: [agent/cf-usage]
+    paths:
+      - '.github/workflows/agent-cf-usage-crash.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  ctx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/cf-usage
+      - name: Extract crash context from gotfix4 main.log
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, os, base64, re
+          tok = os.environ['GH_TOKEN']
+          url = 'https://api.github.com/repos/riporipoteam-ctrl/rrflux/contents/diag/unity-gotfix4/main.log?ref=12a63513281cf8f0dafd6412dd9b69e4891ee4a3'
+          req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json'})
+          data = json.load(urllib.request.urlopen(req))
+          text = base64.b64decode(data['content']).decode('utf-8', 'replace')
+          lines = text.splitlines()
+          keys = re.compile(r'(Fatal signal|SIGSEGV|SIGILL|SIGABRT|SIGBUS|Abort message|backtrace:|tombstone|Fatal exception|>>> |\s#0[0-9] |Crash|FATAL)', re.I)
+          hits = [i for i, l in enumerate(lines) if keys.search(l)]
+          out = []
+          seen = set()
+          for i in hits[-120:]:
+              for j in range(max(0, i - 2), min(len(lines), i + 3)):
+                  if j not in seen:
+                      seen.add(j)
+                      out.append(str(j) + ': ' + lines[j])
+          tail = [str(i) + ': ' + lines[i] for i in range(max(0, len(lines) - 80), len(lines))]
+          body = 'TOTAL_LINES ' + str(len(lines)) + ' HITS ' + str(len(hits)) + '\n' + '\n'.join(out)[-60000:] + '\n===== TAIL =====\n' + '\n'.join(tail)[-20000:]
+          os.makedirs('diag/cf-usage', exist_ok=True)
+          open('diag/cf-usage/crash-ctx.txt', 'w').write(body)
+          print(body[:2500])
+          PY
+      - name: Commit ctx
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/cf-usage || true
+          git commit -m "Add crash ctx report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
