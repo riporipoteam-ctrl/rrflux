@@ -119,60 +119,87 @@ asset LpUoLcUR5A5Bdyhf size=104653 head=0049415002000000 IAP2
   offset b'VMRunner': -1
   offset b'executeVM': -1
   offset b'dex\n': -1
-pairip-probe:
-dumped com/google/firebase/installations/FirebaseInstallationsRegistrar.smali from smali_classes2
-dumped com/google/firebase/platforminfo/LibraryVersionComponent.smali from smali_classes2
-dumped com/google/firebase/platforminfo/LibraryVersion.smali from smali_classes2
-dumped com/google/firebase/platforminfo/AutoValue_LibraryVersion.smali from smali_classes2
-dumped com/google/firebase/installations/BuildConfig.smali from smali_classes2
-dumped com/pairip/VmDecryptor.smali from smali
-dumped com/pairip/InitContextProvider.smali from smali
-dumped com/pairip/Utils.smali from smali
-dumped androidx/core/content/res/xCK/ZyfWrxBL.smali from smali
-refs to ZyfWrxBL in smali/androidx/print/PrintHelper$1.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->WIGolwmUgYr:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/privacysandbox/ads/adservices/adselection/GetAdSelectionDataRequest.smali (1): sget-object v1, Landroidx/core/content/res/xCK/ZyfWrxBL;->QrohKlS:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/core/graphics/BlendModeCompat.smali (1): sget-object v1, Landroidx/core/content/res/xCK/ZyfWrxBL;->ELA:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/core/graphics/BitmapKt.smali (1): sget-object p5, Landroidx/core/content/res/xCK/ZyfWrxBL;->DTmFSIGcJiRgF:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/core/graphics/drawable/IconCompat.smali (1): sget-object v1, Landroidx/core/content/res/xCK/ZyfWrxBL;->yRLFyy:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/core/content/res/xCK/ZyfWrxBL.smali (1): .class public Landroidx/core/content/res/xCK/ZyfWrxBL;
-refs to ZyfWrxBL in smali/androidx/work/impl/WorkDatabase_Impl$1.smali (1): sget-object v16, Landroidx/core/content/res/xCK/ZyfWrxBL;->tulGgIi:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/work/impl/utils/futures/AbstractFuture.smali (1): sget-object v1, Landroidx/core/content/res/xCK/ZyfWrxBL;->lCESmF:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/room/util/FtsTableInfo.smali (1): sget-object v1, Landroidx/core/content/res/xCK/ZyfWrxBL;->zIzsKztI:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/fragment/app/FragmentFactory.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->LebJ:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/fragment/app/Fragment.smali (1): sget-object v2, Landroidx/core/content/res/xCK/ZyfWrxBL;->EcCMGSsJoS:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/media3/exoplayer/StreamVolumeManager.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->rvomBONSKpgkVRl:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/media3/common/util/MediaFormatUtil.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->qrhgmllbhQXyo:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/media3/exoplayer/mediacodec/MediaCodecUtil.smali (1): sget-object p1, Landroidx/core/content/res/xCK/ZyfWrxBL;->pAXDb:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/media3/exoplayer/drm/FrameworkMediaDrm.smali (1): sget-object v4, Landroidx/core/content/res/xCK/ZyfWrxBL;->ThH:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/media3/exoplayer/video/MediaCodecVideoRenderer.smali (1): sget-object p1, Landroidx/core/content/res/xCK/ZyfWrxBL;->FabZ:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/media3/exoplayer/dash/manifest/DashManifestParser.smali (1): sget-object v1, Landroidx/core/content/res/xCK/ZyfWrxBL;->LIjtIsGChkn:Ljava/lang/String;
-refs to ZyfWrxBL in smali/androidx/media3/extractor/text/webvtt/WebvttCueParser.smali (1): sget-object v3, Landroidx/core/content/res/xCK/ZyfWrxBL;->YQzXHzvH:Ljava/lang/String;
-refs to ZyfWrxBL in smali/com/android/billingclient/api/ProductDetails$OneTimePurchaseOfferDetails$DiscountDisplayInfo$DiscountAmount.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->WGemZZIs:Ljava/lang/String;
-refs to ZyfWrxBL in smali/com/android/billingclient/api/zzce.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->VNVA:Ljava/lang/String;
-refs to ZyfWrxBL in smali/com/google/android/datatransport/cct/CCTDestination.smali (1): sget-object v1, Landroidx/core/content/res/xCK/ZyfWrxBL;->brkwrkJzVOHjTEg:Ljava/lang/String;
-refs to ZyfWrxBL in smali/com/google/android/datatransport/runtime/backends/BackendResponse$Status.smali (1): sget-object v3, Landroidx/core/content/res/xCK/ZyfWrxBL;->DGIEOIBqSYcqd:Ljava/lang/String;
-refs to ZyfWrxBL in smali/com/google/android/gms/measurement/internal/zzaw.smali (1): sget-object v9, Landroidx/core/content/res/xCK/ZyfWrxBL;->bYYUnBYVK:Ljava/lang/String;
-refs to ZyfWrxBL in smali/com/google/android/gms/measurement/internal/zzio.smali (1): sget-object v6, Landroidx/core/content/res/xCK/ZyfWrxBL;->KVXV:Ljava/lang/String;
-refs to ZyfWrxBL in smali/com/google/android/gms/internal/measurement/zzlb.smali (1): sget-object v3, Landroidx/core/content/res/xCK/ZyfWrxBL;->UUEeiFNRoajxAg:Ljava/lang/String;
-refs to ZyfWrxBL in smali/com/google/android/gms/common/images/Size.smali (1): sget-object p0, Landroidx/core/content/res/xCK/ZyfWrxBL;->tMpN:Ljava/lang/String;
-refs to ZyfWrxBL in smali/com/google/android/gms/auth/api/signin/GoogleSignInAccount.smali (1): sget-object v1, Landroidx/core/content/res/xCK/ZyfWrxBL;->dLTmFAqOCX:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/okhttp3/Request$Builder.smali (1): sget-object v1, Landroidx/core/content/res/xCK/ZyfWrxBL;->fyieukUZiBf:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/okio/JvmSystemFileSystem.smali (1): sget-object p2, Landroidx/core/content/res/xCK/ZyfWrxBL;->tCKNYKqz:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/okio/Pipe$sink$1.smali (1): sget-object v2, Landroidx/core/content/res/xCK/ZyfWrxBL;->sdO:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/kotlin/text/StringsKt___StringsKt.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->eOuHE:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/kotlin/collections/ArraysKt___ArraysKt.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->xGglVRHm:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/kotlin/ranges/RangesKt___RangesKt.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->OoKdcgbIn:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/kotlin/collections/unsigned/UArraysKt___UArraysJvmKt.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->BPIWLntYmtyyhJP:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/kotlin/collections/unsigned/UArraysKt___UArraysKt.smali (3): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->dJFWdxkZ:Ljava/lang/String; | sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->BgImKeIqIgOP:Ljava/lang/String; | sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->WFcjZHWvjunGM:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/kotlinx/coroutines/CancellableContinuationImpl.smali (1): sget-object v2, Landroidx/core/content/res/xCK/ZyfWrxBL;->bSBpaCEqzcgmt:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/kotlinx/coroutines/flow/FlowKt__ZipKt$combineTransform$$inlined$combineTransformUnsafe$FlowKt__ZipKt$2$1.smali (1): sget-object v0, Landroidx/core/content/res/xCK/ZyfWrxBL;->JLQewtYUYHx:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/org/webrtc/SessionDescription$Type.smali (1): sget-object v1, Landroidx/core/content/res/xCK/ZyfWrxBL;->HEwUckrpH:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/com/google/common/primitives/SignedBytes.smali (1): sget-object p0, Landroidx/core/content/res/xCK/ZyfWrxBL;->JyMwGCBEhFGl:Ljava/lang/String;
-refs to ZyfWrxBL in smali_classes2/com/google/firebase/dynamiclinks/FirebaseDynamicLinksKt.smali (1): sget-object p1, Landroidx/core/content/res/xCK/ZyfWrxBL;->vPbRTjE:Ljava/lang/String;
-files referencing ZyfWrxBL: 40
-static String fields declared null and never written: 1 in 1 classes
-  smali_classes2/com/google/gson/Gson.smali: DEFAULT_DATE_PATTERN
-disasm around 0x5d784 saved (2953 chars)
+libunity-probe: extracted config.arm64_v8a.apk:lib/arm64-v8a/libunity.so -> 27674992 bytes
+readelf=/usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf objdump=/usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump
+
+== readelf -S ==
+There are 29 section headers, starting at offset 0x1a64230:
+
+Section Headers:
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] .note.android.ident NOTE          0000000001a6c000 1a5c000 000098 00   A  0   0  4
+  [ 2] .note.gnu.build-id NOTE           0000000001a6c098 1a5c098 000024 00   A  0   0  4
+  [ 3] .dynsym           DYNSYM          0000000001a6c100 1a5c100 004368 18   A  8   1  8
+  [ 4] .gnu.version      VERSYM          0000000001a70470 1a60470 00059e 02   A  3   0  2
+  [ 5] .gnu.version_r    VERNEED         0000000001a70a10 1a60a10 000060 00   A  8   3  4
+  [ 6] .gnu.hash         GNU_HASH        00000000000060d0 0060d0 000d9c 00   A  3   0  8
+  [ 7] .hash             HASH            0000000001a70a70 1a60a70 00199c 04   A  3   0  4
+  [ 8] .dynstr           STRTAB          0000000000008b24 008b24 005c74 00   A  0   0  1
+  [ 9] .rela.dyn         RELA            000000000000e798 00e798 163b48 18   A  3   0  8
+  [10] .rela.plt         RELA            00000000001722e0 1722e0 0023d0 18  AI  3  22  8
+  [11] .rodata           PROGBITS        0000000000175980 175980 201165 00 AMS  0   0 64
+  [12] .gcc_except_table PROGBITS        0000000000376ae8 376ae8 0034e4 00   A  0   0  4
+  [13] .eh_frame_hdr     PROGBITS        0000000000379fcc 379fcc 090404 00   A  0   0  4
+  [14] .eh_frame         PROGBITS        000000000040a3d0 40a3d0 22124c 00   A  0   0  8
+  [15] .text             PROGBITS        000000000062c620 62b620 128d248 00  AX  0   0 16
+  [16] .plt              PROGBITS        00000000018b9870 18b8870 002470 00  AX  0   0 16
+  [17] .data.rel.ro      PROGBITS        00000000018bcce0 18bace0 07bd08 00  WA  0   0 16
+  [18] .fini_array       FINI_ARRAY      00000000019389e8 19369e8 000010 00  WA  0   0  8
+  [19] .init_array       INIT_ARRAY      00000000019389f8 19369f8 000e60 00  WA  0   0  8
+  [20] .dynamic          DYNAMIC         0000000001a78000 1a64000 000230 10  WA  8   0  8
+  [21] .got              PROGBITS        0000000001939a68 1937a68 002f10 00  WA  0   0  8
+  [22] .got.plt          PROGBITS        000000000193c978 193a978 001240 00  WA  0   0  8
+  [23] .data             PROGBITS        000000000193ebc0 193bbc0 01c5a0 00  WA  0   0 16
+  [24] .bss              NOBITS          000000000195b180 1958160 0f9cf0 00  WA  0   0 64
+  [25] .comment          PROGBITS        0000000000000000 1958160 00021c 01  MS  0   0  1
+  [26] .shstrtab         STRTAB          0000000000000000 195837c 00011f 00      0   0  1
+  [27] .note.unity       NOTE            0000000000000000 195849b 000038 00      0   0  1
+  [28] .gnu_debuglink    PROGBITS        0000000000000000 19584d4 000014 00      0   0  4
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  R (retain), p (processor specific)
+
+
+== relocations mentioning ExecuteProgram/pairipcore ==
+0000000001a5c000  000000e500000402 R_AARCH64_JUMP_SLOT    0000000000000000 ExecuteProgram + 0
+
+== dynsym entries near crash / ExecuteProgram ==
+   229: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND ExecuteProgram
+   230: 000000000062cd50     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZ_3_NEON
+   238: 000000000062d03c     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZN_5_NEON
+   244: 000000000062c6e4     0 NOTYPE  GLOBAL DEFAULT    15 _s_SkinVertices_NoNormals_NEON
+   247: 000000000062d33c     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZNT_5_NEON
+   255: 000000000062c8d0     0 NOTYPE  GLOBAL DEFAULT    15 _s_SkinVertices2Bones_Tangents_NEON
+   263: 000000000062c980     0 NOTYPE  GLOBAL DEFAULT    15 _s_SkinVertices4Bones_NEON
+   267: 000000000062cd00     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZ_2_NEON
+   275: 000000000062cfe0     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZN_4_NEON
+   289: 000000000062d2b0     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZNT_4_NEON
+   312: 000000000062c730     0 NOTYPE  GLOBAL DEFAULT    15 _s_SkinVertices_Tangents_NEON
+   313: 000000000062cca8     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZ_1_NEON
+   322: 000000000062cf7c     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZN_3_NEON
+   332: 000000000062d22c     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZNT_3_NEON
+   338: 000000000062d3c0     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformSpriteVertices_XYZ_NEON
+   347: 000000000062c848     0 NOTYPE  GLOBAL DEFAULT    15 _s_SkinVertices2Bones_NoNormals_NEON
+   367: 000000000062cc60     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZ_0_NEON
+   377: 000000000062cf1c     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZN_2_NEON
+   389: 000000000062d1ac     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZNT_2_NEON
+   398: 000000000062d408     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformSpriteVertices_XYZN_NEON
+   427: 000000000062ceb4     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZN_1_NEON
+   436: 000000000062d120     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZNT_1_NEON
+   444: 000000000062ca70     0 NOTYPE  GLOBAL DEFAULT    15 _s_SkinVertices4Bones_NoNormals_NEON
+   467: 000000000062d4d4     0 NOTYPE  GLOBAL DEFAULT    15 _MultiplyMatrices4x4_NEON
+   477: 000000000062ce54     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZN_0_NEON
+   486: 000000000062d0a0     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZNT_0_NEON
+   513: 000000000062d4c0     0 NOTYPE  GLOBAL DEFAULT    15 _CopyMatrix4x4_NEON
+   530: 000000000062c7ac     0 NOTYPE  GLOBAL DEFAULT    15 _s_SkinVertices2Bones_NEON
+   576: 000000000062cb48     0 NOTYPE  GLOBAL DEFAULT    15 _s_SkinVertices4Bones_Tangents_NEON
+   621: 000000000062c680     0 NOTYPE  GLOBAL DEFAULT    15 _s_SkinVertices_NEON
+   633: 000000000062ce00     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformVertices_Strided_XYZ_5_NEON
+   646: 000000000062d45c     0 NOTYPE  GLOBAL DEFAULT    15 _s_TransformSpriteVertices_XYZNT_NEON
+   651: 000000000062d53c     0 NOTYPE  GLOBAL DEFAULT    15 _MultiplyMatrixArrayWithBase4x4_NEON
 app class: pairip Application super is android/app/Application; keeping android.app.Application
 startup-launcher: work-pairip/decoded/smali/com/pairip/StartupLauncher.smali launch -> no-op
 I: Using Apktool 3.0.3 on com.AgainstGravity.RecRoom.apk with 4 threads
@@ -184,7 +211,7 @@ I: Importing assets...
 I: Importing unknown files...
 I: Built apk into: work-pairip/base-patched-nostartup.apk
 startup-launcher: rebuilt work-pairip/base-patched-nostartup.apk (41683559 bytes)
-pairip stub: /home/runner/work/rrflux/rrflux/work-pairip/libpairipcore-stub.so (5232 bytes)
+pairip stub: /home/runner/work/rrflux/rrflux/work-pairip/libpairipcore-stub.so (5736 bytes)
 Verifies
 Verified using v1 scheme (JAR signing): false
 Verified using v2 scheme (APK Signature Scheme v2): true
@@ -218,4 +245,4 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: 30794c2222bc058dd4f16a5b1d055f7f0f13fe2a803af4f6660a8ad979ea9a83
+SHA-256: f71ad2fc5b80aeffc0cbb662759092fd8b3f8f13dd39013bef73f741242902e2
