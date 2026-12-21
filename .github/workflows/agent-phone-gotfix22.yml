@@ -1,0 +1,115 @@
+name: Agent phone gotfix22 stall probe
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix22.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Find gotfix20 run id
+        id: find
+        run: |
+          set -euo pipefail
+          rid=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/riporipoteam-ctrl/rrflux/actions/workflows/agent-phone-gotfix20.yml/runs?per_page=1&branch=agent/android-phone-patch" | python3 -c "import sys,json; print(json.load(sys.stdin)['workflow_runs'][0]['id'])")
+          echo "run_id=$rid" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot20-candidate
+          run-id: ${{ steps.find.outputs.run_id }}
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Pick candidate APK
+        run: |
+          set -euo pipefail
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          ls -l candidate.apk
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+      - name: Install and probe stall
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix22
+          os() { docker exec --user 1000 control "$@"; }
+          os logcat -c -b all || true
+          session=$(docker exec --user 1000 control cmd package install-create | tr -dc '0-9')
+          docker exec -i --user 1000 control cmd package install-write -S "$(stat -c %s candidate.apk)" "$session" base.apk - < candidate.apk | tee diag/unity-gotfix22/write.log
+          grep -q '^Success' diag/unity-gotfix22/write.log
+          docker exec --user 1000 control cmd package install-commit "$session" | tee diag/unity-gotfix22/install.log
+          grep -qx Success diag/unity-gotfix22/install.log
+          timeout 8 docker exec control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/unity-gotfix22/start.log || true
+          sleep 25
+          pid=$(docker exec control pidof "$PKG" | awk '{print $1}' || true)
+          echo "pid=$pid" | tee diag/unity-gotfix22/summary.txt
+          if [ -n "$pid" ]; then
+            docker exec control sh -c "cat /proc/$pid/task/*/stat 2>/dev/null | awk '{print \$2, \$3}' | sort | uniq -c | sort -rn | head -30" > diag/unity-gotfix22/threads.txt || true
+            docker exec control sh -c "kill -3 $pid" || true
+            sleep 3
+            docker exec control debuggerd -b "$pid" > diag/unity-gotfix22/backtrace.txt 2>&1 || true
+            head -400 diag/unity-gotfix22/backtrace.txt > diag/unity-gotfix22/backtrace-head.txt || true
+            docker exec control cat "/proc/$pid/status" > diag/unity-gotfix22/status.txt || true
+          fi
+          docker exec control logcat -d -b main -b system > diag/unity-gotfix22/full.log || true
+          tail -400 diag/unity-gotfix22/full.log > diag/unity-gotfix22/tail.log
+          grep -a -E 'Unity|RecRoom|FluxGOT|FluxStub|CRASH|SIGSEGV|Exception|ActivityTaskManager|ANR|WindowManager' diag/unity-gotfix22/full.log | tail -400 > diag/unity-gotfix22/verdict.txt || true
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -5 > diag/unity-gotfix22/focus.txt || true
+          docker exec control screencap -p /data/local/tmp/s22.png || true
+          docker cp control:/data/local/tmp/s22.png diag/unity-gotfix22/screen.png || true
+          python3 - <<'PY' | tee diag/unity-gotfix22/screen-stats.txt || true
+          try:
+              from PIL import Image
+              im = Image.open('diag/unity-gotfix22/screen.png').convert('RGB')
+              colors = im.getcolors(maxcolors=10000000) or []
+              colors.sort(reverse=True)
+              print('size', im.size, 'distinct', len(colors))
+              total = im.size[0] * im.size[1]
+              for c, rgb in colors[:15]:
+                  print(rgb, c, '%.2f%%' % (100.0 * c / total))
+          except Exception as e:
+              print('pil-fail', repr(e))
+          PY
+          rm -f diag/unity-gotfix22/full.log || true
+          wc -c diag/unity-gotfix22/* || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot22-probe-report
+          path: diag/unity-gotfix22/
+          retention-days: 7
+      - name: Commit probe report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag/unity-gotfix22 || true
+          git commit -m "Add unity GOT fixup 22 stall probe report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
