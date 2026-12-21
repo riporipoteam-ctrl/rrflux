@@ -66,7 +66,7 @@ def dump_diagnostics(decoded: Path, work: Path) -> None:
             for name in ("VMRunner.smali", "StartupLauncher.smali", "application/Application.smali", "SignatureCheck.smali", "licensecheck/LicenseClient.smali"):
                 src = pkg / name
                 if src.is_file():
-                    (diag / ("dump-" + name.replace("/", "_"))).write_text(src.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+                    (diag / ("dump-" + name.replace("/", "_")).replace("_", "_")).write_text(src.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
         refs: list[str] = []
         for smali in sorted(decoded.glob("smali*")):
             for f in smali.rglob("*.smali"):
@@ -195,6 +195,12 @@ def main() -> None:
         work = options.patched_base.parent
         decoded = work / "decoded"
         dump_diagnostics(decoded, work)
+        try:
+            import pairip_probe
+
+            pairip_probe.run(decoded, work, Path.cwd())
+        except Exception as exc:
+            print(f"pairip_probe failed: {exc!r}", flush=True)
         fix_manifest_application(decoded)
         new_base = patch_startup_launcher(options.patched_base)
         if new_base != options.patched_base:
