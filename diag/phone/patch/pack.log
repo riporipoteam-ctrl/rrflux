@@ -1,3 +1,4 @@
+pairip stub: /home/runner/work/rrflux/rrflux/work-pairip/libpairipcore-stub.so (5232 bytes)
 Verifies
 Verified using v1 scheme (JAR signing): false
 Verified using v2 scheme (APK Signature Scheme v2): true
@@ -31,4 +32,4 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: 24b5d2c52899c49d8541a64d27e07f5e1b7941d59be2ec603ce694e50a0768b9
+SHA-256: c0842ee31bd57ee965aada8e8928d39df4f9ffbe31721db8972755b07dd1095d
