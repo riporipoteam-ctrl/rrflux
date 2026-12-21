@@ -1,71 +1,26 @@
 --------- beginning of crash
-12-21 12:54:53.366  1917  1917 F libc    : Fatal signal 4 (SIGILL), code 1 (ILL_ILLOPC), fault addr 0xe18ae9111610 in tid 1917 (Gravity.RecRoom), pid 1917 (Gravity.RecRoom)
-12-21 12:54:53.517  1959  1959 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
-12-21 12:54:53.517  1959  1959 F DEBUG   : Build fingerprint: 'redroid/redroid_arm64_only/redroid_arm64_only:14/UD2A.240505.001.W1/eng.frank.20240527.152423:userdebug/test-keys'
-12-21 12:54:53.517  1959  1959 F DEBUG   : Revision: '0'
-12-21 12:54:53.517  1959  1959 F DEBUG   : ABI: 'arm64'
-12-21 12:54:53.517  1959  1959 F DEBUG   : Timestamp: 2026-12-21 12:54:53.398502036+0000
-12-21 12:54:53.517  1959  1959 F DEBUG   : Process uptime: 1s
-12-21 12:54:53.517  1959  1959 F DEBUG   : Cmdline: com.AgainstGravity.RecRoom
-12-21 12:54:53.517  1959  1959 F DEBUG   : pid: 1917, tid: 1917, name: Gravity.RecRoom  >>> com.AgainstGravity.RecRoom <<<
-12-21 12:54:53.517  1959  1959 F DEBUG   : uid: 10087
-12-21 12:54:53.517  1959  1959 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
-12-21 12:54:53.517  1959  1959 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
-12-21 12:54:53.517  1959  1959 F DEBUG   : signal 4 (SIGILL), code 1 (ILL_ILLOPC), fault addr 0x0000e18ae9111610
-12-21 12:54:53.517  1959  1959 F DEBUG   :     x0  0000000000000006  x1  0000ffffdd8790a8  x2  0000ffffdd8790e0  x3  0000000000000001
-12-21 12:54:53.517  1959  1959 F DEBUG   :     x4  0000e18aea43f5d8  x5  b400e18c6fa38730  x6  0000000000000000  x7  0000000000000000
-12-21 12:54:53.517  1959  1959 F DEBUG   :     x8  0000e18aea43f000  x9  0000e18aea43f000  x10 00000000000005c1  x11 00000000000005c1
-12-21 12:54:53.517  1959  1959 F DEBUG   :     x12 0000000000000001  x13 0000000000000400  x14 0000000000000004  x15 0000038000080000
-12-21 12:54:53.517  1959  1959 F DEBUG   :     x16 0000000000000001  x17 0000e18e180f3a5c  x18 0000e18e35bc6000  x19 0000e18e36094258
-12-21 12:54:53.517  1959  1959 F DEBUG   :     x20 0000e18e34e2e580  x21 0000e18aea41c9f8  x22 0000000000000006  x23 0000e18e3618501c
-12-21 12:54:53.517  1959  1959 F DEBUG   :     x24 0000e18e3618ac49  x25 0000e18e362f4000  x26 0000e18e3618fed1  x27 00000000000001cc
-12-21 12:54:53.517  1959  1959 F DEBUG   :     x28 0000e18ae914a930  x29 0000ffffdd874b40
-12-21 12:54:53.517  1959  1959 F DEBUG   :     lr  0000e18ae914aa94  sp  0000ffffdd874af0  pc  0000e18ae9111610  pst 0000000080001000
-12-21 12:54:53.517  1959  1959 F DEBUG   : 46 total frames
-12-21 12:54:53.517  1959  1959 F DEBUG   : backtrace:
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #00 pc 000000000062d610  /data/app/~~IASdEyR5Ua77oeqHMz9Z6g==/com.AgainstGravity.RecRoom-2-yk0PAAofxl7mG_yHEfpQ==/lib/arm64/libunity.so (BuildId: b02fc828bbb0f7f66317970ad63b52da9597c795)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #01 pc 000000000006af60  /apex/com.android.runtime/bin/linker64 (__dl__ZN6soinfo17call_constructorsEv+748) (BuildId: b656cfafda5dd42e61a3fcc425f0ecd7)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #02 pc 00000000000550f0  /apex/com.android.runtime/bin/linker64 (__dl__Z9do_dlopenPKciPK17android_dlextinfoPKv+2684) (BuildId: b656cfafda5dd42e61a3fcc425f0ecd7)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #03 pc 00000000000501d8  /apex/com.android.runtime/bin/linker64 (__loader_dlopen+76) (BuildId: b656cfafda5dd42e61a3fcc425f0ecd7)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #04 pc 0000000000010024  /apex/com.android.runtime/lib64/bionic/libdl.so (dlopen+16) (BuildId: 68dbee43b38ecf35adb7a992155439d5)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #05 pc 0000000000001d48  /data/app/~~IASdEyR5Ua77oeqHMz9Z6g==/com.AgainstGravity.RecRoom-2-yk0PAAofxl7mG_yHEfpQ==/lib/arm64/libmain.so (BuildId: c4c8d8d814a423f9b325d9d6b40245cc23aba8a6)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #06 pc 0000000000001b98  /data/app/~~IASdEyR5Ua77oeqHMz9Z6g==/com.AgainstGravity.RecRoom-2-yk0PAAofxl7mG_yHEfpQ==/lib/arm64/libmain.so (BuildId: c4c8d8d814a423f9b325d9d6b40245cc23aba8a6)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #07 pc 0000000000227430  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #08 pc 0000000000209418  /apex/com.android.art/lib64/libart.so (nterp_helper+152) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #09 pc 00000000005a8df8  /data/app/~~IASdEyR5Ua77oeqHMz9Z6g==/com.AgainstGravity.RecRoom-2-yk0PAAofxl7mG_yHEfpQ==/base.apk (com.unity3d.player.UnityPlayer.loadNative+60)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #10 pc 00000000002093b4  /apex/com.android.art/lib64/libart.so (nterp_helper+52) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #11 pc 00000000005a9a64  /data/app/~~IASdEyR5Ua77oeqHMz9Z6g==/com.AgainstGravity.RecRoom-2-yk0PAAofxl7mG_yHEfpQ==/base.apk (com.unity3d.player.UnityPlayer.initialize+156)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #12 pc 000000000020a2d4  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #13 pc 00000000005aaefa  /data/app/~~IASdEyR5Ua77oeqHMz9Z6g==/com.AgainstGravity.RecRoom-2-yk0PAAofxl7mG_yHEfpQ==/base.apk (com.unity3d.player.UnityPlayerForActivityOrService.<init>+82)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #14 pc 000000000020a2d4  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #15 pc 00000000005744a8  /data/app/~~IASdEyR5Ua77oeqHMz9Z6g==/com.AgainstGravity.RecRoom-2-yk0PAAofxl7mG_yHEfpQ==/base.apk (com.recroom.googleplaynative.UnityPlayerActivity.onCreate+60)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #16 pc 000000000020a2d4  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #17 pc 000000000057434c  /data/app/~~IASdEyR5Ua77oeqHMz9Z6g==/com.AgainstGravity.RecRoom-2-yk0PAAofxl7mG_yHEfpQ==/base.apk (com.recroom.googleplaynative.SignInActivity.onCreate+48)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #18 pc 00000000004b4b2c  /system/framework/arm64/boot-framework.oat (android.app.Activity.performCreate+988) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #19 pc 0000000000232a90  /system/framework/arm64/boot-framework.oat (android.app.Instrumentation.callActivityOnCreate+80) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #20 pc 000000000030c3a0  /system/framework/arm64/boot-framework.oat (android.app.ActivityThread.performLaunchActivity+2560) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #21 pc 000000000031462c  /system/framework/arm64/boot-framework.oat (android.app.ActivityThread.handleLaunchActivity+1004) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #22 pc 00000000004c31c4  /system/framework/arm64/boot-framework.oat (android.app.servertransaction.LaunchActivityItem.execute+468) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #23 pc 000000000026334c  /system/framework/arm64/boot-framework.oat (android.app.servertransaction.TransactionExecutor.executeCallbacks+604) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #24 pc 0000000000263074  /system/framework/arm64/boot-framework.oat (android.app.servertransaction.TransactionExecutor.execute+740) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #25 pc 00000000002f4950  /system/framework/arm64/boot-framework.oat (android.app.ActivityThread$H.handleMessage+1680) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #26 pc 000000000055af48  /system/framework/arm64/boot-framework.oat (android.os.Handler.dispatchMessage+168) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #27 pc 000000000055e0ac  /system/framework/arm64/boot-framework.oat (android.os.Looper.loopOnce+1036) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #28 pc 000000000055dbf8  /system/framework/arm64/boot-framework.oat (android.os.Looper.loop+552) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #29 pc 000000000030b810  /system/framework/arm64/boot-framework.oat (android.app.ActivityThread.main+1664) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #30 pc 0000000000210c80  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #31 pc 00000000002539d8  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+224) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #32 pc 000000000061a060  /apex/com.android.art/lib64/libart.so (_jobject* art::InvokeMethod<(art::PointerSize)8>(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, _jobject*, _jobject*, unsigned long)+1568) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #33 pc 0000000000594070  /apex/com.android.art/lib64/libart.so (art::Method_invoke(_JNIEnv*, _jobject*, _jobject*, _jobjectArray*) (.__uniq.165753521025965369065708152063621506277)+32) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #34 pc 00000000000a2578  /system/framework/arm64/boot.oat (art_jni_trampoline+120) (BuildId: 11d80a3b868cf5bbc9d66d33fd0a02b2a6830e40)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #35 pc 0000000000748434  /system/framework/arm64/boot-framework.oat (com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run+132) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #36 pc 0000000000751ca8  /system/framework/arm64/boot-framework.oat (com.android.internal.os.ZygoteInit.main+3160) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #37 pc 0000000000210c80  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #38 pc 00000000002539d8  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+224) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #39 pc 000000000061a808  /apex/com.android.art/lib64/libart.so (art::JValue art::InvokeWithVarArgs<art::ArtMethod*>(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, art::ArtMethod*, std::__va_list)+408) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #40 pc 000000000061acfc  /apex/com.android.art/lib64/libart.so (art::JValue art::InvokeWithVarArgs<_jmethodID*>(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, _jmethodID*, std::__va_list)+80) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #41 pc 00000000004f0b2c  /apex/com.android.art/lib64/libart.so (art::JNI<true>::CallStaticVoidMethodV(_JNIEnv*, _jclass*, _jmethodID*, std::__va_list)+596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #42 pc 00000000000e1ab4  /system/lib64/libandroid_runtime.so (_JNIEnv::CallStaticVoidMethod(_jclass*, _jmethodID*, ...)+104) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #43 pc 00000000000ed7c4  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::start(char const*, android::Vector<android::String8> const&, bool)+840) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #44 pc 000000000001052c  /system/bin/app_process64 (main+1240) (BuildId: 35c619cecc64034354ff7b4904f9b455)
-12-21 12:54:53.517  1959  1959 F DEBUG   :       #45 pc 000000000005f628  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+104) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 13:09:20.911  1926  1926 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x492c9895148f0 in tid 1926 (Gravity.RecRoom), pid 1926 (Gravity.RecRoom)
+12-21 13:09:21.035  1949  1949 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-21 13:09:21.035  1949  1949 F DEBUG   : Build fingerprint: 'redroid/redroid_arm64_only/redroid_arm64_only:14/UD2A.240505.001.W1/eng.frank.20240527.152423:userdebug/test-keys'
+12-21 13:09:21.035  1949  1949 F DEBUG   : Revision: '0'
+12-21 13:09:21.035  1949  1949 F DEBUG   : ABI: 'arm64'
+12-21 13:09:21.035  1949  1949 F DEBUG   : Timestamp: 2026-12-21 13:09:20.938734199+0000
+12-21 13:09:21.035  1949  1949 F DEBUG   : Process uptime: 1s
+12-21 13:09:21.035  1949  1949 F DEBUG   : Cmdline: com.AgainstGravity.RecRoom
+12-21 13:09:21.035  1949  1949 F DEBUG   : pid: 1926, tid: 1926, name: Gravity.RecRoom  >>> com.AgainstGravity.RecRoom <<<
+12-21 13:09:21.035  1949  1949 F DEBUG   : uid: 10087
+12-21 13:09:21.035  1949  1949 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-21 13:09:21.035  1949  1949 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-21 13:09:21.035  1949  1949 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x000492c9895148f0
+12-21 13:09:21.035  1949  1949 F DEBUG   :     x0  000492c9895148f0  x1  ea4ee590ffd0cc5b  x2  0000000068cde9ef  x3  0000000000001e1e
+12-21 13:09:21.035  1949  1949 F DEBUG   :     x4  00000000696370b2  x5  0000000000001e49  x6  000000007b3d9ac2  x7  000000000000236a
+12-21 13:09:21.035  1949  1949 F DEBUG   :     x8  000492c9895148f0  x9  0000000000033ab1  x10 000000000002f5bd  x11 0000000000000296
+12-21 13:09:21.035  1949  1949 F DEBUG   :     x12 0000000000037ad3  x13 00000000000232de  x14 b400efa0a6c08520  x15 00000000000232d9
+12-21 13:09:21.035  1949  1949 F DEBUG   :     x16 b400efa0a6c08520  x17 000000000000149c  x18 0000efa0c6584000  x19 ea4ee590ffd0cc5b
+12-21 13:09:21.035  1949  1949 F DEBUG   :     x20 000492c9895148f0  x21 0000000000000000  x22 000000000553cc5b  x23 0000000001452011
+12-21 13:09:21.035  1949  1949 F DEBUG   :     x24 00000000000165ed  x25 000000005e26830a  x26 00000000000042b3  x27 000492c9895148f0
+12-21 13:09:21.035  1949  1949 F DEBUG   :     x28 000000000002a7eb  x29 00000000e0d1591e
+12-21 13:09:21.035  1949  1949 F DEBUG   :     lr  0000ef9df20fdd34  sp  0000ffffe0d15310  pc  0000ef9df213f9bc  pst 0000000060001000
+12-21 13:09:21.035  1949  1949 F DEBUG   : 1 total frames
+12-21 13:09:21.035  1949  1949 F DEBUG   : backtrace:
+12-21 13:09:21.035  1949  1949 F DEBUG   :       #00 pc 00000000000789bc  /data/app/~~LYERUT3UbXB4SK8F5vxjAg==/com.AgainstGravity.RecRoom-y-eOk2XAjlFK48fUlDZnEA==/lib/arm64/libpairipcore.so
