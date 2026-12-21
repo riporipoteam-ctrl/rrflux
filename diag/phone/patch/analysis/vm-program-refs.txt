@@ -1,0 +1,275 @@
+== smali/androidx/core/content/pm/ShortcutManagerCompat$1.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "YBaHxB8956aXorAJ"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/media3/common/util/NetworkTypeObserver$Receiver.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "dKZRADNXq3jerSZY"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/media3/exoplayer/AudioBecomingNoisyManager$AudioBecomingNoisyReceiver.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "lzWzuU4PcS97FuCL"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/media3/exoplayer/StreamVolumeManager$VolumeChangeReceiver.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "47Lvbov0NBpihlrA"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/media3/exoplayer/audio/AudioCapabilitiesReceiver$HdmiAudioPlugBroadcastReceiver.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "lBKiWbcWs2d5fpLX"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/media3/exoplayer/scheduler/RequirementsWatcher$DeviceStatusChangeReceiver.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "vCk6uU8PNETFpU93"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/work/impl/background/systemalarm/ConstraintProxy.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "qNJjvve00jiBUj2u"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/work/impl/background/systemalarm/RescheduleReceiver.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "KY3zok6GL4FyZtl2"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/work/impl/constraints/trackers/BroadcastReceiverConstraintTracker$broadcastReceiver$1.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "KTduELQ90AZXmaAx"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/work/impl/diagnostics/DiagnosticsReceiver.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "axwskI4afIyzrum7"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/work/impl/utils/ForceStopRunnable$BroadcastReceiver.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "sSZ2IN4fIRK4Pzjg"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/androidx/work/impl/workers/CombineContinuationsWorker.smali
+      const v0, 0x0
+  
+      aput-object p0, v2, v0
+  
+      const-string/jumbo v1, "xkwdEqPWdkAEqQDo"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/com/google/android/gms/cloudmessaging/CloudMessagingReceiver.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "ArV96tgKdlKI82ku"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/com/google/android/gms/measurement/AppMeasurementReceiver.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "CqI3nm31tgXfoIWC"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/com/google/android/play/core/assetpacks/internal/m.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "QIBkEngs6QUOZ1MA"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali/com/pairip/StartupLauncher.smali
+  .source "StartupLauncher.java"
+  
+  
+  # static fields
+  .field private static launchCalled:Z = false
+  
+  .field private static startupProgramName:Ljava/lang/String; = "5lpwtySzcIOj4MQQ"
+  
+  
+  # direct methods
+  ---
+  
+      .line 14
+      sget-object v1, Lcom/pairip/StartupLauncher;->startupProgramName:Ljava/lang/String;
+  
+      const/4 v2, 0x0
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+      :try_end_1
+      .catchall {:try_start_1 .. :try_end_1} :catchall_0
+  
+  ---
+== smali/com/pairip/VMRunner$1.smali
+  
+      .line 88
+      iget-object v0, p0, Lcom/pairip/VMRunner$1;->val$vmByteCodeFile:Ljava/lang/String;
+  
+      iget-object v1, p0, Lcom/pairip/VMRunner$1;->val$args:[Ljava/lang/Object;
+  
+      invoke-static {v0, v1}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      return-void
+  .end method
+  ---
+== smali_classes2/com/google/firebase/messaging/MessageForwardingService.smali
+      const v0, 0x1
+  
+      aput-object p1, v2, v0
+  
+      const-string/jumbo v1, "gXeGBlYMyCGAVRKc"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali_classes2/com/google/firebase/messaging/cpp/RegistrationIntentService.smali
+      const v0, 0x1
+  
+      aput-object p1, v2, v0
+  
+      const-string/jumbo v1, "u66tWGkeqcWw8vS9"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali_classes2/com/singular/sdk/internal/BroadcastReceivers$NetworkChange.smali
+      const v4, 0x1
+  
+      aput-object v2, v3, v4
+  
+      const-string/jumbo v0, "GvAy96OfkCwQJNm6"
+  
+      invoke-static {v0, v3}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v0
+  
+  ---
+== smali_classes2/org/fmod/FmodAndroidAudioManager$1.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "V4QGLaMUCVArGy1a"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
+== smali_classes2/org/webrtc/NetworkMonitorAutoDetect.smali
+      const v0, 0x2
+  
+      aput-object p2, v2, v0
+  
+      const-string/jumbo v1, "LpUoLcUR5A5Bdyhf"
+  
+      invoke-static {v1, v2}, Lcom/pairip/VMRunner;->invoke(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+  
+      move-result-object v1
+  
+  ---
