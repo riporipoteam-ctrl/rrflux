@@ -1,0 +1,18 @@
+APK candidate.apk entries=14218
+  NAME assets/CustomAssetPacksData.json
+HIT candidate.apk :: assets/CustomAssetPacksData.json @30 :: '{"Entries":[{"AssetPackName":"OutfitsAssetPack","DeliveryType":2,"AssetBundles":["4459ea6e5320b45bf39be6f4a2a9d59f","3401aebb42db2bb12b09ce00bd122cae"'
+HIT candidate.apk :: assets/bin/Data/Managed/Metadata/global-metadata.dat @37764657 :: 'ureOutfitThumbnailNameOutfitTypeOutfitType: {0} is unaccounted for.OutfitTypeExtOutfitsAssetPackOutfitsByAccountIdOutgoingDamageMultiplierOutlineOutline/DefaultOutline/PlayOutlineOnlyRendererOutlinedO'
+HIT candidate.apk :: assets/bin/Data/Managed/Metadata/global-metadata.dat @38348134 :: 'Waiting for Xp Boost To Arrive...Waiting for another copy operation to complete!Waiting for asset pack Waiting for asset packs to be validWaiting for email verificationWaiting for item drops...Waiting'
+DONE candidate.apk
+APK orig/UnityDataAssetPack.apk entries=12545
+DONE orig/UnityDataAssetPack.apk
+APK orig/UnityStreamingAssetsPack.apk entries=1411
+  NAME assets/CustomAssetPacksData.json
+HIT orig/UnityStreamingAssetsPack.apk :: assets/CustomAssetPacksData.json @30 :: '{"Entries":[{"AssetPackName":"OutfitsAssetPack","DeliveryType":2,"AssetBundles":["4459ea6e5320b45bf39be6f4a2a9d59f","3401aebb42db2bb12b09ce00bd122cae"'
+DONE orig/UnityStreamingAssetsPack.apk
+APK orig/com.AgainstGravity.RecRoom.apk entries=245
+HIT orig/com.AgainstGravity.RecRoom.apk :: assets/bin/Data/Managed/Metadata/global-metadata.dat @37764657 :: 'ureOutfitThumbnailNameOutfitTypeOutfitType: {0} is unaccounted for.OutfitTypeExtOutfitsAssetPackOutfitsByAccountIdOutgoingDamageMultiplierOutlineOutline/DefaultOutline/PlayOutlineOnlyRendererOutlinedO'
+HIT orig/com.AgainstGravity.RecRoom.apk :: assets/bin/Data/Managed/Metadata/global-metadata.dat @38348134 :: 'Waiting for Xp Boost To Arrive...Waiting for another copy operation to complete!Waiting for asset pack Waiting for asset packs to be validWaiting for email verificationWaiting for item drops...Waiting'
+DONE orig/com.AgainstGravity.RecRoom.apk
+APK orig/config.arm64_v8a.apk entries=29
+DONE orig/config.arm64_v8a.apk
