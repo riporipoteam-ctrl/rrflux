@@ -1,0 +1,1 @@
+FAIL: game activity is not foreground
