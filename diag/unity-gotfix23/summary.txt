@@ -1,0 +1,43 @@
+-rw-r--r-- 1 runner runner 27674992 Jan  1  1981 work/lib/arm64-v8a/libunity.so
+=== program headers ===
+
+Elf file type is DYN (Shared object file)
+Entry point 0x62c620
+There are 14 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  PHDR           0x000040 0x0000000000000040 0x0000000000000040 0x000310 0x000310 R   0x8
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x62b61c 0x62b61c R   0x1000
+  LOAD           0x62b620 0x000000000062c620 0x000000000062c620 0x128f6c0 0x128f6c0 R E 0x1000
+  LOAD           0x18bace0 0x00000000018bcce0 0x00000000018bcce0 0x080ed8 0x080ed8 RW  0x1000
+  LOAD           0x193bbc0 0x000000000193ebc0 0x000000000193ebc0 0x01c5a0 0x1162b0 RW  0x1000
+  LOAD           0x1a54000 0x0000000001a5c000 0x0000000001a5c000 0x000010 0x000010 RW  0x4000
+  LOAD           0x1a58000 0x0000000001a64000 0x0000000001a64000 0x001000 0x001000 R E 0x4000
+  LOAD           0x1a5c000 0x0000000001a6c000 0x0000000001a6c000 0x006410 0x006410 R   0x4000
+  LOAD           0x1a64000 0x0000000001a78000 0x0000000001a78000 0x000230 0x000230 RW  0x4000
+  DYNAMIC        0x1a64000 0x0000000001a78000 0x0000000001a78000 0x000230 0x000230 RW  0x8
+  GNU_RELRO      0x18bace0 0x00000000018bcce0 0x00000000018bcce0 0x080ed8 0x081320 R   0x1
+  GNU_EH_FRAME   0x379fcc 0x0000000000379fcc 0x0000000000379fcc 0x090404 0x090404 R   0x4
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0
+  NOTE           0x1a5c000 0x0000000001a6c000 0x0000000001a6c000 0x0000f4 0x0000f4 R   0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     
+   01     .gnu.hash .dynstr .rela.dyn .rela.plt .rodata .gcc_except_table .eh_frame_hdr .eh_frame 
+   02     .text .plt 
+   03     .data.rel.ro .fini_array .init_array .got .got.plt 
+   04     .data .bss 
+   05     
+   06     
+   07     .note.android.ident .note.gnu.build-id .dynsym .gnu.version .gnu.version_r .hash 
+   08     .dynamic 
+   09     .dynamic 
+   10     .data.rel.ro .fini_array .init_array .got .got.plt 
+   11     .eh_frame_hdr 
+   12     
+   13     .note.android.ident .note.gnu.build-id 
+
+=== dynsyms nearest ===
+612 work/syms.txt

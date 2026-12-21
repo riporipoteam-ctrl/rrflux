@@ -1,0 +1,836 @@
+
+===== addr 0x9f7d04  nearest_dynsym UnitySwappy_injectTracer + 0x182f0 =====
+ x21, [sp, #176]
+  9f7c2c:	910343ff 	add	sp, sp, #0xd0
+  9f7c30:	d65f03c0 	ret
+  9f7c34:	7100003f 	cmp	w1, #0x0
+  9f7c38:	1a9f17e0 	cset	w0, eq	// eq = none
+  9f7c3c:	d65f03c0 	ret
+  9f7c40:	17ffffb0 	b	9f7b00 <UnitySwappy_injectTracer@@Base+0x180ec>
+  9f7c44:	b4000062 	cbz	x2, 9f7c50 <UnitySwappy_injectTracer@@Base+0x1823c>
+  9f7c48:	5280b408 	mov	w8, #0x5a0                 	// #1440
+  9f7c4c:	b9000048 	str	w8, [x2]
+  9f7c50:	b4000063 	cbz	x3, 9f7c5c <UnitySwappy_injectTracer@@Base+0x18248>
+  9f7c54:	5280dc08 	mov	w8, #0x6e0                 	// #1760
+  9f7c58:	b9000068 	str	w8, [x3]
+  9f7c5c:	d65f03c0 	ret
+  9f7c60:	f9400008 	ldr	x8, [x0]
+  9f7c64:	f9402104 	ldr	x4, [x8, #64]
+  9f7c68:	d61f0080 	br	x4
+  9f7c6c:	f81f0ffe 	str	x30, [sp, #-16]!
+  9f7c70:	3100047f 	cmn	w3, #0x1
+  9f7c74:	54000041 	b.ne	9f7c7c <UnitySwappy_injectTracer@@Base+0x18268>  // b.any
+  9f7c78:	b9403003 	ldr	w3, [x0, #48]
+  9f7c7c:	9400082b 	bl	9f9d28 <UnitySwappy_injectTracer@@Base+0x1a314>
+  9f7c80:	36000060 	tbz	w0, #0, 9f7c8c <UnitySwappy_injectTracer@@Base+0x18278>
+  9f7c84:	97ffd10b 	bl	9ec0b0 <UnitySwappy_injectTracer@@Base+0xc69c>
+  9f7c88:	97fff05b 	bl	9f3df4 <UnitySwappy_injectTracer@@Base+0x143e0>
+  9f7c8c:	52800020 	mov	w0, #0x1                   	// #1
+  9f7c90:	f84107fe 	ldr	x30, [sp], #16
+  9f7c94:	d65f03c0 	ret
+  9f7c98:	a9bf4ffe 	stp	x30, x19, [sp, #-16]!
+  9f7c9c:	90007f13 	adrp	x19, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7ca0:	f9464268 	ldr	x8, [x19, #3200]
+  9f7ca4:	b50000e8 	cbnz	x8, 9f7cc0 <UnitySwappy_injectTracer@@Base+0x182ac>
+  9f7ca8:	90007f00 	adrp	x0, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7cac:	d0000022 	adrp	x2, 9fd000 <UnitySwappy_injectTracer@@Base+0x1d5ec>
+  9f7cb0:	91320000 	add	x0, x0, #0xc80
+  9f7cb4:	91270042 	add	x2, x2, #0x9c0
+  9f7cb8:	52800401 	mov	w1, #0x20                  	// #32
+  9f7cbc:	97fba4a5 	bl	8e0f50 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2b3a14>
+  9f7cc0:	f9464260 	ldr	x0, [x19, #3200]
+  9f7cc4:	a8c14ffe 	ldp	x30, x19, [sp], #16
+  9f7cc8:	d65f03c0 	ret
+  9f7ccc:	f81d0ffe 	str	x30, [sp, #-48]!
+  9f7cd0:	a90157f6 	stp	x22, x21, [sp, #16]
+  9f7cd4:	a9024ff4 	stp	x20, x19, [sp, #32]
+  9f7cd8:	90007f14 	adrp	x20, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7cdc:	91360294 	add	x20, x20, #0xd80
+  9f7ce0:	aa0003f3 	mov	x19, x0
+  9f7ce4:	aa1403e0 	mov	x0, x20
+  9f7ce8:	943b084a 	bl	18b9e10 <dladdr@plt>
+  9f7cec:	90007f16 	adrp	x22, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7cf0:	f946eed5 	ldr	x21, [x22, #3544]
+  9f7cf4:	eb1302bf 	cmp	x21, x19
+  9f7cf8:	540000aa 	b.ge	9f7d0c <UnitySwappy_injectTracer@@Base+0x182f8>  // b.tcont
+  9f7cfc:	9100a280 	add	x0, x20, #0x28
+  9f7d00:	aa1403e1 	mov	x1, x20
+  9f7d04:	943b0847 	bl	18b9e20 <AChoreographer_getInstance@plt>
+  9f7d08:	17fffffa 	b	9f7cf0 <UnitySwappy_injectTracer@@Base+0x182dc>
+  9f7d0c:	90007f00 	adrp	x0, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7d10:	91360000 	add	x0, x0, #0xd80
+  9f7d14:	943b0847 	bl	18b9e30 <AChoreographer_postFrameCallback64@plt>
+  9f7d18:	aa1503e0 	mov	x0, x21
+  9f7d1c:	a9424ff4 	ldp	x20, x19, [sp, #32]
+  9f7d20:	a94157f6 	ldp	x22, x21, [sp, #16]
+  9f7d24:	f84307fe 	ldr	x30, [sp], #48
+  9f7d28:	d65f03c0 	ret
+  9f7d2c:	f81e0ffe 	str	x30, [sp, #-32]!
+  9f7d30:	a9014ff4 	stp	x20, x19, [sp, #16]
+  9f7d34:	90007f14 	adrp	x20, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7d38:	91360294 	add	x20, x20, #0xd80
+  9f7d3c:	aa0003f3 	mov	x19, x0
+  9f7d40:	aa1403e0 	mov	x0, x20
+  9f7d44:	943b0833 	bl	18b9e10 <dladdr@plt>
+  9f7d48:	90007f09 	adrp	x9, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7d4c:	90007f08 	adrp	x8, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7d50:	f946ed2b 	ldr	x11, [x9, #3544]
+  9f7d54:	f946f10a 	ldr	x10, [x8, #3552]
+  9f7d58:	90007f0c 	adrp	x12, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7d5c:	f906f113 	str	x19, [x8, #3552]
+  9f7d60:	91000568 	add	x8, x11, #0x1
+  9f7d64:	aa1403e0 	mov	x0, x20
+  9f7d68:	f906f58a 	str	x10, [x12, #3560]
+  9f7d6c:	f906ed28 	str	x8, [x9, #3544]
+  9f7d70:	943b0830 	bl	18b9e30 <AChoreographer_postFrameCallback64@plt>
+  9f7d74:	9100a280 	add	x0, x20, #0x28
+  9f7d78:	a9414ff4 	ldp	x20, x19, [sp, #16]
+  9f7d7c:	f84207fe 	ldr	x30, [sp], #32
+  9f7d80:	143b0898 	b	18b9fe0 <UnitySendMessage@plt>
+  9f7d84:	f81d0ffe 	str	x30, [sp, #-48]!
+  9f7d88:	a90157f6 	stp	x22, x21, [sp, #16]
+  9f7d8c:	a9024ff4 	stp	x20, x19, [sp, #32]
+  9f7d90:	90007f14 	adrp	x20, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7d94:	91360294 	add	x20, x20, #0xd80
+  9f7d98:	aa1403e0 	mov	x0, x20
+  9f7d9c:	aa0803f3 	mov	x19, x8
+  9f7da0:	943b081c 	bl	18b9e10 <dladdr@plt>
+  9f7da4:	90007f08 	adrp	x8, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7da8:	90007f09 	adrp	x9, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7dac:	f946ed08 	ldr	x8, [x8, #3544]
+  9f7db0:	f946f135 	ldr	x21, [x9, #3552]
+  9f7db4:	90007f09 	adrp	x9, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7db8:	f946f536 	ldr	x22, [x9, #3560]
+  9f7dbc:	aa1403e0 	mov	x0, x20
+  9f7dc0:	f9000668 	str	x8, [x19, #8]
+  9f7dc4:	943b081b 	bl	18b9e30 <AChoreographer_postFrameCallback64@plt>
+  9f7dc8:	90ffbc48 	adrp	x8, 17f000 <_s_SkinVertices_NEON@@Base-0x4ad680>
+  9f7dcc:	90007f09 	adrp	x9, 19d7000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x926f8>
+  9f7dd0:	fd43bd01 	ldr	d1, [x8, #1912]
+  9f7dd4:	fd46f922 	ldr	d2, [x9, #3568]
+  9f7dd8:	9e6202a0 	scvtf	d0, x21
+  9f7ddc:	cb1602a8 	sub	x8, x21, x22
+  9f7de0:	9e620103 	scvtf	d3, x8
+  9f7de4:	1e610800 	fmul	d0, d0, d1
+  9f7de8:	1e610861 	fmul	d1, d3, d1
+  9f7dec:	1e622800 	fadd	d0, d0, d2
+  9f7df0:	fd000260 	str	d0, [x19]
+  9f7df4:	fd000a61 	str	d1, [x19, #16]
+  9f7df8:	a9424ff4 	ldp	x20, x19, [sp, #32]
+  9f7dfc:	a94157f6 	ldp	x22, x21, [sp, #16]
+  9f7e00:	f84307fe 	ldr	x30, [sp], #48
+
+===== addr 0x9d6f98  nearest_dynsym UnitySendMessage + 0x6a2f0 =====
+8, #0x1
+  9d6eb8:	9ac90d0a 	sdiv	x10, x8, x9
+  9d6ebc:	9b09a148 	msub	x8, x10, x9, x8
+  9d6ec0:	b4000268 	cbz	x8, 9d6f0c <UnitySendMessage@@Base+0x6a264>
+  9d6ec4:	1e291900 	fdiv	s0, s8, s9
+  9d6ec8:	1e2c1001 	fmov	s1, #5.000000000000000000e-01
+  9d6ecc:	12a81008 	mov	w8, #0xbf7fffff            	// #-1082130433
+  9d6ed0:	1e212800 	fadd	s0, s0, s1
+  9d6ed4:	1e270101 	fmov	s1, w8
+  9d6ed8:	1e212801 	fadd	s1, s0, s1
+  9d6edc:	1e202008 	fcmp	s0, #0.0
+  9d6ee0:	1e21ac00 	fcsel	s0, s0, s1, ge	// ge = tcont
+  9d6ee4:	1e380008 	fcvtzs	w8, s0
+  9d6ee8:	7100091f 	cmp	w8, #0x2
+  9d6eec:	5400010b 	b.lt	9d6f0c <UnitySendMessage@@Base+0x6a264>  // b.tstop
+  9d6ef0:	d0007b68 	adrp	x8, 1944000 <_ZTCNSt6__ndk119basic_ostringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_13basic_ostreamIcS2_EE@@Base+0x46f70>
+  9d6ef4:	fd40b100 	ldr	d0, [x8, #352]
+  9d6ef8:	1e602008 	fcmp	d0, #0.0
+  9d6efc:	540007c5 	b.pl	9d6ff4 <UnitySendMessage@@Base+0x6a34c>  // b.nfrst
+  9d6f00:	97fa400b 	bl	866f2c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2399f0>
+  9d6f04:	4ea01c08 	mov	v8.16b, v0.16b
+  9d6f08:	14000032 	b	9d6fd0 <UnitySendMessage@@Base+0x6a328>
+  9d6f0c:	1e281920 	fdiv	s0, s9, s8
+  9d6f10:	1e2c1001 	fmov	s1, #5.000000000000000000e-01
+  9d6f14:	12a81008 	mov	w8, #0xbf7fffff            	// #-1082130433
+  9d6f18:	90007ff3 	adrp	x19, 19d2000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x8d6f8>
+  9d6f1c:	1e212800 	fadd	s0, s0, s1
+  9d6f20:	1e270101 	fmov	s1, w8
+  9d6f24:	f944aa68 	ldr	x8, [x19, #2384]
+  9d6f28:	1e212801 	fadd	s1, s0, s1
+  9d6f2c:	1e202008 	fcmp	s0, #0.0
+  9d6f30:	1e21ac00 	fcsel	s0, s0, s1, ge	// ge = tcont
+  9d6f34:	1e380015 	fcvtzs	w21, s0
+  9d6f38:	8b35c114 	add	x20, x8, w21, sxtw
+  9d6f3c:	910003e8 	mov	x8, sp
+  9d6f40:	94008391 	bl	9f7d84 <UnitySwappy_injectTracer@@Base+0x18370>
+  9d6f44:	f94007e8 	ldr	x8, [sp, #8]
+  9d6f48:	eb14011f 	cmp	x8, x20
+  9d6f4c:	540003aa 	b.ge	9d6fc0 <UnitySendMessage@@Base+0x6a318>  // b.tcont
+  9d6f50:	94001ff9 	bl	9def34 <UnitySendMessage@@Base+0x7228c>
+  9d6f54:	2a0003e8 	mov	w8, w0
+  9d6f58:	aa1403e0 	mov	x0, x20
+  9d6f5c:	360001e8 	tbz	w8, #0, 9d6f98 <UnitySendMessage@@Base+0x6a2f0>
+  9d6f60:	f0007b08 	adrp	x8, 1939000 <_ZTCNSt6__ndk119basic_ostringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_13basic_ostreamIcS2_EE@@Base+0x3bf70>
+  9d6f64:	f9476508 	ldr	x8, [x8, #3784]
+  9d6f68:	b9400108 	ldr	w8, [x8]
+  9d6f6c:	7100151f 	cmp	w8, #0x5
+  9d6f70:	54000060 	b.eq	9d6f7c <UnitySendMessage@@Base+0x6a2d4>  // b.none
+  9d6f74:	aa1403e0 	mov	x0, x20
+  9d6f78:	35000108 	cbnz	w8, 9d6f98 <UnitySendMessage@@Base+0x6a2f0>
+  9d6f7c:	f94007e9 	ldr	x9, [sp, #8]
+  9d6f80:	531f7aa8 	lsl	w8, w21, #1
+  9d6f84:	cb090289 	sub	x9, x20, x9
+  9d6f88:	eb28c13f 	cmp	x9, w8, sxtw
+  9d6f8c:	5400008d 	b.le	9d6f9c <UnitySendMessage@@Base+0x6a2f4>
+  9d6f90:	93407d08 	sxtw	x8, w8
+  9d6f94:	cb080280 	sub	x0, x20, x8
+  9d6f98:	9400834d 	bl	9f7ccc <UnitySwappy_injectTracer@@Base+0x182b8>
+  9d6f9c:	f94007e8 	ldr	x8, [sp, #8]
+  9d6fa0:	fd400be0 	ldr	d0, [sp, #16]
+  9d6fa4:	fd4003e1 	ldr	d1, [sp]
+  9d6fa8:	f904aa74 	str	x20, [x19, #2384]
+  9d6fac:	cb080288 	sub	x8, x20, x8
+  9d6fb0:	9e620102 	scvtf	d2, x8
+  9d6fb4:	1e620800 	fmul	d0, d0, d2
+  9d6fb8:	1e602828 	fadd	d8, d1, d0
+  9d6fbc:	14000003 	b	9d6fc8 <UnitySendMessage@@Base+0x6a320>
+  9d6fc0:	fd4003e8 	ldr	d8, [sp]
+  9d6fc4:	f904aa68 	str	x8, [x19, #2384]
+  9d6fc8:	d0007b68 	adrp	x8, 1944000 <_ZTCNSt6__ndk119basic_ostringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_13basic_ostreamIcS2_EE@@Base+0x46f70>
+  9d6fcc:	fd00b108 	str	d8, [x8, #352]
+  9d6fd0:	97f934fd 	bl	8243c4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1f6e88>
+  9d6fd4:	52800061 	mov	w1, #0x3                   	// #3
+  9d6fd8:	97f9316c 	bl	823588 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1f604c>
+  9d6fdc:	4ea81d00 	mov	v0.16b, v8.16b
+  9d6fe0:	a9474ff4 	ldp	x20, x19, [sp, #112]
+  9d6fe4:	a94657fe 	ldp	x30, x21, [sp, #96]
+  9d6fe8:	6d4523e9 	ldp	d9, d8, [sp, #80]
+  9d6fec:	910203ff 	add	sp, sp, #0x80
+  9d6ff0:	d65f03c0 	ret
+  9d6ff4:	1e22c101 	fcvt	d1, s8
+  9d6ff8:	1e6e1002 	fmov	d2, #1.000000000000000000e+00
+  9d6ffc:	1e611841 	fdiv	d1, d2, d1
+  9d7000:	1e602828 	fadd	d8, d1, d0
+  9d7004:	17fffff2 	b	9d6fcc <UnitySendMessage@@Base+0x6a324>
+  9d7008:	a9bf4ffe 	stp	x30, x19, [sp, #-16]!
+  9d700c:	f0ffc5a3 	adrp	x3, 28e000 <_s_SkinVertices_NEON@@Base-0x39e680>
+  9d7010:	91272863 	add	x3, x3, #0x9ca
+  9d7014:	52800800 	mov	w0, #0x40                  	// #64
+  9d7018:	52800121 	mov	w1, #0x9                   	// #9
+  9d701c:	52800102 	mov	w2, #0x8                   	// #8
+  9d7020:	52800244 	mov	w4, #0x12                  	// #18
+  9d7024:	52800133 	mov	w19, #0x9                   	// #9
+  9d7028:	97f510eb 	bl	71b3d4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xede98>
+  9d702c:	d00078a9 	adrp	x9, 18ed000 <ExecuteProgram@plt+0x31fa0>
+  9d7030:	52800028 	mov	w8, #0x1                   	// #1
+  9d7034:	91204129 	add	x9, x9, #0x810
+  9d7038:	79001013 	strh	w19, [x0, #8]
+  9d703c:	f900081f 	str	xzr, [x0, #16]
+  9d7040:	b900281f 	str	wzr, [x0, #40]
+  9d7044:	a9037c1f 	stp	xzr, xzr, [x0, #48]
+  9d7048:	b9000c08 	str	w8, [x0, #12]
+  9d704c:	f9000009 	str	x9, [x0]
+  9d7050:	a8c14ffe 	ldp	x30, x19, [sp], #16
+  9d7054:	d65f03c0 	ret
+  9d7058:	d10303ff 	sub	sp, sp, #0xc0
+  9d705c:	f90053fe 	str	x30, [sp, #160]
+  9d7060:	a90b4ff4 	stp	x20, x19, [sp, #176]
+  9d7064:	d53bd053 	mrs	x19, tpidr_el0
+  9d7068:	f9401668 	ldr	x8, [x19, #40]
+  9d706c:	aa0003e1 	mov	x1, x0
+  9d7070:	90ffc0a0 	adrp	x0, 1eb000 <_s_SkinVertices_NEON@@Base-0x441680>
+  9d7074:	9131dc00 	add	x0, x0, #0xc77
+  9d7078:	f9004fe8 	str	x8, [sp, #152]
+  9d707c:	9101c3e8 	add	x8, sp, #0x70
+  9d7080:	9101c3f4 	add	x20, sp, #0x70
+  9d7084:	97fc5288 	bl	8ebaa4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2be568>
+  9d7088:	52800029 	mov	w9, #0x1                   	// #1
+  9d708c:	39423fea 	ldrb	w10, [sp, #143]
+  9d7090:	390123e9 	strb	w9, [sp, #72]
+  9d7094:	b0ffbd29 	adrp	x9, 17c000 <_s_SkinVertices_NEON@@Base-0x4b0680>
+
+===== addr 0x8519c4  nearest_dynsym wmemcpy@LIBC + 0x8519c4 =====
+str	x9, [x8, #1528]
+  851924:	90000009 	adrp	x9, 851000 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x223ac4>
+  851928:	913ce129 	add	x9, x9, #0xf38
+  85192c:	f9030109 	str	x9, [x8, #1536]
+  851930:	90000009 	adrp	x9, 851000 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x223ac4>
+  851934:	913d5129 	add	x9, x9, #0xf54
+  851938:	f9034909 	str	x9, [x8, #1680]
+  85193c:	90000009 	adrp	x9, 851000 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x223ac4>
+  851940:	913dc129 	add	x9, x9, #0xf70
+  851944:	f9030509 	str	x9, [x8, #1544]
+  851948:	90000009 	adrp	x9, 851000 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x223ac4>
+  85194c:	913de129 	add	x9, x9, #0xf78
+  851950:	f9033d09 	str	x9, [x8, #1656]
+  851954:	d65f03c0 	ret
+  851958:	fc1e0fe8 	str	d8, [sp, #-32]!
+  85195c:	a9014ffe 	stp	x30, x19, [sp, #16]
+  851960:	97ff71c3 	bl	82e06c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x200b30>
+  851964:	b4000160 	cbz	x0, 851990 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x224454>
+  851968:	97ff71c1 	bl	82e06c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x200b30>
+  85196c:	f9400008 	ldr	x8, [x0]
+  851970:	f9400908 	ldr	x8, [x8, #16]
+  851974:	d63f0100 	blr	x8
+  851978:	370000c0 	tbnz	w0, #0, 851990 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x224454>
+  85197c:	97ff71bc 	bl	82e06c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x200b30>
+  851980:	f9400008 	ldr	x8, [x0]
+  851984:	f9400d08 	ldr	x8, [x8, #24]
+  851988:	d63f0100 	blr	x8
+  85198c:	360003a0 	tbz	w0, #0, 851a00 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2244c4>
+  851990:	97ff4a8d 	bl	8243c4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1f6e88>
+  851994:	52800081 	mov	w1, #0x4                   	// #4
+  851998:	97ff46fc 	bl	823588 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1f604c>
+  85199c:	2a1f03f3 	mov	w19, wzr
+  8519a0:	940232f8 	bl	8de580 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2b1044>
+  8519a4:	37000140 	tbnz	w0, #0, 8519cc <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x224490>
+  8519a8:	97ffc151 	bl	841eec <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2149b0>
+  8519ac:	36000100 	tbz	w0, #0, 8519cc <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x224490>
+  8519b0:	97ffc154 	bl	841f00 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2149c4>
+  8519b4:	360000c0 	tbz	w0, #0, 8519cc <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x224490>
+  8519b8:	941ec10c 	bl	1001de8 <_Z5_VLOGP5log_t7logtypePKcSt9__va_list@@Base+0x123f08>
+  8519bc:	f9400008 	ldr	x8, [x0]
+  8519c0:	f9435108 	ldr	x8, [x8, #1696]
+  8519c4:	d63f0100 	blr	x8
+  8519c8:	14000002 	b	8519d0 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x224494>
+  8519cc:	94005558 	bl	866f2c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2399f0>
+  8519d0:	4ea01c08 	mov	v8.16b, v0.16b
+  8519d4:	36000093 	tbz	w19, #0, 8519e4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2244a8>
+  8519d8:	a9414ffe 	ldp	x30, x19, [sp, #16]
+  8519dc:	fc4207e8 	ldr	d8, [sp], #32
+  8519e0:	d65f03c0 	ret
+  8519e4:	97ff4a78 	bl	8243c4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1f6e88>
+  8519e8:	f9400008 	ldr	x8, [x0]
+  8519ec:	a9414ffe 	ldp	x30, x19, [sp, #16]
+  8519f0:	4ea81d00 	mov	v0.16b, v8.16b
+  8519f4:	f9406101 	ldr	x1, [x8, #192]
+  8519f8:	fc4207e8 	ldr	d8, [sp], #32
+  8519fc:	d61f0020 	br	x1
+  851a00:	52800033 	mov	w19, #0x1                   	// #1
+  851a04:	17ffffe7 	b	8519a0 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x224464>
+  851a08:	f81e0ffe 	str	x30, [sp, #-32]!
+  851a0c:	a9014ff4 	stp	x20, x19, [sp, #16]
+  851a10:	941ec0f6 	bl	1001de8 <_Z5_VLOGP5log_t7logtypePKcSt9__va_list@@Base+0x123f08>
+  851a14:	f9400008 	ldr	x8, [x0]
+  851a18:	aa0003f3 	mov	x19, x0
+  851a1c:	f9433908 	ldr	x8, [x8, #1648]
+  851a20:	d63f0100 	blr	x8
+  851a24:	35000040 	cbnz	w0, 851a2c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2244f0>
+  851a28:	940052de 	bl	8665a0 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x239064>
+  851a2c:	b0008bb4 	adrp	x20, 19c6000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x816f8>
+  851a30:	913a2294 	add	x20, x20, #0xe88
+  851a34:	aa1403e0 	mov	x0, x20
+  851a38:	940052bb 	bl	866524 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x238fe8>
+  851a3c:	940052c1 	bl	866540 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x239004>
+  851a40:	aa1403e0 	mov	x0, x20
+  851a44:	940052b1 	bl	866508 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x238fcc>
+  851a48:	f9400268 	ldr	x8, [x19]
+  851a4c:	aa1303e0 	mov	x0, x19
+  851a50:	a9414ff4 	ldp	x20, x19, [sp, #16]
+  851a54:	f943c901 	ldr	x1, [x8, #1936]
+  851a58:	f84207fe 	ldr	x30, [sp], #32
+  851a5c:	d61f0020 	br	x1
+  851a60:	f81f0ffe 	str	x30, [sp, #-16]!
+  851a64:	97fc66d2 	bl	76b5ac <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x13e070>
+  851a68:	12800001 	mov	w1, #0xffffffff            	// #-1
+  851a6c:	f84107fe 	ldr	x30, [sp], #16
+  851a70:	17fc6726 	b	76b708 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x13e1cc>
+  851a74:	f81f0ffe 	str	x30, [sp, #-16]!
+  851a78:	941c4ef7 	bl	f65654 <_Z5_VLOGP5log_t7logtypePKcSt9__va_list@@Base+0x87774>
+  851a7c:	941c4a93 	bl	f644c8 <_Z5_VLOGP5log_t7logtypePKcSt9__va_list@@Base+0x865e8>
+  851a80:	36000140 	tbz	w0, #0, 851aa8 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x22456c>
+  851a84:	90008748 	adrp	x8, 1939000 <_ZTCNSt6__ndk119basic_ostringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_13basic_ostreamIcS2_EE@@Base+0x3bf70>
+  851a88:	f9470508 	ldr	x8, [x8, #3592]
+  851a8c:	f9400108 	ldr	x8, [x8]
+  851a90:	b9456109 	ldr	w9, [x8, #1376]
+  851a94:	11000529 	add	w9, w9, #0x1
+  851a98:	b9056109 	str	w9, [x8, #1376]
+  851a9c:	941c4eee 	bl	f65654 <_Z5_VLOGP5log_t7logtypePKcSt9__va_list@@Base+0x87774>
+  851aa0:	f84107fe 	ldr	x30, [sp], #16
+  851aa4:	141c49f3 	b	f64270 <_Z5_VLOGP5log_t7logtypePKcSt9__va_list@@Base+0x86390>
+  851aa8:	f84107fe 	ldr	x30, [sp], #16
+  851aac:	d65f03c0 	ret
+  851ab0:	d65f03c0 	ret
+  851ab4:	f81f0ffe 	str	x30, [sp, #-16]!
+  851ab8:	97ff752d 	bl	82ef6c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x201a30>
+  851abc:	f84107fe 	ldr	x30, [sp], #16
+  851ac0:	17ff74f8 	b	82eea0 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x201964>
+
+===== addr 0x842bf4  nearest_dynsym wmemcpy@LIBC + 0x842bf4 =====
+	mov	w9, #0x58                  	// #88
+  842b30:	f9000a75 	str	x21, [x19, #16]
+  842b34:	5280096a 	mov	w10, #0x4b                  	// #75
+  842b38:	9b092280 	madd	x0, x20, x9, x8
+  842b3c:	a9414ff4 	ldp	x20, x19, [sp, #16]
+  842b40:	528003eb 	mov	w11, #0x1f                  	// #31
+  842b44:	6f00e400 	movi	v0.2d, #0x0
+  842b48:	7900400a 	strh	w10, [x0, #32]
+  842b4c:	3900001f 	strb	wzr, [x0]
+  842b50:	39007c0b 	strb	w11, [x0, #31]
+  842b54:	3c828000 	stur	q0, [x0, #40]
+  842b58:	3c838000 	stur	q0, [x0, #56]
+  842b5c:	3c848000 	stur	q0, [x0, #72]
+  842b60:	a8c257fe 	ldp	x30, x21, [sp], #32
+  842b64:	d65f03c0 	ret
+  842b68:	aa1303e0 	mov	x0, x19
+  842b6c:	97f93139 	bl	68f050 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x61b14>
+  842b70:	17ffffee 	b	842b28 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2155ec>
+  842b74:	d106c3ff 	sub	sp, sp, #0x1b0
+  842b78:	a9177bfd 	stp	x29, x30, [sp, #368]
+  842b7c:	a9185ff8 	stp	x24, x23, [sp, #384]
+  842b80:	a91957f6 	stp	x22, x21, [sp, #400]
+  842b84:	a91a4ff4 	stp	x20, x19, [sp, #416]
+  842b88:	aa0003f3 	mov	x19, x0
+  842b8c:	9407f7d2 	bl	a40ad4 <UnityShutdown@@Base+0x2e23c>
+  842b90:	f9457015 	ldr	x21, [x0, #2784]
+  842b94:	52800048 	mov	w8, #0x2                   	// #2
+  842b98:	a900ffff 	stp	xzr, xzr, [sp, #8]
+  842b9c:	f90003ff 	str	xzr, [sp]
+  842ba0:	b90013e8 	str	w8, [sp, #16]
+  842ba4:	97fb61d5 	bl	71b2f8 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xeddbc>
+  842ba8:	910003e1 	mov	x1, sp
+  842bac:	97fb62d0 	bl	71b6ec <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xee1b0>
+  842bb0:	52800b16 	mov	w22, #0x58                  	// #88
+  842bb4:	f9402a68 	ldr	x8, [x19, #80]
+  842bb8:	b4000068 	cbz	x8, 842bc4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x215688>
+  842bbc:	d63f0100 	blr	x8
+  842bc0:	36000720 	tbz	w0, #0, 842ca4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x215768>
+  842bc4:	910523e0 	add	x0, sp, #0x148
+  842bc8:	52800021 	mov	w1, #0x1                   	// #1
+  842bcc:	9404172b 	bl	948878 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x31b33c>
+  842bd0:	f9401668 	ldr	x8, [x19, #40]
+  842bd4:	b4000608 	cbz	x8, 842c94 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x215758>
+  842bd8:	aa1f03f7 	mov	x23, xzr
+  842bdc:	aa1303f8 	mov	x24, x19
+  842be0:	f9405308 	ldr	x8, [x24, #160]
+  842be4:	91016314 	add	x20, x24, #0x58
+  842be8:	b40000a8 	cbz	x8, 842bfc <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2156c0>
+  842bec:	f9400108 	ldr	x8, [x8]
+  842bf0:	b4000488 	cbz	x8, 842c80 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x215744>
+  842bf4:	d63f0100 	blr	x8
+  842bf8:	14000022 	b	842c80 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x215744>
+  842bfc:	f9404f08 	ldr	x8, [x24, #152]
+  842c00:	b4000128 	cbz	x8, 842c24 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2156e8>
+  842c04:	9104c3e0 	add	x0, sp, #0x130
+  842c08:	52800021 	mov	w1, #0x1                   	// #1
+  842c0c:	9404171b 	bl	948878 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x31b33c>
+  842c10:	f9404b00 	ldr	x0, [x24, #144]
+  842c14:	b40001a0 	cbz	x0, 842c48 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x21570c>
+  842c18:	370001c0 	tbnz	w0, #0, 842c50 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x215714>
+  842c1c:	f9400001 	ldr	x1, [x0]
+  842c20:	1400000e 	b	842c58 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x21571c>
+  842c24:	f9404708 	ldr	x8, [x24, #136]
+  842c28:	eb15011f 	cmp	x8, x21
+  842c2c:	54000060 	b.eq	842c38 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2156fc>  // b.none
+  842c30:	aa1403e0 	mov	x0, x20
+  842c34:	97ffffd0 	bl	842b74 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x215638>
+  842c38:	f9404308 	ldr	x8, [x24, #128]
+  842c3c:	8b170117 	add	x23, x8, x23
+  842c40:	9b165114 	madd	x20, x8, x22, x20
+  842c44:	1400000f 	b	842c80 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x215744>
+  842c48:	aa1f03e1 	mov	x1, xzr
+  842c4c:	14000003 	b	842c58 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x21571c>
+  842c50:	9404ad74 	bl	96e220 <UnitySendMessage@@Base+0x1578>
+  842c54:	aa0003e1 	mov	x1, x0
+  842c58:	f9404f02 	ldr	x2, [x24, #152]
+  842c5c:	910003e0 	mov	x0, sp
+  842c60:	9404df11 	bl	97a8a4 <UnitySendMessage@@Base+0xdbfc>
+  842c64:	910003e0 	mov	x0, sp
+  842c68:	910583e1 	add	x1, sp, #0x160
+  842c6c:	2a1f03e2 	mov	w2, wzr
+  842c70:	a9167fff 	stp	xzr, xzr, [sp, #352]
+  842c74:	9404dfdf 	bl	97abf0 <UnitySendMessage@@Base+0xdf48>
+  842c78:	9104c3e0 	add	x0, sp, #0x130
+  842c7c:	94041738 	bl	94895c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x31b420>
+  842c80:	f9401668 	ldr	x8, [x19, #40]
+  842c84:	910006f7 	add	x23, x23, #0x1
+  842c88:	aa1403f8 	mov	x24, x20
+  842c8c:	eb0802ff 	cmp	x23, x8
+  842c90:	54fffa83 	b.cc	842be0 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2156a4>  // b.lo, b.ul, b.last
+  842c94:	f9402a74 	ldr	x20, [x19, #80]
+  842c98:	910523e0 	add	x0, sp, #0x148
+  842c9c:	94041730 	bl	94895c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x31b420>
+  842ca0:	b5fff8b4 	cbnz	x20, 842bb4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x215678>
+  842ca4:	a95a4ff4 	ldp	x20, x19, [sp, #416]
+  842ca8:	a95957f6 	ldp	x22, x21, [sp, #400]
+  842cac:	a9585ff8 	ldp	x24, x23, [sp, #384]
+  842cb0:	a9577bfd 	ldp	x29, x30, [sp, #368]
+  842cb4:	9106c3ff 	add	sp, sp, #0x1b0
+  842cb8:	d65f03c0 	ret
+  842cbc:	a9bf4ffe 	stp	x30, x19, [sp, #-16]!
+  842cc0:	90008c33 	adrp	x19, 19c6000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x816f8>
+  842cc4:	f9432268 	ldr	x8, [x19, #1600]
+  842cc8:	b40001c8 	cbz	x8, 842d00 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2157c4>
+  842ccc:	90008c28 	adrp	x8, 19c6000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x816f8>
+  842cd0:	b9465109 	ldr	w9, [x8, #1616]
+  842cd4:	90008c2a 	adrp	x10, 19c6000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x816f8>
+  842cd8:	9117e14a 	add	x10, x10, #0x5f8
+  842cdc:	2a2903e9 	mvn	w9, w9
+  842ce0:	92400129 	and	x9, x9, #0x1
+  842ce4:	8b091540 	add	x0, x10, x9, lsl #5
+  842ce8:	b9065109 	str	w9, [x8, #1616]
+  842cec:	97ffff5f 	bl	842a68 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x21552c>
+  842cf0:	f9432268 	ldr	x8, [x19, #1600]
+
+===== addr 0xa096a8  nearest_dynsym UnitySwappy_injectTracer + 0x29c94 =====
+7100051f 	cmp	w8, #0x1
+  a09620:	54000041 	b.ne	a09628 <UnitySwappy_injectTracer@@Base+0x29c14>  // b.any
+  a09624:	97ff895a 	bl	9ebb8c <UnitySwappy_injectTracer@@Base+0xc178>
+  a09628:	97f729da 	bl	7d3d90 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1a6854>
+  a0962c:	360000a0 	tbz	w0, #0, a09640 <UnitySwappy_injectTracer@@Base+0x29c2c>
+  a09630:	97f8929e 	bl	82e0a8 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x200b6c>
+  a09634:	b5000060 	cbnz	x0, a09640 <UnitySwappy_injectTracer@@Base+0x29c2c>
+  a09638:	97f729b6 	bl	7d3d10 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1a67d4>
+  a0963c:	36000920 	tbz	w0, #0, a09760 <UnitySwappy_injectTracer@@Base+0x29d4c>
+  a09640:	52800028 	mov	w8, #0x1                   	// #1
+  a09644:	391c2668 	strb	w8, [x19, #1801]
+  a09648:	94002e0b 	bl	a14e74 <UnityShutdown@@Base+0x25dc>
+  a0964c:	17ffffd1 	b	a09590 <UnitySwappy_injectTracer@@Base+0x29b7c>
+  a09650:	97f87595 	bl	826ca4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1f9768>
+  a09654:	39453408 	ldrb	w8, [x0, #333]
+  a09658:	34000068 	cbz	w8, a09664 <UnitySwappy_injectTracer@@Base+0x29c50>
+  a0965c:	2a1f03f3 	mov	w19, wzr
+  a09660:	17ffff93 	b	a094ac <UnitySwappy_injectTracer@@Base+0x29a98>
+  a09664:	97f87590 	bl	826ca4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1f9768>
+  a09668:	39453008 	ldrb	w8, [x0, #332]
+  a0966c:	340001e8 	cbz	w8, a096a8 <UnitySwappy_injectTracer@@Base+0x29c94>
+  a09670:	97f8758d 	bl	826ca4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1f9768>
+  a09674:	7902981f 	strh	wzr, [x0, #332]
+  a09678:	b901501f 	str	wzr, [x0, #336]
+  a0967c:	aa1f03e0 	mov	x0, xzr
+  a09680:	9400de2f 	bl	a40f3c <UnityShutdown@@Base+0x2e6a4>
+  a09684:	97f97f0a 	bl	8692ac <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x23bd70>
+  a09688:	97f984ab 	bl	86a934 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x23d3f8>
+  a0968c:	52800033 	mov	w19, #0x1                   	// #1
+  a09690:	391a9293 	strb	w19, [x20, #1700]
+  a09694:	391a02df 	strb	wzr, [x22, #1664]
+  a09698:	97ff58ef 	bl	9dfa54 <UnitySwappy_injectTracer@@Base+0x40>
+  a0969c:	910fa000 	add	x0, x0, #0x3e8
+  a096a0:	97ff6b6b 	bl	9e444c <UnitySwappy_injectTracer@@Base+0x4a38>
+  a096a4:	17ffff82 	b	a094ac <UnitySwappy_injectTracer@@Base+0x29a98>
+  a096a8:	97ff35e4 	bl	9d6e38 <UnitySendMessage@@Base+0x6a190>
+  a096ac:	94002ef2 	bl	a15274 <UnityShutdown@@Base+0x29dc>
+  a096b0:	52800028 	mov	w8, #0x1                   	// #1
+  a096b4:	910073e0 	add	x0, sp, #0x1c
+  a096b8:	aa1f03e1 	mov	x1, xzr
+  a096bc:	b9001fe8 	str	w8, [sp, #28]
+  a096c0:	9400e349 	bl	a423e4 <UnityShutdown@@Base+0x2fb4c>
+  a096c4:	f00079d3 	adrp	x19, 1944000 <_ZTCNSt6__ndk119basic_ostringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_13basic_ostreamIcS2_EE@@Base+0x46f70>
+  a096c8:	b9449268 	ldr	w8, [x19, #1168]
+  a096cc:	b9401fe0 	ldr	w0, [sp, #28]
+  a096d0:	6b00011f 	cmp	w8, w0
+  a096d4:	54000080 	b.eq	a096e4 <UnitySwappy_injectTracer@@Base+0x29cd0>  // b.none
+  a096d8:	97ff5688 	bl	9df0f8 <UnitySendMessage@@Base+0x72450>
+  a096dc:	b9401fe8 	ldr	w8, [sp, #28]
+  a096e0:	b9049268 	str	w8, [x19, #1168]
+  a096e4:	97ff68c6 	bl	9e39fc <UnitySwappy_injectTracer@@Base+0x3fe8>
+  a096e8:	97f8e5b7 	bl	842dc4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x215888>
+  a096ec:	97fff392 	bl	a06534 <UnitySwappy_injectTracer@@Base+0x26b20>
+  a096f0:	94002ef6 	bl	a152c8 <UnityShutdown@@Base+0x2a30>
+  a096f4:	97f1936e 	bl	66e4ac <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x40f70>
+  a096f8:	97f1a86e 	bl	6738b0 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x46374>
+  a096fc:	90007e93 	adrp	x19, 19d9000 <_ZN8tinyxml211XMLDocument11_errorNamesE@@Base+0x946f8>
+  a09700:	b9469668 	ldr	w8, [x19, #1684]
+  a09704:	36f801a8 	tbz	w8, #31, a09738 <UnitySwappy_injectTracer@@Base+0x29d24>
+  a09708:	9417e1b8 	bl	1001de8 <_Z5_VLOGP5log_t7logtypePKcSt9__va_list@@Base+0x123f08>
+  a0970c:	f9400008 	ldr	x8, [x0]
+  a09710:	f9435d08 	ldr	x8, [x8, #1720]
+  a09714:	d63f0100 	blr	x8
+  a09718:	36000100 	tbz	w0, #0, a09738 <UnitySwappy_injectTracer@@Base+0x29d24>
+  a0971c:	b9469668 	ldr	w8, [x19, #1684]
+  a09720:	31000508 	adds	w8, w8, #0x1
+  a09724:	b9069668 	str	w8, [x19, #1684]
+  a09728:	54000083 	b.cc	a09738 <UnitySwappy_injectTracer@@Base+0x29d24>  // b.lo, b.ul, b.last
+  a0972c:	97ff58ca 	bl	9dfa54 <UnitySwappy_injectTracer@@Base+0x40>
+  a09730:	910aa000 	add	x0, x0, #0x2a8
+  a09734:	97ff6b46 	bl	9e444c <UnitySwappy_injectTracer@@Base+0x4a38>
+  a09738:	97f209fb 	bl	68bf24 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x5e9e8>
+  a0973c:	97f8960c 	bl	82ef6c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x201a30>
+  a09740:	a9007fff 	stp	xzr, xzr, [sp]
+  a09744:	b0007981 	adrp	x1, 193a000 <_ZTCNSt6__ndk119basic_ostringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_13basic_ostreamIcS2_EE@@Base+0x3cf70>
+  a09748:	f9464c21 	ldr	x1, [x1, #3224]
+  a0974c:	910003e3 	mov	x3, sp
+  a09750:	aa1f03e2 	mov	x2, xzr
+  a09754:	2a1f03e4 	mov	w4, wzr
+  a09758:	97f8955f 	bl	82ecd4 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x201798>
+  a0975c:	17ffff53 	b	a094a8 <UnitySwappy_injectTracer@@Base+0x29a94>
+  a09760:	9417e1a2 	bl	1001de8 <_Z5_VLOGP5log_t7logtypePKcSt9__va_list@@Base+0x123f08>
+  a09764:	f9400008 	ldr	x8, [x0]
+  a09768:	f9435d08 	ldr	x8, [x8, #1720]
+  a0976c:	d63f0100 	blr	x8
+  a09770:	36000180 	tbz	w0, #0, a097a0 <UnitySwappy_injectTracer@@Base+0x29d8c>
+  a09774:	52800020 	mov	w0, #0x1                   	// #1
+  a09778:	97f72b6f 	bl	7d4534 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1a6ff8>
+  a0977c:	9417e19b 	bl	1001de8 <_Z5_VLOGP5log_t7logtypePKcSt9__va_list@@Base+0x123f08>
+  a09780:	f9400008 	ldr	x8, [x0]
+  a09784:	f9434d08 	ldr	x8, [x8, #1688]
+  a09788:	d63f0100 	blr	x8
+  a0978c:	9417e197 	bl	1001de8 <_Z5_VLOGP5log_t7logtypePKcSt9__va_list@@Base+0x123f08>
+  a09790:	f9400008 	ldr	x8, [x0]
+  a09794:	f941a108 	ldr	x8, [x8, #832]
+  a09798:	d63f0100 	blr	x8
+  a0979c:	17ffff7b 	b	a09588 <UnitySwappy_injectTracer@@Base+0x29b74>
+  a097a0:	d0ffbba8 	adrp	x8, 17f000 <_s_SkinVertices_NEON@@Base-0x4ad680>
+  a097a4:	fd43b100 	ldr	d0, [x8, #1888]
+
+===== addr 0xa0a7ec  nearest_dynsym UnitySwappy_injectTracer + 0x2add8 =====
+f4 	ldp	x20, x19, [sp, #80]
+  a0a6f4:	a94457f6 	ldp	x22, x21, [sp, #64]
+  a0a6f8:	a9435ff8 	ldp	x24, x23, [sp, #48]
+  a0a6fc:	f94013fe 	ldr	x30, [sp, #32]
+  a0a700:	910183ff 	add	sp, sp, #0x60
+  a0a704:	d65f03c0 	ret
+  a0a708:	d10103ff 	sub	sp, sp, #0x40
+  a0a70c:	f9000bfe 	str	x30, [sp, #16]
+  a0a710:	a90257f6 	stp	x22, x21, [sp, #32]
+  a0a714:	a9034ff4 	stp	x20, x19, [sp, #48]
+  a0a718:	aa0203f4 	mov	x20, x2
+  a0a71c:	97ff8b9f 	bl	9ed598 <UnitySwappy_injectTracer@@Base+0xdb84>
+  a0a720:	aa0003f5 	mov	x21, x0
+  a0a724:	aa0003f3 	mov	x19, x0
+  a0a728:	97ff8cf3 	bl	9edaf4 <UnitySwappy_injectTracer@@Base+0xe0e0>
+  a0a72c:	aa1503e0 	mov	x0, x21
+  a0a730:	97ff8de8 	bl	9eded0 <UnitySwappy_injectTracer@@Base+0xe4bc>
+  a0a734:	35000240 	cbnz	w0, a0a77c <UnitySwappy_injectTracer@@Base+0x2ad68>
+  a0a738:	910022a0 	add	x0, x21, #0x8
+  a0a73c:	943abcbd 	bl	18b9a30 <tanf@plt>
+  a0a740:	350001e0 	cbnz	w0, a0a77c <UnitySwappy_injectTracer@@Base+0x2ad68>
+  a0a744:	910003f5 	mov	x21, sp
+  a0a748:	aa1503e0 	mov	x0, x21
+  a0a74c:	943774ec 	bl	17e7afc <UNITY_TT_RunIns@@Base+0x498740>
+  a0a750:	910063f6 	add	x22, sp, #0x18
+  a0a754:	aa1603e0 	mov	x0, x22
+  a0a758:	aa1403e1 	mov	x1, x20
+  a0a75c:	97ff484d 	bl	9dc890 <UnitySendMessage@@Base+0x6fbe8>
+  a0a760:	aa1603e0 	mov	x0, x22
+  a0a764:	97ffddb8 	bl	a01e44 <UnitySwappy_injectTracer@@Base+0x22430>
+  a0a768:	aa1603e0 	mov	x0, x22
+  a0a76c:	97f7206f 	bl	7d2928 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1a53ec>
+  a0a770:	94376c3d 	bl	17e5864 <UNITY_TT_RunIns@@Base+0x4964a8>
+  a0a774:	aa1503e0 	mov	x0, x21
+  a0a778:	94377522 	bl	17e7c00 <UNITY_TT_RunIns@@Base+0x498844>
+  a0a77c:	aa1303e0 	mov	x0, x19
+  a0a780:	97ff8ce5 	bl	9edb14 <UnitySwappy_injectTracer@@Base+0xe100>
+  a0a784:	a9434ff4 	ldp	x20, x19, [sp, #48]
+  a0a788:	a94257f6 	ldp	x22, x21, [sp, #32]
+  a0a78c:	f9400bfe 	ldr	x30, [sp, #16]
+  a0a790:	910103ff 	add	sp, sp, #0x40
+  a0a794:	d65f03c0 	ret
+  a0a798:	f81e0ffe 	str	x30, [sp, #-32]!
+  a0a79c:	a9014ff4 	stp	x20, x19, [sp, #16]
+  a0a7a0:	97ff8b7e 	bl	9ed598 <UnitySwappy_injectTracer@@Base+0xdb84>
+  a0a7a4:	aa0003f4 	mov	x20, x0
+  a0a7a8:	aa0003f3 	mov	x19, x0
+  a0a7ac:	97ff8cd2 	bl	9edaf4 <UnitySwappy_injectTracer@@Base+0xe0e0>
+  a0a7b0:	aa1403e0 	mov	x0, x20
+  a0a7b4:	97ff8dc7 	bl	9eded0 <UnitySwappy_injectTracer@@Base+0xe4bc>
+  a0a7b8:	35000080 	cbnz	w0, a0a7c8 <UnitySwappy_injectTracer@@Base+0x2adb4>
+  a0a7bc:	91002280 	add	x0, x20, #0x8
+  a0a7c0:	943abc9c 	bl	18b9a30 <tanf@plt>
+  a0a7c4:	34000140 	cbz	w0, a0a7ec <UnitySwappy_injectTracer@@Base+0x2add8>
+  a0a7c8:	2a1f03e0 	mov	w0, wzr
+  a0a7cc:	2a1f03e8 	mov	w8, wzr
+  a0a7d0:	aa1303e0 	mov	x0, x19
+  a0a7d4:	2a0803f4 	mov	w20, w8
+  a0a7d8:	97ff8ccf 	bl	9edb14 <UnitySwappy_injectTracer@@Base+0xe100>
+  a0a7dc:	12000280 	and	w0, w20, #0x1
+  a0a7e0:	a9414ff4 	ldp	x20, x19, [sp, #16]
+  a0a7e4:	f84207fe 	ldr	x30, [sp], #32
+  a0a7e8:	d65f03c0 	ret
+  a0a7ec:	97fffaea 	bl	a09394 <UnitySwappy_injectTracer@@Base+0x29980>
+  a0a7f0:	2a0003e8 	mov	w8, w0
+  a0a7f4:	17fffff7 	b	a0a7d0 <UnitySwappy_injectTracer@@Base+0x2adbc>
+  a0a7f8:	d101c3ff 	sub	sp, sp, #0x70
+  a0a7fc:	f90023fe 	str	x30, [sp, #64]
+  a0a800:	a90557f6 	stp	x22, x21, [sp, #80]
+  a0a804:	a9064ff4 	stp	x20, x19, [sp, #96]
+  a0a808:	aa0203f4 	mov	x20, x2
+  a0a80c:	97ff8b63 	bl	9ed598 <UnitySwappy_injectTracer@@Base+0xdb84>
+  a0a810:	aa0003f5 	mov	x21, x0
+  a0a814:	aa0003f3 	mov	x19, x0
+  a0a818:	97ff8cb7 	bl	9edaf4 <UnitySwappy_injectTracer@@Base+0xe0e0>
+  a0a81c:	aa1503e0 	mov	x0, x21
+  a0a820:	97ff8dac 	bl	9eded0 <UnitySwappy_injectTracer@@Base+0xe4bc>
+  a0a824:	35000080 	cbnz	w0, a0a834 <UnitySwappy_injectTracer@@Base+0x2ae20>
+  a0a828:	910022a0 	add	x0, x21, #0x8
+  a0a82c:	943abc81 	bl	18b9a30 <tanf@plt>
+  a0a830:	34000140 	cbz	w0, a0a858 <UnitySwappy_injectTracer@@Base+0x2ae44>
+  a0a834:	2a1f03f4 	mov	w20, wzr
+  a0a838:	aa1303e0 	mov	x0, x19
+  a0a83c:	97ff8cb6 	bl	9edb14 <UnitySwappy_injectTracer@@Base+0xe100>
+  a0a840:	2a1403e0 	mov	w0, w20
+  a0a844:	a9464ff4 	ldp	x20, x19, [sp, #96]
+  a0a848:	a94557f6 	ldp	x22, x21, [sp, #80]
+  a0a84c:	f94023fe 	ldr	x30, [sp, #64]
+  a0a850:	9101c3ff 	add	sp, sp, #0x70
+  a0a854:	d65f03c0 	ret
+  a0a858:	9100c3e0 	add	x0, sp, #0x30
+  a0a85c:	943774a8 	bl	17e7afc <UNITY_TT_RunIns@@Base+0x498740>
+  a0a860:	910123e0 	add	x0, sp, #0x48
+  a0a864:	aa1403e1 	mov	x1, x20
+  a0a868:	97ff480a 	bl	9dc890 <UnitySendMessage@@Base+0x6fbe8>
+  a0a86c:	f94027e8 	ldr	x8, [sp, #72]
+  a0a870:	b4000068 	cbz	x8, a0a87c <UnitySwappy_injectTracer@@Base+0x2ae68>
+  a0a874:	f9400114 	ldr	x20, [x8]
+  a0a878:	14000002 	b	a0a880 <UnitySwappy_injectTracer@@Base+0x2ae6c>
+  a0a87c:	aa1f03f4 	mov	x20, xzr
+  a0a880:	90007995 	adrp	x21, 193a000 <_ZTCNSt6__ndk119basic_ostringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_13basic_ostreamIcS2_EE@@Base+0x3cf70>
+  a0a884:	f94656b5 	ldr	x21, [x21, #3240]
+  a0a888:	f94006a8 	ldr	x8, [x21, #8]
+  a0a88c:	b4000088 	cbz	x8, a0a89c <UnitySwappy_injectTracer@@Base+0x2ae88>
+  a0a890:	f9400108 	ldr	x8, [x8]
+  a0a894:	aa0803e1 	mov	x1, x8
+  a0a898:	b5000328 	cbnz	x8, a0a8fc <UnitySwappy_injectTracer@@Base+0x2aee8>
+  a0a89c:	f94002a0 	ldr	x0, [x21]
+  a0a8a0:	94376e1b 	bl	17e610c <UNITY_TT_RunIns@@Base+0x496d50>
+  a0a8a4:	aa0003e1 	mov	x1, x0
+  a0a8a8:	910003e0 	mov	x0, sp
+  a0a8ac:	97ff47f9 	bl	9dc890 <UnitySendMessage@@Base+0x6fbe8>
+  a0a8b0:	f94006a8 	ldr	x8, [x21, #8]
+  a0a8b4:	f94003e9 	ldr	x9, [sp]
+  a0a8b8:	eb09011f 	cmp	x8, x9
+  a0a8bc:	54000100 	b.eq	a0a8dc <UnitySwappy_injectTracer@@Base+0x2aec8>  // b.none
+  a0a8c0:	910022a0 	add	x0, x21, #0x8
+  a0a8c4:	97f72019 	bl	7d2928 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x1a53ec>
+  a0a8c8:	f94003e9 	ldr	x9, [sp]
+  a0a8cc:	aa1f03e8 	mov	x8, xzr
+  a0a8d0:	f90003ff 	str	xzr, [sp]
+  a0a8d4:	aa0903e8 	mov	x8, x9
+  a0a8d8:	f90006a9 	str	x9, [x21, #8]
+  a0a8dc:	b4000068 	cbz	x8, a0a8e8 <UnitySwappy_injectTracer@@Base+0x2aed4>
+  a0a8e0:	f9400100 	ldr	x0, [x8]
+  a0a8e4:	14000002 	b	a0a8ec <UnitySwappy_injectTracer@@Base+0x2aed8>
+  a0a8e8:	aa1f03e0 	mov	x0, xzr
+
+===== addr 0x728ecc  nearest_dynsym wmemcpy@LIBC + 0x728ecc =====
+6]
+  728df4:	8b080508 	add	x8, x8, x8, lsl #1
+  728df8:	8b08012a 	add	x10, x9, x8
+  728dfc:	91006154 	add	x20, x10, #0x18
+  728e00:	aa1403f5 	mov	x21, x20
+  728e04:	14000016 	b	728e5c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb920>
+  728e08:	aa1403e9 	mov	x9, x20
+  728e0c:	14000014 	b	728e5c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb920>
+  728e10:	f9400a88 	ldr	x8, [x20, #16]
+  728e14:	3940ed09 	ldrb	w9, [x8, #59]
+  728e18:	35000109 	cbnz	w9, 728e38 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb8fc>
+  728e1c:	f9400269 	ldr	x9, [x19]
+  728e20:	b940310a 	ldr	w10, [x8, #48]
+  728e24:	910023e1 	add	x1, sp, #0x8
+  728e28:	8b0a0d29 	add	x9, x9, x10, lsl #3
+  728e2c:	f9000528 	str	x8, [x9, #8]
+  728e30:	f9400a80 	ldr	x0, [x20, #16]
+  728e34:	94000200 	bl	729634 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfc0f8>
+  728e38:	91006294 	add	x20, x20, #0x18
+  728e3c:	eb15029f 	cmp	x20, x21
+  728e40:	54000082 	b.cs	728e50 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb914>  // b.hs, b.nlast
+  728e44:	b9400288 	ldr	w8, [x20]
+  728e48:	3100091f 	cmn	w8, #0x2
+  728e4c:	54ffff62 	b.cs	728e38 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb8fc>  // b.hs, b.nlast
+  728e50:	b9404268 	ldr	w8, [x19, #64]
+  728e54:	f9401e69 	ldr	x9, [x19, #56]
+  728e58:	8b080508 	add	x8, x8, x8, lsl #1
+  728e5c:	8b080128 	add	x8, x9, x8
+  728e60:	91006108 	add	x8, x8, #0x18
+  728e64:	eb08029f 	cmp	x20, x8
+  728e68:	54fffd41 	b.ne	728e10 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb8d4>  // b.any
+  728e6c:	b0009088 	adrp	x8, 1939000 <_ZTCNSt6__ndk119basic_ostringstreamIcNS_11char_traitsIcEENS_9allocatorIcEEEE0_NS_13basic_ostreamIcS2_EE@@Base+0x3bf70>
+  728e70:	f94007e0 	ldr	x0, [sp, #8]
+  728e74:	f9458508 	ldr	x8, [x8, #2824]
+  728e78:	eb08001f 	cmp	x0, x8
+  728e7c:	540000c0 	b.eq	728e94 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb958>  // b.none
+  728e80:	79403fe1 	ldrh	w1, [sp, #30]
+  728e84:	d0ffdb22 	adrp	x2, 28e000 <_s_SkinVertices_NEON@@Base-0x39e680>
+  728e88:	91272842 	add	x2, x2, #0x9ca
+  728e8c:	52808823 	mov	w3, #0x441                 	// #1089
+  728e90:	97ffc9b7 	bl	71b56c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xee030>
+  728e94:	910083e0 	add	x0, sp, #0x20
+  728e98:	97fc1bcd 	bl	62fdcc <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0x2890>
+  728e9c:	a9454ff4 	ldp	x20, x19, [sp, #80]
+  728ea0:	a94457fe 	ldp	x30, x21, [sp, #64]
+  728ea4:	910183ff 	add	sp, sp, #0x60
+  728ea8:	d65f03c0 	ret
+  728eac:	f81e0ffe 	str	x30, [sp, #-32]!
+  728eb0:	a9014ff4 	stp	x20, x19, [sp, #16]
+  728eb4:	f9400414 	ldr	x20, [x0, #8]
+  728eb8:	91004013 	add	x19, x0, #0x10
+  728ebc:	eb13029f 	cmp	x20, x19
+  728ec0:	54000300 	b.eq	728f20 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb9e4>  // b.none
+  728ec4:	f9401688 	ldr	x8, [x20, #40]
+  728ec8:	b4000048 	cbz	x8, 728ed0 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb994>
+  728ecc:	d63f0100 	blr	x8
+  728ed0:	f9400688 	ldr	x8, [x20, #8]
+  728ed4:	b40000a8 	cbz	x8, 728ee8 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb9ac>
+  728ed8:	aa0803f4 	mov	x20, x8
+  728edc:	f9400108 	ldr	x8, [x8]
+  728ee0:	b5ffffc8 	cbnz	x8, 728ed8 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb99c>
+  728ee4:	17fffff6 	b	728ebc <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb980>
+  728ee8:	aa1403e8 	mov	x8, x20
+  728eec:	f8410d09 	ldr	x9, [x8, #16]!
+  728ef0:	f940012a 	ldr	x10, [x9]
+  728ef4:	eb14015f 	cmp	x10, x20
+  728ef8:	54000100 	b.eq	728f18 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb9dc>  // b.none
+  728efc:	f9400109 	ldr	x9, [x8]
+  728f00:	aa0903e8 	mov	x8, x9
+  728f04:	f8410d14 	ldr	x20, [x8, #16]!
+  728f08:	f940028a 	ldr	x10, [x20]
+  728f0c:	eb09015f 	cmp	x10, x9
+  728f10:	54ffff61 	b.ne	728efc <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb9c0>  // b.any
+  728f14:	17ffffea 	b	728ebc <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb980>
+  728f18:	aa0903f4 	mov	x20, x9
+  728f1c:	17ffffe8 	b	728ebc <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfb980>
+  728f20:	a9414ff4 	ldp	x20, x19, [sp, #16]
+  728f24:	f84207fe 	ldr	x30, [sp], #32
+  728f28:	d65f03c0 	ret
+  728f2c:	f81e0ffe 	str	x30, [sp, #-32]!
+  728f30:	a9014ff4 	stp	x20, x19, [sp, #16]
+  728f34:	f9400414 	ldr	x20, [x0, #8]
+  728f38:	91004013 	add	x19, x0, #0x10
+  728f3c:	eb13029f 	cmp	x20, x19
+  728f40:	54000300 	b.eq	728fa0 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfba64>  // b.none
+  728f44:	f9401a88 	ldr	x8, [x20, #48]
+  728f48:	b4000048 	cbz	x8, 728f50 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfba14>
+  728f4c:	d63f0100 	blr	x8
+  728f50:	f9400688 	ldr	x8, [x20, #8]
+  728f54:	b40000a8 	cbz	x8, 728f68 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfba2c>
+  728f58:	aa0803f4 	mov	x20, x8
+  728f5c:	f9400108 	ldr	x8, [x8]
+  728f60:	b5ffffc8 	cbnz	x8, 728f58 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfba1c>
+  728f64:	17fffff6 	b	728f3c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfba00>
+  728f68:	aa1403e8 	mov	x8, x20
+  728f6c:	f8410d09 	ldr	x9, [x8, #16]!
+  728f70:	f940012a 	ldr	x10, [x9]
+  728f74:	eb14015f 	cmp	x10, x20
+  728f78:	54000100 	b.eq	728f98 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfba5c>  // b.none
+  728f7c:	f9400109 	ldr	x9, [x8]
+  728f80:	aa0903e8 	mov	x8, x9
+  728f84:	f8410d14 	ldr	x20, [x8, #16]!
+  728f88:	f940028a 	ldr	x10, [x20]
+  728f8c:	eb09015f 	cmp	x10, x9
+  728f90:	54ffff61 	b.ne	728f7c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfba40>  // b.any
+  728f94:	17ffffea 	b	728f3c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfba00>
+  728f98:	aa0903f4 	mov	x20, x9
+  728f9c:	17ffffe8 	b	728f3c <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfba00>
+  728fa0:	a9414ff4 	ldp	x20, x19, [sp, #16]
+  728fa4:	f84207fe 	ldr	x30, [sp], #32
+  728fa8:	d65f03c0 	ret
+  728fac:	f81e0ffe 	str	x30, [sp, #-32]!
+  728fb0:	a9014ff4 	stp	x20, x19, [sp, #16]
+  728fb4:	f9400408 	ldr	x8, [x0, #8]
+  728fb8:	91004014 	add	x20, x0, #0x10
+  728fbc:	eb08029f 	cmp	x20, x8
+  728fc0:	54000580 	b.eq	729070 <_MultiplyMatrixArrayWithBase4x4_NEON@@Base+0xfbb34>  // b.none
+  728fc4:	aa0003f3 	mov	x19, x0
+  728fc8:	f9400288 	ldr	x8, [x20]
+
+===== dynsym names containing Init/Shutdown/Load/Play/Refresh ====
+0000000000000000 eglInitialize
+0000000000000000 inflateInit2_
+0000000000a0b428 JNI_OnLoad
+0000000000a126ac UnityInitialize
+0000000000a12898 UnityShutdown
+0000000000a8dc1c _ZN8tinyxml211XMLDocument8LoadFileEPKc
+0000000000a8dcb0 _ZN8tinyxml211XMLDocument8LoadFileEP7__sFILE
+00000000013226c4 UNITY_FT_Init_FreeType
+0000000001322a24 UNITY_FT_Load_Glyph
+0000000001324bb8 UNITY_FT_Render_Glyph
+0000000001324be0 UNITY_FT_Load_Char
+0000000001326bd8 UNITY_FT_Load_Sfnt_Table
+0000000001326dd0 UNITY_FT_Get_Renderer
+0000000001326dfc UNITY_FT_Set_Renderer
+0000000001328268 UNITY_FT_Outline_Render
+000000000132ed20 UNITY_FT_Bitmap_Init
