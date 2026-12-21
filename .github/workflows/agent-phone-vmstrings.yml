@@ -22,7 +22,6 @@ jobs:
             set -x
             curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
             unzip -q -o "$RUNNER_TEMP/phone.zip" -d xapk-input
-            find xapk-input -maxdepth 3 -type f | head -40
             xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
             echo "xapk=$xapk"
             unzip -q -o "$xapk" '*com.AgainstGravity.RecRoom.apk' -d base-apk
@@ -42,16 +41,16 @@ jobs:
             bin=$(find "$RUNNER_TEMP/pairip-vm/target/release" -maxdepth 1 -type f -perm -100 -name 'pairip' | head -1)
             echo "bin=$bin"
             KEYHEX=$(python3 - "$RUNNER_TEMP/pairip-vm/pairipcore/strings.py" <<'PY'
-            import ast, re, sys, pathlib
-            src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-            m = re.search(r"KEY\s*=\s*\((.*?)\n\)", src, re.S)
-            try:
-                key = ast.literal_eval("(" + m.group(1) + ")")
-                print(key.hex() if isinstance(key, (bytes, bytearray)) else "")
-            except Exception:
-                print("")
-            PY
-            )
+import ast, re, sys, pathlib
+src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+m = re.search(r"KEY\s*=\s*\((.*?)\n\)", src, re.S)
+try:
+    key = ast.literal_eval("(" + m.group(1) + ")")
+    print(key.hex() if isinstance(key, (bytes, bytearray)) else "")
+except Exception:
+    print("")
+PY
+)
             echo "keyhex_len=${#KEYHEX}"
             for f in assets-out/assets/*; do
               [ -f "$f" ] || continue
