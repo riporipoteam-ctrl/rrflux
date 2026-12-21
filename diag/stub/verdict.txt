@@ -1,0 +1,8 @@
+      topResumedActivity=ActivityRecord{eac150b u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
+FAIL: game activity is not foreground
+FAIL: app crash recorded
+diag/stub/crash.log:12-21 17:58:02.682  1850  1850 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1850 (Gravity.RecRoom), pid 1850 (Gravity.RecRoom)
+diag/stub/crash.log:12-21 17:58:02.817  1906  1906 F DEBUG   : Abort message: 'JNI FatalError called: Unable to load library: /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/lib/arm64/libunity.so [dl
+diag/stub/main.log:12-21 17:58:02.616  1850  1879 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xe5d2431687bbeb85
+diag/stub/main.log:12-21 17:58:02.629  1850  1850 F Gravity.RecRoom: jni_internal.cc:825] JNI FatalError called: Unable to load library: /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/lib/arm64/libu
+diag/stub/main.log:12-21 17:58:03.253   230  1930 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xe5d2431687bbeb85

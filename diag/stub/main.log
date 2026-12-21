@@ -1,0 +1,1040 @@
+--------- beginning of main
+12-21 17:58:02.497   854   854 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+12-21 17:58:02.500   615   784 W Role    : Cannot get ApplicationInfo for default holder: com.android.messaging
+12-21 17:58:02.501   615   784 W Role    : Cannot get ApplicationInfo for default holder: com.android.dialer
+--------- beginning of system
+12-21 17:58:02.525   230   258 E ShortcutService: Failed to verity-protect /data/system_ce/0/shortcut_service/packages/com.android.settings.xml
+12-21 17:58:02.525   230   258 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-21 17:58:02.525   230   258 E ShortcutService: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:80)
+12-21 17:58:02.525   230   258 E ShortcutService: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
+12-21 17:58:02.525   230   258 E ShortcutService: 	at com.android.server.pm.ShortcutPackageItem.saveToFileLocked(ShortcutPackageItem.java:186)
+12-21 17:58:02.525   230   258 E ShortcutService: 	at com.android.server.pm.ShortcutPackageItem.saveShortcutPackageItem(ShortcutPackageItem.java:232)
+12-21 17:58:02.525   230   258 E ShortcutService: 	at com.android.server.pm.ShortcutPackageItem$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+12-21 17:58:02.525   230   258 E ShortcutService: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-21 17:58:02.525   230   258 E ShortcutService: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-21 17:58:02.525   230   258 E ShortcutService: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 17:58:02.525   230   258 E ShortcutService: 	at android.os.Looper.loop(Looper.java:294)
+12-21 17:58:02.525   230   258 E ShortcutService: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 17:58:02.543   230   245 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10087; state: DISABLED
+12-21 17:58:02.543   230   245 W ActivityTaskManager: callingPackage for (uid=2000, pid=1847) has no WPC
+12-21 17:58:02.543   230   245 D CompatibilityChangeReporter: Compat change id reported: 244637991; UID 2000; state: ENABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 10087; state: DISABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 10087; state: DISABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 10087; state: DISABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 10087; state: DISABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 10087; state: DISABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 10087; state: DISABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 10087; state: DISABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 10087; state: DISABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 10087; state: DISABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 10087; state: DISABLED
+12-21 17:58:02.544   230   245 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 10087; state: DISABLED
+12-21 17:58:02.545   230   245 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 10087; state: DISABLED
+12-21 17:58:02.545   230   245 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 10087; state: DISABLED
+12-21 17:58:02.545   230   245 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10087; state: DISABLED
+12-21 17:58:02.545   230   245 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10087; state: DISABLED
+12-21 17:58:02.545   230   245 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10087; state: DISABLED
+12-21 17:58:02.546   230   245 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10087; state: ENABLED
+12-21 17:58:02.547   230   245 E CellBroadcastUtils: getDefaultCellBroadcastReceiverPackageName: no package found
+12-21 17:58:02.548   230   245 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10087; state: DISABLED
+12-21 17:58:02.548   230   245 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10087; state: DISABLED
+12-21 17:58:02.548   230   245 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 10087; state: ENABLED
+12-21 17:58:02.549   230   245 V SplashScreenExceptionList: SplashScreen checking exception for package com.AgainstGravity.RecRoom (target sdk:35) -> false
+12-21 17:58:02.549   230   245 D CompatibilityChangeReporter: Compat change id reported: 205907456; UID 10087; state: ENABLED
+12-21 17:58:02.550   230   245 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-21 17:58:02.552   610   671 V WindowManagerShell: Transition requested: android.os.BinderProxy@de28d7f TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=447658 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@fcd214c} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{7448595 com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-21 17:58:02.553   854   854 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+12-21 17:58:02.554   610   689 D SplashScreenView: Build android.window.SplashScreenView{99c829b V.E...... ......ID 0,0-0,0}
+12-21 17:58:02.554   610   689 D SplashScreenView: Icon: view: android.widget.ImageView{6510638 V.ED..... ......I. 0,0-0,0 #10204f1 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@7b4e611 size: 384
+12-21 17:58:02.554   610   689 D SplashScreenView: Branding: view: android.view.View{8455376 G.ED..... ......I. 0,0-0,0 #10204f0 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-21 17:58:02.555   230   252 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10087; state: DISABLED
+12-21 17:58:02.555   230   252 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10087; state: DISABLED
+12-21 17:58:02.555   230   252 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10087; state: DISABLED
+12-21 17:58:02.555   230   252 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10087; state: ENABLED
+12-21 17:58:02.556   230   252 D OomAdjuster: Not killing cached processes
+12-21 17:58:02.556   230   260 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10087; state: ENABLED
+12-21 17:58:02.556   610   671 D WindowManagerShell: setLauncherKeepClearAreaHeight: visible=false, height=220
+12-21 17:58:02.557   230   298 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10087; state: ENABLED
+12-21 17:58:02.562   167   167 D Zygote  : Forked child process 1850
+12-21 17:58:02.562   230   260 I ActivityManager: Start proc 1850:com.AgainstGravity.RecRoom/u0a87 for next-top-activity {com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
+12-21 17:58:02.567  1850  1850 I Zygote  : seccomp disabled by setenforce 0
+12-21 17:58:02.567  1850  1850 I Gravity.RecRoom: Using CollectorTypeCC GC.
+12-21 17:58:02.569  1850  1850 E Gravity.RecRoom: Not starting debugger since process cannot load the jdwp agent.
+12-21 17:58:02.574   114   114 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-21 17:58:02.575  1850  1850 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10087; state: ENABLED
+12-21 17:58:02.575  1850  1850 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10087; state: ENABLED
+12-21 17:58:02.575   230   920 D CoreBackPreview: Window{e91a85e u0 Splash Screen com.AgainstGravity.RecRoom}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@369bc37, mPriority=0, mIsAnimationCallback=false}
+12-21 17:58:02.577   854   854 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+12-21 17:58:02.577   230   658 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10087; state: ENABLED
+12-21 17:58:02.579   610   701 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-21 17:58:02.580  1850  1850 D nativeloader: Configuring clns-4 for other apk /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/lib/arm64:/data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.AgainstGravity.RecRoom
+12-21 17:58:02.586   230   249 V WindowManager: Sent Transition #7 createdAt=12-21 17:58:02.547 via request=TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=447658 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{13e4d3 Task{b1ac762 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{662e810 com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-21 17:58:02.587   230   249 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-21 17:58:02.587   230   249 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{13e4d3 Task{b1ac762 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xe415f0d sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{RemoteToken{d2dfb2f Task{61b52f3 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x52a58fb sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 17:58:02.587   610   671 V WindowManagerShell: onTransitionReady android.os.BinderProxy@de28d7f: {id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@bd2fe05} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x89f5b4e sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@f19de5a} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5ffd46f sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 17:58:02.587   610   671 V WindowManagerShell: Playing animation for (#7)android.os.BinderProxy@de28d7f@0
+12-21 17:58:02.587   610   671 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@40c5425
+12-21 17:58:02.587   610   671 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@48149fa
+12-21 17:58:02.587   610   671 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@f2dbab
+12-21 17:58:02.587   610   671 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@797d208
+12-21 17:58:02.587   610   671 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@7d30da1
+12-21 17:58:02.587   610   671 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-21 17:58:02.587   610   671 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@e8a0bc6
+12-21 17:58:02.587   610   671 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@1818787
+12-21 17:58:02.587   610   671 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@bd2fe05} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x89f5b4e sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@f19de5a} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5ffd46f sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 17:58:02.587   610   671 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@194d2d4, appThread = android.app.IApplicationThread$Stub$Proxy@8928c7d, debugName = QuickstepLaunchHome }}
+12-21 17:58:02.587   610   671 V WindowManagerShell:  Delegate animation for #7 to null
+12-21 17:58:02.587   610   671 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultTransitionHandler@4dc06b4
+12-21 17:58:02.587   610   671 V WindowManagerShell: start default transition animation, info = {id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@bd2fe05} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x89f5b4e sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@f19de5a} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5ffd46f sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 17:58:02.587   610   671 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@e2e6d68 animAttr=0x13 type=OPEN isEntrance=false
+12-21 17:58:02.587   610   671 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@30f814 animAttr=0x12 type=OPEN isEntrance=true
+12-21 17:58:02.588  1850  1850 V GraphicsEnvironment: Currently set values for:
+12-21 17:58:02.588  1850  1850 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-21 17:58:02.588  1850  1850 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-21 17:58:02.589  1850  1850 V GraphicsEnvironment: ANGLE GameManagerService for com.AgainstGravity.RecRoom: false
+12-21 17:58:02.589  1850  1850 V GraphicsEnvironment: com.AgainstGravity.RecRoom is not listed in per-application setting
+12-21 17:58:02.589  1850  1850 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-21 17:58:02.589   610   671 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@4dc06b4
+12-21 17:58:02.593  1850  1850 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10087; state: ENABLED
+12-21 17:58:02.596  1850  1850 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-21 17:58:02.600  1850  1850 I FirebaseInitProvider: FirebaseApp initialization successful
+12-21 17:58:02.600  1850  1868 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 17:58:02.600  1850  1868 E DynamiteModule: Invalid GmsCore APK, remote loading disabled.
+12-21 17:58:02.600  1850  1868 I DynamiteModule: Considering local module com.google.android.gms.measurement.dynamite:141 and remote module com.google.android.gms.measurement.dynamite:0
+12-21 17:58:02.600  1850  1868 I DynamiteModule: Selected local version of com.google.android.gms.measurement.dynamite
+12-21 17:58:02.601  1850  1868 E DynamiteModule: Invalid GmsCore APK, remote loading disabled.
+12-21 17:58:02.602  1850  1850 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+12-21 17:58:02.603  1850  1869 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-21 17:58:02.605   230   658 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-21 17:58:02.605   230   658 D PackageManager: Clear ephemeral installer activity
+12-21 17:58:02.608  1850  1873 I FA      : App measurement initialized, version: 119002
+12-21 17:58:02.608  1850  1873 I FA      : To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-21 17:58:02.608  1850  1873 I FA      : To enable faster debug mode event logging run:
+12-21 17:58:02.608  1850  1873 I FA      :   adb shell setprop debug.firebase.analytics.app com.AgainstGravity.RecRoom
+12-21 17:58:02.608  1850  1873 D MeasurementManager: AdServicesInfo.version=7
+12-21 17:58:02.612   230   579 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10085; state: DISABLED
+12-21 17:58:02.613   230   579 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10085; state: DISABLED
+12-21 17:58:02.613   230   579 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10085; state: DISABLED
+12-21 17:58:02.613   230   579 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10085; state: DISABLED
+12-21 17:58:02.613   230   579 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10085; state: ENABLED
+12-21 17:58:02.613   230   260 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10085; state: ENABLED
+12-21 17:58:02.616  1850  1879 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xe5d2431687bbeb85
+12-21 17:58:02.618   167   167 D Zygote  : Forked child process 1882
+12-21 17:58:02.619   230   260 I ActivityManager: Start proc 1882:com.android.adservices.api/u0a85 for service {com.android.adservices.api/com.android.adservices.measurement.MeasurementService}
+12-21 17:58:02.621  1850  1881 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 17:58:02.621  1850  1881 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-21 17:58:02.621    37    66 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-21 17:58:02.621    37    66 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/files/: Operation not supported on transport endpoint
+12-21 17:58:02.622  1850  1881 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 17:58:02.622  1850  1881 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-21 17:58:02.623  1850  1874 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10087; state: ENABLED
+12-21 17:58:02.624  1882  1882 I Zygote  : seccomp disabled by setenforce 0
+12-21 17:58:02.624  1882  1882 I .adservices.api: Using CollectorTypeCC GC.
+12-21 17:58:02.626  1882  1882 E .adservices.api: Not starting debugger since process cannot load the jdwp agent.
+12-21 17:58:02.629  1850  1850 F Gravity.RecRoom: jni_internal.cc:825] JNI FatalError called: Unable to load library: /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/lib/arm64/libunity.so [dlopen failed: library "libpairipcore.so" not found: needed by /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/lib/arm64/libunity.so in namespace clns-4]
+12-21 17:58:02.630   230   579 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10085; state: DISABLED
+12-21 17:58:02.630   230   579 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10085; state: DISABLED
+12-21 17:58:02.631  1882  1882 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10085; state: ENABLED
+12-21 17:58:02.631  1882  1882 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10085; state: ENABLED
+12-21 17:58:02.631   230   298 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10085; state: ENABLED
+12-21 17:58:02.632   230   579 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10085; state: ENABLED
+12-21 17:58:02.633  1882  1882 D CompatibilityChangeReporter: Compat change id reported: 3400644; UID 10085; state: ENABLED
+12-21 17:58:02.634  1882  1882 D nativeloader: Configuring clns-shared-4 for other apk /apex/com.android.adservices/priv-app/AdServicesApk@UD2A.240505.001.W1/AdServicesApk.apk. target_sdk_version=34, uses_libraries=, library_path=/apex/com.android.adservices/priv-app/AdServicesApk@UD2A.240505.001.W1/lib/arm64:/system/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.android.adservices.api:/apex/com.android.adservices/priv-app/AdServicesApk@UD2A.240505.001.W1:/system/lib64
+12-21 17:58:02.634  1882  1882 D nativeloader: InitApexLibraries:
+12-21 17:58:02.634  1882  1882 D nativeloader:   com_android_adservices: libhpke_jni.so:libtflite_support_classifiers_native.so
+12-21 17:58:02.634  1882  1882 D nativeloader:   com_android_appsearch: libicing.so
+12-21 17:58:02.634  1882  1882 D nativeloader:   com_android_art: libartservice.so
+12-21 17:58:02.634  1882  1882 D nativeloader:   com_android_btservices: libbluetooth_jni.so
+12-21 17:58:02.634  1882  1882 D nativeloader:   com_android_conscrypt: libjavacrypto.so
+12-21 17:58:02.634  1882  1882 D nativeloader:   com_android_extservices: libhpke_jni.so:libtflite_support_classifiers_native.so
+12-21 17:58:02.634  1882  1882 D nativeloader:   com_android_os_statsd: libstats_jni.so
+12-21 17:58:02.634  1882  1882 D nativeloader:   com_android_tethering: libandroid_net_connectivity_com_android_net_module_util_jni.so:libcronet.114.0.5735.84.so:libframework-connectivity-jni.so:libframework-connectivity-tiramisu-jni.so:libservice-connectivity.so
+12-21 17:58:02.634  1882  1882 D nativeloader:   com_android_uwb: libuwb_uci_jni_rust.so
+12-21 17:58:02.634  1882  1882 D nativeloader:   com_android_virt: libvirtualizationservice_jni.so:libvirtualmachine_jni.so
+12-21 17:58:02.638  1882  1882 V GraphicsEnvironment: Currently set values for:
+12-21 17:58:02.638  1882  1882 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-21 17:58:02.638  1882  1882 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-21 17:58:02.639  1882  1882 V GraphicsEnvironment: ANGLE GameManagerService for com.android.adservices.api: false
+12-21 17:58:02.639  1882  1882 V GraphicsEnvironment: com.android.adservices.api is not listed in per-application setting
+12-21 17:58:02.639  1882  1882 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-21 17:58:02.645   230   699 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10087; state: ENABLED
+12-21 17:58:02.649  1882  1882 E adservices: Measurement API is disabled
+12-21 17:58:02.649  1882  1882 E adservices: Measurement API is disabled
+12-21 17:58:02.649  1850  1863 E adservices: onNullBinding android.adservices.MEASUREMENT_SERVICE
+12-21 17:58:02.654  1850  1877 E adservices: Failed to bind to measurement service: java.lang.IllegalStateException: Service is not available.
+12-21 17:58:02.660  1850  1873 W FA      : Failed to retrieve Firebase Instance Id
+12-21 17:58:02.670  1850  1873 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 17:58:02.670  1850  1873 W FA      : Service invalid
+12-21 17:58:02.675  1850  1873 W FA      : Failed to retrieve Firebase Instance Id
+12-21 17:58:02.676  1850  1873 I FA      : Tag Manager is not found and thus will not be used
+12-21 17:58:02.677  1850  1873 W GooglePlayServicesUtil: Google Play services is missing.
+12-21 17:58:02.679  1850  1873 W FA      : Failed to retrieve Firebase Instance Id
+12-21 17:58:02.681  1850  1873 W FA      : Failed to retrieve Firebase Instance Id
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] Runtime aborting...
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] Dumping all threads without mutator lock held
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] All threads:
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] DALVIK THREADS (29):
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "main" prio=10 tid=1 Runnable
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=0 ucsCount=0 flags=0 obj=0x71a41f98 self=0xb400e9cc02c127b0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1850 nice=-10 cgrp=default sched=0/0 handle=0xe9cea341a4f8
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=R schedstat=( 39741784 3766600 85 ) utm=2 stm=1 core=1 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xffffe680f000-0xffffe6811000 stackSize=15MB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes= "abort lock" "mutator lock"(shared held)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 0055be4c  /apex/com.android.art/lib64/libart.so (art::DumpNativeStack+172) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 006773a8  /apex/com.android.art/lib64/libart.so (art::Thread::DumpStack const+340) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00694f38  /apex/com.android.art/lib64/libart.so (art::DumpCheckpoint::Run+916) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 0068f164  /apex/com.android.art/lib64/libart.so (art::ThreadList::RunCheckpoint+1004) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 0068e194  /apex/com.android.art/lib64/libart.so (art::ThreadList::Dump+1412) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 00639ee0  /apex/com.android.art/lib64/libart.so (art::AbortState::Dump const+228) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #06 pc 00623140  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort+1540) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #07 pc 00025140  /system/lib64/libbase.so (android::base::SetAborter::$_0::__invoke+80) (BuildId: 030d243d03132df8f0694d23b35276bc)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #08 pc 000246c8  /system/lib64/libbase.so (android::base::LogMessage::~LogMessage+352) (BuildId: 030d243d03132df8f0694d23b35276bc)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #09 pc 00459c6c  /apex/com.android.art/lib64/libart.so (art::JNI<false>::FatalError+196) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #10 pc 00001dc0  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/lib/arm64/libmain.so (???) (BuildId: c4c8d8d814a423f9b325d9d6b40245cc23aba8a6)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #11 pc 00001b98  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/lib/arm64/libmain.so (???) (BuildId: c4c8d8d814a423f9b325d9d6b40245cc23aba8a6)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #12 pc 00227430  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #13 pc 00209418  /apex/com.android.art/lib64/libart.so (nterp_helper+152) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #14 pc 00d75cc0  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/oat/arm64/base.vdex (com.unity3d.player.UnityPlayer.loadNative+60)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #15 pc 002093b4  /apex/com.android.art/lib64/libart.so (nterp_helper+52) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #16 pc 00d7692c  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/oat/arm64/base.vdex (com.unity3d.player.UnityPlayer.initialize+156)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #17 pc 0020a2d4  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #18 pc 00d77dc2  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/oat/arm64/base.vdex (com.unity3d.player.UnityPlayerForActivityOrService.<init>+82)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #19 pc 0020a2d4  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #20 pc 00d41370  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/oat/arm64/base.vdex (com.recroom.googleplaynative.UnityPlayerActivity.onCreate+60)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #21 pc 0020a2d4  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.unity3d.player.NativeLoader.load(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.unity3d.player.UnityPlayer.loadNative(unavailable:30)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.unity3d.player.UnityPlayer.initialize(SourceFile:0)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.unity3d.player.UnityPlayerForActivityOrService.<init>(unavailable:41)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.recroom.googleplaynative.UnityPlayerActivity.onCreate(UnityPlayerActivity.java:48)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.recroom.googleplaynative.SignInActivity.onCreate(SignInActivity.java:74)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.Activity.performCreate(Activity.java:8621)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.Activity.performCreate(Activity.java:8599)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1456)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3804)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:3963)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:103)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:139)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:96)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2468)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.Handler.dispatchMessage(Handler.java:106)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.Looper.loopOnce(Looper.java:205)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.Looper.loop(Looper.java:294)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.ActivityThread.main(ActivityThread.java:8248)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.reflect.Method.invoke(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "ReferenceQueueDaemon" prio=5 tid=10 Waiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12c07b48 self=0xb400e9cc02c196f0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1859 nice=4 cgrp=default sched=0/0 handle=0xe9cbb1ef1cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 66072 714720 1 ) utm=0 stm=0 core=2 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb1dee000-0xe9cbb1df0000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d2e8  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00556df4  /apex/com.android.art/lib64/libart.so (art::Monitor::Wait+812) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 005586c8  /apex/com.android.art/lib64/libart.so (art::Monitor::Wait+476) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Object.wait(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on <0x0a13777e> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Object.wait(Object.java:386)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Object.wait(Object.java:524)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:239)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - locked <0x0a13777e> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Daemons$Daemon.run(Daemons.java:145)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "FinalizerDaemon" prio=5 tid=11 Waiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12c07bd8 self=0xb400e9cc02c3df00
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1860 nice=4 cgrp=default sched=0/0 handle=0xe9cbb1de7cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 49704 746976 1 ) utm=0 stm=0 core=2 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb1ce4000-0xe9cbb1ce6000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d2e8  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00556df4  /apex/com.android.art/lib64/libart.so (art::Monitor::Wait+812) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 005586c8  /apex/com.android.art/lib64/libart.so (art::Monitor::Wait+476) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Object.wait(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on <0x022674df> (a java.lang.Object)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Object.wait(Object.java:386)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:210)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - locked <0x022674df> (a java.lang.Object)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:231)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Daemons$FinalizerDaemon.runInternal(Daemons.java:309)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Daemons$Daemon.run(Daemons.java:145)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "FinalizerWatchdogDaemon" prio=5 tid=12 Waiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12c07c68 self=0xb400e9cc02c38b90
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1861 nice=4 cgrp=default sched=0/0 handle=0xe9cbb1cddcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 28064 759312 1 ) utm=0 stm=0 core=2 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb1bda000-0xe9cbb1bdc000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d2e8  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00556df4  /apex/com.android.art/lib64/libart.so (art::Monitor::Wait+812) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 005586c8  /apex/com.android.art/lib64/libart.so (art::Monitor::Wait+476) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Object.wait(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on <0x0575e52c> (a java.lang.Daemons$FinalizerWatchdogDaemon)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Object.wait(Object.java:386)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Object.wait(Object.java:524)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Daemons$FinalizerWatchdogDaemon.sleepUntilNeeded(Daemons.java:428)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - locked <0x0575e52c> (a java.lang.Daemons$FinalizerWatchdogDaemon)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Daemons$FinalizerWatchdogDaemon.runInternal(Daemons.java:408)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Daemons$Daemon.run(Daemons.java:145)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Runtime worker thread 0" prio=10 tid=2 Native (still starting up)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x0 self=0xb400e9cc02c17b20
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1851 nice=-20 cgrp=default sched=0/0 handle=0xe9ce83989cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 144424 13792 2 ) utm=0 stm=0 core=1 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9ce8397a000-0xe9ce8397c000 stackSize=63KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d2e8  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00696bf4  /apex/com.android.art/lib64/libart.so (art::ThreadPool::GetTask+120) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 00695fa0  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run+80) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 00695a8c  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback+176) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #06 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Runtime worker thread 2" prio=10 tid=3 Native (still starting up)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x0 self=0xb400e9cc02c10be0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1853 nice=-20 cgrp=default sched=0/0 handle=0xe9ce835a7cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 66840 113712 3 ) utm=0 stm=0 core=0 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9ce83598000-0xe9ce8359a000 stackSize=63KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d2e8  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00696bf4  /apex/com.android.art/lib64/libart.so (art::ThreadPool::GetTask+120) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 00695fa0  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run+80) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 00695a8c  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback+176) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #06 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Signal Catcher" prio=10 tid=4 WaitingInMainSignalCatcherLoop
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12c40320 self=0xb400e9cc02c3a760
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1855 nice=-20 cgrp=default sched=0/0 handle=0xe9cbb53fbcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 136240 19560 1 ) utm=0 stm=0 core=1 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb5304000-0xe9cbb5306000 stackSize=991KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 000b8078  /apex/com.android.runtime/lib64/bionic/libc.so (__rt_sigtimedwait+8) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 00075b4c  /apex/com.android.runtime/lib64/bionic/libc.so (sigwait64+88) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00654120  /apex/com.android.art/lib64/libart.so (art::SignalCatcher::WaitForSignal+332) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 00652e50  /apex/com.android.art/lib64/libart.so (art::SignalCatcher::Run+268) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Runtime worker thread 3" prio=10 tid=5 Native (still starting up)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x0 self=0xb400e9cc02c15f50
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1854 nice=-20 cgrp=default sched=0/0 handle=0xe9ce834c7cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 86408 870344 1 ) utm=0 stm=0 core=2 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9ce834b8000-0xe9ce834ba000 stackSize=63KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d2e8  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00696bf4  /apex/com.android.art/lib64/libart.so (art::ThreadPool::GetTask+120) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 00695fa0  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run+80) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 00695a8c  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback+176) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #06 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Runtime worker thread 1" prio=10 tid=6 Native (still starting up)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x0 self=0xb400e9cc02c3c330
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1852 nice=-20 cgrp=default sched=0/0 handle=0xe9ce838c8cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 66072 1318904 1 ) utm=0 stm=0 core=3 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9ce838b9000-0xe9ce838bb000 stackSize=63KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d2e8  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00696bf4  /apex/com.android.art/lib64/libart.so (art::ThreadPool::GetTask+120) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 00695fa0  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run+80) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 00695a8c  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback+176) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #06 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Jit thread pool worker thread 0" prio=5 tid=7 Native
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12cc04e0 self=0xb400e9cc02c44e40
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1857 nice=9 cgrp=default sched=0/0 handle=0xe9cbb51ffcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 76840 301488 1 ) utm=0 stm=0 core=1 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb5100000-0xe9cbb5102000 stackSize=1023KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d2e8  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00696bf4  /apex/com.android.art/lib64/libart.so (art::ThreadPool::GetTask+120) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 00695fa0  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run+80) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 00695a8c  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback+176) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #06 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "HeapTaskDaemon" prio=5 tid=8 WaitingForTaskProcessor
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12c07ab8 self=0xb400e9cc02c1b2c0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1858 nice=4 cgrp=default sched=0/0 handle=0xe9cbb1ffbcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 80016 664864 1 ) utm=0 stm=0 core=2 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb1ef8000-0xe9cbb1efa000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e20  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d6ac  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::TimedWait+164) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 003acb8c  /apex/com.android.art/lib64/libart.so (art::gc::TaskProcessor::GetTask+420) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 003ad3e8  /apex/com.android.art/lib64/libart.so (art::gc::TaskProcessor::RunAllTasks+92) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at dalvik.system.VMRuntime.runHeapTasks(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Daemons$HeapTaskDaemon.runInternal(Daemons.java:687)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Daemons$Daemon.run(Daemons.java:145)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "perfetto_hprof_listener" prio=10 tid=9 Native (still starting up)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x0 self=0xb400e9cc02c416a0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1856 nice=-20 cgrp=default sched=0/0 handle=0xe9cbb52fdcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 72680 1380832 1 ) utm=0 stm=0 core=0 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb5206000-0xe9cbb5208000 stackSize=991KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 000b7374  /apex/com.android.runtime/lib64/bionic/libc.so (read+4) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0002b360  /apex/com.android.art/lib64/libperfetto_hprof.so (void* std::__1::__thread_proxy<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct> >, ArtPlugin_Initialize::$_7> >+316) (BuildId: 2fcd38010bee4a43898411d69afb3489)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "binder:1850_1" prio=5 tid=13 Native
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12c80518 self=0xb400e9cc02c3fad0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1862 nice=0 cgrp=default sched=0/0 handle=0xe9cbb1a93cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 157768 0 1 ) utm=0 stm=0 core=3 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb199c000-0xe9cbb199e000 stackSize=991KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 000b7698  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+8) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 00070668  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+156) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00061294  /system/lib64/libbinder.so (android::IPCThreadState::talkWithDriver+280) (BuildId: cebb5356fde2c65d427771e29872c17b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 000615c4  /system/lib64/libbinder.so (android::IPCThreadState::getAndExecuteCommand+24) (BuildId: cebb5356fde2c65d427771e29872c17b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 00061f84  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool+112) (BuildId: cebb5356fde2c65d427771e29872c17b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 0006b5c8  /system/lib64/libbinder.so (android::PoolThread::threadLoop+24) (BuildId: cebb5356fde2c65d427771e29872c17b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #06 pc 00014dd8  /system/lib64/libutils.so (android::Thread::_threadLoop+284) (BuildId: 919964170df42fb4f36227f16b36278b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #07 pc 000edb18  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+140) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #08 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #09 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "binder:1850_2" prio=5 tid=14 Native
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12d00020 self=0xb400e9cc02c43270
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1863 nice=0 cgrp=default sched=0/0 handle=0xe9cbb1995cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 792712 1147368 5 ) utm=0 stm=0 core=3 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb189e000-0xe9cbb18a0000 stackSize=991KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 000b7698  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+8) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 00070668  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+156) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00061294  /system/lib64/libbinder.so (android::IPCThreadState::talkWithDriver+280) (BuildId: cebb5356fde2c65d427771e29872c17b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 000615c4  /system/lib64/libbinder.so (android::IPCThreadState::getAndExecuteCommand+24) (BuildId: cebb5356fde2c65d427771e29872c17b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 00061f84  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool+112) (BuildId: cebb5356fde2c65d427771e29872c17b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 0006b5c8  /system/lib64/libbinder.so (android::PoolThread::threadLoop+24) (BuildId: cebb5356fde2c65d427771e29872c17b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #06 pc 00014dd8  /system/lib64/libutils.so (android::Thread::_threadLoop+284) (BuildId: 919964170df42fb4f36227f16b36278b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #07 pc 000edb18  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+140) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #08 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #09 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Profile Saver" prio=5 tid=15 Native
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12d40020 self=0xb400e9cc02c4bd80
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1866 nice=9 cgrp=default sched=0/0 handle=0xe9cbb1814cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 112600 19136 2 ) utm=0 stm=0 core=1 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb171d000-0xe9cbb171f000 stackSize=991KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e20  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d6ac  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::TimedWait+164) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00416d28  /apex/com.android.art/lib64/libart.so (art::ProfileSaver::Run+308) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 0041bf6c  /apex/com.android.art/lib64/libart.so (art::ProfileSaver::RunProfileSaverThread+180) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "SharedPreferences" prio=5 tid=16 TimedWaiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12da4418 self=0xb400e9cc02c510f0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1867 nice=0 cgrp=default sched=0/0 handle=0xe9cbb158acb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 679072 172968 5 ) utm=0 stm=0 core=0 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb1487000-0xe9cbb1489000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e20  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0066df38  /apex/com.android.art/lib64/libart.so (art::Thread::Park+1328) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:252)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1672)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:460)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1131)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "ScionFrontendApi" prio=5 tid=17 TimedWaiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12daca80 self=0xb400e9cc02c52cc0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1868 nice=0 cgrp=default sched=0/0 handle=0xe9cbb1480cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 2578416 1704872 12 ) utm=0 stm=0 core=3 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb137d000-0xe9cbb137f000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e20  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0066df38  /apex/com.android.art/lib64/libart.so (art::Thread::Park+1328) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:252)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1672)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.LinkedBlockingQueue.poll(LinkedBlockingQueue.java:460)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1070)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1131)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Firebase-Messaging-Init" prio=5 tid=18 Waiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12db02a8 self=0xb400e9cc02c4d950
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1869 nice=0 cgrp=default sched=0/0 handle=0xe9cbb1376cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 1334544 2341592 11 ) utm=0 stm=0 core=3 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb1273000-0xe9cbb1275000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0066dbec  /apex/com.android.art/lib64/libart.so (art::Thread::Park+484) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:506)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3466)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3437)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1623)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1176)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:905)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1071)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1131)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.android.gms.common.util.concurrent.zza.run(com.google.android.gms:play-services-basement@@18.6.0:2)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Firebase-Messaging-Topics-Io" prio=5 tid=19 Waiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12db16f8 self=0xb400e9cc02c4f520
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1870 nice=0 cgrp=default sched=0/0 handle=0xe9cbb126ccb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 235840 27744 2 ) utm=0 stm=0 core=2 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb1169000-0xe9cbb116b000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0066dbec  /apex/com.android.art/lib64/libart.so (art::Thread::Park+484) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:506)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3466)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3437)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1623)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1176)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:905)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1071)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1131)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.android.gms.common.util.concurrent.zza.run(com.google.android.gms:play-services-basement@@18.6.0:2)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Firebase Background Thread #0" prio=4 tid=20 Waiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12db31a0 self=0xb400e9cc02c54890
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1871 nice=10 cgrp=default sched=0/0 handle=0xe9cbb1162cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 1019264 69168 6 ) utm=0 stm=0 core=1 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cbb105f000-0xe9cbb1061000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0066dbec  /apex/com.android.art/lib64/libart.so (art::Thread::Park+484) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:506)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3466)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3437)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1623)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1071)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1131)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0$com-google-firebase-concurrent-CustomThreadFactory(CustomThreadFactory.java:47)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.firebase.concurrent.CustomThreadFactory$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "queued-work-looper" prio=6 tid=21 Native
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12e43190 self=0xb400e9cc02c56460
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1872 nice=-2 cgrp=default sched=0/0 handle=0xe9cba5875cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 157312 0 1 ) utm=0 stm=0 core=1 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cba5772000-0xe9cba5774000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 000b8658  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+8) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 00018edc  /system/lib64/libutils.so (android::Looper::pollInner+188) (BuildId: 919964170df42fb4f36227f16b36278b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00018dc0  /system/lib64/libutils.so (android::Looper::pollOnce+120) (BuildId: 919964170df42fb4f36227f16b36278b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 0018377c  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce+44) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.MessageQueue.nativePollOnce(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.MessageQueue.next(MessageQueue.java:335)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.Looper.loopOnce(Looper.java:162)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.Looper.loop(Looper.java:294)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Measurement Worker" prio=4 tid=22 TimedWaiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12e0fcc0 self=0xb400e9cc02c59c00
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1873 nice=10 cgrp=default sched=0/0 handle=0xe9cb4f7fbcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 6561640 2214880 17 ) utm=0 stm=0 core=0 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cb4f6f8000-0xe9cb4f6fa000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e20  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0066df38  /apex/com.android.art/lib64/libart.so (art::Thread::Park+1328) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:252)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at androidx.concurrent.futures.AbstractResolvableFuture.get(AbstractResolvableFuture.java:379)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at androidx.concurrent.futures.CallbackToFutureAdapter$SafeFuture.get(CallbackToFutureAdapter.java:205)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.android.gms.measurement.internal.zzqf.zzai(com.google.android.gms:play-services-measurement-impl@@22.4.0:3)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.android.gms.measurement.internal.zzqf.zzq(com.google.android.gms:play-services-measurement-impl@@22.4.0:9)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.android.gms.measurement.internal.zzqf.zzan(com.google.android.gms:play-services-measurement-impl@@22.4.0:2)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.android.gms.measurement.internal.zzio.zzH(com.google.android.gms:play-services-measurement-impl@@22.4.0:9)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.android.gms.measurement.internal.zzin.run(com.google.android.gms:play-services-measurement-impl@@22.4.0:2)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.android.gms.measurement.internal.zzik.run(com.google.android.gms:play-services-measurement-impl@@22.4.0:6)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "WM.task-1" prio=5 tid=23 Waiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12f8fcb0 self=0xb400e9cc02c5d3a0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1874 nice=0 cgrp=default sched=0/0 handle=0xe9cb4e5fbcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 8428416 2425216 25 ) utm=0 stm=0 core=0 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cb4e4f8000-0xe9cb4e4fa000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0066dbec  /apex/com.android.art/lib64/libart.so (art::Thread::Park+484) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:506)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3466)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3437)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1623)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1071)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1131)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "RenderThread" prio=7 tid=24 Native
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x13000020 self=0xb400e9cc02c4a1b0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1875 nice=-4 cgrp=default sched=0/0 handle=0xe9cba3efdcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 621928 1433952 7 ) utm=0 stm=0 core=0 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cba3e06000-0xe9cba3e08000 stackSize=991KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 000b8658  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+8) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 00018edc  /system/lib64/libutils.so (android::Looper::pollInner+188) (BuildId: 919964170df42fb4f36227f16b36278b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00018dc0  /system/lib64/libutils.so (android::Looper::pollOnce+120) (BuildId: 919964170df42fb4f36227f16b36278b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 0027ea38  /system/lib64/libhwui.so (android::uirenderer::ThreadBase::waitForWork+160) (BuildId: 6408af4eb35b0522689e7c7aeb0ec62a)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 002a0324  /system/lib64/libhwui.so (android::uirenderer::renderthread::RenderThread::threadLoop+396) (BuildId: 6408af4eb35b0522689e7c7aeb0ec62a)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 00014dd8  /system/lib64/libutils.so (android::Thread::_threadLoop+284) (BuildId: 919964170df42fb4f36227f16b36278b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #06 pc 000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #07 pc 0006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   (no managed stack frames)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "DefaultDispatcher-worker-1" prio=5 tid=25 TimedWaiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12f73040 self=0xb400e9cc02c60b40
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1877 nice=0 cgrp=default sched=0/0 handle=0xe9cb4b1fbcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 874528 5040 5 ) utm=0 stm=0 core=1 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cb4b0f8000-0xe9cb4b0fa000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0025d2e8  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0066e0dc  /apex/com.android.art/lib64/libart.so (art::Thread::Park+1748) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:252)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer.acquire(AbstractQueuedSynchronizer.java:717)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer.tryAcquireSharedNanos(AbstractQueuedSynchronizer.java:1074)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.CountDownLatch.await(CountDownLatch.java:276)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.android.adservices.AndroidServiceBinder.getService(AndroidServiceBinder.java:139)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.adservices.measurement.MeasurementManager.getService(MeasurementManager.java:172)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.adservices.measurement.MeasurementManager.getMeasurementApiStatus(MeasurementManager.java:579)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at androidx.privacysandbox.ads.adservices.measurement.MeasurementManagerImplCommon.getMeasurementApiStatus$suspendImpl(MeasurementManagerImplCommon.kt:124)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at androidx.privacysandbox.ads.adservices.measurement.MeasurementManagerImplCommon.getMeasurementApiStatus(unavailable:0)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at androidx.privacysandbox.ads.adservices.java.measurement.MeasurementManagerFutures$Api33Ext5JavaImpl$getMeasurementApiStatusAsync$1.invokeSuspend(MeasurementManagerFutures.kt:190)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:108)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:584)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:793)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:697)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:684)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "DefaultDispatcher-worker-2" prio=5 tid=26 TimedWaiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12f76ec8 self=0xb400e9cc02c5b7d0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1878 nice=0 cgrp=default sched=0/0 handle=0xe9cb49ffbcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 107848 0 1 ) utm=0 stm=0 core=2 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cb49ef8000-0xe9cb49efa000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e20  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0066df38  /apex/com.android.art/lib64/libart.so (art::Thread::Park+1328) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:376)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.park(CoroutineScheduler.kt:838)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.tryPark(CoroutineScheduler.kt:783)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:731)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:684)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "Firebase Background Thread #1" prio=4 tid=27 Waiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12f9b6b8 self=0xb400e9cc02c5ef70
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1880 nice=10 cgrp=default sched=0/0 handle=0xe9cb4c3fbcb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 172520 0 1 ) utm=0 stm=0 core=2 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cb4c2f8000-0xe9cb4c2fa000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0066dbec  /apex/com.android.art/lib64/libart.so (art::Thread::Park+484) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:506)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3466)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3437)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1623)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1071)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1131)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0$com-google-firebase-concurrent-CustomThreadFactory(CustomThreadFactory.java:47)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.google.firebase.concurrent.CustomThreadFactory$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "GoogleApiHandler" prio=5 tid=28 Native
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12f9fa20 self=0xb400e9cc02c58030
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1881 nice=9 cgrp=default sched=0/0 handle=0xe9cb4c2f1cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 1399632 2925784 7 ) utm=0 stm=0 core=1 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cb4c1ee000-0xe9cb4c1f0000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 000b8658  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+8) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 00018edc  /system/lib64/libutils.so (android::Looper::pollInner+188) (BuildId: 919964170df42fb4f36227f16b36278b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00018dc0  /system/lib64/libutils.so (android::Looper::pollOnce+120) (BuildId: 919964170df42fb4f36227f16b36278b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 0018377c  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce+44) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.MessageQueue.nativePollOnce(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.MessageQueue.next(MessageQueue.java:335)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.Looper.loopOnce(Looper.java:162)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.Looper.loop(Looper.java:294)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "WM.task-2" prio=5 tid=29 Waiting
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=1 ucsCount=0 flags=1 obj=0x12fd6610 self=0xb400e9cc02c62710
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1883 nice=0 cgrp=default sched=0/0 handle=0xe9cb4c1e7cb0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=S schedstat=( 529224 0 1 ) utm=0 stm=0 core=1 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xe9cb4c0e4000-0xe9cb4c0e6000 stackSize=1039KB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes=
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 00062e1c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 0066dbec  /apex/com.android.art/lib64/libart.so (art::Thread::Park+484) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 0059bed4  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at jdk.internal.misc.Unsafe.park(Native method)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   - waiting on an unknown object
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:506)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3466)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3437)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1623)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1071)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1131)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.Thread.run(Thread.java:1012)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] Aborting thread:
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691] "main" prio=10 tid=1 Native
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | group="" sCount=0 ucsCount=0 flags=0 obj=0x71a41f98 self=0xb400e9cc02c127b0
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | sysTid=1850 nice=-10 cgrp=default sched=0/0 handle=0xe9cea341a4f8
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | state=R schedstat=( 61429808 6845208 158 ) utm=3 stm=2 core=2 HZ=100
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | stack=0xffffe680f000-0xffffe6811000 stackSize=15MB
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   | held mutexes= "abort lock" "mutator lock"(shared held)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #00 pc 0055be4c  /apex/com.android.art/lib64/libart.so (art::DumpNativeStack+172) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #01 pc 006773a8  /apex/com.android.art/lib64/libart.so (art::Thread::DumpStack const+340) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #02 pc 00671a70  /apex/com.android.art/lib64/libart.so (art::Thread::Dump const+196) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #03 pc 0063a3ac  /apex/com.android.art/lib64/libart.so (art::AbortState::DumpThread const+56) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #04 pc 0063a00c  /apex/com.android.art/lib64/libart.so (art::AbortState::Dump const+528) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #05 pc 00623140  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort+1540) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #06 pc 00025140  /system/lib64/libbase.so (android::base::SetAborter::$_0::__invoke+80) (BuildId: 030d243d03132df8f0694d23b35276bc)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #07 pc 000246c8  /system/lib64/libbase.so (android::base::LogMessage::~LogMessage+352) (BuildId: 030d243d03132df8f0694d23b35276bc)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #08 pc 00459c6c  /apex/com.android.art/lib64/libart.so (art::JNI<false>::FatalError+196) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #09 pc 00001dc0  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/lib/arm64/libmain.so (???) (BuildId: c4c8d8d814a423f9b325d9d6b40245cc23aba8a6)
+12-21 17:58:02.681  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #10 pc 00001b98  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/lib/arm64/libmain.so (???) (BuildId: c4c8d8d814a423f9b325d9d6b40245cc23aba8a6)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #11 pc 00227430  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #12 pc 00209418  /apex/com.android.art/lib64/libart.so (nterp_helper+152) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #13 pc 00d75cc0  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/oat/arm64/base.vdex (com.unity3d.player.UnityPlayer.loadNative+60)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #14 pc 002093b4  /apex/com.android.art/lib64/libart.so (nterp_helper+52) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #15 pc 00d7692c  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/oat/arm64/base.vdex (com.unity3d.player.UnityPlayer.initialize+156)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #16 pc 0020a2d4  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #17 pc 00d77dc2  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/oat/arm64/base.vdex (com.unity3d.player.UnityPlayerForActivityOrService.<init>+82)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #18 pc 0020a2d4  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #19 pc 00d41370  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/oat/arm64/base.vdex (com.recroom.googleplaynative.UnityPlayerActivity.onCreate+60)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #20 pc 0020a2d4  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #21 pc 00d41214  /data/app/~~ya30td4bd4wuSNa2caxtJA==/com.AgainstGravity.RecRoom-xGRVE7XEcCGV_zvUFBszJA==/oat/arm64/base.vdex (com.recroom.googleplaynative.SignInActivity.onCreate+48)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #22 pc 004b4b2c  /system/framework/arm64/boot-framework.oat (android.app.Activity.performCreate+988) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #23 pc 00232a90  /system/framework/arm64/boot-framework.oat (android.app.Instrumentation.callActivityOnCreate+80) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #24 pc 0030c3a0  /system/framework/arm64/boot-framework.oat (android.app.ActivityThread.performLaunchActivity+2560) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #25 pc 0031462c  /system/framework/arm64/boot-framework.oat (android.app.ActivityThread.handleLaunchActivity+1004) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #26 pc 004c31c4  /system/framework/arm64/boot-framework.oat (android.app.servertransaction.LaunchActivityItem.execute+468) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #27 pc 0026334c  /system/framework/arm64/boot-framework.oat (android.app.servertransaction.TransactionExecutor.executeCallbacks+604) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #28 pc 00263074  /system/framework/arm64/boot-framework.oat (android.app.servertransaction.TransactionExecutor.execute+740) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #29 pc 002f4950  /system/framework/arm64/boot-framework.oat (android.app.ActivityThread$H.handleMessage+1680) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #30 pc 0055af48  /system/framework/arm64/boot-framework.oat (android.os.Handler.dispatchMessage+168) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #31 pc 0055e0ac  /system/framework/arm64/boot-framework.oat (android.os.Looper.loopOnce+1036) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #32 pc 0055dbf8  /system/framework/arm64/boot-framework.oat (android.os.Looper.loop+552) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #33 pc 0030b810  /system/framework/arm64/boot-framework.oat (android.app.ActivityThread.main+1664) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #34 pc 00210c80  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #35 pc 002539d8  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #36 pc 0061a060  /apex/com.android.art/lib64/libart.so (_jobject* art::InvokeMethod<8>+1568) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #37 pc 00594070  /apex/com.android.art/lib64/libart.so (art::Method_invoke +32) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #38 pc 000a2578  /system/framework/arm64/boot.oat (art_jni_trampoline+120) (BuildId: 11d80a3b868cf5bbc9d66d33fd0a02b2a6830e40)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #39 pc 00748434  /system/framework/arm64/boot-framework.oat (com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run+132) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #40 pc 00751ca8  /system/framework/arm64/boot-framework.oat (com.android.internal.os.ZygoteInit.main+3160) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #41 pc 00210c80  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #42 pc 002539d8  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #43 pc 0061a808  /apex/com.android.art/lib64/libart.so (art::JValue art::InvokeWithVarArgs<art::ArtMethod*>+408) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #44 pc 0061acfc  /apex/com.android.art/lib64/libart.so (art::JValue art::InvokeWithVarArgs<_jmethodID*>+80) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #45 pc 004f0b2c  /apex/com.android.art/lib64/libart.so (art::JNI<true>::CallStaticVoidMethodV+596) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #46 pc 000e1ab4  /system/lib64/libandroid_runtime.so (_JNIEnv::CallStaticVoidMethod+104) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #47 pc 000ed7c4  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::start+840) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #48 pc 0001052c  /system/bin/app_process64 (main+1240) (BuildId: 35c619cecc64034354ff7b4904f9b455)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   native: #49 pc 0005f628  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+104) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.unity3d.player.NativeLoader.load(Native method)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.unity3d.player.UnityPlayer.loadNative(unavailable:30)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.unity3d.player.UnityPlayer.initialize(SourceFile:0)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.unity3d.player.UnityPlayerForActivityOrService.<init>(unavailable:41)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.recroom.googleplaynative.UnityPlayerActivity.onCreate(UnityPlayerActivity.java:48)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.recroom.googleplaynative.SignInActivity.onCreate(SignInActivity.java:74)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.Activity.performCreate(Activity.java:8621)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.Activity.performCreate(Activity.java:8599)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1456)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3804)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:3963)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:103)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:139)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:96)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2468)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.Handler.dispatchMessage(Handler.java:106)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.Looper.loopOnce(Looper.java:205)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.os.Looper.loop(Looper.java:294)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at android.app.ActivityThread.main(ActivityThread.java:8248)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at java.lang.reflect.Method.invoke(Native method)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691]   at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-21 17:58:02.682  1850  1850 F Gravity.RecRoom: runtime.cc:691] 
+12-21 17:58:02.687  1850  1873 W FA      : Failed to retrieve Firebase Instance Id
+12-21 17:58:02.705  1906  1906 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+12-21 17:58:02.705    52    52 I tombstoned: received crash request for pid 1850
+12-21 17:58:02.705  1906  1906 I crash_dump64: performing dump of process 1850 (target tid = 1850)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: Failed to verity-protect roles
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/roles.xml: Inappropriate ioctl for device
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:80)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at com.android.role.persistence.RolesPersistenceImpl.lambda$new$0(RolesPersistenceImpl.java:82)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at com.android.role.persistence.RolesPersistenceImpl.$r8$lambda$ickGZIv_pRR1EKdSoup5TAIVG7Q(RolesPersistenceImpl.java:0)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at com.android.role.persistence.RolesPersistenceImpl$$ExternalSyntheticLambda0.enableFsVerity(R8$$SyntheticClass:0)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at com.android.role.persistence.RolesPersistenceImpl.writeForUser(RolesPersistenceImpl.java:223)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at com.android.role.RoleUserState.writeFile(RoleUserState.java:392)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at com.android.role.RoleUserState.$r8$lambda$czjyYmVdh2Bej-XExJPvwTObAeY(RoleUserState.java:0)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at com.android.role.RoleUserState$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at android.os.Looper.loop(Looper.java:294)
+12-21 17:58:02.730   230   345 E RolesPersistenceImpl: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 17:58:02.827    52    52 E tombstoned: Tombstone written to: tombstone_04
+12-21 17:58:02.828   230   302 E NativeTombstoneManager: Tombstone has invalid selinux label (unconfined
+12-21 17:58:02.828   230   302 E NativeTombstoneManager: ), ignoring
+12-21 17:58:02.828   230  1922 I DropBoxManagerService: add tag=data_app_native_crash isTagEnabled=true flags=0x2
+12-21 17:58:02.828   230  1921 W ActivityTaskManager:   Force finishing activity com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity
+12-21 17:58:02.830   230   302 I BootReceiver: Copying /data/tombstones/tombstone_04 to DropBox (SYSTEM_TOMBSTONE)
+12-21 17:58:02.830   230   302 I DropBoxManagerService: add tag=SYSTEM_TOMBSTONE isTagEnabled=true flags=0x6
+12-21 17:58:02.831   610   671 V WindowManagerShell: Transition requested: android.os.BinderProxy@fe87275 TransitionRequestInfo { type = 2, triggerTask = null, remoteTransition = null, displayChange = null, flags = 16 }
+12-21 17:58:02.834   230   302 E NativeTombstoneManager: Tombstone has invalid selinux label (unconfined
+12-21 17:58:02.834   230   302 E NativeTombstoneManager: ), ignoring
+12-21 17:58:02.835   230   302 I DropBoxManagerService: add tag=SYSTEM_TOMBSTONE_PROTO_WITH_HEADERS isTagEnabled=true flags=0x4
+12-21 17:58:02.839   167   167 I Zygote  : Process 1850 exited due to signal 6 (Aborted)
+12-21 17:58:02.839   230  1615 I ActivityManager: Process com.AgainstGravity.RecRoom (pid 1850) has died: fg  TOP 
+12-21 17:58:02.842   854   854 D StatsLog: LAUNCHER_ONRESUME
+12-21 17:58:02.843   610   671 D WindowManagerShell: setLauncherKeepClearAreaHeight: visible=true, height=220
+12-21 17:58:02.844   230   250 D DisplayManagerService: Drop pending events for gone uid 10087
+12-21 17:58:02.893   610   671 V WindowManagerShell: onTransitionReady android.os.BinderProxy@fe87275: {id=8 t=CLOSE f=0x10 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@a5ac0f1} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x456920a sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@ad3c4d6} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0x7176a7b sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 17:58:02.893   610   671 V WindowManagerShell: Transition (#8)android.os.BinderProxy@fe87275@0 ready while (#7)android.os.BinderProxy@de28d7f@0 is still animating. Notify the animating transition in case they can be merged
+12-21 17:58:02.893   610   671 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#7)android.os.BinderProxy@de28d7f@0
+12-21 17:58:02.895   610   671 V WindowManagerShell: Playing animation for (#8)android.os.BinderProxy@fe87275@0
+12-21 17:58:02.895   610   671 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@40c5425
+12-21 17:58:02.895   610   671 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@48149fa
+12-21 17:58:02.895   610   671 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@f2dbab
+12-21 17:58:02.895   610   671 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@797d208
+12-21 17:58:02.895   610   671 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@7d30da1
+12-21 17:58:02.895   610   671 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-21 17:58:02.895   610   671 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@e8a0bc6
+12-21 17:58:02.895   610   671 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@1818787
+12-21 17:58:02.895   230   249 V WindowManager: Sent Transition #8 createdAt=12-21 17:58:02.828 via request=TransitionRequestInfo { type = 2, triggerTask = null, remoteTransition = null, displayChange = null, flags = 16 }
+12-21 17:58:02.895   230   249 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-21 17:58:02.895   610   671 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=8 t=CLOSE f=0x10 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@a5ac0f1} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x456920a sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@ad3c4d6} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0x7176a7b sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 17:58:02.895   230   249 V WindowManager:     info={id=8 t=CLOSE f=0x10 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{d2dfb2f Task{61b52f3 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x52a58fb sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{RemoteToken{13e4d3 Task{b1ac762 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0xe415f0d sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-21 17:58:02.895   610   671 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@194d2d4, appThread = android.app.IApplicationThread$Stub$Proxy@8928c7d, debugName = QuickstepLaunchHome }}
+12-21 17:58:02.895   610   671 D RemoteTransitionHandler: Found filterPair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@194d2d4, appThread = android.app.IApplicationThread$Stub$Proxy@8928c7d, debugName = QuickstepLaunchHome }}
+12-21 17:58:02.895   230   249 V WindowManager: Finish Transition #7: created at 12-21 17:58:02.547 collect-started=0.027ms request-sent=3.362ms started=5.354ms ready=38.342ms sent=39.311ms finished=347.192ms
+12-21 17:58:02.895   610   671 V WindowManagerShell:  Delegate animation for #8 to RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@194d2d4, appThread = android.app.IApplicationThread$Stub$Proxy@8928c7d, debugName = QuickstepLaunchHome }
+12-21 17:58:02.895   610   671 V WindowManagerShell:  animated by com.android.wm.shell.transition.RemoteTransitionHandler@1818787
+12-21 17:58:02.897   615   615 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.AgainstGravity.RecRoom, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-21 17:58:02.898   854   854 D b/279059025: current animation cancelled
+12-21 17:58:02.898   854   854 D b/279059025: creating animation fromState: Background toState: Normal
+12-21 17:58:02.909   610   610 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+12-21 17:58:02.910   610   610 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+12-21 17:58:02.910   230  1615 I ImeTracker: com.android.launcher3:57ec010: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR
+12-21 17:58:02.910   230  1615 I ImeTracker: com.android.launcher3:57ec010: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-21 17:58:02.976   610   688 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@9f0d24d
+12-21 17:58:02.976   230  1615 D CoreBackPreview: Window{e91a85e u0 Splash Screen com.AgainstGravity.RecRoom EXITING}: Setting back callback null
+12-21 17:58:02.977   230  1615 W InputManager-JNI: Input channel object 'e91a85e Splash Screen com.AgainstGravity.RecRoom (client)' was disposed without first being removed with the input manager!
+12-21 17:58:03.014   230  1615 W OverlayManager: service 'idmap' died
+12-21 17:58:03.242   610   671 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#8)android.os.BinderProxy@fe87275@0
+12-21 17:58:03.246   230   249 V WindowManager: Finish Transition #8: created at 12-21 17:58:02.828 collect-started=0.023ms request-sent=0.049ms started=3.91ms ready=13.923ms sent=63.943ms finished=413.904ms
+12-21 17:58:03.248   610   671 V WindowManagerShell: Track 0 became idle
+12-21 17:58:03.248   610   671 V WindowManagerShell: All active transition animations finished
+12-21 17:58:03.253   230  1930 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xe5d2431687bbeb85
+12-21 17:58:03.253   230  1930 W libEGL  : ANGLE Warn:vulkan_icd.cpp:346 (ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+12-21 17:58:03.253   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 17:58:03.253   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 17:58:03.253   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 17:58:03.253   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 17:58:03.253   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 17:58:03.253   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 17:58:03.253   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 17:58:03.253   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 17:58:03.254   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 17:58:03.254   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 17:58:03.254   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 17:58:03.254   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 17:58:03.254   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 17:58:03.254   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 17:58:03.254   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-21 17:58:03.254   230  1930 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-21 17:58:03.256   230  1930 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 43 usage b00: 3
+12-21 17:58:03.256   230  1930 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 17:58:03.256   230  1930 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 56 usage b00: 3
+12-21 17:58:03.256   230  1930 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 17:58:03.256   230  1930 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 59 usage b00: 3
+12-21 17:58:03.256   230  1930 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 17:58:03.256   230  1930 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 43 usage b00: 3
+12-21 17:58:03.256   230  1930 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 17:58:03.256   230  1930 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 56 usage b00: 3
+12-21 17:58:03.256   230  1930 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 17:58:03.256   230  1930 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 59 usage b00: 3
+12-21 17:58:03.256   230  1930 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-21 17:58:03.256   230  1930 I ANGLE   : Version (2.1.1 git hash: 35552d8fca88), Renderer (Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)))
+12-21 17:58:03.256   230  1930 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-21 17:58:03.328   230   252 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{4e1462d u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t-1 f}}
+12-21 17:58:03.442   854  1233 V PerfettoTrigger: Triggering /system/bin/trigger_perfetto com.android.telemetry.interaction-jank-monitor-78
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: Failed to verity-protect runtime-permissions
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:80)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.lambda$new$0(RuntimePermissionsPersistenceImpl.java:86)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.$r8$lambda$5h47_iJJQtrg6YAo_U8axU1owJI(RuntimePermissionsPersistenceImpl.java:0)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl$$ExternalSyntheticLambda0.enableFsVerity(R8$$SyntheticClass:0)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.writeForUser(RuntimePermissionsPersistenceImpl.java:252)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.writePendingStates(Settings.java:5878)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.-$$Nest$mwritePendingStates(Settings.java:0)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence$PersistenceHandler.handleMessage(Settings.java:6133)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loop(Looper.java:294)
+12-21 17:58:03.641   230   258 E RuntimePermissionsPersistenceImpl: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 17:58:04.490  1234  1234 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10023; state: ENABLED
+12-21 17:58:04.490  1234  1234 I ProvidersCache: Updating roots due to change on user 0at content://com.android.externalstorage.documents
+12-21 17:58:05.450  1234  1234 I ProvidersCache: Updating roots due to change on user 0at content://com.android.externalstorage.documents
+12-21 17:58:05.451  1234  1234 I ProvidersCache: Updating roots due to change on user 0at content://com.android.externalstorage.documents
+12-21 17:58:05.476  1234  1234 I ProvidersCache: Updating roots due to change on user 0at content://com.android.providers.media.documents/root
+12-21 17:58:05.484  1234  1234 I ProvidersCache: Updating roots due to change on user 0at content://com.android.externalstorage.documents
+12-21 17:58:05.488  1234  1234 I ProvidersCache: Updating roots due to change on user 0at content://com.android.externalstorage.documents
+12-21 17:58:05.496  1234  1234 I ProvidersCache: Updating roots due to change on user 0at content://com.android.externalstorage.documents
+12-21 17:58:05.630  1809  1809 I AidlLazyServiceRegistrar: Process has 0 (of 1 available) client(s) in use after notification artd has clients: 0
+12-21 17:58:05.630  1809  1809 I AidlLazyServiceRegistrar: Trying to shut down the service. No clients in use for any service in process.
+12-21 17:58:05.631  1809  1809 I AidlLazyServiceRegistrar: Unregistered all clients and exiting
+12-21 17:58:06.054   230  1564 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 17:58:07.456  1234  1234 I ProvidersCache: Updating roots due to change on user 0at content://com.android.providers.media.documents/root
+12-21 17:58:11.957  1279  1301 W droid.provision: Cleared Reference was only reachable from finalizer (only reported once)
+12-21 17:58:12.150   230   259 I ActivityManager: Skip zero pid ANR, process=WebViewLoader-arm64-v8a
+12-21 17:58:12.453   230   585 D OomAdjuster: Not killing cached processes
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: Failed to verity-protect package restrictions
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(413): Inappropriate ioctl for device
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:89)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:56)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at com.android.server.pm.ResilientAtomicFile.finishWrite(ResilientAtomicFile.java:146)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2336)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2171)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService.writePendingRestrictions(PackageManagerService.java:1481)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService$2.handleMessage(PackageManagerService.java:1508)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at android.os.Looper.loop(Looper.java:294)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 17:58:12.601   230   274 E ResilientAtomicFile: 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-21 17:58:12.602  1234  1244 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/MtpService/MtpService.apk' with 1 weak references
+12-21 17:58:12.602  1234  1244 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ExternalStorageProvider/ExternalStorageProvider.apk' with 1 weak references
+12-21 17:58:12.602  1234  1244 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DownloadProvider/DownloadProvider.apk' with 1 weak references
+12-21 17:58:12.602  1234  1244 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.mediaprovider/priv-app/MediaProvider@UD2A.240505.001.W1/MediaProvider.apk' with 1 weak references
+12-21 17:58:12.618   826   826 D CarrierSvcBindHelper: onPackageModified: com.AgainstGravity.RecRoom
+12-21 17:58:12.618   826   826 D CarrierSvcBindHelper: No carrier app for: 0
+12-21 17:58:12.619   230   258 W VoiceInteractionManager: no available voice recognition services found for user 0
+12-21 17:58:12.619   610   610 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+12-21 17:58:12.620   230   325 I InputReader: Reconfiguring input devices, changes=KEYBOARD_LAYOUTS
+12-21 17:58:12.621   615  1834 I PermissionControllerServiceImpl: Updating user sensitive for uid 10087
+12-21 17:58:12.637   854   854 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+12-21 17:58:12.878    43    53 I keystore2: system/security/keystore2/src/watchdog.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+12-21 17:58:13.493   230   298 I ActivityManager: PendingStartActivityUids startActivity to updateOomAdj delay:10164ms, uid:10063
+12-21 17:58:13.493   230   298 W BroadcastLoopers: Found previously unknown looper Thread[appscheduling.default,5,main]
+12-21 17:58:13.838   230   569 I SdkSandboxManager: Reconciling sdk data package directories for 0
+12-21 17:58:15.254  1098  1107 W ndroid.settings: Cleared Reference was only reachable from finalizer (only reported once)
+12-21 17:58:16.281   113   118 W GpuWork : Failed to attach bpf program to power/gpu_work_period tracepoint [2(No such file or directory)]
+12-21 17:58:17.082  1081  1092 W id.ext.services: ApkAssets: Deleting an ApkAssets object '<empty> and /system/framework/framework-res.apk' with 1 weak references
+12-21 17:58:17.527   230   314 D OomAdjuster: Not killing cached processes
+12-21 17:58:18.412  1200  1219 W putmethod.latin: Cleared Reference was only reachable from finalizer (only reported once)
+12-21 17:58:22.624   230   585 D OomAdjuster: Not killing cached processes
+12-21 17:58:29.626   826   837 W System  : A resource failed to call AbstractCursor.close. 
+12-21 17:58:29.626   826   837 W System  : A resource failed to call AbstractCursor.close. 
+12-21 17:58:29.626   826   837 W System  : A resource failed to call AbstractCursor.close. 
+12-21 17:58:37.214   230   526 W BestClock: java.time.DateTimeException: Missing network time fix
+12-21 17:58:37.214   230   526 E TrafficControllerJni: create PF_KEY socket failed: Address family not supported by protocol
+12-21 17:58:37.214   230   526 E NetworkStats: problem reading network stats
+12-21 17:58:37.214   230   526 E NetworkStats: java.lang.IllegalStateException: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.readNetworkStatsUidDetail(NetworkStatsService.java:2981)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.getNetworkStatsUidDetail(NetworkStatsService.java:2995)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.recordSnapshotLocked(NetworkStatsService.java:2274)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.performPollLocked(NetworkStatsService.java:2356)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.performPoll(NetworkStatsService.java:2329)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.-$$Nest$mperformPoll(NetworkStatsService.java:0)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService$3.onReceive(NetworkStatsService.java:2007)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1811)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.os.Looper.loop(Looper.java:294)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 17:58:37.214   230   526 E NetworkStats: Caused by: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.requestSwapActiveStatsMapLocked(NetworkStatsFactory.java:187)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.readNetworkStatsDetail(NetworkStatsFactory.java:210)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.readNetworkStatsUidDetail(NetworkStatsService.java:2979)
+12-21 17:58:37.214   230   526 E NetworkStats: 	... 14 more
+12-21 17:58:37.214   230   526 E NetworkStats: Caused by: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.BpfNetMaps.maybeThrow(BpfNetMaps.java:406)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.BpfNetMaps.swapActiveStatsMap(BpfNetMaps.java:941)
+12-21 17:58:37.214   230   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.requestSwapActiveStatsMapLocked(NetworkStatsFactory.java:185)
+12-21 17:58:37.214   230   526 E NetworkStats: 	... 16 more
+12-21 17:58:37.215   175   524 E BandwidthController: Updating quota globalAlert failed (Status[code: 2, msg: "[No such file or directory] : fopen("/proc/net/xt_quota/globalAlert", "we") failed"])
+12-21 17:58:37.215   175   524 I netd    : bandwidthSetGlobalAlert(2097152) <0.10ms>
+12-21 17:58:51.541   230   585 D OomAdjuster: Not killing cached processes
+12-21 17:58:51.543   615  1834 I PermissionControllerServiceImpl: Updating user sensitive for user 0
+12-21 17:58:53.826   230   265 W BatteryExternalStatsWorker: error reading Bluetooth stats: 9
+12-21 17:59:00.002    98    98 D hwcomposer: VSYNC event status:1
+12-21 17:59:00.040    98   103 D hwcomposer: hw_composer sent 18 syncs in 73s
+12-21 17:59:00.374    98    98 D hwcomposer: VSYNC event status:0
+12-21 17:59:01.574   230   585 D OomAdjuster: Not killing cached processes
