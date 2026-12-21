@@ -1,0 +1,82 @@
+name: Agent phone gotfix27 screen ocr2
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix27.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: OCR gotfix25 screenshot v2
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix27
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr >/dev/null
+          pip install --quiet pillow numpy
+          curl -fsSL -o screen.png https://raw.githubusercontent.com/riporipoteam-ctrl/rrflux/agent/android-phone-patch/diag/unity-gotfix25/screen1.png
+          python3 - <<'PY'
+          from PIL import Image, ImageOps
+          import numpy as np
+          im = Image.open('screen.png').convert('L')
+          a = np.array(im)
+          mask = a > 195
+          rows = np.where(mask.sum(axis=1) > 4)[0]
+          cols = np.where(mask.sum(axis=0) > 2)[0]
+          bands = []
+          if len(rows):
+              s = rows[0]; prev = rows[0]
+              for r in rows[1:]:
+                  if r - prev > 5:
+                      bands.append((int(s), int(prev))); s = r
+                  prev = r
+              bands.append((int(s), int(prev)))
+          bands = [b for b in bands if b[1]-b[0] >= 4]
+          with open('diag/unity-gotfix27/bands.txt','w') as f:
+              f.write('rows bands: %r\ncols: %d..%d\n' % (bands, int(cols.min()) if len(cols) else -1, int(cols.max()) if len(cols) else -1))
+          # write ascii of white mask at 1 char per 4 px for each band
+          with open('diag/unity-gotfix27/mask-ascii.txt','w') as f:
+              for i,(y0,y1) in enumerate(bands):
+                  x0 = int(cols.min()) if len(cols) else 0
+                  x1 = int(cols.max()) if len(cols) else im.size[0]-1
+                  sub = mask[y0:y1+1, x0:x1+1]
+                  # downsample to width 160
+                  step = max(1, sub.shape[1]//160)
+                  f.write('=== band %d y=%d..%d x=%d..%d ===\n' % (i, y0,y1,x0,x1))
+                  for yy in range(0, sub.shape[0], max(1, step)):
+                      line = ''.join('#' if sub[yy, xx] else ' ' for xx in range(0, sub.shape[1], step))
+                      if line.strip(): f.write(line.rstrip()+'\n')
+          for i,(y0,y1) in enumerate(bands):
+              crop = im.crop((0, max(0,y0-6), im.size[0], min(im.size[1], y1+7)))
+              crop = crop.resize((crop.size[0]*3, crop.size[1]*3), Image.LANCZOS)
+              inv = ImageOps.invert(crop)
+              inv = inv.point(lambda p: 0 if p < 140 else 255)
+              inv.save('b%d.png' % i)
+          PY
+          { for f in b*.png; do echo "=== $f psm7 ==="; tesseract "$f" stdout --psm 7 2>/dev/null || true; echo "=== $f psm6 ==="; tesseract "$f" stdout --psm 6 2>/dev/null || true; done; } | tee -a diag/unity-gotfix27/ocr.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot27-ocr
+          path: diag/unity-gotfix27/
+          retention-days: 7
+      - name: Commit ocr
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag/unity-gotfix27 || true
+          git commit -m "Add unity GOT fixup 27 screen ocr2 report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
