@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           hook=$(find build/android -name libfluxrec_mobile.so -print -quit)
           keytool -genkeypair -v -keystore fluxrec.keystore -alias fluxrec-mobile -keyalg RSA -keysize 3072 -validity 10000 -storepass fluxrec-mobile -keypass fluxrec-mobile -dname "CN=Flux Rec Mobile, O=Ripo Team"
-          python3 mobile/runtime/android/patch_pairip_xapk.py --xapk "$XAPK" --patched-base work-pairip/base-patched.apk --hook "$hook" --output RecRoom_2026032301-fluxrec-pairip.xapk --build-tools "$ANDROID_HOME/build-tools/35.0.0" --keystore fluxrec.keystore --password fluxrec-mobile 2>&1 | tee diag/phone/patch/pack.log
+          python3 mobile/runtime/android/patch_pairip_xapk.py --xapk "$XAPK" --patched-base work-pairip/base-patched.apk --output RecRoom_2026032301-fluxrec-pairip.xapk --build-tools "$ANDROID_HOME/build-tools/35.0.0" --keystore fluxrec.keystore --password fluxrec-mobile 2>&1 | tee diag/phone/patch/pack.log
       - name: Split output and publish prerelease parts
         env:
           GH_TOKEN: ${{ github.token }}
