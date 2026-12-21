@@ -1,126 +1,148 @@
 #!/usr/bin/env python3
-"""Extra PairIP diagnostics for the base APK (writes into diag/phone/patch)."""
+"""Extra PairIP diagnostics: dump the libunity.so constructor crash site (pc 0x62d610)."""
 from __future__ import annotations
 
-import io
 import os
-import re
+import struct
 import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 
-DUMP_FILES = (
-    "com/google/firebase/installations/FirebaseInstallationsRegistrar.smali",
-    "com/google/firebase/platforminfo/LibraryVersionComponent.smali",
-    "com/google/firebase/platforminfo/LibraryVersion.smali",
-    "com/google/firebase/platforminfo/AutoValue_LibraryVersion.smali",
-    "com/google/firebase/installations/BuildConfig.smali",
-    "com/pairip/VmDecryptor.smali",
-    "com/pairip/InitContextProvider.smali",
-    "com/pairip/Utils.smali",
-    "androidx/core/content/res/xCK/ZyfWrxBL.smali",
-)
-HOLDER_PROBE = "ZyfWrxBL"
+PC = 0x62D610
+DISASM_LO = 0x62D000
+DISASM_HI = 0x62DA00
 
 
-def dump_smali(decoded: Path, diag: Path, lines: list[str]) -> None:
-    for rel in DUMP_FILES:
-        for smali in sorted(decoded.glob("smali*")):
-            src = smali / rel
-            if src.is_file():
-                target = diag / ("dump-" + rel.rsplit("/", 1)[-1])
-                target.write_text(src.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
-                lines.append(f"dumped {rel} from {smali.name}")
-                break
+def llvm_tool(name: str) -> str | None:
+    home = os.environ.get("ANDROID_HOME", "")
+    if home:
+        cand = Path(home) / "ndk" / "27.2.12479018" / "toolchains" / "llvm" / "prebuilt" / "linux-x86_64" / "bin" / name
+        if cand.is_file():
+            return str(cand)
+        for p in sorted(Path(home).glob("ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin/" + name)):
+            return str(p)
+    return None
 
 
-def scan_readonly_static_strings(decoded: Path, lines: list[str]) -> None:
-    total = 0
-    classes = []
-    for smali in sorted(decoded.glob("smali*")):
-        for f in smali.rglob("*.smali"):
-            text = f.read_text(encoding="utf-8", errors="replace")
-            if "Ljava/lang/String;" not in text:
-                continue
-            names = []
-            for m in re.finditer(r"^\.field [^\n]*static[^\n]*Ljava/lang/String;[^\n]*$", text, re.M):
-                decl = m.group(0)
-                nm = re.search(r"\s([A-Za-z0-9_$]+):Ljava/lang/String;", decl)
-                if not nm:
-                    continue
-                name = nm.group(1)
-                if "= null" not in decl and " = " in decl:
-                    continue
-                if re.search(r"sput-object[^\n]*->" + re.escape(name) + r":Ljava/lang/String;", text):
-                    continue
-                names.append(name)
-            if names:
-                total += len(names)
-                classes.append(f"  {f.relative_to(decoded)}: {', '.join(names[:8])}")
-    lines.append(f"static String fields declared null and never written: {total} in {len(classes)} classes")
-    lines.extend(classes[:120])
-
-
-def investigate_holders(decoded: Path, diag: Path, lines: list[str]) -> None:
-    hits = 0
-    for smali in sorted(decoded.glob("smali*")):
-        for f in smali.rglob("*.smali"):
-            text = f.read_text(encoding="utf-8", errors="replace")
-            if HOLDER_PROBE not in text:
-                continue
-            hits += 1
-            matched = [ln.strip()[:240] for ln in text.splitlines() if HOLDER_PROBE in ln]
-            lines.append(f"refs to {HOLDER_PROBE} in {f.relative_to(decoded)} ({len(matched)}): " + " | ".join(matched[:8]))
-            if hits >= 40:
-                break
-        if hits >= 40:
-            break
-    lines.append(f"files referencing {HOLDER_PROBE}: {hits}")
-
-
-def dump_crash_disasm(work: Path, diag: Path, lines: list[str]) -> None:
-    xapk = os.environ.get("XAPK", "")
-    if not xapk or not Path(xapk).is_file():
-        lines.append("disasm: XAPK env missing")
-        return
-    core = work / "libpairipcore.orig.so"
+def run_cmd(cmd: list[str], timeout: int = 420, limit: int = 200_000) -> str:
     try:
-        with zipfile.ZipFile(xapk) as xz:
-            for item in xz.infolist():
-                if not item.filename.lower().endswith(".apk"):
-                    continue
-                with zipfile.ZipFile(io.BytesIO(xz.read(item))) as inner:
-                    for name in inner.namelist():
-                        if name.endswith("libpairipcore.so"):
-                            core.write_bytes(inner.read(name))
-                            break
-                if core.is_file():
-                    break
+        proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
+        return (proc.stdout + proc.stderr)[:limit]
     except Exception as exc:
-        lines.append(f"disasm: failed to extract libpairipcore: {exc!r}")
-        return
-    if not core.is_file():
-        lines.append("disasm: libpairipcore.so not found in xapk")
-        return
-    ndk_bin = Path(os.environ.get("ANDROID_HOME", "")) / "ndk" / "27.2.12479018" / "toolchains" / "llvm" / "prebuilt" / "linux-x86_64" / "bin"
-    objdump = ndk_bin / "llvm-objdump"
-    if objdump.is_file():
-        res = subprocess.run([str(objdump), "-d", "--start-address=0x5d700", "--stop-address=0x5d800", str(core)], capture_output=True, text=True)
-        (diag / "libpairipcore-0x5d784.txt").write_text(res.stdout, encoding="utf-8")
-        lines.append(f"disasm around 0x5d784 saved ({len(res.stdout)} chars)")
-    core.unlink(missing_ok=True)
+        return f"failed: {exc!r}"
+
+
+def vaddr_to_offset(data: bytes, vaddr: int) -> int | None:
+    if len(data) < 64 or data[:4] != b"\x7fELF":
+        return None
+    e_phoff = struct.unpack_from("<Q", data, 0x20)[0]
+    e_phentsize = struct.unpack_from("<H", data, 0x36)[0]
+    e_phnum = struct.unpack_from("<H", data, 0x38)[0]
+    for i in range(e_phnum):
+        off = e_phoff + i * e_phentsize
+        if off + 56 > len(data):
+            break
+        p_type, _flags, p_offset, p_vaddr, _paddr, p_filesz, _memsz, _align = struct.unpack_from("<IIQQQQQQ", data, off)
+        if p_type == 1 and p_vaddr <= vaddr < p_vaddr + p_filesz:
+            return p_offset + (vaddr - p_vaddr)
+    return None
+
+
+def parse_init_array(text: str) -> list[int]:
+    words: list[str] = []
+    for line in text.splitlines():
+        s = line.strip()
+        if not s.startswith("0x"):
+            continue
+        for tok in s.split()[1:]:
+            if len(tok) == 8 and all(ch in "0123456789abcdefABCDEF" for ch in tok):
+                words.append(tok)
+    values: list[int] = []
+    for i in range(0, len(words) - 1, 2):
+        lo = int(words[i], 16)
+        hi = int(words[i + 1], 16)
+        values.append(lo | (hi << 32))
+    return values
+
+
+def analyze_libunity(splits: Path, out_dir: Path) -> list[str]:
+    lines: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="libunity-probe-") as tmp_dir:
+        target = Path(tmp_dir) / "libunity.so"
+        entry = None
+        for apk in sorted(splits.glob("*.apk")):
+            try:
+                with zipfile.ZipFile(apk) as zf:
+                    names = [n for n in zf.namelist() if n.endswith("/libunity.so")]
+                    if not names:
+                        continue
+                    entry = f"{apk.name}:{names[0]}"
+                    with zf.open(names[0]) as src, target.open("wb") as dst:
+                        while True:
+                            chunk = src.read(8 * 1024 * 1024)
+                            if not chunk:
+                                break
+                            dst.write(chunk)
+                break
+            except zipfile.BadZipFile:
+                continue
+        if entry is None:
+            lines.append(f"libunity.so not found in {splits}")
+            return lines
+        lines.append(f"extracted {entry} -> {target.stat().st_size} bytes")
+        data = target.read_bytes()
+
+        readelf = llvm_tool("llvm-readelf")
+        objdump = llvm_tool("llvm-objdump")
+        lines.append(f"readelf={readelf} objdump={objdump}")
+
+        if readelf:
+            lines.append("\n== readelf -S ==")
+            lines.append(run_cmd([readelf, "-S", "-W", str(target)], limit=40_000))
+            lines.append("\n== relocations mentioning ExecuteProgram/pairipcore ==")
+            relocs = run_cmd([readelf, "-r", "-W", str(target)], timeout=600, limit=60_000_000)
+            lines.extend(ln for ln in relocs.splitlines() if "ExecuteProgram" in ln or "pairipcore" in ln.lower())
+            lines.append("\n== dynsym entries near crash / ExecuteProgram ==")
+            syms = run_cmd([readelf, "-s", "-W", str(target)], limit=60_000_000)
+            for ln in syms.splitlines():
+                if "ExecuteProgram" in ln or " 000000000062d" in ln or " 000000000062c" in ln:
+                    lines.append(ln)
+            lines.append("\n== init_array ==")
+            init_text = run_cmd([readelf, "-x", ".init_array", str(target)], limit=60_000_000)
+            entries = parse_init_array(init_text)
+            lines.append(f"init_array entries: {len(entries)}")
+            lines.append("first 24: " + ", ".join(hex(v) for v in entries[:24]))
+            near = [hex(v) for v in entries if abs(v - PC) < 0x10000]
+            lines.append("entries within 64K of pc: " + ", ".join(near))
+            lines.append("exact pc in init_array: " + str(PC in entries))
+
+        off = vaddr_to_offset(data, PC)
+        lines.append(f"\n== vaddr {PC:#x} -> file offset {off if off is None else hex(off)} ==")
+        if off is not None:
+            start = max(0, off - 48)
+            chunk = data[start : off + 80]
+            for i in range(0, len(chunk), 16):
+                addr = PC - (off - start) + i
+                row = chunk[i : i + 16]
+                lines.append(f"{addr:#010x}: " + " ".join(f"{b:02x}" for b in row))
+
+        if objdump:
+            lines.append(f"\n== llvm-objdump -d {DISASM_LO:#x}..{DISASM_HI:#x} ==")
+            lines.append(run_cmd([objdump, "-d", f"--start-address={DISASM_LO:#x}", f"--stop-address={DISASM_HI:#x}", str(target)], limit=250_000))
+    return lines
 
 
 def run(decoded: Path, work: Path, repo: Path) -> None:
-    diag = repo / "diag" / "phone" / "patch"
-    diag.mkdir(parents=True, exist_ok=True)
-    lines: list[str] = []
+    out_dir = repo / "diag" / "phone" / "patch" / "analysis"
+    out_dir.mkdir(parents=True, exist_ok=True)
     try:
-        dump_smali(decoded, diag, lines)
-        investigate_holders(decoded, diag, lines)
-        scan_readonly_static_strings(decoded, lines)
-        dump_crash_disasm(work, diag, lines)
+        lines = analyze_libunity(repo / "xapk-splits", out_dir)
     except Exception as exc:
-        lines.append(f"probe error: {exc!r}")
-    (diag / "pairip-probe.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("pairip-probe:\n" + "\n".join(lines[:80]), flush=True)
+        lines = [f"probe error: {exc!r}"]
+    (out_dir / "libunity-probe.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("libunity-probe: " + "\n".join(lines[:40]), flush=True)
+
+
+if __name__ == "__main__":
+    run(Path("work-pairip/decoded"), Path("work-pairip"), Path.cwd())
