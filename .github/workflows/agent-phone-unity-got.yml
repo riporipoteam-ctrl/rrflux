@@ -125,65 +125,143 @@ jobs:
           pid=$(docker exec control pidof "$PKG" | awk '{print $1}')
           echo "pid=$pid" | tee diag/unity-got/pid.txt
           test -n "$pid"
-          docker exec control cat /proc/$pid/maps > maps-full.txt
-          grep libunity maps-full.txt > diag/unity-got/maps-libunity.txt || true
+          docker exec control cat /proc/$pid/maps > diag/unity-got/maps-full.txt
+          grep libunity diag/unity-got/maps-full.txt > diag/unity-got/maps-libunity.txt || true
           rxbase=$(awk '$2 == "r-xp" && $3 == "0062b000" {split($1, a, "-"); print a[1]; exit}' diag/unity-got/maps-libunity.txt)
           test -n "$rxbase"
           base=$(printf '%x' $(( 0x$rxbase - 0x62c000 )))
           echo "base=$base" | tee -a diag/unity-got/pid.txt
           addr=$(printf '0x%x' $(( 0x$base + 0x193c978 )))
+          echo "$addr" > diag/unity-got/addr.txt
           docker exec control /data/local/tmp/vmread "$pid" "$addr" $(( 0x1240 )) /data/local/tmp/got.bin > diag/unity-got/vmread.log 2>&1 || true
           cat diag/unity-got/vmread.log
           docker cp control:/data/local/tmp/got.bin got.bin || true
           ls -l got.bin || true
-      - name: Analyze got
+      - name: Analyze hidden slots
         run: |
           set -euo pipefail
-          mkdir -p libu
+          mkdir -p libu libs
           unzip -o -q orig/config.arm64_v8a.apk 'lib/arm64-v8a/libunity.so' -d libu
-          aarch64-linux-gnu-readelf -rW libu/lib/arm64-v8a/libunity.so > relocs.txt 2>/dev/null || readelf -rW libu/lib/arm64-v8a/libunity.so > relocs.txt
+          readelf -rW libu/lib/arm64-v8a/libunity.so > relocs.txt
           python3 - <<'PY'
-          import struct, os
+          import struct, base64, os
           fb = open('libu/lib/arm64-v8a/libunity.so','rb').read()
           got_v = 0x193c978; got_off = 0x193a978; got_len = 0x1240
           fg = fb[got_off:got_off+got_len]
-          relocs = {}
-          hits = []
-          if os.path.exists('relocs.txt'):
-              for line in open('relocs.txt'):
-                  if '193cc50' in line or '193c9' in line:
-                      hits.append(line.strip())
-                  parts = line.split()
-                  if len(parts) >= 3 and len(parts[0]) == 16 and parts[2].startswith('R_AARCH64'):
-                      try: off = int(parts[0], 16)
-                      except ValueError: continue
-                      relocs.setdefault(off, []).append(' '.join(parts[2:]))
-          lines = ['file_got_slot_193cc50=' + fg[0x193cc50-got_v:0x193cc50-got_v+8].hex(), 'reloc_for_193cc50=' + repr(relocs.get(0x193cc50)), 'reloc_count=' + str(len(relocs))]
-          lines += ['hit:' + h for h in hits[:20]]
-          # count plt-type relocs offsets in got.plt range
-          inrange = [o for o in relocs if got_v <= o < got_v+got_len]
-          lines.append('relocs_in_gotplt=%d' % len(inrange))
-          if os.path.exists('got.bin'):
-              mg = open('got.bin','rb').read()
-              lines.append('mem_len=%d' % len(mg))
-              diff = []
-              for i in range(0, min(len(mg), got_len), 8):
-                  a = fg[i:i+8]; b = mg[i:i+8]
-                  if a != b:
-                      diff.append((got_v+i, a.hex(), b.hex()))
-              lines.append('changed_slots=%d' % len(diff))
-              for v,a,b in diff[:60]:
-                  lines.append('slot 0x%x file=%s mem=%s reloc=%r' % (v, a, b, relocs.get(v)))
-          open('diag/unity-got/report.txt','w').write('\n'.join(lines)+'\n')
-          print('\n'.join(lines))
+          relo = set()
+          for line in open('relocs.txt'):
+              p = line.split()
+              if len(p) >= 3 and len(p[0]) == 16 and p[2].startswith('R_AARCH64'):
+                  try: relo.add(int(p[0], 16))
+                  except ValueError: pass
+          mg = open('got.bin','rb').read() if os.path.exists('got.bin') else b''
+          open('diag/unity-got/got.bin.b64','w').write(base64.b64encode(mg).decode()+'\n')
+          maps = []
+          for line in open('diag/unity-got/maps-full.txt'):
+              p = line.split()
+              if len(p) >= 6 and '-' in p[0]:
+                  try:
+                      a, b = [int(x, 16) for x in p[0].split('-')]
+                      off = int(p[2], 16)
+                  except ValueError: continue
+                  path = p[5] if len(p) >= 6 else ''
+                  maps.append((a, b, off, path))
+          def libof(v):
+              for a, b, off, path in maps:
+                  if a <= v < b:
+                      return (path, a - off if off == 0 else None)
+              return (None, None)
+          libs = {}
+          # bases: for each path take min start among offset==0 mappings
+          for a, b, off, path in maps:
+              if off == 0 and path.startswith('/'):
+                  libs[path] = min(libs.get(path, a), a)
+          lines = []
+          missing = []
+          for slot in range(got_v + 0x18, got_v + got_len, 8):
+              i = slot - got_v
+              if i + 8 > len(fg): break
+              if slot in relo: continue
+              fv = struct.unpack('<Q', fg[i:i+8])[0]
+              mv = struct.unpack('<Q', mg[i:i+8])[0] if len(mg) >= i+8 else 0
+              if mv == fv: continue
+              path, _ = libof(mv)
+              missing.append((slot, fv, mv, path))
+              lines.append('slot 0x%x file=0x%x mem=0x%x lib=%s' % (slot, fv, mv, path))
+          open('diag/unity-got/slots.txt','w').write('\n'.join(lines)+'\n')
+          needed = sorted(set(x[3] for x in missing if x[3]))
+          open('libs.txt','w').write('\n'.join(needed)+'\n')
+          print('hidden_slots=%d needed_libs=%d' % (len(missing), len(needed)))
+          print('\n'.join(needed))
+          print('\n'.join(lines[:30]))
           PY
+          while IFS= read -r p; do
+            [ -z "$p" ] && continue
+            bn=$(echo "$p" | tr '/' '_')
+            docker cp "control:$p" "libs/$bn" || true
+          done < libs.txt
+          ls -l libs | head -30
+          python3 - <<'PY'
+          import subprocess, struct, os, glob
+          got_v = 0x193c978
+          maps = []
+          for line in open('diag/unity-got/maps-full.txt'):
+              p = line.split()
+              if len(p) >= 6 and '-' in p[0]:
+                  try:
+                      a, b = [int(x, 16) for x in p[0].split('-')]
+                      off = int(p[2], 16)
+                  except ValueError: continue
+                  maps.append((a, b, off, p[5]))
+          libs = {}
+          for a, b, off, path in maps:
+              if off == 0 and path.startswith('/'):
+                  libs[path] = min(libs.get(path, a), a)
+          syms = {}
+          for f in glob.glob('libs/*'):
+              key = '/' + os.path.basename(f).replace('_', '/') if False else None
+              out = subprocess.run(['readelf', '-sW', f], capture_output=True, text=True).stdout
+              tab = {}
+              for line in out.splitlines():
+                  p = line.split()
+                  if len(p) >= 8 and p[3] == 'FUNC' and p[6] != 'UND':
+                      try: val = int(p[1], 16)
+                      except ValueError: continue
+                      name = p[7]
+                      tab[val] = name
+              syms[os.path.basename(f)] = tab
+          pathkey = {('/' + os.path.basename(p).replace('_', '/')) if False else os.path.basename(p).replace('/', '_'): p for p in libs}
+          def path_for_bn(bn):
+              for p in libs:
+                  if p.lstrip('/').replace('/', '_') == bn:
+                      return p
+              return None
+          out = []
+          for line in open('diag/unity-got/slots.txt'):
+              if not line.strip(): continue
+              parts = line.split()
+              slot = int(parts[0].split('=')[0] if '=' in parts[0] else parts[1], 16) if False else int(parts[1], 16)
+              mv = int(parts[2].split('=')[1], 16)
+              libpath = parts[3].split('=', 1)[1]
+              if not libpath:
+                  out.append('%x lib=%s sym=None' % (slot, libpath)); continue
+              bn = libpath.lstrip('/').replace('/', '_')
+              base = libs.get(libpath)
+              rel = mv - base if base is not None else None
+              name = syms.get(bn, {}).get(rel)
+              out.append('0x%x lib=%s sym=%s off=0x%x' % (slot, libpath, name, rel if rel is not None else 0))
+          open('diag/unity-got/fixups.txt','w').write('\n'.join(out)+'\n')
+          print('fixups_lines=%d' % len(out))
+          print('\n'.join(out[:40]))
+          PY
+          rm -rf libs libu relocs.txt got.bin
       - name: Commit report
         if: always()
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          rm -f got.bin
+          rm -rf libs got.bin
           git add diag/unity-got || true
-          git commit -m 'Add libunity got.plt original-vs-file report' || true
+          git commit -m 'Add libunity hidden GOT slot fixup map (original runtime)' || true
           git pull --rebase --autostash || true
           for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
