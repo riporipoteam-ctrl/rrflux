@@ -6,390 +6,346 @@ Cloning into '/home/runner/work/_temp/pairip-vm'...
       Adding itertools v0.14.0 (available: v0.16.0)
  Downloading crates ...
   Downloaded anstyle v1.0.15
-  Downloaded anstyle-parse v1.0.1
-  Downloaded clap v4.6.10
-  Downloaded anstyle-query v1.1.6
-  Downloaded colorchoice v1.0.6
-  Downloaded is_terminal_polyfill v1.70.2
-  Downloaded strsim v0.11.1
-  Downloaded utf8parse v0.2.2
-  Downloaded hex v0.4.3
-  Downloaded heck v0.5.0
-  Downloaded clap_lex v1.1.2
-  Downloaded either v1.19.0
-  Downloaded anstream v1.0.1
   Downloaded byteorder v1.5.1
+  Downloaded anstyle-parse v1.0.1
+  Downloaded anstyle-query v1.1.6
+  Downloaded utf8parse v0.2.2
+  Downloaded strsim v0.11.1
+  Downloaded anstream v1.0.1
+  Downloaded hex v0.4.3
+  Downloaded is_terminal_polyfill v1.70.2
+  Downloaded colorchoice v1.0.6
+  Downloaded heck v0.5.0
+  Downloaded clap v4.6.10
+  Downloaded clap_lex v1.1.2
   Downloaded quote v1.0.47
   Downloaded clap_derive v4.6.9
   Downloaded colored v3.1.1
-  Downloaded proc-macro2 v1.0.107
   Downloaded unicode-ident v1.0.27
-  Downloaded clap_builder v4.6.10
+  Downloaded either v1.19.0
+  Downloaded proc-macro2 v1.0.107
   Downloaded itertools v0.14.0
+  Downloaded clap_builder v4.6.10
   Downloaded syn v3.0.10
    Compiling proc-macro2 v1.0.107
    Compiling unicode-ident v1.0.27
    Compiling quote v1.0.47
    Compiling utf8parse v0.2.2
    Compiling anstyle-parse v1.0.1
-   Compiling anstyle v1.0.15
-   Compiling anstyle-query v1.1.6
    Compiling colorchoice v1.0.6
    Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling anstyle-query v1.1.6
    Compiling anstream v1.0.1
    Compiling clap_lex v1.1.2
    Compiling strsim v0.11.1
    Compiling heck v0.5.0
    Compiling either v1.19.0
-   Compiling clap_builder v4.6.10
    Compiling itertools v0.14.0
+   Compiling clap_builder v4.6.10
    Compiling colored v3.1.1
    Compiling hex v0.4.3
-   Compiling byteorder v1.5.1
    Compiling syn v3.0.10
+   Compiling byteorder v1.5.1
    Compiling clap_derive v4.6.9
    Compiling clap v4.6.10
    Compiling pairipcore v0.1.0 (/home/runner/work/_temp/pairip-vm)
-    Finished `release` profile [optimized] target(s) in 12.28s
+    Finished `release` profile [optimized] target(s) in 13.71s
 ++ find /home/runner/work/_temp/pairip-vm/target/release -maxdepth 1 -type f -perm -100 -name pairip
 ++ head -1
 + bin=/home/runner/work/_temp/pairip-vm/target/release/pairip
 + echo bin=/home/runner/work/_temp/pairip-vm/target/release/pairip
-bin=/home/runner/work/_temp/pairip-vm/target/release/pairip
-++ python3 - /home/runner/work/_temp/pairip-vm/pairipcore/strings.py
-+ KEYHEX=ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638
-+ echo keyhex_len=510
-keyhex_len=510
-+ printf %s ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638
-+ xxd -r -p
-+ ls -l /home/runner/work/_temp/universal.key
--rw-r--r-- 1 runner runner 255 Dec 21 11:51 /home/runner/work/_temp/universal.key
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/47Lvbov0NBpihlrA ']'
 ++ od -An -tx1 -N4 assets-out/assets/47Lvbov0NBpihlrA
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/47Lvbov0NBpihlrA
-++ stat -c %s assets-out/assets/47Lvbov0NBpihlrA
-+ echo '00494150 47Lvbov0NBpihlrA 104513'
-00494150 47Lvbov0NBpihlrA 104513
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/47Lvbov0NBpihlrA
 + name=47Lvbov0NBpihlrA
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/47Lvbov0NBpihlrA
-+ head -5 diag/phone/vmstr/47Lvbov0NBpihlrA.key.txt
-[filepath]: assets-out/assets/47Lvbov0NBpihlrA
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/47Lvbov0NBpihlrA -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
-0 diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
-+ head -30 diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/47Lvbov0NBpihlrA.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== 47Lvbov0NBpihlrA material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/47Lvbov0NBpihlrA --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/47Lvbov0NBpihlrA.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/5lpwtySzcIOj4MQQ ']'
 ++ od -An -tx1 -N4 assets-out/assets/5lpwtySzcIOj4MQQ
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/5lpwtySzcIOj4MQQ
-++ stat -c %s assets-out/assets/5lpwtySzcIOj4MQQ
-+ echo '00494150 5lpwtySzcIOj4MQQ 228051'
-00494150 5lpwtySzcIOj4MQQ 228051
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/5lpwtySzcIOj4MQQ
 + name=5lpwtySzcIOj4MQQ
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/5lpwtySzcIOj4MQQ
-+ head -5 diag/phone/vmstr/5lpwtySzcIOj4MQQ.key.txt
-[filepath]: assets-out/assets/5lpwtySzcIOj4MQQ
-[formatids]: (30)
-[key]:
- - offset: 0x28b41
- - material: 85e680e2ecdf390f5519ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be1f7138f7c0c304000faf0bf0cabe67c5a1f239e4d26c2df9c90a33760deb6ec67ea9c970b2d6d32e8020e2eaa64af01d1b
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/5lpwtySzcIOj4MQQ -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
-1 diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
-+ head -30 diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
-0x00314c: "
+++ sed -n 's/.*material: //p' diag/phone/vmstr/5lpwtySzcIOj4MQQ.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=85e680e2ecdf390f5519ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be1f7138f7c0c304000faf0bf0cabe67c5a1f239e4d26c2df9c90a33760deb6ec67ea9c970b2d6d32e8020e2eaa64af01d1b
++ echo '== 5lpwtySzcIOj4MQQ material_len=510'
++ '[' -n 85e680e2ecdf390f5519ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be1f7138f7c0c304000faf0bf0cabe67c5a1f239e4d26c2df9c90a33760deb6ec67ea9c970b2d6d32e8020e2eaa64af01d1b ']'
++ printf %s 85e680e2ecdf390f5519ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be1f7138f7c0c304000faf0bf0cabe67c5a1f239e4d26c2df9c90a33760deb6ec67ea9c970b2d6d32e8020e2eaa64af01d1b
++ xxd -r -p
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/5lpwtySzcIOj4MQQ -K /home/runner/work/_temp/k_5lpwtySzcIOj4MQQ.bin --show-addr
+++ wc -l
++ echo lines=16
++ head -12 diag/phone/vmstr/5lpwtySzcIOj4MQQ.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/ArV96tgKdlKI82ku ']'
 ++ od -An -tx1 -N4 assets-out/assets/ArV96tgKdlKI82ku
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/ArV96tgKdlKI82ku
-++ stat -c %s assets-out/assets/ArV96tgKdlKI82ku
-+ echo '00494150 ArV96tgKdlKI82ku 106056'
-00494150 ArV96tgKdlKI82ku 106056
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/ArV96tgKdlKI82ku
 + name=ArV96tgKdlKI82ku
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/ArV96tgKdlKI82ku
-+ head -5 diag/phone/vmstr/ArV96tgKdlKI82ku.key.txt
-[filepath]: assets-out/assets/ArV96tgKdlKI82ku
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/ArV96tgKdlKI82ku -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
-0 diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
-+ head -30 diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/ArV96tgKdlKI82ku.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== ArV96tgKdlKI82ku material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/ArV96tgKdlKI82ku --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/ArV96tgKdlKI82ku.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/BxlUIMGHW9mOwfxZ ']'
 ++ od -An -tx1 -N4 assets-out/assets/BxlUIMGHW9mOwfxZ
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/BxlUIMGHW9mOwfxZ
-++ stat -c %s assets-out/assets/BxlUIMGHW9mOwfxZ
-+ echo '00494150 BxlUIMGHW9mOwfxZ 213427'
-00494150 BxlUIMGHW9mOwfxZ 213427
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/BxlUIMGHW9mOwfxZ
 + name=BxlUIMGHW9mOwfxZ
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/BxlUIMGHW9mOwfxZ
-+ head -5 diag/phone/vmstr/BxlUIMGHW9mOwfxZ.key.txt
-[filepath]: assets-out/assets/BxlUIMGHW9mOwfxZ
-[formatids]: (30)
-[key]:
- - offset: 0x1ba52
- - material: 7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be4af99c4465740400aaa48d79e068aadd81c84957c66b03c03eeb7a6a2d34e93f8ae27e5eb3948917efefd6a806272fe2005124c6d0a4dd008f820dd87e5b7fceee11be46401865a3f49737d73ab20400000000000000000009a1d9eab6d4ebcf5d45397ff529ebb1963f606b2de48acdc3b004000e0dc5d7c8b096ed9d0420798148a31d0a4145dd0b1dcca31962711f2a2dada5c1d5f962d5323fc989d10200e8346ce1
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/BxlUIMGHW9mOwfxZ -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
-0 diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
-+ head -30 diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/BxlUIMGHW9mOwfxZ.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be4af99c4465740400aaa48d79e068aadd81c84957c66b03c03eeb7a6a2d34e93f8ae27e5eb3948917efefd6a806272fe2005124c6d0a4dd008f820dd87e5b7fceee11be46401865a3f49737d73ab20400000000000000000009a1d9eab6d4ebcf5d45397ff529ebb1963f606b2de48acdc3b004000e0dc5d7c8b096ed9d0420798148a31d0a4145dd0b1dcca31962711f2a2dada5c1d5f962d5323fc989d10200e8346ce1
++ echo '== BxlUIMGHW9mOwfxZ material_len=510'
++ '[' -n 7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be4af99c4465740400aaa48d79e068aadd81c84957c66b03c03eeb7a6a2d34e93f8ae27e5eb3948917efefd6a806272fe2005124c6d0a4dd008f820dd87e5b7fceee11be46401865a3f49737d73ab20400000000000000000009a1d9eab6d4ebcf5d45397ff529ebb1963f606b2de48acdc3b004000e0dc5d7c8b096ed9d0420798148a31d0a4145dd0b1dcca31962711f2a2dada5c1d5f962d5323fc989d10200e8346ce1 ']'
++ printf %s 7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be4af99c4465740400aaa48d79e068aadd81c84957c66b03c03eeb7a6a2d34e93f8ae27e5eb3948917efefd6a806272fe2005124c6d0a4dd008f820dd87e5b7fceee11be46401865a3f49737d73ab20400000000000000000009a1d9eab6d4ebcf5d45397ff529ebb1963f606b2de48acdc3b004000e0dc5d7c8b096ed9d0420798148a31d0a4145dd0b1dcca31962711f2a2dada5c1d5f962d5323fc989d10200e8346ce1
++ xxd -r -p
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/BxlUIMGHW9mOwfxZ -K /home/runner/work/_temp/k_BxlUIMGHW9mOwfxZ.bin --show-addr
+++ wc -l
++ echo lines=3
++ head -12 diag/phone/vmstr/BxlUIMGHW9mOwfxZ.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/CqI3nm31tgXfoIWC ']'
 ++ od -An -tx1 -N4 assets-out/assets/CqI3nm31tgXfoIWC
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/CqI3nm31tgXfoIWC
-++ stat -c %s assets-out/assets/CqI3nm31tgXfoIWC
-+ echo '00494150 CqI3nm31tgXfoIWC 104231'
-00494150 CqI3nm31tgXfoIWC 104231
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/CqI3nm31tgXfoIWC
 + name=CqI3nm31tgXfoIWC
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/CqI3nm31tgXfoIWC
-+ head -5 diag/phone/vmstr/CqI3nm31tgXfoIWC.key.txt
-[filepath]: assets-out/assets/CqI3nm31tgXfoIWC
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/CqI3nm31tgXfoIWC -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
-0 diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
-+ head -30 diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/CqI3nm31tgXfoIWC.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== CqI3nm31tgXfoIWC material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/CqI3nm31tgXfoIWC --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/CqI3nm31tgXfoIWC.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/GvAy96OfkCwQJNm6 ']'
 ++ od -An -tx1 -N4 assets-out/assets/GvAy96OfkCwQJNm6
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/GvAy96OfkCwQJNm6
-++ stat -c %s assets-out/assets/GvAy96OfkCwQJNm6
-+ echo '00494150 GvAy96OfkCwQJNm6 109613'
-00494150 GvAy96OfkCwQJNm6 109613
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/GvAy96OfkCwQJNm6
 + name=GvAy96OfkCwQJNm6
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/GvAy96OfkCwQJNm6
-+ head -5 diag/phone/vmstr/GvAy96OfkCwQJNm6.key.txt
-[filepath]: assets-out/assets/GvAy96OfkCwQJNm6
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/GvAy96OfkCwQJNm6 -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
-0 diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
-+ head -30 diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/GvAy96OfkCwQJNm6.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== GvAy96OfkCwQJNm6 material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/GvAy96OfkCwQJNm6 --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/GvAy96OfkCwQJNm6.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/KTduELQ90AZXmaAx ']'
 ++ od -An -tx1 -N4 assets-out/assets/KTduELQ90AZXmaAx
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/KTduELQ90AZXmaAx
-++ stat -c %s assets-out/assets/KTduELQ90AZXmaAx
-+ echo '00494150 KTduELQ90AZXmaAx 104300'
-00494150 KTduELQ90AZXmaAx 104300
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/KTduELQ90AZXmaAx
 + name=KTduELQ90AZXmaAx
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/KTduELQ90AZXmaAx
-+ head -5 diag/phone/vmstr/KTduELQ90AZXmaAx.key.txt
-[filepath]: assets-out/assets/KTduELQ90AZXmaAx
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/KTduELQ90AZXmaAx -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
-0 diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
-+ head -30 diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/KTduELQ90AZXmaAx.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== KTduELQ90AZXmaAx material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/KTduELQ90AZXmaAx --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/KTduELQ90AZXmaAx.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/KY3zok6GL4FyZtl2 ']'
 ++ od -An -tx1 -N4 assets-out/assets/KY3zok6GL4FyZtl2
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/KY3zok6GL4FyZtl2
-++ stat -c %s assets-out/assets/KY3zok6GL4FyZtl2
-+ echo '00494150 KY3zok6GL4FyZtl2 109846'
-00494150 KY3zok6GL4FyZtl2 109846
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/KY3zok6GL4FyZtl2
 + name=KY3zok6GL4FyZtl2
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/KY3zok6GL4FyZtl2
-+ head -5 diag/phone/vmstr/KY3zok6GL4FyZtl2.key.txt
-[filepath]: assets-out/assets/KY3zok6GL4FyZtl2
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/KY3zok6GL4FyZtl2 -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
-0 diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
-+ head -30 diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/KY3zok6GL4FyZtl2.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== KY3zok6GL4FyZtl2 material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/KY3zok6GL4FyZtl2 --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/KY3zok6GL4FyZtl2.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/LVZL3UUodtHyeVbe ']'
 ++ od -An -tx1 -N4 assets-out/assets/LVZL3UUodtHyeVbe
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/LVZL3UUodtHyeVbe
-++ stat -c %s assets-out/assets/LVZL3UUodtHyeVbe
-+ echo '00494150 LVZL3UUodtHyeVbe 77752'
-00494150 LVZL3UUodtHyeVbe 77752
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/LVZL3UUodtHyeVbe
 + name=LVZL3UUodtHyeVbe
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/LVZL3UUodtHyeVbe
-+ head -5 diag/phone/vmstr/LVZL3UUodtHyeVbe.key.txt
-[filepath]: assets-out/assets/LVZL3UUodtHyeVbe
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/LVZL3UUodtHyeVbe -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
-0 diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
-+ head -30 diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/LVZL3UUodtHyeVbe.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== LVZL3UUodtHyeVbe material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/LVZL3UUodtHyeVbe --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/LVZL3UUodtHyeVbe.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/LpUoLcUR5A5Bdyhf ']'
 ++ od -An -tx1 -N4 assets-out/assets/LpUoLcUR5A5Bdyhf
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/LpUoLcUR5A5Bdyhf
-++ stat -c %s assets-out/assets/LpUoLcUR5A5Bdyhf
-+ echo '00494150 LpUoLcUR5A5Bdyhf 104653'
-00494150 LpUoLcUR5A5Bdyhf 104653
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/LpUoLcUR5A5Bdyhf
 + name=LpUoLcUR5A5Bdyhf
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/LpUoLcUR5A5Bdyhf
-+ head -5 diag/phone/vmstr/LpUoLcUR5A5Bdyhf.key.txt
-[filepath]: assets-out/assets/LpUoLcUR5A5Bdyhf
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/LpUoLcUR5A5Bdyhf -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
-0 diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
-+ head -30 diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/LpUoLcUR5A5Bdyhf.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== LpUoLcUR5A5Bdyhf material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/LpUoLcUR5A5Bdyhf --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/LpUoLcUR5A5Bdyhf.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/QIBkEngs6QUOZ1MA ']'
 ++ od -An -tx1 -N4 assets-out/assets/QIBkEngs6QUOZ1MA
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/QIBkEngs6QUOZ1MA
-++ stat -c %s assets-out/assets/QIBkEngs6QUOZ1MA
-+ echo '00494150 QIBkEngs6QUOZ1MA 102744'
-00494150 QIBkEngs6QUOZ1MA 102744
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/QIBkEngs6QUOZ1MA
 + name=QIBkEngs6QUOZ1MA
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/QIBkEngs6QUOZ1MA
-+ head -5 diag/phone/vmstr/QIBkEngs6QUOZ1MA.key.txt
-[filepath]: assets-out/assets/QIBkEngs6QUOZ1MA
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/QIBkEngs6QUOZ1MA -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
-0 diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
-+ head -30 diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/QIBkEngs6QUOZ1MA.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== QIBkEngs6QUOZ1MA material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/QIBkEngs6QUOZ1MA --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/QIBkEngs6QUOZ1MA.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/V4QGLaMUCVArGy1a ']'
 ++ od -An -tx1 -N4 assets-out/assets/V4QGLaMUCVArGy1a
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/V4QGLaMUCVArGy1a
-++ stat -c %s assets-out/assets/V4QGLaMUCVArGy1a
-+ echo '00494150 V4QGLaMUCVArGy1a 105203'
-00494150 V4QGLaMUCVArGy1a 105203
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/V4QGLaMUCVArGy1a
 + name=V4QGLaMUCVArGy1a
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/V4QGLaMUCVArGy1a
-+ head -5 diag/phone/vmstr/V4QGLaMUCVArGy1a.key.txt
-[filepath]: assets-out/assets/V4QGLaMUCVArGy1a
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/V4QGLaMUCVArGy1a -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
-1 diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
-+ head -30 diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
-0x007d46: ar
+++ sed -n 's/.*material: //p' diag/phone/vmstr/V4QGLaMUCVArGy1a.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== V4QGLaMUCVArGy1a material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/V4QGLaMUCVArGy1a --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/V4QGLaMUCVArGy1a.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/YBaHxB8956aXorAJ ']'
 ++ od -An -tx1 -N4 assets-out/assets/YBaHxB8956aXorAJ
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/YBaHxB8956aXorAJ
-++ stat -c %s assets-out/assets/YBaHxB8956aXorAJ
-+ echo '00494150 YBaHxB8956aXorAJ 104150'
-00494150 YBaHxB8956aXorAJ 104150
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/YBaHxB8956aXorAJ
 + name=YBaHxB8956aXorAJ
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/YBaHxB8956aXorAJ
-+ head -5 diag/phone/vmstr/YBaHxB8956aXorAJ.key.txt
-[filepath]: assets-out/assets/YBaHxB8956aXorAJ
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/YBaHxB8956aXorAJ -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
-1 diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
-+ head -30 diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
-0x013719: I
+++ sed -n 's/.*material: //p' diag/phone/vmstr/YBaHxB8956aXorAJ.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== YBaHxB8956aXorAJ material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/YBaHxB8956aXorAJ --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/YBaHxB8956aXorAJ.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/aqiCFa7vWcda4X9m ']'
 ++ od -An -tx1 -N4 assets-out/assets/aqiCFa7vWcda4X9m
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/aqiCFa7vWcda4X9m
-++ stat -c %s assets-out/assets/aqiCFa7vWcda4X9m
-+ echo '00494150 aqiCFa7vWcda4X9m 214133'
-00494150 aqiCFa7vWcda4X9m 214133
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/aqiCFa7vWcda4X9m
 + name=aqiCFa7vWcda4X9m
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/aqiCFa7vWcda4X9m
-+ head -5 diag/phone/vmstr/aqiCFa7vWcda4X9m.key.txt
-[filepath]: assets-out/assets/aqiCFa7vWcda4X9m
-[formatids]: (30)
-[key]:
- - offset: 0x2e1ed
- - material: 1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be13aac7c6d5009b0a5c8947d725b9c8725d7d1870b6d973f187c734a98ae10300c66d0100dbeb28443ffe9ea4169a97134b1947ebe7fa144620617c5704fd946a936cb0b109c2b497a940f85dcdf76edc81796ab95c387c2475cb02009e2e7b8fb1675acb803813fe3b18eb54d8eab072c08bd94f3f398a423301d202ef6673925b8304e3ff0300bf968b29230ced0e26e3eddfddc822d2f1519a5cb22083a3d94e8bd2488069addcbd0300db2a336c80266dc6e73bfa26e52df3283e093b50c7b1
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/aqiCFa7vWcda4X9m -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
-1 diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
-+ head -30 diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
-0x00642a: 3L
+++ sed -n 's/.*material: //p' diag/phone/vmstr/aqiCFa7vWcda4X9m.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be13aac7c6d5009b0a5c8947d725b9c8725d7d1870b6d973f187c734a98ae10300c66d0100dbeb28443ffe9ea4169a97134b1947ebe7fa144620617c5704fd946a936cb0b109c2b497a940f85dcdf76edc81796ab95c387c2475cb02009e2e7b8fb1675acb803813fe3b18eb54d8eab072c08bd94f3f398a423301d202ef6673925b8304e3ff0300bf968b29230ced0e26e3eddfddc822d2f1519a5cb22083a3d94e8bd2488069addcbd0300db2a336c80266dc6e73bfa26e52df3283e093b50c7b1
++ echo '== aqiCFa7vWcda4X9m material_len=510'
++ '[' -n 1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be13aac7c6d5009b0a5c8947d725b9c8725d7d1870b6d973f187c734a98ae10300c66d0100dbeb28443ffe9ea4169a97134b1947ebe7fa144620617c5704fd946a936cb0b109c2b497a940f85dcdf76edc81796ab95c387c2475cb02009e2e7b8fb1675acb803813fe3b18eb54d8eab072c08bd94f3f398a423301d202ef6673925b8304e3ff0300bf968b29230ced0e26e3eddfddc822d2f1519a5cb22083a3d94e8bd2488069addcbd0300db2a336c80266dc6e73bfa26e52df3283e093b50c7b1 ']'
++ printf %s 1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61be13aac7c6d5009b0a5c8947d725b9c8725d7d1870b6d973f187c734a98ae10300c66d0100dbeb28443ffe9ea4169a97134b1947ebe7fa144620617c5704fd946a936cb0b109c2b497a940f85dcdf76edc81796ab95c387c2475cb02009e2e7b8fb1675acb803813fe3b18eb54d8eab072c08bd94f3f398a423301d202ef6673925b8304e3ff0300bf968b29230ced0e26e3eddfddc822d2f1519a5cb22083a3d94e8bd2488069addcbd0300db2a336c80266dc6e73bfa26e52df3283e093b50c7b1
++ xxd -r -p
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/aqiCFa7vWcda4X9m -K /home/runner/work/_temp/k_aqiCFa7vWcda4X9m.bin --show-addr
+++ wc -l
++ echo lines=4
++ head -12 diag/phone/vmstr/aqiCFa7vWcda4X9m.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/axwskI4afIyzrum7 ']'
 ++ od -An -tx1 -N4 assets-out/assets/axwskI4afIyzrum7
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/axwskI4afIyzrum7
-++ stat -c %s assets-out/assets/axwskI4afIyzrum7
-+ echo '00494150 axwskI4afIyzrum7 108374'
-00494150 axwskI4afIyzrum7 108374
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/axwskI4afIyzrum7
 + name=axwskI4afIyzrum7
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/axwskI4afIyzrum7
-+ head -5 diag/phone/vmstr/axwskI4afIyzrum7.key.txt
-[filepath]: assets-out/assets/axwskI4afIyzrum7
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/axwskI4afIyzrum7 -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
-1 diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
-+ head -30 diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
-0x0053de: H
+++ sed -n 's/.*material: //p' diag/phone/vmstr/axwskI4afIyzrum7.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== axwskI4afIyzrum7 material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/axwskI4afIyzrum7 --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/axwskI4afIyzrum7.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/bin ']'
 + continue
@@ -398,52 +354,44 @@ UH OH, could not find key
 ++ od -An -tx1 -N4 assets-out/assets/dKZRADNXq3jerSZY
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/dKZRADNXq3jerSZY
-++ stat -c %s assets-out/assets/dKZRADNXq3jerSZY
-+ echo '00494150 dKZRADNXq3jerSZY 105479'
-00494150 dKZRADNXq3jerSZY 105479
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/dKZRADNXq3jerSZY
 + name=dKZRADNXq3jerSZY
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/dKZRADNXq3jerSZY
-+ head -5 diag/phone/vmstr/dKZRADNXq3jerSZY.key.txt
-[filepath]: assets-out/assets/dKZRADNXq3jerSZY
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/dKZRADNXq3jerSZY -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
-0 diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
-+ head -30 diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/dKZRADNXq3jerSZY.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== dKZRADNXq3jerSZY material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/dKZRADNXq3jerSZY --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/dKZRADNXq3jerSZY.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/gXeGBlYMyCGAVRKc ']'
 ++ od -An -tx1 -N4 assets-out/assets/gXeGBlYMyCGAVRKc
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/gXeGBlYMyCGAVRKc
-++ stat -c %s assets-out/assets/gXeGBlYMyCGAVRKc
-+ echo '00494150 gXeGBlYMyCGAVRKc 102989'
-00494150 gXeGBlYMyCGAVRKc 102989
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/gXeGBlYMyCGAVRKc
 + name=gXeGBlYMyCGAVRKc
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/gXeGBlYMyCGAVRKc
-+ head -5 diag/phone/vmstr/gXeGBlYMyCGAVRKc.key.txt
-[filepath]: assets-out/assets/gXeGBlYMyCGAVRKc
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/gXeGBlYMyCGAVRKc -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
-0 diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
-+ head -30 diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/gXeGBlYMyCGAVRKc.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== gXeGBlYMyCGAVRKc material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/gXeGBlYMyCGAVRKc --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/gXeGBlYMyCGAVRKc.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/info.txt ']'
 ++ od -An -tx1 -N4 assets-out/assets/info.txt
 ++ tr -d ' \n'
 + magic=6e616d65
-++ basename assets-out/assets/info.txt
-++ stat -c %s assets-out/assets/info.txt
-+ echo '6e616d65 info.txt 172'
-6e616d65 info.txt 172
 + '[' 6e616d65 = 00494150 ']'
 + continue
 + for f in assets-out/assets/*
@@ -451,353 +399,380 @@ UH OH, could not find key
 ++ od -An -tx1 -N4 assets-out/assets/lBKiWbcWs2d5fpLX
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/lBKiWbcWs2d5fpLX
-++ stat -c %s assets-out/assets/lBKiWbcWs2d5fpLX
-+ echo '00494150 lBKiWbcWs2d5fpLX 106249'
-00494150 lBKiWbcWs2d5fpLX 106249
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/lBKiWbcWs2d5fpLX
 + name=lBKiWbcWs2d5fpLX
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/lBKiWbcWs2d5fpLX
-+ head -5 diag/phone/vmstr/lBKiWbcWs2d5fpLX.key.txt
-[filepath]: assets-out/assets/lBKiWbcWs2d5fpLX
-[formatids]: (30)
-[key]:
- - offset: 0xc7cd
- - material: 19ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61beea6322d66120536910de040082286c1241bf2fc7aa4c5704d7dbccecc75b47e44b0841e17e3a30bef3da03002750c9d9e756e62602af3a355e90
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/lBKiWbcWs2d5fpLX -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
-1 diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
-+ head -30 diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
-0x019ac4: ;
+++ sed -n 's/.*material: //p' diag/phone/vmstr/lBKiWbcWs2d5fpLX.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=19ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61beea6322d66120536910de040082286c1241bf2fc7aa4c5704d7dbccecc75b47e44b0841e17e3a30bef3da03002750c9d9e756e62602af3a355e90
++ echo '== lBKiWbcWs2d5fpLX material_len=510'
++ '[' -n 19ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61beea6322d66120536910de040082286c1241bf2fc7aa4c5704d7dbccecc75b47e44b0841e17e3a30bef3da03002750c9d9e756e62602af3a355e90 ']'
++ xxd -r -p
++ printf %s 19ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61beea6322d66120536910de040082286c1241bf2fc7aa4c5704d7dbccecc75b47e44b0841e17e3a30bef3da03002750c9d9e756e62602af3a355e90
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/lBKiWbcWs2d5fpLX -K /home/runner/work/_temp/k_lBKiWbcWs2d5fpLX.bin --show-addr
+++ wc -l
++ echo lines=4
++ head -12 diag/phone/vmstr/lBKiWbcWs2d5fpLX.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/lzWzuU4PcS97FuCL ']'
 ++ od -An -tx1 -N4 assets-out/assets/lzWzuU4PcS97FuCL
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/lzWzuU4PcS97FuCL
-++ stat -c %s assets-out/assets/lzWzuU4PcS97FuCL
-+ echo '00494150 lzWzuU4PcS97FuCL 104396'
-00494150 lzWzuU4PcS97FuCL 104396
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/lzWzuU4PcS97FuCL
 + name=lzWzuU4PcS97FuCL
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/lzWzuU4PcS97FuCL
-+ head -5 diag/phone/vmstr/lzWzuU4PcS97FuCL.key.txt
-[filepath]: assets-out/assets/lzWzuU4PcS97FuCL
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/lzWzuU4PcS97FuCL -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
-1 diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
-+ head -30 diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
-0x016f06: '
+++ sed -n 's/.*material: //p' diag/phone/vmstr/lzWzuU4PcS97FuCL.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== lzWzuU4PcS97FuCL material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/lzWzuU4PcS97FuCL --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/lzWzuU4PcS97FuCL.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/qNJjvve00jiBUj2u ']'
 ++ od -An -tx1 -N4 assets-out/assets/qNJjvve00jiBUj2u
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/qNJjvve00jiBUj2u
-++ stat -c %s assets-out/assets/qNJjvve00jiBUj2u
-+ echo '00494150 qNJjvve00jiBUj2u 106771'
-00494150 qNJjvve00jiBUj2u 106771
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/qNJjvve00jiBUj2u
 + name=qNJjvve00jiBUj2u
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/qNJjvve00jiBUj2u
-+ head -5 diag/phone/vmstr/qNJjvve00jiBUj2u.key.txt
-[filepath]: assets-out/assets/qNJjvve00jiBUj2u
-[formatids]: (30)
-[key]:
- - offset: 0x9490
- - material: 31e9033b6b4cf2811472f8decfa5e5192c24539db97cd385e680e2ecdf390f5519ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61bed59f25213b55b2a4090ed3c7d81338afdf4404002576f7dd7e5c
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/qNJjvve00jiBUj2u -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
-0 diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
-+ head -30 diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/qNJjvve00jiBUj2u.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=31e9033b6b4cf2811472f8decfa5e5192c24539db97cd385e680e2ecdf390f5519ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61bed59f25213b55b2a4090ed3c7d81338afdf4404002576f7dd7e5c
++ echo '== qNJjvve00jiBUj2u material_len=510'
++ '[' -n 31e9033b6b4cf2811472f8decfa5e5192c24539db97cd385e680e2ecdf390f5519ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61bed59f25213b55b2a4090ed3c7d81338afdf4404002576f7dd7e5c ']'
++ printf %s 31e9033b6b4cf2811472f8decfa5e5192c24539db97cd385e680e2ecdf390f5519ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61bed59f25213b55b2a4090ed3c7d81338afdf4404002576f7dd7e5c
++ xxd -r -p
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/qNJjvve00jiBUj2u -K /home/runner/work/_temp/k_qNJjvve00jiBUj2u.bin --show-addr
+++ wc -l
++ echo lines=3
++ head -12 diag/phone/vmstr/qNJjvve00jiBUj2u.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/sSZ2IN4fIRK4Pzjg ']'
 ++ od -An -tx1 -N4 assets-out/assets/sSZ2IN4fIRK4Pzjg
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/sSZ2IN4fIRK4Pzjg
-++ stat -c %s assets-out/assets/sSZ2IN4fIRK4Pzjg
-+ echo '00494150 sSZ2IN4fIRK4Pzjg 105986'
-00494150 sSZ2IN4fIRK4Pzjg 105986
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/sSZ2IN4fIRK4Pzjg
 + name=sSZ2IN4fIRK4Pzjg
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/sSZ2IN4fIRK4Pzjg
-+ head -5 diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.key.txt
-[filepath]: assets-out/assets/sSZ2IN4fIRK4Pzjg
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/sSZ2IN4fIRK4Pzjg -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
-0 diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
-+ head -30 diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
+++ sed -n 's/.*material: //p' diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== sSZ2IN4fIRK4Pzjg material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/sSZ2IN4fIRK4Pzjg --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/u66tWGkeqcWw8vS9 ']'
 ++ od -An -tx1 -N4 assets-out/assets/u66tWGkeqcWw8vS9
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/u66tWGkeqcWw8vS9
-++ stat -c %s assets-out/assets/u66tWGkeqcWw8vS9
-+ echo '00494150 u66tWGkeqcWw8vS9 104456'
-00494150 u66tWGkeqcWw8vS9 104456
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/u66tWGkeqcWw8vS9
 + name=u66tWGkeqcWw8vS9
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/u66tWGkeqcWw8vS9
-+ head -5 diag/phone/vmstr/u66tWGkeqcWw8vS9.key.txt
-[filepath]: assets-out/assets/u66tWGkeqcWw8vS9
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/u66tWGkeqcWw8vS9 -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
-1 diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
-+ head -30 diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
-0x009ae5: ~
+++ sed -n 's/.*material: //p' diag/phone/vmstr/u66tWGkeqcWw8vS9.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=
++ echo '== u66tWGkeqcWw8vS9 material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/u66tWGkeqcWw8vS9 --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/u66tWGkeqcWw8vS9.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/vCk6uU8PNETFpU93 ']'
 ++ od -An -tx1 -N4 assets-out/assets/vCk6uU8PNETFpU93
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/vCk6uU8PNETFpU93
-++ stat -c %s assets-out/assets/vCk6uU8PNETFpU93
-+ echo '00494150 vCk6uU8PNETFpU93 103620'
-00494150 vCk6uU8PNETFpU93 103620
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/vCk6uU8PNETFpU93
 + name=vCk6uU8PNETFpU93
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/vCk6uU8PNETFpU93
-+ head -5 diag/phone/vmstr/vCk6uU8PNETFpU93.key.txt
-[filepath]: assets-out/assets/vCk6uU8PNETFpU93
-[formatids]: (30)
-[key]:
- - offset: 0x19044
- - material: 19ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61bed86cb0d0ea04005b49b8d62e7c1c7830be691c7fc0cdb015850d8cbd53999a83cd1f9d52935e84cd5ab0e239ab41458baa7b21576c8189c49704
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/vCk6uU8PNETFpU93 -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
-2 diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
-+ head -30 diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
-0x00a06b: C
-0x00ebb1: p
+++ sed -n 's/.*material: //p' diag/phone/vmstr/vCk6uU8PNETFpU93.key.txt
+++ head -1
+++ tr -d ' \r\n'
++ mat=19ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61bed86cb0d0ea04005b49b8d62e7c1c7830be691c7fc0cdb015850d8cbd53999a83cd1f9d52935e84cd5ab0e239ab41458baa7b21576c8189c49704
++ echo '== vCk6uU8PNETFpU93 material_len=510'
++ '[' -n 19ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61bed86cb0d0ea04005b49b8d62e7c1c7830be691c7fc0cdb015850d8cbd53999a83cd1f9d52935e84cd5ab0e239ab41458baa7b21576c8189c49704 ']'
++ printf %s 19ccdd6541cbc2c304a1a666f716f08f30176cb08a99b8cd3ea19da33cdef9d4413bc80baf95ceb4fd10ec29c62ba92ce028f3e636297c02c8007c9896aca77bfec6a1b5b5b1d33755b5cb0538dc8ce193159998c43e03a1fbb111501e7a118e62f08191bab37096dfdc7ee0702aa898f3ae4e6d10e9f80d1feff48384bf9edc59567848cd1cab1d2c9d09161a3c7050eaaea23d8d50fa0fa91b13e797b36796c05a61c66447fe5ff1d2c56a7f187bab6c747ba2f068b5f05f7d2f8d602a13efa07c5f61bed86cb0d0ea04005b49b8d62e7c1c7830be691c7fc0cdb015850d8cbd53999a83cd1f9d52935e84cd5ab0e239ab41458baa7b21576c8189c49704
++ xxd -r -p
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/vCk6uU8PNETFpU93 -K /home/runner/work/_temp/k_vCk6uU8PNETFpU93.bin --show-addr
+++ wc -l
++ echo lines=3
++ head -12 diag/phone/vmstr/vCk6uU8PNETFpU93.strings.txt
 + for f in assets-out/assets/*
 + '[' -f assets-out/assets/xkwdEqPWdkAEqQDo ']'
 ++ od -An -tx1 -N4 assets-out/assets/xkwdEqPWdkAEqQDo
 ++ tr -d ' \n'
 + magic=00494150
-++ basename assets-out/assets/xkwdEqPWdkAEqQDo
-++ stat -c %s assets-out/assets/xkwdEqPWdkAEqQDo
-+ echo '00494150 xkwdEqPWdkAEqQDo 103780'
-00494150 xkwdEqPWdkAEqQDo 103780
 + '[' 00494150 = 00494150 ']'
 ++ basename assets-out/assets/xkwdEqPWdkAEqQDo
 + name=xkwdEqPWdkAEqQDo
 + /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/xkwdEqPWdkAEqQDo
-+ head -5 diag/phone/vmstr/xkwdEqPWdkAEqQDo.key.txt
-[filepath]: assets-out/assets/xkwdEqPWdkAEqQDo
-[formatids]: (30)
-UH OH, could not find key
-+ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/xkwdEqPWdkAEqQDo -K /home/runner/work/_temp/universal.key --show-addr
-+ wc -l diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
-0 diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
-+ head -30 diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt ']'
+++ sed -n 's/.*material: //p' diag/phone/vmstr/xkwdEqPWdkAEqQDo.key.txt
+++ tr -d ' \r\n'
+++ head -1
++ mat=
++ echo '== xkwdEqPWdkAEqQDo material_len=0'
++ '[' -n '' ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/xkwdEqPWdkAEqQDo --show-addr
+++ wc -l
++ echo lines=2
++ head -12 diag/phone/vmstr/xkwdEqPWdkAEqQDo.strings.txt
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/47Lvbov0NBpihlrA.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
-+ head -40 diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
-+ mv diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt.trim diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt ']'
+++ basename diag/phone/vmstr/47Lvbov0NBpihlrA.strings.txt
++ mv diag/phone/vmstr/47Lvbov0NBpihlrA.strings.txt diag/phone/vmstr/47Lvbov0NBpihlrA.strings.txt.full
++ head -30 diag/phone/vmstr/47Lvbov0NBpihlrA.strings.txt.full
++ rm -f diag/phone/vmstr/47Lvbov0NBpihlrA.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/5lpwtySzcIOj4MQQ.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
-+ head -400 diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
-+ mv diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt.trim diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt ']'
+++ basename diag/phone/vmstr/5lpwtySzcIOj4MQQ.strings.txt
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/ArV96tgKdlKI82ku.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
-+ head -40 diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
-+ mv diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt.trim diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt ']'
+++ basename diag/phone/vmstr/ArV96tgKdlKI82ku.strings.txt
++ mv diag/phone/vmstr/ArV96tgKdlKI82ku.strings.txt diag/phone/vmstr/ArV96tgKdlKI82ku.strings.txt.full
++ head -30 diag/phone/vmstr/ArV96tgKdlKI82ku.strings.txt.full
++ rm -f diag/phone/vmstr/ArV96tgKdlKI82ku.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/BxlUIMGHW9mOwfxZ.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
-+ head -40 diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
-+ mv diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt.trim diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt ']'
+++ basename diag/phone/vmstr/BxlUIMGHW9mOwfxZ.strings.txt
++ mv diag/phone/vmstr/BxlUIMGHW9mOwfxZ.strings.txt diag/phone/vmstr/BxlUIMGHW9mOwfxZ.strings.txt.full
++ head -30 diag/phone/vmstr/BxlUIMGHW9mOwfxZ.strings.txt.full
++ rm -f diag/phone/vmstr/BxlUIMGHW9mOwfxZ.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/CqI3nm31tgXfoIWC.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
-+ head -40 diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
-+ mv diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt.trim diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt ']'
+++ basename diag/phone/vmstr/CqI3nm31tgXfoIWC.strings.txt
++ mv diag/phone/vmstr/CqI3nm31tgXfoIWC.strings.txt diag/phone/vmstr/CqI3nm31tgXfoIWC.strings.txt.full
++ head -30 diag/phone/vmstr/CqI3nm31tgXfoIWC.strings.txt.full
++ rm -f diag/phone/vmstr/CqI3nm31tgXfoIWC.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/GvAy96OfkCwQJNm6.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
-+ head -40 diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
-+ mv diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt.trim diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt ']'
+++ basename diag/phone/vmstr/GvAy96OfkCwQJNm6.strings.txt
++ mv diag/phone/vmstr/GvAy96OfkCwQJNm6.strings.txt diag/phone/vmstr/GvAy96OfkCwQJNm6.strings.txt.full
++ head -30 diag/phone/vmstr/GvAy96OfkCwQJNm6.strings.txt.full
++ rm -f diag/phone/vmstr/GvAy96OfkCwQJNm6.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/KTduELQ90AZXmaAx.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
-+ head -40 diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
-+ mv diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt.trim diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt ']'
+++ basename diag/phone/vmstr/KTduELQ90AZXmaAx.strings.txt
++ mv diag/phone/vmstr/KTduELQ90AZXmaAx.strings.txt diag/phone/vmstr/KTduELQ90AZXmaAx.strings.txt.full
++ head -30 diag/phone/vmstr/KTduELQ90AZXmaAx.strings.txt.full
++ rm -f diag/phone/vmstr/KTduELQ90AZXmaAx.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/KY3zok6GL4FyZtl2.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
-+ head -40 diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
-+ mv diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt.trim diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt ']'
+++ basename diag/phone/vmstr/KY3zok6GL4FyZtl2.strings.txt
++ mv diag/phone/vmstr/KY3zok6GL4FyZtl2.strings.txt diag/phone/vmstr/KY3zok6GL4FyZtl2.strings.txt.full
++ head -30 diag/phone/vmstr/KY3zok6GL4FyZtl2.strings.txt.full
++ rm -f diag/phone/vmstr/KY3zok6GL4FyZtl2.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/LVZL3UUodtHyeVbe.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
-+ head -40 diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
-+ mv diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt.trim diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt ']'
+++ basename diag/phone/vmstr/LVZL3UUodtHyeVbe.strings.txt
++ mv diag/phone/vmstr/LVZL3UUodtHyeVbe.strings.txt diag/phone/vmstr/LVZL3UUodtHyeVbe.strings.txt.full
++ head -30 diag/phone/vmstr/LVZL3UUodtHyeVbe.strings.txt.full
++ rm -f diag/phone/vmstr/LVZL3UUodtHyeVbe.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/LpUoLcUR5A5Bdyhf.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
-+ head -40 diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
-+ mv diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt.trim diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt ']'
+++ basename diag/phone/vmstr/LpUoLcUR5A5Bdyhf.strings.txt
++ mv diag/phone/vmstr/LpUoLcUR5A5Bdyhf.strings.txt diag/phone/vmstr/LpUoLcUR5A5Bdyhf.strings.txt.full
++ head -30 diag/phone/vmstr/LpUoLcUR5A5Bdyhf.strings.txt.full
++ rm -f diag/phone/vmstr/LpUoLcUR5A5Bdyhf.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/QIBkEngs6QUOZ1MA.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
-+ head -40 diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
-+ mv diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt.trim diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt ']'
+++ basename diag/phone/vmstr/QIBkEngs6QUOZ1MA.strings.txt
++ mv diag/phone/vmstr/QIBkEngs6QUOZ1MA.strings.txt diag/phone/vmstr/QIBkEngs6QUOZ1MA.strings.txt.full
++ head -30 diag/phone/vmstr/QIBkEngs6QUOZ1MA.strings.txt.full
++ rm -f diag/phone/vmstr/QIBkEngs6QUOZ1MA.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/V4QGLaMUCVArGy1a.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
-+ head -40 diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
-+ mv diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt.trim diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt ']'
+++ basename diag/phone/vmstr/V4QGLaMUCVArGy1a.strings.txt
++ mv diag/phone/vmstr/V4QGLaMUCVArGy1a.strings.txt diag/phone/vmstr/V4QGLaMUCVArGy1a.strings.txt.full
++ head -30 diag/phone/vmstr/V4QGLaMUCVArGy1a.strings.txt.full
++ rm -f diag/phone/vmstr/V4QGLaMUCVArGy1a.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/YBaHxB8956aXorAJ.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
-+ head -40 diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
-+ mv diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt.trim diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt ']'
+++ basename diag/phone/vmstr/YBaHxB8956aXorAJ.strings.txt
++ mv diag/phone/vmstr/YBaHxB8956aXorAJ.strings.txt diag/phone/vmstr/YBaHxB8956aXorAJ.strings.txt.full
++ head -30 diag/phone/vmstr/YBaHxB8956aXorAJ.strings.txt.full
++ rm -f diag/phone/vmstr/YBaHxB8956aXorAJ.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/aqiCFa7vWcda4X9m.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
-+ head -40 diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
-+ mv diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt.trim diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt ']'
+++ basename diag/phone/vmstr/aqiCFa7vWcda4X9m.strings.txt
++ mv diag/phone/vmstr/aqiCFa7vWcda4X9m.strings.txt diag/phone/vmstr/aqiCFa7vWcda4X9m.strings.txt.full
++ head -30 diag/phone/vmstr/aqiCFa7vWcda4X9m.strings.txt.full
++ rm -f diag/phone/vmstr/aqiCFa7vWcda4X9m.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/axwskI4afIyzrum7.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
-+ head -40 diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
-+ mv diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt.trim diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt ']'
+++ basename diag/phone/vmstr/axwskI4afIyzrum7.strings.txt
++ mv diag/phone/vmstr/axwskI4afIyzrum7.strings.txt diag/phone/vmstr/axwskI4afIyzrum7.strings.txt.full
++ head -30 diag/phone/vmstr/axwskI4afIyzrum7.strings.txt.full
++ rm -f diag/phone/vmstr/axwskI4afIyzrum7.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/dKZRADNXq3jerSZY.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
-+ head -40 diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
-+ mv diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt.trim diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt ']'
+++ basename diag/phone/vmstr/dKZRADNXq3jerSZY.strings.txt
++ mv diag/phone/vmstr/dKZRADNXq3jerSZY.strings.txt diag/phone/vmstr/dKZRADNXq3jerSZY.strings.txt.full
++ head -30 diag/phone/vmstr/dKZRADNXq3jerSZY.strings.txt.full
++ rm -f diag/phone/vmstr/dKZRADNXq3jerSZY.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/gXeGBlYMyCGAVRKc.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
-+ head -40 diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
-+ mv diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt.trim diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt ']'
+++ basename diag/phone/vmstr/gXeGBlYMyCGAVRKc.strings.txt
++ mv diag/phone/vmstr/gXeGBlYMyCGAVRKc.strings.txt diag/phone/vmstr/gXeGBlYMyCGAVRKc.strings.txt.full
++ head -30 diag/phone/vmstr/gXeGBlYMyCGAVRKc.strings.txt.full
++ rm -f diag/phone/vmstr/gXeGBlYMyCGAVRKc.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/lBKiWbcWs2d5fpLX.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
-+ head -40 diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
-+ mv diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt.trim diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt ']'
+++ basename diag/phone/vmstr/lBKiWbcWs2d5fpLX.strings.txt
++ mv diag/phone/vmstr/lBKiWbcWs2d5fpLX.strings.txt diag/phone/vmstr/lBKiWbcWs2d5fpLX.strings.txt.full
++ head -30 diag/phone/vmstr/lBKiWbcWs2d5fpLX.strings.txt.full
++ rm -f diag/phone/vmstr/lBKiWbcWs2d5fpLX.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/lzWzuU4PcS97FuCL.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
-+ head -40 diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
-+ mv diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt.trim diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt ']'
+++ basename diag/phone/vmstr/lzWzuU4PcS97FuCL.strings.txt
++ mv diag/phone/vmstr/lzWzuU4PcS97FuCL.strings.txt diag/phone/vmstr/lzWzuU4PcS97FuCL.strings.txt.full
++ head -30 diag/phone/vmstr/lzWzuU4PcS97FuCL.strings.txt.full
++ rm -f diag/phone/vmstr/lzWzuU4PcS97FuCL.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/qNJjvve00jiBUj2u.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
-+ head -40 diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
-+ mv diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt.trim diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt ']'
+++ basename diag/phone/vmstr/qNJjvve00jiBUj2u.strings.txt
++ mv diag/phone/vmstr/qNJjvve00jiBUj2u.strings.txt diag/phone/vmstr/qNJjvve00jiBUj2u.strings.txt.full
++ head -30 diag/phone/vmstr/qNJjvve00jiBUj2u.strings.txt.full
++ rm -f diag/phone/vmstr/qNJjvve00jiBUj2u.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
-+ head -40 diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
-+ mv diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt.trim diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt ']'
+++ basename diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.strings.txt
++ mv diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.strings.txt diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.strings.txt.full
++ head -30 diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.strings.txt.full
++ rm -f diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/u66tWGkeqcWw8vS9.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
-+ head -40 diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
-+ mv diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt.trim diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt ']'
+++ basename diag/phone/vmstr/u66tWGkeqcWw8vS9.strings.txt
++ mv diag/phone/vmstr/u66tWGkeqcWw8vS9.strings.txt diag/phone/vmstr/u66tWGkeqcWw8vS9.strings.txt.full
++ head -30 diag/phone/vmstr/u66tWGkeqcWw8vS9.strings.txt.full
++ rm -f diag/phone/vmstr/u66tWGkeqcWw8vS9.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/vCk6uU8PNETFpU93.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
-+ head -40 diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
-+ mv diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt.trim diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
-+ for f in diag/phone/vmstr/*.ukeys.txt
-+ '[' -f diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt ']'
+++ basename diag/phone/vmstr/vCk6uU8PNETFpU93.strings.txt
++ mv diag/phone/vmstr/vCk6uU8PNETFpU93.strings.txt diag/phone/vmstr/vCk6uU8PNETFpU93.strings.txt.full
++ head -30 diag/phone/vmstr/vCk6uU8PNETFpU93.strings.txt.full
++ rm -f diag/phone/vmstr/vCk6uU8PNETFpU93.strings.txt.full
++ for f in diag/phone/vmstr/*.strings.txt
++ '[' -f diag/phone/vmstr/xkwdEqPWdkAEqQDo.strings.txt ']'
 + case "$(basename "$f")" in
-++ basename diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
-+ head -40 diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
-+ mv diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt.trim diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
+++ basename diag/phone/vmstr/xkwdEqPWdkAEqQDo.strings.txt
++ mv diag/phone/vmstr/xkwdEqPWdkAEqQDo.strings.txt diag/phone/vmstr/xkwdEqPWdkAEqQDo.strings.txt.full
++ head -30 diag/phone/vmstr/xkwdEqPWdkAEqQDo.strings.txt.full
++ rm -f diag/phone/vmstr/xkwdEqPWdkAEqQDo.strings.txt.full
 + ls -l diag/phone/vmstr
-total 176
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 47Lvbov0NBpihlrA.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 47Lvbov0NBpihlrA.ukeys.txt
--rw-r--r-- 1 runner runner   615 Dec 21 11:51 5lpwtySzcIOj4MQQ.key.txt
--rw-r--r-- 1 runner runner    12 Dec 21 11:51 5lpwtySzcIOj4MQQ.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 ArV96tgKdlKI82ku.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 ArV96tgKdlKI82ku.ukeys.txt
--rw-r--r-- 1 runner runner   615 Dec 21 11:51 BxlUIMGHW9mOwfxZ.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 BxlUIMGHW9mOwfxZ.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 CqI3nm31tgXfoIWC.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 CqI3nm31tgXfoIWC.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 GvAy96OfkCwQJNm6.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 GvAy96OfkCwQJNm6.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 KTduELQ90AZXmaAx.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 KTduELQ90AZXmaAx.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 KY3zok6GL4FyZtl2.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 KY3zok6GL4FyZtl2.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 LVZL3UUodtHyeVbe.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 LVZL3UUodtHyeVbe.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 LpUoLcUR5A5Bdyhf.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 LpUoLcUR5A5Bdyhf.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 QIBkEngs6QUOZ1MA.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 QIBkEngs6QUOZ1MA.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 V4QGLaMUCVArGy1a.key.txt
--rw-r--r-- 1 runner runner    13 Dec 21 11:51 V4QGLaMUCVArGy1a.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 YBaHxB8956aXorAJ.key.txt
--rw-r--r-- 1 runner runner    12 Dec 21 11:51 YBaHxB8956aXorAJ.ukeys.txt
--rw-r--r-- 1 runner runner   615 Dec 21 11:51 aqiCFa7vWcda4X9m.key.txt
--rw-r--r-- 1 runner runner    13 Dec 21 11:51 aqiCFa7vWcda4X9m.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 axwskI4afIyzrum7.key.txt
--rw-r--r-- 1 runner runner    12 Dec 21 11:51 axwskI4afIyzrum7.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 dKZRADNXq3jerSZY.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 dKZRADNXq3jerSZY.ukeys.txt
--rw-r--r-- 1 runner runner 38920 Dec 21 11:51 decode.log
--rw-r--r-- 1 runner runner  3750 Dec 21 11:51 extract.log
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 gXeGBlYMyCGAVRKc.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 gXeGBlYMyCGAVRKc.ukeys.txt
--rw-r--r-- 1 runner runner   614 Dec 21 11:51 lBKiWbcWs2d5fpLX.key.txt
--rw-r--r-- 1 runner runner    12 Dec 21 11:51 lBKiWbcWs2d5fpLX.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 lzWzuU4PcS97FuCL.key.txt
--rw-r--r-- 1 runner runner    12 Dec 21 11:51 lzWzuU4PcS97FuCL.ukeys.txt
--rw-r--r-- 1 runner runner   614 Dec 21 11:51 qNJjvve00jiBUj2u.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 qNJjvve00jiBUj2u.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 sSZ2IN4fIRK4Pzjg.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 sSZ2IN4fIRK4Pzjg.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 u66tWGkeqcWw8vS9.key.txt
--rw-r--r-- 1 runner runner    12 Dec 21 11:51 u66tWGkeqcWw8vS9.ukeys.txt
--rw-r--r-- 1 runner runner   615 Dec 21 11:51 vCk6uU8PNETFpU93.key.txt
--rw-r--r-- 1 runner runner    24 Dec 21 11:51 vCk6uU8PNETFpU93.ukeys.txt
--rw-r--r-- 1 runner runner    91 Dec 21 11:51 xkwdEqPWdkAEqQDo.key.txt
--rw-r--r-- 1 runner runner     0 Dec 21 11:51 xkwdEqPWdkAEqQDo.ukeys.txt
+total 280
+-rw-r--r-- 1 runner runner    91 Dec 21 11:53 47Lvbov0NBpihlrA.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 47Lvbov0NBpihlrA.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 47Lvbov0NBpihlrA.ukeys.txt
+-rw-r--r-- 1 runner runner   615 Dec 21 11:53 5lpwtySzcIOj4MQQ.key.txt
+-rw-r--r-- 1 runner runner   293 Dec 21 11:53 5lpwtySzcIOj4MQQ.strings.txt
+-rw-r--r-- 1 runner runner    12 Dec 21 11:53 5lpwtySzcIOj4MQQ.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:53 ArV96tgKdlKI82ku.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 ArV96tgKdlKI82ku.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 ArV96tgKdlKI82ku.ukeys.txt
+-rw-r--r-- 1 runner runner   615 Dec 21 11:53 BxlUIMGHW9mOwfxZ.key.txt
+-rw-r--r-- 1 runner runner    52 Dec 21 11:54 BxlUIMGHW9mOwfxZ.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 BxlUIMGHW9mOwfxZ.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:53 CqI3nm31tgXfoIWC.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 CqI3nm31tgXfoIWC.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 CqI3nm31tgXfoIWC.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:53 GvAy96OfkCwQJNm6.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 GvAy96OfkCwQJNm6.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 GvAy96OfkCwQJNm6.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:53 KTduELQ90AZXmaAx.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 KTduELQ90AZXmaAx.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 KTduELQ90AZXmaAx.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:53 KY3zok6GL4FyZtl2.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 KY3zok6GL4FyZtl2.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 KY3zok6GL4FyZtl2.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:53 LVZL3UUodtHyeVbe.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 LVZL3UUodtHyeVbe.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 LVZL3UUodtHyeVbe.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 LpUoLcUR5A5Bdyhf.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 LpUoLcUR5A5Bdyhf.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 LpUoLcUR5A5Bdyhf.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 QIBkEngs6QUOZ1MA.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 QIBkEngs6QUOZ1MA.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 QIBkEngs6QUOZ1MA.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 V4QGLaMUCVArGy1a.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 V4QGLaMUCVArGy1a.strings.txt
+-rw-r--r-- 1 runner runner    13 Dec 21 11:53 V4QGLaMUCVArGy1a.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 YBaHxB8956aXorAJ.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 YBaHxB8956aXorAJ.strings.txt
+-rw-r--r-- 1 runner runner    12 Dec 21 11:53 YBaHxB8956aXorAJ.ukeys.txt
+-rw-r--r-- 1 runner runner   615 Dec 21 11:54 aqiCFa7vWcda4X9m.key.txt
+-rw-r--r-- 1 runner runner    68 Dec 21 11:54 aqiCFa7vWcda4X9m.strings.txt
+-rw-r--r-- 1 runner runner    13 Dec 21 11:53 aqiCFa7vWcda4X9m.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 axwskI4afIyzrum7.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 axwskI4afIyzrum7.strings.txt
+-rw-r--r-- 1 runner runner    12 Dec 21 11:53 axwskI4afIyzrum7.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 dKZRADNXq3jerSZY.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 dKZRADNXq3jerSZY.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 dKZRADNXq3jerSZY.ukeys.txt
+-rw-r--r-- 1 runner runner  4216 Dec 21 11:54 decode-info.txt
+-rw-r--r-- 1 runner runner 39167 Dec 21 11:54 decode.log
+-rw-r--r-- 1 runner runner  3729 Dec 21 11:53 extract.log
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 gXeGBlYMyCGAVRKc.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 gXeGBlYMyCGAVRKc.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 gXeGBlYMyCGAVRKc.ukeys.txt
+-rw-r--r-- 1 runner runner   614 Dec 21 11:54 lBKiWbcWs2d5fpLX.key.txt
+-rw-r--r-- 1 runner runner   122 Dec 21 11:54 lBKiWbcWs2d5fpLX.strings.txt
+-rw-r--r-- 1 runner runner    12 Dec 21 11:53 lBKiWbcWs2d5fpLX.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 lzWzuU4PcS97FuCL.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 lzWzuU4PcS97FuCL.strings.txt
+-rw-r--r-- 1 runner runner    12 Dec 21 11:53 lzWzuU4PcS97FuCL.ukeys.txt
+-rw-r--r-- 1 runner runner   614 Dec 21 11:54 qNJjvve00jiBUj2u.key.txt
+-rw-r--r-- 1 runner runner    98 Dec 21 11:54 qNJjvve00jiBUj2u.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 qNJjvve00jiBUj2u.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 sSZ2IN4fIRK4Pzjg.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 sSZ2IN4fIRK4Pzjg.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 sSZ2IN4fIRK4Pzjg.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 u66tWGkeqcWw8vS9.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 u66tWGkeqcWw8vS9.strings.txt
+-rw-r--r-- 1 runner runner    12 Dec 21 11:53 u66tWGkeqcWw8vS9.ukeys.txt
+-rw-r--r-- 1 runner runner   615 Dec 21 11:54 vCk6uU8PNETFpU93.key.txt
+-rw-r--r-- 1 runner runner   110 Dec 21 11:54 vCk6uU8PNETFpU93.strings.txt
+-rw-r--r-- 1 runner runner    24 Dec 21 11:53 vCk6uU8PNETFpU93.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:54 xkwdEqPWdkAEqQDo.key.txt
+-rw-r--r-- 1 runner runner   136 Dec 21 11:54 xkwdEqPWdkAEqQDo.strings.txt
+-rw-r--r-- 1 runner runner     0 Dec 21 11:53 xkwdEqPWdkAEqQDo.ukeys.txt
 + exit 0

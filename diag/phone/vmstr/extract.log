@@ -1,22 +1,19 @@
 + curl -L --fail --retry 3 --retry-all-errors -o /home/runner/work/_temp/phone.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0           00:01              0  0      0   0      0   0      0      0      0           00:01              0  0      0   0      0   0      0      0      0           00:01              0
-  0      0   0      0   0      0      0      0           00:01              0 26  1.34G  26 371.0M   0      0 147.1M      0   00:09   00:02   00:07 371.0M 45  1.34G  45 623.1M   0      0 176.9M      0   00:07   00:03   00:04 311.7M 63  1.34G  63 877.9M   0      0 194.2M      0   00:07   00:04   00:03 292.8M 80  1.34G  80  1.07G   0      0 199.8M      0   00:06   00:05   00:01 276.0M100  1.34G 100  1.34G   0      0 212.8M      0   00:06   00:06         276.0M100  1.34G 100  1.34G   0      0 212.8M      0   00:06   00:06         276.0M100  1.34G 100  1.34G   0      0 212.8M      0   00:06   00:06         276.0M
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0           00:01              0  0      0   0      0   0      0      0      0           00:02              0  0      0   0      0   0      0      0      0           00:03              0  0      0   0      0   0      0      0      0           00:03              0  0      0   0      0   0      0      0      0           00:03              0
+  0      0   0      0   0      0      0      0           00:03              0 19  1.34G  19 265.6M   0      0 53.88M      0   00:25   00:04   00:21 265.6M 44  1.34G  44 606.1M   0      0 102.2M      0   00:13   00:05   00:08 303.2M 65  1.34G  65 903.2M   0      0 130.3M      0   00:10   00:06   00:04 301.2M 91  1.34G  91  1.23G   0      0 159.3M      0   00:08   00:07   00:01 315.9M100  1.34G 100  1.34G   0      0 159.9M      0   00:08   00:08         315.9M100  1.34G 100  1.34G   0      0 159.9M      0   00:08   00:08         315.9M100  1.34G 100  1.34G   0      0 159.9M      0   00:08   00:08         315.9M
 + unzip -q -o /home/runner/work/_temp/phone.zip -d xapk-input
 ++ find xapk-input -type f -name '*.xapk' -printf '%s %p\n'
 ++ sort -nr
 ++ head -1
 ++ cut '-d ' -f2-
 + xapk=xapk-input/RecRoom_2026032301.xapk
-+ echo xapk=xapk-input/RecRoom_2026032301.xapk
-xapk=xapk-input/RecRoom_2026032301.xapk
 + unzip -q -o xapk-input/RecRoom_2026032301.xapk '*com.AgainstGravity.RecRoom.apk' -d base-apk
 ++ find base-apk -name com.AgainstGravity.RecRoom.apk -print -quit
 + base=base-apk/com.AgainstGravity.RecRoom.apk
-++ stat -c %s base-apk/com.AgainstGravity.RecRoom.apk
-+ echo 'base=base-apk/com.AgainstGravity.RecRoom.apk (41707077 bytes)'
-base=base-apk/com.AgainstGravity.RecRoom.apk (41707077 bytes)
++ echo base=base-apk/com.AgainstGravity.RecRoom.apk
+base=base-apk/com.AgainstGravity.RecRoom.apk
 + unzip -q -o base-apk/com.AgainstGravity.RecRoom.apk 'assets/*' -d assets-out
 + ls -l assets-out/assets
 + head -100
@@ -36,7 +33,7 @@ total 2828
 -rw-r--r-- 1 runner runner 104150 Jan  1  1981 YBaHxB8956aXorAJ
 -rw-r--r-- 1 runner runner 214133 Jan  1  1981 aqiCFa7vWcda4X9m
 -rw-r--r-- 1 runner runner 108374 Jan  1  1981 axwskI4afIyzrum7
-drwxr-xr-x 3 runner runner   4096 Dec 21 11:51 bin
+drwxr-xr-x 3 runner runner   4096 Dec 21 11:53 bin
 -rw-r--r-- 1 runner runner 105479 Jan  1  1981 dKZRADNXq3jerSZY
 -rw-r--r-- 1 runner runner 102989 Jan  1  1981 gXeGBlYMyCGAVRKc
 -rw-r--r-- 1 runner runner    172 Jan  1  1981 info.txt

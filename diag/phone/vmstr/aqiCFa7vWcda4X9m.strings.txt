@@ -1,0 +1,4 @@
+0x00094e: munmap
+0x006e1c: >K
+0x01b61e: getpagesize
+0x02b3ca: chmod
