@@ -1,0 +1,591 @@
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0           00:01              0  0      0   0      0   0      0      0      0           00:02              0  0      0   0      0   0      0      0      0           00:02              0  0      0   0      0   0      0      0      0           00:02              0
+  0      0   0      0   0      0      0      0           00:02              0 26  1.34G  26 370.0M   0      0 113.8M      0   00:12   00:03   00:09 370.0M 52  1.34G  52 716.9M   0      0 168.7M      0   00:08   00:04   00:04 358.6M 74  1.34G  74  1.00G   0      0 195.4M      0   00:07   00:05   00:02 342.1M100  1.34G 100  1.34G   0      0 220.8M      0   00:06   00:06         342.1M100  1.34G 100  1.34G   0      0 220.8M      0   00:06   00:06         342.1M100  1.34G 100  1.34G   0      0 220.8M      0   00:06   00:06         342.1M
+xapk=xapk-input/RecRoom_2026032301.xapk
+total 2353196
+-rw-rw-rw- 1 runner runner 1786208365 Jun 13  2026 UnityDataAssetPack.apk
+-rw-rw-rw- 1 runner runner  449156424 Jun 13  2026 UnityStreamingAssetsPack.apk
+-rw-rw-rw- 1 runner runner   41707077 Jun 13  2026 com.AgainstGravity.RecRoom.apk
+-rw-rw-rw- 1 runner runner  132585676 Jun 13  2026 config.arm64_v8a.apk
+=== split: base-apk/UnityDataAssetPack.apk
+resdump lines=2
+=== split: base-apk/UnityStreamingAssetsPack.apk
+resdump lines=2
+=== split: base-apk/com.AgainstGravity.RecRoom.apk
+resdump lines=2891
+2734:    resource 0x7f0b0026 string/game_view_content_description
+=== split: base-apk/config.arm64_v8a.apk
+resdump lines=2
+orig resdump lines=2891
+      () (file) res/xml/com_android_billingclient_phenotype.xml type=XML
+    resource 0x7f0e0001 xml/provider_paths
+      () (file) res/xml/provider_paths.xml type=XML
+    resource 0x7f0e0002 xml/splits0
+      () (file) res/xml/splits0.xml type=XML
+apktool-d exit=0
+== decoded res grep game_view
+decoded/res/values/strings.xml:41:    <string name="game_view_content_description">Game view</string>
+decoded/res/values/public.xml:243:    <public type="string" name="game_view_content_description" id="0x7f0b0026" />
+== public.xml game_view
+243:    <public type="string" name="game_view_content_description" id="0x7f0b0026" />
+== values dirs
+decoded/res/values
+decoded/res/values-af
+decoded/res/values-am
+decoded/res/values-ar
+decoded/res/values-as
+decoded/res/values-az
+decoded/res/values-b+sr+Latn
+decoded/res/values-be
+decoded/res/values-bg
+decoded/res/values-bn
+decoded/res/values-bs
+decoded/res/values-ca
+decoded/res/values-cs
+decoded/res/values-da
+decoded/res/values-de
+decoded/res/values-el
+decoded/res/values-en-rAU
+decoded/res/values-en-rCA
+decoded/res/values-en-rGB
+decoded/res/values-en-rIN
+decoded/res/values-en-rXC
+decoded/res/values-es
+decoded/res/values-es-rUS
+decoded/res/values-et
+decoded/res/values-eu
+decoded/res/values-fa
+decoded/res/values-fi
+decoded/res/values-fr
+decoded/res/values-fr-rCA
+decoded/res/values-gl
+== unity3d player smali listing
+-- decoded/smali_classes2/com/unity3d/player
+A.smali
+A0.smali
+A1.smali
+ApplicationExitInfoBase.smali
+ApplicationExitInfoProvider.smali
+ApplicationExitInfoWrapper.smali
+AudioVolumeHandler.smali
+B.smali
+B0.smali
+B1.smali
+C.smali
+C0.smali
+C1.smali
+Camera2Wrapper.smali
+D.smali
+D0.smali
+D1.smali
+E.smali
+E0.smali
+E1.smali
+F.smali
+F0.smali
+F1.smali
+G.smali
+G0.smali
+G1.smali
+GoogleARCoreApi.smali
+H.smali
+H0.smali
+H1.smali
+HFPStatus$1.smali
+HFPStatus.smali
+I.smali
+I0.smali
+I1.smali
+IAssetPackManagerDownloadStatusCallback.smali
+IAssetPackManagerMobileDataConfirmationCallback.smali
+IAssetPackManagerStatusQueryCallback.smali
+IPermissionRequestCallbacks.smali
+IUnityPermissionRequestSupport.smali
+IUnityPlayerLifecycleEvents.smali
+IUnityPlayerSupport.smali
+J.smali
+J0.smali
+K.smali
+K0.smali
+L.smali
+L0.smali
+M.smali
+M0.smali
+MultiWindowSupport.smali
+N.smali
+N0.smali
+NativeLoader.smali
+O.smali
+O0.smali
+OrientationLockListener.smali
+P.smali
+P0-IA.smali
+P0.smali
+PermissionRequest.smali
+PlatformSupport.smali
+PlayAssetDeliveryUnityWrapper.smali
+Q.smali
+Q0.smali
+R$color.smali
+R$id.smali
+R$string.smali
+R$style.smali
+R.smali
+R0.smali
+ReflectionHelper.smali
+RequiredByNative.smali
+S.smali
+S0.smali
+SoftInputProvider.smali
+T.smali
+T0.smali
+U.smali
+U0.smali
+UnityAccessibilityDelegate.smali
+UnityCoreAssetPacksStatusCallbacks.smali
+UnityGameManager.smali
+UnityGameState.smali
+UnityPermissions.smali
+UnityPlayer.smali
+UnityPlayerActivity.smali
+UnityPlayerForActivityOrService$MemoryUsage.smali
+UnityPlayerForActivityOrService$SynchronizationTimeout.smali
+UnityPlayerForActivityOrService.smali
+UnityPlayerForGameActivity.smali
+V.smali
+V0.smali
+W.smali
+W0.smali
+X.smali
+X0.smali
+Y.smali
+Y0.smali
+Z.smali
+Z0.smali
+a
+a.smali
+a0.smali
+a1.smali
+b.smali
+b0.smali
+b1.smali
+c.smali
+c0.smali
+c1.smali
+d.smali
+d0.smali
+d1.smali
+e.smali
+e0.smali
+e1.smali
+f.smali
+f0.smali
+f1.smali
+== grep getIdentifier in unity3d player
+decoded/smali_classes2/com/unity3d/player/y0.smali:78:    invoke-virtual {p1, v3, v4, v2}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+decoded/smali_classes2/com/unity3d/player/y0.smali:188:    invoke-virtual {v1, v2, v3, p0}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+decoded/smali_classes2/com/unity3d/player/a/g.smali:46:    invoke-virtual {p1, v0, v1, p2}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+decoded/smali_classes2/com/unity3d/player/a/g.smali:73:    invoke-virtual {p1, v0, v1, p2}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+decoded/smali_classes2/com/unity3d/player/N.smali:94:    invoke-virtual {v2, v5, v3, v4}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+decoded/smali_classes2/com/unity3d/player/UnityPlayerForGameActivity.smali:108:    invoke-virtual {v0, v1, v2, p0}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+decoded/smali_classes2/com/unity3d/player/UnityPlayer.smali:376:    invoke-virtual {v1, v2, v3, p1}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+== grep game_view in smali
+decoded/smali_classes2/com/unity3d/player/y0.smali:182:    const-string v2, "game_view_content_description"
+decoded/smali_classes2/com/unity3d/player/R$string.smali:27:.field public static game_view_content_description:I = 0x7f0b0026
+decoded/smali_classes2/com/unity3d/player/UnityPlayer.smali:372:    const-string v2, "game_view_content_description"
+== y0.smali
+-- decoded/smali_classes2/com/unity3d/player/y0.smali
+.class final Lcom/unity3d/player/y0;
+.super Landroid/widget/FrameLayout;
+.source "SourceFile"
+
+
+# instance fields
+.field private a:Lcom/unity3d/player/c;
+
+.field private b:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+.field private c:Lcom/unity3d/player/I;
+
+
+# direct methods
+.method static bridge synthetic -$$Nest$fgeta(Lcom/unity3d/player/y0;)Lcom/unity3d/player/c;
+    .locals 0
+
+    iget-object p0, p0, Lcom/unity3d/player/y0;->a:Lcom/unity3d/player/c;
+
+    return-object p0
+.end method
+
+.method static bridge synthetic -$$Nest$fgetb(Lcom/unity3d/player/y0;)Lcom/unity3d/player/UnityPlayerForActivityOrService;
+    .locals 0
+
+    iget-object p0, p0, Lcom/unity3d/player/y0;->b:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    return-object p0
+.end method
+
+.method static bridge synthetic -$$Nest$fgetc(Lcom/unity3d/player/y0;)Lcom/unity3d/player/I;
+    .locals 0
+
+    iget-object p0, p0, Lcom/unity3d/player/y0;->c:Lcom/unity3d/player/I;
+
+    return-object p0
+.end method
+
+.method public constructor <init>(Lcom/unity3d/player/UnityPlayerForActivityOrService;)V
+    .locals 5
+
+    invoke-virtual {p1}, Lcom/unity3d/player/UnityPlayer;->getContext()Landroid/content/Context;
+
+    move-result-object v0
+
+    invoke-direct {p0, v0}, Landroid/widget/FrameLayout;-><init>(Landroid/content/Context;)V
+
+    invoke-virtual {p1}, Lcom/unity3d/player/UnityPlayer;->getContext()Landroid/content/Context;
+
+    move-result-object v0
+
+    new-instance v1, Lcom/unity3d/player/I;
+
+    invoke-direct {v1, v0}, Lcom/unity3d/player/I;-><init>(Landroid/content/Context;)V
+
+    iput-object v1, p0, Lcom/unity3d/player/y0;->c:Lcom/unity3d/player/I;
+
+    iput-object p1, p0, Lcom/unity3d/player/y0;->b:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    new-instance v1, Lcom/unity3d/player/c;
+
+    invoke-direct {v1, p1}, Lcom/unity3d/player/c;-><init>(Lcom/unity3d/player/UnityPlayer;)V
+
+    iput-object v1, p0, Lcom/unity3d/player/y0;->a:Lcom/unity3d/player/c;
+
+    invoke-virtual {v0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+
+    move-result-object p1
+
+    invoke-virtual {v0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+
+    move-result-object v2
+
+    const-string v3, "unitySurfaceView"
+
+    const-string v4, "id"
+
+    invoke-virtual {p1, v3, v4, v2}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+
+    move-result p1
+
+    invoke-virtual {v1, p1}, Landroid/view/View;->setId(I)V
+
+    invoke-direct {p0}, Lcom/unity3d/player/y0;->a()Z
+
+    move-result p1
+
+    const/4 v1, 0x1
+
+    const/4 v2, -0x1
+
+    if-eqz p1, :cond_0
+
+    iget-object p1, p0, Lcom/unity3d/player/y0;->a:Lcom/unity3d/player/c;
+
+    invoke-virtual {p1}, Landroid/view/SurfaceView;->getHolder()Landroid/view/SurfaceHolder;
+
+    move-result-object p1
+
+    const/4 v3, -0x3
+
+    invoke-interface {p1, v3}, Landroid/view/SurfaceHolder;->setFormat(I)V
+
+    iget-object p1, p0, Lcom/unity3d/player/y0;->a:Lcom/unity3d/player/c;
+
+    invoke-virtual {p1, v1}, Landroid/view/SurfaceView;->setZOrderOnTop(Z)V
+
+    const/4 p1, 0x0
+
+    goto :goto_0
+
+    :cond_0
+    iget-object p1, p0, Lcom/unity3d/player/y0;->a:Lcom/unity3d/player/c;
+
+    invoke-virtual {p1}, Landroid/view/SurfaceView;->getHolder()Landroid/view/SurfaceHolder;
+
+    move-result-object p1
+
+    invoke-interface {p1, v2}, Landroid/view/SurfaceHolder;->setFormat(I)V
+
+    const/high16 p1, -0x1000000
+
+    :goto_0
+    invoke-virtual {p0, p1}, Landroid/view/View;->setBackgroundColor(I)V
+
+    iget-object p1, p0, Lcom/unity3d/player/y0;->a:Lcom/unity3d/player/c;
+
+    invoke-virtual {p1}, Landroid/view/SurfaceView;->getHolder()Landroid/view/SurfaceHolder;
+
+    move-result-object p1
+
+    new-instance v3, Lcom/unity3d/player/x0;
+
+    invoke-direct {v3, p0}, Lcom/unity3d/player/x0;-><init>(Lcom/unity3d/player/y0;)V
+
+    invoke-interface {p1, v3}, Landroid/view/SurfaceHolder;->addCallback(Landroid/view/SurfaceHolder$Callback;)V
+
+    iget-object p1, p0, Lcom/unity3d/player/y0;->a:Lcom/unity3d/player/c;
+
+    invoke-virtual {p1, v1}, Landroid/view/View;->setFocusable(Z)V
+
+    iget-object p1, p0, Lcom/unity3d/player/y0;->a:Lcom/unity3d/player/c;
+
+    invoke-virtual {p1, v1}, Landroid/view/View;->setFocusableInTouchMode(Z)V
+
+    iget-object p1, p0, Lcom/unity3d/player/y0;->a:Lcom/unity3d/player/c;
+
+    invoke-static {v0}, Lcom/unity3d/player/y0;->a(Landroid/content/Context;)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-virtual {p1, v0}, Landroid/view/SurfaceView;->setContentDescription(Ljava/lang/CharSequence;)V
+
+    iget-object p1, p0, Lcom/unity3d/player/y0;->a:Lcom/unity3d/player/c;
+
+    new-instance v0, Landroid/widget/FrameLayout$LayoutParams;
+
+    const/16 v1, 0x11
+
+    invoke-direct {v0, v2, v2, v1}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
+
+    invoke-virtual {p0, p1, v0}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    return-void
+.end method
+
+.method private static a(Landroid/content/Context;)Ljava/lang/String;
+    .locals 4
+
+    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+
+    move-result-object v0
+
+    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+
+    move-result-object v1
+
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+
+    move-result-object p0
+
+    const-string v2, "game_view_content_description"
+
+    const/4 v3, 0x0
+
+    sget-object v3, Lcom/google/common/xml/Ng/RhVP;->HhfqgL:Ljava/lang/String;
+
+    invoke-virtual {v1, v2, v3, p0}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+
+    move-result p0
+
+    invoke-virtual {v0, p0}, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;
+
+    move-result-object p0
+
+    return-object p0
+.end method
+
+.method private a()Z
+    .locals 3
+
+    iget-object v0, p0, Lcom/unity3d/player/y0;->b:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayer;->getActivity()Landroid/app/Activity;
+
+    move-result-object v0
+
+    const/4 v1, 0x0
+
+    if-nez v0, :cond_0
+
+    return v1
+
+    :cond_0
+    invoke-virtual {v0}, Landroid/content/Context;->getTheme()Landroid/content/res/Resources$Theme;
+
+    move-result-object v0
+
+    const v2, 0x1010058
+
+    filled-new-array {v2}, [I
+
+    move-result-object v2
+
+    invoke-virtual {v0, v2}, Landroid/content/res/Resources$Theme;->obtainStyledAttributes([I)Landroid/content/res/TypedArray;
+
+    move-result-object v0
+
+    invoke-virtual {v0, v1, v1}, Landroid/content/res/TypedArray;->getBoolean(IZ)Z
+
+    move-result v1
+
+    invoke-virtual {v0}, Landroid/content/res/TypedArray;->recycle()V
+
+    return v1
+.end method
+
+
+# virtual methods
+.method final a(F)V
+== w.smali
+-- decoded/smali_classes2/com/unity3d/player/w.smali
+.class final Lcom/unity3d/player/w;
+.super Landroid/widget/FrameLayout;
+.source "SourceFile"
+
+
+# instance fields
+.field private a:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+.field private b:Lcom/unity3d/player/y0;
+
+
+# direct methods
+.method public constructor <init>(Landroid/content/Context;Lcom/unity3d/player/UnityPlayerForActivityOrService;)V
+    .locals 0
+
+    invoke-direct {p0, p1}, Landroid/widget/FrameLayout;-><init>(Landroid/content/Context;)V
+
+    iput-object p2, p0, Lcom/unity3d/player/w;->a:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    new-instance p1, Lcom/unity3d/player/y0;
+
+    invoke-direct {p1, p2}, Lcom/unity3d/player/y0;-><init>(Lcom/unity3d/player/UnityPlayerForActivityOrService;)V
+
+    iput-object p1, p0, Lcom/unity3d/player/w;->b:Lcom/unity3d/player/y0;
+
+    invoke-virtual {p0, p1}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final a()Lcom/unity3d/player/y0;
+    .locals 1
+
+    iget-object v0, p0, Lcom/unity3d/player/w;->b:Lcom/unity3d/player/y0;
+
+    return-object v0
+.end method
+
+.method public final onGenericMotionEvent(Landroid/view/MotionEvent;)Z
+    .locals 1
+
+    iget-object v0, p0, Lcom/unity3d/player/w;->b:Lcom/unity3d/player/y0;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/y0;->d()Z
+
+    move-result v0
+
+    if-nez v0, :cond_0
+
+    iget-object v0, p0, Lcom/unity3d/player/w;->a:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0, p1}, Lcom/unity3d/player/UnityPlayer;->injectEvent(Landroid/view/InputEvent;)Z
+
+    move-result p1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 p1, 0x0
+
+    :goto_0
+    return p1
+.end method
+
+.method public final onKeyDown(ILandroid/view/KeyEvent;)Z
+    .locals 0
+
+    iget-object p1, p0, Lcom/unity3d/player/w;->a:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {p1, p2}, Lcom/unity3d/player/UnityPlayer;->injectEvent(Landroid/view/InputEvent;)Z
+
+    move-result p1
+
+    return p1
+.end method
+
+.method public final onKeyLongPress(ILandroid/view/KeyEvent;)Z
+    .locals 0
+
+    iget-object p1, p0, Lcom/unity3d/player/w;->a:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {p1, p2}, Lcom/unity3d/player/UnityPlayer;->injectEvent(Landroid/view/InputEvent;)Z
+
+    move-result p1
+
+    return p1
+.end method
+
+.method public final onKeyMultiple(IILandroid/view/KeyEvent;)Z
+    .locals 0
+
+    iget-object p1, p0, Lcom/unity3d/player/w;->a:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {p1, p3}, Lcom/unity3d/player/UnityPlayer;->injectEvent(Landroid/view/InputEvent;)Z
+
+    move-result p1
+
+    return p1
+.end method
+
+.method public final onKeyUp(ILandroid/view/KeyEvent;)Z
+    .locals 0
+
+    iget-object p1, p0, Lcom/unity3d/player/w;->a:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {p1, p2}, Lcom/unity3d/player/UnityPlayer;->injectEvent(Landroid/view/InputEvent;)Z
+
+    move-result p1
+
+    return p1
+.end method
+
+.method public final onTouchEvent(Landroid/view/MotionEvent;)Z
+    .locals 1
+
+    iget-object v0, p0, Lcom/unity3d/player/w;->b:Lcom/unity3d/player/y0;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/y0;->d()Z
+
+    move-result v0
+
+    if-nez v0, :cond_0
+
+    iget-object v0, p0, Lcom/unity3d/player/w;->a:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0, p1}, Lcom/unity3d/player/UnityPlayer;->injectEvent(Landroid/view/InputEvent;)Z
+
+    move-result p1
+
+    goto :goto_0
+
+    :cond_0
+    const/4 p1, 0x0
+
+    :goto_0
+    return p1
+.end method
+== R string classes
+-- decoded/smali_classes2/com/recroom/googleplaynative/R$string.smali
+-- decoded/smali_classes2/com/singular/sdk/R$string.smali
+-- decoded/smali_classes2/com/unity3d/player/R$string.smali
+27:.field public static game_view_content_description:I = 0x7f0b0026
+-- decoded/smali_classes2/com/google/firebase/app/unity/R$string.smali
+-- decoded/smali_classes2/com/google/firebase/messaging/R$string.smali
+-- decoded/smali_classes2/com/google/firebase/datatransport/R$string.smali
+-- decoded/smali_classes2/com/google/firebase/installations/R$string.smali
+-- decoded/smali_classes2/com/google/firebase/installations/interop/R$string.smali
+-- decoded/smali_classes2/net/codestage/actk/androidnative/R$string.smali
+-- decoded/smali/com/AgainstGravity/RecRoom/R$string.smali
