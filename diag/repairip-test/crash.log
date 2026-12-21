@@ -1,0 +1,25 @@
+--------- beginning of crash
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: FATAL EXCEPTION: main
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: Process: com.AgainstGravity.RecRoom, PID: 1862
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: java.lang.RuntimeException: Unable to instantiate application com.pairip.application.Application package com.AgainstGravity.RecRoom: java.lang.ClassNotFoundException: Didn't find class "com.pairip.application.Application" on path: DexPathList[[zip file "/data/app/~~EVYUES5E1_6xgj_AGqFx_g==/com.AgainstGravity.RecRoom-JpqOQZbsW2bOtvf7Hitw2w==/base.apk"],nativeLibraryDirectories=[/data/app/~~EVYUES5E1_6xgj_AGqFx_g==/com.AgainstGravity.RecRoom-JpqOQZbsW2bOtvf7Hitw2w==/lib/arm64, /data/app/~~EVYUES5E1_6xgj_AGqFx_g==/com.AgainstGravity.RecRoom-JpqOQZbsW2bOtvf7Hitw2w==/base.apk!/lib/arm64-v8a, /system/lib64]]
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.app.LoadedApk.makeApplicationInner(LoadedApk.java:1475)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.app.LoadedApk.makeApplicationInner(LoadedApk.java:1404)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.app.ActivityThread.handleBindApplication(ActivityThread.java:7018)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mhandleBindApplication(Unknown Source:0)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2261)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:294)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8248)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: Caused by: java.lang.ClassNotFoundException: Didn't find class "com.pairip.application.Application" on path: DexPathList[[zip file "/data/app/~~EVYUES5E1_6xgj_AGqFx_g==/com.AgainstGravity.RecRoom-JpqOQZbsW2bOtvf7Hitw2w==/base.apk"],nativeLibraryDirectories=[/data/app/~~EVYUES5E1_6xgj_AGqFx_g==/com.AgainstGravity.RecRoom-JpqOQZbsW2bOtvf7Hitw2w==/lib/arm64, /data/app/~~EVYUES5E1_6xgj_AGqFx_g==/com.AgainstGravity.RecRoom-JpqOQZbsW2bOtvf7Hitw2w==/base.apk!/lib/arm64-v8a, /system/lib64]]
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at dalvik.system.BaseDexClassLoader.findClass(BaseDexClassLoader.java:259)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at java.lang.ClassLoader.loadClass(ClassLoader.java:379)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at java.lang.ClassLoader.loadClass(ClassLoader.java:312)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.app.AppComponentFactory.instantiateApplication(AppComponentFactory.java:76)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at androidx.core.app.CoreComponentFactory.instantiateApplication(CoreComponentFactory.java:52)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.app.Instrumentation.newApplication(Instrumentation.java:1282)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	at android.app.LoadedApk.makeApplicationInner(LoadedApk.java:1467)
+12-21 14:31:46.872  1862  1862 E AndroidRuntime: 	... 11 more

@@ -1,0 +1,24 @@
+total 524408
+-rwxr-xr-x 1 system system    956512 1981-01-01 01:01 libAVProMovieCaptureNative.so
+-rwxr-xr-x 1 system system    714912 1981-01-01 01:01 libAVProVideo2Native.so
+-rwxr-xr-x 1 system system    157880 1981-01-01 01:01 libAudio360-JNI.so
+-rwxr-xr-x 1 system system   3339440 1981-01-01 01:01 libAudio360.so
+-rwxr-xr-x 1 system system   1768192 1981-01-01 01:01 libAudioPluginDissonance.so
+-rwxr-xr-x 1 system system     51296 1981-01-01 01:01 libFirebaseCppAnalytics.so
+-rwxr-xr-x 1 system system   4270944 1981-01-01 01:01 libFirebaseCppApp-12_10_1.so
+-rwxr-xr-x 1 system system     51304 1981-01-01 01:01 libFirebaseCppDynamicLinks.so
+-rwxr-xr-x 1 system system     67760 1981-01-01 01:01 libFirebaseCppMessaging.so
+-rwxr-xr-x 1 system system    707696 1981-01-01 01:01 libRRTexture.so
+-rwxr-xr-x 1 system system   4534472 1981-01-01 01:01 lib_burst_generated.so
+-rwxr-xr-x 1 system system    594632 1981-01-01 01:01 libbacktrace-android.so
+-rwxr-xr-x 1 system system   3973120 1981-01-01 01:01 libcurl.so
+-rwxr-xr-x 1 system system 462670128 1981-01-01 01:01 libil2cpp.so
+-rwxr-xr-x 1 system system  10111752 1981-01-01 01:01 libjingle_peerconnection_so.so
+-rwxr-xr-x 1 system system      6728 1981-01-01 01:01 libmain.so
+-rwxr-xr-x 1 system system    430360 1981-01-01 01:01 libopus-recroom.so
+-rwxr-xr-x 1 system system    386960 1981-01-01 01:01 libopus.so
+-rwxr-xr-x 1 system system     10120 1981-01-01 01:01 libopusJNI.so
+-rwxr-xr-x 1 system system    255616 1981-01-01 01:01 libresample-rh.so
+-rwxr-xr-x 1 system system     22560 1981-01-01 01:01 libsamplerate-android.so
+-rwxr-xr-x 1 system system  27674992 1981-01-01 01:01 libunity.so
+-rwxr-xr-x 1 system system  14185904 1981-01-01 01:01 libwebrtc.so

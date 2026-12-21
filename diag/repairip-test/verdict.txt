@@ -1,0 +1,5 @@
+PASS: translated game activity is foreground
+FAIL: app crash recorded
+diag/repairip-test/crash.log:12-21 14:31:46.872  1862  1862 E AndroidRuntime: FATAL EXCEPTION: main
+diag/repairip-test/crash.log:12-21 14:31:46.872  1862  1862 E AndroidRuntime: java.lang.RuntimeException: Unable to instantiate application com.pairip.application.Application package com.AgainstGravity.RecRoom: java.lang.ClassNotFoundExcept
+diag/repairip-test/crash.log:12-21 14:31:46.872  1862  1862 E AndroidRuntime: Caused by: java.lang.ClassNotFoundException: Didn't find class "com.pairip.application.Application" on path: DexPathList[[zip file "/data/app/~~EVYUES5E1_6xgj_AGq
