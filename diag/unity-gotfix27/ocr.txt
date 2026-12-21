@@ -1,0 +1,14 @@
+=== b0.png psm7 ===
+=== b0.png psm6 ===
+=== b1.png psm7 ===
+Viewing full screen
+=== b1.png psm6 ===
+Viewing full screen
+=== b2.png psm7 ===
+To exit, swipe down from the top.
+=== b2.png psm6 ===
+To exit, swipe down from the top.
+=== b3.png psm7 ===
+GOT IT
+=== b3.png psm6 ===
+GOT IT
