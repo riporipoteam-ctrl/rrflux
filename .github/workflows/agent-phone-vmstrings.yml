@@ -16,64 +16,69 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extract base APK assets
         run: |
-          set -euo pipefail
-          curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
           mkdir -p xapk-input base-apk assets-out diag/phone/vmstr
-          unzip -q -o "$RUNNER_TEMP/phone.zip" -d xapk-input
-          xapk=$(find xapk-input -type f -name '*.xapk' -print | head -1)
-          test -n "$xapk"
-          echo "xapk=$xapk"
-          unzip -q -o "$xapk" '*com.AgainstGravity.RecRoom.apk' -d base-apk || true
-          base=$(find base-apk -name 'com.AgainstGravity.RecRoom.apk' -print -quit)
-          test -n "$base"
-          echo "base=$base ($(stat -c %s "$base") bytes)"
-          unzip -q -o "$base" 'assets/*' -d assets-out
-          { echo "xapk=$xapk"; echo "base=$base"; ls -l assets-out/assets | head -80; } > diag/phone/vmstr/assets-info.txt
-          ls -lh assets-out/assets | head -60
+          {
+            set +e
+            set -x
+            curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
+            unzip -q -o "$RUNNER_TEMP/phone.zip" -d xapk-input
+            find xapk-input -maxdepth 3 -type f | head -40
+            xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+            echo "xapk=$xapk"
+            unzip -q -o "$xapk" '*com.AgainstGravity.RecRoom.apk' -d base-apk
+            base=$(find base-apk -name 'com.AgainstGravity.RecRoom.apk' -print -quit)
+            echo "base=$base ($(stat -c %s "$base") bytes)"
+            unzip -q -o "$base" 'assets/*' -d assets-out
+            ls -l assets-out/assets | head -100
+            exit 0
+          } 2>&1 | tee diag/phone/vmstr/extract.log
       - name: Build pairipcore-vm and test decode keys
         run: |
-          set -euo pipefail
-          git clone --depth 1 https://github.com/MatrixEditor/pairipcore-vm.git "$RUNNER_TEMP/pairip-vm"
-          cargo build --release --manifest-path "$RUNNER_TEMP/pairip-vm/Cargo.toml" 2>&1 | tail -5
-          bin=$(find "$RUNNER_TEMP/pairip-vm/target/release" -maxdepth 1 -type f -perm -100 -name 'pairip' | head -1)
-          test -n "$bin"
-          KEYHEX=$(python3 - "$RUNNER_TEMP/pairip-vm/pairipcore/strings.py" <<'PY'
-          import ast, re, sys, pathlib
-          src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-          m = re.search(r"KEY\s*=\s*\((.*?)\n\)", src, re.S)
-          try:
-              key = ast.literal_eval("(" + m.group(1) + ")")
-              print(key.hex() if isinstance(key, (bytes, bytearray)) else "")
-          except Exception:
-              print("")
-          PY
-          )
-          { echo "tool=$bin"; echo "universal_key_hex_len=${#KEYHEX}"; } > diag/phone/vmstr/decode-info.txt
-          for f in assets-out/assets/*; do
-            [ -f "$f" ] || continue
-            magic=$(od -An -tx1 -N4 "$f" | tr -d ' \n')
-            echo "$magic $(basename "$f") $(stat -c %s "$f")" >> diag/phone/vmstr/decode-info.txt
-            [ "$magic" = "00494150" ] || continue
-            name=$(basename "$f")
-            "$bin" find-key "$f" > "diag/phone/vmstr/$name.key.txt" 2>&1 || true
-            if [ -n "$KEYHEX" ]; then
-              "$bin" strings "$f" -K "$KEYHEX" --show-addr > "diag/phone/vmstr/$name.ukeys.txt" 2> "$RUNNER_TEMP/ukeys.err" || true
-              wc -l "diag/phone/vmstr/$name.ukeys.txt" >> diag/phone/vmstr/decode-info.txt
-              head -40 "diag/phone/vmstr/$name.ukeys.txt" >> diag/phone/vmstr/decode-info.txt
-            fi
-          done
-          for f in diag/phone/vmstr/*.ukeys.txt; do
-            [ -f "$f" ] || continue
-            case "$(basename "$f")" in
-              5lpwtySzcIOj4MQQ.ukeys.txt) head -400 "$f" > "$f.trim" && mv "$f.trim" "$f" ;;
-              *) head -40 "$f" > "$f.trim" && mv "$f.trim" "$f" ;;
-            esac
-          done
-          ls -l diag/phone/vmstr | head -80
+          {
+            set +e
+            set -x
+            git clone --depth 1 https://github.com/MatrixEditor/pairipcore-vm.git "$RUNNER_TEMP/pairip-vm"
+            cargo build --release --manifest-path "$RUNNER_TEMP/pairip-vm/Cargo.toml"
+            bin=$(find "$RUNNER_TEMP/pairip-vm/target/release" -maxdepth 1 -type f -perm -100 -name 'pairip' | head -1)
+            echo "bin=$bin"
+            KEYHEX=$(python3 - "$RUNNER_TEMP/pairip-vm/pairipcore/strings.py" <<'PY'
+            import ast, re, sys, pathlib
+            src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+            m = re.search(r"KEY\s*=\s*\((.*?)\n\)", src, re.S)
+            try:
+                key = ast.literal_eval("(" + m.group(1) + ")")
+                print(key.hex() if isinstance(key, (bytes, bytearray)) else "")
+            except Exception:
+                print("")
+            PY
+            )
+            echo "keyhex_len=${#KEYHEX}"
+            for f in assets-out/assets/*; do
+              [ -f "$f" ] || continue
+              magic=$(od -An -tx1 -N4 "$f" | tr -d ' \n')
+              echo "$magic $(basename "$f") $(stat -c %s "$f")"
+              [ "$magic" = "00494150" ] || continue
+              name=$(basename "$f")
+              "$bin" find-key "$f" > "diag/phone/vmstr/$name.key.txt" 2>&1 || true
+              if [ -n "$KEYHEX" ]; then
+                "$bin" strings "$f" -K "$KEYHEX" --show-addr > "diag/phone/vmstr/$name.ukeys.txt" 2>&1 || true
+                wc -l "diag/phone/vmstr/$name.ukeys.txt"
+                head -30 "diag/phone/vmstr/$name.ukeys.txt"
+              fi
+            done
+            for f in diag/phone/vmstr/*.ukeys.txt; do
+              [ -f "$f" ] || continue
+              case "$(basename "$f")" in
+                5lpwtySzcIOj4MQQ.ukeys.txt) head -400 "$f" > "$f.trim" && mv "$f.trim" "$f" ;;
+                *) head -40 "$f" > "$f.trim" && mv "$f.trim" "$f" ;;
+              esac
+            done
+            ls -l diag/phone/vmstr
+            exit 0
+          } 2>&1 | tee diag/phone/vmstr/decode.log
       - name: Commit results
         if: always()
         run: |
-          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A diag/phone/vmstr || true
