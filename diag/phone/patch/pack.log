@@ -218,8 +218,8 @@ DT_INIT file offset=0x1a58000
 0x0001a64090: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 -- disasm around DT_INIT --
 
-/tmp/pairip-probe-8qdws_6t/libunity.so:	file format elf64-littleaarch64
-/usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump: warning: '/tmp/pairip-probe-8qdws_6t/libunity.so': no section overlaps the range [0x1a63fc0,0x1a64220) specified by --start-address/--stop-address
+/tmp/pairip-probe-_ltyp9yi/libunity.so:	file format elf64-littleaarch64
+/usr/local/lib/android/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump: warning: '/tmp/pairip-probe-_ltyp9yi/libunity.so': no section overlaps the range [0x1a63fc0,0x1a64220) specified by --start-address/--stop-address
 
 init_array section: (26446328, 26438136)
 init_array entries resolved: 5317
@@ -229,17 +229,18 @@ text vaddr 0x62c620 file_off=0x62b620 len=0x128d248
 text entropy (64K blocks): 0x62c620:7.88, 0x63c620:6.39, 0x64c620:6.40, 0x65c620:6.57, 0x66c620:6.30, 0x67c620:6.37, 0x68c620:6.40, 0x69c620:6.28, 0x6ac620:6.12, 0x6bc620:5.95, 0x6cc620:6.21, 0x6dc620:6.47, 0x6ec620:6.56, 0x6fc620:6.59, 0x70c620:6.70, 0x71c620:6.65, 0x72c620:6.57, 0x73c620:6.80, 0x74c620:6.78, 0x75c620:6.95, 0x76c620:6.82, 0x77c620:6.84, 0x78c620:6.57, 0x79c620:6.55, 0x7ac620:6.65, 0x7bc620:6.66, 0x7cc620:6.84, 0x7dc620:6.61, 0x7ec620:6.55, 0x7fc620:6.76, 0x80c620:6.80, 0x81c620:6.73, 0x82c620:6.64, 0x83c620:6.68, 0x84c620:6.65, 0x85c620:6.62, 0x86c620:6.56, 0x87c620:6.74, 0x88c620:6.55, 0x89c620:6.57, 0x8ac620:6.60, 0x8bc620:6.70, 0x8cc620:6.91, 0x8dc620:6.63, 0x8ec620:6.53, 0x8fc620:6.63, 0x90c620:6.62, 0x91c620:6.67, 0x92c620:6.82, 0x93c620:6.57, 0x94c620:6.79, 0x95c620:6.49, 0x96c620:6.61, 0x97c620:6.58, 0x98c620:6.52, 0x99c620:6.47, 0x9ac620:6.45, 0x9bc620:6.52, 0x9cc620:6.63, 0x9dc620:6.62, 0x9ec620:6.64, 0x9fc620:6.65, 0xa0c620:6.62, 0xa1c620:6.64, 0xa2c620:6.48, 0xa3c620:6.33, 0xa4c620:6.23, 0xa5c620:6.39, 0xa6c620:6.61, 0xa7c620:6.65, 0xa8c620:6.72, 0xa9c620:6.87, 0xaac620:6.87, 0xabc620:6.85, 0xacc620:6.67, 0xadc620:6.84, 0xaec620:6.57, 0xafc620:6.44, 0xb0c620:6.60, 0xb1c620:6.76, 0xb2c620:6.82, 0xb3c620:6.72, 0xb4c620:6.59, 0xb5c620:6.69, 0xb6c620:6.84, 0xb7c620:6.66, 0xb8c620:7.01, 0xb9c620:6.58, 0xbac620:6.59, 0xbbc620:6.55, 0xbcc620:6.64, 0xbdc620:6.70, 0xbec620:6.73, 0xbfc620:6.60, 0xc0c620:6.59, 0xc1c620:6.66, 0xc2c620:6.61, 0xc3c620:6.50, 0xc4c620:6.67, 0xc5c620:6.62, 0xc6c620:6.61, 0xc7c620:6.65, 0xc8c620:6.62, 0xc9c620:6.49, 0xcac620:6.49, 0xcbc620:6.57, 0xccc620:6.54, 0xcdc620:6.62, 0xcec620:6.81, 0xcfc620:6.73, 0xd0c620:6.67, 0xd1c620:6.72, 0xd2c620:6.64, 0xd3c620:6.64, 0xd4c620:6.75, 0xd5c620:6.90, 0xd6c620:6.95, 0xd7c620:6.67, 0xd8c620:6.65, 0xd9c620:6.72, 0xdac620:6.77, 0xdbc620:6.74, 0xdcc620:6.77, 0xddc620:6.72, 0xdec620:6.76, 0xdfc620:6.86, 0xe0c620:6.80, 0xe1c620:6.79, 0xe2c620:6.66, 0xe3c620:6.83, 0xe4c620:6.75, 0xe5c620:6.48, 0xe6c620:6.76, 0xe7c620:6.66, 0xe8c620:6.69, 0xe9c620:6.53, 0xeac620:6.64, 0xebc620:6.61, 0xecc620:6.59, 0xedc620:7.05, 0xeec620:7.05, 0xefc620:6.91, 0xf0c620:6.86, 0xf1c620:6.75, 0xf2c620:6.79, 0xf3c620:6.89, 0xf4c620:6.82, 0xf5c620:6.59, 0xf6c620:6.59, 0xf7c620:6.71, 0xf8c620:6.78, 0xf9c620:6.76, 0xfac620:6.88, 0xfbc620:6.95, 0xfcc620:6.82, 0xfdc620:6.93, 0xfec620:6.92, 0xffc620:6.82, 0x100c620:6.74, 0x101c620:6.88, 0x102c620:6.86, 0x103c620:6.77, 0x104c620:6.75, 0x105c620:6.75, 0x106c620:6.73, 0x107c620:6.54, 0x108c620:6.87, 0x109c620:6.63, 0x10ac620:6.71, 0x10bc620:6.78, 0x10cc620:6.78, 0x10dc620:6.88, 0x10ec620:6.86, 0x10fc620:6.80, 0x110c620:6.85, 0x111c620:6.77, 0x112c620:6.86, 0x113c620:7.04, 0x114c620:7.00, 0x115c620:6.91, 0x116c620:6.94, 0x117c620:6.76, 0x118c620:6.99, 0x119c620:6.99, 0x11ac620:7.06, 0x11bc620:6.58, 0x11cc620:7.00, 0x11dc620:6.32, 0x11ec620:6.42, 0x11fc620:6.54, 0x120c620:6.63, 0x121c620:6.35, 0x122c620:6.99, 0x123c620:6.60, 0x124c620:6.74, 0x125c620:6.64, 0x126c620:6.58, 0x127c620:6.66, 0x128c620:6.63, 0x129c620:6.59, 0x12ac620:5.78, 0x12bc620:6.20, 0x12cc620:6.61, 0x12dc620:6.77, 0x12ec620:6.74, 0x12fc620:6.79, 0x130c620:6.70, 0x131c620:6.56, 0x132c620:6.75, 0x133c620:6.64, 0x134c620:6.71, 0x135c620:7.06, 0x136c620:7.08, 0x137c620:7.05, 0x138c620:7.09, 0x139c620:7.01, 0x13ac620:7.02, 0x13bc620:6.94, 0x13cc620:6.82, 0x13dc620:6.94, 0x13ec620:7.03, 0x13fc620:7.15, 0x140c620:7.04, 0x141c620:6.90, 0x142c620:6.74, 0x143c620:6.90, 0x144c620:6.81, 0x145c620:6.16, 0x146c620:6.21, 0x147c620:6.55, 0x148c620:6.88, 0x149c620:6.84, 0x14ac620:6.89, 0x14bc620:6.74, 0x14cc620:6.89, 0x14dc620:6.80, 0x14ec620:6.54, 0x14fc620:6.70, 0x150c620:6.78, 0x151c620:6.82, 0x152c620:6.74, 0x153c620:6.71, 0x154c620:6.81, 0x155c620:6.67, 0x156c620:6.80, 0x157c620:6.94, 0x158c620:6.93, 0x159c620:6.90, 0x15ac620:6.78, 0x15bc620:7.06, 0x15cc620:7.20, 0x15dc620:7.18, 0x15ec620:7.07, 0x15fc620:7.07, 0x160c620:7.21, 0x161c620:7.00, 0x162c620:7.00, 0x163c620:7.07, 0x164c620:7.02, 0x165c620:7.08, 0x166c620:6.81, 0x167c620:6.92, 0x168c620:7.05, 0x169c620:7.01, 0x16ac620:7.10, 0x16bc620:7.03, 0x16cc620:7.15, 0x16dc620:7.06, 0x16ec620:7.03, 0x16fc620:7.05, 0x170c620:6.98, 0x171c620:7.04, 0x172c620:7.05, 0x173c620:7.08, 0x174c620:7.12, 0x175c620:6.64, 0x176c620:7.09, 0x177c620:6.66, 0x178c620:6.51, 0x179c620:6.53, 0x17ac620:6.56, 0x17bc620:6.43, 0x17cc620:6.20, 0x17dc620:6.42, 0x17ec620:6.59, 0x17fc620:6.76, 0x180c620:6.80, 0x181c620:6.94, 0x182c620:6.89, 0x183c620:7.00, 0x184c620:6.81, 0x185c620:6.66, 0x186c620:6.77, 0x187c620:6.47, 0x188c620:6.45, 0x189c620:6.40, 0x18ac620:6.48
 tail LOAD seg: off=0x193bbc0 vaddr=0x193ebc0 filesz=0x1c5a0 flags=6
 first bytes: 00000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffff00000080000000000000000000000000
-app class: pairip Application super is android/app/Application; keeping android.app.Application
-startup-launcher: work-pairip/decoded/smali/com/pairip/StartupLauncher.smali launch -> no-op
+app class: manifest application -> com.pairip.application.Application (restore PairIP startup)
+vmrunner: loggingEnabled -> true
+startup-launcher: kept active in work-pairip/decoded/smali/com/pairip/StartupLauncher.smali
 I: Using Apktool 3.0.3 on com.AgainstGravity.RecRoom.apk with 4 threads
-I: AndroidManifest.xml and resources have not changed.
 I: smali_classes2 has not changed.
 I: Smaling smali folder into classes.dex...
+I: Building resources with aapt2...
 I: Building apk file...
 I: Importing assets...
 I: Importing unknown files...
-I: Built apk into: work-pairip/base-patched-nostartup.apk
-startup-launcher: rebuilt work-pairip/base-patched-nostartup.apk (41683559 bytes)
+I: Built apk into: work-pairip/base-patched-startup.apk
+startup-launcher: rebuilt work-pairip/base-patched-startup.apk (41683645 bytes)
 WARNING: pairip stub not found; packing without it
 Verifies
 Verified using v1 scheme (JAR signing): false
@@ -274,4 +275,4 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: 5bbe74da225a069232c31019323d92d20a6b510b73a7ad9f4a2a6854ba43e138
+SHA-256: 429e57c2ae96fa01d899cf4ee5bc0cf16db04fc924674063cc6318833a3009e0
