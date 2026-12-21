@@ -6,6 +6,7 @@ import { withCleanSpec, withDefaultCors, withNotFound, withOnError } from '@repo
 
 import { accountRoutes } from './routes/account'
 import { adminRoutes } from './routes/admin'
+import { cloudPlayRoutes } from './routes/cloud-play'
 import { avatarRoutes } from './routes/avatar'
 import { clientGapRoutes } from './routes/client-gaps'
 import { configRoutes } from './routes/config'
@@ -152,6 +153,7 @@ app.route('/', roomRoutes)
 app.route('/', imageRoutes)
 app.route('/', accountRoutes)
 app.route('/', adminRoutes)
+app.route('/', cloudPlayRoutes)
 app.route('/', clientGapRoutes)
 
 // ---- ns-host service proxies ----------------------------------------------

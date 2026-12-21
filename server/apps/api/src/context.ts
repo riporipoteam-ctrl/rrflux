@@ -25,6 +25,11 @@ export type Env = SharedHonoEnv &
 	 * `RECFLARE_ADMIN_API_KEY` in the server `.env`. Absent until the operator sets it.
 	 */
 	ADMIN_API_KEY?: string
+	/** Fine-grained GitHub PAT (rrflux only, Actions read/write) used ONLY to
+	 *  workflow_dispatch the cloud-play session on Ripoyt's self-hosted
+	 *  Windows runner. Worker secret on BOTH `api` and `fluxrec-api` names.
+	 *  Absent = cloud-play start returns 503. */
+	GITHUB_ACTIONS_TOKEN?: string
 	/**
 	 * Tokens granted at signup (operator knob, default 500). Read here only so the
 	 * admin token-grant applies the same signup grant econ does before crediting.
