@@ -1,0 +1,302 @@
+name: Agent phone RePairip bootstrap dex
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-repairip-boot.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools build-tools;35.0.0 platforms;android-35"
+      - name: Download candidate APK from release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p cand
+          gh release download fluxrec-android-phone-v1 --pattern 'part-*' --dir cand --clobber
+          cat cand/part-* > candidate.apk
+          rm -rf cand
+          ls -l candidate.apk
+          sha256sum candidate.apk
+      - name: Build pairip bootstrap dex
+        run: |
+          set -euo pipefail
+          mkdir -p boot/src/com/pairip/application boot/classes
+          cat > boot/src/com/pairip/VMRunner.java <<'EOF'
+          package com.pairip;
+
+          import android.content.Context;
+
+          public class VMRunner {
+              private static Context context;
+              static {
+                  System.loadLibrary("pairipcore");
+              }
+              public static native Object executeVM(byte[] vmCode, Object[] args);
+              public static void setContext(Context c) { context = c; }
+              public static Context getContext() { return context; }
+          }
+          EOF
+          cat > boot/src/com/pairip/application/Application.java <<'EOF'
+          package com.pairip.application;
+
+          import android.content.Context;
+          import android.util.Log;
+          import com.pairip.VMRunner;
+          import java.io.ByteArrayOutputStream;
+          import java.io.InputStream;
+          import java.util.zip.ZipEntry;
+          import java.util.zip.ZipFile;
+
+          public class Application extends android.app.Application {
+              private static final String TAG = "FluxPairIP";
+              private static boolean launched = false;
+
+              @Override
+              protected void attachBaseContext(Context base) {
+                  super.attachBaseContext(base);
+                  try {
+                      VMRunner.setContext(base);
+                  } catch (Throwable t) {
+                      Log.e(TAG, "setContext failed", t);
+                  }
+                  launch(base);
+              }
+
+              private static synchronized void launch(Context ctx) {
+                  if (launched) return;
+                  launched = true;
+                  try {
+                      String apk = ctx.getApplicationInfo().sourceDir;
+                      byte[] code = null;
+                      ZipFile z = new ZipFile(apk);
+                      try {
+                          ZipEntry e = z.getEntry("assets/5lpwtySzcIOj4MQQ");
+                          Log.i(TAG, "asset entry=" + (e != null));
+                          if (e != null) {
+                              InputStream in = z.getInputStream(e);
+                              ByteArrayOutputStream out = new ByteArrayOutputStream();
+                              byte[] buf = new byte[65536];
+                              int n;
+                              while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                              in.close();
+                              code = out.toByteArray();
+                          }
+                      } finally {
+                          z.close();
+                      }
+                      if (code == null) {
+                          Log.e(TAG, "startup asset missing");
+                          return;
+                      }
+                      Log.i(TAG, "executeVM bytes=" + code.length);
+                      Object r = VMRunner.executeVM(code, null);
+                      Log.i(TAG, "executeVM returned " + r);
+                  } catch (Throwable t) {
+                      Log.e(TAG, "bootstrap failed", t);
+                      t.printStackTrace();
+                  }
+              }
+          }
+          EOF
+          javac -source 8 -target 8 -bootclasspath "$ANDROID_HOME/platforms/android-35/android.jar" -d boot/classes $(find boot/src -name '*.java')
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 24 --lib "$ANDROID_HOME/platforms/android-35/android.jar" --output boot boot/classes/com/pairip/VMRunner.class boot/classes/com/pairip/application/Application.class
+          ls -l boot/classes.dex
+      - name: Patch manifest add classes3 align sign
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set +e
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p candidate diag/boot
+          python3 - <<'PY'
+          import os, sys
+          from copy import copy
+          from shutil import copyfileobj
+          from zipfile import ZipFile
+          sys.path.insert(0, 'mobile/runtime/android/repairip')
+          import fix_manifest as fm
+          target = b'com.pairip.application.Application'
+          with ZipFile('candidate.apk') as zf:
+              manifest = zf.read('AndroidManifest.xml')
+          patched = None
+          for old in (b'android.app.Application', b'com.pairip.application.Application'):
+              try:
+                  fm.OLD_NAME = old
+                  fm.OLD_UTF16 = old.decode('ascii').encode('utf-16-le')
+                  fm.NEW_NAME = target
+                  patched = fm.patch_axml(manifest)
+                  print('manifest patched from', old.decode())
+                  break
+              except AssertionError:
+                  print('manifest old not found:', old.decode())
+          if patched is None:
+              patched = manifest
+              print('manifest left unchanged')
+          with ZipFile('candidate.apk') as src, ZipFile('boot.apk', 'w', allowZip64=False) as dst:
+              for item in src.infolist():
+                  entry = copy(item)
+                  entry.extra = b''
+                  if item.filename == 'AndroidManifest.xml':
+                      with dst.open(entry, 'w') as f:
+                          f.write(patched)
+                      continue
+                  with src.open(item) as r, dst.open(entry, 'w') as w:
+                      copyfileobj(r, w, 1024 * 1024)
+              dst.write('boot/classes.dex', 'classes3.dex')
+          print('boot.apk bytes', os.path.getsize('boot.apk'))
+          PY
+          "$tools/zipalign" -P 16 -f 4 boot.apk aligned.apk
+          rm -f boot.apk
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032301-boot.apk aligned.apk > diag/boot/sign.log 2>&1
+            echo "sign with project keystore exit=$?" >> diag/boot/sign.log
+            echo project-keystore > diag/boot/sign-mode.log
+          else
+            echo 'project keystore secrets absent; using generated test key' > diag/boot/sign-mode.log
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Flux Rec Mobile" > diag/boot/keytool.log 2>&1
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android --out candidate/FluxRec-Android-2026032301-boot.apk aligned.apk > diag/boot/sign.log 2>&1
+            echo "sign with test keystore exit=$?" >> diag/boot/sign.log
+          fi
+          rm -f fluxrec-key.jks aligned.apk
+          "$tools/apksigner" verify --verbose candidate/FluxRec-Android-2026032301-boot.apk > candidate/signature.txt 2>&1 || true
+          "$tools/aapt2" dump badging candidate/FluxRec-Android-2026032301-boot.apk > candidate/badging.txt 2>&1 || true
+          "$tools/aapt2" dump xmltree candidate/FluxRec-Android-2026032301-boot.apk --file AndroidManifest.xml > diag/boot/manifest-tree.txt 2>&1 || true
+          grep -nE 'E: application|android.app.Application|com.pairip|Flux' diag/boot/manifest-tree.txt | head -10 || true
+          unzip -l candidate/FluxRec-Android-2026032301-boot.apk | grep -Ei 'pairip|classes[0-9]*\.dex' > candidate/apk-entries.txt 2>&1 || true
+          (cd candidate && sha256sum FluxRec-Android-2026032301-boot.apk | tee SHA256SUMS.txt)
+          cp candidate/signature.txt candidate/badging.txt candidate/apk-entries.txt candidate/SHA256SUMS.txt diag/boot/ 2>/dev/null || true
+          tail -20 diag/boot/sign.log
+      - name: Upload bootstrap candidate artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fluxrec-phone-boot-candidate
+          path: candidate/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-build-logs
+          path: diag/boot/
+          retention-days: 7
+      - name: Commit boot logs
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/boot || true
+          git commit -m "Add RePairip boot logs" || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
+
+  test:
+    needs: bootstrap
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxrec-phone-boot-candidate
+          path: candidate-dl
+      - name: Pick candidate APK
+        run: |
+          set -euo pipefail
+          apk=$(find candidate-dl -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          ls -l candidate.apk
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+          test "$(docker exec control getprop ro.product.cpu.abilist)" = arm64-v8a
+      - name: Install and launch
+        run: |
+          set -euo pipefail
+          mkdir -p diag/boot
+          os() { docker exec --user 2000 control "$@"; }
+          session=$(os cmd package install-create | tr -dc '0-9')
+          [[ $session =~ ^[0-9]+$ ]]
+          docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s candidate.apk)" "$session" base.apk - < candidate.apk | tee diag/boot/write.log
+          grep -q '^Success' diag/boot/write.log
+          os cmd package install-commit "$session" | tee diag/boot/install.log
+          grep -qx Success diag/boot/install.log
+          os logcat -c -b all || true
+          timeout 90 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/boot/start.log || true
+          sleep 60
+          os logcat -d -b crash > diag/boot/crash.log || true
+          os logcat -d -b main -b system > diag/boot/main.log || true
+          os dumpsys activity activities > diag/boot/activities.log || true
+          os dumpsys activity exit-info "$PKG" > diag/boot/exit.log || true
+          grep -E 'topResumedActivity|mResumedActivity' diag/boot/activities.log || true
+          grep -Ei 'FluxPairIP|pairip|ExecuteProgram|VMRunner|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|JNI|AndroidRuntime|ClassNotFound|dlopen' diag/boot/crash.log diag/boot/main.log | cut -c1-300 | head -200 || true
+      - name: Record verdict
+        if: always()
+        run: |
+          set +e
+          mkdir -p diag/boot
+          out=diag/boot/verdict.txt
+          : > "$out"
+          grep -E 'topResumedActivity|mResumedActivity' diag/boot/activities.log >> "$out" 2>/dev/null
+          crash=0
+          if grep -Fq 'APP CRASH' diag/boot/exit.log 2>/dev/null; then crash=1; fi
+          if grep -Eq 'FATAL EXCEPTION|Fatal signal' diag/boot/crash.log 2>/dev/null; then crash=1; fi
+          if [ "$crash" = 1 ]; then
+            echo 'FAIL: app crashed' >> "$out"
+          elif grep -Eq 'ResumedActivity.*com\.AgainstGravity\.RecRoom/' diag/boot/activities.log 2>/dev/null; then
+            echo 'PASS: boot candidate activity is foreground and no crash' >> "$out"
+          else
+            echo 'FAIL: game activity is not foreground' >> "$out"
+          fi
+          grep -Ei 'FluxPairIP|executeVM|bootstrap|UnsatisfiedLink|FATAL EXCEPTION|Fatal signal|ClassNotFound' diag/boot/crash.log diag/boot/main.log 2>/dev/null | cut -c1-240 | head -30 >> "$out"
+          cat "$out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-test-report
+          path: diag/boot/
+          retention-days: 7
+      - name: Commit test report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/boot || true
+          git commit -m "Add RePairip boot test report" || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
