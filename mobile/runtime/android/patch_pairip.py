@@ -31,7 +31,7 @@ def capture(args: list[str], out: Path) -> None:
     try:
         proc = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         out.write_text(proc.stdout, encoding="utf-8")
-    except Exception as exc:  # analysis must never break the build
+    except Exception as exc:
         out.write_text(f"failed: {exc}\n", encoding="utf-8")
 
 
@@ -50,6 +50,38 @@ def capture_matches(args: list[str], out: Path, patterns: tuple[str, ...], limit
     out.write_text("\n".join(hits[:limit]) + "\n", encoding="utf-8")
 
 
+def build_pairip_stub(work: Path) -> Path:
+    clang = Path(find_tool("clang")).parent / "aarch64-linux-android24-clang"
+    if not clang.exists():
+        clang = Path(find_tool("clang"))
+    source = Path(__file__).with_name("pairip_stub.c")
+    output = work / "libpairipcore-stub.so"
+    run(clang, "-shared", "-fPIC", "-O2", "-o", output, source)
+    print(f"built libpairipcore stub: {output} ({output.stat().st_size} bytes)", flush=True)
+    return output
+
+
+def replace_libpairipcore(apk_dir: Path, stub: Path) -> None:
+    stub_bytes = stub.read_bytes()
+    for apk in sorted(apk_dir.glob("*.apk")):
+        with zipfile.ZipFile(apk, "r") as z:
+            targets = [n for n in z.namelist() if n.endswith("/libpairipcore.so")]
+        if not targets:
+            continue
+        tmp = apk.with_name(apk.name + ".tmp")
+        with zipfile.ZipFile(apk, "r") as zin, zipfile.ZipFile(tmp, "w", allowZip64=True) as zout:
+            for item in zin.infolist():
+                data = stub_bytes if item.filename in targets else zin.read(item)
+                info = zipfile.ZipInfo(item.filename, item.date_time)
+                info.compress_type = item.compress_type
+                info.create_system = item.create_system
+                info.external_attr = item.external_attr
+                info.internal_attr = item.internal_attr
+                zout.writestr(info, data)
+        tmp.replace(apk)
+        print(f"replaced libpairipcore.so with stub in {apk.name}", flush=True)
+
+
 def analyze_native(apk_dir: Path, work: Path) -> None:
     """Dump enough about libpairipcore / libunity to plan the native bypass."""
     out = work.parent / "diag" / "phone" / "patch" / "analysis"
@@ -61,7 +93,7 @@ def analyze_native(apk_dir: Path, work: Path) -> None:
             with zipfile.ZipFile(apk) as z:
                 for name in z.namelist():
                     base = name.rsplit("/", 1)[-1]
-                    if base in ("libpairipcore.so", "libunity.so", "libil2cpp.so"):
+                    if base in ("libpairipcore.so", "libunity.so"):
                         dest = tmp / base
                         dest.write_bytes(z.read(name))
                         extracted.append(f"{apk.name}:{name} -> {dest.name} ({dest.stat().st_size} bytes)")
@@ -81,6 +113,8 @@ def analyze_native(apk_dir: Path, work: Path) -> None:
     capture([nm, "-D", str(core)], out / "libpairipcore.nm.txt")
     capture([objdump, "-h", str(core)], out / "libpairipcore.sections.txt")
     capture([objdump, "-d", "--start-address=0x36680", "--stop-address=0x367c0", str(core)], out / "libpairipcore-0x36734.txt")
+    capture([objdump, "-s", "--section=.init_array", str(core)], out / "libpairipcore.init-array.txt")
+    capture([objdump, "-d", "--start-address=0x5a460", "--stop-address=0x5a620", str(core)], out / "libpairipcore-execute-program.txt")
 
     for lib in ("libunity.so",):
         path = tmp / lib
@@ -89,7 +123,6 @@ def analyze_native(apk_dir: Path, work: Path) -> None:
         capture([readelf, "-d", str(path)], out / f"{lib}.dynamic.txt")
         capture_matches([readelf, "-r", str(path)], out / f"{lib}.pairip-links.txt", ("pairip", "ExecuteProgram", "JNI_OnLoad"))
 
-    # Find the symbol containing the crash pc and list interesting strings.
     syms = (out / "libpairipcore.syms.txt").read_text(encoding="utf-8", errors="replace")
     near = []
     for line in syms.splitlines():
@@ -104,20 +137,12 @@ def analyze_native(apk_dir: Path, work: Path) -> None:
                 near.append(line)
     print("native analysis symbols covering 0x36734:", near or "none", flush=True)
 
-    raw = core.read_bytes()
-    strings = []
-    for m in re.finditer(rb"[ -~]{5,}", raw):
-        text = m.group().decode("ascii", "replace")
-        if re.search(r"sign|tamper|integrity|licen|play|pairip|fatal|crash|debug|frida|root|emul|hook", text, re.I):
-            strings.append(f"{m.start():x} {text}")
-    (out / "libpairipcore.interesting-strings.txt").write_text("\n".join(strings[:250]) + "\n", encoding="utf-8")
-
-    for name in ("libpairipcore-0x36734.txt", "libunity.pairip-links.txt", "libpairipcore.nm.txt"):
+    for name in ("libpairipcore.init-array.txt", "libpairipcore-execute-program.txt"):
         path = out / name
         if path.exists():
             lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
             print(f"--- {name} ({len(lines)} lines) ---", flush=True)
-            print("\n".join(lines[:160]), flush=True)
+            print("\n".join(lines[:80]), flush=True)
     shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -153,9 +178,24 @@ def main() -> None:
 
     analyze_native(args.base_apk.parent, args.work)
 
-    # Keep the original manifest (PairIP Application stays in place) and only
-    # neutralise the Java-level signature/licence checks, so PairIP's own
-    # startup path still runs before Unity loads.
+    stub = build_pairip_stub(args.work)
+    replace_libpairipcore(args.base_apk.parent, stub)
+
+    # Replace PairIP's Application entry and drop its licence components so the
+    # app starts even after libpairipcore.so is replaced by our stub.
+    manifest = decoded / "AndroidManifest.xml"
+    text = manifest.read_text(encoding="utf-8")
+    old_name = 'android:name="com.pairip.application.Application"'
+    if old_name in text:
+        text = text.replace(old_name, 'android:name="android.app.Application"')
+        lines = text.splitlines(keepends=True)
+        kept = [line for line in lines if "com.pairip.licensecheck." not in line]
+        removed = len(lines) - len(kept)
+        manifest.write_text("".join(kept), encoding="utf-8")
+        print(f"manifest: application -> android.app.Application, removed {removed} pairip licensecheck lines", flush=True)
+    else:
+        print("manifest: PairIP Application entry not present; skipped", flush=True)
+
     smali = find_smali_dir(decoded, "com/pairip")
 
     signature = smali / "com/pairip/SignatureCheck.smali"
