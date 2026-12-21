@@ -1,0 +1,39 @@
+diag/orig-boot/main.log:12-21 17:14:49.909  1937  1937 W ziparchive: Unable to open '/data/app/~~RnPoxMSl2XepaU5krrYmHw==/com.AgainstGravity.RecRoom-Ly5_ZG8mc5nRcA0snFTo4Q==/split_UnityDataAssetPack.dm': No such file or directory
+diag/orig-boot/main.log:12-21 17:14:49.909  1937  1937 W ziparchive: Unable to open '/data/app/~~RnPoxMSl2XepaU5krrYmHw==/com.AgainstGravity.RecRoom-Ly5_ZG8mc5nRcA0snFTo4Q==/split_UnityDataAssetPack.dm': No such file or directory
+diag/orig-boot/main.log:12-21 17:14:49.911  1937  1937 W ziparchive: Unable to open '/data/app/~~RnPoxMSl2XepaU5krrYmHw==/com.AgainstGravity.RecRoom-Ly5_ZG8mc5nRcA0snFTo4Q==/split_UnityStreamingAssetsPack.dm': No such file or directory
+diag/orig-boot/main.log:12-21 17:14:49.911  1937  1937 W ziparchive: Unable to open '/data/app/~~RnPoxMSl2XepaU5krrYmHw==/com.AgainstGravity.RecRoom-Ly5_ZG8mc5nRcA0snFTo4Q==/split_UnityStreamingAssetsPack.dm': No such file or directory
+diag/orig-boot/main.log:12-21 17:14:49.912  1937  1937 D nativeloader: Configuring clns-4 for other apk /data/app/~~RnPoxMSl2XepaU5krrYmHw==/com.AgainstGravity.RecRoom-Ly5_ZG8mc5nRcA0snFTo4Q==/base.apk:/data/app/~~RnPoxMSl2XepaU5krrYmHw==/com.AgainstGravity.Re
+diag/orig-boot/main.log:12-21 17:14:49.992  1937  1970 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xebe32f2700140ab5
+diag/orig-boot/main.log:12-21 17:14:50.102  1937  1937 V Unity   : Context Type: ActivityOrService
+diag/orig-boot/main.log:12-21 17:14:50.159  1937  1966 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xebe32f2700140ab5
+diag/orig-boot/main.log:12-21 17:14:50.168  1937  1966 D vulkan  : searching for layers in '/data/app/~~RnPoxMSl2XepaU5krrYmHw==/com.AgainstGravity.RecRoom-Ly5_ZG8mc5nRcA0snFTo4Q==/split_UnityDataAssetPack.apk!/lib/arm64-v8a'
+diag/orig-boot/main.log:12-21 17:14:50.169  1937  1966 D vulkan  : searching for layers in '/data/app/~~RnPoxMSl2XepaU5krrYmHw==/com.AgainstGravity.RecRoom-Ly5_ZG8mc5nRcA0snFTo4Q==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a'
+diag/orig-boot/main.log:12-21 17:14:50.298  1937  1996 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+diag/orig-boot/main.log:12-21 17:14:50.335  1937  1996 I Unity   : SystemInfo CPU = ARM64, Cores = 4, Memory = 15941mb
+diag/orig-boot/main.log:12-21 17:14:50.335  1937  1996 I Unity   : SystemInfo ARM big.LITTLE configuration: 4 big (mask: 0xf), 0 little (mask: 0x0)
+diag/orig-boot/main.log:12-21 17:14:50.335  1937  1996 I Unity   : ApplicationInfo 'com.AgainstGravity.RecRoom', Version '2026032301', Min API Level '26', Target API Level '35'
+diag/orig-boot/main.log:12-21 17:14:50.335  1937  1996 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+diag/orig-boot/main.log:12-21 17:14:50.335  1937  1996 I Unity   : Device Model 'redroid redroid14_arm64_only', OS 'Android OS 14 (API 34)'
+diag/orig-boot/main.log:12-21 17:14:51.029   231  2030 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xebe32f2700140ab5
+diag/orig-boot/main.log:12-21 17:14:52.300  1937  1996 I Gravity.RecRoom: Thread[35,tid=1996,Native,Thread*=0xb400eadf9c467160,peer=0x131587b8,"UnityMain"] recursive attempt to load library "/data/app/~~RnPoxMSl2XepaU5krrYmHw==/com.AgainstGravity.RecRoom-Ly5_Z
+diag/orig-boot/main.log:12-21 17:14:52.353  1937  1996 I AVProVideo: 📜 (UnityPlugin.cpp:211) UnityPluginLoad - AVPro Video version 3.2.8-ultra build 2507211624
+diag/orig-boot/main.log:12-21 17:14:52.353  1937  1996 I AVProVideo: 💬️ (UnityPlugin.cpp:145) OnUnityGfxDeviceEventInitialize - Using null renderer
+diag/orig-boot/main.log:12-21 17:14:52.377  1937  1996 I Unity   : Company Name: Against Gravity
+diag/orig-boot/main.log:12-21 17:14:52.377  1937  1996 I Unity   : Product Name: Rec Room
+diag/orig-boot/main.log:12-21 17:14:52.424  1937  1996 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xebe32f2700140ab5
+diag/orig-boot/main.log:12-21 17:14:52.425  1937  1996 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xebe32f2700140ab5
+diag/orig-boot/main.log:12-21 17:14:52.426  1937  1996 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xebe32f2700140ab5
+diag/orig-boot/main.log:12-21 17:14:52.504  1937  1996 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xebe32f2700140ab5
+diag/orig-boot/main.log:12-21 17:14:52.991  1937  1937 E LicenseClient: Error while checking license: com.pairip.licensecheck.LicenseCheckException: Could not bind with the licensing service.
+diag/orig-boot/main.log:12-21 17:14:52.991  1937  1937 E LicenseClient: 	at com.pairip.licensecheck.LicenseClient.connectToLicensingService(LicenseClient.java:229)
+diag/orig-boot/main.log:12-21 17:14:52.991  1937  1937 E LicenseClient: 	at com.pairip.licensecheck.LicenseClient.$r8$lambda$tTRuJInP7s484yRu-m6AsnoI1z4(Unknown Source:0)
+diag/orig-boot/main.log:12-21 17:14:52.991  1937  1937 E LicenseClient: 	at com.pairip.licensecheck.LicenseClient$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+diag/orig-boot/main.log:12-21 17:14:52.995   231   703 I ActivityTaskManager: START u0 {flg=0x14008000 cmp=com.AgainstGravity.RecRoom/com.pairip.licensecheck.LicenseActivity (has extras)} with LAUNCH_MULTIPLE from uid 10087 (BAL_ALLOW_VISIBLE_WINDOW) result co
+diag/orig-boot/main.log:12-21 17:14:52.995   610   678 V WindowManagerShell: Transition requested: android.os.BinderProxy@fe9ac7f TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { flg=0x14
+diag/orig-boot/main.log:12-21 17:14:53.240  1937  1996 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+diag/orig-boot/main.log:12-21 17:14:53.535   231   249 V WindowManager: Sent Transition #9 createdAt=12-21 17:14:52.992 via request=TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { flg=0x
+diag/orig-boot/main.log:12-21 17:14:54.997  1937  1937 W Unity   : Timeout (2000 ms) while trying to pause the Unity Engine.
+diag/orig-boot/main.log:12-21 17:14:54.998  1937  2086 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xebe32f2700140ab5
+diag/orig-boot/main.log:12-21 17:14:55.021   231   299 D CoreBackPreview: Window{e5a6e3d u0 com.AgainstGravity.RecRoom/com.pairip.licensecheck.LicenseActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stu
+diag/orig-boot/main.log:12-21 17:14:55.206   231   703 D CoreBackPreview: Window{9d0512c u0 com.AgainstGravity.RecRoom/com.pairip.licensecheck.LicenseActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stu
+diag/orig-boot/main.log:12-21 17:14:55.264   231   249 I ActivityTaskManager: Displayed com.AgainstGravity.RecRoom/com.pairip.licensecheck.LicenseActivity for user 0: +2s272ms

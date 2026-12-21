@@ -1,1 +1,2 @@
+    topResumedActivity=ActivityRecord{6637eed u0 com.AgainstGravity.RecRoom/com.pairip.licensecheck.LicenseActivity t9}
 crash=0
