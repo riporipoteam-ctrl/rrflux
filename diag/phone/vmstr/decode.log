@@ -1,0 +1,753 @@
++ git clone --depth 1 https://github.com/MatrixEditor/pairipcore-vm.git /home/runner/work/_temp/pairip-vm
+Cloning into '/home/runner/work/_temp/pairip-vm'...
++ cargo build --release --manifest-path /home/runner/work/_temp/pairip-vm/Cargo.toml
+    Updating crates.io index
+     Locking 28 packages to highest compatible versions
+      Adding itertools v0.14.0 (available: v0.16.0)
+ Downloading crates ...
+  Downloaded clap_derive v4.6.9
+  Downloaded either v1.19.0
+  Downloaded clap v4.6.10
+  Downloaded clap_lex v1.1.2
+  Downloaded anstyle-query v1.1.6
+  Downloaded heck v0.5.0
+  Downloaded colorchoice v1.0.6
+  Downloaded is_terminal_polyfill v1.70.2
+  Downloaded utf8parse v0.2.2
+  Downloaded hex v0.4.3
+  Downloaded strsim v0.11.1
+  Downloaded anstream v1.0.1
+  Downloaded byteorder v1.5.1
+  Downloaded quote v1.0.47
+  Downloaded anstyle v1.0.15
+  Downloaded colored v3.1.1
+  Downloaded anstyle-parse v1.0.1
+  Downloaded proc-macro2 v1.0.107
+  Downloaded unicode-ident v1.0.27
+  Downloaded clap_builder v4.6.10
+  Downloaded itertools v0.14.0
+  Downloaded syn v3.0.10
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.1
+   Compiling anstyle v1.0.15
+   Compiling anstyle-query v1.1.6
+   Compiling colorchoice v1.0.6
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling clap_lex v1.1.2
+   Compiling strsim v0.11.1
+   Compiling anstream v1.0.1
+   Compiling heck v0.5.0
+   Compiling clap_builder v4.6.10
+   Compiling either v1.19.0
+   Compiling itertools v0.14.0
+   Compiling byteorder v1.5.1
+   Compiling syn v3.0.10
+   Compiling colored v3.1.1
+   Compiling hex v0.4.3
+   Compiling clap_derive v4.6.9
+   Compiling clap v4.6.10
+   Compiling pairipcore v0.1.0 (/home/runner/work/_temp/pairip-vm)
+    Finished `release` profile [optimized] target(s) in 8.05s
+++ find /home/runner/work/_temp/pairip-vm/target/release -maxdepth 1 -type f -perm -100 -name pairip
+++ head -1
++ bin=/home/runner/work/_temp/pairip-vm/target/release/pairip
++ echo bin=/home/runner/work/_temp/pairip-vm/target/release/pairip
+bin=/home/runner/work/_temp/pairip-vm/target/release/pairip
+++ python3 - /home/runner/work/_temp/pairip-vm/pairipcore/strings.py
++ KEYHEX=ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638
++ echo keyhex_len=510
+keyhex_len=510
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/47Lvbov0NBpihlrA ']'
+++ od -An -tx1 -N4 assets-out/assets/47Lvbov0NBpihlrA
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/47Lvbov0NBpihlrA
+++ stat -c %s assets-out/assets/47Lvbov0NBpihlrA
++ echo '00494150 47Lvbov0NBpihlrA 104513'
+00494150 47Lvbov0NBpihlrA 104513
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/47Lvbov0NBpihlrA
++ name=47Lvbov0NBpihlrA
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/47Lvbov0NBpihlrA
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/47Lvbov0NBpihlrA -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
+1 diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
++ head -30 diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/5lpwtySzcIOj4MQQ ']'
+++ od -An -tx1 -N4 assets-out/assets/5lpwtySzcIOj4MQQ
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/5lpwtySzcIOj4MQQ
+++ stat -c %s assets-out/assets/5lpwtySzcIOj4MQQ
++ echo '00494150 5lpwtySzcIOj4MQQ 228051'
+00494150 5lpwtySzcIOj4MQQ 228051
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/5lpwtySzcIOj4MQQ
++ name=5lpwtySzcIOj4MQQ
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/5lpwtySzcIOj4MQQ
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/5lpwtySzcIOj4MQQ -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
+1 diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
++ head -30 diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/ArV96tgKdlKI82ku ']'
+++ od -An -tx1 -N4 assets-out/assets/ArV96tgKdlKI82ku
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/ArV96tgKdlKI82ku
+++ stat -c %s assets-out/assets/ArV96tgKdlKI82ku
++ echo '00494150 ArV96tgKdlKI82ku 106056'
+00494150 ArV96tgKdlKI82ku 106056
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/ArV96tgKdlKI82ku
++ name=ArV96tgKdlKI82ku
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/ArV96tgKdlKI82ku
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/ArV96tgKdlKI82ku -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
+1 diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
++ head -30 diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/BxlUIMGHW9mOwfxZ ']'
+++ od -An -tx1 -N4 assets-out/assets/BxlUIMGHW9mOwfxZ
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/BxlUIMGHW9mOwfxZ
+++ stat -c %s assets-out/assets/BxlUIMGHW9mOwfxZ
++ echo '00494150 BxlUIMGHW9mOwfxZ 213427'
+00494150 BxlUIMGHW9mOwfxZ 213427
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/BxlUIMGHW9mOwfxZ
++ name=BxlUIMGHW9mOwfxZ
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/BxlUIMGHW9mOwfxZ
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/BxlUIMGHW9mOwfxZ -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
+1 diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
++ head -30 diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/CqI3nm31tgXfoIWC ']'
+++ od -An -tx1 -N4 assets-out/assets/CqI3nm31tgXfoIWC
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/CqI3nm31tgXfoIWC
+++ stat -c %s assets-out/assets/CqI3nm31tgXfoIWC
++ echo '00494150 CqI3nm31tgXfoIWC 104231'
+00494150 CqI3nm31tgXfoIWC 104231
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/CqI3nm31tgXfoIWC
++ name=CqI3nm31tgXfoIWC
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/CqI3nm31tgXfoIWC
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/CqI3nm31tgXfoIWC -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
+1 diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
++ head -30 diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/GvAy96OfkCwQJNm6 ']'
+++ od -An -tx1 -N4 assets-out/assets/GvAy96OfkCwQJNm6
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/GvAy96OfkCwQJNm6
+++ stat -c %s assets-out/assets/GvAy96OfkCwQJNm6
++ echo '00494150 GvAy96OfkCwQJNm6 109613'
+00494150 GvAy96OfkCwQJNm6 109613
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/GvAy96OfkCwQJNm6
++ name=GvAy96OfkCwQJNm6
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/GvAy96OfkCwQJNm6
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/GvAy96OfkCwQJNm6 -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
+1 diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
++ head -30 diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/KTduELQ90AZXmaAx ']'
+++ od -An -tx1 -N4 assets-out/assets/KTduELQ90AZXmaAx
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/KTduELQ90AZXmaAx
+++ stat -c %s assets-out/assets/KTduELQ90AZXmaAx
++ echo '00494150 KTduELQ90AZXmaAx 104300'
+00494150 KTduELQ90AZXmaAx 104300
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/KTduELQ90AZXmaAx
++ name=KTduELQ90AZXmaAx
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/KTduELQ90AZXmaAx
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/KTduELQ90AZXmaAx -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
+1 diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
++ head -30 diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/KY3zok6GL4FyZtl2 ']'
+++ od -An -tx1 -N4 assets-out/assets/KY3zok6GL4FyZtl2
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/KY3zok6GL4FyZtl2
+++ stat -c %s assets-out/assets/KY3zok6GL4FyZtl2
++ echo '00494150 KY3zok6GL4FyZtl2 109846'
+00494150 KY3zok6GL4FyZtl2 109846
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/KY3zok6GL4FyZtl2
++ name=KY3zok6GL4FyZtl2
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/KY3zok6GL4FyZtl2
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/KY3zok6GL4FyZtl2 -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
+1 diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
++ head -30 diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/LVZL3UUodtHyeVbe ']'
+++ od -An -tx1 -N4 assets-out/assets/LVZL3UUodtHyeVbe
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/LVZL3UUodtHyeVbe
+++ stat -c %s assets-out/assets/LVZL3UUodtHyeVbe
++ echo '00494150 LVZL3UUodtHyeVbe 77752'
+00494150 LVZL3UUodtHyeVbe 77752
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/LVZL3UUodtHyeVbe
++ name=LVZL3UUodtHyeVbe
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/LVZL3UUodtHyeVbe
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/LVZL3UUodtHyeVbe -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
+1 diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
++ head -30 diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/LpUoLcUR5A5Bdyhf ']'
+++ od -An -tx1 -N4 assets-out/assets/LpUoLcUR5A5Bdyhf
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/LpUoLcUR5A5Bdyhf
+++ stat -c %s assets-out/assets/LpUoLcUR5A5Bdyhf
++ echo '00494150 LpUoLcUR5A5Bdyhf 104653'
+00494150 LpUoLcUR5A5Bdyhf 104653
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/LpUoLcUR5A5Bdyhf
++ name=LpUoLcUR5A5Bdyhf
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/LpUoLcUR5A5Bdyhf
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/LpUoLcUR5A5Bdyhf -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
+1 diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
++ head -30 diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/QIBkEngs6QUOZ1MA ']'
+++ od -An -tx1 -N4 assets-out/assets/QIBkEngs6QUOZ1MA
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/QIBkEngs6QUOZ1MA
+++ stat -c %s assets-out/assets/QIBkEngs6QUOZ1MA
++ echo '00494150 QIBkEngs6QUOZ1MA 102744'
+00494150 QIBkEngs6QUOZ1MA 102744
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/QIBkEngs6QUOZ1MA
++ name=QIBkEngs6QUOZ1MA
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/QIBkEngs6QUOZ1MA
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/QIBkEngs6QUOZ1MA -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
+1 diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
++ head -30 diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/V4QGLaMUCVArGy1a ']'
+++ od -An -tx1 -N4 assets-out/assets/V4QGLaMUCVArGy1a
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/V4QGLaMUCVArGy1a
+++ stat -c %s assets-out/assets/V4QGLaMUCVArGy1a
++ echo '00494150 V4QGLaMUCVArGy1a 105203'
+00494150 V4QGLaMUCVArGy1a 105203
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/V4QGLaMUCVArGy1a
++ name=V4QGLaMUCVArGy1a
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/V4QGLaMUCVArGy1a
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/V4QGLaMUCVArGy1a -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
+1 diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
++ head -30 diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/YBaHxB8956aXorAJ ']'
+++ od -An -tx1 -N4 assets-out/assets/YBaHxB8956aXorAJ
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/YBaHxB8956aXorAJ
+++ stat -c %s assets-out/assets/YBaHxB8956aXorAJ
++ echo '00494150 YBaHxB8956aXorAJ 104150'
+00494150 YBaHxB8956aXorAJ 104150
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/YBaHxB8956aXorAJ
++ name=YBaHxB8956aXorAJ
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/YBaHxB8956aXorAJ
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/YBaHxB8956aXorAJ -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
+1 diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
++ head -30 diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/aqiCFa7vWcda4X9m ']'
+++ od -An -tx1 -N4 assets-out/assets/aqiCFa7vWcda4X9m
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/aqiCFa7vWcda4X9m
+++ stat -c %s assets-out/assets/aqiCFa7vWcda4X9m
++ echo '00494150 aqiCFa7vWcda4X9m 214133'
+00494150 aqiCFa7vWcda4X9m 214133
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/aqiCFa7vWcda4X9m
++ name=aqiCFa7vWcda4X9m
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/aqiCFa7vWcda4X9m
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/aqiCFa7vWcda4X9m -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
+1 diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
++ head -30 diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/axwskI4afIyzrum7 ']'
+++ od -An -tx1 -N4 assets-out/assets/axwskI4afIyzrum7
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/axwskI4afIyzrum7
+++ stat -c %s assets-out/assets/axwskI4afIyzrum7
++ echo '00494150 axwskI4afIyzrum7 108374'
+00494150 axwskI4afIyzrum7 108374
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/axwskI4afIyzrum7
++ name=axwskI4afIyzrum7
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/axwskI4afIyzrum7
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/axwskI4afIyzrum7 -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
+1 diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
++ head -30 diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/bin ']'
++ continue
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/dKZRADNXq3jerSZY ']'
+++ od -An -tx1 -N4 assets-out/assets/dKZRADNXq3jerSZY
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/dKZRADNXq3jerSZY
+++ stat -c %s assets-out/assets/dKZRADNXq3jerSZY
++ echo '00494150 dKZRADNXq3jerSZY 105479'
+00494150 dKZRADNXq3jerSZY 105479
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/dKZRADNXq3jerSZY
++ name=dKZRADNXq3jerSZY
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/dKZRADNXq3jerSZY
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/dKZRADNXq3jerSZY -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
+1 diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
++ head -30 diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/gXeGBlYMyCGAVRKc ']'
+++ od -An -tx1 -N4 assets-out/assets/gXeGBlYMyCGAVRKc
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/gXeGBlYMyCGAVRKc
+++ stat -c %s assets-out/assets/gXeGBlYMyCGAVRKc
++ echo '00494150 gXeGBlYMyCGAVRKc 102989'
+00494150 gXeGBlYMyCGAVRKc 102989
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/gXeGBlYMyCGAVRKc
++ name=gXeGBlYMyCGAVRKc
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/gXeGBlYMyCGAVRKc
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/gXeGBlYMyCGAVRKc -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
+1 diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
++ head -30 diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/info.txt ']'
+++ od -An -tx1 -N4 assets-out/assets/info.txt
+++ tr -d ' \n'
++ magic=6e616d65
+++ basename assets-out/assets/info.txt
+++ stat -c %s assets-out/assets/info.txt
++ echo '6e616d65 info.txt 172'
+6e616d65 info.txt 172
++ '[' 6e616d65 = 00494150 ']'
++ continue
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/lBKiWbcWs2d5fpLX ']'
+++ od -An -tx1 -N4 assets-out/assets/lBKiWbcWs2d5fpLX
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/lBKiWbcWs2d5fpLX
+++ stat -c %s assets-out/assets/lBKiWbcWs2d5fpLX
++ echo '00494150 lBKiWbcWs2d5fpLX 106249'
+00494150 lBKiWbcWs2d5fpLX 106249
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/lBKiWbcWs2d5fpLX
++ name=lBKiWbcWs2d5fpLX
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/lBKiWbcWs2d5fpLX
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/lBKiWbcWs2d5fpLX -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
+1 diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
++ head -30 diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/lzWzuU4PcS97FuCL ']'
+++ od -An -tx1 -N4 assets-out/assets/lzWzuU4PcS97FuCL
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/lzWzuU4PcS97FuCL
+++ stat -c %s assets-out/assets/lzWzuU4PcS97FuCL
++ echo '00494150 lzWzuU4PcS97FuCL 104396'
+00494150 lzWzuU4PcS97FuCL 104396
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/lzWzuU4PcS97FuCL
++ name=lzWzuU4PcS97FuCL
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/lzWzuU4PcS97FuCL
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/lzWzuU4PcS97FuCL -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
+1 diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
++ head -30 diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/qNJjvve00jiBUj2u ']'
+++ od -An -tx1 -N4 assets-out/assets/qNJjvve00jiBUj2u
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/qNJjvve00jiBUj2u
+++ stat -c %s assets-out/assets/qNJjvve00jiBUj2u
++ echo '00494150 qNJjvve00jiBUj2u 106771'
+00494150 qNJjvve00jiBUj2u 106771
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/qNJjvve00jiBUj2u
++ name=qNJjvve00jiBUj2u
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/qNJjvve00jiBUj2u
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/qNJjvve00jiBUj2u -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
+1 diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
++ head -30 diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/sSZ2IN4fIRK4Pzjg ']'
+++ od -An -tx1 -N4 assets-out/assets/sSZ2IN4fIRK4Pzjg
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/sSZ2IN4fIRK4Pzjg
+++ stat -c %s assets-out/assets/sSZ2IN4fIRK4Pzjg
++ echo '00494150 sSZ2IN4fIRK4Pzjg 105986'
+00494150 sSZ2IN4fIRK4Pzjg 105986
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/sSZ2IN4fIRK4Pzjg
++ name=sSZ2IN4fIRK4Pzjg
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/sSZ2IN4fIRK4Pzjg
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/sSZ2IN4fIRK4Pzjg -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
+1 diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
++ head -30 diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/u66tWGkeqcWw8vS9 ']'
+++ od -An -tx1 -N4 assets-out/assets/u66tWGkeqcWw8vS9
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/u66tWGkeqcWw8vS9
+++ stat -c %s assets-out/assets/u66tWGkeqcWw8vS9
++ echo '00494150 u66tWGkeqcWw8vS9 104456'
+00494150 u66tWGkeqcWw8vS9 104456
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/u66tWGkeqcWw8vS9
++ name=u66tWGkeqcWw8vS9
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/u66tWGkeqcWw8vS9
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/u66tWGkeqcWw8vS9 -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
+1 diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
++ head -30 diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/vCk6uU8PNETFpU93 ']'
+++ od -An -tx1 -N4 assets-out/assets/vCk6uU8PNETFpU93
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/vCk6uU8PNETFpU93
+++ stat -c %s assets-out/assets/vCk6uU8PNETFpU93
++ echo '00494150 vCk6uU8PNETFpU93 103620'
+00494150 vCk6uU8PNETFpU93 103620
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/vCk6uU8PNETFpU93
++ name=vCk6uU8PNETFpU93
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/vCk6uU8PNETFpU93
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/vCk6uU8PNETFpU93 -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
+1 diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
++ head -30 diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in assets-out/assets/*
++ '[' -f assets-out/assets/xkwdEqPWdkAEqQDo ']'
+++ od -An -tx1 -N4 assets-out/assets/xkwdEqPWdkAEqQDo
+++ tr -d ' \n'
++ magic=00494150
+++ basename assets-out/assets/xkwdEqPWdkAEqQDo
+++ stat -c %s assets-out/assets/xkwdEqPWdkAEqQDo
++ echo '00494150 xkwdEqPWdkAEqQDo 103780'
+00494150 xkwdEqPWdkAEqQDo 103780
++ '[' 00494150 = 00494150 ']'
+++ basename assets-out/assets/xkwdEqPWdkAEqQDo
++ name=xkwdEqPWdkAEqQDo
++ /home/runner/work/_temp/pairip-vm/target/release/pairip find-key assets-out/assets/xkwdEqPWdkAEqQDo
++ '[' -n ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 ']'
++ /home/runner/work/_temp/pairip-vm/target/release/pairip strings assets-out/assets/xkwdEqPWdkAEqQDo -K ab162bc02f4437b67f51318f394013112aec38dd37da4f225f5497001d3ba65460adbf508c86fe67c9c2afaf5fba71c19a361b712eb643330aa5e5eaf92059f174111325f287d8b68ecda823b36fd84e52e8bed9c1a06ac2285677d943fc926b0c23f8a968b8f7d424acad2d8857928ab379cd5965d9aba8d19387916ff563eba005c7d4c63f80b9f5a3d07c7f4f0a27e1f5be98b5d1d9505f6c491878a216f8f7ab03f0af5fe8f8f6cecc0dd2b3b4664ff2a93cd70e0405a485b526cfbc16d3fe0bb8fab1fb34f816769296e3ee97f1c1ad15e30f183a5e2ffe141add1be97111c8c3aaf2a0ca227d91cdc8015f3848e96abef41a42cc6da2295c1d66b638 --show-addr
++ true
++ wc -l diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
+1 diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
++ head -30 diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
+Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
++ head -40 diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
++ mv diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt.trim diag/phone/vmstr/47Lvbov0NBpihlrA.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
++ head -400 diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
++ mv diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt.trim diag/phone/vmstr/5lpwtySzcIOj4MQQ.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
++ head -40 diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
++ mv diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt.trim diag/phone/vmstr/ArV96tgKdlKI82ku.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
++ head -40 diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
++ mv diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt.trim diag/phone/vmstr/BxlUIMGHW9mOwfxZ.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
++ head -40 diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
++ mv diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt.trim diag/phone/vmstr/CqI3nm31tgXfoIWC.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
++ head -40 diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
++ mv diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt.trim diag/phone/vmstr/GvAy96OfkCwQJNm6.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
++ head -40 diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
++ mv diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt.trim diag/phone/vmstr/KTduELQ90AZXmaAx.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
++ head -40 diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
++ mv diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt.trim diag/phone/vmstr/KY3zok6GL4FyZtl2.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
++ head -40 diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
++ mv diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt.trim diag/phone/vmstr/LVZL3UUodtHyeVbe.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
++ head -40 diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
++ mv diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt.trim diag/phone/vmstr/LpUoLcUR5A5Bdyhf.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
++ head -40 diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
++ mv diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt.trim diag/phone/vmstr/QIBkEngs6QUOZ1MA.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
++ head -40 diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
++ mv diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt.trim diag/phone/vmstr/V4QGLaMUCVArGy1a.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
++ head -40 diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
++ mv diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt.trim diag/phone/vmstr/YBaHxB8956aXorAJ.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
++ head -40 diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
++ mv diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt.trim diag/phone/vmstr/aqiCFa7vWcda4X9m.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
++ head -40 diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
++ mv diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt.trim diag/phone/vmstr/axwskI4afIyzrum7.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
++ head -40 diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
++ mv diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt.trim diag/phone/vmstr/dKZRADNXq3jerSZY.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
++ head -40 diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
++ mv diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt.trim diag/phone/vmstr/gXeGBlYMyCGAVRKc.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
++ head -40 diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
++ mv diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt.trim diag/phone/vmstr/lBKiWbcWs2d5fpLX.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
++ head -40 diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
++ mv diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt.trim diag/phone/vmstr/lzWzuU4PcS97FuCL.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
++ head -40 diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
++ mv diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt.trim diag/phone/vmstr/qNJjvve00jiBUj2u.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
++ head -40 diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
++ mv diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt.trim diag/phone/vmstr/sSZ2IN4fIRK4Pzjg.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
++ head -40 diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
++ mv diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt.trim diag/phone/vmstr/u66tWGkeqcWw8vS9.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
++ head -40 diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
++ mv diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt.trim diag/phone/vmstr/vCk6uU8PNETFpU93.ukeys.txt
++ for f in diag/phone/vmstr/*.ukeys.txt
++ '[' -f diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt ']'
++ case "$(basename "$f")" in
+++ basename diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
++ head -40 diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
++ mv diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt.trim diag/phone/vmstr/xkwdEqPWdkAEqQDo.ukeys.txt
++ ls -l diag/phone/vmstr
+total 256
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 47Lvbov0NBpihlrA.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 47Lvbov0NBpihlrA.ukeys.txt
+-rw-r--r-- 1 runner runner   615 Dec 21 11:48 5lpwtySzcIOj4MQQ.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 5lpwtySzcIOj4MQQ.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 ArV96tgKdlKI82ku.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 ArV96tgKdlKI82ku.ukeys.txt
+-rw-r--r-- 1 runner runner   615 Dec 21 11:48 BxlUIMGHW9mOwfxZ.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 BxlUIMGHW9mOwfxZ.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 CqI3nm31tgXfoIWC.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 CqI3nm31tgXfoIWC.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 GvAy96OfkCwQJNm6.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 GvAy96OfkCwQJNm6.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 KTduELQ90AZXmaAx.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 KTduELQ90AZXmaAx.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 KY3zok6GL4FyZtl2.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 KY3zok6GL4FyZtl2.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 LVZL3UUodtHyeVbe.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 LVZL3UUodtHyeVbe.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 LpUoLcUR5A5Bdyhf.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 LpUoLcUR5A5Bdyhf.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 QIBkEngs6QUOZ1MA.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 QIBkEngs6QUOZ1MA.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 V4QGLaMUCVArGy1a.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 V4QGLaMUCVArGy1a.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 YBaHxB8956aXorAJ.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 YBaHxB8956aXorAJ.ukeys.txt
+-rw-r--r-- 1 runner runner   615 Dec 21 11:48 aqiCFa7vWcda4X9m.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 aqiCFa7vWcda4X9m.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 axwskI4afIyzrum7.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 axwskI4afIyzrum7.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 dKZRADNXq3jerSZY.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 dKZRADNXq3jerSZY.ukeys.txt
+-rw-r--r-- 1 runner runner 57720 Dec 21 11:48 decode.log
+-rw-r--r-- 1 runner runner  3672 Dec 21 11:48 extract.log
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 gXeGBlYMyCGAVRKc.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 gXeGBlYMyCGAVRKc.ukeys.txt
+-rw-r--r-- 1 runner runner   614 Dec 21 11:48 lBKiWbcWs2d5fpLX.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 lBKiWbcWs2d5fpLX.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 lzWzuU4PcS97FuCL.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 lzWzuU4PcS97FuCL.ukeys.txt
+-rw-r--r-- 1 runner runner   614 Dec 21 11:48 qNJjvve00jiBUj2u.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 qNJjvve00jiBUj2u.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 sSZ2IN4fIRK4Pzjg.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 sSZ2IN4fIRK4Pzjg.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 u66tWGkeqcWw8vS9.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 u66tWGkeqcWw8vS9.ukeys.txt
+-rw-r--r-- 1 runner runner   615 Dec 21 11:48 vCk6uU8PNETFpU93.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 vCk6uU8PNETFpU93.ukeys.txt
+-rw-r--r-- 1 runner runner    91 Dec 21 11:48 xkwdEqPWdkAEqQDo.key.txt
+-rw-r--r-- 1 runner runner    86 Dec 21 11:48 xkwdEqPWdkAEqQDo.ukeys.txt
++ exit 0
