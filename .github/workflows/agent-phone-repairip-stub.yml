@@ -146,11 +146,12 @@ jobs:
           sudo apt-get install -y -qq gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
           mkdir -p boot/lib
           cat > boot/libpairipcore_stub.c <<'EOF'
-          typedef unsigned long size_t;
           extern int __android_log_print(int prio, const char *tag, const char *fmt, ...);
-          __attribute__((visibility("default"))) void *ExecuteProgram(const char *name, void *a, void *b) {
-              __android_log_print(4, "FluxStub", "ExecuteProgram stub name=%s a=%p b=%p", name ? name : "(null)", a, b);
-              return 0;
+          __attribute__((visibility("default"))) long ExecuteProgram(const char *name, void *a, unsigned long b) {
+              void *ra = __builtin_return_address(0);
+              unsigned long *m = (unsigned long *)a;
+              __android_log_print(4, "FluxStub", "ExecuteProgram name=%s a=%p b=%lu ra=%p m0=%p m1=%p m2=%p m3=%p", name ? name : "(null)", a, b, ra, m ? (void *)m[0] : 0, m ? (void *)m[1] : 0, m ? (void *)m[2] : 0, m ? (void *)m[3] : 0);
+              return 1;
           }
           __attribute__((visibility("default"))) int JNI_OnLoad(void *vm, void *res) {
               __android_log_print(4, "FluxStub", "pairip stub JNI_OnLoad");
@@ -215,6 +216,17 @@ jobs:
           cat candidate/apk-entries.txt
           (cd candidate && sha256sum FluxRec-Android-2026032301-stub.apk | tee SHA256SUMS.txt)
           tail -20 diag/stub/sign.log
+      - name: Analyze original libpairipcore.so
+        run: |
+          set -euo pipefail
+          mkdir -p diag/stub
+          unzip -p candidate.apk lib/arm64-v8a/libpairipcore.so > orig-libpairipcore.so
+          ls -l orig-libpairipcore.so
+          aarch64-linux-gnu-readelf -sW orig-libpairipcore.so | grep -E 'ExecuteProgram|JNI_OnLoad|JNI_OnUnload' > diag/stub/pp-syms.txt || true
+          aarch64-linux-gnu-objdump -d --start-address=0x52c40 --stop-address=0x52d60 orig-libpairipcore.so > diag/stub/pp-52cd0.txt 2>&1 || true
+          aarch64-linux-gnu-objdump -d --start-address=0x5a460 --stop-address=0x5ac00 orig-libpairipcore.so > diag/stub/pp-execute.txt 2>&1 || true
+          wc -l diag/stub/pp-52cd0.txt diag/stub/pp-execute.txt || true
+          cat diag/stub/pp-52cd0.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
