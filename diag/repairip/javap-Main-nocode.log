@@ -1,0 +1,4 @@
+public class com.repairip.Main {
+  public com.repairip.Main();
+  public static void main(java.lang.String[]);
+}

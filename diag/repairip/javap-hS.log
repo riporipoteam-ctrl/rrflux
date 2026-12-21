@@ -1,0 +1,574 @@
+public final class hS {
+  public static <T extends lC> lC a(gA, T);
+    Code:
+       0: ldc           #3                  // String Lcom/aantik/vmrunnerlogger/Object;
+       2: astore_2
+       3: ldc           #4                  // String Lcom/aantik/vmrunnerlogger/RePairipRestore;
+       5: astore_3
+       6: ldc           #6                  // String Ljava/lang/String;
+       8: astore        4
+      10: ldc           #7                  // String Ljava/lang/reflect/Method;
+      12: astore        5
+      14: new           #37                 // class java/util/ArrayList
+      17: dup
+      18: invokespecial #94                 // Method java/util/ArrayList."<init>":()V
+      21: astore        6
+      23: aload_1
+      24: ifnonnull     874
+      27: new           #29                 // class ja
+      30: dup
+      31: iconst_1
+      32: invokespecial #88                 // Method ja."<init>":(I)V
+      35: astore        7
+      37: new           #59                 // class oJ
+      40: dup
+      41: aload_3
+      42: ldc           #15                 // String get
+      44: aload         4
+      46: invokestatic  #96                 // Method java/util/Collections.singletonList:(Ljava/lang/Object;)Ljava/util/List;
+      49: aload         5
+      51: invokespecial #115                // Method oJ."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Iterable;Ljava/lang/String;)V
+      54: astore_3
+      55: aload_0
+      56: dup
+      57: astore        12
+      59: getfield      #62                 // Field gA.b:Ljava/util/LinkedHashMap;
+      62: invokevirtual #99                 // Method java/util/LinkedHashMap.keySet:()Ljava/util/Set;
+      65: invokeinterface #122,  1          // InterfaceMethod java/util/Set.iterator:()Ljava/util/Iterator;
+      70: astore        8
+      72: aload         8
+      74: invokeinterface #118,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+      79: ifeq          298
+      82: aload         8
+      84: invokeinterface #119,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+      89: checkcast     #33                 // class java/lang/String
+      92: astore        9
+      94: aload_0
+      95: aload         9
+      97: invokevirtual #83                 // Method gA.b:(Ljava/lang/String;)LgA;
+     100: dup
+     101: astore        10
+     103: ldc           #14                 // String fields
+     105: invokevirtual #83                 // Method gA.b:(Ljava/lang/String;)LgA;
+     108: astore_1
+     109: aload         9
+     111: bipush        46
+     113: bipush        47
+     115: invokevirtual #92                 // Method java/lang/String.replace:(CC)Ljava/lang/String;
+     118: invokedynamic #141,  0            // InvokeDynamic #0:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+     123: astore        9
+     125: aload         10
+     127: ldc           #21                 // String type
+     129: invokevirtual #84                 // Method gA.c:(Ljava/lang/String;)Ljava/lang/String;
+     132: ldc           #17                 // String java.lang.reflect.Method
+     134: invokevirtual #91                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+     137: istore        10
+     139: aload         4
+     141: astore        11
+     143: iload         10
+     145: ifeq          152
+     148: aload         5
+     150: astore        11
+     152: aload_1
+     153: dup
+     154: astore        12
+     156: getfield      #62                 // Field gA.b:Ljava/util/LinkedHashMap;
+     159: invokevirtual #99                 // Method java/util/LinkedHashMap.keySet:()Ljava/util/Set;
+     162: invokeinterface #122,  1          // InterfaceMethod java/util/Set.iterator:()Ljava/util/Iterator;
+     167: astore        12
+     169: aload         12
+     171: invokeinterface #118,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     176: ifeq          295
+     179: aload         12
+     181: invokeinterface #119,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     186: checkcast     #33                 // class java/lang/String
+     189: astore        13
+     191: aload         7
+     193: new           #50                 // class jt
+     196: dup
+     197: getstatic     #75                 // Field if.l:Lif;
+     200: iconst_0
+     201: new           #60                 // class oM
+     204: dup
+     205: aload_1
+     206: aload         13
+     208: invokevirtual #84                 // Method gA.c:(Ljava/lang/String;)Ljava/lang/String;
+     211: invokespecial #116                // Method oM."<init>":(Ljava/lang/String;)V
+     214: invokespecial #107                // Method jt."<init>":(Lif;ILnf;)V
+     217: invokevirtual #89                 // Method ja.a:(LiR;)V
+     220: iload         10
+     222: ifeq          263
+     225: aload         7
+     227: new           #28                 // class jK
+     230: dup
+     231: getstatic     #70                 // Field if.C:Lif;
+     234: iconst_1
+     235: iconst_0
+     236: iconst_0
+     237: iconst_0
+     238: iconst_0
+     239: iconst_0
+     240: aload_3
+     241: invokespecial #87                 // Method jK."<init>":(Lif;IIIIIILnf;)V
+     244: invokevirtual #89                 // Method ja.a:(LiR;)V
+     247: aload         7
+     249: new           #49                 // class jp
+     252: dup
+     253: getstatic     #71                 // Field if.d:Lif;
+     256: iconst_0
+     257: invokespecial #106                // Method jp."<init>":(Lif;I)V
+     260: invokevirtual #89                 // Method ja.a:(LiR;)V
+     263: aload         7
+     265: new           #50                 // class jt
+     268: dup
+     269: getstatic     #78                 // Field if.z:Lif;
+     272: iconst_0
+     273: new           #58                 // class oG
+     276: dup
+     277: aload         9
+     279: aload         13
+     281: aload         11
+     283: invokespecial #113                // Method oG."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+     286: invokespecial #107                // Method jt."<init>":(Lif;ILnf;)V
+     289: invokevirtual #89                 // Method ja.a:(LiR;)V
+     292: goto          169
+     295: goto          72
+     298: aload         7
+     300: new           #47                 // class jn
+     303: dup
+     304: getstatic     #72                 // Field if.e:Lif;
+     307: invokespecial #104                // Method jn."<init>":(Lif;)V
+     310: invokevirtual #89                 // Method ja.a:(LiR;)V
+     313: aload         6
+     315: new           #56                 // class nG
+     318: dup
+     319: aload_2
+     320: ldc           #20                 // String restore
+     322: aconst_null
+     323: ldc           #10                 // String V
+     325: getstatic     #64                 // Field ib.b:Lib;
+     328: dup
+     329: astore        12
+     331: getfield      #68                 // Field ib.f:I
+     334: getstatic     #65                 // Field ib.c:Lib;
+     337: dup
+     338: astore        12
+     340: getfield      #68                 // Field ib.f:I
+     343: ior
+     344: aconst_null
+     345: aconst_null
+     346: aload         7
+     348: dup
+     349: astore        12
+     351: getfield      #80                 // Field ja.b:Ljc;
+     354: invokespecial #111                // Method nG."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Iterable;Ljava/lang/String;ILjava/util/Set;Ljava/util/Set;LlH;)V
+     357: invokeinterface #120,  2          // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+     362: pop
+     363: new           #29                 // class ja
+     366: dup
+     367: iconst_1
+     368: invokespecial #88                 // Method ja."<init>":(I)V
+     371: astore        8
+     373: new           #58                 // class oG
+     376: dup
+     377: aload_2
+     378: ldc           #19                 // String launchCalled
+     380: ldc           #11                 // String Z
+     382: invokespecial #113                // Method oG."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+     385: astore        9
+     387: new           #59                 // class oJ
+     390: dup
+     391: aload_2
+     392: ldc           #20                 // String restore
+     394: aconst_null
+     395: ldc           #10                 // String V
+     397: invokespecial #114                // Method oJ."<init>":(Ljava/lang/String;Ljava/lang/String;LQ;Ljava/lang/String;)V
+     400: astore        10
+     402: aload         8
+     404: new           #50                 // class jt
+     407: dup
+     408: getstatic     #77                 // Field if.y:Lif;
+     411: iconst_0
+     412: aload         9
+     414: invokespecial #107                // Method jt."<init>":(Lif;ILnf;)V
+     417: invokevirtual #89                 // Method ja.a:(LiR;)V
+     420: aload         8
+     422: new           #51                 // class jx
+     425: dup
+     426: getstatic     #76                 // Field if.v:Lif;
+     429: iconst_0
+     430: aload         8
+     432: ldc           #13                 // String done
+     434: astore_1
+     435: dup
+     436: astore_0
+     437: getfield      #79                 // Field ja.a:Ljava/util/HashMap;
+     440: aload_1
+     441: invokevirtual #97                 // Method java/util/HashMap.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     444: checkcast     #25                 // class iW
+     447: dup
+     448: astore_3
+     449: ifnonnull     470
+     452: new           #25                 // class iW
+     455: dup
+     456: invokespecial #86                 // Method iW."<init>":()V
+     459: astore_3
+     460: aload_0
+     461: getfield      #79                 // Field ja.a:Ljava/util/HashMap;
+     464: aload_1
+     465: aload_3
+     466: invokevirtual #98                 // Method java/util/HashMap.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     469: pop
+     470: aload_3
+     471: invokespecial #108                // Method jx."<init>":(Lif;ILiW;)V
+     474: invokevirtual #89                 // Method ja.a:(LiR;)V
+     477: aload         8
+     479: new           #48                 // class jo
+     482: dup
+     483: getstatic     #74                 // Field if.i:Lif;
+     486: iconst_0
+     487: iconst_1
+     488: invokespecial #105                // Method jo."<init>":(Lif;II)V
+     491: invokevirtual #89                 // Method ja.a:(LiR;)V
+     494: aload         8
+     496: new           #50                 // class jt
+     499: dup
+     500: getstatic     #69                 // Field if.A:Lif;
+     503: iconst_0
+     504: aload         9
+     506: invokespecial #107                // Method jt."<init>":(Lif;ILnf;)V
+     509: invokevirtual #89                 // Method ja.a:(LiR;)V
+     512: aload         8
+     514: new           #28                 // class jK
+     517: dup
+     518: getstatic     #70                 // Field if.C:Lif;
+     521: iconst_0
+     522: iconst_0
+     523: iconst_0
+     524: iconst_0
+     525: iconst_0
+     526: iconst_0
+     527: aload         10
+     529: invokespecial #87                 // Method jK."<init>":(Lif;IIIIIILnf;)V
+     532: invokevirtual #89                 // Method ja.a:(LiR;)V
+     535: aload         8
+     537: ldc           #13                 // String done
+     539: astore_1
+     540: dup
+     541: astore_0
+     542: getfield      #79                 // Field ja.a:Ljava/util/HashMap;
+     545: aload_1
+     546: invokevirtual #97                 // Method java/util/HashMap.get:(Ljava/lang/Object;)Ljava/lang/Object;
+     549: checkcast     #25                 // class iW
+     552: dup
+     553: astore_3
+     554: ifnull        591
+     557: aload_3
+     558: invokevirtual #85                 // Method iV.d:()Z
+     561: ifeq          574
+     564: new           #30                 // class java/lang/IllegalArgumentException
+     567: dup
+     568: ldc           #9                  // String There is already a label with that name.
+     570: invokespecial #90                 // Method java/lang/IllegalArgumentException."<init>":(Ljava/lang/String;)V
+     573: athrow
+     574: aload_0
+     575: getfield      #81                 // Field ja.c:Ljb;
+     578: invokevirtual #100                // Method jb.a:()Ljava/util/Set;
+     581: aload_3
+     582: invokeinterface #121,  2          // InterfaceMethod java/util/Set.add:(Ljava/lang/Object;)Z
+     587: pop
+     588: goto          609
+     591: aload_0
+     592: getfield      #81                 // Field ja.c:Ljb;
+     595: invokevirtual #101                // Method jb.b:()LiW;
+     598: astore_3
+     599: aload_0
+     600: getfield      #79                 // Field ja.a:Ljava/util/HashMap;
+     603: aload_1
+     604: aload_3
+     605: invokevirtual #98                 // Method java/util/HashMap.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+     608: pop
+     609: aload         8
+     611: new           #47                 // class jn
+     614: dup
+     615: getstatic     #72                 // Field if.e:Lif;
+     618: invokespecial #104                // Method jn."<init>":(Lif;)V
+     621: invokevirtual #89                 // Method ja.a:(LiR;)V
+     624: aload         6
+     626: new           #56                 // class nG
+     629: dup
+     630: aload_2
+     631: ldc           #18                 // String launch
+     633: aconst_null
+     634: ldc           #10                 // String V
+     636: getstatic     #63                 // Field ib.a:Lib;
+     639: dup
+     640: astore        12
+     642: getfield      #68                 // Field ib.f:I
+     645: getstatic     #65                 // Field ib.c:Lib;
+     648: dup
+     649: astore        12
+     651: getfield      #68                 // Field ib.f:I
+     654: ior
+     655: getstatic     #66                 // Field ib.d:Lib;
+     658: dup
+     659: astore        12
+     661: getfield      #68                 // Field ib.f:I
+     664: ior
+     665: aconst_null
+     666: aconst_null
+     667: aload         8
+     669: dup
+     670: astore        12
+     672: getfield      #80                 // Field ja.b:Ljc;
+     675: invokespecial #111                // Method nG."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Iterable;Ljava/lang/String;ILjava/util/Set;Ljava/util/Set;LlH;)V
+     678: invokeinterface #120,  2          // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+     683: pop
+     684: new           #29                 // class ja
+     687: dup
+     688: iconst_3
+     689: invokespecial #88                 // Method ja."<init>":(I)V
+     692: dup
+     693: astore_1
+     694: new           #48                 // class jo
+     697: dup
+     698: getstatic     #74                 // Field if.i:Lif;
+     701: iconst_0
+     702: iconst_0
+     703: invokespecial #105                // Method jo."<init>":(Lif;II)V
+     706: invokevirtual #89                 // Method ja.a:(LiR;)V
+     709: aload_1
+     710: new           #49                 // class jp
+     713: dup
+     714: getstatic     #73                 // Field if.h:Lif;
+     717: iconst_0
+     718: invokespecial #106                // Method jp."<init>":(Lif;I)V
+     721: invokevirtual #89                 // Method ja.a:(LiR;)V
+     724: aload         6
+     726: new           #56                 // class nG
+     729: dup
+     730: aload_2
+     731: ldc           #16                 // String invoke
+     733: iconst_2
+     734: anewarray     #57                 // class nI
+     737: dup
+     738: iconst_0
+     739: new           #57                 // class nI
+     742: dup
+     743: aload         4
+     745: aconst_null
+     746: aconst_null
+     747: invokespecial #112                // Method nI."<init>":(Ljava/lang/String;LW;Ljava/lang/String;)V
+     750: aastore
+     751: dup
+     752: iconst_1
+     753: new           #57                 // class nI
+     756: dup
+     757: ldc           #12                 // String [Ljava/lang/Object;
+     759: aconst_null
+     760: aconst_null
+     761: invokespecial #112                // Method nI."<init>":(Ljava/lang/String;LW;Ljava/lang/String;)V
+     764: aastore
+     765: invokestatic  #95                 // Method java/util/Arrays.asList:([Ljava/lang/Object;)Ljava/util/List;
+     768: ldc           #5                  // String Ljava/lang/Object;
+     770: getstatic     #63                 // Field ib.a:Lib;
+     773: dup
+     774: astore        12
+     776: getfield      #68                 // Field ib.f:I
+     779: getstatic     #65                 // Field ib.c:Lib;
+     782: dup
+     783: astore        12
+     785: getfield      #68                 // Field ib.f:I
+     788: ior
+     789: aconst_null
+     790: aconst_null
+     791: aload_1
+     792: dup
+     793: astore        12
+     795: getfield      #80                 // Field ja.b:Ljc;
+     798: invokespecial #111                // Method nG."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Iterable;Ljava/lang/String;ILjava/util/Set;Ljava/util/Set;LlH;)V
+     801: invokeinterface #120,  2          // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+     806: pop
+     807: new           #54                 // class nD
+     810: dup
+     811: aload_2
+     812: getstatic     #63                 // Field ib.a:Lib;
+     815: dup
+     816: astore        12
+     818: getfield      #68                 // Field ib.f:I
+     821: ldc           #5                  // String Ljava/lang/Object;
+     823: aconst_null
+     824: ldc           #8                  // String Object.java
+     826: aconst_null
+     827: new           #55                 // class nF
+     830: dup
+     831: aload_2
+     832: ldc           #19                 // String launchCalled
+     834: ldc           #11                 // String Z
+     836: getstatic     #64                 // Field ib.b:Lib;
+     839: dup
+     840: astore        12
+     842: getfield      #68                 // Field ib.f:I
+     845: getstatic     #65                 // Field ib.c:Lib;
+     848: dup
+     849: astore        12
+     851: getfield      #68                 // Field ib.f:I
+     854: ior
+     855: getstatic     #82                 // Field oR.a:LoR;
+     858: aconst_null
+     859: aconst_null
+     860: invokespecial #110                // Method nF."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILoR;LW;LW;)V
+     863: invokestatic  #96                 // Method java/util/Collections.singletonList:(Ljava/lang/Object;)Ljava/util/List;
+     866: aconst_null
+     867: aload         6
+     869: aconst_null
+     870: invokespecial #109                // Method nD."<init>":(Ljava/lang/String;ILjava/lang/String;Ljava/util/Collection;Ljava/lang/String;Ljava/util/Collection;Ljava/lang/Iterable;Ljava/lang/Iterable;Ljava/lang/Iterable;Ljava/lang/Iterable;)V
+     873: areturn
+     874: new           #59                 // class oJ
+     877: dup
+     878: aload_2
+     879: ldc           #18                 // String launch
+     881: aconst_null
+     882: ldc           #10                 // String V
+     884: invokespecial #114                // Method oJ."<init>":(Ljava/lang/String;Ljava/lang/String;LQ;Ljava/lang/String;)V
+     887: astore        7
+     889: iconst_0
+     890: istore_3
+     891: aload_1
+     892: invokeinterface #131,  1          // InterfaceMethod lC.j:()Ljava/lang/Iterable;
+     897: invokeinterface #117,  1          // InterfaceMethod java/lang/Iterable.iterator:()Ljava/util/Iterator;
+     902: astore        8
+     904: aload         8
+     906: invokeinterface #118,  1          // InterfaceMethod java/util/Iterator.hasNext:()Z
+     911: ifeq          1055
+     914: aload         8
+     916: invokeinterface #119,  1          // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     921: checkcast     #53                 // class lG
+     924: astore        9
+     926: ldc           #1                  // String <clinit>
+     928: aload         9
+     930: invokeinterface #135,  1          // InterfaceMethod lG.c:()Ljava/lang/String;
+     935: invokevirtual #91                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+     938: ifeq          1042
+     941: iconst_1
+     942: istore_3
+     943: new           #46                 // class jc
+     946: dup
+     947: aload         9
+     949: invokeinterface #140,  1          // InterfaceMethod lG.k:()LlH;
+     954: invokespecial #102                // Method jc."<init>":(LlH;)V
+     957: dup
+     958: astore        10
+     960: iconst_0
+     961: new           #28                 // class jK
+     964: dup
+     965: getstatic     #70                 // Field if.C:Lif;
+     968: iconst_0
+     969: iconst_0
+     970: iconst_0
+     971: iconst_0
+     972: iconst_0
+     973: iconst_0
+     974: aload         7
+     976: invokespecial #87                 // Method jK."<init>":(Lif;IIIIIILnf;)V
+     979: invokevirtual #103                // Method jc.a:(ILiR;)V
+     982: new           #56                 // class nG
+     985: dup
+     986: aload         9
+     988: invokeinterface #133,  1          // InterfaceMethod lG.a:()Ljava/lang/String;
+     993: aload         9
+     995: invokeinterface #135,  1          // InterfaceMethod lG.c:()Ljava/lang/String;
+    1000: aload         9
+    1002: invokeinterface #137,  1          // InterfaceMethod lG.e:()Ljava/util/List;
+    1007: aload         9
+    1009: invokeinterface #136,  1          // InterfaceMethod lG.d:()Ljava/lang/String;
+    1014: aload         9
+    1016: invokeinterface #134,  1          // InterfaceMethod lG.b:()I
+    1021: aload         9
+    1023: invokeinterface #138,  1          // InterfaceMethod lG.i:()Ljava/util/Set;
+    1028: aload         9
+    1030: invokeinterface #139,  1          // InterfaceMethod lG.j:()Ljava/util/Set;
+    1035: aload         10
+    1037: invokespecial #111                // Method nG."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Iterable;Ljava/lang/String;ILjava/util/Set;Ljava/util/Set;LlH;)V
+    1040: astore        9
+    1042: aload         6
+    1044: aload         9
+    1046: invokeinterface #120,  2          // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+    1051: pop
+    1052: goto          904
+    1055: iload_3
+    1056: ifne          1161
+    1059: new           #29                 // class ja
+    1062: dup
+    1063: iconst_0
+    1064: invokespecial #88                 // Method ja."<init>":(I)V
+    1067: dup
+    1068: astore        8
+    1070: new           #28                 // class jK
+    1073: dup
+    1074: getstatic     #70                 // Field if.C:Lif;
+    1077: iconst_0
+    1078: iconst_0
+    1079: iconst_0
+    1080: iconst_0
+    1081: iconst_0
+    1082: iconst_0
+    1083: aload         7
+    1085: invokespecial #87                 // Method jK."<init>":(Lif;IIIIIILnf;)V
+    1088: invokevirtual #89                 // Method ja.a:(LiR;)V
+    1091: aload         8
+    1093: new           #47                 // class jn
+    1096: dup
+    1097: getstatic     #72                 // Field if.e:Lif;
+    1100: invokespecial #104                // Method jn."<init>":(Lif;)V
+    1103: invokevirtual #89                 // Method ja.a:(LiR;)V
+    1106: aload         6
+    1108: new           #56                 // class nG
+    1111: dup
+    1112: aload_1
+    1113: invokeinterface #123,  1          // InterfaceMethod lC.a:()Ljava/lang/String;
+    1118: ldc           #1                  // String <clinit>
+    1120: aconst_null
+    1121: ldc           #10                 // String V
+    1123: getstatic     #65                 // Field ib.c:Lib;
+    1126: dup
+    1127: astore        12
+    1129: getfield      #68                 // Field ib.f:I
+    1132: getstatic     #67                 // Field ib.e:Lib;
+    1135: dup
+    1136: astore        12
+    1138: getfield      #68                 // Field ib.f:I
+    1141: ior
+    1142: aconst_null
+    1143: aconst_null
+    1144: aload         8
+    1146: dup
+    1147: astore        12
+    1149: getfield      #80                 // Field ja.b:Ljc;
+    1152: invokespecial #111                // Method nG."<init>":(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Iterable;Ljava/lang/String;ILjava/util/Set;Ljava/util/Set;LlH;)V
+    1155: invokeinterface #120,  2          // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+    1160: pop
+    1161: new           #54                 // class nD
+    1164: dup
+    1165: aload_1
+    1166: invokeinterface #123,  1          // InterfaceMethod lC.a:()Ljava/lang/String;
+    1171: aload_1
+    1172: invokeinterface #125,  1          // InterfaceMethod lC.c:()I
+    1177: aload_1
+    1178: invokeinterface #124,  1          // InterfaceMethod lC.b:()Ljava/lang/String;
+    1183: aload_1
+    1184: invokeinterface #127,  1          // InterfaceMethod lC.e:()Ljava/util/List;
+    1189: aload_1
+    1190: invokeinterface #126,  1          // InterfaceMethod lC.d:()Ljava/lang/String;
+    1195: aload_1
+    1196: invokeinterface #128,  1          // InterfaceMethod lC.f:()Ljava/util/Set;
+    1201: aload_1
+    1202: invokeinterface #129,  1          // InterfaceMethod lC.g:()Ljava/lang/Iterable;
+    1207: aload_1
+    1208: invokeinterface #130,  1          // InterfaceMethod lC.h:()Ljava/lang/Iterable;
+    1213: aload         6
+    1215: aload_1
+    1216: invokeinterface #132,  1          // InterfaceMethod lC.k:()Ljava/lang/Iterable;
+    1221: invokespecial #109                // Method nD."<init>":(Ljava/lang/String;ILjava/lang/String;Ljava/util/Collection;Ljava/lang/String;Ljava/util/Collection;Ljava/lang/Iterable;Ljava/lang/Iterable;Ljava/lang/Iterable;Ljava/lang/Iterable;)V
+    1224: areturn
+}

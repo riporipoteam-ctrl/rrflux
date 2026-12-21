@@ -1,0 +1,490 @@
+public class com.repairip.Main {
+  public com.repairip.Main();
+    Code:
+       0: aload_0
+       1: invokespecial #125                // Method java/lang/Object."<init>":()V
+       4: return
+
+  public static void main(java.lang.String[]);
+    Code:
+       0: aload_0
+       1: arraylength
+       2: ifne          14
+       5: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+       8: ldc           #15                 // String Usage: java -jar RePairip.jar <input.apk>
+      10: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+      13: return
+      14: aload_0
+      15: iconst_0
+      16: aaload
+      17: astore_0
+      18: new           #52                 // class java/io/File
+      21: dup
+      22: aload_0
+      23: invokespecial #110                // Method java/io/File."<init>":(Ljava/lang/String;)V
+      26: dup
+      27: astore_1
+      28: invokevirtual #111                // Method java/io/File.exists:()Z
+      31: ifne          44
+      34: aload_0
+      35: invokedynamic #145,  0            // InvokeDynamic #0:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+      40: invokestatic  #106                // Method hX.a:(Ljava/lang/String;)V
+      43: return
+      44: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+      47: ldc           #30                 // String ░░░░░█▀▄░█▀▀░█░█░█▀▄░█▀▀░█░█░░░░░
+      49: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+      52: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+      55: ldc           #29                 // String ░░░░░█▀▄░█▀▀░▀▄▀░█░█░█▀▀░▄▀▄░░░░░
+      57: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+      60: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+      63: ldc           #28                 // String ░░░░░▀░▀░▀▀▀░░▀░░▀▀░░▀▀▀░▀░▀░░░░░
+      65: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+      68: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+      71: ldc           #27                 // String ░█▀▄░█▀▀░█▀█░█▀█░▀█▀░█▀▄░▀█▀░█▀█░
+      73: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+      76: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+      79: ldc           #26                 // String ░█▀▄░█▀▀░█▀▀░█▀█░░█░░█▀▄░░█░░█▀▀░
+      81: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+      84: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+      87: ldc           #25                 // String ░▀░▀░▀▀▀░▀░░░▀░▀░▀▀▀░▀░▀░▀▀▀░▀░░░
+      89: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+      92: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+      95: ldc           #16                 // String Version : 2.9.20
+      97: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     100: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     103: ldc           #6                  // String --------------------------------------
+     105: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     108: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     111: ldc           #8                  // String Dev     : Antik
+     113: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     116: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     119: ldc           #7                  // String Channel : https://t.me/RevDex
+     121: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     124: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     127: ldc           #9                  // String GitHub  : https://github.com/ispointer/RePairip
+     129: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     132: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     135: ldc           #6                  // String --------------------------------------
+     137: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     140: aload_1
+     141: invokevirtual #116                // Method java/io/File.toPath:()Ljava/nio/file/Path;
+     144: dup
+     145: astore_0
+     146: invokestatic  #108                // Method ia.a:(Ljava/nio/file/Path;)Z
+     149: pop
+     150: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     153: ldc           #20                 // String [INFO] Starting JSON dump
+     155: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     158: aload_0
+     159: ldc           #24                 // String pairip.json
+     161: invokeinterface #143,  2          // InterfaceMethod java/nio/file/Path.resolveSibling:(Ljava/lang/String;)Ljava/nio/file/Path;
+     166: invokeinterface #144,  1          // InterfaceMethod java/nio/file/Path.toFile:()Ljava/io/File;
+     171: astore_2
+     172: new           #43                 // class com/repairip/Main$1
+     175: dup
+     176: aload_0
+     177: aload_2
+     178: invokespecial #100                // Method com/repairip/Main$1."<init>":(Ljava/nio/file/Path;Ljava/io/File;)V
+     181: astore_3
+     182: iconst_1
+     183: anewarray     #63                 // class java/lang/Throwable
+     186: astore_0
+     187: new           #62                 // class java/lang/Thread
+     190: dup
+     191: new           #47                 // class hV$1
+     194: dup
+     195: aload_3
+     196: aload_0
+     197: invokespecial #104                // Method hV$1."<init>":(Ljava/lang/Runnable;[Ljava/lang/Throwable;)V
+     200: invokespecial #134                // Method java/lang/Thread."<init>":(Ljava/lang/Runnable;)V
+     203: dup
+     204: astore_3
+     205: invokevirtual #140                // Method java/lang/Thread.start:()V
+     208: dconst_0
+     209: dstore        15
+     211: aload_3
+     212: invokevirtual #137                // Method java/lang/Thread.isAlive:()Z
+     215: ifne          227
+     218: dload         15
+     220: ldc2_w        #76                 // double 100.0d
+     223: dcmpg
+     224: ifge          396
+     227: aload_3
+     228: invokevirtual #137                // Method java/lang/Thread.isAlive:()Z
+     231: ifeq          240
+     234: ldc2_w        #74                 // double 95.0d
+     237: goto          243
+     240: ldc2_w        #76                 // double 100.0d
+     243: dstore        17
+     245: dload         15
+     247: dload         17
+     249: dcmpg
+     250: ifge          281
+     253: dload         15
+     255: ldc2_w        #70                 // double 0.2d
+     258: dload         17
+     260: dload         15
+     262: dsub
+     263: ldc2_w        #72                 // double 12.0d
+     266: ddiv
+     267: invokestatic  #123                // Method java/lang/Math.max:(DD)D
+     270: dadd
+     271: dup2
+     272: dstore        15
+     274: dload         17
+     276: invokestatic  #124                // Method java/lang/Math.min:(DD)D
+     279: dstore        15
+     281: dload         15
+     283: d2i
+     284: istore        4
+     286: new           #60                 // class java/lang/StringBuilder
+     289: dup
+     290: ldc           #2                  // String \r[
+     292: invokespecial #130                // Method java/lang/StringBuilder."<init>":(Ljava/lang/String;)V
+     295: astore        5
+     297: iload         4
+     299: bipush        36
+     301: imul
+     302: bipush        100
+     304: idiv
+     305: istore        6
+     307: iconst_0
+     308: istore        7
+     310: iload         7
+     312: iload         6
+     314: if_icmpge     331
+     317: aload         5
+     319: ldc           #3                  // String #
+     321: invokevirtual #132                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     324: pop
+     325: iinc          7, 1
+     328: goto          310
+     331: iload         7
+     333: bipush        36
+     335: if_icmpge     352
+     338: aload         5
+     340: ldc           #5                  // String -
+     342: invokevirtual #132                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     345: pop
+     346: iinc          7, 1
+     349: goto          331
+     352: aload         5
+     354: ldc           #22                 // String ]
+     356: invokevirtual #132                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     359: iload         4
+     361: invokevirtual #131                // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+     364: ldc           #4                  // String %
+     366: invokevirtual #132                // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+     369: pop
+     370: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     373: aload         5
+     375: invokevirtual #133                // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+     378: invokevirtual #118                // Method java/io/PrintStream.print:(Ljava/lang/String;)V
+     381: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     384: invokevirtual #117                // Method java/io/PrintStream.flush:()V
+     387: ldc2_w        #68                 // long 50l
+     390: invokestatic  #139                // Method java/lang/Thread.sleep:(J)V
+     393: goto          211
+     396: aload_3
+     397: invokevirtual #138                // Method java/lang/Thread.join:()V
+     400: goto          427
+     403: astore        17
+     405: aload_3
+     406: invokevirtual #136                // Method java/lang/Thread.interrupt:()V
+     409: invokestatic  #135                // Method java/lang/Thread.currentThread:()Ljava/lang/Thread;
+     412: invokevirtual #136                // Method java/lang/Thread.interrupt:()V
+     415: new           #48                 // class hW
+     418: dup
+     419: ldc           #12                 // String Progress interrupted
+     421: aload         17
+     423: invokespecial #105                // Method hW."<init>":(Ljava/lang/String;Ljava/lang/Throwable;)V
+     426: athrow
+     427: aload_0
+     428: iconst_0
+     429: aaload
+     430: ifnull        479
+     433: aload_0
+     434: iconst_0
+     435: aaload
+     436: instanceof    #58                 // class java/lang/RuntimeException
+     439: ifeq          466
+     442: aload_0
+     443: iconst_0
+     444: aaload
+     445: invokevirtual #141                // Method java/lang/Throwable.getCause:()Ljava/lang/Throwable;
+     448: dup
+     449: astore        17
+     451: ifnull        466
+     454: new           #48                 // class hW
+     457: dup
+     458: ldc           #13                 // String Task failed
+     460: aload         17
+     462: invokespecial #105                // Method hW."<init>":(Ljava/lang/String;Ljava/lang/Throwable;)V
+     465: athrow
+     466: new           #48                 // class hW
+     469: dup
+     470: ldc           #13                 // String Task failed
+     472: aload_0
+     473: iconst_0
+     474: aaload
+     475: invokespecial #105                // Method hW."<init>":(Ljava/lang/String;Ljava/lang/Throwable;)V
+     478: athrow
+     479: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     482: invokevirtual #119                // Method java/io/PrintStream.println:()V
+     485: aload_2
+     486: invokevirtual #111                // Method java/io/File.exists:()Z
+     489: ifne          508
+     492: aload_2
+     493: invokevirtual #113                // Method java/io/File.getAbsolutePath:()Ljava/lang/String;
+     496: invokedynamic #146,  0            // InvokeDynamic #1:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+     501: invokestatic  #106                // Method hX.a:(Ljava/lang/String;)V
+     504: invokestatic  #107                // Method hY.a:()V
+     507: return
+     508: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     511: ldc           #19                 // String [INFO] APK Zip
+     513: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     516: aload_1
+     517: invokestatic  #96                 // Method bq.a:(Ljava/io/File;)Lbq;
+     520: astore_0
+     521: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     524: aload_2
+     525: invokevirtual #114                // Method java/io/File.getName:()Ljava/lang/String;
+     528: invokedynamic #147,  0            // InvokeDynamic #2:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+     533: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     536: aload_0
+     537: dup
+     538: astore_3
+     539: aconst_null
+     540: invokestatic  #103                // Method hU.a:(Lbq;Ljava/lang/String;)V
+     543: aload_0
+     544: aload_2
+     545: invokestatic  #102                // Method hT.a:(Lbq;Ljava/io/File;)V
+     548: aload_1
+     549: invokevirtual #114                // Method java/io/File.getName:()Ljava/lang/String;
+     552: dup
+     553: astore_2
+     554: bipush        46
+     556: invokevirtual #127                // Method java/lang/String.lastIndexOf:(I)I
+     559: dup
+     560: istore_3
+     561: ifle          573
+     564: aload_2
+     565: iconst_0
+     566: iload_3
+     567: invokevirtual #129                // Method java/lang/String.substring:(II)Ljava/lang/String;
+     570: goto          574
+     573: aload_2
+     574: dup
+     575: astore_2
+     576: ldc           #23                 // String _merged
+     578: invokevirtual #126                // Method java/lang/String.endsWith:(Ljava/lang/String;)Z
+     581: ifeq          597
+     584: aload_2
+     585: iconst_0
+     586: aload_2
+     587: invokevirtual #128                // Method java/lang/String.length:()I
+     590: bipush        7
+     592: isub
+     593: invokevirtual #129                // Method java/lang/String.substring:(II)Ljava/lang/String;
+     596: astore_2
+     597: aload_1
+     598: invokevirtual #112                // Method java/io/File.getAbsoluteFile:()Ljava/io/File;
+     601: invokevirtual #115                // Method java/io/File.getParentFile:()Ljava/io/File;
+     604: astore_1
+     605: new           #52                 // class java/io/File
+     608: dup
+     609: aload_1
+     610: aload_2
+     611: invokedynamic #148,  0            // InvokeDynamic #3:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+     616: invokespecial #109                // Method java/io/File."<init>":(Ljava/io/File;Ljava/lang/String;)V
+     619: astore_1
+     620: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     623: ldc           #17                 // String [BUILD] Building Patched APK...
+     625: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     628: aload_0
+     629: aload_1
+     630: astore_0
+     631: dup
+     632: astore_3
+     633: aload_0
+     634: aconst_null
+     635: astore        16
+     637: astore        15
+     639: dup
+     640: astore_3
+     641: aload         15
+     643: astore        4
+     645: dup
+     646: astore        18
+     648: dup
+     649: astore        6
+     651: dup
+     652: astore        8
+     654: getfield      #81                 // Field bq.b:Lbs;
+     657: aload         6
+     659: dup
+     660: astore        8
+     662: getfield      #80                 // Field bq.a:LbI;
+     665: astore_0
+     666: astore        7
+     668: aload_0
+     669: invokevirtual #95                 // Method bI.a:()[LbF;
+     672: dup
+     673: astore_2
+     674: arraylength
+     675: istore_0
+     676: iconst_0
+     677: istore_3
+     678: iload_3
+     679: iload_0
+     680: if_icmpge     741
+     683: aload_2
+     684: iload_3
+     685: aaload
+     686: astore        5
+     688: aload         7
+     690: aload         5
+     692: astore        8
+     694: astore        5
+     696: aload         8
+     698: aload         5
+     700: aload         8
+     702: invokevirtual #94                 // Method bF.f:()Ljava/lang/String;
+     705: invokevirtual #97                 // Method bs.a:(Ljava/lang/String;)Z
+     708: ifne          727
+     711: aload         5
+     713: aload         8
+     715: dup
+     716: astore        8
+     718: getfield      #78                 // Field bF.a:Ljava/lang/String;
+     721: invokevirtual #97                 // Method bs.a:(Ljava/lang/String;)Z
+     724: ifeq          731
+     727: iconst_1
+     728: goto          732
+     731: iconst_0
+     732: invokevirtual #93                 // Method bF.a:(Z)V
+     735: iinc          3, 1
+     738: goto          678
+     741: aload         6
+     743: dup
+     744: astore        7
+     746: getfield      #84                 // Field bq.e:I
+     749: pop
+     750: new           #38                 // class cE
+     753: dup
+     754: aload         4
+     756: aload         18
+     758: dup
+     759: astore        8
+     761: getfield      #80                 // Field bq.a:LbI;
+     764: iconst_1
+     765: istore        7
+     767: dup
+     768: astore        6
+     770: invokevirtual #95                 // Method bI.a:()[LbF;
+     773: dup
+     774: astore_0
+     775: aload         6
+     777: invokestatic  #101                // Method gQ.a:([Ljava/lang/Object;Ljava/util/Comparator;)Z
+     780: pop
+     781: aload_0
+     782: invokespecial #98                 // Method cE."<init>":(Ljava/io/File;[LbF;)V
+     785: astore        5
+     787: aload         18
+     789: aload         5
+     791: astore        7
+     793: astore        6
+     795: aload         7
+     797: aload         6
+     799: dup
+     800: astore_0
+     801: getfield      #82                 // Field bq.c:Lbo;
+     804: astore_2
+     805: dup
+     806: astore_0
+     807: aload_2
+     808: putfield      #86                 // Field cF.b:Lbo;
+     811: aload         7
+     813: aload         6
+     815: dup
+     816: astore_0
+     817: getfield      #83                 // Field bq.d:LbK;
+     820: astore_2
+     821: dup
+     822: astore_0
+     823: aload_2
+     824: putfield      #85                 // Field cF.a:LbK;
+     827: aload         7
+     829: aload         6
+     831: dup
+     832: astore        8
+     834: getfield      #80                 // Field bq.a:LbI;
+     837: dup
+     838: astore_0
+     839: getfield      #79                 // Field bI.a:LbB;
+     842: astore_2
+     843: dup
+     844: astore_0
+     845: dup
+     846: astore        8
+     848: getfield      #88                 // Field cF.d:LcN;
+     851: aload_2
+     852: astore_0
+     853: dup
+     854: astore        8
+     856: aload_0
+     857: putfield      #90                 // Field cN.a:LbB;
+     860: aload         7
+     862: getstatic     #89                 // Field cJ.a:LcJ;
+     865: astore_2
+     866: dup
+     867: astore_0
+     868: dup
+     869: astore        8
+     871: getfield      #88                 // Field cF.d:LcN;
+     874: aload_2
+     875: astore_0
+     876: dup
+     877: astore        8
+     879: aload_0
+     880: putfield      #91                 // Field cN.b:LcJ;
+     883: aload         5
+     885: dup
+     886: astore        17
+     888: aconst_null
+     889: astore        4
+     891: dup
+     892: astore        18
+     894: aload         4
+     896: putfield      #87                 // Field cF.c:LbH;
+     899: aload         17
+     901: invokevirtual #99                 // Method cF.b:()V
+     904: getstatic     #92                 // Field java/lang/System.out:Ljava/io/PrintStream;
+     907: aload_1
+     908: invokevirtual #113                // Method java/io/File.getAbsolutePath:()Ljava/lang/String;
+     911: invokedynamic #149,  0            // InvokeDynamic #4:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+     916: invokevirtual #120                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     919: invokestatic  #107                // Method hY.a:()V
+     922: return
+     923: dup
+     924: astore_2
+     925: invokevirtual #121                // Method java/lang/Exception.getMessage:()Ljava/lang/String;
+     928: invokedynamic #150,  0            // InvokeDynamic #5:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+     933: invokestatic  #106                // Method hX.a:(Ljava/lang/String;)V
+     936: aload_2
+     937: invokevirtual #122                // Method java/lang/Exception.printStackTrace:()V
+     940: invokestatic  #107                // Method hY.a:()V
+     943: return
+     944: astore_0
+     945: invokestatic  #107                // Method hY.a:()V
+     948: aload_0
+     949: athrow
+    Exception table:
+       from    to  target type
+         211   400   403   Class java/lang/InterruptedException
+         150   504   923   Class java/lang/Exception
+         508   919   923   Class java/lang/Exception
+         150   504   944   any
+         508   919   944   any
+         923   940   944   any
+}
