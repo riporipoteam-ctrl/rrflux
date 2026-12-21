@@ -1,0 +1,6 @@
+=== diag/unity-gotfix31/screen1.png psm11 ===
+=== diag/unity-gotfix31/screen1.png psm6 ===
+=== diag/unity-gotfix31/screen2.png psm11 ===
+=== diag/unity-gotfix31/screen2.png psm6 ===
+=== diag/unity-gotfix31/screen3.png psm11 ===
+=== diag/unity-gotfix31/screen3.png psm6 ===

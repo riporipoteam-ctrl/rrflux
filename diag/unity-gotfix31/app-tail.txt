@@ -1,0 +1,134 @@
+12-21 23:29:26.019  1945  1945 I Gravity.RecRoom: Using CollectorTypeCC GC.
+12-21 23:29:26.021  1945  1945 E Gravity.RecRoom: Not starting debugger since process cannot load the jdwp agent.
+12-21 23:29:26.026  1945  1945 W ziparchive: Unable to open '/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/split_UnityDataAssetPack.dm': No such file or directory
+12-21 23:29:26.026  1945  1945 W ziparchive: Unable to open '/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/split_UnityDataAssetPack.dm': No such file or directory
+12-21 23:29:26.027  1945  1945 W Gravity.RecRoom: Entry not found
+12-21 23:29:26.027  1945  1945 W ziparchive: Unable to open '/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-21 23:29:26.027  1945  1945 W ziparchive: Unable to open '/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-21 23:29:26.027  1945  1945 W Gravity.RecRoom: Entry not found
+12-21 23:29:26.028  1945  1945 D nativeloader: Configuring clns-4 for other apk /data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/base.apk:/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/split_UnityDataAssetPack.apk:/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/split_UnityStreamingAssetsPack.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/lib/arm64:/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/base.apk!/lib/arm64-v8a:/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.AgainstGravity.RecRoom
+12-21 23:29:26.034  1945  1945 V GraphicsEnvironment: ANGLE GameManagerService for com.AgainstGravity.RecRoom: false
+12-21 23:29:26.034  1945  1945 V GraphicsEnvironment: com.AgainstGravity.RecRoom is not listed in per-application setting
+12-21 23:29:26.038  1945  1945 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-21 23:29:26.040  1945  1945 I FirebaseInitProvider: FirebaseApp initialization successful
+12-21 23:29:26.040  1945  1963 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:29:26.041  1945  1964 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-21 23:29:26.046  1945  1968 I FA      :   adb shell setprop debug.firebase.analytics.app com.AgainstGravity.RecRoom
+12-21 23:29:26.056  1945  1976 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:29:26.056  1945  1976 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-21 23:29:26.056  1945  1976 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:29:26.056  1945  1976 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-21 23:29:26.090  1945  1945 V Unity   : Context Type: ActivityOrService
+12-21 23:29:26.095  1945  1945 W RecRoom : getDynamicLink:onFailure
+12-21 23:29:26.095  1945  1945 W RecRoom : com.google.android.gms.common.api.ApiException: 17: API: DynamicLinks.API is not available on this device. Connection failed with: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at com.google.android.gms.common.internal.ApiExceptionUtil.fromStatus(com.google.android.gms:play-services-base@@18.6.0:3)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at com.google.android.gms.common.api.internal.ApiExceptionMapper.getException(com.google.android.gms:play-services-base@@18.6.0:1)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at com.google.android.gms.common.api.internal.zag.zad(com.google.android.gms:play-services-base@@18.6.0:1)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaF(com.google.android.gms:play-services-base@@18.6.0:7)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaE(com.google.android.gms:play-services-base@@18.6.0:2)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zar(com.google.android.gms:play-services-base@@18.6.0:26)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zao(com.google.android.gms:play-services-base@@18.6.0:13)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zap(com.google.android.gms:play-services-base@@18.6.0:8)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at com.google.android.gms.common.api.internal.GoogleApiManager.handleMessage(com.google.android.gms:play-services-base@@18.6.0:64)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at android.os.Looper.loop(Looper.java:294)
+12-21 23:29:26.095  1945  1945 W RecRoom : 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-21 23:29:26.113  1945  1974 E adservices: Failed to bind to measurement service: java.lang.IllegalStateException: Service is not available.
+12-21 23:29:26.115  1945  1968 W FA      : Failed to retrieve Firebase Instance Id
+12-21 23:29:26.126  1945  1968 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:29:26.128  1945  1968 W FA      : Failed to retrieve Firebase Instance Id
+12-21 23:29:26.130  1945  1968 W FA      : Failed to retrieve Firebase Instance Id
+12-21 23:29:26.130  1945  1968 W FA      : Failed to retrieve Firebase Instance Id
+12-21 23:29:26.130  1945  1968 W FA      : Failed to retrieve Firebase Instance Id
+12-21 23:29:26.131  1945  1968 E FA      : Task exception on worker thread: java.lang.IllegalArgumentException: Given String is empty or null: com.google.android.gms.measurement.internal.zzlw.zzT(com.google.android.gms:play-services-measurement-impl@@22.4.0:1)
+12-21 23:29:26.143  1945  1970 D vulkan  : searching for layers in '/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/lib/arm64'
+12-21 23:29:26.144  1945  1970 D vulkan  : searching for layers in '/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/base.apk!/lib/arm64-v8a'
+12-21 23:29:26.145  1945  1970 D vulkan  : searching for layers in '/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/split_UnityDataAssetPack.apk!/lib/arm64-v8a'
+12-21 23:29:26.145  1945  1970 D vulkan  : searching for layers in '/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a'
+12-21 23:29:26.252  1945  1968 E FA      : Failed to open freshly created database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-21 23:29:26.252  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-21 23:29:26.252  1945  1968 E FA      : Task exception on worker thread: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-21 23:29:26.253  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.253  1945  1968 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.253  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.253  1945  1968 E FA      : Task exception while flushing queue: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 E FA      : Error querying database.: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 E FA      : Error storing into table. key: consent_settings, app_id, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.254  1945  1968 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.255  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.255  1945  1968 E FA      : Error storing default event parameters. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.255  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.255  1945  1968 E FA      : Error checking backfill conditions: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:26.270  1945  1996 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-21 23:29:26.310  1945  1996 E PlayCore: UID: [10087]  PID: [1945] AssetPackServiceImpl : onError(-11)
+12-21 23:29:26.310  1945  2024 E PlayCore: UID: [10087]  PID: [1945] AssetPackServiceImpl : onError(-11)
+12-21 23:29:26.310  1945  1996 E PlayCore: UID: [10087]  PID: [1945] AssetPackServiceImpl : onError(-11)
+12-21 23:29:26.310  1945  2024 W PlayCore: UID: [10087]  PID: [1945] AssetPackManager : Could not sync active asset packs. com.google.android.play.core.assetpacks.AssetPackException: -11: Asset Pack Download Error(-11): The Play Store app is either not installed or not the official version. (https://developer.android.com/reference/com/google/android/play/core/assetpacks/model/AssetPackErrorCode.html#PLAY_STORE_NOT_FOUND)
+12-21 23:29:26.311  1945  1996 I Unity   : SystemInfo CPU = ARM64, Cores = 4, Memory = 15941mb
+12-21 23:29:26.311  1945  1996 I Unity   : SystemInfo ARM big.LITTLE configuration: 4 big (mask: 0xf), 0 little (mask: 0x0)
+12-21 23:29:26.311  1945  1996 I Unity   : ApplicationInfo 'com.AgainstGravity.RecRoom', Version '2026032301', Min API Level '26', Target API Level '35'
+12-21 23:29:26.311  1945  1996 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-21 23:29:26.311  1945  1996 I Unity   : Device Model 'redroid redroid14_arm64_only', OS 'Android OS 14 (API 34)'
+12-21 23:29:27.577  1945  1996 I Gravity.RecRoom: Thread[31,tid=1996,Native,Thread*=0xb400e841ab0609c0,peer=0x12fb8c08,"UnityMain"] recursive attempt to load library "/data/app/~~iJvnK2r5zN_0KGvarxrlGQ==/com.AgainstGravity.RecRoom-vEIPyYFCIsOw9K_ghM1_HQ==/lib/arm64/libAVProVideo2Native.so"
+12-21 23:29:27.619  1945  1996 I AVProVideo: 📜 (UnityPlugin.cpp:211) UnityPluginLoad - AVPro Video version 3.2.8-ultra build 2507211624
+12-21 23:29:27.619  1945  1996 I AVProVideo: 💬️ (UnityPlugin.cpp:145) OnUnityGfxDeviceEventInitialize - Using null renderer
+12-21 23:29:27.638  1945  1996 I Unity   : Company Name: Against Gravity
+12-21 23:29:27.638  1945  1996 I Unity   : Product Name: Rec Room
+12-21 23:29:27.757  1945  1996 D Gravity.RecRoom: PlayerBase::PlayerBase()
+12-21 23:29:28.239  1945  1996 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+12-21 23:29:29.528  1945  1996 W firebase: Database URL not set in the Firebase config.
+12-21 23:29:29.534  1945  1996 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/app_resources_lib.dm': No such file or directory
+12-21 23:29:29.535  1945  1996 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/google_api_resources_lib.dm': No such file or directory
+12-21 23:29:29.538  1945  1996 W firebase: Existing instance of App __FIRAPP_DEFAULT found and options do not match the requested options.  Deleting __FIRAPP_DEFAULT to attempt recreation with requested options.
+12-21 23:29:29.539  1945  1996 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-21 23:29:29.539  1945  1996 I firebase: Firebase Analytics API Initializing
+12-21 23:29:29.539  1945  1996 I firebase: analytics API Initialized
+12-21 23:29:29.540  1945  1996 I firebase: Firebase Cloud Messaging API Initialized
+12-21 23:29:29.540  1945  2074 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-21 23:29:29.541  1945  2077 E FirebaseInstanceId: Google Play services missing or without correct permission.
+12-21 23:29:29.542  1945  2078 W FirebaseInstanceId: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-21 23:29:29.716  1945  2078 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-21 23:29:29.828  1945  1996 I Unity   : Env=prod, Flavor=Release, Commit=718a9775859d3ba60dfc7fb0a36032a65d809e26
+12-21 23:29:29.828  1945  1996 I Unity   : ObjectModel running with additional DOTS debug information.
+12-21 23:29:29.889  1945  1996 I Unity   : Porting stableID  to new prefs system
+12-21 23:29:30.078  1945  1996 I Unity   : RecRoomNativeInterface initialized
+12-21 23:29:30.149  1945  1996 I Unity   : [15:29:30] [0] [0.0000] [Log] [Unity] ShapeRenderingSys with Legacy Renderer
+12-21 23:29:30.205  1945  1996 E PlayCore: UID: [10087]  PID: [1945] AssetPackServiceImpl : onError(-11)
+12-21 23:29:30.206  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:30.206  1945  1968 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:30.207  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:30.207  1945  1968 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:30.207  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:30.207  1945  1968 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:30.207  1945  1968 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:30.207  1945  1968 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-21 23:29:30.210  1945  1996 W Unity   : [15:29:30] [0] [0.0574] [Warning] [Unity | Warning] Existing instance of App __FIRAPP_DEFAULT found and options do not match the requested options.  Deleting __FIRAPP_DEFAULT to attempt recreation with requested options.
+12-21 23:29:30.210  1945  1996 W Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-21 23:29:30.210  1945  1996 W Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-21 23:29:30.210  1945  1996 W Unity   : Firebase.AppUtilPINVOKE:PollCallbacks()
+12-21 23:29:30.210  1945  1996 W Unity   : Firebase.AppUtil:PollCallbacks()
+12-21 23:29:30.210  1945  1996 W Unity   : Firebase.Platform.FirebaseHandler:Update()
+12-21 23:29:30.210  1945  1996 W Unity   : 
+12-21 23:29:30.210  1945  1996 I Unity   : [15:29:30] [0] [0.0619] [Log] [Unity] Firebase Analytics API Initializing
+12-21 23:29:30.210  1945  1996 I Unity   : [15:29:30] [0] [0.0620] [Log] [Unity] analytics API Initialized
+12-21 23:29:30.211  1945  1996 I Unity   : [15:29:30] [0] [0.0620] [Log] [Unity] Firebase Cloud Messaging API Initialized
+12-21 23:29:30.237  1945  1996 I Unity   : [15:29:30] [0] [0.0885] [Log] [Unity] RenderGraph is now disabled.
+12-21 23:29:30.240  1945  1996 I Unity   : [15:29:30] [0] [0.0917] [Log] [Unity] MCluster RenderPipeline Constructor(False)
+12-21 23:29:31.082  1945  1976 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:29:31.082  1945  1976 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-21 23:29:31.266  1945  1996 I Unity   : [15:29:31] [0] [1.1179] [Log] [Default] Waiting for asset packs to be valid
+12-21 23:29:31.267  1945  1996 I Unity   : [15:29:31] [0] [1.1186] [Log] [Default] Waiting for asset pack OutfitsAssetPack path to be available...
+12-21 23:29:31.287  1945  1996 I Unity   : [15:29:31] [0] [1.1384] [Log] [Unity] useNewLightBinning = No
+12-21 23:29:32.332  1945  1996 I Unity   : [15:29:32] [0] [2.1836] [Log] [Default] Waiting for asset pack OutfitsAssetPack path to be available...
