@@ -1,9 +1,9 @@
-diag/loadcore/crash.log:12-21 16:47:04.034  1845  1845 F libc    : Fatal signal 4 (SIGILL), code 1 (ILL_ILLOPC), fault addr 0xedbbc3563610 in tid 1845 (Gravity.RecRoom), pid 1845 (Gravity.RecRoom)
-diag/loadcore/crash.log:12-21 16:47:04.191  1892  1892 F DEBUG   :       #02 pc 00000000000550f0  /apex/com.android.runtime/bin/linker64 (__dl__Z9do_dlopenPKciPK17android_dlextinfoPKv+2684) (BuildId: b656cfafda5dd42e61a3fcc425f0ecd7)
-diag/loadcore/crash.log:12-21 16:47:04.191  1892  1892 F DEBUG   :       #03 pc 00000000000501d8  /apex/com.android.runtime/bin/linker64 (__loader_dlopen+76) (BuildId: b656cfafda5dd42e61a3fcc425f0ecd7)
-diag/loadcore/crash.log:12-21 16:47:04.191  1892  1892 F DEBUG   :       #04 pc 0000000000010024  /apex/com.android.runtime/lib64/bionic/libdl.so (dlopen+16) (BuildId: 68dbee43b38ecf35adb7a992155439d5)
-diag/loadcore/crash.log:12-21 16:47:04.192  1892  1892 F DEBUG   :       #43 pc 00000000000ed7c4  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::start(char const*, android::Vector<android::String8> const&, bool)+840) (BuildId: 4b6056a42c9b336337
-diag/loadcore/main.log:12-21 16:47:03.985  1845  1845 I FluxLoadCore: attachBaseContext start
-diag/loadcore/main.log:12-21 16:47:03.986  1845  1845 I FluxLoadCore: pairipcore loaded
-diag/loadcore/main.log:12-21 16:47:04.020  1845  1873 D libEGL  : dlopen (libGLESv2_angle.so) success at 0x21eb209d1cfe194d
-diag/loadcore/main.log:12-21 16:47:04.627   230  1919 D libEGL  : dlopen (libGLESv2_angle.so) success at 0x21eb209d1cfe194d
+diag/loadcore/crash.log:12-21 17:02:39.575  1849  1849 F libc    : Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0xb400ed288663d000 in tid 1849 (Gravity.RecRoom), pid 1849 (Gravity.RecRoom)
+diag/loadcore/crash.log:12-21 17:02:39.715  1906  1906 F DEBUG   :       #00 pc 0000000000052cd0  /data/app/~~Rfb0ZcH-p9lYBZjnGOCyTQ==/com.AgainstGravity.RecRoom-24zZP1XZkW33Pel0itVGhg==/lib/arm64/libpairipcore.so
+diag/loadcore/main.log:12-21 17:02:39.485  1849  1849 I FluxLoadCore: attachBaseContext start
+diag/loadcore/main.log:12-21 17:02:39.486  1849  1849 I FluxLoadCore: pairipcore loaded
+diag/loadcore/main.log:12-21 17:02:39.514  1849  1878 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xd41f21ea1333f86d
+diag/loadcore/main.log:12-21 17:02:39.528  1849  1849 I FluxLoadCore: readByteCode name=BxlUIMGHW9mOwfxZ apk=/data/app/~~Rfb0ZcH-p9lYBZjnGOCyTQ==/com.AgainstGravity.RecRoom-24zZP1XZkW33Pel0itVGhg==/base.apk
+diag/loadcore/main.log:12-21 17:02:39.552  1849  1849 I FluxLoadCore: asset entry=true size=213427
+diag/loadcore/main.log:12-21 17:02:39.553  1849  1849 I FluxLoadCore: invoke BxlUIMGHW9mOwfxZ bytes=213427 args=1
+diag/loadcore/main.log:12-21 17:02:40.189   227  1928 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xd41f21ea1333f86d
