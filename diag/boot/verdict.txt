@@ -1,0 +1,4 @@
+FAIL: app crashed
+diag/boot/crash.log:12-21 16:08:34.439  1858  1858 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0xd6b03e4cea79bb0 in tid 1858 (Gravity.RecRoom), pid 1858 (Gravity.RecRoom)
+diag/boot/main.log:12-21 16:08:34.417  1858  1858 I FluxPairIP: asset entry=true
+diag/boot/main.log:12-21 16:08:34.418  1858  1858 I FluxPairIP: executeVM bytes=228051
