@@ -1,0 +1,497 @@
+name: Agent phone unity got fix
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-unity-gotfix.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+      - name: Resolve hidden slots
+        run: |
+          set -euo pipefail
+          mkdir -p libs diag/unity-got2
+          python3 - <<'PY'
+          import base64, struct, subprocess, os, re
+          got = base64.b64decode(open('diag/unity-got/got.bin.b64').read())
+          got_v = 0x193c978
+          jump = set()
+          for line in open('diag/unity-got2/relocs.txt'):
+              p = line.split()
+              if len(p) >= 3 and p[2] == 'R_AARCH64_JUMP_SLOT':
+                  try:
+                      jump.add(int(p[0], 16))
+                  except ValueError:
+                      pass
+          maps = []
+          for line in open('diag/unity-got/maps-full.txt'):
+              p = line.split()
+              if len(p) >= 5 and '-' in p[0]:
+                  try:
+                      a, b = [int(x, 16) for x in p[0].split('-')]
+                      off = int(p[2], 16)
+                  except ValueError:
+                      continue
+                  maps.append((a, b, off, p[5] if len(p) > 5 else ''))
+          def libof(v):
+              for a, b, off, path in maps:
+                  if a <= v < b and path:
+                      return path, v - (a - off)
+              return None, None
+          hidden = []
+          for i in range(len(got)//8):
+              slot = got_v + i*8
+              if slot < got_v + 24 or slot in jump:
+                  continue
+              mv = struct.unpack('<Q', got[i*8:i*8+8])[0]
+              hidden.append((slot, mv))
+          print('hidden_count=%d' % len(hidden))
+          syms = {}
+          sonames = {}
+          def load_lib(path):
+              if path in syms:
+                  return syms[path]
+              dst = 'libs/' + path.lstrip('/').replace('/', '_')
+              if not os.path.exists(dst):
+                  with open(dst, 'wb') as f:
+                      r = subprocess.run(['docker', 'exec', 'control', 'cat', path], stdout=f, stderr=subprocess.PIPE)
+                  if r.returncode != 0:
+                      print('catfail', path, r.stderr.decode()[:200])
+              d = subprocess.run(['readelf', '-dW', dst], capture_output=True, text=True).stdout
+              son = None
+              for l in d.splitlines():
+                  if '(SONAME)' in l:
+                      m = re.search(r'\[(.*?)\]', l)
+                      if m:
+                          son = m.group(1)
+              sonames[path] = son or os.path.basename(path)
+              o = subprocess.run(['readelf', '-sW', '--dyn-syms', dst], capture_output=True, text=True).stdout
+              tab = {}
+              for l in o.splitlines():
+                  p = l.split()
+                  if len(p) >= 8 and p[0].rstrip(':').isdigit() and p[3] in ('FUNC','IFUNC','OBJECT','NOTYPE'):
+                      try:
+                          val = int(p[1], 16)
+                      except ValueError:
+                          continue
+                      nm = p[7].split('@')[0]
+                      if val not in tab:
+                          tab[val] = nm
+              syms[path] = tab
+              return tab
+          lines = []
+          unres = 0
+          for slot, mv in hidden:
+              path, rel = libof(mv)
+              if path is None:
+                  lines.append('slot=0x%x mv=0x%x lib=UNKNOWN rel=0 sym=NONE' % (slot, mv))
+                  unres += 1
+                  continue
+              if path.endswith('/libunity.so'):
+                  lines.append('slot=0x%x lib=__unity__ rel=0x%x sym=-' % (slot, rel))
+                  continue
+              tab = load_lib(path)
+              nm = tab.get(rel)
+              if not nm:
+                  unres += 1
+              lines.append('slot=0x%x lib=%s rel=0x%x sym=%s' % (slot, sonames[path], rel, nm or 'NONE'))
+          open('diag/unity-got2/hidden-slots.txt','w').write('\n'.join(lines)+'\n')
+          print('unresolved=%d' % unres)
+          print('\n'.join(lines[:25]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hidden-fixups
+          path: diag/unity-got2/hidden-slots.txt
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/unity-got2 || true
+          git commit -m 'Add hidden GOT slot fixup symbol table' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
+
+  build:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxrec-phone-stub-candidate
+          run-id: 50868126202
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - uses: actions/download-artifact@v4
+        with:
+          name: hidden-fixups
+          path: fixups
+      - name: Build stub libpairipcore with GOT fixups
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          mkdir -p boot/lib diag/unity-gotfix
+          python3 - <<'PY'
+          entries = []
+          skipped = []
+          for line in open('fixups/hidden-slots.txt'):
+              kv = dict(t.split('=', 1) for t in line.split() if '=' in t)
+              if not kv:
+                  continue
+              slot = int(kv['slot'], 16)
+              if kv['lib'] == '__unity__':
+                  entries.append((slot, None, None, int(kv['rel'], 16)))
+              elif kv.get('sym') and kv['sym'] != 'NONE':
+                  entries.append((slot, kv['lib'], kv['sym'], 0))
+              else:
+                  skipped.append(line.strip())
+          rows = []
+          for slot, lib, sym, off in entries:
+              if lib is None:
+                  rows.append('  {0x%xUL, 0, 0, 0x%xUL},' % (slot, off))
+              else:
+                  rows.append('  {0x%xUL, "%s", "%s", 0UL},' % (slot, lib, sym))
+          src = r'''
+          typedef unsigned long u64;
+          extern int __android_log_print(int prio, const char *tag, const char *fmt, ...);
+          extern void *dlsym(void *handle, const char *symbol);
+          extern void *dlopen(const char *filename, int flag);
+          struct Fix { u64 slot; const char *lib; const char *sym; u64 off; };
+          static const struct Fix fixes[] = {
+          /*ROWS*/
+          };
+          static long sc(long n, long a, long b, long c) {
+            register long x0 __asm__("x0") = a;
+            register long x1 __asm__("x1") = b;
+            register long x2 __asm__("x2") = c;
+            register long x8 __asm__("x8") = n;
+            __asm__ volatile("svc #0" : "+r"(x0) : "r"(x1), "r"(x2), "r"(x8) : "memory");
+            return x0;
+          }
+          static u64 parse_hex(const char *s) {
+            u64 v = 0;
+            while (*s) {
+              char c = *s;
+              if (c >= '0' && c <= '9') v = (v << 4) | (u64)(c - '0');
+              else if (c >= 'a' && c <= 'f') v = (v << 4) | (u64)(c - 'a' + 10);
+              else if (c >= 'A' && c <= 'F') v = (v << 4) | (u64)(c - 'A' + 10);
+              else break;
+              s++;
+            }
+            return v;
+          }
+          static int has_needle(const char *s, const char *n) {
+            for (; *s; s++) {
+              int k = 0;
+              while (n[k] && s[k] == n[k]) k++;
+              if (!n[k]) return 1;
+            }
+            return 0;
+          }
+          static u64 find_unity_base(void) {
+            long fd = sc(56, -100, (long)"/proc/self/maps", 0);
+            if (fd < 0) return 0;
+            char buf[8192];
+            char line[1024];
+            int ll = 0;
+            u64 base = 0;
+            for (;;) {
+              long n = sc(63, fd, (long)buf, sizeof(buf));
+              if (n <= 0) break;
+              for (long i = 0; i < n; i++) {
+                char c = buf[i];
+                if (c == '\n') {
+                  line[ll] = 0;
+                  ll = 0;
+                  char *p = line;
+                  char *range = p;
+                  while (*p && *p != ' ') p++;
+                  if (!*p) continue;
+                  *p++ = 0;
+                  while (*p == ' ') p++;
+                  char *perms = p;
+                  while (*p && *p != ' ') p++;
+                  if (!*p) continue;
+                  *p++ = 0;
+                  while (*p == ' ') p++;
+                  char *offs = p;
+                  while (*p && *p != ' ' && *p != '\n') p++;
+                  char *rest = p;
+                  u64 off = parse_hex(offs);
+                  if (off == 0x62b000UL && has_needle(perms, "x") && has_needle(rest, "libunity.so")) {
+                    base = parse_hex(range) - 0x62c000UL;
+                    break;
+                  }
+                } else if (ll < 1022) {
+                  line[ll++] = c;
+                }
+              }
+              if (base) break;
+            }
+            sc(57, fd, 0, 0);
+            return base;
+          }
+          static void apply_fixes(void) {
+            static int done = 0;
+            if (done) return;
+            u64 base = find_unity_base();
+            if (!base) {
+              __android_log_print(4, "FluxGOT", "libunity base not found");
+              return;
+            }
+            done = 1;
+            u64 page = (base + 0x193c000UL) & ~0xfffUL;
+            long mr = sc(226, page, 0x2000, 3);
+            int ok = 0;
+            int bad = 0;
+            int total = (int)(sizeof(fixes) / sizeof(fixes[0]));
+            for (int i = 0; i < total; i++) {
+              u64 val = 0;
+              if (fixes[i].lib == 0) {
+                val = base + fixes[i].off;
+              } else {
+                void *s = dlsym((void *)0, fixes[i].sym);
+                if (!s) {
+                  void *h = dlopen(fixes[i].lib, 1);
+                  if (h) s = dlsym(h, fixes[i].sym);
+                }
+                if (!s) {
+                  bad++;
+                  if (bad < 8) __android_log_print(4, "FluxGOT", "missing %s %s", fixes[i].lib, fixes[i].sym);
+                  continue;
+                }
+                val = (u64)s;
+              }
+              *(volatile u64 *)(base + fixes[i].slot) = val;
+              ok++;
+            }
+            __android_log_print(4, "FluxGOT", "fixups base=%p mprotect=%ld ok=%d bad=%d total=%d", (void *)base, mr, ok, bad, total);
+          }
+          __attribute__((visibility("default"))) long ExecuteProgram(const char *name, void *a, unsigned long b) {
+            apply_fixes();
+            __android_log_print(4, "FluxStub", "ExecuteProgram name=%s a=%p b=%lu", name ? name : "(null)", a, b);
+            return 1;
+          }
+          __attribute__((visibility("default"))) int JNI_OnLoad(void *vm, void *res) {
+            __android_log_print(4, "FluxStub", "pairip stub JNI_OnLoad");
+            return 0x00010006;
+          }
+          __attribute__((visibility("default"))) void JNI_OnUnload(void *vm, void *res) {}
+          '''
+          src = src.replace('/*ROWS*/', '\n'.join(rows))
+          open('boot/stub.c','w').write(src)
+          open('diag/unity-gotfix/stub-table.txt','w').write('entries=%d skipped=%d\n' % (len(entries), len(skipped)) + '\n'.join(rows) + '\n--skipped--\n' + '\n'.join(skipped) + '\n')
+          PY
+          aarch64-linux-gnu-gcc -shared -fPIC -nostdlib -O2 -ffreestanding -fno-builtin -Wl,-soname,libpairipcore.so -Wl,-z,max-page-size=16384 -o boot/lib/libpairipcore.so boot/stub.c
+          aarch64-linux-gnu-nm -D boot/lib/libpairipcore.so > diag/unity-gotfix/stub-syms.txt || true
+          ls -l boot/lib/libpairipcore.so
+          head -30 diag/unity-gotfix/stub-table.txt
+      - name: Patch decrypted libunity and stub APK
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix candidate
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" in.apk
+          python3 - <<'PY'
+          import base64, gzip, hashlib
+          from copy import copy
+          from zipfile import ZipFile
+          meta = dict(l.split('=', 1) for l in open('diag/unity-dec/dec.txt').read().splitlines() if '=' in l)
+          off = int(meta['file_off_start'], 16)
+          dec = gzip.decompress(base64.b64decode(open(meta['b64']).read()))
+          lines = ['dec_len=0x%x file_off=0x%x sha256=%s' % (len(dec), off, hashlib.sha256(dec).hexdigest())]
+          zin = ZipFile('in.apk')
+          raw = bytearray(zin.read('lib/arm64-v8a/libunity.so'))
+          assert off + len(dec) <= len(raw), 'dec too large'
+          raw[off:off+len(dec)] = dec
+          stub = open('boot/lib/libpairipcore.so', 'rb').read()
+          lines.append('stub_size=%d' % len(stub))
+          zout = ZipFile('out.apk', 'w', allowZip64=True)
+          for item in zin.infolist():
+              entry = copy(item)
+              entry.extra = b''
+              if item.filename == 'lib/arm64-v8a/libunity.so':
+                  zout.writestr(entry, bytes(raw))
+              elif item.filename == 'lib/arm64-v8a/libpairipcore.so':
+                  zout.writestr(entry, stub)
+              else:
+                  with zin.open(item) as r, zout.open(entry, 'w') as w:
+                      while True:
+                          chunk = r.read(1048576)
+                          if not chunk:
+                              break
+                          w.write(chunk)
+          zout.close()
+          zin.close()
+          open('diag/unity-gotfix/patch.txt', 'w').write('\n'.join(lines) + '\n')
+          print('\n'.join(lines))
+          PY
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -P 16 -f 4 out.apk aligned.apk
+          rm -f out.apk
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032301-gotfix.apk aligned.apk > diag/unity-gotfix/sign.log 2>&1
+            echo "sign with project keystore exit=$?" >> diag/unity-gotfix/sign.log
+          else
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Flux Rec Mobile" > diag/unity-gotfix/keytool.log 2>&1
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android --out candidate/FluxRec-Android-2026032301-gotfix.apk aligned.apk > diag/unity-gotfix/sign.log 2>&1
+            echo "sign with test keystore exit=$?" >> diag/unity-gotfix/sign.log
+          fi
+          rm -f fluxrec-key.jks aligned.apk in.apk
+          "$tools/apksigner" verify --verbose --print-certs candidate/FluxRec-Android-2026032301-gotfix.apk > candidate/signature.txt 2>&1 || true
+          (cd candidate && sha256sum FluxRec-Android-2026032301-gotfix.apk | tee SHA256SUMS.txt)
+          tail -20 diag/unity-gotfix/sign.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot-candidate
+          path: candidate/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot-build-logs
+          path: diag/unity-gotfix/
+          retention-days: 7
+      - name: Commit build logs
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/unity-gotfix || true
+          git commit -m 'Add unity GOT fixup build logs' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot-candidate
+          path: candidate-dl
+      - name: Pick candidate APK
+        run: |
+          set -euo pipefail
+          apk=$(find candidate-dl -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          ls -l candidate.apk
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+          test "$(docker exec control getprop ro.product.cpu.abilist)" = arm64-v8a
+      - name: Install and launch
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix
+          os() { docker exec --user 2000 control "$@"; }
+          session=$(os cmd package install-create | tr -dc '0-9')
+          [[ $session =~ ^[0-9]+$ ]]
+          docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s candidate.apk)" "$session" base.apk - < candidate.apk | tee diag/unity-gotfix/write.log
+          grep -q '^Success' diag/unity-gotfix/write.log
+          os cmd package install-commit "$session" | tee diag/unity-gotfix/install.log
+          grep -qx Success diag/unity-gotfix/install.log
+          os logcat -c -b all || true
+          timeout 90 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/unity-gotfix/start.log || true
+          sleep 75
+          os logcat -d -b crash > diag/unity-gotfix/crash.log || true
+          os logcat -d -b main -b system > diag/unity-gotfix/main.log || true
+          os dumpsys activity activities > diag/unity-gotfix/activities.log || true
+          os dumpsys activity exit-info "$PKG" > diag/unity-gotfix/exit.log || true
+          grep -E 'topResumedActivity|mResumedActivity' diag/unity-gotfix/activities.log || true
+          grep -Ei 'FluxGOT|FluxStub|VMRunner|pairip|ExecuteProgram|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|dlopen|JNI DETECTED|Unity' diag/unity-gotfix/crash.log diag/unity-gotfix/main.log | cut -c1-260 | head -200 || true
+      - name: Record verdict
+        if: always()
+        run: |
+          set +e
+          mkdir -p diag/unity-gotfix
+          out=diag/unity-gotfix/verdict.txt
+          : > "$out"
+          grep -E 'topResumedActivity|mResumedActivity' diag/unity-gotfix/activities.log >> "$out" 2>/dev/null
+          if grep -Eq 'ResumedActivity.*com[.]AgainstGravity[.]RecRoom/' diag/unity-gotfix/activities.log 2>/dev/null; then
+            echo 'PASS: game activity is foreground' >> "$out"
+          else
+            echo 'FAIL: game activity is not foreground' >> "$out"
+          fi
+          if grep -Fq 'APP CRASH' diag/unity-gotfix/exit.log 2>/dev/null; then
+            echo 'FAIL: app crash recorded' >> "$out"
+          fi
+          grep -Ei 'FluxGOT|FluxStub|Unity   :|UnsatisfiedLink|dlopen|pairip|ExecuteProgram|FATAL EXCEPTION|Fatal signal' diag/unity-gotfix/crash.log diag/unity-gotfix/main.log 2>/dev/null | cut -c1-240 | head -60 >> "$out"
+          cat "$out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot-test-report
+          path: diag/unity-gotfix/
+          retention-days: 7
+      - name: Commit test report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/unity-gotfix || true
+          git commit -m "Add unity GOT fixup test report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
