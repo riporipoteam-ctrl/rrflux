@@ -11,6 +11,7 @@ import {
 	getGift,
 	getPresence,
 	getProgression,
+	getProgressions,
 	getRoomById,
 	MAX_LEVEL,
 	searchAccounts,
@@ -1356,6 +1357,13 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			).bind(...ids).all<{ account_id: number }>().catch(() => ({ results: [] as { account_id: number }[] }))
 			linkedIds = new Set((linked.results ?? []).map((r) => r.account_id))
 		}
+		// Real level/XP per row (progression table; no row = level 1, 0 XP —
+		// the same default the game serves). Best-effort: a progression read
+		// failure must not blank the whole list.
+		const progressions = ids.length
+			? await getProgressions(c.env.DB, ids).catch(() => [])
+			: []
+		const progressionById = new Map(progressions.map((p) => [p.PlayerId, p]))
 		const accounts = results.map((r) => {
 			let a: Record<string, unknown> = {}
 			try { a = JSON.parse(r.data) } catch {}
@@ -1367,6 +1375,13 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				createdAt: typeof a.createdAt === 'string' ? a.createdAt : null,
 				lastLoginTime: typeof a.lastLoginTime === 'string' ? a.lastLoginTime : null,
 				online: onlineIds.has(r.account_id),
+				level: progressionById.get(r.account_id)?.Level ?? 1,
+				xp: progressionById.get(r.account_id)?.XP ?? 0,
+				// flux_social_links is the website SESSION table (rewritten on
+				// every website sign-in), so a row means "has signed in on the
+				// website", NOT "signed up on the website" — no signup-origin
+				// field is stored. `source` is kept for older clients only.
+				websiteLinked: linkedIds.has(r.account_id),
 				source: linkedIds.has(r.account_id) ? 'website' : 'game',
 				isDeveloper: a.isDeveloper === true,
 				isModerator: a.isModerator === true,
@@ -1390,18 +1405,23 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		let a: Record<string, unknown> = {}
 		try { a = JSON.parse(row.data) } catch {}
 		const str = (v: unknown) => (typeof v === 'string' ? v : null)
-		const [presence, roomsRes, roomCount, photosRes, photoCount, friendsRes, linked, progression] = await Promise.all([
+		const [presence, roomsRes, roomCount, photosRes, photoCount, friendsRes, friendCount, linked, progression] = await Promise.all([
 			getPresence(c.env.DB, accountId).catch(() => null),
 			pdb.prepare(`SELECT data, visits FROM room WHERE creator_account_id = ?1 AND is_dorm IS NOT 1 ORDER BY room_id DESC LIMIT 24`)
 				.bind(accountId).all<{ data: string; visits: number }>().catch(() => ({ results: [] as { data: string; visits: number }[] })),
 			pdb.prepare(`SELECT COUNT(*) AS n FROM room WHERE creator_account_id = ?1 AND is_dorm IS NOT 1`)
 				.bind(accountId).first<{ n: number }>().catch(() => null),
-			pdb.prepare(`SELECT data FROM image WHERE player_id = ?1 ORDER BY id DESC LIMIT 24`)
+			// json_extract, not the generated player_id/id columns: prod's image
+			// table may lack them (the accounts worker carries the same
+			// fallback), and a missing column here silently read as 0 photos.
+			pdb.prepare(`SELECT data FROM image WHERE json_extract(data, '$.PlayerId') = ?1 ORDER BY COALESCE(json_extract(data, '$.Id'), rowid) DESC LIMIT 24`)
 				.bind(accountId).all<{ data: string }>().catch(() => ({ results: [] as { data: string }[] })),
-			pdb.prepare(`SELECT COUNT(*) AS n FROM image WHERE player_id = ?1`)
+			pdb.prepare(`SELECT COUNT(*) AS n FROM image WHERE json_extract(data, '$.PlayerId') = ?1`)
 				.bind(accountId).first<{ n: number }>().catch(() => null),
 			pdb.prepare(`SELECT CASE WHEN requester_id = ?1 THEN target_id ELSE requester_id END AS fid FROM relationship WHERE relationship_type = 3 AND (requester_id = ?1 OR target_id = ?1) LIMIT 60`)
 				.bind(accountId).all<{ fid: number }>().catch(() => ({ results: [] as { fid: number }[] })),
+			pdb.prepare(`SELECT COUNT(*) AS n FROM relationship WHERE relationship_type = 3 AND (requester_id = ?1 OR target_id = ?1)`)
+				.bind(accountId).first<{ n: number }>().catch(() => null),
 			pdb.prepare(`SELECT account_id FROM flux_social_links WHERE account_id = ?1`)
 				.bind(accountId).first<{ account_id: number }>().catch(() => null),
 			getProgression(c.env.DB, accountId).catch(() => null),
@@ -1426,6 +1446,25 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		const currentRoomId = presence ? presenceRoomId((presence as { roomInstance?: unknown }).roomInstance) : null
 		const currentRoom = currentRoomId !== null ? await getRoomById(c.env.DB, currentRoomId).catch(() => null) : null
 		const lastLoginTime = str(a.lastLoginTime)
+		// Progression DTO keys are capitalised ({ PlayerId, Level, XP });
+		// reading `.level` here always missed, so every player showed "—".
+		// No progression row = nothing earned yet = level 1 / 0 XP, exactly
+		// what the game serves a new player.
+		const level = progression?.Level ?? 1
+		const xp = progression?.XP ?? 0
+		const setup = (a.setup ?? {}) as Record<string, unknown>
+		// lastLoginTime alone undercounts: accounts created through
+		// POST /account/create get no lastLoginTime until a later password/
+		// cached login, so a player who signed up and played read as
+		// "never played". Any in-game trace counts: presence, photos,
+		// rooms, friends, XP, the in-game-only birthday/avatar setup
+		// steps, or a recorded game device.
+		const everPlayed = Boolean(
+			lastLoginTime || presence || (photoCount?.n ?? 0) > 0 ||
+			(roomCount?.n ?? 0) > 0 || (friendCount?.n ?? 0) > 0 ||
+			xp > 0 || level > 1 || setup.avatar === true ||
+			setup.birthday === true || str(a.birthday) || str(a.deviceId)
+		)
 		return c.json({
 			success: true as const,
 			player: {
@@ -1438,17 +1477,22 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				createdAt: str(a.createdAt),
 				lastLoginTime,
 				online: presence !== null,
-				everPlayed: Boolean(lastLoginTime || presence || photos.length || rooms.length),
+				everPlayed,
+				// Session-table row = signed in on the website at some point,
+				// not signup origin (none is stored). `source` kept for older
+				// clients; new UI reads websiteLinked.
+				websiteLinked: linked !== null,
 				source: linked ? 'website' : 'game',
 				isDeveloper: a.isDeveloper === true,
 				isModerator: a.isModerator === true,
 				hasPlus: a.hasPlus === true,
-				level: progression && typeof (progression as { level?: unknown }).level === 'number' ? (progression as { level: number }).level : null,
+				level,
+				xp,
 				currentRoom: currentRoom ? { roomId: currentRoom.RoomId, name: currentRoom.Name, imageName: currentRoom.ImageName ?? null } : null,
 			},
 			rooms, roomCount: roomCount?.n ?? rooms.length,
 			photos, photoCount: photoCount?.n ?? photos.length,
-			friends, friendCount: friendIds.length,
+			friends, friendCount: friendCount?.n ?? friendIds.length,
 		})
 	})
 
