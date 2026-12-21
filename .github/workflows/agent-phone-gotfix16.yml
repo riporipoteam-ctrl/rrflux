@@ -1,0 +1,105 @@
+name: Agent phone gotfix16 libunity crash disasm
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix16.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot10-candidate
+          run-id: 50903480471
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Disassemble libunity crash
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix16 work
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu > /dev/null
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          unzip -o -q "$apk" 'lib/arm64-v8a/*.so' -d work
+          ls -l work/lib/arm64-v8a/ | tee diag/unity-gotfix16/libs.txt
+          python3 - <<'PY'
+          import re, subprocess, bisect
+          out = []
+          lib = 'work/lib/arm64-v8a/libunity.so'
+          def run(c):
+              return subprocess.run(c, shell=True, capture_output=True, text=True, errors='replace').stdout
+          out.append(run(f'aarch64-linux-gnu-readelf -lW {lib}'))
+          out.append(run(f'aarch64-linux-gnu-readelf -SW {lib}'))
+          out.append(run(f'aarch64-linux-gnu-readelf -dW {lib}'))
+          syms = run(f'aarch64-linux-gnu-readelf -sW {lib}')
+          pairs = []
+          for line in syms.splitlines():
+              p = line.split()
+              if len(p) >= 8 and re.fullmatch(r'[0-9a-f]{16}', p[1]) and p[6] != 'UND':
+                  try: a = int(p[1], 16)
+                  except ValueError: continue
+                  if a: pairs.append((a, p[7]))
+          pairs.sort()
+          keys = [a for a, n in pairs]
+          addrs = [0xd5dfe8, 0xd5e034, 0xd60b58, 0xd4b7f4, 0xd2cf8c, 0xd2b7c4, 0x728ecc, 0x83a3b4, 0x85067c, 0xa08848, 0xa094a4, 0xa0a7ec]
+          out.append('=== nearest dynsyms ===')
+          for a in addrs:
+              i = bisect.bisect_right(keys, a) - 1
+              if i >= 0:
+                  out.append('  0x%x <- 0x%x %s (+0x%x)' % (a, pairs[i][0], pairs[i][1], a - pairs[i][0]))
+              else:
+                  out.append('  0x%x no dynsym below' % a)
+          out.append('=== disasm crash function 0xd5dd00-0xd5e180 ===')
+          out.append(run(f'aarch64-linux-gnu-objdump -d --start-address=0xd5dd00 --stop-address=0xd5e180 {lib}'))
+          for a in [0xd60b58, 0xd4b7f4, 0xd2cf8c, 0xd2b7c4, 0x728ecc, 0x83a3b4, 0x85067c, 0xa08848, 0xa094a4, 0xa0a7ec]:
+              out.append('=== frame disasm around 0x%x ===' % a)
+              out.append(run(f'aarch64-linux-gnu-objdump -d --start-address=0x{a-0x60:x} --stop-address=0x{a+0x80:x} {lib}'))
+          hs = run('cat diag/unity-got2/hidden-slots.txt')
+          out.append('=== hidden slots near 0x193cce8 ===')
+          for l in hs.splitlines():
+              m = re.search(r'slot=0x([0-9a-f]+)', l)
+              if m and 0x193cc00 <= int(m.group(1), 16) <= 0x193ce00:
+                  out.append(l)
+          sl = [int(re.search(r'slot=0x([0-9a-f]+)', l).group(1), 16) for l in hs.splitlines() if 'slot=0x' in l]
+          sl.sort()
+          out.append('count=%d min=0x%x max=0x%x' % (len(sl), sl[0], sl[-1]))
+          rel = run(f'aarch64-linux-gnu-readelf -rW {lib}')
+          out.append('=== relocs 0x193cc** ===')
+          for l in rel.splitlines():
+              if '193cc' in l.lower():
+                  out.append(l)
+          data = open(lib, 'rb').read()
+          off = 0xd5e034 - 0x1000
+          out.append('pc file_off=0x%x bytes=%s' % (off, data[off:off+16].hex()))
+          open('diag/unity-gotfix16/disasm.txt', 'w').write('\n'.join(out) + '\n')
+          print('wrote', len(out), 'lines')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gotfix16-disasm
+          path: diag/unity-gotfix16/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/unity-gotfix16 || true
+          git commit -m "Add gotfix16 libunity crash disasm" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
