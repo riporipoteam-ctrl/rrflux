@@ -31,12 +31,14 @@ jobs:
           java -jar "$RUNNER_TEMP/apktool.jar" --version
       - name: Extract and inspect resources
         run: |
-          {
+          mkdir -p diag/phone/inspect2
+          exec > diag/phone/inspect2/inspect.txt 2>&1
           set +e
-          mkdir -p xapk-input base-apk diag/phone/inspect2
+          mkdir -p xapk-input base-apk
           curl -L --fail --retry 3 --retry-all-errors -o "$RUNNER_TEMP/phone.zip" "https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip"
           unzip -q -o "$RUNNER_TEMP/phone.zip" -d xapk-input
           xapk=$(find xapk-input -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          echo "xapk=$xapk"
           unzip -q -o "$xapk" '*.apk' -d base-apk
           ls -l base-apk
           BT="$ANDROID_HOME/build-tools/35.0.0"
@@ -51,6 +53,7 @@ jobs:
           echo "orig resdump lines=$(wc -l < "$RUNNER_TEMP/orig-res.txt")"
           tail -5 "$RUNNER_TEMP/orig-res.txt"
           java -jar "$RUNNER_TEMP/apktool.jar" d -f -o decoded "$base" > diag/phone/inspect2/apktool-d.log 2>&1
+          echo "apktool-d exit=$?"
           echo "== decoded res grep game_view"
           grep -rn "game_view_content_description" decoded/res 2>/dev/null | head -20
           echo "== public.xml game_view"
@@ -64,17 +67,19 @@ jobs:
           echo "== grep game_view in smali"
           grep -rn "game_view_content_description" decoded/smali* 2>/dev/null | head -20
           echo "== y0.smali"
-          for f in $(find decoded -path '*/com/unity3d/player/y0.smali' | head -3); do echo "-- $f"; sed -n '1,220p' "$f"; done
+          for f in $(find decoded -path '*/com/unity3d/player/y0.smali' | head -3); do echo "-- $f"; sed -n '1,240p' "$f"; done
           echo "== w.smali"
           for f in $(find decoded -path '*/com/unity3d/player/w.smali' | head -3); do echo "-- $f"; sed -n '1,140p' "$f"; done
           echo "== R string classes"
           for f in $(find decoded -path '*R$string.smali' | head -10); do echo "-- $f"; grep -n "game_view" "$f"; done
-          } > diag/phone/inspect2/inspect.txt 2>&1
+          exit 0
       - name: Rebuild and compare resources
         run: |
-          {
+          mkdir -p diag/phone/inspect2
+          exec > diag/phone/inspect2/rebuild.txt 2>&1
           set +e
           java -jar "$RUNNER_TEMP/apktool.jar" b decoded -o rebuilt.apk
+          echo "apktool-b exit=$?"
           BT="$ANDROID_HOME/build-tools/35.0.0"
           "$BT/aapt2" dump resources rebuilt.apk > "$RUNNER_TEMP/rebuilt-res.txt" 2>&1
           echo "rebuilt resdump lines=$(wc -l < "$RUNNER_TEMP/rebuilt-res.txt")"
@@ -82,7 +87,7 @@ jobs:
           grep -n -i "game_view" "$RUNNER_TEMP/rebuilt-res.txt" | head -10
           echo "== rebuilt resdump tail:"
           tail -5 "$RUNNER_TEMP/rebuilt-res.txt"
-          } > diag/phone/inspect2/rebuild.txt 2>&1
+          exit 0
       - name: Commit results
         if: always()
         run: |
