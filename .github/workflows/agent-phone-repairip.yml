@@ -145,6 +145,15 @@ jobs:
                       with target.open(entry, 'w') as dst:
                           dst.write(patch_axml(source.read(item)))
                       continue
+                  if not item.is_dir() and n.endswith('.so'):
+                      data = source.read(item)
+                      if b'libpairipcore.so\x00' in data:
+                          cnt = data.count(b'libpairipcore.so\x00')
+                          data = data.replace(b'libpairipcore.so\x00', b'liblog.so' + b'\x00' * (len(b'libpairipcore.so\x00') - len(b'liblog.so')))
+                          print('patched DT_NEEDED libpairipcore in %s x%d' % (item.filename, cnt))
+                      with target.open(entry, 'w') as dst:
+                          dst.write(data)
+                      continue
                   if not item.is_dir() and entry.compress_type == ZIP_STORED and n.startswith('assets/') and not n.endswith(keep):
                       entry.compress_type = ZIP_DEFLATED
                   with source.open(item) as src, target.open(entry, 'w') as dst:
