@@ -26,7 +26,7 @@ jobs:
           repository: riporipoteam-ctrl/rrflux
           github-token: ${{ github.token }}
           path: cand
-      - name: Disassemble crash path
+      - name: Disassemble plt and got
         run: |
           set -euo pipefail
           mkdir -p diag/unity-patch
@@ -35,30 +35,34 @@ jobs:
           unzip -p "$apk" lib/arm64-v8a/libunity.so > libunity.so
           ls -l libunity.so
           {
-            echo '=== disasm 0x62d600..0x62d700 ==='
-            aarch64-linux-gnu-objdump -d --start-address=0x62d600 --stop-address=0x62d700 libunity.so | tail -n +7
-            echo '=== disasm 0x18b27a0..0x18b28a0 ==='
-            aarch64-linux-gnu-objdump -d --start-address=0x18b27a0 --stop-address=0x18b28a0 libunity.so | tail -n +7
-            echo '=== syms near 0x18b2840 ==='
-            aarch64-linux-gnu-readelf -sW libunity.so | awk '{v=$2; if (v ~ /^[0-9a-f]+$/) { n=strtonum("0x" v); if (n >= 0x18b1000 && n <= 0x18b9900) print $0 } }' | head -60
-            echo '=== relocs mentioning 18b9870 ==='
-            aarch64-linux-gnu-readelf -rW libunity.so | grep -i '18b9870' | head -40
-            echo '=== relocs for r_offset near 0x18b2840 region ==='
-            aarch64-linux-gnu-readelf -rW libunity.so | awk '{ off=strtonum("0x" $1); } NR>0 { print }' | head -5
-            echo '=== relocs with r_offset in 0x18b27a0..0x18b28a0 ==='
-            aarch64-linux-gnu-readelf -rW libunity.so | awk '{o=$1; if (o ~ /^[0-9a-f]+$/) { n=strtonum("0x" o); if (n >= 0x18b27a0 && n < 0x18b28a0) print } }' | head -40
-            echo '=== relocs in 0x62d600..0x62d700 ==='
-            aarch64-linux-gnu-readelf -rW libunity.so | awk '{o=$1; if (o ~ /^[0-9a-f]+$/) { n=strtonum("0x" o); if (n >= 0x62d600 && n < 0x62d700) print } }' | head -20
-            echo '=== dynsym main/plt-like symbols ==='
-            aarch64-linux-gnu-readelf -sW libunity.so | grep -E ' (bl|plt|stub|tramp)' | head -20
+            echo '=== disasm plt0 0x18b9860..0x18b98a0 ==='
+            aarch64-linux-gnu-objdump -D --start-address=0x18b9860 --stop-address=0x18b98a0 libunity.so | tail -n +7
+            echo '=== disasm dladdr plt entry 0x18b9df0..0x18b9e30 ==='
+            aarch64-linux-gnu-objdump -D --start-address=0x18b9df0 --stop-address=0x18b9e30 libunity.so | tail -n +7
+            echo '=== dynamic flags ==='
+            aarch64-linux-gnu-readelf -dW libunity.so | grep -Ei 'BIND_NOW|FLAGS|PLTGOT|JMPREL|PLTRELSZ|RELASZ'
+            echo '=== reloc at 0x193cc50 ==='
+            aarch64-linux-gnu-readelf -rW libunity.so | grep -i '^000000000193cc50' || true
+            echo '=== rela.plt header and first entries ==='
+            aarch64-linux-gnu-readelf -rW libunity.so | grep -A8 '\.rela\.plt' | head -20
+            echo '=== file bytes at got slot (off 0x193bc50) ==='
+            xxd -s 0x193bc50 -l 32 libunity.so
+            echo '=== file bytes at plt0 (off 0x18b8870) ==='
+            xxd -s 0x18b8870 -l 64 libunity.so
+            echo '=== file bytes at plt dladdr entry (off 0x18b8e10) ==='
+            xxd -s 0x18b8e10 -l 32 libunity.so
+            echo '=== dynsym containing dladdr ==='
+            aarch64-linux-gnu-readelf -sW libunity.so | grep -i dladdr || true
+            echo '=== dynamic NEEDED ==='
+            aarch64-linux-gnu-readelf -dW libunity.so | grep NEEDED
           } > diag/unity-patch/disasm.txt 2>&1 || true
-          sed -n '1,200p' diag/unity-patch/disasm.txt
+          sed -n '1,220p' diag/unity-patch/disasm.txt
       - name: Commit disasm
         if: always()
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add diag/unity-patch/disasm.txt || true
-          git commit -m 'Add libunity crash-path disasm' || true
+          git commit -m 'Add libunity plt/got disasm' || true
           git pull --rebase --autostash || true
           for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
