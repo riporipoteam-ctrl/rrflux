@@ -1,0 +1,2 @@
+  mCurrentFocus=Window{36de48d u0 ImmersiveModeConfirmation}
+  mFocusedApp=ActivityRecord{705bf99 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity t8}
