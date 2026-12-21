@@ -1,0 +1,47 @@
+12-21 21:38:15.335  1853  1853 I FluxGOT : unity fixups base=0xe9096729f000 mprotect=0 ok=200 bad=0 total=200
+12-21 21:38:15.337  1853  1853 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffc0f14f40 b=1
+12-21 21:38:15.376  1853  1853 I FluxGOT : il2cpp fixups base=0xe90930c9f000 mprotect=0 ok=200 bad=0 total=200
+12-21 21:38:15.376  1853  1853 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xffffc0f14f40 b=1
+12-21 21:38:17.798  1853  1907 E CRASH   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-21 21:38:17.798  1853  1907 E CRASH   : Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-21 21:38:17.799  1853  1907 E CRASH   : Build fingerprint: 'Must use __system_property_read_callback() to read'
+12-21 21:38:17.799  1853  1907 E CRASH   : Revision: '0'
+12-21 21:38:17.799  1853  1907 E CRASH   : ABI: 'arm64'
+12-21 21:38:17.799  1853  1907 E CRASH   : Timestamp: 2026-12-21 21:38:17.799047562+0000
+12-21 21:38:17.799  1853  1907 E CRASH   : pid: 1853, tid: 1907, name: UnityMain  >>> com.AgainstGravity.RecRoom <<<
+12-21 21:38:17.799  1853  1907 E CRASH   : uid: 10087
+12-21 21:38:17.799  1853  1907 E CRASH   : signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr --------
+12-21 21:38:17.799  1853  1907 E CRASH   :     x0  000000000e2249a0  x1  0000000000000001  x2  b400e90b684c72c0  x3  0000e908f2c31d00
+12-21 21:38:17.799  1853  1907 E CRASH   :     x4  0000e908f2c31e08  x5  0000e908f2c31de0  x6  07091c00ed061a6f  x7  6863006574794201
+12-21 21:38:17.799  1853  1907 E CRASH   :     x8  0000e9094c3a5000  x9  0000e9093722e421  x10 0000e9093bf1506c  x11 0000000000000000
+12-21 21:38:17.799  1853  1907 E CRASH   :     x12 0000000000000018  x13 0000000000000002  x14 0000000000000065  x15 0000000000000000
+12-21 21:38:17.799  1853  1907 E CRASH   :     x16 0000e9094b7a3198  x17 0000e90ca18e3090  x18 0000e909646d4000  x19 0000e9094bbd7bf8
+12-21 21:38:17.799  1853  1907 E CRASH   :     x20 0000e9094c370000  x21 0000e908f061bc70  x22 0000000000000000  x23 0000e9094bbfc640
+12-21 21:38:17.799  1853  1907 E CRASH   :     x24 0000e9094c381000  x25 0000e9094bc06cc8  x26 0000000010380011  x27 000000000000004b
+12-21 21:38:17.799  1853  1907 E CRASH   :     x28 00000000ffffffff  x29 0000e90964ffa000
+12-21 21:38:17.799  1853  1907 E CRASH   :     lr  0000e9093bf15070  sp  0000e90964ff9e90  pc  0000e9093bf14d8c  pst 0000000060001000
+12-21 21:38:17.799  1853  1907 E CRASH   : backtrace:
+12-21 21:38:17.799  1853  1907 E CRASH   :       #00 pc 000000000b275d8c  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #01 pc 000000000b27606c  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #02 pc 000000000b22a580  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #03 pc 0000000011dbf88c  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #04 pc 000000000b43fe8c  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #05 pc 0000000011491dc8  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #06 pc 00000000170f7570  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #07 pc 0000000016f8d438  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #08 pc 000000000b287cc8  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #09 pc 000000000b287c14  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #10 pc 000000000b2861a4  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #11 pc 000000000b265990  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #12 pc 000000000b275cf8  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #13 pc 000000000b2875e8  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #14 pc 000000000b2268f8  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libil2cpp.so (il2cpp_init+28) (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #15 pc 0000000000977c68  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libunity.so (BuildId: b02fc828bbb0f7f66317970ad63b52da9597c795)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #16 pc 0000000000a086f8  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libunity.so (BuildId: b02fc828bbb0f7f66317970ad63b52da9597c795)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #17 pc 0000000000a094a4  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libunity.so (BuildId: b02fc828bbb0f7f66317970ad63b52da9597c795)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #18 pc 0000000000a0a7ec  /data/app/~~0taWyNaQBAbTioig_zH90Q==/com.AgainstGravity.RecRoom-lCQfUHE9SCpcGHSSP4H6bQ==/lib/arm64/libunity.so (BuildId: b02fc828bbb0f7f66317970ad63b52da9597c795)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #19 pc 0000000000227430  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #20 pc 000000000020a330  /apex/com.android.art/lib64/libart.so (nterp_helper+4016) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 21:38:17.799  1853  1907 E CRASH   :       #21 pc 000000000055af2c  /system/framework/arm64/boot-framework.oat (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-21 21:38:17.920  1853  1907 E CRASH   : Tombstone written to: /storage/emulated/0/Android/data/com.AgainstGravity.RecRoom/files/tombstone_00
+12-21 21:38:17.920  1853  1907 E CRASH   : Forwarding signal 11
