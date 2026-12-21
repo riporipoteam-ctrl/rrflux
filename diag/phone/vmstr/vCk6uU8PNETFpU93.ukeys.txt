@@ -1,1 +1,2 @@
-Error: IOError(Os { code: 36, kind: InvalidFilename, message: "File name too long" })
+0x00a06b: C
+0x00ebb1: p
