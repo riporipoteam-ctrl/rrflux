@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Wrapper around pairip_pack.py: PairIP is stubbed out, the app's real
-Application class is restored in the manifest and some diagnostics about the
-PairIP payload are written next to the other patch logs.
+"""Wrapper around pairip_pack.py: run PairIP startup and restore the PairIP application.
 
 patch_pairip.py writes the stub to <work>/libpairipcore-stub.so next to the
 patched base APK; the original packer copies the ARM split straight from the
 XAPK, so the stub has to be injected here while repacking. The apktool-decoded
 tree from patch_pairip.py is still around next to the patched base APK, so the
-StartupLauncher smali is made a no-op, the manifest switched back to the real
-Application class and the base APK rebuilt before packing.
+manifest is switched back to com.pairip.application.Application and the base
+APK rebuilt before packing, which lets VMRunner load libpairipcore.so and run
+the PairIP startup program before the game starts.
 """
 from __future__ import annotations
 
@@ -126,27 +125,13 @@ def fix_manifest_application(decoded: Path) -> None:
         return
     text = manifest.read_text(encoding="utf-8", errors="replace")
     current = 'android:name="android.app.Application"'
-    if current not in text:
-        print("app class: manifest application is not android.app.Application; leaving", flush=True)
-        return
-    super_name = None
-    for smali in sorted(decoded.glob("smali*")):
-        app = smali / "com/pairip/application/Application.smali"
-        if app.is_file():
-            m = re.search(r"^\.super L([^;]+);", app.read_text(encoding="utf-8", errors="replace"), re.M)
-            if m:
-                super_name = m.group(1)
-            break
-    if not super_name:
-        print("app class: pairip Application smali/super not found", flush=True)
-        return
-    if super_name in ("android/app/Application", "java/lang/Object"):
-        print(f"app class: pairip Application super is {super_name}; keeping android.app.Application", flush=True)
-        return
-    dotted = super_name.replace("/", ".")
-    text = text.replace(current, f'android:name="{dotted}"')
-    manifest.write_text(text, encoding="utf-8")
-    print(f"app class: manifest application -> {dotted}", flush=True)
+    target = 'android:name="com.pairip.application.Application"'
+    if current in text:
+        text = text.replace(current, target)
+        manifest.write_text(text, encoding="utf-8")
+        print("app class: manifest application -> com.pairip.application.Application (restore PairIP startup)", flush=True)
+    else:
+        print("app class: manifest application already not android.app.Application; leaving", flush=True)
 
 
 def patch_startup_launcher(patched_base: Path) -> Path:
@@ -157,29 +142,33 @@ def patch_startup_launcher(patched_base: Path) -> Path:
         print("startup-launcher patch skipped: decoded/apktool/java missing", flush=True)
         return patched_base
     for smali in sorted(decoded.glob("smali*")):
-        target = smali / "com/pairip/StartupLauncher.smali"
-        if not target.is_file():
-            continue
-        text = target.read_text(encoding="utf-8")
-        match = re.search(r"\.method [^\n]*\blaunch\b[^\n]*\n.*?\n\.end method", text, re.S)
-        if match is None:
-            print("startup-launcher: launch method not found", flush=True)
-            return patched_base
-        header = match.group(0).splitlines()[0].strip()
-        if not header.endswith(")V"):
-            print(f"startup-launcher: launch does not return void: {header}", flush=True)
-            return patched_base
-        replacement = header + "\n    .locals 0\n\n    return-void\n.end method"
-        target.write_text(text[: match.start()] + replacement + text[match.end():], encoding="utf-8")
-        print(f"startup-launcher: {target} launch -> no-op", flush=True)
-        out = patched_base.with_name(patched_base.stem + "-nostartup" + patched_base.suffix)
-        if out.exists():
-            out.unlink()
-        subprocess.run([java, "-jar", str(apktool), "b", str(decoded), "-o", str(out)], check=True)
-        print(f"startup-launcher: rebuilt {out} ({out.stat().st_size} bytes)", flush=True)
-        return out
-    print("startup-launcher: StartupLauncher.smali not found", flush=True)
-    return patched_base
+        vm = smali / "com/pairip/VMRunner.smali"
+        if vm.is_file():
+            text = vm.read_text(encoding="utf-8")
+            old = '.field private static loggingEnabled:Ljava/lang/String; = "false"'
+            new = '.field private static loggingEnabled:Ljava/lang/String; = "true"'
+            if old in text:
+                vm.write_text(text.replace(old, new, 1), encoding="utf-8")
+                print("vmrunner: loggingEnabled -> true", flush=True)
+            else:
+                print("vmrunner: loggingEnabled field not found", flush=True)
+            break
+    startup = None
+    for smali in sorted(decoded.glob("smali*")):
+        cand = smali / "com/pairip/StartupLauncher.smali"
+        if cand.is_file():
+            startup = cand
+            break
+    if startup:
+        print(f"startup-launcher: kept active in {startup}", flush=True)
+    else:
+        print("startup-launcher: StartupLauncher.smali not found", flush=True)
+    out = patched_base.with_name(patched_base.stem + "-startup" + patched_base.suffix)
+    if out.exists():
+        out.unlink()
+    subprocess.run([java, "-jar", str(apktool), "b", str(decoded), "-o", str(out)], check=True)
+    print(f"startup-launcher: rebuilt {out} ({out.stat().st_size} bytes)", flush=True)
+    return out
 
 
 def main() -> None:
