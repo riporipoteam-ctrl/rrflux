@@ -1,0 +1,303 @@
+name: Agent phone translated PairIP stub test
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - '.github/workflows/agent-phone-repairip-stub.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
+      - name: Download translated candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p cand
+          gh release download fluxrec-android-phone-v1 --pattern 'part-*' --dir cand --clobber
+          cat cand/part-* > candidate.apk
+          rm -rf cand
+          ls -l candidate.apk
+          unzip -l candidate.apk | grep -Ei 'pairip|classes[0-9]*\.dex|lib/arm64' | head -30 || true
+      - name: Build no-op PairIP stub dex
+        run: |
+          set -euo pipefail
+          mkdir -p boot/src/com/pairip/application boot/src/com/pairip/licensecheck boot/classes
+          cat > boot/src/com/pairip/VMRunner.java <<'EOF'
+          package com.pairip;
+
+          import android.content.Context;
+          import android.util.Log;
+          import java.util.concurrent.Future;
+
+          public class VMRunner {
+              private static Context context = null;
+              private static Future job = null;
+              private static String apkPath = null;
+              private static String loggingEnabled = "true";
+              private static int versionCode = 0x16d120e;
+              public static void setContext(Context c) { context = c; }
+              public static Context getContext() { return context; }
+              public static Future getJob() { return job; }
+              public static boolean isDebuggingEnabled() { return true; }
+              public static Object executeVM(byte[] vmCode, Object[] args) {
+                  Log.i("FluxStub", "executeVM stub bytes=" + (vmCode == null ? -1 : vmCode.length));
+                  return null;
+              }
+              public static Object invoke(String vmByteCodeFile, Object[] args) {
+                  Log.i("FluxStub", "invoke stub " + vmByteCodeFile);
+                  return null;
+              }
+              public static Runnable createInvokeRunnable(final String name, final Object[] args) {
+                  return new Runnable() { public void run() { invoke(name, args); } };
+              }
+              public static class VMRunnerException extends RuntimeException {
+                  public VMRunnerException(String m) { super(m); }
+                  public VMRunnerException(String m, Throwable t) { super(m, t); }
+              }
+          }
+          EOF
+          cat > boot/src/com/pairip/StartupLauncher.java <<'EOF'
+          package com.pairip;
+
+          public final class StartupLauncher {
+              private StartupLauncher() {}
+              public static synchronized void launch() {}
+          }
+          EOF
+          cat > boot/src/com/pairip/SignatureCheck.java <<'EOF'
+          package com.pairip;
+
+          import android.content.Context;
+
+          public class SignatureCheck {
+              public static void verifyIntegrity(Context context) {}
+              public static boolean verifySignatureMatches(String sig) { return true; }
+              public static class SignatureTamperedException extends RuntimeException {
+                  public SignatureTamperedException(String m) { super(m); }
+              }
+          }
+          EOF
+          cat > boot/src/com/pairip/VmDecryptor.java <<'EOF'
+          package com.pairip;
+
+          public class VmDecryptor {
+              public VmDecryptor() {}
+              public byte[] decrypt(byte[] encryptedBytecode, int versionCode, boolean isDebuggingEnabled) {
+                  return encryptedBytecode;
+              }
+          }
+          EOF
+          cat > boot/src/com/pairip/Utils.java <<'EOF'
+          package com.pairip;
+
+          import java.util.concurrent.ThreadFactory;
+
+          public final class Utils {
+              private Utils() {}
+              public static ThreadFactory createThreadFactory(final boolean isDaemon, final int priority) {
+                  return new ThreadFactory() {
+                      public Thread newThread(Runnable r) {
+                          Thread t = new Thread(r);
+                          t.setDaemon(isDaemon);
+                          t.setPriority(priority);
+                          return t;
+                      }
+                  };
+              }
+          }
+          EOF
+          cat > boot/src/com/pairip/InitContextProvider.java <<'EOF'
+          package com.pairip;
+
+          import android.content.Context;
+
+          public class InitContextProvider {
+              public static Context tryToCreateContextForBindingApp() { return null; }
+          }
+          EOF
+          cat > boot/src/com/pairip/application/Application.java <<'EOF'
+          package com.pairip.application;
+
+          public class Application extends android.app.Application {}
+          EOF
+          javac -source 8 -target 8 -bootclasspath "$ANDROID_HOME/platforms/android-35/android.jar" -d boot/classes $(find boot/src -name '*.java')
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 24 --lib "$ANDROID_HOME/platforms/android-35/android.jar" --output boot $(find boot/classes -name '*.class')
+          ls -l boot/classes.dex
+      - name: Repack with stub dex and without libpairipcore
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from copy import copy
+          from shutil import copyfileobj
+          from zipfile import ZipFile
+          skip = {'lib/arm64-v8a/libpairipcore.so', 'classes3.dex'}
+          with ZipFile('candidate.apk') as src, ZipFile('stub.apk', 'w', allowZip64=False) as dst:
+              for item in src.infolist():
+                  if item.filename in skip:
+                      print('skipped', item.filename)
+                      continue
+                  entry = copy(item)
+                  entry.extra = b''
+                  with src.open(item) as r, dst.open(entry, 'w') as w:
+                      copyfileobj(r, w, 1024 * 1024)
+              dst.write('boot/classes.dex', 'classes3.dex')
+          print('repacked')
+          PY
+          ls -l stub.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p candidate diag/stub
+          "$tools/zipalign" -P 16 -f 4 stub.apk aligned.apk
+          rm -f stub.apk
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032301-stub.apk aligned.apk > diag/stub/sign.log 2>&1
+            echo "sign with project keystore exit=$?" >> diag/stub/sign.log
+            echo project-keystore > diag/stub/sign-mode.log
+          else
+            echo 'project keystore secrets absent; using generated test key' > diag/stub/sign-mode.log
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Flux Rec Mobile" > diag/stub/keytool.log 2>&1
+            "$tools/apksigner" sign --ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android --out candidate/FluxRec-Android-2026032301-stub.apk aligned.apk > diag/stub/sign.log 2>&1
+            echo "sign with test keystore exit=$?" >> diag/stub/sign.log
+          fi
+          rm -f fluxrec-key.jks aligned.apk
+          "$tools/apksigner" verify --verbose --print-certs candidate/FluxRec-Android-2026032301-stub.apk > candidate/signature.txt 2>&1 || true
+          "$tools/aapt2" dump xmltree candidate/FluxRec-Android-2026032301-stub.apk --file AndroidManifest.xml > diag/stub/manifest-tree.txt 2>&1 || true
+          grep -nE 'E: application|android.app.Application|com.pairip' diag/stub/manifest-tree.txt | head -10 || true
+          unzip -l candidate/FluxRec-Android-2026032301-stub.apk | grep -Ei 'pairip|classes[0-9]*\.dex|lib/arm64' | head -20 > candidate/apk-entries.txt 2>&1 || true
+          cat candidate/apk-entries.txt
+          (cd candidate && sha256sum FluxRec-Android-2026032301-stub.apk | tee SHA256SUMS.txt)
+          tail -20 diag/stub/sign.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fluxrec-phone-stub-candidate
+          path: candidate/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stub-build-logs
+          path: diag/stub/
+          retention-days: 7
+      - name: Commit build logs
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag/stub || true
+          git commit -m 'Add translated PairIP stub build logs' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxrec-phone-stub-candidate
+          path: candidate-dl
+      - name: Pick candidate APK
+        run: |
+          set -euo pipefail
+          apk=$(find candidate-dl -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          ls -l candidate.apk
+      - name: Start offline ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 "$IMAGE"
+          docker run -d --privileged --network none --name control "$IMAGE" androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+          test "$(docker exec control getprop ro.product.cpu.abilist)" = arm64-v8a
+      - name: Install and launch
+        run: |
+          set -euo pipefail
+          mkdir -p diag/stub
+          os() { docker exec --user 2000 control "$@"; }
+          session=$(os cmd package install-create | tr -dc '0-9')
+          [[ $session =~ ^[0-9]+$ ]]
+          docker exec -i --user 2000 control cmd package install-write -S "$(stat -c %s candidate.apk)" "$session" base.apk - < candidate.apk | tee diag/stub/write.log
+          grep -q '^Success' diag/stub/write.log
+          os cmd package install-commit "$session" | tee diag/stub/install.log
+          grep -qx Success diag/stub/install.log
+          docker exec control sh -c 'ls -l /data/app/*/com.AgainstGravity.RecRoom*/lib/arm64' | tee diag/stub/libs.log || true
+          os logcat -c -b all || true
+          timeout 90 docker exec --user 2000 control am start -W -n "$PKG/com.againstgravity.recroom.GooglePlayNativeActivity" | tee diag/stub/start.log || true
+          sleep 75
+          os logcat -d -b crash > diag/stub/crash.log || true
+          os logcat -d -b main -b system > diag/stub/main.log || true
+          os dumpsys activity activities > diag/stub/activities.log || true
+          os dumpsys activity exit-info "$PKG" > diag/stub/exit.log || true
+          grep -E 'topResumedActivity|mResumedActivity' diag/stub/activities.log || true
+          grep -Ei 'FluxStub|VMRunner|pairip|ExecuteProgram|FATAL EXCEPTION|Fatal signal|UnsatisfiedLink|AndroidRuntime|ClassNotFound|dlopen|JNI DETECTED' diag/stub/crash.log diag/stub/main.log | cut -c1-260 | head -200 || true
+          os screencap -p /sdcard/screen.png || true
+          docker cp control:/sdcard/screen.png diag/stub/screen.png || true
+      - name: Record verdict
+        if: always()
+        run: |
+          set +e
+          mkdir -p diag/stub
+          out=diag/stub/verdict.txt
+          : > "$out"
+          grep -E 'topResumedActivity|mResumedActivity' diag/stub/activities.log >> "$out" 2>/dev/null
+          if grep -Eq 'ResumedActivity.*com\.AgainstGravity\.RecRoom/' diag/stub/activities.log 2>/dev/null; then
+            echo 'PASS: translated game activity is foreground' >> "$out"
+          else
+            echo 'FAIL: game activity is not foreground' >> "$out"
+          fi
+          if grep -Fq 'APP CRASH' diag/stub/exit.log 2>/dev/null; then
+            echo 'FAIL: app crash recorded' >> "$out"
+          fi
+          grep -Ei 'UnsatisfiedLink|dlopen|pairip|FluxStub|FATAL EXCEPTION|Fatal signal' diag/stub/crash.log diag/stub/main.log 2>/dev/null | cut -c1-240 | head -20 >> "$out"
+          cat "$out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: repairip-stub-test-report
+          path: diag/stub/
+          retention-days: 7
+      - name: Commit test report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/stub || true
+          git commit -m "Add translated PairIP stub test report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
