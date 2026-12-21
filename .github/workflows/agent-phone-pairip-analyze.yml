@@ -26,8 +26,9 @@ jobs:
       - name: Install apktool
         run: |
           set -euo pipefail
-          url=$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(a["browser_download_url"] for a in d["assets"] if a["name"].endswith(".jar") and "apktool" in a["name"].lower()))')
-          curl -fsSL "$url" -o "$RUNNER_TEMP/apktool.jar"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/apktool.jar" https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar
+          ls -l "$RUNNER_TEMP/apktool.jar"
+          java -jar "$RUNNER_TEMP/apktool.jar" --version
       - name: Download XAPK splits
         run: |
           set -euo pipefail
