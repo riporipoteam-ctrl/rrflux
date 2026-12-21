@@ -1,0 +1,160 @@
+name: Agent phone gotfix19 classify libunity diffs
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix19.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot10-candidate
+          run-id: 50903480471
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Find gotfix17 run id
+        id: find
+        run: |
+          set -euo pipefail
+          rid=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/riporipoteam-ctrl/rrflux/actions/workflows/agent-phone-gotfix17.yml/runs?per_page=1&branch=agent/android-phone-patch" | python3 -c "import sys,json; print(json.load(sys.stdin)['workflow_runs'][0]['id'])")
+          echo "run_id=$rid" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot17-rwdiff
+          run-id: ${{ steps.find.outputs.run_id }}
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: rwdiff
+      - name: Classify diffs
+        run: |
+          set -euo pipefail
+          mkdir -p diag/libunity-rwdiff-class work
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          unzip -o -q "$apk" 'lib/arm64-v8a/libunity.so' -d work
+          python3 - <<'PY'
+          import os, struct, subprocess
+          L='work/lib/arm64-v8a/libunity.so'
+          fb=open(L,'rb').read()
+          maps=open('rwdiff/maps.txt').read().splitlines()
+          allr=[]; uni=[]
+          for line in maps:
+              p=line.split()
+              if len(p)>=5:
+                  a,b=[int(x,16) for x in p[0].split('-')]
+                  nm=p[5] if len(p)>5 else 'anon'
+                  allr.append((a,b,nm))
+                  if len(p)>=6 and 'libunity.so' in p[5]:
+                      uni.append((a,b,int(p[2],16),p[1]))
+          base=min(a-o for a,b,o,per in uni)
+          def where(v):
+              for a,b,nm in allr:
+                  if a<=v<b: return nm
+              return None
+          relo=set()
+          p=subprocess.Popen(['readelf','-rW',L],stdout=subprocess.PIPE,text=True)
+          for line in p.stdout:
+              q=line.split()
+              if len(q)>=3 and len(q[0])==16 and q[2].startswith('R_AARCH64'):
+                  try: relo.add(int(q[0],16))
+                  except ValueError: pass
+          p.wait()
+          def classify(v):
+              if base <= v < base + len(fb) + 0x2000000: return 'ptr_unity'
+              if where(v) is not None: return 'ptr_map'
+              lo=v & 0xffffffff; hi=v >> 32
+              if v==0: return 'zero'
+              if lo < 0x100000 and hi < 0x100000: return 'pair32'
+              if v < (1<<32): return 'small32'
+              return 'other'
+          def randfile(fv):
+              bs=struct.pack('<Q',fv)
+              return bs.count(0)==0 and len(set(bs))>=6
+          out=[]
+          for idx,(a,b,o,per) in enumerate(uni):
+              if 'x' in per: continue
+              f='rwdiff/seg%d.bin'%idx
+              if not os.path.exists(f): continue
+              d=open(f,'rb').read()
+              if len(d)!=b-a: continue
+              diffs=[]
+              for i in range(0,(len(d)//8)*8,8):
+                  fo=o+i
+                  if fo+8>len(fb): continue
+                  lv=struct.unpack_from('<Q',d,i)[0]
+                  fv=struct.unpack_from('<Q',fb,fo)[0]
+                  if lv==fv: continue
+                  va=a-base+i
+                  if va in relo: continue
+                  diffs.append((va,fv,lv,classify(lv),randfile(fv)))
+              if idx==0:
+                  out.append('seg0 diffs=%d randfile=%d' % (len(diffs), sum(1 for x in diffs if x[4])))
+                  for va,fv,lv,c,rf in diffs[:60]:
+                      out.append('  seg0 va=0x%x file=0x%016x live=0x%016x %s rf=%d' % (va,fv,lv,c,rf))
+              if idx!=5: continue
+              from collections import Counter
+              cc=Counter(c for _,_,_,c,_ in diffs)
+              rc=Counter(c for _,_,_,c,rf in diffs if rf)
+              pc=Counter(c for _,_,_,c,rf in diffs if not rf)
+              out.append('seg5 diffs=%d randfile=%d plainfile=%d' % (len(diffs), sum(1 for x in diffs if x[4]), sum(1 for x in diffs if not x[4])))
+              out.append('  randfile classes: %s' % rc.most_common())
+              out.append('  plainfile classes: %s' % pc.most_common())
+              # page histogram randfile
+              pages={}
+              for va,fv,lv,c,rf in diffs:
+                  pg=va & ~0xfff
+                  rec=pages.setdefault(pg,[0,0])
+                  rec[0]+=1
+                  if rf: rec[1]+=1
+              out.append('page: diffs randfile')
+              for pg in sorted(pages):
+                  out.append('  %x %d %d' % (pg,pages[pg][0],pages[pg][1]))
+              # clusters of randfile diffs (gap<=64 bytes)
+              rf=[(va,fv,lv,c) for va,fv,lv,c,flag in diffs if flag]
+              clusters=[]
+              cur=None
+              for va,fv,lv,c in rf:
+                  if cur and va <= cur[1]+64:
+                      cur[1]=va; cur[2].append((va,fv,lv,c))
+                  else:
+                      cur=[va,va,[(va,fv,lv,c)]]; clusters.append(cur)
+              out.append('randfile clusters=%d (qwords>=4 shown):' % len(clusters))
+              for st,en,items in clusters:
+                  if len(items) < 4: continue
+                  cc2=Counter(c for _,_,_,c in items)
+                  out.append('  cluster 0x%x-0x%x n=%d %s' % (st,en,len(items),cc2.most_common()))
+                  for va,fv,lv,c in items[:6]:
+                      out.append('    va=0x%x file=0x%016x live=0x%016x %s' % (va,fv,lv,c))
+              small=[c for c in clusters if len(c[2])<4]
+              out.append('randfile small clusters qwords total=%d' % sum(len(c[2]) for c in small))
+          open('diag/libunity-rwdiff-class/summary.txt','w').write('\n'.join(out)+'\n')
+          print('\n'.join(out))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gotfix19-class
+          path: diag/libunity-rwdiff-class/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/libunity-rwdiff-class || true
+          git commit -m "Add libunity rwdiff class report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
