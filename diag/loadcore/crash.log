@@ -1,0 +1,35 @@
+--------- beginning of crash
+12-21 16:37:22.193  1836  1836 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1836 (Gravity.RecRoom), pid 1836 (Gravity.RecRoom)
+12-21 16:37:22.273  1855  1855 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-21 16:37:22.273  1855  1855 F DEBUG   : Build fingerprint: 'redroid/redroid_arm64_only/redroid_arm64_only:14/UD2A.240505.001.W1/eng.frank.20240527.152423:userdebug/test-keys'
+12-21 16:37:22.273  1855  1855 F DEBUG   : Revision: '0'
+12-21 16:37:22.273  1855  1855 F DEBUG   : ABI: 'arm64'
+12-21 16:37:22.273  1855  1855 F DEBUG   : Timestamp: 2026-12-21 16:37:22.211111189+0000
+12-21 16:37:22.273  1855  1855 F DEBUG   : Process uptime: 1s
+12-21 16:37:22.273  1855  1855 F DEBUG   : Cmdline: com.AgainstGravity.RecRoom
+12-21 16:37:22.273  1855  1855 F DEBUG   : pid: 1836, tid: 1836, name: Gravity.RecRoom  >>> com.AgainstGravity.RecRoom <<<
+12-21 16:37:22.273  1855  1855 F DEBUG   : uid: 10087
+12-21 16:37:22.273  1855  1855 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-21 16:37:22.273  1855  1855 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-21 16:37:22.273  1855  1855 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-21 16:37:22.273  1855  1855 F DEBUG   : Abort message: 'JNI DETECTED ERROR IN APPLICATION: java_class == null
+12-21 16:37:22.273  1855  1855 F DEBUG   :     in call to RegisterNatives
+12-21 16:37:22.273  1855  1855 F DEBUG   :     from java.lang.String java.lang.Runtime.nativeLoad(java.lang.String, java.lang.ClassLoader, java.lang.Class)'
+12-21 16:37:22.273  1855  1855 F DEBUG   :     x0  0000000000000000  x1  000000000000072c  x2  0000000000000006  x3  0000ffffd3f0eb70
+12-21 16:37:22.273  1855  1855 F DEBUG   :     x4  0000000000000000  x5  0000000000000000  x6  0000000000000000  x7  0000000000000000
+12-21 16:37:22.273  1855  1855 F DEBUG   :     x8  00000000000000f0  x9  0000e8e7e8064090  x10 0000000000000001  x11 0000e8e7e80b7058
+12-21 16:37:22.273  1855  1855 F DEBUG   :     x12 0000000000002960  x13 00000000000000f6  x14 0000ffffd3f0d970  x15 0000000000000000
+12-21 16:37:22.273  1855  1855 F DEBUG   :     x16 0000e8e7e8124d08  x17 0000e8e7e80f8e90  x18 0000e8e823694000  x19 000000000000072c
+12-21 16:37:22.273  1855  1855 F DEBUG   :     x20 000000000000072c  x21 00000000ffffffff  x22 0000000000000058  x23 0000ffffd3f0ed88
+12-21 16:37:22.273  1855  1855 F DEBUG   :     x24 0000e8e555e16000  x25 000000006fd7fc58  x26 0000ffffd3f0ed80  x27 0000e8e555c0bc48
+12-21 16:37:22.273  1855  1855 F DEBUG   :     x28 0000e8e555c0b3a0  x29 0000ffffd3f0ebf0
+12-21 16:37:22.273  1855  1855 F DEBUG   :     lr  0000e8e7e80a89b8  sp  0000ffffd3f0eb50  pc  0000e8e7e80a89e4  pst 0000000000001000
+12-21 16:37:22.273  1855  1855 F DEBUG   : 7 total frames
+12-21 16:37:22.273  1855  1855 F DEBUG   : backtrace:
+12-21 16:37:22.273  1855  1855 F DEBUG   :       #00 pc 00000000000669e4  /apex/com.android.runtime/lib64/bionic/libc.so (abort+164) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-21 16:37:22.273  1855  1855 F DEBUG   :       #01 pc 00000000006230fc  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+1472) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 16:37:22.273  1855  1855 F DEBUG   :       #02 pc 0000000000025140  /system/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_0::__invoke(char const*)+80) (BuildId: 030d243d03132df8f0694d23b35276bc)
+12-21 16:37:22.273  1855  1855 F DEBUG   :       #03 pc 00000000000246c8  /system/lib64/libbase.so (android::base::LogMessage::~LogMessage()+352) (BuildId: 030d243d03132df8f0694d23b35276bc)
+12-21 16:37:22.273  1855  1855 F DEBUG   :       #04 pc 00000000004475d0  /apex/com.android.art/lib64/libart.so (art::JavaVMExt::JniAbort(char const*, char const*)+2464) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 16:37:22.273  1855  1855 F DEBUG   :       #05 pc 00000000004ae0c0  /apex/com.android.art/lib64/libart.so (art::JNI<false>::RegisterNatives(_JNIEnv*, _jclass*, JNINativeMethod const*, int)+2916) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-21 16:37:22.273  1855  1855 F DEBUG   :       #06 pc 0000000000076c28  /data/app/~~H3YtSoap6dYbwRJkyODVBA==/com.AgainstGravity.RecRoom-D2_QC4bIqap9Y67PpZXc5A==/lib/arm64/libpairipcore.so (JNI_OnLoad+5500)

@@ -1,0 +1,10 @@
+diag/loadcore/crash.log:12-21 16:37:22.193  1836  1836 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1836 (Gravity.RecRoom), pid 1836 (Gravity.RecRoom)
+diag/loadcore/crash.log:12-21 16:37:22.273  1855  1855 F DEBUG   :       #06 pc 0000000000076c28  /data/app/~~H3YtSoap6dYbwRJkyODVBA==/com.AgainstGravity.RecRoom-D2_QC4bIqap9Y67PpZXc5A==/lib/arm64/libpairipcore.so (JNI_OnLoad+5500)
+diag/loadcore/main.log:12-21 16:37:22.181  1836  1836 I FluxLoadCore: attachBaseContext start
+diag/loadcore/main.log:12-21 16:37:22.193  1836  1836 F Gravity.RecRoom: runtime.cc:691]   native: #11 pc 00076c28  /data/app/~~H3YtSoap6dYbwRJkyODVBA==/com.AgainstGravity.RecRoom-D2_QC4bIqap9Y67PpZXc5A==/lib/arm64/libpairipcore.so (JNI_OnLoad+5500)
+diag/loadcore/main.log:12-21 16:37:22.193  1836  1836 F Gravity.RecRoom: runtime.cc:691]   at com.pairip.application.Application.attachBaseContext(Application.java:14)
+diag/loadcore/main.log:12-21 16:37:22.193  1836  1836 F Gravity.RecRoom: runtime.cc:691]   native: #07 pc 000edb18  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+140) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
+diag/loadcore/main.log:12-21 16:37:22.193  1836  1836 F Gravity.RecRoom: runtime.cc:691]   native: #07 pc 000edb18  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+140) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
+diag/loadcore/main.log:12-21 16:37:22.193  1836  1836 F Gravity.RecRoom: runtime.cc:691]   native: #07 pc 000edb18  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+140) (BuildId: 4b6056a42c9b3363370e268abfdffa3b)
+diag/loadcore/main.log:12-21 16:37:22.193  1836  1836 F Gravity.RecRoom: runtime.cc:691]   native: #10 pc 00076c28  /data/app/~~H3YtSoap6dYbwRJkyODVBA==/com.AgainstGravity.RecRoom-D2_QC4bIqap9Y67PpZXc5A==/lib/arm64/libpairipcore.so (JNI_OnLoad+5500)
+diag/loadcore/main.log:12-21 16:37:22.193  1836  1836 F Gravity.RecRoom: runtime.cc:691]   at com.pairip.application.Application.attachBaseContext(Application.java:14)
