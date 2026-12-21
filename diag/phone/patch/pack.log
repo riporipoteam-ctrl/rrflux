@@ -42,29 +42,29 @@ pairip classes in smali: 40
   smali/com/pairip/licensecheck/LicenseResponseHelper.smali (16975 bytes)
   smali/com/pairip/licensecheck/RepeatedCheckMetadata.smali (1894 bytes)
 classes referencing PairIP runtime: 26
-  smali/androidx/core/app/CoreComponentFactory.smali vm=0 startup=1 pairipcore=0
-  smali/androidx/core/content/pm/ShortcutManagerCompat$1.smali vm=1 startup=0 pairipcore=0
-  smali/androidx/work/impl/diagnostics/DiagnosticsReceiver.smali vm=1 startup=0 pairipcore=0
-  smali/androidx/work/impl/utils/ForceStopRunnable$BroadcastReceiver.smali vm=1 startup=0 pairipcore=0
   smali/androidx/work/impl/workers/CombineContinuationsWorker.smali vm=1 startup=0 pairipcore=0
-  smali/androidx/work/impl/background/systemalarm/ConstraintProxy.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/utils/ForceStopRunnable$BroadcastReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/diagnostics/DiagnosticsReceiver.smali vm=1 startup=0 pairipcore=0
   smali/androidx/work/impl/background/systemalarm/RescheduleReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/work/impl/background/systemalarm/ConstraintProxy.smali vm=1 startup=0 pairipcore=0
   smali/androidx/work/impl/constraints/trackers/BroadcastReceiverConstraintTracker$broadcastReceiver$1.smali vm=1 startup=0 pairipcore=0
   smali/androidx/media3/exoplayer/AudioBecomingNoisyManager$AudioBecomingNoisyReceiver.smali vm=1 startup=0 pairipcore=0
   smali/androidx/media3/exoplayer/StreamVolumeManager$VolumeChangeReceiver.smali vm=1 startup=0 pairipcore=0
-  smali/androidx/media3/common/util/NetworkTypeObserver$Receiver.smali vm=1 startup=0 pairipcore=0
-  smali/androidx/media3/exoplayer/scheduler/RequirementsWatcher$DeviceStatusChangeReceiver.smali vm=1 startup=0 pairipcore=0
   smali/androidx/media3/exoplayer/audio/AudioCapabilitiesReceiver$HdmiAudioPlugBroadcastReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/exoplayer/scheduler/RequirementsWatcher$DeviceStatusChangeReceiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/media3/common/util/NetworkTypeObserver$Receiver.smali vm=1 startup=0 pairipcore=0
+  smali/androidx/core/app/CoreComponentFactory.smali vm=0 startup=1 pairipcore=0
+  smali/androidx/core/content/pm/ShortcutManagerCompat$1.smali vm=1 startup=0 pairipcore=0
   smali/com/pairip/VMRunner$1.smali vm=8 startup=0 pairipcore=0
   smali/com/pairip/StartupLauncher.smali vm=1 startup=6 pairipcore=0
   smali/com/pairip/VMRunner.smali vm=58 startup=0 pairipcore=1
   smali/com/pairip/VMRunner$VMRunnerException.smali vm=5 startup=0 pairipcore=0
   smali/com/pairip/application/Application.smali vm=1 startup=1 pairipcore=0
   smali/com/google/android/play/core/assetpacks/internal/m.smali vm=1 startup=0 pairipcore=0
-  smali/com/google/android/gms/cloudmessaging/CloudMessagingReceiver.smali vm=1 startup=0 pairipcore=0
   smali/com/google/android/gms/measurement/AppMeasurementReceiver.smali vm=1 startup=0 pairipcore=0
-  smali_classes2/org/fmod/FmodAndroidAudioManager$1.smali vm=1 startup=0 pairipcore=0
+  smali/com/google/android/gms/cloudmessaging/CloudMessagingReceiver.smali vm=1 startup=0 pairipcore=0
   smali_classes2/org/webrtc/NetworkMonitorAutoDetect.smali vm=1 startup=0 pairipcore=0
+  smali_classes2/org/fmod/FmodAndroidAudioManager$1.smali vm=1 startup=0 pairipcore=0
   smali_classes2/com/google/firebase/messaging/MessageForwardingService.smali vm=1 startup=0 pairipcore=0
   smali_classes2/com/google/firebase/messaging/cpp/RegistrationIntentService.smali vm=1 startup=0 pairipcore=0
   smali_classes2/com/singular/sdk/internal/BroadcastReceivers$NetworkChange.smali vm=1 startup=0 pairipcore=0
@@ -138,9 +138,9 @@ app class: manifest application -> com.pairip.application.Application (restore P
 vmrunner: loggingEnabled -> true
 startup-launcher: kept active in work-pairip/decoded/smali/com/pairip/StartupLauncher.smali
 I: Using Apktool 3.0.3 on com.AgainstGravity.RecRoom.apk with 4 threads
+I: Smaling smali folder into classes.dex...
 I: smali_classes2 has not changed.
 I: Building resources with aapt2...
-I: Smaling smali folder into classes.dex...
 I: Building apk file...
 I: Importing assets...
 I: Importing unknown files...
@@ -180,4 +180,4 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Flux Rec Android (PairIP patched): /home/runner/work/rrflux/rrflux/RecRoom_2026032301-fluxrec-pairip.xapk
-SHA-256: d94f1689331aa3ce5c2743020543ea104d65a382932bed397ddbf4b0352430c0
+SHA-256: 12dd5f849adc6a2f7e7c5f2b6266aedd26df20be85a329487e98acc15c0cb278
