@@ -1,0 +1,70 @@
+
+work-pairip/libpairipcore.orig.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000016670 <.text>:
+   5d700: f9400d49     	ldr	x9, [x10, #0x18]
+   5d704: d63f0120     	blr	x9
+   5d708: f94013e8     	ldr	x8, [sp, #0x20]
+   5d70c: d0000109     	adrp	x9, 0x7f000
+   5d710: 91128129     	add	x9, x9, #0x4a0
+   5d714: a900febf     	stp	xzr, xzr, [x21, #0x8]
+   5d718: f90002a9     	str	x9, [x21]
+   5d71c: f90012b7     	str	x23, [x21, #0x20]
+   5d720: b4000248     	cbz	x8, 0x5d768 <.text+0x470f8>
+   5d724: 910003f8     	mov	x24, sp
+   5d728: eb18011f     	cmp	x8, x24
+   5d72c: 54000060     	b.eq	0x5d738 <.text+0x470c8>
+   5d730: f9002aa8     	str	x8, [x21, #0x50]
+   5d734: 14000013     	b	0x5d780 <.text+0x47110>
+   5d738: 9100c2a1     	add	x1, x21, #0x30
+   5d73c: f9400109     	ldr	x9, [x8]
+   5d740: aa0803e0     	mov	x0, x8
+   5d744: f9002aa1     	str	x1, [x21, #0x50]
+   5d748: f9400d29     	ldr	x9, [x9, #0x18]
+   5d74c: d63f0120     	blr	x9
+   5d750: f94013e0     	ldr	x0, [sp, #0x20]
+   5d754: eb18001f     	cmp	x0, x24
+   5d758: 540000c0     	b.eq	0x5d770 <.text+0x47100>
+   5d75c: b4000120     	cbz	x0, 0x5d780 <.text+0x47110>
+   5d760: 52800508     	mov	w8, #0x28               // =40
+   5d764: 14000004     	b	0x5d774 <.text+0x47104>
+   5d768: f9002abf     	str	xzr, [x21, #0x50]
+   5d76c: 14000005     	b	0x5d780 <.text+0x47110>
+   5d770: 52800408     	mov	w8, #0x20               // =32
+   5d774: f9400009     	ldr	x9, [x0]
+   5d778: f8686928     	ldr	x8, [x9, x8]
+   5d77c: d63f0100     	blr	x8
+   5d780: f900029f     	str	xzr, [x20]
+   5d784: f9400674     	ldr	x20, [x19, #0x8]
+   5d788: a9005677     	stp	x23, x21, [x19]
+   5d78c: b4000174     	cbz	x20, 0x5d7b8 <.text+0x47148>
+   5d790: 91002281     	add	x1, x20, #0x8
+   5d794: 92800000     	mov	x0, #-0x1               // =-1
+   5d798: 97ff333e     	bl	0x2a490 <.text+0x13e20>
+   5d79c: b50000e0     	cbnz	x0, 0x5d7b8 <.text+0x47148>
+   5d7a0: f9400288     	ldr	x8, [x20]
+   5d7a4: aa1403e0     	mov	x0, x20
+   5d7a8: f9400908     	ldr	x8, [x8, #0x10]
+   5d7ac: d63f0100     	blr	x8
+   5d7b0: aa1403e0     	mov	x0, x20
+   5d7b4: 97fef567     	bl	0x1ad50 <.text+0x46e0>
+   5d7b8: f94016c8     	ldr	x8, [x22, #0x28]
+   5d7bc: f9401fe9     	ldr	x9, [sp, #0x38]
+   5d7c0: eb09011f     	cmp	x8, x9
+   5d7c4: 54000101     	b.ne	0x5d7e4 <.text+0x47174>
+   5d7c8: aa1303e0     	mov	x0, x19
+   5d7cc: a9474ff4     	ldp	x20, x19, [sp, #0x70]
+   5d7d0: a94657f6     	ldp	x22, x21, [sp, #0x60]
+   5d7d4: f94023fe     	ldr	x30, [sp, #0x40]
+   5d7d8: a9455ff8     	ldp	x24, x23, [sp, #0x50]
+   5d7dc: 910203ff     	add	sp, sp, #0x80
+   5d7e0: d65f03c0     	ret
+   5d7e4: 94006f3b     	bl	0x794d0 <__stack_chk_fail@plt>
+   5d7e8: a9bf4ffe     	stp	x30, x19, [sp, #-0x10]!
+   5d7ec: aa0003f3     	mov	x19, x0
+   5d7f0: f9402800     	ldr	x0, [x0, #0x50]
+   5d7f4: 9100c268     	add	x8, x19, #0x30
+   5d7f8: eb08001f     	cmp	x0, x8
+   5d7fc: d0000108     	adrp	x8, 0x7f000
