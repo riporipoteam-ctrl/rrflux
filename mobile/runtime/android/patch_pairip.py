@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import zipfile
 from pathlib import Path
 
 
@@ -33,13 +34,25 @@ def capture(args: list[str], out: Path) -> None:
         out.write_text(f"failed: {exc}\n", encoding="utf-8")
 
 
-def analyze_native(decoded: Path, work: Path) -> None:
+def analyze_native(apk_dir: Path, work: Path) -> None:
     """Dump enough about libpairipcore / libunity to plan the native bypass."""
-    libdir = decoded / "lib" / "arm64-v8a"
-    core = libdir / "libpairipcore.so"
     out = work.parent / "diag" / "phone" / "patch" / "analysis"
     out.mkdir(parents=True, exist_ok=True)
-    print(f"native analysis: libdir exists={libdir.exists()} core exists={core.exists()}", flush=True)
+    extracted = []
+    for apk in sorted(apk_dir.glob("*.apk")):
+        try:
+            with zipfile.ZipFile(apk) as z:
+                for name in z.namelist():
+                    base = name.rsplit("/", 1)[-1]
+                    if base in ("libpairipcore.so", "libunity.so", "libil2cpp.so"):
+                        dest = out / base
+                        dest.write_bytes(z.read(name))
+                        extracted.append(f"{apk.name}:{name} -> {dest.name} ({dest.stat().st_size} bytes)")
+        except Exception as exc:
+            extracted.append(f"{apk.name}: error {exc}")
+    print("native analysis extracted: " + ("; ".join(extracted) or "none"), flush=True)
+    (out / "extracted.txt").write_text("\n".join(extracted) + "\n", encoding="utf-8")
+    core = out / "libpairipcore.so"
     if not core.exists():
         return
     readelf = find_tool("llvm-readelf")
@@ -53,7 +66,7 @@ def analyze_native(decoded: Path, work: Path) -> None:
     capture([objdump, "-d", "--start-address=0x36000", "--stop-address=0x36c00", str(core)], out / "libpairipcore-0x36734.txt")
 
     for lib in ("libunity.so", "libil2cpp.so"):
-        path = libdir / lib
+        path = out / lib
         if not path.exists():
             continue
         capture([readelf, "-d", str(path)], out / f"{lib}.dynamic.txt")
@@ -124,7 +137,7 @@ def main() -> None:
     args.work.mkdir(parents=True, exist_ok=True)
     run(args.java, "-jar", args.apktool, "d", "-f", "-o", decoded, args.base_apk)
 
-    analyze_native(decoded, args.work)
+    analyze_native(args.base_apk.parent, args.work)
 
     # Keep the original manifest (PairIP Application stays in place) and only
     # neutralise the Java-level signature/licence checks, so PairIP's own
