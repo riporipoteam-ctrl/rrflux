@@ -1,37 +1,5 @@
-top_type=dict top_len=32
-entry 'androidx.activity.jTx.RJatUGRjSf' keys=['type', 'fields']
-entry 'androidx.activity.result.nRzR.GAYARV' keys=['type', 'fields']
-entry 'androidx.core.content.res.xCK.ZyfWrxBL' keys=['type', 'fields']
-entry 'androidx.core.graphics.CEa.jOayQcysY' keys=['type', 'fields']
-entry 'androidx.core.view.animation.fUas.ezoBUgptBexe' keys=['type', 'fields']
-entry 'androidx.customview.view.ZsQ.qeRz' keys=['type', 'fields']
-entry 'androidx.documentfile.EZs.sJeZ' keys=['type', 'fields']
-entry 'androidx.lifecycle.runtime.YbRi.irNeNUhw' keys=['type', 'fields']
-entry 'androidx.media3.exoplayer.metadata.qlv.JsWPdV' keys=['type', 'fields']
-entry 'androidx.media3.exoplayer.trackselection.hsvh.UrEWhKmpPMTYAu' keys=['type', 'fields']
-entry 'androidx.media3.exoplayer.trackselection.hsvh.rINjFnlotbtBXC' keys=['type', 'fields']
-entry 'androidx.media3.extractor.avi.eV.GxUYzMmmV' keys=['type', 'fields']
-entry 'androidx.media3.extractor.avi.eV.HJjh' keys=['type', 'fields']
-entry 'androidx.media3.extractor.wav.tuK.KacpFQ' keys=['type', 'fields']
-entry 'androidx.privacysandbox.ads.adservices.java.adselection.WyX.KuVFoMMJsLpJgd' keys=['type', 'fields']
-entry 'androidx.startup.JSkm.ERcu' keys=['type', 'fields']
-entry 'androidx.work.impl.model.zH.ugVOKGncnz' keys=['type', 'fields']
-entry 'com.google.android.gms.internal.auth.uSp.piIRcyPLUF' keys=['type', 'fields']
-entry 'com.google.android.gms.measurement.fvC.AefSsyIm' keys=['type', 'fields']
-entry 'com.google.android.play.core.review.testing.UKP.ZuEYXCCES' keys=['type', 'fields']
-entry 'com.google.common.xml.Ng.RhVP' keys=['type', 'fields']
-entry 'com.google.firebase.events.BllO.JXbHCAVnJPWSl' keys=['type', 'fields']
-entry 'com.google.firebase.installations.MUGh.vijKF' keys=['type', 'fields']
-entry 'com.google.firebase.ktx.ul.kOjpeciJ' keys=['type', 'fields']
-entry 'com.google.firebase.unity.messaging.voHg.VmJJzQPZziCiim' keys=['type', 'fields']
-entry 'com.google.firebase.util.oNlN.yPpKQNOiKBe' keys=['type', 'fields']
-entry 'kotlin.js.bJId.BgitTOxHpToypW' keys=['type', 'fields']
-entry 'okhttp3.internal.YLW.IlNhQwu' keys=['type', 'fields']
-entry 'okhttp3.internal.cache.wVs.sLpOizO' keys=['type', 'fields']
-entry 'okhttp3.internal.platform.android.CNNI.kGTiqv' keys=['type', 'fields']
-entry 'okhttp3.jQ.OEYuegfYDJb' keys=['type', 'fields']
-entry 'org.checkerframework.common.reflection.qual.Tdtk.kqHWQuNCpR' keys=['type', 'fields']
-non_string_values=51
+entries=32
+non_string=51
 BAD /androidx.core.view.animation.fUas.ezoBUgptBexe/fields/ApcoR type=NoneType val=None
 BAD /androidx.core.view.animation.fUas.ezoBUgptBexe/fields/CuXocXAWtgowtA type=NoneType val=None
 BAD /androidx.core.view.animation.fUas.ezoBUgptBexe/fields/GHxRvXeYBGZpiFH type=NoneType val=None
