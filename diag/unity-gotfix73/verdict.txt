@@ -1,0 +1,471 @@
+after_pid=3430
+12-22 04:51:06.438  3430  3430 W ziparchive: Unable to open '/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 04:51:06.438  3430  3430 W ziparchive: Unable to open '/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 04:51:06.440  3430  3430 W ziparchive: Unable to open '/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 04:51:06.440  3430  3430 W ziparchive: Unable to open '/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 04:51:06.441  3430  3430 D nativeloader: Configuring clns-4 for other apk /data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/base.apk:/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/split_UnityDataAssetPack.apk:/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/split_UnityStreamingAssetsPack.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/lib/arm64:/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/base.apk!/lib/arm64-v8a:/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.AgainstGravity.RecRoom
+12-22 04:51:06.515  3430  3477 I FluxGOT : libunity base not found
+12-22 04:51:06.517  3430  3477 I FluxGOT : il2cpp fixups base=0xf09eac498000 mprotect=0 ok=200 bad=0 total=200
+12-22 04:51:06.517  3430  3477 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xf09ec97fa850 b=1
+12-22 04:51:06.517  3430  3477 I FLUXREC : fluxrec: attempt=0 base=0xf09eac498000 domain=0x0 flag=0x0 cur=0x0
+12-22 04:51:06.519  3430  3430 I FluxGOT : unity fixups base=0xf09ea7e95000 mprotect=0 ok=200 bad=0 total=200
+12-22 04:51:06.519  3430  3430 I FluxGOT : datafix n=19 base=0xf09ea7e95000 mprotect=0
+12-22 04:51:06.519  3430  3430 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffdd380140 b=1
+12-22 04:51:06.529  3430  3430 V Unity   : Context Type: ActivityOrService
+12-22 04:51:06.596  3430  3457 D vulkan  : searching for layers in '/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/split_UnityDataAssetPack.apk!/lib/arm64-v8a'
+12-22 04:51:06.597  3430  3457 D vulkan  : searching for layers in '/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a'
+12-22 04:51:06.680   231   250 I ActivityTaskManager: Displayed com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity for user 0: +275ms
+12-22 04:51:06.719  3430  3481 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-22 04:51:06.834  3430  3481 I Unity   : SystemInfo CPU = ARM64, Cores = 4, Memory = 15941mb
+12-22 04:51:06.834  3430  3481 I Unity   : SystemInfo ARM big.LITTLE configuration: 4 big (mask: 0xf), 0 little (mask: 0x0)
+12-22 04:51:06.834  3430  3481 I Unity   : ApplicationInfo 'com.AgainstGravity.RecRoom', Version '2026032301', Min API Level '26', Target API Level '35'
+12-22 04:51:06.834  3430  3481 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 04:51:06.834  3430  3481 I Unity   : Device Model 'redroid redroid14_arm64_only', OS 'Android OS 14 (API 34)'
+12-22 04:51:07.518  3430  3477 I FLUXREC : fluxrec: attempt=1 base=0xf09eac498000 domain=0x0 flag=0x0 cur=0x0
+12-22 04:51:08.518  3430  3477 I FLUXREC : fluxrec: attempt=2 base=0xf09eac498000 domain=0xf09f49585fc0 flag=0x0 cur=0x0
+12-22 04:51:08.518  3430  3477 I FLUXREC : fluxrec: thread_attach(0xf09f49585fc0) -> 0xf09f49589ea0
+12-22 04:51:10.396  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:10.396  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:10.396  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:10.396  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:10.793  3430  3481 I Gravity.RecRoom: Thread[30,tid=3481,Native,Thread*=0xb400f09fd4061220,peer=0x12fb8398,"UnityMain"] recursive attempt to load library "/data/app/~~MSCbfXUlHSQHUFlDlGgIuQ==/com.AgainstGravity.RecRoom-N6m4Rm8tiXhNILTf_eLNnw==/lib/arm64/libAVProVideo2Native.so"
+12-22 04:51:10.849  3430  3481 I AVProVideo: 📜 (UnityPlugin.cpp:211) UnityPluginLoad - AVPro Video version 3.2.8-ultra build 2507211624
+12-22 04:51:10.849  3430  3481 I AVProVideo: 💬️ (UnityPlugin.cpp:145) OnUnityGfxDeviceEventInitialize - Using null renderer
+12-22 04:51:10.878  3430  3481 I Unity   : Company Name: Against Gravity
+12-22 04:51:10.878  3430  3481 I Unity   : Product Name: Rec Room
+12-22 04:51:11.396  3430  3477 I FLUXREC : fluxrec: attempt=3 base=0xf09eac498000 domain=0xf09f49585fc0 flag=0x0 cur=0xf09f49589ea0
+12-22 04:51:11.536  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:11.536  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:11.536  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:11.536  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:11.618  3430  3477 I FLUXREC : fluxrec: attempt=4 base=0xf09eac498000 domain=0xf09f49585fc0 flag=0x0 cur=0xf09f49589ea0
+12-22 04:51:11.681  3430  3481 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+12-22 04:51:11.741  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:11.741  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:11.741  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:11.741  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:11.764  3430  3477 I FLUXREC : fluxrec: attempt=5 base=0xf09eac498000 domain=0xf09f49585fc0 flag=0x0 cur=0xf09f49589ea0
+12-22 04:51:13.185  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:13.185  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:13.185  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:13.185  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:13.189  3430  3477 I FLUXREC : fluxrec: attempt=6 base=0xf09eac498000 domain=0xf09f49585fc0 flag=0x0 cur=0xf09f49589ea0
+12-22 04:51:13.435  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:13.435  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:13.435  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:13.435  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:13.441  3430  3477 I FLUXREC : fluxrec: attempt=7 base=0xf09eac498000 domain=0xf09f49585fc0 flag=0x0 cur=0xf09f49589ea0
+12-22 04:51:13.529  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:13.529  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:13.529  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:13.529  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:13.677  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:13.677  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:13.677  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:13.677  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:13.839  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:13.839  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:13.839  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:13.839  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:14.336  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:14.336  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:14.336  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:14.336  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:14.445  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:14.445  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:14.445  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:14.445  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:14.655  3430  3481 I Unity   : Env=prod, Flavor=Release, Commit=718a9775859d3ba60dfc7fb0a36032a65d809e26
+12-22 04:51:14.655  3430  3481 I Unity   : ObjectModel running with additional DOTS debug information.
+12-22 04:51:14.764  3430  3481 I Unity   : Porting stableID  to new prefs system
+12-22 04:51:14.882  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:14.882  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:14.882  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:14.882  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:15.107  3430  3481 I Unity   : RecRoomNativeInterface initialized
+12-22 04:51:15.158  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:15.158  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:15.158  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:15.158  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:15.202  3430  3481 I Unity   : [20:51:15] [0] [0.0000] [Log] [Unity] ShapeRenderingSys with Legacy Renderer
+12-22 04:51:15.268  3430  3481 W Unity   : [20:51:15] [0] [0.0613] [Warning] [Unity | Warning] Existing instance of App __FIRAPP_DEFAULT found and options do not match the requested options.  Deleting __FIRAPP_DEFAULT to attempt recreation with requested options.
+12-22 04:51:15.268  3430  3481 W Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:15.268  3430  3481 W Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:15.268  3430  3481 W Unity   : Firebase.AppUtilPINVOKE:PollCallbacks()
+12-22 04:51:15.268  3430  3481 W Unity   : Firebase.AppUtil:PollCallbacks()
+12-22 04:51:15.268  3430  3481 W Unity   : Firebase.Platform.FirebaseHandler:Update()
+12-22 04:51:15.268  3430  3481 W Unity   : 
+12-22 04:51:15.269  3430  3481 I Unity   : [20:51:15] [0] [0.0665] [Log] [Unity] Firebase Analytics API Initializing
+12-22 04:51:15.269  3430  3481 I Unity   : [20:51:15] [0] [0.0666] [Log] [Unity] analytics API Initialized
+12-22 04:51:15.318  3430  3481 I Unity   : [20:51:15] [0] [0.1162] [Log] [Unity] RenderGraph is now disabled.
+12-22 04:51:15.323  3430  3481 I Unity   : [20:51:15] [0] [0.1208] [Log] [Unity] MCluster RenderPipeline Constructor(False)
+12-22 04:51:16.208  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:16.208  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:16.208  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:16.208  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:16.315  3430  3481 I Unity   : [20:51:16] [0] [1.1125] [Log] [Default] Waiting for asset packs to be valid
+12-22 04:51:16.315  3430  3481 I Unity   : [20:51:16] [0] [1.1127] [Log] [Default] Asset pack load successful.
+12-22 04:51:16.334  3430  3481 I Unity   : [20:51:16] [0] [1.1320] [Log] [Default] Loading addressables...
+12-22 04:51:16.385  3430  3526 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle
+12-22 04:51:16.409  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:16.409  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:16.409  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:16.409  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:16.413  3430  3532 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/bd72059a99462ed93239fbe64ffd730c.bundle
+12-22 04:51:16.429  3430  3531 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/490b8c961642e49683bed53c45d18d46.bundle
+12-22 04:51:16.435  3430  3481 E Unity   : [20:51:16] [0] [1.2263] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 04:51:16.435  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.435  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.435  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.435  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.435  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 04:51:16.435  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 04:51:16.435  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 04:51:16.435  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 04:51:16.435  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 04:51:16.436  3430  3481 E Unity   : [20:51:16] [0] [1.2331] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/bd72059a99462ed93239fbe64ffd730c.bundle'.
+12-22 04:51:16.436  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.436  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.436  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.436  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.436  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 04:51:16.436  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 04:51:16.436  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 04:51:16.436  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 04:51:16.436  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 04:51:16.447  3430  3481 E Unity   : [20:51:16] [0] [1.2442] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/490b8c961642e49683bed53c45d18d46.bundle'.
+12-22 04:51:16.447  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.447  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.447  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.447  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.447  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 04:51:16.447  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 04:51:16.447  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 04:51:16.447  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 04:51:16.447  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 04:51:16.449  3430  3520 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/a85f2b6f3d8c238d6dd0fb1d894c0228.bundle
+12-22 04:51:16.449  3430  3520 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/a1934a6b80d724fe3e38a467f9fb657a.bundle
+12-22 04:51:16.467  3430  3526 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/d3e6f12c881fd4019cda58fdd026b3e2.bundle
+12-22 04:51:16.467  3430  3532 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/741a9e25745e8ae99ccf431784786b7b.bundle
+12-22 04:51:16.482  3430  3481 E Unity   : [20:51:16] [0] [1.2793] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/a85f2b6f3d8c238d6dd0fb1d894c0228.bundle'.
+12-22 04:51:16.482  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.482  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.482  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.482  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.482  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 04:51:16.482  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 04:51:16.482  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 04:51:16.482  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 04:51:16.482  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 04:51:16.483  3430  3481 E Unity   : [20:51:16] [0] [1.2802] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/a1934a6b80d724fe3e38a467f9fb657a.bundle'.
+12-22 04:51:16.483  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.483  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.483  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.483  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.483  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 04:51:16.483  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 04:51:16.483  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 04:51:16.483  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 04:51:16.483  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 04:51:16.484  3430  3481 E Unity   : [20:51:16] [0] [1.2810] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/d3e6f12c881fd4019cda58fdd026b3e2.bundle'.
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.484  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 04:51:16.484  3430  3481 E Unity   : [20:51:16] [0] [1.2816] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/741a9e25745e8ae99ccf431784786b7b.bundle'.
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.484  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 04:51:16.484  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 04:51:16.497  3430  3535 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/fb208f8499ac146afb04b188a5d65000.bundle
+12-22 04:51:16.506  3430  3481 E Unity   : [20:51:16] [0] [1.3029] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/fb208f8499ac146afb04b188a5d65000.bundle'.
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.506  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 04:51:16.506  3430  3481 E Unity   : [20:51:16] [0] [1.3036] [Error] [Unity | Error] OperationException : GroupOperation failed because one of its dependencies failed
+12-22 04:51:16.506  3430  3481 E Unity   : RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.506  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:CompleteIfDependenciesComplete()
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+12-22 04:51:16.506  3430  3481 E Unity   : DelegateList`1:Invoke(T)
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeCompletionEvent()
+12-22 04:51:16.506  3430  3481 E Unity   : UnityEngine.ResourceManagement.R
+12-22 04:51:16.508  3430  3481 E Unity   : [20:51:16] [0] [1.3053] [Error] [Unity | Error] System.Exception: Dependency Exception ---> UnityEngine.ResourceManagement.Exceptions.OperationException: GroupOperation failed because one of its dependencies failed ---> UnityEngine.ResourceManagement.Exceptions.RemoteProviderException: RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 04:51:16.508  3430  3481 E Unity   : 
+12-22 04:51:16.508  3430  3481 E Unity   :    --- End of inner exception stack trace ---
+12-22 04:51:16.508  3430  3481 E Unity   :    --- End of inner exception stack trace ---
+12-22 04:51:16.508  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.508  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.508  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.508  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.508  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeExecute()
+12-22 04:51:16.508  3430  3481 E Unity   : UnityEngine.ResourceManagement.
+12-22 04:51:16.509  3430  3481 E Unity   : [20:51:16] [0] [1.3062] [Error] [Unity | Error] OperationException : Dependency operation failed with System.Exception: Dependency Exception ---> UnityEngine.ResourceManagement.Exceptions.OperationException: GroupOperation failed because one of its dependencies failed ---> UnityEngine.ResourceManagement.Exceptions.RemoteProviderException: RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 04:51:16.509  3430  3481 E Unity   : 
+12-22 04:51:16.509  3430  3481 E Unity   :    --- End of inner exception stack trace ---
+12-22 04:51:16.509  3430  3481 E Unity   :    --- End of inner exception stack trace ---.
+12-22 04:51:16.509  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.509  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.509  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.509  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 04:51:16.509  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperatio
+12-22 04:51:16.509  3430  3481 E Unity   : [20:51:16] [0] [1.3068] [Error] [Unity | Error] OperationException : ChainOperation failed because dependent operation failed
+12-22 04:51:16.509  3430  3481 E Unity   : OperationException : Dependency operation failed with System.Exception: Dependency Exception ---> UnityEngine.ResourceManagement.Exceptions.OperationException: GroupOperation failed because one of its dependencies failed ---> UnityEngine.ResourceManagement.Exceptions.RemoteProviderException: RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 04:51:16.509  3430  3481 E Unity   : 
+12-22 04:51:16.509  3430  3481 E Unity   :    --- End of inner exception stack trace ---
+12-22 04:51:16.509  3430  3481 E Unity   :    --- End of inner exception stack trace ---.
+12-22 04:51:16.509  3430  3481 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 04:51:16.509  3430  3481 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 04:51:16.509  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 04:51:16.509  3430  3481 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Ex
+12-22 04:51:16.531  3430  3481 I Unity   : [20:51:16] [0] [1.3290] [Log] [Unity] useNewLightBinning = No
+12-22 04:51:16.641  3430  3481 E Unity   : Failed to read data for the AssetBundle 'e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 04:51:16.642  3430  3481 E Unity   : Failed to read data for the AssetBundle 'bd72059a99462ed93239fbe64ffd730c.bundle'.
+12-22 04:51:16.642  3430  3481 E Unity   : Failed to read data for the AssetBundle '490b8c961642e49683bed53c45d18d46.bundle'.
+12-22 04:51:16.642  3430  3481 E Unity   : Failed to read data for the AssetBundle 'a85f2b6f3d8c238d6dd0fb1d894c0228.bundle'.
+12-22 04:51:16.642  3430  3481 E Unity   : Failed to read data for the AssetBundle 'a1934a6b80d724fe3e38a467f9fb657a.bundle'.
+12-22 04:51:16.642  3430  3481 E Unity   : Failed to read data for the AssetBundle 'd3e6f12c881fd4019cda58fdd026b3e2.bundle'.
+12-22 04:51:16.642  3430  3481 E Unity   : Failed to read data for the AssetBundle '741a9e25745e8ae99ccf431784786b7b.bundle'.
+12-22 04:51:16.642  3430  3481 E Unity   : Failed to read data for the AssetBundle 'fb208f8499ac146afb04b188a5d65000.bundle'.
+12-22 04:51:16.649  3430  3481 E Unity   : NullReferenceException: Object reference not set to an instance of an object.
+12-22 04:51:16.649  3430  3481 E Unity   :   at RecRoomGameRoot.BBMMZLGROJM () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 04:51:16.649  3430  3481 E Unity   :   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 04:51:16.649  3430  3481 E Unity   :   at RecRoomGameRoot.BBMMZLGROJM () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 04:51:16.649  3430  3481 E Unity   :   at RecRoomGameRoot.CTLJOVZUDVC () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 04:51:16.649  3430  3481 E Unity   :   at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 04:51:16.649  3430  3481 E Unity   :   at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 04:51:16.649  3430  3481 E Unity   :   at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Thre
+12-22 04:51:17.460  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:17.460  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:17.460  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:17.460  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:18.511  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:18.511  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:18.511  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:18.511  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:19.560  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:19.560  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:19.560  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:19.560  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:20.610  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:20.610  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:20.610  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:20.610  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:21.610  3430  3477 I FLUXREC : fluxrec: attempt=20 base=0xf09eac498000 domain=0xf09f49585fc0 flag=0x0 cur=0xf09f49589ea0
+12-22 04:51:21.661  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:21.661  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:21.661  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:21.661  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:22.711  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:22.711  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:22.711  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:22.711  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:23.763  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:23.763  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:23.763  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:23.763  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:24.813  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:24.813  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:24.813  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:24.813  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:25.864  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:25.864  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:25.864  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:25.864  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:26.915  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:26.915  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:26.915  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:26.915  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:27.971  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:27.971  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:27.971  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:27.971  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:29.022  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:29.022  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:29.022  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:29.022  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:30.073  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:30.073  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:30.073  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:30.073  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:31.124  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:31.124  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:31.124  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:31.124  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:32.175  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:32.175  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:32.175  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:32.175  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:33.227  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:33.227  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:33.227  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:33.227  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:34.277  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:34.277  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:34.277  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:34.277  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:35.328  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:35.328  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:35.328  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:35.328  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:36.378  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:36.378  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:36.378  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:36.378  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:37.437  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:37.437  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:37.437  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:37.437  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:38.487  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:38.487  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:38.487  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:38.487  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:39.537  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:39.537  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:39.537  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:39.537  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:40.587  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:40.587  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:40.587  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:40.587  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:41.638  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:41.638  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:41.638  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:41.638  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:42.639  3430  3477 I FLUXREC : fluxrec: attempt=40 base=0xf09eac498000 domain=0xf09f49585fc0 flag=0x0 cur=0xf09f49589ea0
+12-22 04:51:42.696  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:42.696  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:42.696  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:42.696  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:43.746  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:43.746  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:43.746  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:43.746  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:44.796  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:44.796  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:44.796  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:44.796  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:45.846  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:45.846  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:45.846  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:45.846  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:46.896  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:46.896  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:46.896  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:46.896  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:47.946  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:47.946  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:47.946  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:47.946  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:48.996  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:48.996  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:48.996  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:48.996  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:50.047  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:50.047  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:50.047  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:50.047  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:51.098  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:51.098  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:51.098  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:51.098  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:52.148  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:52.148  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:52.148  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:52.148  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:53.198  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:53.198  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:53.198  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:53.198  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:54.250  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:54.250  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:54.250  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:54.250  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:55.306  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:55.306  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:55.306  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:55.306  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:56.356  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:56.356  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:56.356  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:56.356  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:57.415  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:57.415  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:57.415  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:57.415  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:58.474  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:58.474  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:58.474  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:58.474  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:51:59.524  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:51:59.524  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:51:59.524  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:51:59.524  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:00.575  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:00.575  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:00.575  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:00.575  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:01.626  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:01.626  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:01.626  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:01.626  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:02.682  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:02.682  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:02.682  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:02.682  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:03.682  3430  3477 I FLUXREC : fluxrec: attempt=60 base=0xf09eac498000 domain=0xf09f49585fc0 flag=0x0 cur=0xf09f49589ea0
+12-22 04:52:03.739  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:03.739  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:03.739  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:03.739  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:04.790  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:04.790  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:04.790  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:04.790  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:05.843  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:05.843  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:05.843  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:05.843  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:06.902  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:06.902  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:06.902  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:06.902  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:07.952  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:07.952  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:07.952  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:07.952  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:09.009  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:09.009  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:09.009  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:09.009  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:10.059  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:10.059  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:10.059  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:10.059  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:11.111  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:11.111  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:11.111  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:11.111  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 04:52:12.161  3430  3477 I FLUXREC : fluxrec: scan classes=61264 manager=0xf09e011738c0 send=0xf09e0293bf30 urifield=0xf09e0293c788 uriclass=0xf09e50260060 tostr=0xf09e02941d20 ctor=0xf09e029409e0 photon=0x0
+12-22 04:52:12.161  3430  3477 E FLUXREC : hook: target 0x6000cf90000ffff is not in a loaded module
+12-22 04:52:12.161  3430  3477 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0x6000cf90000ffff
+12-22 04:52:12.161  3430  3477 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
