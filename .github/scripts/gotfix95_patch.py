@@ -168,8 +168,8 @@ if i < 0:
     raise SystemExit('install anchor missing')
 s = s[:i] + method_map + '\n' + s[i:]
 
-rep('            fluxrec_install_crash_handler();',
-    '            fluxrec_dump_method_map();\n            fluxrec_install_crash_handler();')
+rep('LOGI("Flux Rec mobile hooks active");',
+    'fluxrec_dump_method_map();\n            fluxrec_install_crash_handler();\n            LOGI("Flux Rec mobile hooks active");')
 
 new_hook = r'''static bool fluxrec_path_exists(const char *path) { return access(path, F_OK) == 0; }
 
@@ -213,4 +213,4 @@ void *hook_http_send(void *request) {
 replace_between('void *hook_http_send(void *request) {', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix95 v2 (crash handler + method map + url log)')
+print('patched gotfix95 v3 (crash handler + method map + url log)')
