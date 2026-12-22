@@ -1,5 +1,5 @@
 {
- "peak_2026-12-21T11-13Z|$workers.event.request.path": {
+ "peak_2026-12-21T11-13Z|$metadata.trigger": {
   "success": true,
   "errors": [],
   "messages": [
@@ -9,7 +9,7 @@
   ],
   "result": {
    "run": {
-    "id": "y4jm9oj2z6d73svrnbxpuucj",
+    "id": "kwa8rhvj56r70v4uoj5j59xg",
     "query": {
      "id": "paths",
      "description": "",
@@ -35,7 +35,7 @@
       "groupBys": [
        {
         "type": "string",
-        "value": "$workers.event.request.path"
+        "value": "$metadata.trigger"
        }
       ],
       "limit": 200
@@ -43,8 +43,8 @@
      "workspaceId": "bb47472865954858c5044e5521884bf1",
      "environmentId": "cloudflare",
      "userId": "bb47472865954858c5044e5521884bf1",
-     "created": "2026-12-22T09:06:55.877Z",
-     "updated": "2026-12-22T09:06:55.877Z"
+     "created": "2026-12-22T09:08:41.883Z",
+     "updated": "2026-12-22T09:08:41.883Z"
     },
     "accountId": "bb47472865954858c5044e5521884bf1",
     "timeframe": {
@@ -56,265 +56,27 @@
     "granularity": 120000,
     "dry": false,
     "statistics": {
-     "elapsed": 0.025832803,
-     "rows_read": 74353,
-     "bytes_read": 920472,
+     "elapsed": 0.030497561,
+     "rows_read": 73208,
+     "bytes_read": 911312,
      "abr_level": 1
     }
    },
    "calculations": [
     {
      "calculation": "count",
-     "aggregates": [],
-     "series": [
-      {
-       "time": "2026-12-21 11:02:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:04:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:06:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:08:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:10:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:14:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:16:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:18:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:20:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:22:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:26:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:28:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:30:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:32:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:34:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:38:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:40:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:42:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:44:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:46:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:50:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:52:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:54:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:56:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:58:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:02:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:04:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:06:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:08:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:10:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:14:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:16:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:18:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:20:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:22:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:26:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:28:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:30:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:32:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:34:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:38:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:40:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:42:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:44:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:46:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:50:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:52:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:54:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:56:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:58:00",
-       "data": []
-      }
-     ]
+     "aggregates": []
     }
    ],
    "statistics": {
-    "elapsed": 0.025832803,
-    "rows_read": 74353,
-    "bytes_read": 920472,
+    "elapsed": 0.030497561,
+    "rows_read": 73208,
+    "bytes_read": 911312,
     "abr_level": 1
    }
   }
  },
- "day_2026-12-21|$workers.event.request.path": {
+ "peak_2026-12-21T11-13Z|$workers.event.request.url": {
   "success": true,
   "errors": [],
   "messages": [
@@ -324,7 +86,7 @@
   ],
   "result": {
    "run": {
-    "id": "5skiu3e175kec1an9a1uoiql",
+    "id": "me76yp7y7b0ow2r6qxpt30fh",
     "query": {
      "id": "paths",
      "description": "",
@@ -350,7 +112,7 @@
       "groupBys": [
        {
         "type": "string",
-        "value": "$workers.event.request.path"
+        "value": "$workers.event.request.url"
        }
       ],
       "limit": 200
@@ -358,8 +120,162 @@
      "workspaceId": "bb47472865954858c5044e5521884bf1",
      "environmentId": "cloudflare",
      "userId": "bb47472865954858c5044e5521884bf1",
-     "created": "2026-12-22T09:06:56.367Z",
-     "updated": "2026-12-22T09:06:56.367Z"
+     "created": "2026-12-22T09:08:42.390Z",
+     "updated": "2026-12-22T09:08:42.390Z"
+    },
+    "accountId": "bb47472865954858c5044e5521884bf1",
+    "timeframe": {
+     "from": 1797850800000,
+     "to": 1797858000000
+    },
+    "userId": "bb47472865954858c5044e5521884bf1",
+    "status": "COMPLETED",
+    "granularity": 120000,
+    "dry": false,
+    "statistics": {
+     "elapsed": 0.017869119,
+     "rows_read": 73208,
+     "bytes_read": 911312,
+     "abr_level": 1
+    }
+   },
+   "calculations": [
+    {
+     "calculation": "count",
+     "aggregates": []
+    }
+   ],
+   "statistics": {
+    "elapsed": 0.017869119,
+    "rows_read": 73208,
+    "bytes_read": 911312,
+    "abr_level": 1
+   }
+  }
+ },
+ "peak_2026-12-21T11-13Z|$metadata.url": {
+  "success": true,
+  "errors": [],
+  "messages": [
+   {
+    "message": "Successful request"
+   }
+  ],
+  "result": {
+   "run": {
+    "id": "kemu7r229rqj5hqcshbwcno5",
+    "query": {
+     "id": "paths",
+     "description": "",
+     "name": "",
+     "generated": false,
+     "parameters": {
+      "datasets": [
+       "cloudflare-workers"
+      ],
+      "filters": [
+       {
+        "key": "$metadata.service",
+        "operation": "eq",
+        "value": "api",
+        "type": "string"
+       }
+      ],
+      "calculations": [
+       {
+        "operator": "count"
+       }
+      ],
+      "groupBys": [
+       {
+        "type": "string",
+        "value": "$metadata.url"
+       }
+      ],
+      "limit": 200
+     },
+     "workspaceId": "bb47472865954858c5044e5521884bf1",
+     "environmentId": "cloudflare",
+     "userId": "bb47472865954858c5044e5521884bf1",
+     "created": "2026-12-22T09:08:42.839Z",
+     "updated": "2026-12-22T09:08:42.839Z"
+    },
+    "accountId": "bb47472865954858c5044e5521884bf1",
+    "timeframe": {
+     "from": 1797850800000,
+     "to": 1797858000000
+    },
+    "userId": "bb47472865954858c5044e5521884bf1",
+    "status": "COMPLETED",
+    "granularity": 120000,
+    "dry": false,
+    "statistics": {
+     "elapsed": 0.018738999,
+     "rows_read": 73208,
+     "bytes_read": 911312,
+     "abr_level": 1
+    }
+   },
+   "calculations": [
+    {
+     "calculation": "count",
+     "aggregates": []
+    }
+   ],
+   "statistics": {
+    "elapsed": 0.018738999,
+    "rows_read": 73208,
+    "bytes_read": 911312,
+    "abr_level": 1
+   }
+  }
+ },
+ "day_2026-12-21|$metadata.trigger": {
+  "success": true,
+  "errors": [],
+  "messages": [
+   {
+    "message": "Successful request"
+   }
+  ],
+  "result": {
+   "run": {
+    "id": "c29rita3i4otdvbnlqas806n",
+    "query": {
+     "id": "paths",
+     "description": "",
+     "name": "",
+     "generated": false,
+     "parameters": {
+      "datasets": [
+       "cloudflare-workers"
+      ],
+      "filters": [
+       {
+        "key": "$metadata.service",
+        "operation": "eq",
+        "value": "api",
+        "type": "string"
+       }
+      ],
+      "calculations": [
+       {
+        "operator": "count"
+       }
+      ],
+      "groupBys": [
+       {
+        "type": "string",
+        "value": "$metadata.trigger"
+       }
+      ],
+      "limit": 200
+     },
+     "workspaceId": "bb47472865954858c5044e5521884bf1",
+     "environmentId": "cloudflare",
+     "userId": "bb47472865954858c5044e5521884bf1",
+     "created": "2026-12-22T09:08:43.207Z",
+     "updated": "2026-12-22T09:08:43.207Z"
     },
     "accountId": "bb47472865954858c5044e5521884bf1",
     "timeframe": {
@@ -371,9 +287,9 @@
     "granularity": 1440000,
     "dry": false,
     "statistics": {
-     "elapsed": 0.04957586,
-     "rows_read": 755239,
-     "bytes_read": 116786070,
+     "elapsed": 0.037555392,
+     "rows_read": 753684,
+     "bytes_read": 7134840,
      "abr_level": 1
     }
    },
@@ -384,11 +300,11 @@
       {
        "groups": [
         {
-         "key": "$workers.event.request.path",
-         "value": "/api/images/v4/uploadsaved"
+         "key": "$metadata.trigger",
+         "value": "POST /api/images/v4/uploadsaved"
         }
        ],
-       "groupKey": "/api/images/v4/uploadsaved",
+       "groupKey": "POST /api/images/v4/uploadsaved",
        "value": 15,
        "interval": 1,
        "sampleInterval": 1,
@@ -397,309 +313,231 @@
       {
        "groups": [
         {
-         "key": "$workers.event.request.path",
-         "value": "/api/admin/v1/tokens/grant"
+         "key": "$metadata.trigger",
+         "value": "POST /api/admin/v1/tokens/grant"
         }
        ],
-       "groupKey": "/api/admin/v1/tokens/grant",
+       "groupKey": "POST /api/admin/v1/tokens/grant",
        "value": 2,
        "interval": 1,
        "sampleInterval": 1,
        "count": 2
       }
-     ],
-     "series": [
+     ]
+    }
+   ],
+   "statistics": {
+    "elapsed": 0.037555392,
+    "rows_read": 753684,
+    "bytes_read": 7134840,
+    "abr_level": 1
+   }
+  }
+ },
+ "day_2026-12-21|$workers.event.request.url": {
+  "success": true,
+  "errors": [],
+  "messages": [
+   {
+    "message": "Successful request"
+   }
+  ],
+  "result": {
+   "run": {
+    "id": "zey9jmaamev5ikphx6bvumw5",
+    "query": {
+     "id": "paths",
+     "description": "",
+     "name": "",
+     "generated": false,
+     "parameters": {
+      "datasets": [
+       "cloudflare-workers"
+      ],
+      "filters": [
+       {
+        "key": "$metadata.service",
+        "operation": "eq",
+        "value": "api",
+        "type": "string"
+       }
+      ],
+      "calculations": [
+       {
+        "operator": "count"
+       }
+      ],
+      "groupBys": [
+       {
+        "type": "string",
+        "value": "$workers.event.request.url"
+       }
+      ],
+      "limit": 200
+     },
+     "workspaceId": "bb47472865954858c5044e5521884bf1",
+     "environmentId": "cloudflare",
+     "userId": "bb47472865954858c5044e5521884bf1",
+     "created": "2026-12-22T09:08:44.180Z",
+     "updated": "2026-12-22T09:08:44.180Z"
+    },
+    "accountId": "bb47472865954858c5044e5521884bf1",
+    "timeframe": {
+     "from": 1797807600000,
+     "to": 1797894000000
+    },
+    "userId": "bb47472865954858c5044e5521884bf1",
+    "status": "COMPLETED",
+    "granularity": 1440000,
+    "dry": false,
+    "statistics": {
+     "elapsed": 0.04072288,
+     "rows_read": 753693,
+     "bytes_read": 9064094,
+     "abr_level": 1
+    }
+   },
+   "calculations": [
+    {
+     "calculation": "count",
+     "aggregates": [
       {
-       "time": "2026-12-20 23:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 00:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 00:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 00:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 01:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 01:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 02:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 02:24:00",
-       "data": [
+       "groups": [
         {
-         "groups": [
-          {
-           "key": "$workers.event.request.path",
-           "value": "/api/images/v4/uploadsaved"
-          }
-         ],
-         "groupKey": "/api/images/v4/uploadsaved",
-         "value": 4,
-         "firstSeen": "2026-12-21 02:43:53.026",
-         "lastSeen": "2026-12-21 02:43:57.418",
-         "interval": 1,
-         "sampleInterval": 1,
-         "count": 4
+         "key": "$workers.event.request.url",
+         "value": "https://api.ripo-ripoteam.workers.dev/api/images/v4/uploadsaved"
         }
-       ]
+       ],
+       "groupKey": "https://api.ripo-ripoteam.workers.dev/api/images/v4/uploadsaved",
+       "value": 15,
+       "interval": 1,
+       "sampleInterval": 1,
+       "count": 15
       },
       {
-       "time": "2026-12-21 02:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 03:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 03:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 04:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 04:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 04:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 05:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 05:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 06:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 06:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 06:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 07:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 07:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 08:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 08:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 08:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 09:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 09:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 10:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 10:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 10:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 11:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 12:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 13:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 13:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 14:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 14:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 14:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 15:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 15:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 16:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 16:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 16:48:00",
-       "data": [
+       "groups": [
         {
-         "groups": [
-          {
-           "key": "$workers.event.request.path",
-           "value": "/api/images/v4/uploadsaved"
-          }
-         ],
-         "groupKey": "/api/images/v4/uploadsaved",
-         "value": 11,
-         "firstSeen": "2026-12-21 16:52:01.952",
-         "lastSeen": "2026-12-21 16:52:54.121",
-         "interval": 1,
-         "sampleInterval": 1,
-         "count": 11
+         "key": "$workers.event.request.url",
+         "value": "https://api.ripo-ripoteam.workers.dev/api/admin/v1/tokens/grant"
         }
-       ]
-      },
-      {
-       "time": "2026-12-21 17:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 17:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 18:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 18:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 18:48:00",
-       "data": [
-        {
-         "groups": [
-          {
-           "key": "$workers.event.request.path",
-           "value": "/api/admin/v1/tokens/grant"
-          }
-         ],
-         "groupKey": "/api/admin/v1/tokens/grant",
-         "value": 2,
-         "firstSeen": "2026-12-21 19:07:16.425",
-         "lastSeen": "2026-12-21 19:10:43.087",
-         "interval": 1,
-         "sampleInterval": 1,
-         "count": 2
-        }
-       ]
-      },
-      {
-       "time": "2026-12-21 19:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 19:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 20:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 20:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 20:48:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 21:12:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 21:36:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 22:00:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 22:24:00",
-       "data": []
-      },
-      {
-       "time": "2026-12-21 22:48:00",
-       "data": []
+       ],
+       "groupKey": "https://api.ripo-ripoteam.workers.dev/api/admin/v1/tokens/grant",
+       "value": 2,
+       "interval": 1,
+       "sampleInterval": 1,
+       "count": 2
       }
      ]
     }
    ],
    "statistics": {
-    "elapsed": 0.04957586,
-    "rows_read": 755239,
-    "bytes_read": 116786070,
+    "elapsed": 0.04072288,
+    "rows_read": 753693,
+    "bytes_read": 9064094,
+    "abr_level": 1
+   }
+  }
+ },
+ "day_2026-12-21|$metadata.url": {
+  "success": true,
+  "errors": [],
+  "messages": [
+   {
+    "message": "Successful request"
+   }
+  ],
+  "result": {
+   "run": {
+    "id": "fmplmjxd7v22xqnrhjjlg2nb",
+    "query": {
+     "id": "paths",
+     "description": "",
+     "name": "",
+     "generated": false,
+     "parameters": {
+      "datasets": [
+       "cloudflare-workers"
+      ],
+      "filters": [
+       {
+        "key": "$metadata.service",
+        "operation": "eq",
+        "value": "api",
+        "type": "string"
+       }
+      ],
+      "calculations": [
+       {
+        "operator": "count"
+       }
+      ],
+      "groupBys": [
+       {
+        "type": "string",
+        "value": "$metadata.url"
+       }
+      ],
+      "limit": 200
+     },
+     "workspaceId": "bb47472865954858c5044e5521884bf1",
+     "environmentId": "cloudflare",
+     "userId": "bb47472865954858c5044e5521884bf1",
+     "created": "2026-12-22T09:08:44.745Z",
+     "updated": "2026-12-22T09:08:44.745Z"
+    },
+    "accountId": "bb47472865954858c5044e5521884bf1",
+    "timeframe": {
+     "from": 1797807600000,
+     "to": 1797894000000
+    },
+    "userId": "bb47472865954858c5044e5521884bf1",
+    "status": "COMPLETED",
+    "granularity": 1440000,
+    "dry": false,
+    "statistics": {
+     "elapsed": 0.036083745,
+     "rows_read": 753693,
+     "bytes_read": 9064094,
+     "abr_level": 1
+    }
+   },
+   "calculations": [
+    {
+     "calculation": "count",
+     "aggregates": [
+      {
+       "groups": [
+        {
+         "key": "$metadata.url",
+         "value": "https://api.ripo-ripoteam.workers.dev/api/images/v4/uploadsaved"
+        }
+       ],
+       "groupKey": "https://api.ripo-ripoteam.workers.dev/api/images/v4/uploadsaved",
+       "value": 15,
+       "interval": 1,
+       "sampleInterval": 1,
+       "count": 15
+      },
+      {
+       "groups": [
+        {
+         "key": "$metadata.url",
+         "value": "https://api.ripo-ripoteam.workers.dev/api/admin/v1/tokens/grant"
+        }
+       ],
+       "groupKey": "https://api.ripo-ripoteam.workers.dev/api/admin/v1/tokens/grant",
+       "value": 2,
+       "interval": 1,
+       "sampleInterval": 1,
+       "count": 2
+      }
+     ]
+    }
+   ],
+   "statistics": {
+    "elapsed": 0.036083745,
+    "rows_read": 753693,
+    "bytes_read": 9064094,
     "abr_level": 1
    }
   }
@@ -714,7 +552,7 @@
   ],
   "result": {
    "run": {
-    "id": "6776f7i29xsk3f0bxczxmx5n",
+    "id": "r3mpf42r7h96odr0nj98cvyq",
     "query": {
      "id": "sample",
      "description": "",
@@ -736,8 +574,8 @@
      "workspaceId": "bb47472865954858c5044e5521884bf1",
      "environmentId": "cloudflare",
      "userId": "bb47472865954858c5044e5521884bf1",
-     "created": "2026-12-22T09:06:57.070Z",
-     "updated": "2026-12-22T09:06:57.070Z"
+     "created": "2026-12-22T09:08:45.714Z",
+     "updated": "2026-12-22T09:08:45.714Z"
     },
     "accountId": "bb47472865954858c5044e5521884bf1",
     "timeframe": {
@@ -749,7 +587,7 @@
     "granularity": 1000,
     "dry": false,
     "statistics": {
-     "elapsed": 0.028356455,
+     "elapsed": 0.032252231,
      "rows_read": 69953,
      "bytes_read": 880744,
      "abr_level": 1
@@ -999,11 +837,142 @@
     ]
    },
    "statistics": {
-    "elapsed": 0.028356455,
+    "elapsed": 0.032252231,
     "rows_read": 69953,
     "bytes_read": 880744,
     "abr_level": 1
    }
   }
+ },
+ "keys": {
+  "success": true,
+  "errors": [],
+  "messages": [
+   {
+    "message": "Successful request"
+   }
+  ],
+  "result": [
+   {
+    "key": "$metadata.message",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.messageTemplate",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.error",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.errorTemplate",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.origin",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.service",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.level",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.requestId",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.spanId",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.traceId",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.transactionName",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.spanName",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.spanStatus",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.spanStatusMessage",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.trigger",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.fingerprint",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.account",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.type",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.id",
+    "type": "string",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.duration",
+    "type": "number",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.latency",
+    "type": "number",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.traceDuration",
+    "type": "number",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.startTime",
+    "type": "number",
+    "lastSeenAt": 1797930526680
+   },
+   {
+    "key": "$metadata.endTime",
+    "type": "number",
+    "lastSeenAt": 1797930526680
+   }
+  ]
  }
 }
