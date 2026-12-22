@@ -17,10 +17,13 @@
     {"do": "tap", "x": 916, "y": 590},
     {"do": "sleep", "seconds": 20},
     {"do": "shot", "tag": "home0"},
+    {"do": "tap_word", "word": "CONTINUE CREATING ACCOUNT", "fallback_x": 430, "fallback_y": 447},
     {"do": "sleep", "seconds": 8},
-    {"do": "shot", "tag": "home1"},
+    {"do": "shot", "tag": "step1"},
     {"do": "sleep", "seconds": 8},
-    {"do": "shot", "tag": "home2"}
+    {"do": "shot", "tag": "step2"},
+    {"do": "sleep", "seconds": 8},
+    {"do": "shot", "tag": "step3"}
   ],
   "after_actions_sleep": 2,
   "tail_shots": 2,
