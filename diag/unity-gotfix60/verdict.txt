@@ -1,0 +1,35 @@
+after_pid=
+12-22 03:16:24.482  4805  4805 I FluxGOT : unity fixups base=0xfe23d662a000 mprotect=0 ok=200 bad=0 total=200
+12-22 03:16:24.483  4805  4805 I FluxGOT : datafix n=19 base=0xfe23d662a000 mprotect=0
+12-22 03:16:24.484  4805  4805 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffee5759e0 b=1
+12-22 03:16:24.519  4805  4837 I FluxGOT : il2cpp fixups base=0xfe23a400e000 mprotect=0 ok=200 bad=0 total=200
+12-22 03:16:24.519  4805  4837 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfe2439b398b0 b=1
+12-22 03:16:24.520  4805  4837 E CRASH   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-22 03:16:24.520  4805  4837 E CRASH   : Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 03:16:24.520  4805  4837 E CRASH   : Build fingerprint: 'Must use __system_property_read_callback() to read'
+12-22 03:16:24.520  4805  4837 E CRASH   : Revision: '0'
+12-22 03:16:24.520  4805  4837 E CRASH   : ABI: 'arm64'
+12-22 03:16:24.520  4805  4837 E CRASH   : Timestamp: 2026-12-22 03:16:24.520301334+0000
+12-22 03:16:24.520  4805  4837 E CRASH   : pid: 4805, tid: 4837, name: Gravity.RecRoom  >>> com.AgainstGravity.RecRoom <<<
+12-22 03:16:24.520  4805  4837 E CRASH   : uid: 10087
+12-22 03:16:24.520  4805  4837 E CRASH   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr --------
+12-22 03:16:24.520  4805  4837 E CRASH   : Cause: null pointer dereference
+12-22 03:16:24.520  4805  4837 E CRASH   :     x0  0000000000000000  x1  0000000000000000  x2  0000000000000000  x3  0000fe270180af80
+12-22 03:16:24.520  4805  4837 E CRASH   :     x4  0000fe270180b000  x5  0000000000000004  x6  0000000000000000  x7  0000000000000000
+12-22 03:16:24.520  4805  4837 E CRASH   :     x8  0000000000000000  x9  0000000000000040  x10 0000fe270180afc0  x11 0000fe270180b000
+12-22 03:16:24.520  4805  4837 E CRASH   :     x12 0000000000000006  x13 ffffffffffffffff  x14 0000fe270202d060  x15 0000000000000003
+12-22 03:16:24.520  4805  4837 E CRASH   :     x16 0000fe23beb11b50  x17 0000fe272f703f00  x18 0000fe23d5bba000  x19 0000000000000000
+12-22 03:16:24.520  4805  4837 E CRASH   :     x20 0000fe23bf714000  x21 0000fe2439d6165d  x22 0000fe2439d611dc  x23 0000fe2439b3b000
+12-22 03:16:24.520  4805  4837 E CRASH   :     x24 0000fe2439d86000  x25 0000fe2439d86000  x26 0000000000000000  x27 00000000000fc000
+12-22 03:16:24.520  4805  4837 E CRASH   :     x28 0000fe2439d60452  x29 0000fe2439b3abf0
+12-22 03:16:24.520  4805  4837 E CRASH   :     lr  0000fe23af2738dc  sp  0000fe2439b3aaf0  pc  0000fe23af297b40  pst 0000000020001000
+12-22 03:16:24.534   160   160 I Zygote  : Process 4805 exited due to signal 11 (Segmentation fault)
+12-22 03:16:24.636  4857  4890 I FluxGOT : libunity base not found
+12-22 03:16:24.638  4857  4890 I FluxGOT : il2cpp fixups base=0xfe23baea9000 mprotect=0 ok=200 bad=0 total=200
+12-22 03:16:24.638  4857  4890 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xfe2439adc8b0 b=1
+12-22 03:16:24.647  4857  4857 I FluxGOT : unity fixups base=0xfe23b608a000 mprotect=0 ok=200 bad=0 total=200
+12-22 03:16:24.647  4857  4857 I FluxGOT : datafix n=19 base=0xfe23b608a000 mprotect=0
+12-22 03:16:24.647  4857  4857 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffee5759e0 b=1
+12-22 03:16:24.675  4894  4894 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+12-22 03:16:24.675  4894  4894 I crash_dump64: performing dump of process 4857 (target tid = 4890)
+12-22 03:16:24.859   160   160 I Zygote  : Process 4857 exited due to signal 11 (Segmentation fault)

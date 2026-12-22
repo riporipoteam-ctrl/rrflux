@@ -1,0 +1,33 @@
+--------- beginning of crash
+12-22 03:16:24.639  4857  4890 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x132 in tid 4890 (Gravity.RecRoom), pid 4857 (Gravity.RecRoom)
+12-22 03:16:24.827  4894  4894 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-22 03:16:24.827  4894  4894 F DEBUG   : Build fingerprint: 'redroid/redroid_arm64_only/redroid_arm64_only:14/UD2A.240505.001.W1/eng.frank.20240527.152423:userdebug/test-keys'
+12-22 03:16:24.827  4894  4894 F DEBUG   : Revision: '0'
+12-22 03:16:24.827  4894  4894 F DEBUG   : ABI: 'arm64'
+12-22 03:16:24.827  4894  4894 F DEBUG   : Timestamp: 2026-12-22 03:16:24.680099789+0000
+12-22 03:16:24.827  4894  4894 F DEBUG   : Process uptime: 1s
+12-22 03:16:24.827  4894  4894 F DEBUG   : Cmdline: com.AgainstGravity.RecRoom
+12-22 03:16:24.827  4894  4894 F DEBUG   : pid: 4857, tid: 4890, name: Gravity.RecRoom  >>> com.AgainstGravity.RecRoom <<<
+12-22 03:16:24.827  4894  4894 F DEBUG   : uid: 10087
+12-22 03:16:24.827  4894  4894 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-22 03:16:24.827  4894  4894 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-22 03:16:24.827  4894  4894 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000132
+12-22 03:16:24.827  4894  4894 F DEBUG   : Cause: null pointer dereference
+12-22 03:16:24.827  4894  4894 F DEBUG   :     x0  0000000000000000  x1  0000000000000000  x2  0000000000000000  x3  0000fe2701b7bf80
+12-22 03:16:24.827  4894  4894 F DEBUG   :     x4  0000fe2701b7c000  x5  0000000000000004  x6  0000000000000000  x7  0000000000000000
+12-22 03:16:24.827  4894  4894 F DEBUG   :     x8  0000000000000000  x9  0000000000000040  x10 0000fe2701b7bfc0  x11 0000fe2701b7c000
+12-22 03:16:24.827  4894  4894 F DEBUG   :     x12 0000000000000006  x13 ffffffffffffffff  x14 0000fe2702159060  x15 0000000000000003
+12-22 03:16:24.827  4894  4894 F DEBUG   :     x16 0000fe23d59acb50  x17 0000fe272f703f00  x18 0000fe23d7920000  x19 0000000000000000
+12-22 03:16:24.827  4894  4894 F DEBUG   :     x20 0000fe23d65af000  x21 0000fe243a09f65d  x22 0000fe243a09f1dc  x23 0000fe2439ade000
+12-22 03:16:24.827  4894  4894 F DEBUG   :     x24 0000fe243a0c4000  x25 0000fe243a0c4000  x26 0000000000000000  x27 00000000000fc000
+12-22 03:16:24.827  4894  4894 F DEBUG   :     x28 0000fe243a09e452  x29 0000fe2439addbf0
+12-22 03:16:24.827  4894  4894 F DEBUG   :     lr  0000fe23c610e8dc  sp  0000fe2439addaf0  pc  0000fe23c6132b40  pst 0000000020001000
+12-22 03:16:24.827  4894  4894 F DEBUG   : 7 total frames
+12-22 03:16:24.827  4894  4894 F DEBUG   : backtrace:
+12-22 03:16:24.827  4894  4894 F DEBUG   :       #00 pc 000000000b289b40  /data/app/~~tCxo1h0vj464RnLuHQdw2Q==/com.AgainstGravity.RecRoom-6xaNyEgUrAY4pHQDAW6aOA==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 03:16:24.827  4894  4894 F DEBUG   :       #01 pc 000000000b2658d8  /data/app/~~tCxo1h0vj464RnLuHQdw2Q==/com.AgainstGravity.RecRoom-6xaNyEgUrAY4pHQDAW6aOA==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 03:16:24.827  4894  4894 F DEBUG   :       #02 pc 000000000b275ca8  /data/app/~~tCxo1h0vj464RnLuHQdw2Q==/com.AgainstGravity.RecRoom-6xaNyEgUrAY4pHQDAW6aOA==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 03:16:24.827  4894  4894 F DEBUG   :       #03 pc 000000000b227724  /data/app/~~tCxo1h0vj464RnLuHQdw2Q==/com.AgainstGravity.RecRoom-6xaNyEgUrAY4pHQDAW6aOA==/lib/arm64/libil2cpp.so (il2cpp_domain_get_assemblies+16) (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 03:16:24.827  4894  4894 F DEBUG   :       #04 pc 0000000000014998  /data/app/~~tCxo1h0vj464RnLuHQdw2Q==/com.AgainstGravity.RecRoom-6xaNyEgUrAY4pHQDAW6aOA==/lib/arm64/libfluxrec_mobile.so ((anonymous namespace)::bootstrap(void*)+1196) (BuildId: 8f055c7e4c51cdc34d53e351f9c54b21ee5a71f5)
+12-22 03:16:24.827  4894  4894 F DEBUG   :       #05 pc 00000000000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-22 03:16:24.827  4894  4894 F DEBUG   :       #06 pc 000000000006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
