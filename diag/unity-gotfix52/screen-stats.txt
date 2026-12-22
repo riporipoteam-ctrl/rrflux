@@ -1,0 +1,3 @@
+diag/unity-gotfix52/screen1.png: size=(1280, 720) md5=b902dc8e24c5259f66fef55220de3b3c mean=[237.7, 160.7, 89.0] std=68.0
+diag/unity-gotfix52/screen2.png: size=(1280, 720) md5=9fca5591bab49b71c0ac2de0e2a44bc5 mean=[237.7, 160.7, 89.0] std=68.0
+diag/unity-gotfix52/screen3.png: size=(1280, 720) md5=92435003c5ca1240a9c810b5909fec34 mean=[237.7, 160.7, 88.9] std=68.0

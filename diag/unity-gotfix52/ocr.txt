@@ -1,0 +1,18 @@
+=== diag/unity-gotfix52/screen1.png psm11 ===
+Failed to sign into Google Play: 17
+
+ii
+=== diag/unity-gotfix52/screen1.png psm6 ===
+Failed to sign into Google Play: 17
+=== diag/unity-gotfix52/screen2.png psm11 ===
+Failed to sign into Google Play: 17
+
+ii
+=== diag/unity-gotfix52/screen2.png psm6 ===
+Failed to sign into Google Play: 17
+=== diag/unity-gotfix52/screen3.png psm11 ===
+Failed to sign into Google Play: 17
+
+ii
+=== diag/unity-gotfix52/screen3.png psm6 ===
+Failed to sign into Google Play: 17

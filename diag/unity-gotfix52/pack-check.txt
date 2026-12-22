@@ -1,0 +1,39 @@
+=== pack root
+00230771f06753bea70ca79f99d39ec6.bundle
+002d16a74dfca8d1de4470420d772c99.bundle
+0036ae893551c35c1690f8c942380cdc.bundle
+005d3dd20352aa5a1d934e09cc8047e6.bundle
+006e8cde54a3b51af767c9683fcafc75.bundle
+0071f88b4855544ab492a06ba0bf78cc.bundle
+0082924f1be9cc5badb90c93d4299f5a.bundle
+00866c360558cdadcb2b9d2649d3ca88.bundle
+0086ec4e81c779abdbf39064f081d2dd.bundle
+00b726373740e0ab6f7d3e794c714c60.bundle
+00c01b3bcdc67c159fcc7ae006d42ecb.bundle
+00c5085223fde6ae7398d0241224fd32.bundle
+00e46d906adef52b640e8444c184c708.bundle
+00e976c6b2c0c14d7c3213c72daf1be1.bundle
+00fa2a81a1fa5afd5e7fec170e709df6.bundle
+010287c41f1bebfbe93d2d24d64ba791.bundle
+010d14810bac34f08ed59c8391f7d22c.bundle
+012542fd117f8b5227c381444971ce33.bundle
+012e252a4b12605a3aaa4efa2eb24863.bundle
+012e79560b7e8e36c932d7e54922fb77.bundle
+2787
+=== failing hashes
+-rw-r--r-- 2 u0_a87 u0_a87 13428 2026-12-22 02:10 /data/data/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle
+ 55 6e 69 74 79 46 53 00 00 00 00 08 35 2e 78 2e
+-rw-r--r-- 2 u0_a87 u0_a87 131948 2026-12-22 02:10 /data/data/com.AgainstGravity.RecRoom/files/pack/bd72059a99462ed93239fbe64ffd730c.bundle
+ 55 6e 69 74 79 46 53 00 00 00 00 08 35 2e 78 2e
+-rw-r--r-- 2 u0_a87 u0_a87 3054 2026-12-22 02:10 /data/data/com.AgainstGravity.RecRoom/files/pack/490b8c961642e49683bed53c45d18d46.bundle
+ 55 6e 69 74 79 46 53 00 00 00 00 08 35 2e 78 2e
+-rw-r--r-- 2 u0_a87 u0_a87 135140 2026-12-22 02:10 /data/data/com.AgainstGravity.RecRoom/files/pack/a85f2b6f3d8c238d6dd0fb1d894c0228.bundle
+ 55 6e 69 74 79 46 53 00 00 00 00 08 35 2e 78 2e
+-rw-r--r-- 2 u0_a87 u0_a87 135165 2026-12-22 02:10 /data/data/com.AgainstGravity.RecRoom/files/pack/a1934a6b80d724fe3e38a467f9fb657a.bundle
+ 55 6e 69 74 79 46 53 00 00 00 00 08 35 2e 78 2e
+-rw-r--r-- 2 u0_a87 u0_a87 145461 2026-12-22 02:10 /data/data/com.AgainstGravity.RecRoom/files/pack/d3e6f12c881fd4019cda58fdd026b3e2.bundle
+ 55 6e 69 74 79 46 53 00 00 00 00 08 35 2e 78 2e
+-rw-r--r-- 2 u0_a87 u0_a87 145489 2026-12-22 02:10 /data/data/com.AgainstGravity.RecRoom/files/pack/741a9e25745e8ae99ccf431784786b7b.bundle
+ 55 6e 69 74 79 46 53 00 00 00 00 08 35 2e 78 2e
+-rw-r--r-- 2 u0_a87 u0_a87 8866 2026-12-22 02:10 /data/data/com.AgainstGravity.RecRoom/files/pack/fb208f8499ac146afb04b188a5d65000.bundle
+ 55 6e 69 74 79 46 53 00 00 00 00 08 35 2e 78 2e
