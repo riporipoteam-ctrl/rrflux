@@ -1,0 +1,84 @@
+=== FLUXREC CRASH ===
+sig=b
+si_code=1
+si_addr=4480365a151ced
+pc=f4a20623d8cc
+lr=f4a204966ea0
+sp=f4a2679f9c70
+fp=f4a2679f9de0
+x0=f4a2679f9db8
+x1=0
+x2=b400f4a3bb042d40
+x3=c
+x4=f4a1f86c68c0
+x5=f4a020db9100
+x6=f4a19839c040
+x7=f4a204362f64
+x8=464480365a151ccd
+x9=68
+x10=b400f4a276877000
+x11=b400f4a3bb042d40
+x12=18
+x13=5
+x14=ffffffffffffffff
+x15=f4a208b3f0d8
+x16=f4a1f866257c
+x17=f4a53610ea5c
+x18=f4a1936b2c68
+x19=f4a2679f9db8
+x20=f4a2083bf3c8
+x21=f4a208b1d000
+x22=f4a276f3d000
+x23=f4a2083ac3f8
+x24=2f74656e
+x25=f4a276f3d000
+x26=1
+x27=13
+x28=1
+x29=f4a2679f9de0
+x30=f4a204966ea0
+--- maps ---
+f4a0346c3000-f4a050000000 r--p 00000000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a0946c3000-f4a0b0000000 r--p 00000000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a1c559c000-f4a1c7001000 r--p 00000000 00:34 6815965                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libunity.so
+f4a1e58e6000-f4a1e5a04000 r--p 00000000 00:34 6309504                    /apex/com.android.runtime/lib64/bionic/libc.so
+f4a1e6ce3000-f4a1e730f000 r--p 00000000 00:34 6815965                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libunity.so
+f4a1e730f000-f4a1e859f000 r-xp 0062b000 00:34 6815965                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libunity.so
+f4a1e859f000-f4a1e861f000 r--p 018ba000 00:34 6815965                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libunity.so
+f4a1e861f000-f4a1e8621000 rw-p 0193a000 00:34 6815965                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libunity.so
+f4a1e8621000-f4a1e863f000 rw-p 0193b000 00:34 6815965                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libunity.so
+f4a1e873f000-f4a1e8740000 rw-p 01a54000 00:34 6815965                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libunity.so
+f4a1e8747000-f4a1e8748000 r-xp 01a58000 00:34 6815965                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libunity.so
+f4a1e874f000-f4a1e8756000 r--p 01a5c000 00:34 6815965                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libunity.so
+f4a1e875b000-f4a1e875c000 rw-p 01a64000 00:34 6815965                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libunity.so
+f4a1ed438000-f4a1f7628000 r--p 00000000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a1f7628000-f4a204965000 r-xp 0a1ef000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a204965000-f4a204966000 rwxp 1752c000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a204966000-f4a206cd3000 r-xp 1752d000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a206cd3000-f4a207f3b000 r--p 19899000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a207f3b000-f4a207f3d000 rw-p 1ab01000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a207f3d000-f4a208aef000 rw-p 1ab02000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a208d5c000-f4a208d5d000 rw-p 1b91c000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a208d64000-f4a208d65000 r-xp 1b920000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a208d6c000-f4a208d81000 r--p 1b924000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a208d88000-f4a208d89000 rw-p 1b93c000 00:34 6815963                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libil2cpp.so
+f4a276b96000-f4a276b9d000 r-xp 00000000 00:34 6815955                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libpairipcore.so
+f4a276b9e000-f4a276ba2000 r--p 00008000 00:34 6815955                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libpairipcore.so
+f4a276ba2000-f4a276ba3000 rw-p 0000c000 00:34 6815955                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libpairipcore.so
+f4a276f0a000-f4a276f34000 r-xp 00000000 00:34 6815969                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libfluxrec_mobile.so
+f4a276f37000-f4a276f3a000 r--p 00029000 00:34 6815969                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libfluxrec_mobile.so
+f4a276f3d000-f4a276f3e000 rw-p 0002b000 00:34 6815969                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libfluxrec_mobile.so
+f4a276f5d000-f4a276f5f000 r--p 00000000 00:34 6815952                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libmain.so
+f4a276f5f000-f4a276f60000 r-xp 00001000 00:34 6815952                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libmain.so
+f4a276f60000-f4a276f62000 r--p 00001000 00:34 6815952                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libmain.so
+f4a276f62000-f4a276f63000 rw-p 00002000 00:34 6815952                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libmain.so
+f4a276f68000-f4a276f69000 r--p 00003000 00:34 6815952                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libmain.so
+f4a276f71000-f4a276f72000 rw-p 00004000 00:34 6815952                    /data/app/~~zdzDBsLt70PUx98bpH88Ug==/com.AgainstGravity.RecRoom-M6-BLHN9Divb_CkVmH96-w==/lib/arm64/libmain.so
+f4a536042000-f4a536085000 r--p 00000000 00:34 6309504                    /apex/com.android.runtime/lib64/bionic/libc.so
+f4a536092000-f4a536119000 r-xp 00050000 00:34 6309504                    /apex/com.android.runtime/lib64/bionic/libc.so
+f4a536122000-f4a536126000 r--p 000e0000 00:34 6309504                    /apex/com.android.runtime/lib64/bionic/libc.so
+f4a536135000-f4a536137000 rw-p 000e3000 00:34 6309504                    /apex/com.android.runtime/lib64/bionic/libc.so
+--- fp chain ---
+frame f4a204f027e0
+--- stack words ---
+=== END FLUXREC CRASH ===
