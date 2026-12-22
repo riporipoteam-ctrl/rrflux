@@ -21,6 +21,8 @@ use crate::gui_library;
 pub enum LibCmd {
     /// User clicked PLAY.
     Play,
+    /// v1.1.80: owner clicked PLAY on the Flux Rec Dev entry.
+    PlayDev,
     /// User clicked Uninstall (already confirmed in the GUI).
     Uninstall,
     /// User explicitly requested an uncached update check.
@@ -457,6 +459,7 @@ pub fn run_library(
         install_dir: install_dir.clone(),
         show_onboarding: !onboarding_complete(),
         cmd_tx: cmd_tx.clone(),
+        account_user: crate::devchannel::load_account(),
     };
     let gui_thread = std::thread::spawn(move || {
         gui_library::run_library_gui(gui_config, msg_rx);
@@ -478,8 +481,14 @@ pub fn run_library(
     loop {
         match cmd_rx.recv() {
             Ok(LibCmd::Play) => {
-                do_play(&install_dir, ns_host, photon_rt, photon_voice, photon_chat, &msg_tx);
+                do_play(&install_dir, ns_host, photon_rt, photon_voice, photon_chat, &msg_tx, false);
                 // do_play never returns (launches or exits)
+            }
+            Ok(LibCmd::PlayDev) => {
+                // Cosmetic re-check; auth-dev refuses every other account server-side.
+                if crate::devchannel::signed_in_owner() {
+                    do_play(&install_dir, ns_host, photon_rt, photon_voice, photon_chat, &msg_tx, true);
+                }
             }
             Ok(LibCmd::Uninstall) => {
                 do_uninstall(&install_dir, &msg_tx);
@@ -1008,6 +1017,7 @@ fn do_play(
     photon_voice: &str,
     photon_chat: &str,
     msg_tx: &Sender<LibMsg>,
+    dev: bool,
 ) -> ! {
     // Keep the library window as the single surface: progress, update install
     // and launch all stay inside the launcher instead of opening splash or
@@ -1268,8 +1278,30 @@ fn do_play(
         send(92, "Waiting for local room server…");
         let _ = server.join();
     }
-    send(95, "Launching Flux Rec…");
-    crate::launcher::launch_game(dir, &splash_progress);
+    if dev {
+        // Flux Rec Dev: same installed files, dev patch + dev ns host from the
+        // overlay folder. The public install folder is not written.
+        let is_2026 = dir.join("RefereeClientInstaller.exe").exists() || dir.join("RecRoom_Data").is_dir();
+        let overlay = if is_2026 {
+            crate::devchannel::prepare_overlay(dir)
+        } else {
+            Err("Flux Rec Dev needs the 2026 Flux Rec client.".to_string())
+        };
+        match overlay {
+            Ok(dll) => {
+                send(95, "Launching Flux Rec Dev…");
+                crate::launcher::launch_game_with_overlay(dir, Some(dll.as_path()), &splash_progress);
+            }
+            Err(message) => {
+                eprintln!("[dev] {message}");
+                send(100, &message);
+                std::thread::sleep(Duration::from_secs(6));
+            }
+        }
+    } else {
+        send(95, "Launching Flux Rec…");
+        crate::launcher::launch_game(dir, &splash_progress);
+    }
     std::thread::sleep(Duration::from_millis(800));
     let _ = gui_tx.send(LibMsg::CloseGui);
     std::process::exit(0);

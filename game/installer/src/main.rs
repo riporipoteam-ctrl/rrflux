@@ -29,6 +29,7 @@ use std::time::{Duration, Instant};
 
 mod assets;
 mod bypass;
+mod devchannel; // v1.1.80: launcher account + owner-only Flux Rec Dev overlay
 mod defender; // AV hardening (2026-09-24): Defender exclusions, quarantine self-heal, Unblock-File
 // v0.3.0: this module now manages 2025Patch (native DLL injection) instead
 // of BepInEx. Same public interface (verify/repair/sync) for launcher+defender.
@@ -36,6 +37,8 @@ pub(crate) mod bepinex;
 mod transaction; // v0.2.0: transactional staging, atomic swap, rollback
 mod guide; // one-time guided Windows Security exclusion setup (2026-09-25)
 pub(crate) mod gui;
+#[cfg(windows)]
+pub(crate) mod gui_auth; // v1.1.80: native sign in / sign up window
 pub(crate) mod gui_aa; // v1.0.99: anti-aliased GDI+ drawing for the redesigned launcher UI
 pub(crate) mod gui_library; // v1.0.0: Ripo Team Launcher library UI
 pub(crate) mod icon_patch; // v1.0.3: patch game exe icon to blue Flux Rec logo
