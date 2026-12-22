@@ -1,0 +1,282 @@
+name: Agent phone gotfix39 firebase gms bypass plus asset pack shim build and test
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix39.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot31-candidate
+          run-id: 50924376684
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Patch Unity Java asset pack wrapper and repack
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p work diag/unity-gotfix39 candidate work/dex work/shimc work/shimout
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n $apk
+          cp $apk candidate_in.apk
+          unzip -q -o candidate_in.apk 'classes*.dex' -d work/dex
+          curl -fsSL -o work/baksmali.jar https://github.com/baksmali/smali/releases/download/3.0.10/baksmali-3.0.10-fat.jar
+          curl -fsSL -o work/smali.jar https://github.com/baksmali/smali/releases/download/3.0.10/smali-3.0.10-fat.jar
+          java -jar work/baksmali.jar d work/dex/classes2.dex -o work/s2 > diag/unity-gotfix39/baksmali.log 2>&1
+          f=work/s2/com/unity3d/player/PlayAssetDeliveryUnityWrapper.smali
+          test -f $f
+          cp $f diag/unity-gotfix39/wrapper-before.smali
+          python3 scripts/phone/patch_packs.py $f | tee diag/unity-gotfix39/patch.log
+          cp $f diag/unity-gotfix39/wrapper-patched.smali
+          java -jar work/smali.jar a work/s2 -o work/classes2_new.dex > diag/unity-gotfix39/smali.log 2>&1
+          javac --release 8 -d work/shimc scripts/phone/PackShim.java 2>&1 | tee diag/unity-gotfix39/javac.log
+          (cd work/shimc && jar cf ../shim.jar com)
+          d8bin=$ANDROID_HOME/build-tools/35.0.0/d8
+          lib=$(find $ANDROID_HOME/platforms -name android.jar 2>/dev/null | head -1 || true)
+          if [ -z $lib ]; then yes | sdkmanager --licenses >/dev/null 2>&1 || true; sdkmanager 'platforms;android-35' >/dev/null 2>&1 || true; lib=$(find $ANDROID_HOME/platforms -name android.jar | head -1 || true); fi
+          echo android_jar=$lib | tee -a diag/unity-gotfix39/d8.log
+          $d8bin --min-api 26 --lib $lib --output work/shimout work/shim.jar >> diag/unity-gotfix39/d8.log 2>&1
+          ls -l work/shimout work/classes2_new.dex | tee -a diag/unity-gotfix39/d8.log
+          python3 - <<'PY'
+          import hashlib
+          from copy import copy
+          from zipfile import ZipFile
+          zin = ZipFile('candidate_in.apk')
+          zout = ZipFile('out.apk','w',allowZip64=True)
+          newdex = open('work/classes2_new.dex','rb').read()
+          shim = open('work/shimout/classes.dex','rb').read()
+          for item in zin.infolist():
+              entry = copy(item)
+              entry.extra = b''
+              if item.filename == 'classes2.dex':
+                  zout.writestr(entry, newdex)
+              else:
+                  with zin.open(item) as r, zout.open(entry,'w') as w:
+                      while True:
+                          chunk = r.read(1048576)
+                          if not chunk: break
+                          w.write(chunk)
+          zout.writestr('classes4.dex', shim)
+          zout.close(); zin.close()
+          open('diag/unity-gotfix39/repack.txt','w').write('c2=%s shim=%s' % (hashlib.sha256(newdex).hexdigest(), hashlib.sha256(shim).hexdigest()))
+          PY
+          tools=$ANDROID_HOME/build-tools/35.0.0
+          $tools/zipalign -P 16 -f 4 out.apk aligned.apk
+          rm -f out.apk candidate_in.apk
+          if [ -n ${KEYSTORE_B64:-} ] && [ -n ${STORE_PASSWORD:-} ]; then
+            printf '%s' $KEYSTORE_B64 | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            $tools/apksigner sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032301-gotfix39.apk aligned.apk > diag/unity-gotfix39/sign.log 2>&1
+          else
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Flux Rec Mobile' > diag/unity-gotfix39/keytool.log 2>&1
+            $tools/apksigner sign --ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android --out candidate/FluxRec-Android-2026032301-gotfix39.apk aligned.apk > diag/unity-gotfix39/sign.log 2>&1
+          fi
+          rm -f fluxrec-key.jks aligned.apk
+          (cd candidate && sha256sum *.apk | tee SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot39-candidate
+          path: candidate/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+      - name: Commit build log
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag/unity-gotfix39 || true
+          git commit -m "Add unity GOT fixup 39 asset pack shim build log" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install OCR tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr python3-pil python3-numpy >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot39-candidate
+          path: cand
+      - name: Download original XAPK and build-tools
+        run: |
+          set -euo pipefail
+          mkdir -p orig sig diag/unity-gotfix39
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o $xapk '*.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n $apk
+          cp $apk candidate.apk
+          ls -l candidate.apk orig > diag/unity-gotfix39/orig-apks.txt
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q -o bt.zip -d bt
+          jar=$(find bt -name apksigner.jar | head -1)
+          echo $jar > apksigner.path
+      - name: Re-sign asset pack splits with same key
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          jar=$(cat apksigner.path)
+          if [ -n ${KEYSTORE_B64:-} ] && [ -n ${STORE_PASSWORD:-} ]; then
+            printf '%s' $KEYSTORE_B64 | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            passargs=(--ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD)
+          else
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Flux Rec Mobile'
+            passargs=(--ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android)
+          fi
+          for f in UnityDataAssetPack.apk UnityStreamingAssetsPack.apk; do
+            java -Xmx8g -jar $jar sign --min-sdk-version 26 --max-sdk-version 35 ${passargs[@]} --in orig/$f --out sig/$f >> diag/unity-gotfix39/sign.txt 2>&1
+          done
+          rm -f fluxrec-key.jks
+          echo signed >> diag/unity-gotfix39/sign.txt
+      - name: Start networked ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test $(uname -m) = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 $IMAGE
+          docker run -d --privileged --name control $IMAGE androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test $(docker exec control getprop sys.boot_completed) = 1
+          docker exec control settings put secure immersive_mode_confirmations confirmed
+      - name: Install candidate, push packs into app files, launch
+        run: |
+          set -euo pipefail
+          os() { docker exec --user 1000 control $@; }
+          os logcat -c -b all || true
+          splits=(sig/UnityDataAssetPack.apk sig/UnityStreamingAssetsPack.apk)
+          total=$(stat -c %s candidate.apk)
+          for f in ${splits[@]}; do total=$(( total + $(stat -c %s $f) )); done
+          session=$(docker exec --user 1000 control cmd package install-create -S $total | tr -dc '0-9')
+          docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s candidate.apk) $session base.apk - < candidate.apk > diag/unity-gotfix39/write.log
+          for f in ${splits[@]}; do
+            docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s $f) $session $(basename $f) - < $f >> diag/unity-gotfix39/write.log
+          done
+          docker exec --user 1000 control cmd package install-commit $session | tee diag/unity-gotfix39/install.log
+          grep -qx Success diag/unity-gotfix39/install.log
+          mkdir -p work/pack_raw work/pack
+          unzip -q -o orig/UnityStreamingAssetsPack.apk 'assets/aa/Android/*' -d work/pack_raw
+          mkdir -p work/pack/aa
+          mv work/pack_raw/assets/aa/Android work/pack/aa/Android
+          docker exec control mkdir -p /data/data/$PKG/files/pack
+          docker cp work/pack/aa control:/data/data/$PKG/files/pack/aa
+          uid=$(docker exec control stat -c %u /data/data/$PKG)
+          gid=$(docker exec control stat -c %g /data/data/$PKG)
+          docker exec control chown -R $uid:$gid /data/data/$PKG/files/pack
+          docker exec control chmod -R a+rX /data/data/$PKG/files/pack
+          docker exec control sh -c "ls /data/data/$PKG/files/pack/aa/Android | head -3; ls /data/data/$PKG/files/pack/aa/Android | wc -l" > diag/unity-gotfix39/pack-files.txt
+          timeout 8 docker exec control am start -W -n $PKG/com.againstgravity.recroom.GooglePlayNativeActivity | tee diag/unity-gotfix39/start.log || true
+          sleep 20
+          docker exec control screencap -p /data/local/tmp/s1.png || true
+          docker cp control:/data/local/tmp/s1.png diag/unity-gotfix39/screen1.png || true
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -5 > diag/unity-gotfix39/focus1.txt || true
+          sleep 25
+          docker exec control screencap -p /data/local/tmp/s2.png || true
+          docker cp control:/data/local/tmp/s2.png diag/unity-gotfix39/screen2.png || true
+          sleep 30
+          docker exec control screencap -p /data/local/tmp/s3.png || true
+          docker cp control:/data/local/tmp/s3.png diag/unity-gotfix39/screen3.png || true
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -5 > diag/unity-gotfix39/focus3.txt || true
+          docker exec control dumpsys gfxinfo $PKG > diag/unity-gotfix39/gfxinfo.txt 2>&1 || true
+          docker exec control dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | head -5 >> diag/unity-gotfix39/focus3.txt || true
+          pid=$(docker exec control pidof $PKG | awk '{print $1}' || true)
+          echo after_pid=$pid | tee diag/unity-gotfix39/verdict.txt
+          docker exec control logcat -d -b main -b system > diag/unity-gotfix39/main.log || true
+          grep -a -E 'FluxGOT|FluxStub|CRASH|SIGSEGV|Exception|il2cpp|RecRoom|Unity|Displayed|Fully drawn|Asset|asset|Addressable|missing|split|PackShim|Waiting' diag/unity-gotfix39/main.log | tail -800 >> diag/unity-gotfix39/verdict.txt || true
+          if [ -n $pid ]; then docker exec control logcat -d --pid=$pid > diag/unity-gotfix39/app.log || true; grep -a -E 'Unity|RecRoom|Exception|Error|http|connect|login|Login|Account|server|Firebase|firebase|asset|Asset|pack|Pack|Waiting' diag/unity-gotfix39/app.log | tail -800 > diag/unity-gotfix39/app-tail.txt || true; fi
+          wc -c diag/unity-gotfix39/* || true
+      - name: Screenshot stats and OCR
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, hashlib
+          from PIL import Image
+          import numpy as np
+          out = open('diag/unity-gotfix39/screen-stats.txt','w')
+          for p in sorted(glob.glob('diag/unity-gotfix39/screen*.png')):
+              try:
+                  im = Image.open(p).convert('RGB')
+              except Exception as e:
+                  out.write(p + ': ' + str(e) + chr(10))
+                  continue
+              a = np.array(im)
+              md = hashlib.md5(open(p,'rb').read()).hexdigest()
+              out.write(p + ': size=' + str(im.size) + ' md5=' + md + ' mean=' + str(a.mean(axis=(0,1)).round(1).tolist()) + ' std=' + str(round(float(a.std()),1)) + chr(10))
+          out.close()
+          PY
+          : > diag/unity-gotfix39/ocr.txt
+          for f in diag/unity-gotfix39/screen1.png diag/unity-gotfix39/screen2.png diag/unity-gotfix39/screen3.png; do
+            test -f $f || continue
+            echo === $f psm11 === >> diag/unity-gotfix39/ocr.txt
+            tesseract $f stdout --psm 11 2>/dev/null >> diag/unity-gotfix39/ocr.txt || true
+            echo === $f psm6 === >> diag/unity-gotfix39/ocr.txt
+            tesseract $f stdout --psm 6 2>/dev/null >> diag/unity-gotfix39/ocr.txt || true
+          done
+          rm -f diag/unity-gotfix39/main.log diag/unity-gotfix39/app.log sig/*.apk orig/*.apk candidate.apk || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot39-report
+          path: diag/unity-gotfix39/
+          retention-days: 7
+      - name: Commit test report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag/unity-gotfix39 || true
+          git commit -m "Add unity GOT fixup 39 test report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
