@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="launcher_blue">#1976F3</color>
-    <color name="launcher_orange">#FF7A1A</color>
-    <color name="launcher_background">#080C18</color>
-    <color name="launcher_surface">#0C1424</color>
-    <color name="launcher_text">#FFFFFF</color>
-    <color name="launcher_muted">#AABED2</color>
-</resources>

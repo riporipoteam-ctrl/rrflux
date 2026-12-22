@@ -1,0 +1,58 @@
+name: Agent CF paths probe (read-only)
+on:
+  push:
+    branches: [agent/cf-paths]
+    paths: ['.github/workflows/agent-cf-paths.yml']
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: agent/cf-paths }
+      - name: Query Workers Logs by path (read-only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, os, datetime, re
+          tok = os.environ['CLOUDFLARE_API_TOKEN']
+          H = {'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'}
+          def call(url, body=None):
+              req = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None, headers=H, method='POST' if body is not None else 'GET')
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as r: return json.load(r)
+              except urllib.error.HTTPError as e: return {'http_error': e.code, 'body': e.read().decode()[:1500]}
+              except Exception as e: return {'error': str(e)}
+          aid = call('https://api.cloudflare.com/client/v4/accounts')['result'][0]['id']
+          U = f'https://api.cloudflare.com/client/v4/accounts/{aid}/workers/observability/telemetry/query'
+          def ms(s): return int(datetime.datetime.fromisoformat(s).timestamp()*1000)
+          windows = {'peak_2026-12-21T11-13Z': ('2026-12-21T11:00:00+00:00','2026-12-21T13:00:00+00:00'),
+                     'day_2026-12-21': ('2026-12-20T23:00:00+00:00','2026-12-21T23:00:00+00:00')}
+          out = {}
+          for wname,(a,b) in windows.items():
+              for gb in ['$workers.event.request.path', '$workers.event.request.url']:
+                  body = {'queryId': 'paths', 'timeframe': {'from': ms(a), 'to': ms(b)}, 'view': 'calculations', 'limit': 200,
+                          'parameters': {'datasets': ['cloudflare-workers'],
+                              'filters': [{'key': '$metadata.service', 'operation': 'eq', 'type': 'string', 'value': 'api'}],
+                              'calculations': [{'operator': 'count'}],
+                              'groupBys': [{'type': 'string', 'value': gb}], 'limit': 200}}
+                  r = call(U, body)
+                  out[f'{wname}|{gb}'] = r
+                  if r.get('success'): break
+              # method + path, plus a sample of rows to learn the schema
+          body = {'queryId':'sample','timeframe':{'from':ms('2026-12-21T12:00:00+00:00'),'to':ms('2026-12-21T12:01:00+00:00')},'view':'events','limit':3,
+                  'parameters':{'datasets':['cloudflare-workers'],'filters':[{'key':'$metadata.service','operation':'eq','type':'string','value':'api'}]}}
+          out['sample_events'] = call(U, body)
+          os.makedirs('diag', exist_ok=True)
+          s = json.dumps(out, indent=1)
+          s = s.replace(tok, '***')
+          open('diag/cf-paths.json','w').write(s[:3_000_000])
+          PY
+      - name: Commit
+        run: |
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git add diag/cf-paths.json; git commit -m "cf paths probe" || true; git push

@@ -1,8 +1,0 @@
-[package]
-name = "fluxrec-download"
-version = "0.5.9"
-edition = "2021"
-
-[dependencies]
-tokio = { version = "1", features = ["full"] }
-fluxrec-common = { path = "../common" }
