@@ -1,0 +1,14 @@
+1383
+total 180
+drwxr-xr-x 7 u0_a87 u0_a87 98304 2026-12-22 01:16 .
+drwxr-xr-x 3 u0_a87 u0_a87  4096 2026-12-22 01:16 ..
+lrwxrwxrwx 1 u0_a87 u0_a87    50 2026-12-22 01:16 00230771f06753bea70ca79f99d39ec6.bundle -> aa/Android/00230771f06753bea70ca79f99d39ec6.bundle
+lrwxrwxrwx 1 u0_a87 u0_a87    50 2026-12-22 01:16 002d16a74dfca8d1de4470420d772c99.bundle -> aa/Android/002d16a74dfca8d1de4470420d772c99.bundle
+lrwxrwxrwx 1 u0_a87 u0_a87    50 2026-12-22 01:16 0036ae893551c35c1690f8c942380cdc.bundle -> aa/Android/0036ae893551c35c1690f8c942380cdc.bundle
+lrwxrwxrwx 1 u0_a87 u0_a87    50 2026-12-22 01:16 00866c360558cdadcb2b9d2649d3ca88.bundle -> aa/Android/00866c360558cdadcb2b9d2649d3ca88.bundle
+lrwxrwxrwx 1 u0_a87 u0_a87    50 2026-12-22 01:16 0086ec4e81c779abdbf39064f081d2dd.bundle -> aa/Android/0086ec4e81c779abdbf39064f081d2dd.bundle
+lrwxrwxrwx 1 u0_a87 u0_a87    50 2026-12-22 01:16 00b726373740e0ab6f7d3e794c714c60.bundle -> aa/Android/00b726373740e0ab6f7d3e794c714c60.bundle
+lrwxrwxrwx 1 u0_a87 u0_a87    50 2026-12-22 01:16 00c01b3bcdc67c159fcc7ae006d42ecb.bundle -> aa/Android/00c01b3bcdc67c159fcc7ae006d42ecb.bundle
+lrwxrwxrwx 1 u0_a87 u0_a87    50 2026-12-22 01:16 00e46d906adef52b640e8444c184c708.bundle -> aa/Android/00e46d906adef52b640e8444c184c708.bundle
+lrwxrwxrwx 1 u0_a87 u0_a87    50 2026-12-22 01:16 010d14810bac34f08ed59c8391f7d22c.bundle -> aa/Android/010d14810bac34f08ed59c8391f7d22c.bundle
+1383

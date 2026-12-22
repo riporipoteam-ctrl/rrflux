@@ -1,0 +1,3 @@
+diag/unity-gotfix45/screen1.png: size=(1280, 720) md5=c308a5282b095264c2717e5f07619592 mean=[0.0, 0.0, 0.0] std=0.0
+diag/unity-gotfix45/screen2.png: size=(1280, 720) md5=c308a5282b095264c2717e5f07619592 mean=[0.0, 0.0, 0.0] std=0.0
+diag/unity-gotfix45/screen3.png: size=(1280, 720) md5=c308a5282b095264c2717e5f07619592 mean=[0.0, 0.0, 0.0] std=0.0
