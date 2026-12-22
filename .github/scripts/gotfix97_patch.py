@@ -30,6 +30,10 @@ diag = r'''        {
                 LOGI("fluxrec: req field %d %s type=%s off=%lld", fidx++, fn ? fn : "?", ft.c_str(), foff ? (long long)foff(fld) : -1LL);
             }
             if (foff) LOGI("fluxrec: uri_field offset=%lld", (long long)foff(uri_field));
+            req_state_field = find_field(request_class, "<State>k__BackingField", nullptr);
+            req_response_field = find_field(request_class, "<Response>k__BackingField", nullptr);
+            req_exception_field = find_field(request_class, "<Exception>k__BackingField", nullptr);
+            LOGI("fluxrec: watch fields state=%p resp=%p exc=%p", req_state_field, req_response_field, req_exception_field);
         }
 '''
 rep('        uri_field = find_field(request_class, nullptr, "System.Uri");',
@@ -37,8 +41,40 @@ rep('        uri_field = find_field(request_class, nullptr, "System.Uri");',
 
 new_hook = r'''static bool fluxrec_path_exists(const char *path) { return access(path, F_OK) == 0; }
 static void *fluxrec_hold_uri = nullptr;
+void *req_state_field = nullptr;
+void *req_response_field = nullptr;
+void *req_exception_field = nullptr;
+
+struct FluxWatch { void *req; };
+static void *fluxrec_watch_thread(void *a) {
+    FluxWatch *w = reinterpret_cast<FluxWatch *>(a);
+    void *req = w->req;
+    delete w;
+    int last = -99;
+    for (int i = 0; i < 160; ++i) {
+        long long v = 0;
+        if (req_state_field) api.field_get_value(req, req_state_field, &v);
+        int st = static_cast<int>(v);
+        if (st != last) { LOGI("fluxrec: watch req=%p state=%d i=%d", req, st, i); last = st; }
+        if (st >= 3) break;
+        usleep(50000);
+    }
+    void *exc = nullptr;
+    if (req_exception_field) api.field_get_value(req, req_exception_field, &exc);
+    void *resp = nullptr;
+    if (req_response_field) api.field_get_value(req, req_response_field, &resp);
+    int code = -1;
+    if (resp) {
+        void *rk = api.object_get_class(resp);
+        void *scf = find_field(rk, "StatusCode", nullptr);
+        if (scf) { long long c = -1; api.field_get_value(resp, scf, &c); code = static_cast<int>(c); }
+    }
+    LOGI("fluxrec: watch done req=%p state=%d resp=%p status=%d exc=%p", req, last, resp, code, exc);
+    return nullptr;
+}
 
 void *hook_http_send(void *request, void *method) {
+    bool redirected = false;
     if (request) {
         void *rk = api.object_get_class(request);
         const char *rn = rk ? api.class_get_name(rk) : nullptr;
@@ -76,6 +112,7 @@ void *hook_http_send(void *request, void *method) {
                         void *back = nullptr;
                         api.field_get_value(request, uri_field, &back);
                         LOGI("redirected name server to %s newuri=%p field_back=%p match=%d", FLUXREC_SERVER_HOST, new_uri, back, back == new_uri ? 1 : 0);
+                        redirected = true;
                     } else {
                         LOGE("failed to construct redirected System.Uri");
                     }
@@ -85,10 +122,16 @@ void *hook_http_send(void *request, void *method) {
     }
     void *result = original_http_send(request, method);
     LOGI("fluxrec: original_http_send returned %p", result);
+    if (redirected && request) {
+        FluxWatch *w = new FluxWatch();
+        w->req = request;
+        pthread_t th;
+        if (pthread_create(&th, nullptr, fluxrec_watch_thread, w) == 0) pthread_detach(th); else delete w;
+    }
     return result;
 }
 '''
 replace_between('static bool fluxrec_path_exists(const char *path)', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix98 fixed field_set_value ref arg')
+print('patched gotfix99 watch request state/response')
