@@ -44,6 +44,36 @@ def shot(name):
     return path if os.path.exists(path) else None
 
 
+def ascii_art(path, w=72, h=22):
+    try:
+        from PIL import Image
+        im = Image.open(path).convert('L').resize((w, h))
+        px = list(im.getdata())
+        chars = ' .:-=+*#%@'
+        rows = []
+        for y in range(h):
+            rows.append(''.join(chars[min(9, px[y * w + x] * 10 // 256)] for x in range(w)))
+        return ' | '.join(rows)
+    except Exception as exc:
+        return 'art failed: %s' % exc
+
+
+def color_grid(path, w=4, h=2):
+    try:
+        from PIL import Image
+        im = Image.open(path).convert('RGB')
+        W, H = im.size
+        out = []
+        for gy in range(h):
+            for gx in range(w):
+                box = (gx * W // w, gy * H // h, (gx + 1) * W // w, (gy + 1) * H // h)
+                c = im.crop(box).resize((1, 1)).getpixel((0, 0))
+                out.append('%02x%02x%02x' % c)
+        return ' '.join(out)
+    except Exception as exc:
+        return 'color failed: %s' % exc
+
+
 def norm(text):
     return re.sub(r'[^a-z0-9]', '', (text or '').lower())
 
@@ -137,6 +167,8 @@ def snapshot(tag):
     lines = ocr_lines(path)
     if lines:
         log('LINES[%s]: %s' % (tag, lines[:1200]))
+    log('COL[%s]: %s' % (tag, color_grid(path)))
+    log('ART[%s]: %s' % (tag, ascii_art(path)))
     all_words = list(words)
     for lb in lines_boxes:
         all_words.append(lb)
