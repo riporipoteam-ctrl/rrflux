@@ -5,16 +5,16 @@ def replace_between(start_marker, end_marker, new_text):
     global s
     a = s.find(start_marker)
     if a < 0:
-        sys.exit('start missing ' + start_marker[:40])
+        raise SystemExit('start missing ' + start_marker[:40])
     b = s.find(end_marker, a + len(start_marker))
     if b < 0:
-        sys.exit('end missing ' + end_marker[:40])
+        raise SystemExit('end missing ' + end_marker[:40])
     s = s[:a] + new_text + s[b:]
 
 def rep(old, new):
     global s
     if old not in s:
-        sys.exit('anchor missing: ' + repr(old[:80]))
+        raise SystemExit('anchor missing: ' + repr(old[:80]))
     s = s.replace(old, new, 1)
 
 rep('using HttpSend = void *(*)(void *);', 'using HttpSend = void *(*)(void *, void *);')
@@ -38,6 +38,11 @@ diag = r'''        {
 '''
 rep('        uri_field = find_field(request_class, nullptr, "System.Uri");',
     '        uri_field = find_field(request_class, nullptr, "System.Uri");\n' + diag)
+
+rep('    const void *photon = find_photon_factory(classes);',
+    '    bool http_ok_early = false;\n    if (send) {\n        http_ok_early = hook_method(send, reinterpret_cast<void *>(hook_http_send),\n                                    reinterpret_cast<void **>(&original_http_send), "BestHTTP.HTTPManager.SendRequest");\n    }\n    const void *photon = find_photon_factory(classes);')
+rep('    bool http_ok = hook_method(send, reinterpret_cast<void *>(hook_http_send),\n                               reinterpret_cast<void **>(&original_http_send), "BestHTTP.HTTPManager.SendRequest");',
+    '    bool http_ok = http_ok_early;')
 
 new_hook = r'''static bool fluxrec_path_exists(const char *path) { return access(path, F_OK) == 0; }
 static void *fluxrec_hold_uri = nullptr;
@@ -80,11 +85,20 @@ static void fluxrec_log_exception(void *exc) {
             const char *fn = api.field_get_name(fld);
             std::string ft = type_name(api.field_get_type(fld));
             LOGI("fluxrec: watch exc field %s.%s type=%s", en ? en : "?", fn ? fn : "?", ft.c_str());
-            if (ft.find("String") == std::string::npos) continue;
-            void *sv = nullptr;
-            api.field_get_value(exc, fld, &sv);
-            std::string sval = fluxrec_read_string_loose(sv);
-            if (!sval.empty()) LOGI("fluxrec: watch exc %s.%s=[%s]", en ? en : "?", fn ? fn : "?", sval.c_str());
+            if (ft.find("String") != std::string::npos) {
+                void *sv = nullptr;
+                api.field_get_value(exc, fld, &sv);
+                std::string sval = fluxrec_read_string_loose(sv);
+                if (!sval.empty()) LOGI("fluxrec: watch exc %s.%s=[%s]", en ? en : "?", fn ? fn : "?", sval.c_str());
+            } else if (ft.find("Byte") != std::string::npos) {
+                unsigned char bv = 0;
+                api.field_get_value(exc, fld, &bv);
+                LOGI("fluxrec: watch exc %s.%s byte=%u", en ? en : "?", fn ? fn : "?", (unsigned)bv);
+            } else if (ft.find("Int32") != std::string::npos) {
+                int32_t iv = 0;
+                api.field_get_value(exc, fld, &iv);
+                LOGI("fluxrec: watch exc %s.%s int=%d", en ? en : "?", fn ? fn : "?", (int)iv);
+            }
         }
         if (!api.class_get_parent) break;
         ek = api.class_get_parent(ek);
@@ -207,4 +221,4 @@ void *hook_http_send(void *request, void *method) {
 replace_between('static bool fluxrec_path_exists(const char *path)', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix99 v4 no attach; fields in watch, methods on next caller')
+print('patched gotfix99 v5 early hook + byte fields')
