@@ -1,0 +1,3 @@
+  7822988  1981-01-01 01:01   classes2.dex
+    19104  1981-01-01 01:01   lib/arm64-v8a/libmain.so
+  1079936  1980-01-01 00:00   lib/arm64-v8a/libfluxrec_mobile.so
