@@ -2,7 +2,7 @@ name: Agent CF paths probe (read-only)
 on:
   push:
     branches: [agent/cf-paths]
-    paths: ['diag/never-on-push']
+    paths: ['diag/run-trigger']  # bump this file to run (workflow_dispatch needs main)
   workflow_dispatch:
     inputs:
       service: { description: 'worker script', default: 'api-dev' }
