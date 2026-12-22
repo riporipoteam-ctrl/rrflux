@@ -11,12 +11,73 @@
 
 #if defined(__ANDROID__)
 #include <android/log.h>
-#include "And64InlineHook.hpp"
+#include <sys/mman.h>
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "FLUXREC", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "FLUXREC", __VA_ARGS__)
 #define IL2CPP_LIBRARY "libil2cpp.so"
-static void install_code_hook(void *target, void *replacement, void **original) {
-    A64HookFunction(target, replacement, original);
+
+static bool is_pcrel_insn(uint32_t ins) {
+    if ((ins & 0x7c000000u) == 0x14000000u) return true;  // B / BL
+    if ((ins & 0xff000010u) == 0x54000000u) return true;  // B.cond
+    if ((ins & 0x7f000000u) == 0x34000000u) return true;  // CBZ / CBNZ
+    if ((ins & 0x7f000000u) == 0x36000000u) return true;  // TBZ / TBNZ
+    if ((ins & 0x9f000000u) == 0x10000000u) return true;  // ADR
+    if ((ins & 0x9f000000u) == 0x90000000u) return true;  // ADRP
+    if ((ins & 0xbf000000u) == 0x18000000u) return true;  // LDR literal
+    if ((ins & 0x3f000000u) == 0x1c000000u) return true;  // LDR literal (FP/SIMD)
+    if ((ins & 0xff000000u) == 0x98000000u) return true;  // LDRSW literal
+    return false;
+}
+
+static bool fluxrec_install_inline_hook(void *target, void *replacement, void **original) {
+    if (!target || !replacement || !original) return false;
+    Dl_info info{};
+    if (!dladdr(target, &info) || !info.dli_fbase) {
+        LOGE("hook: target %p is not in a loaded module", target);
+        return false;
+    }
+    uint32_t words[4];
+    memcpy(words, target, sizeof(words));
+    LOGI("hook: target=%p module=%s base=%p words=%08x %08x %08x %08x", target,
+         info.dli_fname ? info.dli_fname : "?", info.dli_fbase,
+         words[0], words[1], words[2], words[3]);
+    for (int i = 0; i < 4; ++i) {
+        if (is_pcrel_insn(words[i])) {
+            LOGE("hook: pc-relative instruction %d (%08x), not patching %p", i, words[i], target);
+            return false;
+        }
+    }
+    const size_t page = static_cast<size_t>(sysconf(_SC_PAGESIZE));
+    void *mem = mmap(nullptr, page, PROT_READ | PROT_WRITE | PROT_EXEC,
+                     MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (mem == MAP_FAILED) {
+        LOGE("hook: mmap failed");
+        return false;
+    }
+    uint32_t *tramp = static_cast<uint32_t *>(mem);
+    memcpy(tramp, words, sizeof(words));
+    tramp[4] = 0x58000051u;  // ldr x17, #8
+    tramp[5] = 0xd61f0220u;  // br x17
+    uint64_t back = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(target) + sizeof(words));
+    memcpy(&tramp[6], &back, sizeof(back));
+    __builtin___clear_cache(reinterpret_cast<char *>(tramp), reinterpret_cast<char *>(tramp) + 32);
+
+    const uintptr_t page_start = reinterpret_cast<uintptr_t>(target) & ~(page - 1);
+    const size_t span = ((reinterpret_cast<uintptr_t>(target) + 16) - page_start + page - 1) & ~(page - 1);
+    if (mprotect(reinterpret_cast<void *>(page_start), span, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
+        LOGE("hook: mprotect failed for %p", target);
+        return false;
+    }
+    uint32_t patch[4];
+    patch[0] = 0x58000051u;  // ldr x17, #8
+    patch[1] = 0xd61f0220u;  // br x17
+    uint64_t dest = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(replacement));
+    memcpy(&patch[2], &dest, sizeof(dest));
+    memcpy(target, patch, sizeof(patch));
+    __builtin___clear_cache(reinterpret_cast<char *>(target), reinterpret_cast<char *>(target) + 16);
+    *original = tramp;
+    LOGI("hook: installed %p -> %p tramp=%p", target, replacement, mem);
+    return true;
 }
 #elif defined(__APPLE__)
 #include <stdio.h>
@@ -57,6 +118,8 @@ using ObjectNew = void *(*)(void *);
 using StringNew = void *(*)(const char *);
 using RuntimeInvoke = void *(*)(const void *, void *, void **, void **);
 using Il2CppFree = void (*)(void *);
+using ThreadAttach = void *(*)(void *);
+using ThreadCurrent = void *(*)();
 
 struct Api {
     DomainGet domain_get{};
@@ -83,6 +146,8 @@ struct Api {
     StringNew string_new{};
     RuntimeInvoke runtime_invoke{};
     Il2CppFree free{};
+    ThreadAttach thread_attach{};
+    ThreadCurrent thread_current{};
 } api;
 
 void *il2cpp_handle;
@@ -120,7 +185,9 @@ bool bind_api() {
            bind(api.object_new, "il2cpp_object_new") &&
            bind(api.string_new, "il2cpp_string_new") &&
            bind(api.runtime_invoke, "il2cpp_runtime_invoke") &&
-           bind(api.free, "il2cpp_free");
+           bind(api.free, "il2cpp_free") &&
+           bind(api.thread_attach, "il2cpp_thread_attach") &&
+           bind(api.thread_current, "il2cpp_thread_current");
 }
 
 std::vector<void *> all_classes() {
@@ -193,8 +260,15 @@ bool hook_method(const void *method, void *replacement, void **original, const c
         LOGE("method has no code pointer: %s", label);
         return false;
     }
+#if defined(__ANDROID__)
+    if (!fluxrec_install_inline_hook(address, replacement, original)) {
+        LOGE("hook failed for %s at %p", label, address);
+        return false;
+    }
+#else
     install_code_hook(address, replacement, original);
-    LOGI("hooked %s at %p", label, address);
+#endif
+    LOGI("hooked %s at %p -> %p", label, address, original ? *original : nullptr);
     return true;
 }
 
@@ -321,27 +395,52 @@ bool install_hooks() {
         uri_ctor = find_method(uri_class, ".ctor", 1);
     }
     const void *photon = find_photon_factory(classes);
-
-    // Unity loads assemblies in stages. Wait until the required targets are
-    // visible. Certificate validation stays entirely with the client.
-    if (!send || !uri_field || !uri_class || !uri_to_string || !uri_ctor || !photon) return false;
-
+    LOGI("fluxrec: scan classes=%zu manager=%p send=%p urifield=%p uriclass=%p tostr=%p ctor=%p photon=%p",
+         classes.size(), http_manager, send, uri_field, uri_class, uri_to_string, uri_ctor, photon);
+    if (!send || !uri_field || !uri_class || !uri_to_string || !uri_ctor) return false;
     bool http_ok = hook_method(send, reinterpret_cast<void *>(hook_http_send),
                                reinterpret_cast<void **>(&original_http_send), "BestHTTP.HTTPManager.SendRequest");
-    bool photon_ok = hook_method(photon, reinterpret_cast<void *>(hook_photon_factory),
-                                 reinterpret_cast<void **>(&original_photon_factory), "Photon AppSettings factory");
+    bool photon_ok = true;
+    if (photon) {
+        photon_ok = hook_method(photon, reinterpret_cast<void *>(hook_photon_factory),
+                                reinterpret_cast<void **>(&original_photon_factory), "Photon AppSettings factory");
+    } else {
+        LOGI("fluxrec: no Photon AppSettings factory; photon hook skipped");
+    }
     return http_ok && photon_ok;
 }
 
 void *bootstrap(void *) {
+    bool attached = false;
     for (int attempt = 0; attempt < 300; ++attempt) {
-        if (bind_api() && install_hooks()) {
+        if (!bind_api()) {
+            if (il2cpp_handle) {
+                dlclose(il2cpp_handle);
+                il2cpp_handle = nullptr;
+            }
+            sleep(1);
+            continue;
+        }
+        Dl_info info{};
+        uintptr_t base = 0;
+        if (dladdr(reinterpret_cast<void *>(api.domain_get), &info) && info.dli_fbase) {
+            base = reinterpret_cast<uintptr_t>(info.dli_fbase);
+        }
+        void *domain = base ? *reinterpret_cast<void **>(base + 0x1b706540) : nullptr;
+        void *flag = base ? *reinterpret_cast<void **>(base + 0x1b7054e8) : nullptr;
+        void *cur = api.thread_current ? api.thread_current() : nullptr;
+        if (attempt < 8 || (attempt % 20) == 0) {
+            LOGI("fluxrec: attempt=%d base=%p domain=%p flag=%p cur=%p", attempt,
+                 reinterpret_cast<void *>(base), domain, flag, cur);
+        }
+        if (domain && !attached) {
+            void *thread = api.thread_attach(domain);
+            LOGI("fluxrec: thread_attach(%p) -> %p", domain, thread);
+            attached = thread != nullptr;
+        }
+        if (attached && install_hooks()) {
             LOGI("Flux Rec mobile hooks active");
             return nullptr;
-        }
-        if (il2cpp_handle) {
-            dlclose(il2cpp_handle);
-            il2cpp_handle = nullptr;
         }
         sleep(1);
     }

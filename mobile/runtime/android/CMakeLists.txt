@@ -1,19 +1,9 @@
 cmake_minimum_required(VERSION 3.22)
 project(fluxrec_mobile LANGUAGES C CXX)
 
-include(FetchContent)
-FetchContent_Declare(
-  and64inlinehook
-  GIT_REPOSITORY https://github.com/Rprop/And64InlineHook.git
-  GIT_TAG 2787585191552b291c508e7ae639557164441a13
-)
-FetchContent_MakeAvailable(and64inlinehook)
-
 add_library(fluxrec_mobile SHARED
   ../common/fluxrec_runtime.cpp
-  ${and64inlinehook_SOURCE_DIR}/And64InlineHook.cpp
 )
-target_include_directories(fluxrec_mobile PRIVATE ${and64inlinehook_SOURCE_DIR})
 target_compile_features(fluxrec_mobile PRIVATE cxx_std_17)
 target_compile_options(fluxrec_mobile PRIVATE -O2 -fvisibility=hidden -ffunction-sections -fdata-sections)
 target_link_options(fluxrec_mobile PRIVATE -Wl,--gc-sections)
