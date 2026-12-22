@@ -1,0 +1,44 @@
+ipa work/ios/RecRoom_2026032301.ipa entries 3688
+  Payload/.com.apple.mobile_container_manager.metadata.plist
+  Payload/iTunesMetadata.plist
+  Payload/RecRoom.app/
+  Payload/RecRoom.app/LaunchScreen-iPad.storyboardc/
+  Payload/RecRoom.app/LaunchScreen-iPad.storyboardc/01J-lp-oVM-view-Ze5-6b-2t3.nib
+  Payload/RecRoom.app/LaunchScreen-iPad.storyboardc/UIViewController-01J-lp-oVM.nib
+  Payload/RecRoom.app/LaunchScreen-iPad.storyboardc/Info.plist
+  Payload/RecRoom.app/PlugIns/
+  Payload/RecRoom.app/PlugIns/NotificationServiceExtension.appex/
+  Payload/RecRoom.app/PlugIns/NotificationServiceExtension.appex/SC_Info/
+bundle count 2787
+ B Payload/RecRoom.app/Data/Raw/aa/iOS/e5046bb156de66d0a44ef8a9192da28b.bundle
+ B Payload/RecRoom.app/Data/Raw/aa/iOS/33690a79fb9a043fb3ebb79a801ac306.bundle
+ B Payload/RecRoom.app/Data/Raw/aa/iOS/fc0b6a2a7de0c363792f63ec4d1fe83d.bundle
+ B Payload/RecRoom.app/Data/Raw/aa/iOS/b64ff86245711aadec70391b6616144b.bundle
+ B Payload/RecRoom.app/Data/Raw/aa/iOS/ff733c153c46499af8108a068da9d1c5.bundle
+ B Payload/RecRoom.app/Data/Raw/aa/iOS/4c5186b5702b367fcb8c0fde2b989d34.bundle
+ B Payload/RecRoom.app/Data/Raw/aa/iOS/e0d8f032053246bd5e5660e87bd853e0.bundle
+ B Payload/RecRoom.app/Data/Raw/aa/iOS/f9a7fa3ed8c1923bc08b1588cbf525b8.bundle
+ B Payload/RecRoom.app/Data/Raw/aa/iOS/b67092c62ecf345a23f832ce0b507874.bundle
+ B Payload/RecRoom.app/Data/Raw/aa/iOS/9212b0e5c8f5b7287839dd9ec1bc16db.bundle
+has e21aa9a7911a182c9e75c417d5477bbe 1 ['Payload/RecRoom.app/Data/Raw/aa/iOS/e21aa9a7911a182c9e75c417d5477bbe.bundle']
+has bd72059a99462ed93239fbe64ffd730c 1 ['Payload/RecRoom.app/Data/Raw/aa/iOS/bd72059a99462ed93239fbe64ffd730c.bundle']
+has 490b8c961642e49683bed53c45d18d46 1 ['Payload/RecRoom.app/Data/Raw/aa/iOS/490b8c961642e49683bed53c45d18d46.bundle']
+has a85f2b6f3d8c238d6dd0fb1d894c0228 1 ['Payload/RecRoom.app/Data/Raw/aa/iOS/a85f2b6f3d8c238d6dd0fb1d894c0228.bundle']
+has a1934a6b80d724fe3e38a467f9fb657a 1 ['Payload/RecRoom.app/Data/Raw/aa/iOS/a1934a6b80d724fe3e38a467f9fb657a.bundle']
+has d3e6f12c881fd4019cda58fdd026b3e2 1 ['Payload/RecRoom.app/Data/Raw/aa/iOS/d3e6f12c881fd4019cda58fdd026b3e2.bundle']
+has 741a9e25745e8ae99ccf431784786b7b 1 ['Payload/RecRoom.app/Data/Raw/aa/iOS/741a9e25745e8ae99ccf431784786b7b.bundle']
+has fb208f8499ac146afb04b188a5d65000 1 ['Payload/RecRoom.app/Data/Raw/aa/iOS/fb208f8499ac146afb04b188a5d65000.bundle']
+kw catalog.bin 1 ['Payload/RecRoom.app/Data/Raw/aa/catalog.bin']
+kw CustomAssetPacksData 0 []
+kw aa/ 2794 ['Payload/RecRoom.app/Data/Raw/aa/', 'Payload/RecRoom.app/Data/Raw/aa/settings.json', 'Payload/RecRoom.app/Data/Raw/aa/catalog.bin']
+kw Addressables 2 ['Payload/RecRoom.app/Data/Raw/aa/AddressablesLink/', 'Payload/RecRoom.app/Data/Raw/aa/AddressablesLink/link.xml']
+ big 79545445 Payload/RecRoom.app/Data/Raw/aa/iOS/43ea1176ca25c0333547813ec3298808.bundle
+ big 37856436 Payload/RecRoom.app/Data/Raw/aa/iOS/5c91ea11b5d1563aae878dd8be401e34.bundle
+ big 31211338 Payload/RecRoom.app/Data/Raw/aa/iOS/85515de19d04f3c4dfe704e6f02046e3.bundle
+ big 20716665 Payload/RecRoom.app/Data/Raw/aa/iOS/1df8e0efac4f496ebc58d7e6f86480c3.bundle
+ big 9620613 Payload/RecRoom.app/Data/Raw/aa/iOS/f124b399caea956fb2ae85b8413c07d2.bundle
+ big 9146240 Payload/RecRoom.app/Data/Raw/aa/iOS/18ef1d8f9bbcd55ad98f5cf5c94cae8a.bundle
+ big 7960269 Payload/RecRoom.app/Data/Raw/aa/iOS/ab1d5a1da53bda0f5c830ecba17ff7aa.bundle
+ big 6625021 Payload/RecRoom.app/Data/Raw/aa/iOS/c5e8887bc7055995a274521e80f660e1.bundle
+ big 6187288 Payload/RecRoom.app/Data/Raw/aa/iOS/6d3223da354de646ab79d5660dcac9d2.bundle
+ big 5530972 Payload/RecRoom.app/Data/Raw/aa/iOS/d386dc983204960ad15e2fc743982995.bundle
