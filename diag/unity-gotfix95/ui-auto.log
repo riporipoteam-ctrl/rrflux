@@ -1,6 +1,6 @@
-config: {"observe_shots": 1, "observe_interval": 2, "actions": [{"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 252}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 324}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 916, "y": 590}, {"do": "sleep", "seconds": 32}, {"do": "shot", "tag": "t0"}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "t1"}, {"do": "tap_word", "word": "PLAY", "fallback_x": 915, "fallback_y": 513}, {"do": "sleep", "seconds": 15}, {"do": "shot", "tag": "t2"}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "t3"}], "after_actions_sleep": 4, "tail_shots": 2, "tail_interval": 6}
-pid=4818
-OCR[0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@712,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+config: {"observe_shots": 1, "observe_interval": 2, "actions": [{"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 252}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 324}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 916, "y": 590}, {"do": "sleep", "seconds": 30}, {"do": "shot", "tag": "s0"}, {"do": "sleep", "seconds": 4}, {"do": "shot", "tag": "s1"}, {"do": "tap", "x": 350, "y": 368}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "s2"}, {"do": "tap", "x": 330, "y": 299}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "s3"}, {"do": "tap", "x": 640, "y": 360}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "s4"}, {"do": "tap", "x": 915, "y": 513}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "s5"}, {"do": "tap", "x": 1212, "y": 583}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "s6"}], "after_actions_sleep": 4, "tail_shots": 2, "tail_interval": 6}
+pid=4826
+OCR[0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@712,423 | password@797,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
 LINESBOX[0]: Login@697,113 | @ Username@747,215 | Password@735,298 | Remember password@827,369 | Forgot password@763,422 | Create an account@771,474
 LINES[0]: psm6: Login | @ Username | Password | Remember password | Forgot password | Create an account || psm3: @ Username | Password | Remember password | Forgot password | Create an account
 TAP 760,214
@@ -10,22 +10,36 @@ TAP 735,298
 TYPE fluxrec1234
 TAP 1104,324
 TAP 916,590
-OCR[t0]: I@309,366 | 4)@401,453
-LINES[t0]: psm6: o | oo || psm3: 
-OCR[t1]: 
-LINESBOX[t1]: G@339,195 | gy!@340,294
-LINES[t1]: psm6: G | gy! | —— || psm3: 
+OCR[s0]: —@334,249
+LINESBOX[s0]: |@317,157 | Q@333,192
+LINES[s0]: psm6: | | Q | i | a) || psm3: 
+OCR[s1]: if@348,346
+LINESBOX[s1]: 0@332,195 | \/@337,342
+LINES[s1]: psm6: 0 | \/ || psm3: 
+TAP 350,368
+OCR[s2]: i@341,299
+LINESBOX[s2]: @@330,182 | 1@341,355
+LINES[s2]: psm6: @ | 1 || psm3: 
+TAP 330,299
+OCR[s3]: A@312,351
+LINESBOX[s3]: Q@326,186 | iY@326,341
+LINES[s3]: psm6: Q | iY | Aw. || psm3: 
+TAP 640,360
+OCR[s4]: ay!@339,293 | |@351,457
+LINESBOX[s4]: Q@340,192 | |@387,364
+LINES[s4]: psm6: Q | | | ye) || psm3: 
 TAP 915,513
-OCR[t2]: 
-LINESBOX[t2]: Q@330,195 | ,@315,435
-LINES[t2]: psm6: Q | .—— | , || psm3: 
-OCR[t3]: 
-LINESBOX[t3]: 0@343,219 | i@331,354
-LINES[t3]: psm6: 0 | i || psm3: 
-OCR[a0]: g@322,293
-LINESBOX[a0]: Q@339,232 | =@744,362
-LINES[a0]: psm6: Q | = || psm3: 
-OCR[a1]: fw@315,300 | |@384,376
-LINESBOX[a1]: Q@334,200 | A@324,456
-LINES[a1]: psm6: Q | oe | A || psm3: 
-pid_end=4818
+OCR[s5]: aed@357,453
+LINESBOX[s5]: Q@347,194 | g@327,294
+LINES[s5]: psm6: Q | g | li! || psm3: 
+TAP 1212,583
+OCR[s6]: 
+LINESBOX[s6]: e@329,212
+LINES[s6]: psm6: e || psm3: 
+OCR[a0]: 
+LINESBOX[a0]: O@330,215 | \,@344,362
+LINES[a0]: psm6: O | \, || psm3: 
+OCR[a1]: J@307,365 | 4)@401,452
+LINESBOX[a1]: (-)@328,180 | i@338,365
+LINES[a1]: psm6: (-) | i || psm3: ee
+pid_end=4826
