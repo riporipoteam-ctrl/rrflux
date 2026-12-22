@@ -1,0 +1,85 @@
+name: Agent CF route usage readout
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/cf-usage
+      - name: Create table and read route counters from D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, datetime
+          token = os.environ['CLOUDFLARE_API_TOKEN']
+          def cf(method, path, body=None):
+              data = json.dumps(body).encode() if body is not None else None
+              req = urllib.request.Request('https://api.cloudflare.com/client/v4' + path, data=data, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+              try:
+                  with urllib.request.urlopen(req) as r:
+                      return json.load(r)
+              except Exception as e:
+                  return {'error': str(e)}
+          out = {}
+          accs = cf('GET', '/accounts').get('result') or []
+          out['accounts'] = [a.get('name') for a in accs]
+          aid = accs[0]['id'] if accs else None
+          out['aid'] = aid
+          dbs = cf('GET', '/accounts/%s/d1/database' % aid).get('result') or []
+          out['d1'] = [{'name': d.get('name'), 'id': d.get('uuid') or d.get('id')} for d in dbs]
+          db = None
+          for d in dbs:
+              if d.get('name') == 'recflare':
+                  db = d.get('uuid') or d.get('id')
+          if db is None and dbs:
+              db = dbs[0].get('uuid') or dbs[0].get('id')
+          out['db'] = db
+          def sql(q):
+              return cf('POST', '/accounts/%s/d1/database/%s/query' % (aid, db), {'sql': q})
+          if db:
+              out['create'] = sql('CREATE TABLE IF NOT EXISTS usage_flushes (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, data TEXT NOT NULL)')
+              now = int(datetime.datetime.now(datetime.timezone.utc).timestamp())
+              rows = sql('SELECT ts, data FROM usage_flushes WHERE ts > %d ORDER BY ts DESC LIMIT 5000' % (now - 12 * 3600))
+              try:
+                  out['n_rows'] = len(rows['result'][0]['results'])
+              except Exception as e:
+                  out['n_rows'] = '?'
+              agg = {}
+              hourly = {}
+              total = 0
+              try:
+                  for r in rows['result'][0]['results']:
+                      ts = r['ts']; data = json.loads(r['data'])
+                      hour = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime('%Y-%m-%dT%H:00Z')
+                      for k, v in data.items():
+                          agg[k] = agg.get(k, 0) + v
+                          hk = hour + ' ' + k
+                          hourly[hk] = hourly.get(hk, 0) + v
+                          total += v
+              except Exception as e:
+                  out['agg_error'] = str(e) + ' :: ' + str(rows)[:300]
+              out['total_counted'] = total
+              out['top_routes'] = sorted(agg.items(), key=lambda kv: -kv[1])[:80]
+              out['top_hour_routes'] = sorted(hourly.items(), key=lambda kv: -kv[1])[:120]
+          os.makedirs('diag/cf-usage', exist_ok=True)
+          open('diag/cf-usage/routes.json', 'w').write(json.dumps(out, indent=1)[:150000])
+          print(json.dumps({'aid': aid, 'db': db, 'total': out.get('total_counted'), 'top': out.get('top_routes', [])[:10]})[:1200])
+          PY
+      - name: Commit routes report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/cf-usage || true
+          git commit -m "Add CF route usage report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done

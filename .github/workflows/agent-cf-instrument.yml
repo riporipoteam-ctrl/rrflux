@@ -1,0 +1,84 @@
+name: Agent CF instrument api
+
+on:
+  push:
+    branches: [agent/cf-usage]
+    paths:
+      - '.github/workflows/agent-cf-instrument.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/cf-usage
+          fetch-depth: 0
+      - name: Patch api.app.ts with usage counter
+        run: |
+          python3 - <<'PY'
+          path = 'server/apps/api/src/api.app.ts'
+          text = open(path).read()
+          anchor = "app.use('*', withDefaultCors())\n"
+          snippet = "\n".join([
+              "",
+              "// v1.1.84: per-route request counters (Workers Free daily quota debug).",
+              "// Counts live in isolate memory; one JSON row per minute goes to D1.",
+              "// Never blocks a response; silently no-ops when the table/binding is absent.",
+              "type UsageState = { day: string; counts: Map<string, number>; lastFlush: number }",
+              "const usageState: UsageState = { day: '', counts: new Map(), lastFlush: 0 }",
+              "function usageKey(method: string, pathname: string): string {",
+              "\tconst parts = (pathname.replace(/\\/+$/, '') || '/').split('/').slice(0, 5)",
+              "\treturn method + ' ' + parts.map((s) => (/^[0-9]+$/.test(s) || /^[0-9a-fA-F-]{8,}$/.test(s) || s.length > 40 ? ':x' : s)).join('/')",
+              "}",
+              "app.use('*', async (c, next) => {",
+              "\ttry {",
+              "\t\tconst now = Date.now()",
+              "\t\tconst day = new Date(now).toISOString().slice(0, 10)",
+              "\t\tif (usageState.day !== day) {",
+              "\t\t\tusageState.day = day",
+              "\t\t\tusageState.counts.clear()",
+              "\t\t\tusageState.lastFlush = now",
+              "\t\t}",
+              "\t\tconst key = usageKey(c.req.method, c.req.path)",
+              "\t\tusageState.counts.set(key, (usageState.counts.get(key) ?? 0) + 1)",
+              "\t\tif (now - usageState.lastFlush >= 60000) {",
+              "\t\t\tusageState.lastFlush = now",
+              "\t\t\tconst bucket = Object.fromEntries(usageState.counts)",
+              "\t\t\tusageState.counts.clear()",
+              "\t\t\tconst db = (c.env as { DB?: D1Database }).DB",
+              "\t\t\tif (db) {",
+              "\t\t\t\tconst flush = db.prepare('INSERT INTO usage_flushes (ts, data) VALUES (?, ?)').bind(now, JSON.stringify(bucket)).run().catch(() => undefined)",
+              "\t\t\t\ttry { c.executionCtx.waitUntil(flush) } catch { /* tests */ }",
+              "\t\t\t}",
+              "\t\t}",
+              "\t} catch { /* never break a request over accounting */ }",
+              "\tawait next()",
+              "})",
+              "",
+          ])
+          if 'usage_flushes' in text:
+              print('already patched')
+          else:
+              assert anchor in text, 'anchor not found'
+              open(path, 'w').write(text.replace(anchor, anchor + snippet, 1))
+              print('patched')
+          PY
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then echo "nothing to commit"; exit 0; fi
+          git config user.name "riporipoteam-ctrl"
+          git config user.email "ripo.ripoteam@gmail.com"
+          git add server/apps/api/src/api.app.ts
+          git commit -m "Instrument api worker: per-route usage counters to D1 (cf quota debug)"
+          for i in 1 2 3; do
+            git push origin HEAD:agent/cf-usage && break
+            sleep 3
+            git pull --rebase --autostash origin agent/cf-usage || true
+          done
