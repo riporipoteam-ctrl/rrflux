@@ -1,0 +1,50 @@
+== UnityDataAssetPack.apk
+bundles: 0
+      1 assets/bin/Data/sharedassets99.assets
+      1 assets/bin/Data/sharedassets98.resource
+      1 assets/bin/Data/sharedassets98.assets.split8
+      1 assets/bin/Data/sharedassets98.assets.split7
+      1 assets/bin/Data/sharedassets98.assets.split6
+      1 assets/bin/Data/sharedassets98.assets.split5
+      1 assets/bin/Data/sharedassets98.assets.split4
+      1 assets/bin/Data/sharedassets98.assets.split3
+      1 assets/bin/Data/sharedassets98.assets.split2
+      1 assets/bin/Data/sharedassets98.assets.split1
+      1 assets/bin/Data/sharedassets98.assets.split0
+      1 assets/bin/Data/sharedassets97.assets.split6
+      1 assets/bin/Data/sharedassets97.assets.split5
+      1 assets/bin/Data/sharedassets97.assets.split4
+      1 assets/bin/Data/sharedassets97.assets.split3
+no e21aa9a7911a182c9e75c417d5477bbe
+no bd72059a99462ed93239fbe64ffd730c
+no 490b8c961642e49683bed53c45d18d46
+no a85f2b6f3d8c238d6dd0fb1d894c0228
+no a1934a6b80d724fe3e38a467f9fb657a
+no d3e6f12c881fd4019cda58fdd026b3e2
+no 741a9e25745e8ae99ccf431784786b7b
+no fb208f8499ac146afb04b188a5d65000
+== UnityStreamingAssetsPack.apk
+bundles: 1383
+      1 assets/google-services-desktop.json
+      1 assets/aa/settings.json
+      1 assets/aa/catalog.hash
+      1 assets/aa/catalog.bin
+      1 assets/aa/Android/ffd8ddacd45092e6c04ddf6948a92935.bundle
+      1 assets/aa/Android/ffc46ab6b6d41735c27992a30b5c165a.bundle
+      1 assets/aa/Android/ffb36836024e62e9a97a979ec0656a39.bundle
+      1 assets/aa/Android/ff990a609241dc5dcef39012602225c5.bundle
+      1 assets/aa/Android/ff733c153c46499af8108a068da9d1c5.bundle
+      1 assets/aa/Android/ff001f27a5273bcc24ff9a355bab62b1.bundle
+      1 assets/aa/Android/fef5a9bbc24b2b8d7c3c311c204ecb83.bundle
+      1 assets/aa/Android/fee88394c07e335f8da785b6a98f8dbe.bundle
+      1 assets/aa/Android/fecb792f50a2c89b11052659f12ea0ee.bundle
+      1 assets/aa/Android/fd4f909fd685f281a0dc37a3846b32cc.bundle
+      1 assets/aa/Android/fcf9395c03b589f2420cd759a78511ab.bundle
+no e21aa9a7911a182c9e75c417d5477bbe
+no bd72059a99462ed93239fbe64ffd730c
+no 490b8c961642e49683bed53c45d18d46
+no a85f2b6f3d8c238d6dd0fb1d894c0228
+no a1934a6b80d724fe3e38a467f9fb657a
+no d3e6f12c881fd4019cda58fdd026b3e2
+no 741a9e25745e8ae99ccf431784786b7b
+no fb208f8499ac146afb04b188a5d65000

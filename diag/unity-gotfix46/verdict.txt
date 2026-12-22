@@ -1,0 +1,801 @@
+after_pid=3454
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.backup.BackupManagerService$Lifecycle
+12-22 01:27:33.314   230  1844 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.voiceinteraction.VoiceInteractionManagerService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.backup.BackupManagerService$Lifecycle took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.GestureLauncherService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.GestureLauncherService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.SensorNotificationService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.SensorNotificationService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.emergency.EmergencyAffordanceService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.emergency.EmergencyAffordanceService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.blob.BlobStoreManagerService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.blob.BlobStoreManagerService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.dreams.DreamManagerService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.dreams.DreamManagerService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.print.PrintManagerService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.print.PrintManagerService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.security.AttestationVerificationManagerService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.security.AttestationVerificationManagerService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.companion.CompanionDeviceManagerService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.companion.CompanionDeviceManagerService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.companion.virtual.VirtualDeviceManagerService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.companion.virtual.VirtualDeviceManagerService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.restrictions.RestrictionsManagerService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.restrictions.RestrictionsManagerService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaSessionService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaSessionService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaResourceMonitorService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaResourceMonitorService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.BiometricService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.BiometricService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.AuthService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.biometrics.AuthService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.ShortcutService$Lifecycle
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.ShortcutService$Lifecycle took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.LauncherAppsService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.LauncherAppsService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.CrossProfileAppsService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.CrossProfileAppsService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.people.PeopleService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.people.PeopleService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.metrics.MediaMetricsManagerService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.metrics.MediaMetricsManagerService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.BackgroundInstallControlService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.BackgroundInstallControlService took to complete: 0ms
+12-22 01:27:33.314   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.projection.MediaProjectionManagerService
+12-22 01:27:33.314   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.projection.MediaProjectionManagerService took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.slice.SliceManagerService$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.slice.SliceManagerService$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.StatsCompanion$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.StatsCompanion$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.scheduling.RebootReadinessManagerService$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.scheduling.RebootReadinessManagerService$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.pull.StatsPullAtomService
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.pull.StatsPullAtomService took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.bootstrap.StatsBootstrapAtomService$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.stats.bootstrap.StatsBootstrapAtomService$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.incident.IncidentCompanionService
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.incident.IncidentCompanionService took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.sdksandbox.SdkSandboxManagerService$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.sdksandbox.SdkSandboxManagerService$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.adservices.AdServicesManagerService$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.adservices.AdServicesManagerService$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.ondevicepersonalization.OnDevicePersonalizationSystemService$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.ondevicepersonalization.OnDevicePersonalizationSystemService$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.autofill.AutofillManagerService
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.autofill.AutofillManagerService took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.credentials.CredentialManagerService
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.credentials.CredentialManagerService took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.clipboard.ClipboardService
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.clipboard.ClipboardService took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.appbinding.AppBindingService$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.appbinding.AppBindingService$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.tracing.TracingServiceProxy
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.tracing.TracingServiceProxy took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.policy.PermissionPolicyService
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.policy.PermissionPolicyService took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.StagingManager$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.StagingManager$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.app.GameManagerService$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.app.GameManagerService$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.appsearch.AppSearchModule$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.appsearch.AppSearchModule$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaCommunicationService
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.media.MediaCommunicationService took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.compat.overrides.AppCompatOverridesService$Lifecycle
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.compat.overrides.AppCompatOverridesService$Lifecycle took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.healthconnect.HealthConnectManagerService
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.healthconnect.HealthConnectManagerService took to complete: 0ms
+12-22 01:27:33.315   230  1845 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.devicelock.DeviceLockService
+12-22 01:27:33.315   230  1846 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.twilight.TwilightService took to complete: 0ms
+12-22 01:27:33.315   230  1845 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.devicelock.DeviceLockService took to complete: 0ms
+12-22 01:27:33.315   230  1844 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.voiceinteraction.VoiceInteractionManagerService took to complete: 0ms
+12-22 01:27:33.359  1438  1438 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 10021; state: ENABLED
+12-22 01:27:33.359  1438  1438 D CompatibilityChangeReporter: Compat change id reported: 194532703; UID 10021; state: ENABLED
+12-22 01:27:33.359   230  1048 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 10021; state: ENABLED
+12-22 01:27:33.359   230  1048 D CompatibilityChangeReporter: Compat change id reported: 194532703; UID 10021; state: ENABLED
+12-22 01:27:33.361   230  1048 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 1000; state: ENABLED
+12-22 01:27:33.825   230   240 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.am.ActivityManagerService$14
+12-22 01:27:33.825   230   240 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.am.ActivityManagerService$14
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: Failed to verity-protect runtime-permissions
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:80)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.lambda$new$0(RuntimePermissionsPersistenceImpl.java:86)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.$r8$lambda$5h47_iJJQtrg6YAo_U8axU1owJI(RuntimePermissionsPersistenceImpl.java:0)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl$$ExternalSyntheticLambda0.enableFsVerity(R8$$SyntheticClass:0)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.writeForUser(RuntimePermissionsPersistenceImpl.java:252)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.writePendingStates(Settings.java:5878)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.-$$Nest$mwritePendingStates(Settings.java:0)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence$PersistenceHandler.handleMessage(Settings.java:6133)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loop(Looper.java:294)
+12-22 01:27:34.150   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 01:27:35.260   230   299 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10020; state: ENABLED
+12-22 01:27:36.997   609   639 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/system_ext/priv-app/Launcher3QuickStep/Launcher3QuickStep.apk' with 1 weak references
+12-22 01:27:37.000   609   639 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/framework/framework-res.apk' with 1 weak references
+12-22 01:27:37.113   230   256 E system_server: No package ID 7f found for resource ID 0x7f080275.
+12-22 01:27:37.113   230   256 E system_server: No package ID 7f found for resource ID 0x7f131623.
+12-22 01:27:37.113   230   256 E system_server: No package ID 7f found for resource ID 0x7f080274.
+12-22 01:27:37.113   230   256 E system_server: No package ID 7f found for resource ID 0x7f050048.
+12-22 01:27:37.113   230   256 E system_server: No package ID 7f found for resource ID 0x7f1306a5.
+12-22 01:27:37.113   230   256 E system_server: No package ID 7f found for resource ID 0x7f080273.
+12-22 01:27:37.113   230   256 E system_server: No package ID 7f found for resource ID 0x7f130ea9.
+12-22 01:27:37.113   614   917 I PermissionControllerServiceImpl: Updating user sensitive for uid 10061
+12-22 01:27:37.113   614   917 I PermissionControllerServiceImpl: Updating user sensitive for uid 10014
+12-22 01:27:37.113   614   917 I PermissionControllerServiceImpl: Updating user sensitive for uid 10074
+12-22 01:27:37.113   614   917 I PermissionControllerServiceImpl: Updating user sensitive for uid 1000
+12-22 01:27:37.113   614   917 I PermissionControllerServiceImpl: Updating user sensitive for uid 10079
+12-22 01:27:37.113   614   917 I PermissionControllerServiceImpl: Updating user sensitive for uid 10064
+12-22 01:27:37.114   614   917 I PermissionControllerServiceImpl: Updating user sensitive for uid 10076
+12-22 01:27:37.114   614   917 I PermissionControllerServiceImpl: Updating user sensitive for uid 10084
+12-22 01:27:37.130   614   644 W ssioncontroller: ApkAssets: Deleting an ApkAssets object '<empty> and /system/framework/framework-res.apk' with 1 weak references
+12-22 01:27:37.222   230   256 E ShortcutService: Failed to verity-protect /data/system_ce/0/shortcut_service/packages/com.android.settings.xml
+12-22 01:27:37.222   230   256 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-22 01:27:37.222   230   256 E ShortcutService: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
+12-22 01:27:37.222   230   256 E ShortcutService: 	at com.android.server.pm.ShortcutPackageItem.saveToFileLocked(ShortcutPackageItem.java:186)
+12-22 01:27:37.222   230   256 E ShortcutService: 	at com.android.server.pm.ShortcutPackageItem.saveShortcutPackageItem(ShortcutPackageItem.java:232)
+12-22 01:27:37.222   230   256 E ShortcutService: 	at com.android.server.pm.ShortcutPackageItem$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+12-22 01:27:37.278   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/product/priv-app/Contacts/Contacts.apk' with 1 weak references
+12-22 01:27:37.278   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/product/app/Browser2/Browser2.apk' with 1 weak references
+12-22 01:27:37.278   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/product/app/Camera2/Camera2.apk' with 1 weak references
+12-22 01:27:37.278   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/product/app/Gallery2/Gallery2.apk' with 1 weak references
+12-22 01:27:37.278   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DocumentsUI/DocumentsUI.apk' with 1 weak references
+12-22 01:27:37.278   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/product/app/DeskClock/DeskClock.apk' with 1 weak references
+12-22 01:27:37.278   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/product/app/Calendar/Calendar.apk' with 1 weak references
+12-22 01:27:37.278   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/product/app/LatinIME/LatinIME.apk' with 1 weak references
+12-22 01:27:37.278   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/system_ext/priv-app/Settings/Settings.apk' with 1 weak references
+12-22 01:27:37.278   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/system_ext/priv-app/SystemUI/SystemUI.apk' with 1 weak references
+12-22 01:27:37.279   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/NfcNci/NfcNci.apk' with 1 weak references
+12-22 01:27:37.279   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/StatementService/StatementService.apk' with 1 weak references
+12-22 01:27:37.279   856   872 W droid.launcher3: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.rkpd/priv-app/rkpdapp@UD2A.240505.001.W1/rkpdapp.apk' with 1 weak references
+12-22 01:27:38.194  1187  1187 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10028; state: ENABLED
+12-22 01:27:48.009   230   576 I SdkSandboxManager: Reconciling sdk data package directories for 0
+12-22 01:27:49.180   230  1862 W system_server: Long monitor contention with owner PackageInstaller (286) at void com.android.server.pm.PackageInstallerSession.parseApkAndExtractNativeLibraries()(PackageInstallerSession.java:2705) waiters=0 in int com.android.server.pm.PackageInstallerSession.getInstallerUid() for 2.936s
+12-22 01:27:49.288   230   277 D CompatibilityChangeReporter: Compat change id reported: 133396946; UID -1; state: ENABLED
+12-22 01:27:49.291   230   277 I PermissionManager: Permission ownership changed. Updating all permissions.
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: Failed to verity-protect runtime-permissions
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:80)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.lambda$new$0(RuntimePermissionsPersistenceImpl.java:86)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.$r8$lambda$5h47_iJJQtrg6YAo_U8axU1owJI(RuntimePermissionsPersistenceImpl.java:0)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl$$ExternalSyntheticLambda0.enableFsVerity(R8$$SyntheticClass:0)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.writeForUser(RuntimePermissionsPersistenceImpl.java:252)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.writePendingStates(Settings.java:5878)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.lambda$writeStateForUser$0(Settings.java:5852)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.$r8$lambda$vL_IDWXxeht9CSPZDEwmYs-q41w(Settings.java:0)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.writeStateForUser(Settings.java:5861)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings.writePermissionStateForUserLPr(Settings.java:5547)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.PackageManagerService$PackageManagerInternalImpl.writePermissionSettings(PackageManagerService.java:6859)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.permission.PermissionManagerServiceImpl$1.onPermissionUpdated(PermissionManagerServiceImpl.java:398)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.permission.PermissionManagerServiceImpl.restorePermissionState(PermissionManagerServiceImpl.java:3026)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.permission.PermissionManagerServiceImpl.updatePermissions(PermissionManagerServiceImpl.java:4100)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.permission.PermissionManagerServiceImpl.updatePermissions(PermissionManagerServiceImpl.java:3977)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.permission.PermissionManagerServiceImpl.onPackageInstalledInternal(PermissionManagerServiceImpl.java:5043)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.permission.PermissionManagerServiceImpl.onPackageInstalled(PermissionManagerServiceImpl.java:5316)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.permission.PermissionManagerService$PermissionManagerServiceInternalImpl.onPackageInstalled(PermissionManagerService.java:703)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.InstallPackageHelper.updateSettingsInternalLI(InstallPackageHelper.java:2373)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.InstallPackageHelper.updateSettingsLI(InstallPackageHelper.java:2168)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.InstallPackageHelper.commitPackagesLocked(InstallPackageHelper.java:2137)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.InstallPackageHelper.installPackagesLI(InstallPackageHelper.java:1034)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.InstallPackageHelper.installPackagesTraced(InstallPackageHelper.java:918)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.InstallingSession.processApkInstallRequests(InstallingSession.java:540)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.InstallingSession.processInstallRequests(InstallingSession.java:529)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.InstallingSession.lambda$processPendingInstall$0(InstallingSession.java:288)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.InstallingSession.$r8$lambda$tqRjKCgCJYNNnnY7Qw5M5BHLup8(InstallingSession.java:0)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.InstallingSession$$ExternalSyntheticLambda1.run(R8$$SyntheticClass:0)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loop(Looper.java:294)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 01:27:49.299   230   277 E RuntimePermissionsPersistenceImpl: 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: Failed to verity-protect package manager settings
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(464): Inappropriate ioctl for device
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:56)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.ResilientAtomicFile.finishWrite(ResilientAtomicFile.java:146)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writeLPr(Settings.java:2652)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService.writeSettingsLPrTEMP(PackageManagerService.java:7347)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService.writeSettingsLPrTEMP(PackageManagerService.java:7352)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.InstallPackageHelper.updateSettingsInternalLI(InstallPackageHelper.java:2388)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.InstallPackageHelper.updateSettingsLI(InstallPackageHelper.java:2168)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.InstallPackageHelper.commitPackagesLocked(InstallPackageHelper.java:2137)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.InstallPackageHelper.installPackagesLI(InstallPackageHelper.java:1034)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.InstallPackageHelper.installPackagesTraced(InstallPackageHelper.java:918)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.InstallingSession.processApkInstallRequests(InstallingSession.java:540)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.InstallingSession.processInstallRequests(InstallingSession.java:529)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.InstallingSession.lambda$processPendingInstall$0(InstallingSession.java:288)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.InstallingSession.$r8$lambda$tqRjKCgCJYNNnnY7Qw5M5BHLup8(InstallingSession.java:0)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.pm.InstallingSession$$ExternalSyntheticLambda1.run(R8$$SyntheticClass:0)
+12-22 01:27:49.302   230   277 E ResilientAtomicFile: 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-22 01:27:49.302   230   277 E PackageSettings: Failed to get SELinux context for /data/system/packages.list
+12-22 01:27:49.302   230   277 E PackageSettings: Failed to set packages.list SELinux context
+12-22 01:27:49.304   230   272 E ResilientAtomicFile: Failed to verity-protect package restrictions
+12-22 01:27:49.304   230   272 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(464): Inappropriate ioctl for device
+12-22 01:27:49.304   230   272 E ResilientAtomicFile: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:56)
+12-22 01:27:49.304   230   272 E ResilientAtomicFile: 	at com.android.server.pm.ResilientAtomicFile.finishWrite(ResilientAtomicFile.java:146)
+12-22 01:27:49.304   230   272 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2336)
+12-22 01:27:49.304   230   272 E ResilientAtomicFile: 	at com.android.server.pm.Settings.lambda$writePackageRestrictionsLPr$1(Settings.java:2162)
+12-22 01:27:49.304   230   272 E ResilientAtomicFile: 	at com.android.server.pm.Settings.$r8$lambda$OPlPaPj08qmthsK8f0-7Du1VRyA(Settings.java:0)
+12-22 01:27:49.304   230   272 E ResilientAtomicFile: 	at com.android.server.pm.Settings$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+12-22 01:27:49.304   230   272 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService$2.handleMessage(PackageManagerService.java:1513)
+12-22 01:27:49.304   230   272 E ResilientAtomicFile: 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-22 01:27:49.330  1907  1908 W ziparchive: Unable to open '/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/base.dm': No such file or directory
+12-22 01:27:49.330  1907  1908 W ziparchive: Unable to open '/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/base.dm': No such file or directory
+12-22 01:27:49.333  1907  1908 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=6:7:8:9 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=6 --zip-location=/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/base.apk --oat-fd=7 --oat-location=/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/oat/arm64/base.odex --output-vdex-fd=8 --swap-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw== --instruction-set=arm64 --instruction-set-features=default --instruction-set-variant=generic --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xdeny-art-apex-data-files --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-22 01:27:49.333  1907  1908 I artd    : Opened FDs: 6:/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/base.apk 7:/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/oat/arm64/base.odex.5hW58A.tmp 8:/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/oat/arm64/base.vdex.xG86Y7.tmp 9:/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/oat/arm64/base.odex.swap.dTNWLn.tmp 
+12-22 01:27:49.346  1909  1909 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=6 --zip-location=/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/base.apk --oat-fd=7 --oat-location=/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/oat/arm64/base.odex --output-vdex-fd=8 --swap-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw== --instruction-set=arm64 --instruction-set-features=default --instruction-set-variant=generic --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xdeny-art-apex-data-files --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-22 01:27:49.346  1909  1909 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=8 --class-loader-context=PCL[] --classpath-dir=/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-22 01:27:49.486  1909  1914 W dex2oat64: Accessing hidden method Landroid/adservices/adselection/AdSelectionFromOutcomesConfig$Builder;-><init>()V (blocked, linking, denied)
+12-22 01:27:49.486  1909  1914 W dex2oat64: Accessing hidden method Landroid/adservices/adselection/AdSelectionFromOutcomesConfig$Builder;->setSelectionSignals(Landroid/adservices/common/AdSelectionSignals;)Landroid/adservices/adselection/AdSelectionFromOutcomesConfig$Builder; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1914 W dex2oat64: Accessing hidden method Landroid/adservices/adselection/AdSelectionFromOutcomesConfig$Builder;->setAdSelectionIds(Ljava/util/List;)Landroid/adservices/adselection/AdSelectionFromOutcomesConfig$Builder; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1914 W dex2oat64: Accessing hidden method Landroid/adservices/adselection/AdSelectionFromOutcomesConfig$Builder;->setSelectionLogicUri(Landroid/net/Uri;)Landroid/adservices/adselection/AdSelectionFromOutcomesConfig$Builder; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1914 W dex2oat64: Accessing hidden method Landroid/adservices/adselection/AdSelectionFromOutcomesConfig$Builder;->setSeller(Landroid/adservices/common/AdTechIdentifier;)Landroid/adservices/adselection/AdSelectionFromOutcomesConfig$Builder; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1914 W dex2oat64: Accessing hidden method Landroid/adservices/adselection/AdSelectionFromOutcomesConfig$Builder;->build()Landroid/adservices/adselection/AdSelectionFromOutcomesConfig; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1912 W dex2oat64: Accessing hidden method Landroid/adservices/adselection/AdSelectionManager;->updateAdCounterHistogram(Landroid/adservices/adselection/UpdateAdCounterHistogramRequest;Ljava/util/concurrent/Executor;Landroid/os/OutcomeReceiver;)V (blocked, linking, denied)
+12-22 01:27:49.486  1909  1913 W dex2oat64: Accessing hidden method Landroid/adservices/adselection/AdSelectionManager;->selectAds(Landroid/adservices/adselection/AdSelectionFromOutcomesConfig;Ljava/util/concurrent/Executor;Landroid/os/OutcomeReceiver;)V (blocked, linking, denied)
+12-22 01:27:49.486  1909  1913 W dex2oat64: Accessing hidden method Landroid/adservices/adselection/UpdateAdCounterHistogramRequest$Builder;->build()Landroid/adservices/adselection/UpdateAdCounterHistogramRequest; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1909 W dex2oat64: Accessing hidden method Landroid/adservices/common/AdData$Builder;->setAdCounterKeys(Ljava/util/Set;)Landroid/adservices/common/AdData$Builder; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1909 W dex2oat64: Accessing hidden method Landroid/adservices/common/AdData$Builder;->setAdFilters(Landroid/adservices/common/AdFilters;)Landroid/adservices/common/AdData$Builder; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1909 W dex2oat64: Accessing hidden method Landroid/adservices/common/AdData$Builder;->setAdCounterKeys(Ljava/util/Set;)Landroid/adservices/common/AdData$Builder; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1912 W dex2oat64: Accessing hidden method Landroid/adservices/common/AdFilters$Builder;-><init>()V (blocked, linking, denied)
+12-22 01:27:49.486  1909  1909 W dex2oat64: Accessing hidden method Landroid/adservices/common/AdData$Builder;->setAdFilters(Landroid/adservices/common/AdFilters;)Landroid/adservices/common/AdData$Builder; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1912 W dex2oat64: Accessing hidden method Landroid/adservices/common/AdFilters$Builder;->setFrequencyCapFilters(Landroid/adservices/common/FrequencyCapFilters;)Landroid/adservices/common/AdFilters$Builder; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1912 W dex2oat64: Accessing hidden method Landroid/adservices/common/AdFilters$Builder;->build()Landroid/adservices/common/AdFilters; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1912 W dex2oat64: Accessing hidden method Landroid/adservices/common/KeyedFrequencyCap$Builder;->build()Landroid/adservices/common/KeyedFrequencyCap; (blocked, linking, denied)
+12-22 01:27:49.486  1909  1914 W dex2oat64: Accessing hidden method Landroid/adservices/common/FrequencyCapFilters$Builder;-><init>()V (blocked, linking, denied)
+12-22 01:27:49.486  1909  1914 W dex2oat64: Accessing hidden method Landroid/adservices/common/FrequencyCapFilters$Builder;->build()Landroid/adservices/common/FrequencyCapFilters; (blocked, linking, denied)
+12-22 01:27:49.657   230   277 I ArtService: Dexopt result: [packageName = com.AgainstGravity.RecRoom] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/base.apk, primaryAbi=true, abi=arm64-v8a, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=324, dex2oatCpuTimeMillis=600, sizeBytes=16410812, sizeBeforeBytes=0}
+12-22 01:27:49.659   230   277 V BackupManagerService: [UserID:0] restoreAtInstall pkg=com.AgainstGravity.RecRoom token=1 restoreSet=0
+12-22 01:27:49.662   230   277 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-22 01:27:49.662   614  1916 E BackupHelper: java.io.FileNotFoundException: /data/user_de/0/com.android.permissioncontroller/files/delayed_restore_permissions.xml: open failed: ENOENT (No such file or directory)
+12-22 01:27:49.662   614  1916 E BackupHelper: 	at com.android.permissioncontroller.permission.service.PermissionControllerServiceImpl.onRestoreDelayedRuntimePermissionsBackup(PermissionControllerServiceImpl.java:426)
+12-22 01:27:49.662   614  1916 E BackupHelper: 	at com.android.permissioncontroller.permission.service.PermissionControllerServiceImpl.lambda$onApplyStagedRuntimePermissionBackup$4(PermissionControllerServiceImpl.java:420)
+12-22 01:27:49.662   614  1916 E BackupHelper: 	at com.android.permissioncontroller.permission.service.PermissionControllerServiceImpl.$r8$lambda$tLRxnveBSElsWBMXSZfvxMhS6zQ(PermissionControllerServiceImpl.java:0)
+12-22 01:27:49.662   614  1916 E BackupHelper: 	at com.android.permissioncontroller.permission.service.PermissionControllerServiceImpl$$ExternalSyntheticLambda10.run(R8$$SyntheticClass:0)
+12-22 01:27:49.662   614  1916 E BackupHelper: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 01:27:49.664   856   905 D SessionCommitReceiver: Removing PromiseIcon for package: com.AgainstGravity.RecRoom, install reason: 0, alreadyAddedPromiseIcon: false
+12-22 01:27:49.664   230   277 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10087; state: DISABLED
+12-22 01:27:49.664   230   277 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10087; state: DISABLED
+12-22 01:27:49.667   230   576 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10087, mPackageName='com.AgainstGravity.RecRoom, mAppProcessToken='null'}
+12-22 01:27:49.667   809   809 D CarrierSvcBindHelper: onPackageAdded: com.AgainstGravity.RecRoom
+12-22 01:27:49.671   230   256 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-22 01:27:49.671   614   651 I PermissionControllerServiceImpl: Updating user sensitive for uid 10087
+12-22 01:27:49.673   230   299 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10030; state: ENABLED
+12-22 01:27:49.674   614   917 I PermissionControllerServiceImpl: Updating user sensitive for uid 10087
+12-22 01:27:49.675   809   809 D CarrierSvcBindHelper: onPackageModified: com.AgainstGravity.RecRoom
+12-22 01:27:49.676   614   614 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.AgainstGravity.RecRoom, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-22 01:27:49.679   230   256 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-22 01:27:49.689   172   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=15 sent=18 lost=0 retrans=0 sent_bytes=1235 recv_bytes=7481 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=99, peer_streams_left_uni=99
+12-22 01:27:49.689   172   523 I doh::connection::driver: Handled DNS request: stream ID 4, network 100, stream_capacity=Ok(11829)
+12-22 01:27:49.690   172   523 I doh::connection::driver: optional_timeout: timeout=Some(59.889821ms), network 100
+12-22 01:27:49.690   172   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=15 sent=19 lost=0 retrans=0 sent_bytes=1437 recv_bytes=7481 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=98, peer_streams_left_uni=99
+12-22 01:27:49.690   172   523 I doh::connection::driver: Handled DNS request: stream ID 8, network 100, stream_capacity=Ok(11658)
+12-22 01:27:49.690   172   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=15 sent=20 lost=0 retrans=0 sent_bytes=1639 recv_bytes=7481 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=97, peer_streams_left_uni=99
+12-22 01:27:49.690   172   523 I doh::connection::driver: Handled DNS request: stream ID 12, network 100, stream_capacity=Ok(11488)
+12-22 01:27:49.690   172   523 I doh::connection::driver: optional_timeout: timeout=Some(59.959783ms), network 100
+12-22 01:27:49.702   172   523 I doh::connection::driver: optional_timeout: timeout=Some(42.225276ms), network 100
+12-22 01:27:49.702   172   523 I doh::connection::driver: Got 468 bytes of response data from stream ID 8 on network 100
+12-22 01:27:49.702   172   523 I doh::connection::driver: optional_timeout: timeout=Some(54.999918279s), network 100
+12-22 01:27:49.703   172   523 I doh::connection::driver: optional_timeout: timeout=Some(54.999985717s), network 100
+12-22 01:27:49.704   172   523 I doh::connection::driver: Got 468 bytes of response data from stream ID 4 on network 100
+12-22 01:27:49.704   172   523 I doh::connection::driver: optional_timeout: timeout=Some(54.999988977s), network 100
+12-22 01:27:49.709   172   523 I doh::connection::driver: Got 468 bytes of response data from stream ID 12 on network 100
+12-22 01:27:49.709   172   523 I doh::connection::driver: optional_timeout: timeout=Some(54.999987353s), network 100
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: Failed to verity-protect runtime-permissions
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:80)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.lambda$new$0(RuntimePermissionsPersistenceImpl.java:86)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.$r8$lambda$5h47_iJJQtrg6YAo_U8axU1owJI(RuntimePermissionsPersistenceImpl.java:0)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl$$ExternalSyntheticLambda0.enableFsVerity(R8$$SyntheticClass:0)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.writeForUser(RuntimePermissionsPersistenceImpl.java:252)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.writePendingStates(Settings.java:5878)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.-$$Nest$mwritePendingStates(Settings.java:0)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence$PersistenceHandler.handleMessage(Settings.java:6133)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loop(Looper.java:294)
+12-22 01:27:50.680   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 01:27:51.520  1123  1135 W id.ext.services: ApkAssets: Deleting an ApkAssets object '<empty> and /system/framework/framework-res.apk' with 1 weak references
+12-22 01:27:58.792  1187  1223 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ExternalStorageProvider/ExternalStorageProvider.apk' with 1 weak references
+12-22 01:27:58.792  1187  1223 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.mediaprovider/priv-app/MediaProvider@UD2A.240505.001.W1/MediaProvider.apk' with 1 weak references
+12-22 01:27:58.792  1187  1223 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DownloadProvider/DownloadProvider.apk' with 1 weak references
+12-22 01:27:58.792  1187  1223 W oid.documentsui: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/MtpService/MtpService.apk' with 1 weak references
+12-22 01:27:59.729   230   277 E ResilientAtomicFile: Failed to verity-protect package manager settings
+12-22 01:27:59.729   230   277 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(162): Inappropriate ioctl for device
+12-22 01:27:59.729   230   277 E ResilientAtomicFile: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:56)
+12-22 01:27:59.729   230   277 E ResilientAtomicFile: 	at com.android.server.pm.ResilientAtomicFile.finishWrite(ResilientAtomicFile.java:146)
+12-22 01:27:59.729   230   277 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writeLPr(Settings.java:2652)
+12-22 01:27:59.729   230   277 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService.writeSettingsLPrTEMP(PackageManagerService.java:7347)
+12-22 01:27:59.729   230   277 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService.writeSettings(PackageManagerService.java:1488)
+12-22 01:27:59.729   230   277 E ResilientAtomicFile: 	at com.android.server.pm.PackageHandler.doHandleMessage(PackageHandler.java:121)
+12-22 01:27:59.729   230   277 E ResilientAtomicFile: 	at com.android.server.pm.PackageHandler.handleMessage(PackageHandler.java:76)
+12-22 01:27:59.729   230   277 E ResilientAtomicFile: 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-22 01:27:59.729   230   277 E PackageSettings: Failed to get SELinux context for /data/system/packages.list
+12-22 01:27:59.729   230   277 E PackageSettings: Failed to set packages.list SELinux context
+12-22 01:27:59.731   230   272 E ResilientAtomicFile: Failed to verity-protect package restrictions
+12-22 01:27:59.731   230   272 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(162): Inappropriate ioctl for device
+12-22 01:27:59.731   230   272 E ResilientAtomicFile: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:56)
+12-22 01:27:59.731   230   272 E ResilientAtomicFile: 	at com.android.server.pm.ResilientAtomicFile.finishWrite(ResilientAtomicFile.java:146)
+12-22 01:27:59.731   230   272 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2336)
+12-22 01:27:59.731   230   272 E ResilientAtomicFile: 	at com.android.server.pm.Settings.lambda$writePackageRestrictionsLPr$1(Settings.java:2162)
+12-22 01:27:59.731   230   272 E ResilientAtomicFile: 	at com.android.server.pm.Settings.$r8$lambda$OPlPaPj08qmthsK8f0-7Du1VRyA(Settings.java:0)
+12-22 01:27:59.731   230   272 E ResilientAtomicFile: 	at com.android.server.pm.Settings$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+12-22 01:27:59.731   230   272 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService$2.handleMessage(PackageManagerService.java:1513)
+12-22 01:27:59.731   230   272 E ResilientAtomicFile: 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: Failed to verity-protect runtime-permissions
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:80)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.lambda$new$0(RuntimePermissionsPersistenceImpl.java:86)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.$r8$lambda$5h47_iJJQtrg6YAo_U8axU1owJI(RuntimePermissionsPersistenceImpl.java:0)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl$$ExternalSyntheticLambda0.enableFsVerity(R8$$SyntheticClass:0)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.writeForUser(RuntimePermissionsPersistenceImpl.java:252)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.writePendingStates(Settings.java:5878)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.-$$Nest$mwritePendingStates(Settings.java:0)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence$PersistenceHandler.handleMessage(Settings.java:6133)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loop(Looper.java:294)
+12-22 01:28:00.887   230   256 E RuntimePermissionsPersistenceImpl: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 01:28:11.741   230   531 E NetworkStats: java.lang.IllegalStateException: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.readNetworkStatsUidDetail(NetworkStatsService.java:2981)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.getNetworkStatsUidDetail(NetworkStatsService.java:2995)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.recordSnapshotLocked(NetworkStatsService.java:2274)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.performPollLocked(NetworkStatsService.java:2356)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.performPoll(NetworkStatsService.java:2329)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.-$$Nest$mperformPoll(NetworkStatsService.java:0)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService$3.onReceive(NetworkStatsService.java:2007)
+12-22 01:28:11.741   230   531 E NetworkStats: Caused by: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.requestSwapActiveStatsMapLocked(NetworkStatsFactory.java:187)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.readNetworkStatsDetail(NetworkStatsFactory.java:210)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.readNetworkStatsUidDetail(NetworkStatsService.java:2979)
+12-22 01:28:11.741   230   531 E NetworkStats: Caused by: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.BpfNetMaps.maybeThrow(BpfNetMaps.java:406)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.BpfNetMaps.swapActiveStatsMap(BpfNetMaps.java:941)
+12-22 01:28:11.741   230   531 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.requestSwapActiveStatsMapLocked(NetworkStatsFactory.java:185)
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10087; state: DISABLED
+12-22 01:28:18.612   230   671 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10087; state: DISABLED
+12-22 01:28:18.615   230   671 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10087; state: ENABLED
+12-22 01:28:18.615   230   671 E CellBroadcastUtils: getDefaultCellBroadcastReceiverPackageName: no package found
+12-22 01:28:18.617   230   671 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10087; state: DISABLED
+12-22 01:28:18.617   230   671 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10087; state: DISABLED
+12-22 01:28:18.617   230   671 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 10087; state: ENABLED
+12-22 01:28:18.618   230   671 V SplashScreenExceptionList: SplashScreen checking exception for package com.AgainstGravity.RecRoom (target sdk:35) -> false
+12-22 01:28:18.618   230   671 D CompatibilityChangeReporter: Compat change id reported: 205907456; UID 10087; state: ENABLED
+12-22 01:28:18.619   230   671 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-22 01:28:18.619   609   680 V WindowManagerShell: Transition requested: android.os.BinderProxy@f252ff0 TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=243355 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@b10b969} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{ed31fee com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-22 01:28:18.620   230   251 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10087; state: DISABLED
+12-22 01:28:18.620   230   251 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10087; state: DISABLED
+12-22 01:28:18.620   230   251 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10087; state: DISABLED
+12-22 01:28:18.620   230   251 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10087; state: ENABLED
+12-22 01:28:18.620   230   258 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10087; state: ENABLED
+12-22 01:28:18.622   230   299 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10087; state: ENABLED
+12-22 01:28:18.627   230   258 I ActivityManager: Start proc 3454:com.AgainstGravity.RecRoom/u0a87 for next-top-activity {com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
+12-22 01:28:18.631  3454  3454 I Gravity.RecRoom: Using CollectorTypeCC GC.
+12-22 01:28:18.632  3454  3454 E Gravity.RecRoom: Not starting debugger since process cannot load the jdwp agent.
+12-22 01:28:18.635  3454  3454 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10087; state: ENABLED
+12-22 01:28:18.635  3454  3454 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10087; state: ENABLED
+12-22 01:28:18.636   230  1861 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10087; state: ENABLED
+12-22 01:28:18.638  3454  3454 W ziparchive: Unable to open '/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 01:28:18.638  3454  3454 W ziparchive: Unable to open '/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 01:28:18.639  3454  3454 W Gravity.RecRoom: Entry not found
+12-22 01:28:18.639  3454  3454 W ziparchive: Unable to open '/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 01:28:18.639  3454  3454 W ziparchive: Unable to open '/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 01:28:18.639  3454  3454 W Gravity.RecRoom: Entry not found
+12-22 01:28:18.639  3454  3454 D nativeloader: Configuring clns-4 for other apk /data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/base.apk:/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/split_UnityDataAssetPack.apk:/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/split_UnityStreamingAssetsPack.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/lib/arm64:/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/base.apk!/lib/arm64-v8a:/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.AgainstGravity.RecRoom
+12-22 01:28:18.645   230  1861 D CoreBackPreview: Window{b2ae5e3 u0 Splash Screen com.AgainstGravity.RecRoom}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ddd2e5b, mPriority=0, mIsAnimationCallback=false}
+12-22 01:28:18.646  3454  3454 V GraphicsEnvironment: ANGLE GameManagerService for com.AgainstGravity.RecRoom: false
+12-22 01:28:18.646  3454  3454 V GraphicsEnvironment: com.AgainstGravity.RecRoom is not listed in per-application setting
+12-22 01:28:18.648  3454  3454 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10087; state: ENABLED
+12-22 01:28:18.650  3454  3454 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-22 01:28:18.653   609   680 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@45e1635
+12-22 01:28:18.653  3454  3454 I FirebaseInitProvider: FirebaseApp initialization successful
+12-22 01:28:18.653   230   248 V WindowManager: Sent Transition #6 createdAt=12-22 01:28:18.615 via request=TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=243355 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{32b5d10 Task{7cd4a44 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{a31b009 com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-22 01:28:18.653   230   248 V WindowManager:     info={id=6 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{32b5d10 Task{7cd4a44 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x4dfc236 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{RemoteToken{ac0e20e Task{6f7d5ea #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xd279266 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-22 01:28:18.654  3454  3475 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 01:28:18.654  3454  3473 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-22 01:28:18.664  3454  3484 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 01:28:18.664  3454  3484 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 01:28:18.664  3454  3484 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 01:28:18.664  3454  3484 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 01:28:18.667    37    40 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-22 01:28:18.667    37    40 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/files/: Operation not supported on transport endpoint
+12-22 01:28:18.669  3454  3479 I FA      :   adb shell setprop debug.firebase.analytics.app com.AgainstGravity.RecRoom
+12-22 01:28:18.672   230   662 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10085; state: DISABLED
+12-22 01:28:18.672  3454  3478 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10087; state: ENABLED
+12-22 01:28:18.672   230   662 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10085; state: DISABLED
+12-22 01:28:18.672   230   662 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10085; state: DISABLED
+12-22 01:28:18.672   230   662 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10085; state: DISABLED
+12-22 01:28:18.672   230   662 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10085; state: ENABLED
+12-22 01:28:18.672   230   258 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10085; state: ENABLED
+12-22 01:28:18.672  3454  3454 I FluxGOT : unity fixups base=0xf90c8ca16000 mprotect=0 ok=200 bad=0 total=200
+12-22 01:28:18.672  3454  3454 I FluxGOT : datafix n=19 base=0xf90c8ca16000 mprotect=0
+12-22 01:28:18.674  3454  3454 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffde9bca40 b=1
+12-22 01:28:18.687   230   662 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10085; state: DISABLED
+12-22 01:28:18.687   230   662 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10085; state: DISABLED
+12-22 01:28:18.688  3488  3488 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10085; state: ENABLED
+12-22 01:28:18.688  3488  3488 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10085; state: ENABLED
+12-22 01:28:18.688   230   299 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10085; state: ENABLED
+12-22 01:28:18.688   230   683 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10085; state: ENABLED
+12-22 01:28:18.689  3488  3488 D CompatibilityChangeReporter: Compat change id reported: 3400644; UID 10085; state: ENABLED
+12-22 01:28:18.690  3488  3488 D nativeloader:   com_android_tethering: libandroid_net_connectivity_com_android_net_module_util_jni.so:libcronet.114.0.5735.84.so:libframework-connectivity-jni.so:libframework-connectivity-tiramisu-jni.so:libservice-connectivity.so
+12-22 01:28:18.695  3454  3454 I FluxGOT : il2cpp fixups base=0xf90c52e83000 mprotect=0 ok=200 bad=0 total=200
+12-22 01:28:18.695  3454  3454 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xffffde9bca40 b=1
+12-22 01:28:18.696  3454  3454 V Unity   : Context Type: ActivityOrService
+12-22 01:28:18.699  3454  3454 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10087; state: DISABLED
+12-22 01:28:18.700   230   683 W WindowManager: Failed looking up window session=Session{e63247a 3454:u0a10087} callers=com.android.server.wm.WindowManagerService.windowForClientLocked:6011 com.android.server.wm.Session.updateRequestedVisibleTypes:695 android.view.IWindowSession$Stub.onTransact:1034 
+12-22 01:28:18.700  3454  3454 W RecRoom : getDynamicLink:onFailure
+12-22 01:28:18.700  3454  3454 W RecRoom : com.google.android.gms.common.api.ApiException: 17: API: DynamicLinks.API is not available on this device. Connection failed with: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at com.google.android.gms.common.internal.ApiExceptionUtil.fromStatus(com.google.android.gms:play-services-base@@18.6.0:3)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at com.google.android.gms.common.api.internal.ApiExceptionMapper.getException(com.google.android.gms:play-services-base@@18.6.0:1)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at com.google.android.gms.common.api.internal.zag.zad(com.google.android.gms:play-services-base@@18.6.0:1)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaF(com.google.android.gms:play-services-base@@18.6.0:7)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaE(com.google.android.gms:play-services-base@@18.6.0:2)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zar(com.google.android.gms:play-services-base@@18.6.0:26)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zao(com.google.android.gms:play-services-base@@18.6.0:13)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zap(com.google.android.gms:play-services-base@@18.6.0:8)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at com.google.android.gms.common.api.internal.GoogleApiManager.handleMessage(com.google.android.gms:play-services-base@@18.6.0:64)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at android.os.Looper.loop(Looper.java:294)
+12-22 01:28:18.700  3454  3454 W RecRoom : 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 01:28:18.711   230  1861 D CoreBackPreview: Window{1788a21 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c469807, mPriority=0, mIsAnimationCallback=false}
+12-22 01:28:18.713   112  1073 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10087 pid=0
+12-22 01:28:18.713   112  1073 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10087 => denied (63 us)
+12-22 01:28:18.713   112  1073 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10087 pid=0
+12-22 01:28:18.713   112  1073 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10087 => denied (85 us)
+12-22 01:28:18.713   112  1073 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10087 pid=0
+12-22 01:28:18.713   112  1073 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10087 => denied (49 us)
+12-22 01:28:18.713   112   595 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10087 pid=3454
+12-22 01:28:18.713   112   595 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10087 => denied (170 us)
+12-22 01:28:18.719  3454  3480 D vulkan  : searching for layers in '/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/lib/arm64'
+12-22 01:28:18.721  3454  3480 D vulkan  : searching for layers in '/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/base.apk!/lib/arm64-v8a'
+12-22 01:28:18.722  3454  3480 D vulkan  : searching for layers in '/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/split_UnityDataAssetPack.apk!/lib/arm64-v8a'
+12-22 01:28:18.722  3454  3480 D vulkan  : searching for layers in '/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a'
+12-22 01:28:18.724   230  1861 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10087; state: ENABLED
+12-22 01:28:18.729  3454  3485 E adservices: Failed to bind to measurement service: java.lang.IllegalStateException: Service is not available.
+12-22 01:28:18.730  3454  3479 W FA      : Failed to retrieve Firebase Instance Id
+12-22 01:28:18.736  3454  3479 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 01:28:18.738  3454  3479 W FA      : Failed to retrieve Firebase Instance Id
+12-22 01:28:18.738  3454  3479 W GooglePlayServicesUtil: Google Play services is missing.
+12-22 01:28:18.740  3454  3479 W FA      : Failed to retrieve Firebase Instance Id
+12-22 01:28:18.740  3454  3479 W FA      : Failed to retrieve Firebase Instance Id
+12-22 01:28:18.740  3454  3479 W FA      : Failed to retrieve Firebase Instance Id
+12-22 01:28:18.740  3454  3479 E FA      : Task exception on worker thread: java.lang.IllegalArgumentException: Given String is empty or null: com.google.android.gms.measurement.internal.zzlw.zzT(com.google.android.gms:play-services-measurement-impl@@22.4.0:1)
+12-22 01:28:18.782   230  1861 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10087 pid=0
+12-22 01:28:18.782   230  1861 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10087 => denied (38 us)
+12-22 01:28:18.782   230  1861 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10087 pid=0
+12-22 01:28:18.782   230  1861 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10087 => denied (7 us)
+12-22 01:28:18.782   230  1861 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10087 pid=0
+12-22 01:28:18.782   230  1861 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10087 => denied (7 us)
+12-22 01:28:18.784   230   248 I ActivityTaskManager: Displayed com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity for user 0: +171ms
+12-22 01:28:18.829  3454  3479 E FA      : Failed to open freshly created database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 01:28:18.829  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 01:28:18.829  3454  3479 E FA      : Task exception on worker thread: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 01:28:18.830  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.830  3454  3479 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.830  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.830  3454  3479 E FA      : Task exception while flushing queue: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 E FA      : Error querying database.: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 E FA      : Error storing into table. key: consent_settings, app_id, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.831  3454  3479 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.832  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.832  3454  3479 E FA      : Error storing default event parameters. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.832  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.832  3454  3479 E FA      : Error checking backfill conditions: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:18.844   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:18.845   230  1861 D CompatibilityChangeReporter: Compat change id reported: 214016041; UID 10087; state: ENABLED
+12-22 01:28:18.845   230  1861 I ImeTracker: com.AgainstGravity.RecRoom:1a761912: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-22 01:28:18.845   230  1861 I ImeTracker: com.AgainstGravity.RecRoom:1a761912: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-22 01:28:18.849  3454  3505 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-22 01:28:18.852   230   683 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 01:28:18.888  3454  3505 I PlayCore: UID: [10087]  PID: [3454] AssetPackServiceListenerRegistry : registerListener
+12-22 01:28:18.888   230   683 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 10087; state: ENABLED
+12-22 01:28:18.889  3454  3533 W PlayCore: UID: [10087]  PID: [3454] PhoneskyVerificationUtils : Play Store package is not found.
+12-22 01:28:18.889  3454  3533 E PlayCore: UID: [10087]  PID: [3454] AssetPackServiceImpl : onError(-11)
+12-22 01:28:18.889    37    40 E vold    : Failed to set project id on /data/media/0/Android/obb/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-22 01:28:18.889  3454  3533 W PlayCore: UID: [10087]  PID: [3454] AssetPackManager : Could not sync active asset packs. com.google.android.play.core.assetpacks.AssetPackException: -11: Asset Pack Download Error(-11): The Play Store app is either not installed or not the official version. (https://developer.android.com/reference/com/google/android/play/core/assetpacks/model/AssetPackErrorCode.html#PLAY_STORE_NOT_FOUND)
+12-22 01:28:18.890  3454  3505 I Unity   : SystemInfo CPU = ARM64, Cores = 4, Memory = 15941mb
+12-22 01:28:18.890  3454  3505 I Unity   : SystemInfo ARM big.LITTLE configuration: 4 big (mask: 0xf), 0 little (mask: 0x0)
+12-22 01:28:18.890  3454  3505 I Unity   : ApplicationInfo 'com.AgainstGravity.RecRoom', Version '2026032301', Min API Level '26', Target API Level '35'
+12-22 01:28:18.890  3454  3505 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 01:28:18.890  3454  3505 I Unity   : Device Model 'redroid redroid14_arm64_only', OS 'Android OS 14 (API 34)'
+12-22 01:28:18.911   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:18.977   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.044   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.111   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.113   856   856 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-22 01:28:19.177   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.244   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.311   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.313   230   683 D CoreBackPreview: Window{b2ae5e3 u0 Splash Screen com.AgainstGravity.RecRoom EXITING}: Setting back callback null
+12-22 01:28:19.314   230   683 W InputManager-JNI: Input channel object 'b2ae5e3 Splash Screen com.AgainstGravity.RecRoom (client)' was disposed without first being removed with the input manager!
+12-22 01:28:19.363   609   692 W FrameTracker: Missing HWUI jank callback for vsyncId: 615, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-22 01:28:19.377   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.444   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.510   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.577   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.644   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:19.711   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:20.071  3454  3505 I Gravity.RecRoom: Thread[31,tid=3505,Native,Thread*=0xb400f90edc66ddf0,peer=0x12fba400,"UnityMain"] recursive attempt to load library "/data/app/~~zIkA0m_kSQaRY5pyuaqo5w==/com.AgainstGravity.RecRoom-Z3CXTMnrBV8RQPeBdWJIjw==/lib/arm64/libAVProVideo2Native.so"
+12-22 01:28:20.115  3454  3505 I AVProVideo: 📜 (UnityPlugin.cpp:211) UnityPluginLoad - AVPro Video version 3.2.8-ultra build 2507211624
+12-22 01:28:20.115  3454  3505 I AVProVideo: 💬️ (UnityPlugin.cpp:145) OnUnityGfxDeviceEventInitialize - Using null renderer
+12-22 01:28:20.135  3454  3505 I Unity   : Company Name: Against Gravity
+12-22 01:28:20.135  3454  3505 I Unity   : Product Name: Rec Room
+12-22 01:28:20.193   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:20.193   230  1861 D CompatibilityChangeReporter: Compat change id reported: 236825255; UID 1000; state: ENABLED
+12-22 01:28:20.199    37    40 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-22 01:28:20.199    37    40 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/cache/: Operation not supported on transport endpoint
+12-22 01:28:20.201   769   791 E DeviceConfigUtils: android.content.pm.PackageManager$NameNotFoundException: com.android.go.tethering
+12-22 01:28:20.202  3454  3505 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_pack_reverse_row_order
+12-22 01:28:20.202  3454  3505 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_unpack_subimage
+12-22 01:28:20.202  3454  3505 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_pack_subimage
+12-22 01:28:20.202  3454  3505 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_packed_depth_stencil
+12-22 01:28:20.254   230   671 I WindowManager: finishDrawing of orientation change: Window{1788a21 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} 58ms
+12-22 01:28:20.255   609   680 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@45e1635
+12-22 01:28:20.255   230   248 V WindowManager:     info={id=7 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{32b5d10 Task{7cd4a44 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=CHANGE f=NONE p=WCT{RemoteToken{534eddb DefaultTaskDisplayArea@42825827}} leash=Surface(name=Task=8)/@0x4dfc236 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:0},{WCT{RemoteToken{534eddb DefaultTaskDisplayArea@42825827}} m=CHANGE f=NONE p=WCT{RemoteToken{a643078 Display{#0 state=ON size=1280x720 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x2e0ac1 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:-1},{WCT{RemoteToken{a643078 Display{#0 state=ON size=1280x720 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x562cc94 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:-1}]}
+12-22 01:28:20.258  3454  3505 D Gravity.RecRoom: PlayerBase::PlayerBase()
+12-22 01:28:20.261   109  1399 D AudioFlinger: AUDIO_OUTPUT_FLAG_FAST denied: sharedBuffer=0x0 frameCount=8192 mFrameCount=441 format=0x5 mFormat=0x5 isLinear=1 channelMask=0x3 sampleRate=24000 mSampleRate=44100 hasFastMixer=1 tid=3561 fastTrackAvailMask=0xfe
+12-22 01:28:20.266   109  1399 D audioserver: logFgsApiBegin: FGS Logger Transaction failed, -129
+12-22 01:28:20.266   230   556 D CompatibilityChangeReporter: Compat change id reported: 171306433; UID 1000; state: ENABLED
+12-22 01:28:20.266   230   556 D CompatibilityChangeReporter: Compat change id reported: 218533173; UID 1000; state: ENABLED
+12-22 01:28:20.511   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 01:28:20.511   112   112 E CompositionEngine: [com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity#102] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 01:28:20.511   230   662 I ImeTracker: com.AgainstGravity.RecRoom:96d8ab68: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR
+12-22 01:28:20.511   230   662 I ImeTracker: com.AgainstGravity.RecRoom:96d8ab68: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-22 01:28:20.577   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 01:28:20.577   112   112 E CompositionEngine: [com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity#102] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 01:28:20.644   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 01:28:20.644   112   112 E CompositionEngine: [com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity#102] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 01:28:20.711   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:20.722  3454  3505 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+12-22 01:28:20.777   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:20.844   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:21.743   230   662 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 01:28:21.816   230   662 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 01:28:21.950  3454  3505 W firebase: Database URL not set in the Firebase config.
+12-22 01:28:21.956  3454  3505 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/app_resources_lib.dm': No such file or directory
+12-22 01:28:21.957  3454  3505 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/google_api_resources_lib.dm': No such file or directory
+12-22 01:28:21.960  3454  3505 W firebase: Existing instance of App __FIRAPP_DEFAULT found and options do not match the requested options.  Deleting __FIRAPP_DEFAULT to attempt recreation with requested options.
+12-22 01:28:21.960  3454  3505 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-22 01:28:21.961  3454  3505 I firebase: Firebase Analytics API Initializing
+12-22 01:28:21.961  3454  3505 I firebase: analytics API Initialized
+12-22 01:28:21.962  3454  3575 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-22 01:28:21.962  3454  3577 E FirebaseInstanceId: Google Play services missing or without correct permission.
+12-22 01:28:22.237  3454  3505 I Unity   : Env=prod, Flavor=Release, Commit=718a9775859d3ba60dfc7fb0a36032a65d809e26
+12-22 01:28:22.237  3454  3505 I Unity   : ObjectModel running with additional DOTS debug information.
+12-22 01:28:22.294  3454  3505 I Unity   : Porting stableID  to new prefs system
+12-22 01:28:22.475   230   658 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 01:28:22.476  3454  3505 I Unity   : RecRoomNativeInterface initialized
+12-22 01:28:22.546  3454  3505 I Unity   : [17:28:22] [0] [0.0000] [Log] [Unity] ShapeRenderingSys with Legacy Renderer
+12-22 01:28:22.562   230   658 I MediaFocusControl: requestAudioFocus() from uid/pid 10087/3454 AA=USAGE_GAME/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@fb8126f<native proxy object> callingPack=com.AgainstGravity.RecRoom req=1 flags=0x1 sdk=35
+12-22 01:28:22.577  3454  3505 I PlayCore: UID: [10087]  PID: [3454] AssetPackServiceListenerRegistry : unregisterListener
+12-22 01:28:22.582   230   658 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 01:28:22.584   230   658 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 01:28:22.586  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:22.586  3454  3479 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:22.586  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:22.586  3454  3479 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:22.586  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:22.586  3454  3479 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:22.586  3454  3479 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:22.586  3454  3479 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 01:28:22.588   172   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=22 sent=27 lost=0 retrans=0 sent_bytes=2026 recv_bytes=9777 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=96, peer_streams_left_uni=99
+12-22 01:28:22.588   172   523 I doh::connection::driver: Handled DNS request: stream ID 16, network 100, stream_capacity=Ok(11829)
+12-22 01:28:22.588   172   523 I doh::connection::driver: optional_timeout: timeout=Some(51.153323ms), network 100
+12-22 01:28:22.589  3454  3505 W Unity   : [17:28:22] [0] [0.0392] [Warning] [Unity | Warning] Existing instance of App __FIRAPP_DEFAULT found and options do not match the requested options.  Deleting __FIRAPP_DEFAULT to attempt recreation with requested options.
+12-22 01:28:22.589  3454  3505 W Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:22.589  3454  3505 W Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:22.589  3454  3505 W Unity   : Firebase.AppUtilPINVOKE:PollCallbacks()
+12-22 01:28:22.589  3454  3505 W Unity   : Firebase.AppUtil:PollCallbacks()
+12-22 01:28:22.589  3454  3505 W Unity   : Firebase.Platform.FirebaseHandler:Update()
+12-22 01:28:22.589  3454  3505 W Unity   : 
+12-22 01:28:22.589  3454  3505 I Unity   : [17:28:22] [0] [0.0434] [Log] [Unity] Firebase Analytics API Initializing
+12-22 01:28:22.589  3454  3505 I Unity   : [17:28:22] [0] [0.0434] [Log] [Unity] analytics API Initialized
+12-22 01:28:22.601   172   523 I doh::connection::driver: Got 468 bytes of response data from stream ID 16 on network 100
+12-22 01:28:22.601   172   523 I doh::connection::driver: optional_timeout: timeout=Some(54.999929414s), network 100
+12-22 01:28:22.601   172   523 I doh::connection::driver: optional_timeout: timeout=Some(54.999988361s), network 100
+12-22 01:28:22.614  3454  3505 I Unity   : [17:28:22] [0] [0.0680] [Log] [Unity] RenderGraph is now disabled.
+12-22 01:28:22.617  3454  3505 I Unity   : [17:28:22] [0] [0.0709] [Log] [Unity] MCluster RenderPipeline Constructor(False)
+12-22 01:28:22.644   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:22.711   112   112 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#108] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 01:28:22.722   230   248 I ActivityTaskManager: Fully drawn com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity: +4s110ms
+12-22 01:28:23.645  3454  3505 I Unity   : [17:28:23] [0] [1.0992] [Log] [Default] Waiting for asset packs to be valid
+12-22 01:28:23.645  3454  3505 I Unity   : [17:28:23] [0] [1.0993] [Log] [Default] Asset pack load successful.
+12-22 01:28:23.661   230   662 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 01:28:23.663  3454  3505 I Unity   : [17:28:23] [0] [1.1171] [Log] [Default] Loading addressables...
+12-22 01:28:23.689  3454  3484 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 01:28:23.689  3454  3484 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 01:28:23.699  3454  3546 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle
+12-22 01:28:23.724  3454  3543 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/bd72059a99462ed93239fbe64ffd730c.bundle
+12-22 01:28:23.728  3454  3505 E Unity   : [17:28:23] [0] [1.1818] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 01:28:23.728  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.728  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.728  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.728  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.728  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 01:28:23.728  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 01:28:23.728  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 01:28:23.728  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 01:28:23.728  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 01:28:23.729  3454  3551 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/490b8c961642e49683bed53c45d18d46.bundle
+12-22 01:28:23.733  3454  3505 E Unity   : [17:28:23] [0] [1.1848] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/bd72059a99462ed93239fbe64ffd730c.bundle'.
+12-22 01:28:23.733  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.733  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.733  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.733  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.733  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 01:28:23.733  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 01:28:23.733  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 01:28:23.733  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 01:28:23.733  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 01:28:23.751  3454  3546 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/a85f2b6f3d8c238d6dd0fb1d894c0228.bundle
+12-22 01:28:23.751  3454  3546 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/a1934a6b80d724fe3e38a467f9fb657a.bundle
+12-22 01:28:23.751  3454  3553 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/d3e6f12c881fd4019cda58fdd026b3e2.bundle
+12-22 01:28:23.751  3454  3540 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/741a9e25745e8ae99ccf431784786b7b.bundle
+12-22 01:28:23.757  3454  3505 E Unity   : [17:28:23] [0] [1.2042] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/490b8c961642e49683bed53c45d18d46.bundle'.
+12-22 01:28:23.757  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.757  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.757  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.757  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.757  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 01:28:23.757  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 01:28:23.757  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 01:28:23.757  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 01:28:23.757  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 01:28:23.762  3454  3505 E Unity   : [17:28:23] [0] [1.2161] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/a85f2b6f3d8c238d6dd0fb1d894c0228.bundle'.
+12-22 01:28:23.762  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.762  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.762  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.762  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.762  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 01:28:23.762  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 01:28:23.762  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 01:28:23.762  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 01:28:23.762  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 01:28:23.776  3454  3505 E Unity   : [17:28:23] [0] [1.2165] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/a1934a6b80d724fe3e38a467f9fb657a.bundle'.
+12-22 01:28:23.776  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.776  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.776  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.776  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.776  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 01:28:23.776  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 01:28:23.776  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 01:28:23.776  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 01:28:23.776  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 01:28:23.776  3454  3555 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/fb208f8499ac146afb04b188a5d65000.bundle
+12-22 01:28:23.778  3454  3505 E Unity   : [17:28:23] [0] [1.2300] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/d3e6f12c881fd4019cda58fdd026b3e2.bundle'.
+12-22 01:28:23.778  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.778  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.778  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.778  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.778  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 01:28:23.778  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 01:28:23.778  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 01:28:23.778  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 01:28:23.778  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 01:28:23.779  3454  3505 E Unity   : [17:28:23] [0] [1.2323] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/741a9e25745e8ae99ccf431784786b7b.bundle'.
+12-22 01:28:23.779  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.779  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.779  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.779  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.779  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 01:28:23.779  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 01:28:23.779  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 01:28:23.779  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 01:28:23.779  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 01:28:23.782  3454  3505 E Unity   : [17:28:23] [0] [1.2356] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/fb208f8499ac146afb04b188a5d65000.bundle'.
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.782  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 01:28:23.782  3454  3505 E Unity   : [17:28:23] [0] [1.2360] [Error] [Unity | Error] OperationException : GroupOperation failed because one of its dependencies failed
+12-22 01:28:23.782  3454  3505 E Unity   : RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.782  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:CompleteIfDependenciesComplete()
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+12-22 01:28:23.782  3454  3505 E Unity   : DelegateList`1:Invoke(T)
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeCompletionEvent()
+12-22 01:28:23.782  3454  3505 E Unity   : UnityEngine.ResourceManagement.R
+12-22 01:28:23.783  3454  3505 E Unity   : [17:28:23] [0] [1.2370] [Error] [Unity | Error] System.Exception: Dependency Exception ---> UnityEngine.ResourceManagement.Exceptions.OperationException: GroupOperation failed because one of its dependencies failed ---> UnityEngine.ResourceManagement.Exceptions.RemoteProviderException: RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 01:28:23.783  3454  3505 E Unity   : 
+12-22 01:28:23.783  3454  3505 E Unity   :    --- End of inner exception stack trace ---
+12-22 01:28:23.783  3454  3505 E Unity   :    --- End of inner exception stack trace ---
+12-22 01:28:23.783  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.783  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.783  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.783  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.783  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeExecute()
+12-22 01:28:23.783  3454  3505 E Unity   : UnityEngine.ResourceManagement.
+12-22 01:28:23.783  3454  3505 E Unity   : [17:28:23] [0] [1.2374] [Error] [Unity | Error] OperationException : Dependency operation failed with System.Exception: Dependency Exception ---> UnityEngine.ResourceManagement.Exceptions.OperationException: GroupOperation failed because one of its dependencies failed ---> UnityEngine.ResourceManagement.Exceptions.RemoteProviderException: RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 01:28:23.783  3454  3505 E Unity   : 
+12-22 01:28:23.783  3454  3505 E Unity   :    --- End of inner exception stack trace ---
+12-22 01:28:23.783  3454  3505 E Unity   :    --- End of inner exception stack trace ---.
+12-22 01:28:23.783  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.783  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.783  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.783  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 01:28:23.783  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperatio
+12-22 01:28:23.784  3454  3505 E Unity   : [17:28:23] [0] [1.2377] [Error] [Unity | Error] OperationException : ChainOperation failed because dependent operation failed
+12-22 01:28:23.784  3454  3505 E Unity   : OperationException : Dependency operation failed with System.Exception: Dependency Exception ---> UnityEngine.ResourceManagement.Exceptions.OperationException: GroupOperation failed because one of its dependencies failed ---> UnityEngine.ResourceManagement.Exceptions.RemoteProviderException: RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 01:28:23.784  3454  3505 E Unity   : 
+12-22 01:28:23.784  3454  3505 E Unity   :    --- End of inner exception stack trace ---
+12-22 01:28:23.784  3454  3505 E Unity   :    --- End of inner exception stack trace ---.
+12-22 01:28:23.784  3454  3505 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 01:28:23.784  3454  3505 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 01:28:23.784  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 01:28:23.784  3454  3505 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Ex
+12-22 01:28:23.797  3454  3505 I Unity   : [17:28:23] [0] [1.2510] [Log] [Unity] useNewLightBinning = No
+12-22 01:28:23.874   230   662 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 01:28:23.875  3454  3505 E Unity   : Failed to read data for the AssetBundle 'e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 01:28:23.875  3454  3505 E Unity   : Failed to read data for the AssetBundle 'bd72059a99462ed93239fbe64ffd730c.bundle'.
+12-22 01:28:23.875  3454  3505 E Unity   : Failed to read data for the AssetBundle '490b8c961642e49683bed53c45d18d46.bundle'.
+12-22 01:28:23.875  3454  3505 E Unity   : Failed to read data for the AssetBundle 'a85f2b6f3d8c238d6dd0fb1d894c0228.bundle'.
+12-22 01:28:23.875  3454  3505 E Unity   : Failed to read data for the AssetBundle 'a1934a6b80d724fe3e38a467f9fb657a.bundle'.
+12-22 01:28:23.875  3454  3505 E Unity   : Failed to read data for the AssetBundle 'd3e6f12c881fd4019cda58fdd026b3e2.bundle'.
+12-22 01:28:23.875  3454  3505 E Unity   : Failed to read data for the AssetBundle '741a9e25745e8ae99ccf431784786b7b.bundle'.
+12-22 01:28:23.875  3454  3505 E Unity   : Failed to read data for the AssetBundle 'fb208f8499ac146afb04b188a5d65000.bundle'.
+12-22 01:28:23.882  3454  3505 E Unity   : NullReferenceException: Object reference not set to an instance of an object.
+12-22 01:28:23.882  3454  3505 E Unity   :   at RecRoomGameRoot.BBMMZLGROJM () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 01:28:23.882  3454  3505 E Unity   :   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 01:28:23.882  3454  3505 E Unity   :   at RecRoomGameRoot.BBMMZLGROJM () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 01:28:23.882  3454  3505 E Unity   :   at RecRoomGameRoot.CTLJOVZUDVC () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 01:28:23.882  3454  3505 E Unity   :   at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 01:28:23.882  3454  3505 E Unity   :   at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 01:28:23.882  3454  3505 E Unity   :   at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Thre
+12-22 01:28:26.665   614   917 I PermissionControllerServiceImpl: Updating user sensitive for user 0
+12-22 01:28:28.659   809   809 D CarrierSvcBindHelper: onPackageModified: com.AgainstGravity.RecRoom
+12-22 01:28:28.662   614   917 I PermissionControllerServiceImpl: Updating user sensitive for uid 10087
+12-22 01:28:28.669   230   272 E ResilientAtomicFile: Failed to verity-protect package restrictions
+12-22 01:28:28.669   230   272 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(411): Inappropriate ioctl for device
+12-22 01:28:28.669   230   272 E ResilientAtomicFile: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:56)
+12-22 01:28:28.669   230   272 E ResilientAtomicFile: 	at com.android.server.pm.ResilientAtomicFile.finishWrite(ResilientAtomicFile.java:146)
+12-22 01:28:28.669   230   272 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2336)
+12-22 01:28:28.669   230   272 E ResilientAtomicFile: 	at com.android.server.pm.Settings.writePackageRestrictions(Settings.java:2171)
+12-22 01:28:28.669   230   272 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService.writePendingRestrictions(PackageManagerService.java:1481)
+12-22 01:28:28.669   230   272 E ResilientAtomicFile: 	at com.android.server.pm.PackageManagerService$2.handleMessage(PackageManagerService.java:1508)
+12-22 01:28:28.669   230   272 E ResilientAtomicFile: 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-22 01:28:43.973  1186  1754 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/s1.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-22 01:29:14.203  1186  1754 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/s2.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-22 01:29:17.601   172   523 I doh::connection::driver: H3Driver: Timer expired on network 100
+12-22 01:29:17.601   172   523 I doh::connection::driver: Connection 9e88315f37e414aad30edfcb7b0a914a3245b1db closed on network 100, peer_error=None
+12-22 01:29:17.601   172   523 W doh::connection: Connection driver returns some Err: Closed
+12-22 01:29:49.360  1186  1754 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/s3.png doesn't appear under [/system/media, /oem/media, /system/product/media]

@@ -1,0 +1,8 @@
+-rw-r--r-- 1 runner runner 1452188075 Dec 22 01:26 candidate.apk
+
+orig:
+total 2353196
+-rw-rw-rw- 1 runner runner 1786208365 Jun 13  2026 UnityDataAssetPack.apk
+-rw-rw-rw- 1 runner runner  449156424 Jun 13  2026 UnityStreamingAssetsPack.apk
+-rw-rw-rw- 1 runner runner   41707077 Jun 13  2026 com.AgainstGravity.RecRoom.apk
+-rw-rw-rw- 1 runner runner  132585676 Jun 13  2026 config.arm64_v8a.apk
