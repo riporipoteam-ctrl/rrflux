@@ -4,9 +4,11 @@ import io
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import time
+import zlib
 
 PKG = 'com.AgainstGravity.RecRoom'
 DIR = sys.argv[1] if len(sys.argv) > 1 else 'diag/unity-gotfix95'
@@ -44,31 +46,108 @@ def shot(name):
     return path if os.path.exists(path) else None
 
 
-def ascii_art(path, w=72, h=22):
+def read_png(path):
+    data = open(path, 'rb').read()
+    if data[:8] != b'\x89PNG\r\n\x1a\n':
+        raise ValueError('not png')
+    pos = 8
+    idat = []
+    w = h = ctype = None
+    while pos + 8 <= len(data):
+        ln = struct.unpack('>I', data[pos:pos + 4])[0]
+        typ = data[pos + 4:pos + 8]
+        chunk = data[pos + 8:pos + 8 + ln]
+        pos += 12 + ln
+        if typ == b'IHDR':
+            w, h, _bitd, ctype = struct.unpack('>IIBB', chunk[:10])
+        elif typ == b'IDAT':
+            idat.append(chunk)
+        elif typ == b'IEND':
+            break
+    bpp = {0: 1, 2: 3, 4: 2, 6: 4}[ctype]
+    raw = zlib.decompress(b''.join(idat))
+    stride = w * bpp
+    out = bytearray(h * stride)
+    prev = bytearray(stride)
+    p = 0
+    for y in range(h):
+        f = raw[p]
+        p += 1
+        line = bytearray(raw[p:p + stride])
+        p += stride
+        if f == 1:
+            for i in range(bpp, stride):
+                line[i] = (line[i] + line[i - bpp]) & 255
+        elif f == 2:
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 255
+        elif f == 3:
+            for i in range(stride):
+                a = line[i - bpp] if i >= bpp else 0
+                line[i] = (line[i] + ((a + prev[i]) >> 1)) & 255
+        elif f == 4:
+            for i in range(stride):
+                a = line[i - bpp] if i >= bpp else 0
+                b = prev[i]
+                c = prev[i - bpp] if i >= bpp else 0
+                pa = abs(b - c)
+                pb = abs(a - c)
+                pc = abs(a + b - 2 * c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[i] = (line[i] + pr) & 255
+        out[y * stride:(y + 1) * stride] = line
+        prev = line
+    return w, h, bpp, out
+
+
+def ascii_art(path, gw=72, gh=22):
     try:
-        from PIL import Image
-        im = Image.open(path).convert('L').resize((w, h))
-        px = list(im.getdata())
+        w, h, bpp, px = read_png(path)
         chars = ' .:-=+*#%@'
         rows = []
-        for y in range(h):
-            rows.append(''.join(chars[min(9, px[y * w + x] * 10 // 256)] for x in range(w)))
+        for gy in range(gh):
+            y0 = gy * h // gh
+            y1 = max(y0 + 1, (gy + 1) * h // gh)
+            row = []
+            for gx in range(gw):
+                x0 = gx * w // gw
+                x1 = max(x0 + 1, (gx + 1) * w // gw)
+                tot = 0
+                cnt = 0
+                for y in range(y0, y1, 2):
+                    off = y * w * bpp
+                    for x in range(x0, x1, 2):
+                        o = off + x * bpp
+                        tot += px[o] + px[o + 1] + px[o + 2]
+                        cnt += 3
+                v = tot // max(1, cnt)
+                row.append(chars[min(9, v * 10 // 256)])
+            rows.append(''.join(row))
         return ' | '.join(rows)
     except Exception as exc:
         return 'art failed: %s' % exc
 
 
-def color_grid(path, w=4, h=2):
+def color_grid(path, gw=4, gh=2):
     try:
-        from PIL import Image
-        im = Image.open(path).convert('RGB')
-        W, H = im.size
+        w, h, bpp, px = read_png(path)
         out = []
-        for gy in range(h):
-            for gx in range(w):
-                box = (gx * W // w, gy * H // h, (gx + 1) * W // w, (gy + 1) * H // h)
-                c = im.crop(box).resize((1, 1)).getpixel((0, 0))
-                out.append('%02x%02x%02x' % c)
+        for gy in range(gh):
+            y0 = gy * h // gh
+            y1 = max(y0 + 1, (gy + 1) * h // gh)
+            for gx in range(gw):
+                x0 = gx * w // gw
+                x1 = max(x0 + 1, (gx + 1) * w // gw)
+                r = g = b = n = 0
+                for y in range(y0, y1, 4):
+                    off = y * w * bpp
+                    for x in range(x0, x1, 4):
+                        o = off + x * bpp
+                        r += px[o]
+                        g += px[o + 1]
+                        b += px[o + 2]
+                        n += 1
+                out.append('%02x%02x%02x' % (r // max(1, n), g // max(1, n), b // max(1, n)))
         return ' '.join(out)
     except Exception as exc:
         return 'color failed: %s' % exc
