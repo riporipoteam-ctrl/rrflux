@@ -1,4 +1,4 @@
-name: Agent phone gotfix56 yaml check
+name: Agent phone gotfix56 fix gotfix55 yaml
 
 on:
   push:
@@ -11,45 +11,61 @@ permissions:
   contents: write
 
 jobs:
-  check:
+  fix:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           ref: agent/android-phone-patch
-      - name: Check gotfix55 yaml
+      - name: Repair gotfix55 yaml
         run: |
           set -euo pipefail
           mkdir -p diag/agent-yamlcheck
-          python3 - <<'PY' > diag/agent-yamlcheck/check.txt 2>&1 || true
-          import sys
+          python3 - <<'PY' > diag/agent-yamlcheck/repair.txt 2>&1 || true
+          p = '.github/workflows/agent-phone-gotfix55.yml'
+          lines = open(p).read().split(chr(10))
+          out = []
+          inside = False
+          changed = 0
+          openers = ("new_report = '''", "new_invoke = '''", "new_expired = '''")
+          for i, ln in enumerate(lines, 1):
+              st = ln.lstrip()
+              if not inside and any(st.startswith(o) for o in openers):
+                  inside = True
+                  out.append(ln)
+                  print('OPEN', i, repr(ln[:40]))
+                  if not ln.rstrip().endswith("'''"):
+                      continue
+              if inside:
+                  if not ln.strip():
+                      out.append(ln)
+                  elif ln.startswith('          '):
+                      out.append(ln)
+                  else:
+                      out.append('          ' + ln)
+                      changed += 1
+                      print('PAD', i, repr(ln[:60]))
+                  if ln.rstrip().endswith("'''") and not st.startswith('new_'):
+                      inside = False
+              else:
+                  out.append(ln)
+          open(p, 'w').write(chr(10).join(out))
+          print('changed', changed)
+          import yaml
           try:
-              import yaml
-              print('pyyaml ok')
+              yaml.safe_load(open(p).read())
+              print('yaml ok')
           except Exception as e:
-              print('no pyyaml', repr(e))
-              sys.exit(0)
-          for f in ['.github/workflows/agent-phone-gotfix54.yml', '.github/workflows/agent-phone-gotfix55.yml']:
-              try:
-                  yaml.safe_load(open(f).read())
-                  print(f, 'OK')
-              except Exception as e:
-                  print(f, 'ERR', type(e).__name__, str(e)[:2000])
-          raw = open('.github/workflows/agent-phone-gotfix55.yml').read()
-          print('literal-backslash-n count', raw.count('\\n'))
-          print('real lines', len(raw.split(chr(10))))
-          for i, ln in enumerate(raw.split(chr(10)), 1):
-              if len(ln) > 400:
-                  print('LONGLINE', i, len(ln), ln[:200])
+              print('yaml err', type(e).__name__, str(e)[:1500])
           PY
-          cat diag/agent-yamlcheck/check.txt
-      - name: Commit check
+          tail -40 diag/agent-yamlcheck/repair.txt
+      - name: Commit repair
         if: always()
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f diag/agent-yamlcheck || true
-          git commit -m 'Add gotfix55 yaml check report' || true
+          git add -f diag/agent-yamlcheck .github/workflows/agent-phone-gotfix55.yml || true
+          git commit -m 'Fix gotfix55 yaml and add repair report' || true
           git pull --rebase --autostash || true
           for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
