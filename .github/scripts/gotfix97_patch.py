@@ -45,6 +45,45 @@ void *req_state_field = nullptr;
 void *req_response_field = nullptr;
 void *req_exception_field = nullptr;
 
+static std::string fluxrec_read_string_loose(void *value) {
+    if (!value) return {};
+    const auto *raw = static_cast<const uint8_t *>(value);
+    int32_t length = *reinterpret_cast<const int32_t *>(raw + 0x10);
+    if (length <= 0) return {};
+    if (length > 600) length = 600;
+    const auto *chars = reinterpret_cast<const uint16_t *>(raw + 0x14);
+    std::string out;
+    out.reserve(static_cast<size_t>(length));
+    for (int32_t i = 0; i < length; ++i) {
+        uint16_t c = chars[i];
+        if (c == '\n' || c == '\r' || c == '\t') c = ' ';
+        if (c < 0x20 || c > 0x7e) c = '?';
+        out.push_back(static_cast<char>(c));
+    }
+    return out;
+}
+
+static void fluxrec_log_exception(void *exc) {
+    if (!exc) return;
+    void *ek = api.object_get_class(exc);
+    for (int depth = 0; ek && depth < 6; ++depth) {
+        const char *en = api.class_get_name(ek);
+        const char *ens = api.class_get_namespace(ek);
+        LOGI("fluxrec: watch exc cls[%d]=%s.%s", depth, ens ? ens : "", en ? en : "?");
+        void *fiter = nullptr;
+        while (void *fld = api.class_get_fields(ek, &fiter)) {
+            if (type_name(api.field_get_type(fld)).find("System.String") == std::string::npos) continue;
+            const char *fn = api.field_get_name(fld);
+            void *sv = nullptr;
+            api.field_get_value(exc, fld, &sv);
+            std::string sval = fluxrec_read_string_loose(sv);
+            if (!sval.empty()) LOGI("fluxrec: watch exc %s.%s=[%s]", en ? en : "?", fn ? fn : "?", sval.c_str());
+        }
+        if (!api.class_get_parent) break;
+        ek = api.class_get_parent(ek);
+    }
+}
+
 struct FluxWatch { void *req; };
 static void *fluxrec_watch_thread(void *a) {
     FluxWatch *w = reinterpret_cast<FluxWatch *>(a);
@@ -70,6 +109,7 @@ static void *fluxrec_watch_thread(void *a) {
         if (scf) { long long c = -1; api.field_get_value(resp, scf, &c); code = static_cast<int>(c); }
     }
     LOGI("fluxrec: watch done req=%p state=%d resp=%p status=%d exc=%p", req, last, resp, code, exc);
+    if (exc) fluxrec_log_exception(exc);
     return nullptr;
 }
 
@@ -134,4 +174,4 @@ void *hook_http_send(void *request, void *method) {
 replace_between('static bool fluxrec_path_exists(const char *path)', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix99 watch request state/response')
+print('patched gotfix99 v2 log exception message')
