@@ -1,0 +1,12 @@
+xapksrc:
+total 2353200
+drwxr-xr-x  3 runner runner       4096 Dec 22 01:35 .
+drwxr-xr-x 23 runner runner       4096 Dec 22 01:35 ..
+-rw-r--r--  1 runner runner 2409658144 Jul 30 06:32 RecRoom_2026032301.xapk
+drwxr-xr-x  2 runner runner       4096 Dec 22 01:35 __MACOSX
+
+xapksrc/__MACOSX:
+total 12
+drwxr-xr-x 2 runner runner 4096 Dec 22 01:35 .
+drwxr-xr-x 3 runner runner 4096 Dec 22 01:35 ..
+-rw-r--r-- 1 runner runner  542 Jul 30 06:32 ._RecRoom_2026032301.xapk

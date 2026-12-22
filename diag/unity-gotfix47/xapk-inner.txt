@@ -1,0 +1,9 @@
+Archive:  xapksrc/RecRoom_2026032301.xapk
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+ 41707077  2026-06-13 20:35   com.AgainstGravity.RecRoom.apk
+132585676  2026-06-13 20:35   config.arm64_v8a.apk
+1786208365  2026-06-13 20:39   UnityDataAssetPack.apk
+449156424  2026-06-13 20:40   UnityStreamingAssetsPack.apk
+---------                     -------
+2409657542                     4 files
