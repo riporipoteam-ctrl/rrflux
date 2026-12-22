@@ -1,0 +1,216 @@
+name: Agent phone gotfix46 test 42 candidate merge both asset packs
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix46.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install OCR tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr python3-pil python3-numpy >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot42-candidate
+          run-id: 50939330130
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Download original XAPK and build-tools
+        run: |
+          set -euo pipefail
+          mkdir -p orig sig diag/unity-gotfix46
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o $xapk '*.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp $apk candidate.apk
+          ls -l candidate.apk orig > diag/unity-gotfix46/orig-apks.txt
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q -o bt.zip -d bt
+          jar=$(find bt -name apksigner.jar | head -1)
+          echo $jar > apksigner.path
+      - name: Inspect asset pack contents
+        run: |
+          set -euo pipefail
+          out=diag/unity-gotfix46/apk-listing.txt
+          : > $out
+          for apk in UnityDataAssetPack.apk UnityStreamingAssetsPack.apk; do
+            echo "== $apk" >> $out
+            echo -n "bundles: " >> $out
+            unzip -l orig/$apk | grep -cE '\.bundle$' >> $out || true
+            unzip -l orig/$apk | awk '{print $4}' | grep '^assets/' | cut -d/ -f1-4 | sort | uniq -c | sort -rn | head -15 >> $out || true
+            for h in e21aa9a7911a182c9e75c417d5477bbe bd72059a99462ed93239fbe64ffd730c 490b8c961642e49683bed53c45d18d46 a85f2b6f3d8c238d6dd0fb1d894c0228 a1934a6b80d724fe3e38a467f9fb657a d3e6f12c881fd4019cda58fdd026b3e2 741a9e25745e8ae99ccf431784786b7b fb208f8499ac146afb04b188a5d65000; do
+              if unzip -l orig/$apk | grep -q "$h"; then echo "HAS $h" >> $out; else echo "no $h" >> $out; fi
+            done
+          done
+          cat $out
+      - name: Re-sign asset pack splits with same key
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          jar=$(cat apksigner.path)
+          if [ -n ${KEYSTORE_B64:-} ] && [ -n ${STORE_PASSWORD:-} ]; then
+            printf '%s' $KEYSTORE_B64 | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            passargs=(--ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD)
+          else
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Flux Rec Mobile'
+            passargs=(--ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android)
+          fi
+          for f in UnityDataAssetPack.apk UnityStreamingAssetsPack.apk; do
+            java -Xmx8g -jar $jar sign --min-sdk-version 26 --max-sdk-version 35 ${passargs[@]} --in orig/$f --out sig/$f >> diag/unity-gotfix46/sign.txt 2>&1
+          done
+          rm -f fluxrec-key.jks
+          echo signed >> diag/unity-gotfix46/sign.txt
+      - name: Start networked ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test $(uname -m) = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 $IMAGE
+          docker run -d --privileged --name control $IMAGE androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test $(docker exec control getprop sys.boot_completed) = 1
+          docker exec control settings put secure immersive_mode_confirmations confirmed
+          docker exec control ping -c 1 -W 3 8.8.8.8 > diag/unity-gotfix46/ping.txt 2>&1 || true
+      - name: Install candidate, push packs into app files, launch
+        run: |
+          set -euo pipefail
+          os() { docker exec --user 1000 control $@; }
+          os logcat -c -b all || true
+          splits=(sig/UnityDataAssetPack.apk sig/UnityStreamingAssetsPack.apk)
+          total=$(stat -c %s candidate.apk)
+          for f in ${splits[@]}; do total=$(( total + $(stat -c %s $f) )); done
+          session=$(docker exec --user 1000 control cmd package install-create -S $total | tr -dc '0-9')
+          docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s candidate.apk) $session base.apk - < candidate.apk > diag/unity-gotfix46/write.log
+          for f in ${splits[@]}; do
+            docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s $f) $session $(basename $f) - < $f >> diag/unity-gotfix46/write.log
+          done
+          docker exec --user 1000 control cmd package install-commit $session | tee diag/unity-gotfix46/install.log
+          grep -qx Success diag/unity-gotfix46/install.log
+          rm -f candidate.apk sig/*.apk
+          df -h . > diag/unity-gotfix46/disk.txt || true
+          mkdir -p work/pack work/raw
+          unzip -q -o orig/UnityStreamingAssetsPack.apk 'assets/*' -d work/raw
+          cp -r work/raw/assets/. work/pack/
+          rm -rf work/raw
+          mkdir -p work/raw
+          unzip -q -o orig/UnityDataAssetPack.apk 'assets/*' -d work/raw
+          cp -r work/raw/assets/. work/pack/
+          rm -rf work/raw
+          rm -f orig/*.apk
+          find work/pack -type f -name '*.bundle' | wc -l > diag/unity-gotfix46/merged-bundles.txt
+          du -sh work/pack >> diag/unity-gotfix46/merged-bundles.txt
+          docker exec control rm -rf /data/data/$PKG/files/pack
+          docker exec control mkdir -p /data/data/$PKG/files/pack
+          docker cp work/pack/. control:/data/data/$PKG/files/pack/
+          rm -rf work/pack
+          docker exec control sh -c 'cd /data/data/'$PKG'/files/pack && find . -type f -name "*.bundle" | while read f; do b=${f##*/}; if [ ! -f "./$b" ]; then ln -f "$f" "./$b" 2>/dev/null || cp "$f" "./$b"; fi; done; ls *.bundle | wc -l; ls -la *.bundle | head -5' > diag/unity-gotfix46/flatten.txt 2>&1 || true
+          uid=$(docker exec control stat -c %u /data/data/$PKG)
+          gid=$(docker exec control stat -c %g /data/data/$PKG)
+          docker exec control chown -R $uid:$gid /data/data/$PKG/files
+          docker exec control chmod -R a+rX /data/data/$PKG/files
+          docker exec control sh -c 'chcon -R u:object_r:app_data_file:s0 /data/data/'$PKG'/files/pack 2>/dev/null || true'
+          {
+            echo "=== pack root"
+            docker exec control sh -c "ls /data/data/$PKG/files/pack | head -40; ls /data/data/$PKG/files/pack/*.bundle | wc -l"
+            echo "=== failing hashes"
+            for h in e21aa9a7911a182c9e75c417d5477bbe bd72059a99462ed93239fbe64ffd730c 490b8c961642e49683bed53c45d18d46 a85f2b6f3d8c238d6dd0fb1d894c0228 a1934a6b80d724fe3e38a467f9fb657a d3e6f12c881fd4019cda58fdd026b3e2 741a9e25745e8ae99ccf431784786b7b fb208f8499ac146afb04b188a5d65000; do
+              docker exec control sh -c "if [ -f /data/data/$PKG/files/pack/$h.bundle ]; then ls -l /data/data/$PKG/files/pack/$h.bundle; head -c 16 /data/data/$PKG/files/pack/$h.bundle | od -An -tx1; else echo MISSING $h; fi"
+            done
+            echo "=== selinux"
+            docker exec control sh -c 'getenforce; id; ls -lZ /data/data/'$PKG'/files/pack | head -5' 2>&1 || true
+          } > diag/unity-gotfix46/pack-check.txt 2>&1 || true
+          timeout 8 docker exec control am start -W -n $PKG/com.againstgravity.recroom.GooglePlayNativeActivity | tee diag/unity-gotfix46/start.log || true
+          sleep 25
+          docker exec control screencap -p /data/local/tmp/s1.png || true
+          docker cp control:/data/local/tmp/s1.png diag/unity-gotfix46/screen1.png || true
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -5 > diag/unity-gotfix46/focus1.txt || true
+          sleep 30
+          docker exec control screencap -p /data/local/tmp/s2.png || true
+          docker cp control:/data/local/tmp/s2.png diag/unity-gotfix46/screen2.png || true
+          sleep 35
+          docker exec control screencap -p /data/local/tmp/s3.png || true
+          docker cp control:/data/local/tmp/s3.png diag/unity-gotfix46/screen3.png || true
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -5 > diag/unity-gotfix46/focus3.txt || true
+          docker exec control dumpsys gfxinfo $PKG > diag/unity-gotfix46/gfxinfo.txt 2>&1 || true
+          pid=$(docker exec control pidof $PKG | awk '{print $1}' || true)
+          echo after_pid=$pid | tee diag/unity-gotfix46/verdict.txt
+          docker exec control logcat -d -b main -b system > diag/unity-gotfix46/main.log || true
+          grep -a -E 'FluxGOT|FluxStub|PackShim|CRASH|SIGSEGV|SIGABRT|Abort message|Fatal|JNI DETECTED|Exception|il2cpp|RecRoom|Unity|Displayed|Fully drawn|Asset|asset|Addressable|bundle|Bundle|missing|split|Waiting|firebase|Firebase|http|HTTP|connect|login|Login|server|UI|Scene|avc|denied|Permission|pack' diag/unity-gotfix46/main.log | tail -800 >> diag/unity-gotfix46/verdict.txt || true
+          rm -f diag/unity-gotfix46/main.log
+          wc -c diag/unity-gotfix46/* || true
+      - name: Screenshot stats and OCR
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, hashlib
+          from PIL import Image
+          import numpy as np
+          out = open('diag/unity-gotfix46/screen-stats.txt','w')
+          for p in sorted(glob.glob('diag/unity-gotfix46/screen*.png')):
+              try:
+                  im = Image.open(p).convert('RGB')
+              except Exception as e:
+                  out.write(p + ': ' + str(e) + chr(10))
+                  continue
+              a = np.array(im)
+              md = hashlib.md5(open(p,'rb').read()).hexdigest()
+              out.write(p + ': size=' + str(im.size) + ' md5=' + md + ' mean=' + str(a.mean(axis=(0,1)).round(1).tolist()) + ' std=' + str(round(float(a.std()),1)) + chr(10))
+          out.close()
+          PY
+          : > diag/unity-gotfix46/ocr.txt
+          for f in diag/unity-gotfix46/screen1.png diag/unity-gotfix46/screen2.png diag/unity-gotfix46/screen3.png; do
+            test -f $f || continue
+            echo === $f psm11 === >> diag/unity-gotfix46/ocr.txt
+            tesseract $f stdout --psm 11 2>/dev/null >> diag/unity-gotfix46/ocr.txt || true
+            echo === $f psm6 === >> diag/unity-gotfix46/ocr.txt
+            tesseract $f stdout --psm 6 2>/dev/null >> diag/unity-gotfix46/ocr.txt || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot46-report
+          path: diag/unity-gotfix46/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag/unity-gotfix46 || true
+          git commit -m "Add gotfix46 test report" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
