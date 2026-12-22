@@ -17,13 +17,14 @@
     {"do": "text", "value": "fluxrec1234"},
     {"do": "sleep", "seconds": 2},
     {"do": "shot", "tag": "typed2"},
-    {"do": "tap", "x": 1104, "y": 252},
+    {"do": "tap", "x": 1104, "y": 324},
     {"do": "sleep", "seconds": 3},
     {"do": "shot", "tag": "done2"},
     {"do": "tap", "x": 916, "y": 590},
-    {"do": "sleep", "seconds": 8}
+    {"do": "sleep", "seconds": 10},
+    {"do": "shot", "tag": "afterplay"}
   ],
-  "after_actions_sleep": 10,
+  "after_actions_sleep": 15,
   "tail_shots": 6,
   "tail_interval": 6
 }
