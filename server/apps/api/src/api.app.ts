@@ -56,6 +56,17 @@ app.use(
 // ambient credential for `*` to expose. Do not add cookie auth without narrowing it.
 app.use('*', withDefaultCors())
 
+// Dev channel only: one compact log line per request so Workers Logs can be
+// grouped by `$metadata.message` into per-endpoint request counts (the
+// invocation events themselves don't group by path on the free plan). Ids are
+// folded to '#'. Off on public workers (DEV_CHANNEL unset).
+app.use('*', async (c, next) => {
+	if ((c.env as { DEV_CHANNEL?: string }).DEV_CHANNEL === '1') {
+		console.log(`reqstat ${c.req.method} ${new URL(c.req.url).pathname.replace(/\d{2,}/g, '#')}`)
+	}
+	return next()
+})
+
 // v1.1.57: make public Cache-Control responses actually live at the edge.
 // Cloudflare Workers bypass the shared cache unless the worker uses the
 // Cache API, so every Watch page open was rebuilding the same JSON from D1/FS.
