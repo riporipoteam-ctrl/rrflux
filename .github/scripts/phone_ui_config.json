@@ -16,7 +16,7 @@
     {"do": "sleep", "seconds": 3},
     {"do": "tap", "x": 916, "y": 590},
     {"do": "sleep", "seconds": 32},
-    {"do": "shell", "cmd": "logcat -d -v time | grep -E 'BootSequence|AppExitState|LoadingScreen|RecRoomGameRoot|Welcome|Onboard' | tail -60"},
+    {"do": "shell", "cmd": "logcat -d -v time | grep -iE 'bootsequence|AppExitState|Orientation|RecCenter|roomjoin|matchmaking' | tail -50"},
     {"do": "shot", "tag": "s0"}
   ],
   "after_actions_sleep": 2,
