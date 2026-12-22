@@ -1,1 +1,20 @@
-{"observe_shots": 4, "observe_interval": 4, "actions": [], "after_actions_sleep": 4, "tail_shots": 0, "tail_interval": 8}
+{
+  "observe_shots": 2,
+  "observe_interval": 2,
+  "actions": [
+    {"do": "tap", "x": 760, "y": 214},
+    {"do": "sleep", "seconds": 1},
+    {"do": "text", "value": "fluxrec193"},
+    {"do": "sleep", "seconds": 1},
+    {"do": "tap", "x": 735, "y": 298},
+    {"do": "sleep", "seconds": 1},
+    {"do": "text", "value": "fluxrec1234"},
+    {"do": "sleep", "seconds": 1},
+    {"do": "keyevent", "code": 4},
+    {"do": "sleep", "seconds": 1},
+    {"do": "tap", "x": 916, "y": 590}
+  ],
+  "after_actions_sleep": 8,
+  "tail_shots": 6,
+  "tail_interval": 6
+}
