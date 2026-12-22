@@ -119,7 +119,8 @@ pub fn authenticate(username: &str, password: &str, signup: bool) -> Result<Stri
             .await
             .map_err(|_| "Could not reach Flux Rec. Check your connection and try again.".to_string())?;
         let status = response.status();
-        let body: serde_json::Value = response.json().await.unwrap_or(serde_json::Value::Null);
+        let text = response.text().await.unwrap_or_default();
+        let body: serde_json::Value = serde_json::from_str(&text).unwrap_or(serde_json::Value::Null);
         if let Some(token) = body.get("access_token").and_then(|v| v.as_str()) {
             if status.is_success() && !token.is_empty() {
                 return Ok(token_username(token, username));
