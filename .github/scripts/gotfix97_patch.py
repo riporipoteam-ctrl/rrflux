@@ -83,4 +83,31 @@ void *hook_http_send(void *request, void *method) {
 replace_between('static bool fluxrec_path_exists(const char *path)', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix102 http redirect + version v=20260323.14')
+print('patched gotfix103 http redirect + version v=20260323.14')
+
+import os
+import subprocess
+
+wf = '.github/workflows/agent-phone-gotfix95.yml'
+if os.path.exists(wf):
+    w = open(wf).read()
+    if 'phone_ui_auto.py' not in w:
+        w2 = w.replace('python3-lz4 >/dev/null', 'python3-lz4 tesseract-ocr >/dev/null', 1)
+        anchor = '          echo after_pid=$pid | tee $d/verdict.txt\n'
+        if anchor in w2:
+            w2 = w2.replace(anchor, anchor + '          python3 .github/scripts/phone_ui_auto.py "$d" > $d/ui-auto.log 2>&1 || true\n', 1)
+        if w2 != w:
+            open(wf, 'w').write(w2)
+            print('workflow edited for phone_ui_auto')
+            git = ['git', '-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com']
+            subprocess.run(git + ['add', wf], capture_output=True, text=True)
+            c = subprocess.run(git + ['commit', '-m', 'gotfix103 workflow phone ui automation step'], capture_output=True, text=True)
+            print('wf commit', c.returncode, (c.stdout or '')[-200:], (c.stderr or '')[-200:])
+            for _ in range(3):
+                push = subprocess.run(['git', 'push'], capture_output=True, text=True)
+                print('wf push', push.returncode, (push.stderr or '')[-300:])
+                if push.returncode == 0:
+                    break
+                subprocess.run(['git', 'pull', '--rebase', '--autostash'], capture_output=True, text=True)
+    else:
+        print('workflow already has phone_ui_auto')

@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+import csv
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+PKG = 'com.AgainstGravity.RecRoom'
+DIR = sys.argv[1] if len(sys.argv) > 1 else 'diag/unity-gotfix95'
+CFG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'phone_ui_config.json')
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def load_cfg():
+    try:
+        return json.load(open(CFG_PATH))
+    except Exception as exc:
+        log('config load failed: %s' % exc)
+        return {}
+
+
+def sh(cmd, timeout=60):
+    try:
+        p = subprocess.run(['docker', 'exec', 'control', 'sh', '-c', cmd],
+                           capture_output=True, text=True, timeout=timeout)
+        return p.stdout or ''
+    except Exception as exc:
+        log('sh failed (%s): %s' % (cmd[:60], exc))
+        return ''
+
+
+def shot(name):
+    path = os.path.join(DIR, name)
+    subprocess.run(['docker', 'exec', 'control', 'screencap', '-p', '/data/local/tmp/ui.png'],
+                   capture_output=True, timeout=30)
+    subprocess.run(['docker', 'cp', 'control:/data/local/tmp/ui.png', path],
+                   capture_output=True, timeout=30)
+    return path if os.path.exists(path) else None
+
+
+def norm(text):
+    return re.sub(r'[^a-z0-9]', '', (text or '').lower())
+
+
+def ocr(path):
+    if not path or not os.path.exists(path):
+        return [], ''
+    try:
+        proc = subprocess.run(['tesseract', path, 'stdout', '--psm', '11', 'tsv'],
+                              capture_output=True, text=True, timeout=120)
+    except Exception as exc:
+        log('ocr failed: %s' % exc)
+        return [], ''
+    words = []
+    for row in csv.DictReader(io.StringIO(proc.stdout), delimiter='\t', quoting=csv.QUOTE_NONE):
+        text = (row.get('text') or '').strip()
+        if not text:
+            continue
+        try:
+            conf = float(row.get('conf') or -1)
+            left, top = int(row['left']), int(row['top'])
+            width, height = int(row['width']), int(row['height'])
+        except (TypeError, ValueError, KeyError):
+            continue
+        if conf < 25:
+            continue
+        words.append((text, left + width // 2, top + height // 2))
+    return words, proc.stdout
+
+
+def snapshot(tag):
+    path = shot('ui-%s.png' % tag)
+    words, raw = ocr(path)
+    if raw:
+        with open(os.path.join(DIR, 'ui-%s.tsv' % tag), 'w') as fh:
+            fh.write(raw)
+    log('OCR[%s]: %s' % (tag, ' | '.join('%s@%d,%d' % w for w in words)))
+    return words
+
+
+def tap(x, y):
+    log('TAP %d,%d' % (x, y))
+    sh('input tap %d %d' % (x, y))
+
+
+def find_word(words, needle):
+    target = norm(needle)
+    if not target:
+        return None
+    for text, cx, cy in words:
+        if target in norm(text):
+            return cx, cy, text
+    return None
+
+
+def run_action(action, words):
+    kind = action.get('do')
+    if kind == 'tap':
+        tap(int(action['x']), int(action['y']))
+    elif kind == 'tap_word':
+        hit = find_word(words, action['word'])
+        if hit:
+            tap(hit[0], hit[1])
+        elif 'fallback_x' in action:
+            tap(int(action['fallback_x']), int(action['fallback_y']))
+        else:
+            log('tap_word miss: %s' % action['word'])
+    elif kind == 'text':
+        log('TYPE %s' % action['value'])
+        sh("input text '%s'" % action['value'])
+    elif kind == 'keyevent':
+        sh('input keyevent %s' % action['code'])
+    elif kind == 'sleep':
+        time.sleep(float(action.get('seconds', 1)))
+    else:
+        log('unknown action %s' % kind)
+
+
+def main():
+    cfg = load_cfg()
+    log('config: %s' % json.dumps(cfg))
+    log('pid=%s' % sh('pidof %s' % PKG).strip())
+    shots = int(cfg.get('observe_shots', 3))
+    interval = float(cfg.get('observe_interval', 4))
+    words = []
+    for i in range(shots):
+        words = snapshot(str(i))
+        if i + 1 < shots:
+            time.sleep(interval)
+    actions = cfg.get('actions') or []
+    if actions:
+        for action in actions:
+            run_action(action, words)
+        time.sleep(float(cfg.get('after_actions_sleep', 4)))
+        tail = int(cfg.get('tail_shots', 4))
+        tail_interval = float(cfg.get('tail_interval', 8))
+        for j in range(tail):
+            snapshot('a%d' % j)
+            if j + 1 < tail:
+                time.sleep(tail_interval)
+    log('pid_end=%s' % sh('pidof %s' % PKG).strip())
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
