@@ -1,0 +1,295 @@
+
+work/lib/arm64-v8a/libil2cpp.so:     file format elf64-littleaarch64
+
+
+Disassembly of section il2cpp:
+
+0000000018e0574c <__start_il2cpp@@Base+0xda2460c>:
+    18e0574c:	540001a0 	b.eq	18e05780 <__start_il2cpp@@Base+0xda24640>  // b.none
+    18e05750:	f140c11f 	cmp	x8, #0x30, lsl #12
+    18e05754:	54000121 	b.ne	18e05778 <__start_il2cpp@@Base+0xda24638>  // b.any
+    18e05758:	52800040 	mov	w0, #0x2                   	// #2
+    18e0575c:	1400000c 	b	18e0578c <__start_il2cpp@@Base+0xda2464c>
+    18e05760:	f141011f 	cmp	x8, #0x40, lsl #12
+    18e05764:	52800020 	mov	w0, #0x1                   	// #1
+    18e05768:	54000120 	b.eq	18e0578c <__start_il2cpp@@Base+0xda2464c>  // b.none
+    18e0576c:	f141411f 	cmp	x8, #0x50, lsl #12
+    18e05770:	540000e0 	b.eq	18e0578c <__start_il2cpp@@Base+0xda2464c>  // b.none
+    18e05774:	f141c11f 	cmp	x8, #0x70, lsl #12
+    18e05778:	2a1f03e0 	mov	w0, wzr
+    18e0577c:	14000004 	b	18e0578c <__start_il2cpp@@Base+0xda2464c>
+    18e05780:	52800060 	mov	w0, #0x3                   	// #3
+    18e05784:	14000002 	b	18e0578c <__start_il2cpp@@Base+0xda2464c>
+    18e05788:	52800080 	mov	w0, #0x4                   	// #4
+    18e0578c:	a9414ff4 	ldp	x20, x19, [sp, #16]
+    18e05790:	f84207fe 	ldr	x30, [sp], #32
+    18e05794:	d65f03c0 	ret
+    18e05798:	b000e5e0 	adrp	x0, 1aac2000 <_ZTISt10bad_typeid@@Base+0x1e2678>
+    18e0579c:	f9400400 	ldr	x0, [x0, #8]
+    18e057a0:	969752ee 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e057a4:	aa1f03e1 	mov	x1, xzr
+    18e057a8:	9783ace8 	bl	16ef0b48 <__start_il2cpp@@Base+0xbb0fa08>
+    18e057ac:	aa0003f3 	mov	x19, x0
+    18e057b0:	b000d6e0 	adrp	x0, 1a8e2000 <_ZTISt10bad_typeid@@Base+0x2678>
+    18e057b4:	f9441800 	ldr	x0, [x0, #2096]
+    18e057b8:	969752e8 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e057bc:	969752f0 	bl	133da37c <__start_il2cpp@@Base+0x7ff923c>
+    18e057c0:	aa1303e1 	mov	x1, x19
+    18e057c4:	aa1f03e2 	mov	x2, xzr
+    18e057c8:	aa0003f4 	mov	x20, x0
+    18e057cc:	978b2011 	bl	170cd810 <__start_il2cpp@@Base+0xbcec6d0>
+    18e057d0:	b000e5e0 	adrp	x0, 1aac2000 <_ZTISt10bad_typeid@@Base+0x1e2678>
+    18e057d4:	f9401c00 	ldr	x0, [x0, #56]
+    18e057d8:	969752e0 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e057dc:	aa0003e1 	mov	x1, x0
+    18e057e0:	aa1403e0 	mov	x0, x20
+    18e057e4:	96975313 	bl	133da430 <__start_il2cpp@@Base+0x7ff92f0>
+    18e057e8:	f81e0ffe 	str	x30, [sp, #-32]!
+    18e057ec:	a9014ff4 	stp	x20, x19, [sp, #16]
+    18e057f0:	aa0003f3 	mov	x19, x0
+    18e057f4:	f9401000 	ldr	x0, [x0, #32]
+    18e057f8:	b4000240 	cbz	x0, 18e05840 <__start_il2cpp@@Base+0xda24700>
+    18e057fc:	aa1f03e1 	mov	x1, xzr
+    18e05800:	9401ae35 	bl	18e710d4 <__start_il2cpp@@Base+0xda8ff94>
+    18e05804:	360000c0 	tbz	w0, #0, 18e0581c <__start_il2cpp@@Base+0xda246dc>
+    18e05808:	f9401a61 	ldr	x1, [x19, #48]
+    18e0580c:	37f000e1 	tbnz	w1, #30, 18e05828 <__start_il2cpp@@Base+0xda246e8>
+    18e05810:	aa1303e0 	mov	x0, x19
+    18e05814:	97fff000 	bl	18e01814 <__start_il2cpp@@Base+0xda206d4>
+    18e05818:	14000004 	b	18e05828 <__start_il2cpp@@Base+0xda246e8>
+    18e0581c:	aa1303e0 	mov	x0, x19
+    18e05820:	2a1f03e1 	mov	w1, wzr
+    18e05824:	97fff481 	bl	18e02a28 <__start_il2cpp@@Base+0xda218e8>
+    18e05828:	3940ca68 	ldrb	w8, [x19, #50]
+    18e0582c:	a9414ff4 	ldp	x20, x19, [sp, #16]
+    18e05830:	7219011f 	tst	w8, #0x80
+    18e05834:	1a9f17e0 	cset	w0, eq	// eq = none
+    18e05838:	f84207fe 	ldr	x30, [sp], #32
+    18e0583c:	d65f03c0 	ret
+    18e05840:	b000e5e0 	adrp	x0, 1aac2000 <_ZTISt10bad_typeid@@Base+0x1e2678>
+    18e05844:	f9400400 	ldr	x0, [x0, #8]
+    18e05848:	969752c4 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e0584c:	aa1f03e1 	mov	x1, xzr
+    18e05850:	9783acbe 	bl	16ef0b48 <__start_il2cpp@@Base+0xbb0fa08>
+    18e05854:	aa0003f3 	mov	x19, x0
+    18e05858:	b000d6e0 	adrp	x0, 1a8e2000 <_ZTISt10bad_typeid@@Base+0x2678>
+    18e0585c:	f9441800 	ldr	x0, [x0, #2096]
+    18e05860:	969752be 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e05864:	969752c6 	bl	133da37c <__start_il2cpp@@Base+0x7ff923c>
+    18e05868:	aa1303e1 	mov	x1, x19
+    18e0586c:	aa1f03e2 	mov	x2, xzr
+    18e05870:	aa0003f4 	mov	x20, x0
+    18e05874:	978b1fe7 	bl	170cd810 <__start_il2cpp@@Base+0xbcec6d0>
+    18e05878:	b000e5e0 	adrp	x0, 1aac2000 <_ZTISt10bad_typeid@@Base+0x1e2678>
+    18e0587c:	f9402000 	ldr	x0, [x0, #64]
+    18e05880:	969752b6 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e05884:	aa0003e1 	mov	x1, x0
+    18e05888:	aa1403e0 	mov	x0, x20
+    18e0588c:	969752e9 	bl	133da430 <__start_il2cpp@@Base+0x7ff92f0>
+    18e05890:	f81e0ffe 	str	x30, [sp, #-32]!
+    18e05894:	a9014ff4 	stp	x20, x19, [sp, #16]
+    18e05898:	f0014774 	adrp	x20, 1b6f4000 <__cxa_unexpected_handler@@Base+0x3d9d8>
+    18e0589c:	39539688 	ldrb	w8, [x20, #1253]
+    18e058a0:	aa0003f3 	mov	x19, x0
+    18e058a4:	370000c8 	tbnz	w8, #0, 18e058bc <__start_il2cpp@@Base+0xda2477c>
+    18e058a8:	f000d6c0 	adrp	x0, 1a8e0000 <_ZTISt10bad_typeid@@Base+0x678>
+    18e058ac:	f944fc00 	ldr	x0, [x0, #2552]
+    18e058b0:	969752c8 	bl	133da3d0 <__start_il2cpp@@Base+0x7ff9290>
+    18e058b4:	52800028 	mov	w8, #0x1                   	// #1
+    18e058b8:	39139688 	strb	w8, [x20, #1253]
+    18e058bc:	f9401268 	ldr	x8, [x19, #32]
+    18e058c0:	b4000208 	cbz	x8, 18e05900 <__start_il2cpp@@Base+0xda247c0>
+    18e058c4:	f000d6d4 	adrp	x20, 1a8e0000 <_ZTISt10bad_typeid@@Base+0x678>
+    18e058c8:	f944fe94 	ldr	x20, [x20, #2552]
+    18e058cc:	f9401113 	ldr	x19, [x8, #32]
+    18e058d0:	f9400280 	ldr	x0, [x20]
+    18e058d4:	b940ec09 	ldr	w9, [x0, #236]
+    18e058d8:	35000069 	cbnz	w9, 18e058e4 <__start_il2cpp@@Base+0xda247a4>
+    18e058dc:	969752b1 	bl	133da3a0 <__start_il2cpp@@Base+0x7ff9260>
+    18e058e0:	f9400280 	ldr	x0, [x20]
+    18e058e4:	f9405008 	ldr	x8, [x0, #160]
+    18e058e8:	f9400108 	ldr	x8, [x8]
+    18e058ec:	eb08027f 	cmp	x19, x8
+    18e058f0:	a9414ff4 	ldp	x20, x19, [sp, #16]
+    18e058f4:	1a9f17e0 	cset	w0, eq	// eq = none
+    18e058f8:	f84207fe 	ldr	x30, [sp], #32
+    18e058fc:	d65f03c0 	ret
+    18e05900:	b000e5e0 	adrp	x0, 1aac2000 <_ZTISt10bad_typeid@@Base+0x1e2678>
+    18e05904:	f9400400 	ldr	x0, [x0, #8]
+    18e05908:	96975294 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e0590c:	aa1f03e1 	mov	x1, xzr
+    18e05910:	9783ac8e 	bl	16ef0b48 <__start_il2cpp@@Base+0xbb0fa08>
+    18e05914:	aa0003f3 	mov	x19, x0
+    18e05918:	b000d6e0 	adrp	x0, 1a8e2000 <_ZTISt10bad_typeid@@Base+0x2678>
+    18e0591c:	f9441800 	ldr	x0, [x0, #2096]
+    18e05920:	9697528e 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e05924:	96975296 	bl	133da37c <__start_il2cpp@@Base+0x7ff923c>
+    18e05928:	aa1303e1 	mov	x1, x19
+    18e0592c:	aa1f03e2 	mov	x2, xzr
+    18e05930:	aa0003f4 	mov	x20, x0
+    18e05934:	978b1fb7 	bl	170cd810 <__start_il2cpp@@Base+0xbcec6d0>
+    18e05938:	b000e5e0 	adrp	x0, 1aac2000 <_ZTISt10bad_typeid@@Base+0x1e2678>
+    18e0593c:	f9402400 	ldr	x0, [x0, #72]
+    18e05940:	96975286 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e05944:	aa0003e1 	mov	x1, x0
+    18e05948:	aa1403e0 	mov	x0, x20
+    18e0594c:	969752b9 	bl	133da430 <__start_il2cpp@@Base+0x7ff92f0>
+    18e05950:	f81e0ffe 	str	x30, [sp, #-32]!
+    18e05954:	a9014ff4 	stp	x20, x19, [sp, #16]
+    18e05958:	f9401008 	ldr	x8, [x0, #32]
+    18e0595c:	b4000128 	cbz	x8, 18e05980 <__start_il2cpp@@Base+0xda24840>
+    18e05960:	2a1f03e1 	mov	w1, wzr
+    18e05964:	aa0003f3 	mov	x19, x0
+    18e05968:	97fff430 	bl	18e02a28 <__start_il2cpp@@Base+0xda218e8>
+    18e0596c:	3940ca68 	ldrb	w8, [x19, #50]
+    18e05970:	a9414ff4 	ldp	x20, x19, [sp, #16]
+    18e05974:	53061900 	ubfx	w0, w8, #6, #1
+    18e05978:	f84207fe 	ldr	x30, [sp], #32
+    18e0597c:	d65f03c0 	ret
+    18e05980:	b000e5e0 	adrp	x0, 1aac2000 <_ZTISt10bad_typeid@@Base+0x1e2678>
+    18e05984:	f9400400 	ldr	x0, [x0, #8]
+    18e05988:	96975274 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e0598c:	aa1f03e1 	mov	x1, xzr
+    18e05990:	9783ac6e 	bl	16ef0b48 <__start_il2cpp@@Base+0xbb0fa08>
+    18e05994:	aa0003f3 	mov	x19, x0
+    18e05998:	b000d6e0 	adrp	x0, 1a8e2000 <_ZTISt10bad_typeid@@Base+0x2678>
+    18e0599c:	f9441800 	ldr	x0, [x0, #2096]
+    18e059a0:	9697526e 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e059a4:	96975276 	bl	133da37c <__start_il2cpp@@Base+0x7ff923c>
+    18e059a8:	aa1303e1 	mov	x1, x19
+    18e059ac:	aa1f03e2 	mov	x2, xzr
+    18e059b0:	aa0003f4 	mov	x20, x0
+    18e059b4:	978b1f97 	bl	170cd810 <__start_il2cpp@@Base+0xbcec6d0>
+    18e059b8:	b000e5e0 	adrp	x0, 1aac2000 <_ZTISt10bad_typeid@@Base+0x1e2678>
+    18e059bc:	f9402800 	ldr	x0, [x0, #80]
+    18e059c0:	96975266 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e059c4:	aa0003e1 	mov	x1, x0
+    18e059c8:	aa1403e0 	mov	x0, x20
+    18e059cc:	96975299 	bl	133da430 <__start_il2cpp@@Base+0x7ff92f0>
+    18e059d0:	f81e0ffe 	str	x30, [sp, #-32]!
+    18e059d4:	a9014ff4 	stp	x20, x19, [sp, #16]
+    18e059d8:	f9401008 	ldr	x8, [x0, #32]
+    18e059dc:	b4000348 	cbz	x8, 18e05a44 <__start_il2cpp@@Base+0xda24904>
+    18e059e0:	52800601 	mov	w1, #0x30                  	// #48
+    18e059e4:	52800022 	mov	w2, #0x1                   	// #1
+    18e059e8:	aa0003f3 	mov	x19, x0
+    18e059ec:	940013f4 	bl	18e0a9bc <__start_il2cpp@@Base+0xda2987c>
+    18e059f0:	3940ce68 	ldrb	w8, [x19, #51]
+    18e059f4:	aa0003f3 	mov	x19, x0
+    18e059f8:	361801e8 	tbz	w8, #3, 18e05a34 <__start_il2cpp@@Base+0xda248f4>
+    18e059fc:	b40004d3 	cbz	x19, 18e05a94 <__start_il2cpp@@Base+0xda24954>
+    18e05a00:	aa1303e0 	mov	x0, x19
+    18e05a04:	2a1f03e1 	mov	w1, wzr
+    18e05a08:	aa1f03e2 	mov	x2, xzr
+    18e05a0c:	97841c39 	bl	16f0caf0 <__start_il2cpp@@Base+0xbb2b9b0>
+    18e05a10:	12003c08 	and	w8, w0, #0xffff
+    18e05a14:	7100bd1f 	cmp	w8, #0x2f
+    18e05a18:	540000e1 	b.ne	18e05a34 <__start_il2cpp@@Base+0xda248f4>  // b.any
+    18e05a1c:	aa1303e0 	mov	x0, x19
+    18e05a20:	a9414ff4 	ldp	x20, x19, [sp, #16]
+    18e05a24:	52800021 	mov	w1, #0x1                   	// #1
+    18e05a28:	aa1f03e2 	mov	x2, xzr
+    18e05a2c:	f84207fe 	ldr	x30, [sp], #32
+    18e05a30:	1784458d 	b	16f17064 <__start_il2cpp@@Base+0xbb35f24>
+    18e05a34:	aa1303e0 	mov	x0, x19
+    18e05a38:	a9414ff4 	ldp	x20, x19, [sp, #16]
+    18e05a3c:	f84207fe 	ldr	x30, [sp], #32
+    18e05a40:	d65f03c0 	ret
+    18e05a44:	b000e5e0 	adrp	x0, 1aac2000 <_ZTISt10bad_typeid@@Base+0x1e2678>
+    18e05a48:	f9400400 	ldr	x0, [x0, #8]
+    18e05a4c:	96975243 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e05a50:	aa1f03e1 	mov	x1, xzr
+    18e05a54:	9783ac3d 	bl	16ef0b48 <__start_il2cpp@@Base+0xbb0fa08>
+    18e05a58:	aa0003f3 	mov	x19, x0
+    18e05a5c:	b000d6e0 	adrp	x0, 1a8e2000 <_ZTISt10bad_typeid@@Base+0x2678>
+    18e05a60:	f9441800 	ldr	x0, [x0, #2096]
+    18e05a64:	9697523d 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e05a68:	96975245 	bl	133da37c <__start_il2cpp@@Base+0x7ff923c>
+    18e05a6c:	aa1303e1 	mov	x1, x19
+    18e05a70:	aa1f03e2 	mov	x2, xzr
+    18e05a74:	aa0003f4 	mov	x20, x0
+    18e05a78:	978b1f66 	bl	170cd810 <__start_il2cpp@@Base+0xbcec6d0>
+    18e05a7c:	b000e5e0 	adrp	x0, 1aac2000 <_ZTISt10bad_typeid@@Base+0x1e2678>
+    18e05a80:	f9402c00 	ldr	x0, [x0, #88]
+    18e05a84:	96975235 	bl	133da358 <__start_il2cpp@@Base+0x7ff9218>
+    18e05a88:	aa0003e1 	mov	x1, x0
+    18e05a8c:	aa1403e0 	mov	x0, x20
+    18e05a90:	96975268 	bl	133da430 <__start_il2cpp@@Base+0x7ff92f0>
+    18e05a94:	96975234 	bl	133da364 <__start_il2cpp@@Base+0x7ff9224>
+    18e05a98:	a9bd5ffe 	stp	x30, x23, [sp, #-48]!
+    18e05a9c:	a90157f6 	stp	x22, x21, [sp, #16]
+    18e05aa0:	a9024ff4 	stp	x20, x19, [sp, #32]
+    18e05aa4:	f0014774 	adrp	x20, 1b6f4000 <__cxa_unexpected_handler@@Base+0x3d9d8>
+    18e05aa8:	39539a88 	ldrb	w8, [x20, #1254]
+    18e05aac:	aa0003f3 	mov	x19, x0
+    18e05ab0:	37000128 	tbnz	w8, #0, 18e05ad4 <__start_il2cpp@@Base+0xda24994>
+    18e05ab4:	f000df00 	adrp	x0, 1a9e8000 <_ZTISt10bad_typeid@@Base+0x108678>
+    18e05ab8:	f9409400 	ldr	x0, [x0, #296]
+    18e05abc:	96975245 	bl	133da3d0 <__start_il2cpp@@Base+0x7ff9290>
+    18e05ac0:	f000d6c0 	adrp	x0, 1a8e0000 <_ZTISt10bad_typeid@@Base+0x678>
+    18e05ac4:	f9434800 	ldr	x0, [x0, #1680]
+    18e05ac8:	96975242 	bl	133da3d0 <__start_il2cpp@@Base+0x7ff9290>
+    18e05acc:	52800028 	mov	w8, #0x1                   	// #1
+    18e05ad0:	39139a88 	strb	w8, [x20, #1254]
+    18e05ad4:	f9401268 	ldr	x8, [x19, #32]
+    18e05ad8:	b4000a48 	cbz	x8, 18e05c20 <__start_il2cpp@@Base+0xda24ae0>
+    18e05adc:	aa1303e0 	mov	x0, x19
+    18e05ae0:	97fffcd6 	bl	18e04e38 <__start_il2cpp@@Base+0xda23cf8>
+    18e05ae4:	b40009c0 	cbz	x0, 18e05c1c <__start_il2cpp@@Base+0xda24adc>
+    18e05ae8:	f000d6d7 	adrp	x23, 1a8e0000 <_ZTISt10bad_typeid@@Base+0x678>
+    18e05aec:	b9401008 	ldr	w8, [x0, #16]
+    18e05af0:	f9434af7 	ldr	x23, [x23, #1680]
+    18e05af4:	aa0003f4 	mov	x20, x0
+    18e05af8:	34000868 	cbz	w8, 18e05c04 <__start_il2cpp@@Base+0xda24ac4>
+    18e05afc:	f000df08 	adrp	x8, 1a9e8000 <_ZTISt10bad_typeid@@Base+0x108678>
+    18e05b00:	f9409508 	ldr	x8, [x8, #296]
+    18e05b04:	f9400100 	ldr	x0, [x8]
+    18e05b08:	9697521d 	bl	133da37c <__start_il2cpp@@Base+0x7ff923c>
+    18e05b0c:	aa1f03e1 	mov	x1, xzr
+    18e05b10:	aa0003f3 	mov	x19, x0
+    18e05b14:	97895cc3 	bl	1705ce20 <__start_il2cpp@@Base+0xbc7bce0>
+    18e05b18:	b9401288 	ldr	w8, [x20, #16]
+    18e05b1c:	7100051f 	cmp	w8, #0x1
+    18e05b20:	540003ab 	b.lt	18e05b94 <__start_il2cpp@@Base+0xda24a54>  // b.tstop
+    18e05b24:	2a1f03f6 	mov	w22, wzr
+    18e05b28:	528005e1 	mov	w1, #0x2f                  	// #47
+    18e05b2c:	aa1403e0 	mov	x0, x20
+    18e05b30:	2a1603e2 	mov	w2, w22
+    18e05b34:	aa1f03e3 	mov	x3, xzr
+    18e05b38:	9784477e 	bl	16f17930 <__start_il2cpp@@Base+0xbb367f0>
+    18e05b3c:	2a0003f5 	mov	w21, w0
+    18e05b40:	3100041f 	cmn	w0, #0x1
+    18e05b44:	54000061 	b.ne	18e05b50 <__start_il2cpp@@Base+0xda24a10>  // b.any
+    18e05b48:	b9401288 	ldr	w8, [x20, #16]
+    18e05b4c:	51000515 	sub	w21, w8, #0x1
+    18e05b50:	4b1602a8 	sub	w8, w21, w22
+    18e05b54:	11000502 	add	w2, w8, #0x1
+    18e05b58:	aa1403e0 	mov	x0, x20
+    18e05b5c:	2a1603e1 	mov	w1, w22
+    18e05b60:	aa1f03e3 	mov	x3, xzr
+    18e05b64:	97843cd8 	bl	16f14ec4 <__start_il2cpp@@Base+0xbb33d84>
+    18e05b68:	b40005b3 	cbz	x19, 18e05c1c <__start_il2cpp@@Base+0xda24adc>
+    18e05b6c:	f9400268 	ldr	x8, [x19]
+    18e05b70:	aa0003e1 	mov	x1, x0
+    18e05b74:	aa1303e0 	mov	x0, x19
+    18e05b78:	f9419909 	ldr	x9, [x8, #816]
+    18e05b7c:	f9419d02 	ldr	x2, [x8, #824]
+    18e05b80:	d63f0120 	blr	x9
+    18e05b84:	b9401288 	ldr	w8, [x20, #16]
+    18e05b88:	110006b6 	add	w22, w21, #0x1
+    18e05b8c:	6b0802df 	cmp	w22, w8
+    18e05b90:	54fffccb 	b.lt	18e05b28 <__start_il2cpp@@Base+0xda249e8>  // b.tstop
+    18e05b94:	f000d6c8 	adrp	x8, 1a8e0000 <_ZTISt10bad_typeid@@Base+0x678>
+    18e05b98:	f9408508 	ldr	x8, [x8, #264]
+    18e05b9c:	f9407100 	ldr	x0, [x8, #224]
+    18e05ba0:	f9404908 	ldr	x8, [x8, #144]
+    18e05ba4:	b940ec09 	ldr	w9, [x0, #236]
+    18e05ba8:	9101a114 	add	x20, x8, #0x68
+    18e05bac:	35000049 	cbnz	w9, 18e05bb4 <__start_il2cpp@@Base+0xda24a74>
+    18e05bb0:	969751fc 	bl	133da3a0 <__start_il2cpp@@Base+0x7ff9260>
+    18e05bb4:	aa1403e0 	mov	x0, x20
+    18e05bb8:	aa1f03e1 	mov	x1, xzr
+    18e05bbc:	978b5da1 	bl	170dd240 <__start_il2cpp@@Base+0xbcfc100>
+    18e05bc0:	b40002f3 	cbz	x19, 18e05c1c <__start_il2cpp@@Base+0xda24adc>
+    18e05bc4:	f9400268 	ldr	x8, [x19]
+    18e05bc8:	aa0003e1 	mov	x1, x0

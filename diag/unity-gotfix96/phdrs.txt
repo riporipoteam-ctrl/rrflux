@@ -1,0 +1,38 @@
+
+Elf file type is DYN (Shared object file)
+Entry point 0xa1f082c
+There are 14 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  PHDR           0x000040 0x0000000000000040 0x0000000000000040 0x000310 0x000310 R   0x8
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0xa1ef82c 0xa1ef82c R   0x1000
+  LOAD           0xa1ef82c 0x000000000a1f082c 0x000000000a1f082c 0xf6a9884 0xf6a9884 R E 0x1000
+  LOAD           0x198990b0 0x000000001989b0b0 0x000000001989b0b0 0x1269c58 0x1269c58 RW  0x1000
+  LOAD           0x1ab02d08 0x000000001ab05d08 0x000000001ab05d08 0xbb0948 0xe17120 RW  0x1000
+  LOAD           0x1b91c000 0x000000001b924000 0x000000001b924000 0x000010 0x000010 RW  0x4000
+  LOAD           0x1b920000 0x000000001b92c000 0x000000001b92c000 0x001000 0x001000 R E 0x4000
+  LOAD           0x1b924000 0x000000001b934000 0x000000001b934000 0x014a40 0x014a40 R   0x4000
+  LOAD           0x1b93c000 0x000000001b950000 0x000000001b950000 0x0001f0 0x0001f0 RW  0x4000
+  DYNAMIC        0x1b93c000 0x000000001b950000 0x000000001b950000 0x0001f0 0x0001f0 RW  0x8
+  GNU_RELRO      0x198990b0 0x000000001989b0b0 0x000000001989b0b0 0x1269c58 0x1269f50 R   0x1
+  GNU_EH_FRAME   0x6596864 0x0000000006596864 0x0000000006596864 0xcde46c 0xcde46c R   0x4
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0
+  NOTE           0x1b924000 0x000000001b934000 0x000000001b934000 0x0000bc 0x0000bc R   0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     
+   01     .gnu.hash .dynstr .rela.dyn .rela.plt .gcc_except_table .rodata .eh_frame_hdr .eh_frame 
+   02     .text il2cpp .plt 
+   03     .data.rel.ro .fini_array .init_array .got .got.plt 
+   04     .data .bss 
+   05     
+   06     
+   07     .note.android.ident .note.gnu.build-id .dynsym .gnu.version .gnu.version_r .hash 
+   08     .dynamic 
+   09     .dynamic 
+   10     .data.rel.ro .fini_array .init_array .got .got.plt 
+   11     .eh_frame_hdr 
+   12     
+   13     .note.android.ident .note.gnu.build-id 
