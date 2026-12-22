@@ -22,38 +22,43 @@ body_path = '''    .locals 0
     return-object p1'''
 
 states_sig = 'public getAssetPackStates([Ljava/lang/String;Lcom/unity3d/player/IAssetPackManagerStatusQueryCallback;)V'
-body_states = '''    .locals 5
-    array-length v0, p1
-    new-array v1, v0, [I
-    new-array v2, v0, [I
-    const/4 v3, 0
+body_states = '''    .locals 10
+    move-object v0, p2
+    move-object v6, p1
+    array-length v7, v6
+    new-array v4, v7, [I
+    new-array v5, v7, [I
+    const/4 v8, 0
     :loop
-    if-ge v3, v0, :done
-    const/4 v4, 4
-    aput v4, v1, v3
-    const/4 v4, 0
-    aput v4, v2, v3
-    add-int/lit8 v3, v3, 1
+    if-ge v8, v7, :done
+    const/4 v9, 4
+    aput v9, v4, v8
+    const/4 v9, 0
+    aput v9, v5, v8
+    add-int/lit8 v8, v8, 1
     goto :loop
     :done
-    const-wide/16 v3, 0
-    invoke-interface {p2, v3, v4, p1, v1, v2}, Lcom/unity3d/player/IAssetPackManagerStatusQueryCallback;->onStatusResult(J[Ljava/lang/String;[I[I)V
+    move-object v3, v6
+    const-wide/16 v1, 0
+    invoke-interface/range {v0 .. v5}, Lcom/unity3d/player/IAssetPackManagerStatusQueryCallback;->onStatusResult(J[Ljava/lang/String;[I[I)V
     return-void'''
 
 dl_sig = 'public downloadAssetPacks([Ljava/lang/String;Lcom/unity3d/player/IAssetPackManagerDownloadStatusCallback;)V'
-body_dl = '''    .locals 10
-    array-length v0, p1
-    const/4 v1, 0
+body_dl = '''    .locals 12
+    move-object v0, p2
+    move-object v9, p1
+    array-length v10, v9
+    const/4 v11, 0
     :dloop
-    if-ge v1, v0, :ddone
-    aget-object v2, p1, v1
-    const/4 v3, 4
-    const-wide/16 v4, 0
-    const-wide/16 v6, 0
-    const/4 v8, 100
-    const/4 v9, 0
-    invoke-interface {p2, v2, v3, v4, v5, v6, v7, v8, v9}, Lcom/unity3d/player/IAssetPackManagerDownloadStatusCallback;->onStatusUpdate(Ljava/lang/String;IJJII)V
-    add-int/lit8 v1, v1, 1
+    if-ge v11, v10, :ddone
+    aget-object v1, v9, v11
+    const/4 v2, 4
+    const-wide/16 v3, 0
+    const-wide/16 v5, 0
+    const/16 v7, 100
+    const/4 v8, 0
+    invoke-interface/range {v0 .. v8}, Lcom/unity3d/player/IAssetPackManagerDownloadStatusCallback;->onStatusUpdate(Ljava/lang/String;IJJII)V
+    add-int/lit8 v11, v11, 1
     goto :dloop
     :ddone
     return-void'''
