@@ -1,6 +1,10 @@
 name: Publish Android phone test build v2
 
 on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-publish-v2.yml
   workflow_dispatch: {}
 
 permissions:
