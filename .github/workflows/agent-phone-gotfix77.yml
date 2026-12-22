@@ -1,0 +1,266 @@
+name: Agent phone gotfix77 build 65 candidate with memfd trampoline
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix77.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot65-candidate
+          run-id: 50966718141
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Patch fluxrec relocating hook and memfd trampoline
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/gotfix76_patch.py
+          python3 .github/scripts/gotfix77_patch.py
+          grep -n 'relocate_adrp' mobile/runtime/common/fluxrec_runtime.cpp
+          grep -n 'memfd_create' mobile/runtime/common/fluxrec_runtime.cpp
+      - name: Build fluxrec ARM64 hook
+        run: |
+          set -euo pipefail
+          ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}}"
+          if [ ! -d "$ndk" ]; then ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -1 || true); fi
+          if [ ! -d "$ndk" ]; then
+            "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" > /dev/null || true
+            ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -1 || true)
+          fi
+          test -d "$ndk"
+          echo "NDK=$ndk"
+          cmake -S mobile/runtime/android -B build-flux -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26
+          cmake --build build-flux
+          ls -l build-flux/libfluxrec_mobile.so
+      - name: Repack candidate with new hook and sign
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p work diag/unity-gotfix77 candidate
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" cand_in.apk
+          python3 - <<'PY' > diag/unity-gotfix77/repack.txt 2>&1
+          from zipfile import ZipFile, ZipInfo, ZIP_STORED
+          import hashlib
+          zin = ZipFile('cand_in.apk')
+          hook = open('build-flux/libfluxrec_mobile.so', 'rb').read()
+          zout = ZipFile('out.apk', 'w', allowZip64=True)
+          replaced = 0
+          for item in zin.infolist():
+              if item.filename == 'lib/arm64-v8a/libfluxrec_mobile.so':
+                  e = ZipInfo(item.filename)
+                  e.compress_type = ZIP_STORED
+                  e.external_attr = 0o755 << 16
+                  zout.writestr(e, hook)
+                  replaced += 1
+                  continue
+              with zin.open(item) as r, zout.open(item, 'w') as w:
+                  while True:
+                      b = r.read(1048576)
+                      if not b: break
+                      w.write(b)
+          zout.close(); zin.close()
+          print('replaced', replaced, 'hook', hashlib.sha256(hook).hexdigest()[:16])
+          PY
+          cat diag/unity-gotfix77/repack.txt
+          grep -q 'replaced 1' diag/unity-gotfix77/repack.txt
+          tools=$ANDROID_HOME/build-tools/35.0.0
+          $tools/zipalign -P 16 -f 4 out.apk aligned.apk
+          rm -f out.apk cand_in.apk
+          if [ -n ${KEYSTORE_B64:-} ] && [ -n ${STORE_PASSWORD:-} ]; then
+            printf '%s' $KEYSTORE_B64 | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            $tools/apksigner sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032301-gotfix77.apk aligned.apk > diag/unity-gotfix77/sign.log 2>&1
+          else
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Flux Rec Mobile' > diag/unity-gotfix77/keytool.log 2>&1
+            $tools/apksigner sign --ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android --out candidate/FluxRec-Android-2026032301-gotfix77.apk aligned.apk > diag/unity-gotfix77/sign.log 2>&1
+          fi
+          rm -f fluxrec-key.jks aligned.apk
+          unzip -l candidate/FluxRec-Android-2026032301-gotfix77.apk | grep -E 'libfluxrec|libmain' > diag/unity-gotfix77/apk-entries.txt || true
+          cat diag/unity-gotfix77/apk-entries.txt
+          (cd candidate && sha256sum *.apk | tee SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot77-candidate
+          path: candidate/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+      - name: Commit build log
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/unity-gotfix77 || true
+          git commit -m "Add unity GOT fixup 77 build log" || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
+  test:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot77-candidate
+          path: cand
+      - name: Download original XAPK and build-tools
+        run: |
+          set -euo pipefail
+          mkdir -p orig sig diag/unity-gotfix78 work
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" candidate.apk
+          ls -l candidate.apk orig > diag/unity-gotfix78/orig-apks.txt
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q -o bt.zip -d bt
+          jar=$(find bt -name apksigner.jar | head -1)
+          echo "$jar" > apksigner.path
+      - name: Re-sign asset pack splits with same key
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          jar=$(cat apksigner.path)
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            passargs=(--ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD)
+          else
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Flux Rec Mobile'
+            passargs=(--ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android)
+          fi
+          for f in UnityDataAssetPack.apk UnityStreamingAssetsPack.apk; do
+            java -Xmx8g -jar "$jar" sign --min-sdk-version 26 --max-sdk-version 35 ${passargs[@]} --in orig/$f --out sig/$f >> diag/unity-gotfix78/sign.txt 2>&1
+          done
+          rm -f fluxrec-key.jks
+          echo signed >> diag/unity-gotfix78/sign.txt
+      - name: Start networked ARM64 Android 14 image
+        run: |
+          set -euo pipefail
+          test $(uname -m) = aarch64
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 $IMAGE
+          docker run -d --privileged --name control $IMAGE androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest
+          for i in {1..60}; do
+            if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi
+            sleep 2
+          done
+          test $(docker exec control getprop sys.boot_completed) = 1
+          docker exec control settings put secure immersive_mode_confirmations confirmed
+          docker exec control ping -c 1 -W 3 8.8.8.8 > diag/unity-gotfix78/ping.txt 2>&1 || true
+      - name: Network route setup
+        run: |
+          set -euo pipefail
+          d=diag/unity-gotfix78
+          docker exec control sh -c 'echo ---ndc; set -- $(ip route | grep default | head -1); echo gw=$3; ndc network create 100 2>&1 || true; ndc network interface add 100 eth0 2>&1 || true; ndc network route add 100 eth0 0.0.0.0/0 ${3:-172.17.0.1} 2>&1 || true; ndc network default set 100 2>&1 || true; echo ---route; ip route; echo ---ping; ping -c 1 -W 3 ns.ripo-ripoteam.workers.dev 2>&1 || true' > $d/net-fix.txt 2>&1 || true
+          cat $d/net-fix.txt
+      - name: Install candidate, push packs into app files, launch
+        run: |
+          set -euo pipefail
+          d=diag/unity-gotfix78
+          docker exec --user 1000 control logcat -c -b all || true
+          splits=(sig/UnityDataAssetPack.apk sig/UnityStreamingAssetsPack.apk)
+          total=$(stat -c %s candidate.apk)
+          for f in "${splits[@]}"; do total=$((total + $(stat -c %s "$f"))); done
+          session=$(docker exec --user 1000 control cmd package install-create -r -S $total | tee $d/session.txt | sed -n 's/.*\[\([0-9][0-9]*\)\].*/\1/p' | head -1)
+          test -n "$session"
+          docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s candidate.apk) $session base.apk - < candidate.apk >> $d/write.log
+          for f in "${splits[@]}"; do
+            docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s "$f") $session $(basename "$f") - < "$f" >> $d/write.log
+          done
+          docker exec --user 1000 control cmd package install-commit $session | tee $d/install.log
+          grep -qx Success $d/install.log
+          mkdir -p work/pack work/raw
+          unzip -q -o orig/UnityStreamingAssetsPack.apk 'assets/*' -d work/raw
+          cp -r work/raw/assets/. work/pack/
+          rm -rf work/raw
+          rm -f candidate.apk sig/*.apk orig/*.apk
+          docker exec control rm -rf /data/data/$PKG/files/pack
+          docker exec control mkdir -p /data/data/$PKG/files/pack
+          docker cp work/pack/. control:/data/data/$PKG/files/pack/
+          rm -rf work/pack
+          docker exec control sh -c 'cd /data/data/'$PKG'/files/pack && find . -type f -name "*.bundle" | while read f; do b=${f##*/}; if [ ! -f "./$b" ]; then ln -f "$f" "./$b" 2>/dev/null || cp "$f" "./$b"; fi; done; ls *.bundle | wc -l' > $d/flatten.txt 2>&1 || true
+          uid=$(docker exec control stat -c %u /data/data/$PKG)
+          gid=$(docker exec control stat -c %g /data/data/$PKG)
+          echo chown $uid:$gid > $d/owner.txt
+          docker exec control chown -R $uid:$gid /data/data/$PKG/files || true
+          docker exec control chmod -R a+rX /data/data/$PKG/files || true
+          docker exec control sh -c 'chcon -R u:object_r:app_data_file:s0 /data/data/'$PKG'/files/pack 2>/dev/null || true' || true
+          docker exec control getprop ro.build.version.release > $d/android.txt || true
+          timeout 8 docker exec control am start -W -n $PKG/com.againstgravity.recroom.GooglePlayNativeActivity | tee $d/start.log || true
+          sleep 25
+          docker exec control screencap -p /data/local/tmp/s1.png || true
+          docker cp control:/data/local/tmp/s1.png $d/screen1.png || true
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -5 > $d/focus1.txt || true
+          sleep 25
+          docker exec control screencap -p /data/local/tmp/s2.png || true
+          docker cp control:/data/local/tmp/s2.png $d/screen2.png || true
+          sleep 15
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -5 > $d/focus2.txt || true
+          pid=$(docker exec control pidof $PKG | awk '{print $1}' || true)
+          echo after_pid=$pid | tee $d/verdict.txt
+          docker exec control logcat -d -b crash > $d/crash.log || true
+          docker exec control logcat -d -b main -b system > $d/main.log || true
+          grep -a -E 'FLUXREC|fluxrec:|hook:|hooked |redirected|Photon|FluxGOT|FluxStub|FluxRec|debuggerd|Fatal signal|signal [0-9]|SIGSEGV|Aborted|CRASH|il2cpp|RecNet|Displayed|BootSequence|NameServer|Tachyon|onSignIn|SignIn|Unity|RecRoom|Exception|exception|ERROR|Error|Login|login|Account|account|Network|network|Connect|connect|ns\.rec\.net|pairip|PairIP' $d/main.log | tail -1200 >> $d/verdict.txt || true
+          rm -f $d/main.log
+          wc -c $d/* || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot78-report
+          path: diag/unity-gotfix78/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/unity-gotfix78 || true
+          git commit -m 'Add gotfix78 emulator test report for unitygot77 candidate' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
