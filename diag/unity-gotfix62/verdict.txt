@@ -1,0 +1,11 @@
+after_pid=
+12-22 03:29:09.723  4802  4802 I FluxGOT : unity fixups base=0xe9de474b8000 mprotect=0 ok=200 bad=0 total=200
+12-22 03:29:09.723  4802  4802 I FluxGOT : datafix n=19 base=0xe9de474b8000 mprotect=0
+12-22 03:29:09.724  4802  4802 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffff24a430 b=1
+12-22 03:29:09.758  4802  4802 I FluxGOT : il2cpp fixups base=0xe9de11624000 mprotect=0 ok=200 bad=0 total=200
+12-22 03:29:09.758  4802  4802 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xffffff24a430 b=1
+12-22 03:29:09.927   231   252 I ActivityTaskManager: Displayed com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity for user 0: +291ms
+12-22 03:29:10.017  4802  4854 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 03:29:19.155  4802  4854 E Unity   : [19:29:19] [17] [7.9489] [Error] [Unity | Error] [RecNet.Features.NameServer] RecNet name server query failed (error code: summer): Could not resolve host 'ns.rec.net'
+12-22 03:29:20.529  4802  4854 E Unity   : [19:29:20] [25] [9.3224] [Error] [Unity | Error] [Platform.BootSequence] RecNet.RecNetUserFriendlyException: Failed to connect to RecNet (error code: summer)
+12-22 03:29:20.529  4802  4854 E Unity   :   at RecNet.Core.IHOSDHHNTXM (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
