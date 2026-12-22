@@ -1,232 +1,1077 @@
 {
- "by_status": [
+ "accounts": [
   {
-   "d": {
-    "status": "clientDisconnected"
-   },
-   "n": 1
-  },
-  {
-   "d": {
-    "status": "success"
-   },
-   "n": 271254
+   "id": "bb47472865954858c5044e5521884bf1",
+   "name": "Ripo.ripoteam@gmail.com's Account",
+   "type": "standard"
   }
  ],
- "by_http": [
-  {
-   "d": {
-    "httpResponseStatus": 404
-   },
-   "n": 60
+ "bb47472865954858c5044e5521884bf1": {
+  "scripts": [
+   "accounts",
+   "accounts-dev",
+   "ai",
+   "ai-dev",
+   "api",
+   "api-dev",
+   "auth",
+   "auth-dev",
+   "bugreporting",
+   "cards",
+   "cards-dev",
+   "cdn",
+   "cdn-dev",
+   "chat",
+   "chat-dev",
+   "clubs",
+   "clubs-dev",
+   "commerce",
+   "commerce-dev",
+   "datacollection",
+   "discovery",
+   "discovery-dev",
+   "econ",
+   "econ-dev",
+   "fluxrec-ai",
+   "fluxrec-api",
+   "fluxrec-auth",
+   "fluxrec-econ",
+   "img",
+   "img-dev",
+   "leaderboard",
+   "link",
+   "link-dev",
+   "lists",
+   "lists-dev",
+   "match",
+   "match-dev",
+   "moderation",
+   "mono",
+   "notify",
+   "notify-dev",
+   "ns",
+   "ns-dev",
+   "platformnotifications",
+   "playersettings",
+   "playersettings-dev",
+   "ripo-stt",
+   "ripoai-nvidia",
+   "ripobot-api",
+   "ripomail",
+   "roomcomments",
+   "rooms",
+   "rooms-dev",
+   "snaplink-data",
+   "storage",
+   "www"
+  ],
+  "account_settings": {
+   "default_usage_model": "standard",
+   "green_compute": false
   },
-  {
-   "d": {
-    "httpResponseStatus": 503
+  "scripts_24h": [
+   {
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 271255,
+    "subrequests": 680
    },
-   "n": 1
+   {
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 2337,
+    "subrequests": 1027
+   },
+   {
+    "scriptName": "ripoai-nvidia",
+    "errors": 0,
+    "requests": 1445,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "img",
+    "errors": 186,
+    "requests": 935,
+    "subrequests": 1174
+   },
+   {
+    "scriptName": "econ",
+    "errors": 0,
+    "requests": 590,
+    "subrequests": 1096
+   },
+   {
+    "scriptName": "rooms",
+    "errors": 291,
+    "requests": 543,
+    "subrequests": 91
+   },
+   {
+    "scriptName": "accounts",
+    "errors": 0,
+    "requests": 383,
+    "subrequests": 152
+   },
+   {
+    "scriptName": "mono",
+    "errors": 0,
+    "requests": 292,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "datacollection",
+    "errors": 0,
+    "requests": 217,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "ai",
+    "errors": 0,
+    "requests": 164,
+    "subrequests": 103
+   },
+   {
+    "scriptName": "playersettings",
+    "errors": 0,
+    "requests": 158,
+    "subrequests": 281
+   },
+   {
+    "scriptName": "auth",
+    "errors": 0,
+    "requests": 145,
+    "subrequests": 37
+   },
+   {
+    "scriptName": "chat",
+    "errors": 0,
+    "requests": 138,
+    "subrequests": 116
+   },
+   {
+    "scriptName": "api-dev",
+    "errors": 0,
+    "requests": 138,
+    "subrequests": 80
+   },
+   {
+    "scriptName": "lists",
+    "errors": 0,
+    "requests": 129,
+    "subrequests": 13
+   },
+   {
+    "scriptName": "clubs",
+    "errors": 0,
+    "requests": 85,
+    "subrequests": 71
+   },
+   {
+    "scriptName": "notify",
+    "errors": 0,
+    "requests": 78,
+    "subrequests": 68
+   },
+   {
+    "scriptName": "ns",
+    "errors": 0,
+    "requests": 67,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "commerce",
+    "errors": 0,
+    "requests": 64,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "storage",
+    "errors": 0,
+    "requests": 59,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "platformnotifications",
+    "errors": 0,
+    "requests": 53,
+    "subrequests": 48
+   },
+   {
+    "scriptName": "cards",
+    "errors": 0,
+    "requests": 46,
+    "subrequests": 4
+   },
+   {
+    "scriptName": "cdn",
+    "errors": 0,
+    "requests": 42,
+    "subrequests": 64
+   },
+   {
+    "scriptName": "auth-dev",
+    "errors": 0,
+    "requests": 35,
+    "subrequests": 5
+   },
+   {
+    "scriptName": "link",
+    "errors": 0,
+    "requests": 28,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "playersettings-dev",
+    "errors": 0,
+    "requests": 28,
+    "subrequests": 57
+   },
+   {
+    "scriptName": "match-dev",
+    "errors": 0,
+    "requests": 24,
+    "subrequests": 13
+   },
+   {
+    "scriptName": "accounts-dev",
+    "errors": 0,
+    "requests": 23,
+    "subrequests": 5
+   },
+   {
+    "scriptName": "econ-dev",
+    "errors": 0,
+    "requests": 23,
+    "subrequests": 35
+   },
+   {
+    "scriptName": "www",
+    "errors": 0,
+    "requests": 22,
+    "subrequests": 13
+   },
+   {
+    "scriptName": "chat-dev",
+    "errors": 0,
+    "requests": 19,
+    "subrequests": 15
+   },
+   {
+    "scriptName": "rooms-dev",
+    "errors": 0,
+    "requests": 18,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "cdn-dev",
+    "errors": 0,
+    "requests": 12,
+    "subrequests": 4
+   },
+   {
+    "scriptName": "clubs-dev",
+    "errors": 0,
+    "requests": 12,
+    "subrequests": 12
+   },
+   {
+    "scriptName": "leaderboard",
+    "errors": 0,
+    "requests": 10,
+    "subrequests": 2
+   },
+   {
+    "scriptName": "notify-dev",
+    "errors": 0,
+    "requests": 10,
+    "subrequests": 10
+   },
+   {
+    "scriptName": "discovery",
+    "errors": 0,
+    "requests": 8,
+    "subrequests": 2
+   },
+   {
+    "scriptName": "img-dev",
+    "errors": 0,
+    "requests": 8,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "ripobot-api",
+    "errors": 0,
+    "requests": 6,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "commerce-dev",
+    "errors": 0,
+    "requests": 5,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "ns-dev",
+    "errors": 0,
+    "requests": 4,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "moderation",
+    "errors": 0,
+    "requests": 4,
+    "subrequests": 0
+   },
+   {
+    "scriptName": "roomcomments",
+    "errors": 0,
+    "requests": 4,
+    "subrequests": 0
+   }
+  ],
+  "scripts_hourly_72h": [
+   {
+    "datetimeHour": "2026-12-20T10:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 329041,
+    "subrequests": 153
+   },
+   {
+    "datetimeHour": "2026-12-21T12:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 242179,
+    "subrequests": 99
+   },
+   {
+    "datetimeHour": "2026-12-21T11:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 238605,
+    "subrequests": 52
+   },
+   {
+    "datetimeHour": "2026-12-20T11:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 211303,
+    "subrequests": 148
+   },
+   {
+    "datetimeHour": "2026-12-20T09:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 100476,
+    "subrequests": 34
+   },
+   {
+    "datetimeHour": "2026-12-22T17:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 94229,
+    "subrequests": 69
+   },
+   {
+    "datetimeHour": "2026-12-21T13:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 88525,
+    "subrequests": 40
+   },
+   {
+    "datetimeHour": "2026-12-22T16:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 78947,
+    "subrequests": 196
+   },
+   {
+    "datetimeHour": "2026-12-21T19:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 72859,
+    "subrequests": 107
+   },
+   {
+    "datetimeHour": "2026-12-22T18:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 59730,
+    "subrequests": 80
+   },
+   {
+    "datetimeHour": "2026-12-21T18:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 59136,
+    "subrequests": 124
+   },
+   {
+    "datetimeHour": "2026-12-20T16:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 43443,
+    "subrequests": 38
+   },
+   {
+    "datetimeHour": "2026-12-21T02:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 42950,
+    "subrequests": 484
+   },
+   {
+    "datetimeHour": "2026-12-22T10:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 25247,
+    "subrequests": 46
+   },
+   {
+    "datetimeHour": "2026-12-22T19:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 5426,
+    "subrequests": 11
+   },
+   {
+    "datetimeHour": "2026-12-21T03:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 2567,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-20T19:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1580,
+    "subrequests": 52
+   },
+   {
+    "datetimeHour": "2026-12-21T00:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1493,
+    "subrequests": 35
+   },
+   {
+    "datetimeHour": "2026-12-22T14:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1468,
+    "subrequests": 57
+   },
+   {
+    "datetimeHour": "2026-12-21T08:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1466,
+    "subrequests": 9
+   },
+   {
+    "datetimeHour": "2026-12-22T15:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1464,
+    "subrequests": 66
+   },
+   {
+    "datetimeHour": "2026-12-22T12:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1457,
+    "subrequests": 2
+   },
+   {
+    "datetimeHour": "2026-12-20T21:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1451,
+    "subrequests": 6
+   },
+   {
+    "datetimeHour": "2026-12-20T22:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1450,
+    "subrequests": 30
+   },
+   {
+    "datetimeHour": "2026-12-20T17:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1450,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-21T01:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1447,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-21T09:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1442,
+    "subrequests": 5
+   },
+   {
+    "datetimeHour": "2026-12-21T10:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1434,
+    "subrequests": 1
+   },
+   {
+    "datetimeHour": "2026-12-21T05:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1433,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-21T07:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1430,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-21T14:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1429,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-21T06:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1427,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-21T04:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1425,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-20T23:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1412,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-21T15:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1380,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-22T13:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1379,
+    "subrequests": 18
+   },
+   {
+    "datetimeHour": "2026-12-20T18:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1376,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-22T11:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1329,
+    "subrequests": 2
+   },
+   {
+    "datetimeHour": "2026-12-20T20:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1323,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-21T16:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 1186,
+    "subrequests": 229
+   },
+   {
+    "datetimeHour": "2026-12-22T16:00:00Z",
+    "scriptName": "img",
+    "errors": 186,
+    "requests": 614,
+    "subrequests": 656
+   },
+   {
+    "datetimeHour": "2026-12-20T11:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 515,
+    "subrequests": 274
+   },
+   {
+    "datetimeHour": "2026-12-20T10:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 425,
+    "subrequests": 172
+   },
+   {
+    "datetimeHour": "2026-12-21T02:00:00Z",
+    "scriptName": "econ",
+    "errors": 0,
+    "requests": 303,
+    "subrequests": 416
+   },
+   {
+    "datetimeHour": "2026-12-20T11:00:00Z",
+    "scriptName": "econ",
+    "errors": 0,
+    "requests": 302,
+    "subrequests": 166
+   },
+   {
+    "datetimeHour": "2026-12-22T16:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 256,
+    "subrequests": 188
+   },
+   {
+    "datetimeHour": "2026-12-22T00:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 251,
+    "subrequests": 24
+   },
+   {
+    "datetimeHour": "2026-12-22T16:00:00Z",
+    "scriptName": "econ",
+    "errors": 0,
+    "requests": 250,
+    "subrequests": 476
+   },
+   {
+    "datetimeHour": "2026-12-20T10:00:00Z",
+    "scriptName": "econ",
+    "errors": 0,
+    "requests": 247,
+    "subrequests": 174
+   },
+   {
+    "datetimeHour": "2026-12-22T01:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 247,
+    "subrequests": 24
+   },
+   {
+    "datetimeHour": "2026-12-20T12:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 233,
+    "subrequests": 18
+   },
+   {
+    "datetimeHour": "2026-12-22T09:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 231,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-21T19:00:00Z",
+    "scriptName": "econ",
+    "errors": 0,
+    "requests": 211,
+    "subrequests": 260
+   },
+   {
+    "datetimeHour": "2026-12-20T11:00:00Z",
+    "scriptName": "rooms",
+    "errors": 12,
+    "requests": 207,
+    "subrequests": 125
+   },
+   {
+    "datetimeHour": "2026-12-21T19:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 202,
+    "subrequests": 157
+   },
+   {
+    "datetimeHour": "2026-12-21T18:00:00Z",
+    "scriptName": "econ",
+    "errors": 0,
+    "requests": 193,
+    "subrequests": 241
+   },
+   {
+    "datetimeHour": "2026-12-22T17:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 179,
+    "subrequests": 107
+   },
+   {
+    "datetimeHour": "2026-12-22T18:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 177,
+    "subrequests": 122
+   },
+   {
+    "datetimeHour": "2026-12-21T02:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 168,
+    "subrequests": 99
+   },
+   {
+    "datetimeHour": "2026-12-21T18:00:00Z",
+    "scriptName": "storage",
+    "errors": 0,
+    "requests": 167,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-22T01:00:00Z",
+    "scriptName": "img",
+    "errors": 0,
+    "requests": 164,
+    "subrequests": 230
+   },
+   {
+    "datetimeHour": "2026-12-21T02:00:00Z",
+    "scriptName": "accounts",
+    "errors": 0,
+    "requests": 159,
+    "subrequests": 280
+   },
+   {
+    "datetimeHour": "2026-12-21T18:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 149,
+    "subrequests": 84
+   },
+   {
+    "datetimeHour": "2026-12-21T02:00:00Z",
+    "scriptName": "img",
+    "errors": 0,
+    "requests": 147,
+    "subrequests": 193
+   },
+   {
+    "datetimeHour": "2026-12-21T12:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 146,
+    "subrequests": 77
+   },
+   {
+    "datetimeHour": "2026-12-20T10:00:00Z",
+    "scriptName": "rooms",
+    "errors": 12,
+    "requests": 140,
+    "subrequests": 62
+   },
+   {
+    "datetimeHour": "2026-12-20T13:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 135,
+    "subrequests": 13
+   },
+   {
+    "datetimeHour": "2026-12-22T16:00:00Z",
+    "scriptName": "rooms",
+    "errors": 12,
+    "requests": 133,
+    "subrequests": 56
+   },
+   {
+    "datetimeHour": "2026-12-21T19:00:00Z",
+    "scriptName": "rooms",
+    "errors": 12,
+    "requests": 133,
+    "subrequests": 67
+   },
+   {
+    "datetimeHour": "2026-12-20T09:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 123,
+    "subrequests": 61
+   },
+   {
+    "datetimeHour": "2026-12-21T02:00:00Z",
+    "scriptName": "rooms",
+    "errors": 12,
+    "requests": 121,
+    "subrequests": 53
+   },
+   {
+    "datetimeHour": "2026-12-20T14:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 117,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-22T10:00:00Z",
+    "scriptName": "api-dev",
+    "errors": 0,
+    "requests": 116,
+    "subrequests": 74
+   },
+   {
+    "datetimeHour": "2026-12-20T11:00:00Z",
+    "scriptName": "ai",
+    "errors": 0,
+    "requests": 115,
+    "subrequests": 112
+   },
+   {
+    "datetimeHour": "2026-12-22T10:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 114,
+    "subrequests": 41
+   },
+   {
+    "datetimeHour": "2026-12-20T15:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 113,
+    "subrequests": 38
+   },
+   {
+    "datetimeHour": "2026-12-22T15:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 111,
+    "subrequests": 51
+   },
+   {
+    "datetimeHour": "2026-12-21T16:00:00Z",
+    "scriptName": "accounts",
+    "errors": 0,
+    "requests": 111,
+    "subrequests": 174
+   },
+   {
+    "datetimeHour": "2026-12-21T18:00:00Z",
+    "scriptName": "rooms",
+    "errors": 12,
+    "requests": 110,
+    "subrequests": 48
+   },
+   {
+    "datetimeHour": "2026-12-21T09:00:00Z",
+    "scriptName": "accounts",
+    "errors": 0,
+    "requests": 109,
+    "subrequests": 44
+   },
+   {
+    "datetimeHour": "2026-12-21T12:00:00Z",
+    "scriptName": "econ",
+    "errors": 0,
+    "requests": 109,
+    "subrequests": 136
+   },
+   {
+    "datetimeHour": "2026-12-20T16:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 107,
+    "subrequests": 53
+   },
+   {
+    "datetimeHour": "2026-12-22T00:00:00Z",
+    "scriptName": "accounts",
+    "errors": 0,
+    "requests": 106,
+    "subrequests": 30
+   },
+   {
+    "datetimeHour": "2026-12-22T08:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 105,
+    "subrequests": 39
+   },
+   {
+    "datetimeHour": "2026-12-22T14:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 105,
+    "subrequests": 51
+   },
+   {
+    "datetimeHour": "2026-12-21T11:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 104,
+    "subrequests": 50
+   },
+   {
+    "datetimeHour": "2026-12-22T00:00:00Z",
+    "scriptName": "api",
+    "errors": 0,
+    "requests": 101,
+    "subrequests": 33
+   },
+   {
+    "datetimeHour": "2026-12-21T19:00:00Z",
+    "scriptName": "datacollection",
+    "errors": 0,
+    "requests": 96,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-22T13:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 94,
+    "subrequests": 49
+   },
+   {
+    "datetimeHour": "2026-12-21T13:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 94,
+    "subrequests": 43
+   },
+   {
+    "datetimeHour": "2026-12-20T15:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 92,
+    "subrequests": 31
+   },
+   {
+    "datetimeHour": "2026-12-21T08:00:00Z",
+    "scriptName": "img",
+    "errors": 0,
+    "requests": 89,
+    "subrequests": 147
+   },
+   {
+    "datetimeHour": "2026-12-22T18:00:00Z",
+    "scriptName": "econ",
+    "errors": 0,
+    "requests": 88,
+    "subrequests": 294
+   },
+   {
+    "datetimeHour": "2026-12-21T18:00:00Z",
+    "scriptName": "playersettings",
+    "errors": 0,
+    "requests": 88,
+    "subrequests": 182
+   },
+   {
+    "datetimeHour": "2026-12-20T19:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 86,
+    "subrequests": 24
+   },
+   {
+    "datetimeHour": "2026-12-22T16:00:00Z",
+    "scriptName": "ai",
+    "errors": 0,
+    "requests": 86,
+    "subrequests": 88
+   },
+   {
+    "datetimeHour": "2026-12-21T02:00:00Z",
+    "scriptName": "playersettings",
+    "errors": 0,
+    "requests": 83,
+    "subrequests": 171
+   },
+   {
+    "datetimeHour": "2026-12-20T16:00:00Z",
+    "scriptName": "rooms",
+    "errors": 12,
+    "requests": 83,
+    "subrequests": 57
+   },
+   {
+    "datetimeHour": "2026-12-22T16:00:00Z",
+    "scriptName": "datacollection",
+    "errors": 0,
+    "requests": 82,
+    "subrequests": 0
+   },
+   {
+    "datetimeHour": "2026-12-21T06:00:00Z",
+    "scriptName": "match",
+    "errors": 0,
+    "requests": 82,
+    "subrequests": 24
+   }
+  ],
+  "kv_ops_24h": {
+   "kvOperationsAdaptiveGroups": [
+    {
+     "dimensions": {
+      "actionType": "read"
+     },
+     "sum": {
+      "requests": 246
+     }
+    },
+    {
+     "dimensions": {
+      "actionType": "write"
+     },
+     "sum": {
+      "requests": 79
+     }
+    }
+   ]
   },
-  {
-   "d": {
-    "httpResponseStatus": 401
-   },
-   "n": 111
-  },
-  {
-   "d": {
-    "httpResponseStatus": 200
-   },
-   "n": 271060
-  },
-  {
-   "d": {
-    "httpResponseStatus": 0
-   },
-   "n": 1
-  },
-  {
-   "d": {
-    "httpResponseStatus": 400
-   },
-   "n": 22
+  "d1_queries_24h": {
+   "d1QueriesAdaptiveGroups": [
+    {
+     "dimensions": {
+      "databaseId": "d08b35b7-ec2d-4730-90ea-9d217f84c4b5"
+     },
+     "sum": {
+      "rowsRead": 269576,
+      "rowsWritten": 3176
+     }
+    },
+    {
+     "dimensions": {
+      "databaseId": "d0f392e2-4f94-4c35-9e1b-40b64390149d"
+     },
+     "sum": {
+      "rowsRead": 96141,
+      "rowsWritten": 90
+     }
+    }
+   ]
   }
- ],
- "by_colo_hour": [
-  {
-   "d": {
-    "coloCode": "EWR",
-    "datetimeHour": "2026-12-22T17:00:00Z"
-   },
-   "n": 92940
-  },
-  {
-   "d": {
-    "coloCode": "EWR",
-    "datetimeHour": "2026-12-22T16:00:00Z"
-   },
-   "n": 77556
-  },
-  {
-   "d": {
-    "coloCode": "EWR",
-    "datetimeHour": "2026-12-22T18:00:00Z"
-   },
-   "n": 58476
-  },
-  {
-   "d": {
-    "coloCode": "ZAG",
-    "datetimeHour": "2026-12-22T10:00:00Z"
-   },
-   "n": 23804
-  },
-  {
-   "d": {
-    "coloCode": "EWR",
-    "datetimeHour": "2026-12-22T19:00:00Z"
-   },
-   "n": 5343
-  },
-  {
-   "d": {
-    "coloCode": "EWR",
-    "datetimeHour": "2026-12-22T12:00:00Z"
-   },
-   "n": 265
-  },
-  {
-   "d": {
-    "coloCode": "DFW",
-    "datetimeHour": "2026-12-22T14:00:00Z"
-   },
-   "n": 257
-  },
-  {
-   "d": {
-    "coloCode": "MIA",
-    "datetimeHour": "2026-12-22T10:00:00Z"
-   },
-   "n": 254
-  },
-  {
-   "d": {
-    "coloCode": "EWR",
-    "datetimeHour": "2026-12-22T13:00:00Z"
-   },
-   "n": 250
-  },
-  {
-   "d": {
-    "coloCode": "IAD",
-    "datetimeHour": "2026-12-22T15:00:00Z"
-   },
-   "n": 240
-  },
-  {
-   "d": {
-    "coloCode": "DFW",
-    "datetimeHour": "2026-12-22T17:00:00Z"
-   },
-   "n": 240
-  },
-  {
-   "d": {
-    "coloCode": "ORD",
-    "datetimeHour": "2026-12-22T10:00:00Z"
-   },
-   "n": 234
-  },
-  {
-   "d": {
-    "coloCode": "SJC",
-    "datetimeHour": "2026-12-22T18:00:00Z"
-   },
-   "n": 232
-  },
-  {
-   "d": {
-    "coloCode": "SJC",
-    "datetimeHour": "2026-12-22T17:00:00Z"
-   },
-   "n": 229
-  },
-  {
-   "d": {
-    "coloCode": "MIA",
-    "datetimeHour": "2026-12-22T13:00:00Z"
-   },
-   "n": 227
-  },
-  {
-   "d": {
-    "coloCode": "ORD",
-    "datetimeHour": "2026-12-22T12:00:00Z"
-   },
-   "n": 216
-  },
-  {
-   "d": {
-    "coloCode": "DFW",
-    "datetimeHour": "2026-12-22T12:00:00Z"
-   },
-   "n": 216
-  },
-  {
-   "d": {
-    "coloCode": "DFW",
-    "datetimeHour": "2026-12-22T18:00:00Z"
-   },
-   "n": 204
-  },
-  {
-   "d": {
-    "coloCode": "EWR",
-    "datetimeHour": "2026-12-22T11:00:00Z"
-   },
-   "n": 203
-  },
-  {
-   "d": {
-    "coloCode": "ATL",
-    "datetimeHour": "2026-12-22T16:00:00Z"
-   },
-   "n": 202
-  },
-  {
-   "d": {
-    "coloCode": "LAX",
-    "datetimeHour": "2026-12-22T10:00:00Z"
-   },
-   "n": 201
-  },
-  {
-   "d": {
-    "coloCode": "ATL",
-    "datetimeHour": "2026-12-22T14:00:00Z"
-   },
-   "n": 200
-  },
-  {
-   "d": {
-    "coloCode": "LAX",
-    "datetimeHour": "2026-12-22T12:00:00Z"
-   },
-   "n": 197
-  },
-  {
-   "d": {
-    "coloCode": "IAD",
-    "datetimeHour": "2026-12-22T16:00:00Z"
-   },
-   "n": 197
-  }
- ],
- "by_cache": [
-  {
-   "d": {
-    "cacheStatus": "unknown"
-   },
-   "n": 271255
-  }
- ]
+ }
 }
