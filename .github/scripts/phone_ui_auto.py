@@ -100,9 +100,8 @@ def read_png(path):
     return w, h, bpp, out
 
 
-def ascii_art(path, gw=72, gh=22):
+def ascii_art(w, h, bpp, px, gw=72, gh=22):
     try:
-        w, h, bpp, px = read_png(path)
         chars = ' .:-=+*#%@'
         rows = []
         for gy in range(gh):
@@ -128,9 +127,8 @@ def ascii_art(path, gw=72, gh=22):
         return 'art failed: %s' % exc
 
 
-def color_grid(path, gw=4, gh=2):
+def color_grid(w, h, bpp, px, gw=4, gh=2):
     try:
-        w, h, bpp, px = read_png(path)
         out = []
         for gy in range(gh):
             y0 = gy * h // gh
@@ -151,6 +149,50 @@ def color_grid(path, gw=4, gh=2):
         return ' '.join(out)
     except Exception as exc:
         return 'color failed: %s' % exc
+
+
+def vocr(tag, w, h, bpp, px, mode, crop, factor):
+    try:
+        x0, y0, x1, y1 = crop or (0, 0, w, h)
+        x1 = min(w, x1)
+        y1 = min(h, y1)
+        cw = (x1 - x0) * factor
+        out = bytearray()
+        for yy in range(y0, y1):
+            base = yy * w * bpp
+            row = bytearray(cw * 3)
+            j = 0
+            for xx in range(x0, x1):
+                i = base + xx * bpp
+                r = px[i]
+                g = px[i + 1]
+                b = px[i + 2]
+                if mode == 'inv':
+                    r = 255 - r
+                    g = 255 - g
+                    b = 255 - b
+                elif mode == 'thr' or mode == 'invthr':
+                    t = 0 if (r * 30 + g * 59 + b * 11) < 15000 else 255
+                    if mode == 'invthr':
+                        t = 255 - t
+                    r = g = b = t
+                for _ in range(factor):
+                    row[j] = r
+                    row[j + 1] = g
+                    row[j + 2] = b
+                    j += 3
+            for _ in range(factor):
+                out += row
+        p = '/tmp/vocr-%s-%s-%d.ppm' % (tag, mode, factor)
+        with open(p, 'wb') as f:
+            f.write(('P6\n%d %d\n255\n' % (cw, (y1 - y0) * factor)).encode())
+            f.write(out)
+        proc = subprocess.run(['tesseract', p, 'stdout', '--psm', '6'],
+                              capture_output=True, text=True, timeout=120)
+        lines = [re.sub(r'\s+', ' ', l).strip() for l in (proc.stdout or '').splitlines() if l.strip()]
+        log('VOCR[%s:%s:x%d:%s]: %s' % (tag, mode, factor, ('crop' if crop else 'full'), ' | '.join(lines)[:700]))
+    except Exception as exc:
+        log('VOCR[%s:%s] failed: %s' % (tag, mode, exc))
 
 
 def norm(text):
@@ -246,8 +288,17 @@ def snapshot(tag):
     lines = ocr_lines(path)
     if lines:
         log('LINES[%s]: %s' % (tag, lines[:1200]))
-    log('COL[%s]: %s' % (tag, color_grid(path)))
-    log('ART[%s]: %s' % (tag, ascii_art(path)))
+    try:
+        w0, h0, bpp0, px0 = read_png(path)
+        log('COL[%s]: %s' % (tag, color_grid(w0, h0, bpp0, px0)))
+        log('ART[%s]: %s' % (tag, ascii_art(w0, h0, bpp0, px0)))
+        vocr(tag, w0, h0, bpp0, px0, 'inv', None, 1)
+        vocr(tag, w0, h0, bpp0, px0, 'thr', None, 1)
+        vocr(tag, w0, h0, bpp0, px0, 'inv', (520, 200, 1260, 660), 2)
+        vocr(tag, w0, h0, bpp0, px0, 'thr', (520, 200, 1260, 660), 2)
+        vocr(tag, w0, h0, bpp0, px0, 'invthr', (250, 90, 480, 520), 3)
+    except Exception as exc:
+        log('image block failed: %s' % exc)
     all_words = list(words)
     for lb in lines_boxes:
         all_words.append(lb)
@@ -293,7 +344,7 @@ def run_action(action, words):
     elif kind == 'shell':
         cmd = action['cmd']
         out = sh(cmd)
-        log('SH[%s] => %s' % (cmd, out.strip().replace('\n', ' | ')[:800]))
+        log('SH[%s] => %s' % (cmd, out.strip().replace('\n', ' | ')[:2400]))
     else:
         log('unknown action %s' % kind)
     return words

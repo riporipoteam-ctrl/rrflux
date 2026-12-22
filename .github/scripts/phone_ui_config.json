@@ -16,13 +16,13 @@
     {"do": "sleep", "seconds": 3},
     {"do": "tap", "x": 916, "y": 590},
     {"do": "sleep", "seconds": 30},
+    {"do": "shell", "cmd": "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'"},
+    {"do": "shell", "cmd": "uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1; head -c 3000 /data/local/tmp/ui.xml"},
     {"do": "shot", "tag": "s0"},
     {"do": "sleep", "seconds": 6},
-    {"do": "shot", "tag": "s1"},
-    {"do": "sleep", "seconds": 6},
-    {"do": "shot", "tag": "s2"}
+    {"do": "shot", "tag": "s1"}
   ],
   "after_actions_sleep": 4,
-  "tail_shots": 2,
+  "tail_shots": 1,
   "tail_interval": 6
 }
