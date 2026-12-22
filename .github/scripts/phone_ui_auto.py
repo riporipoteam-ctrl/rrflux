@@ -74,6 +74,21 @@ def ocr(path):
     return words, proc.stdout
 
 
+def ocr_lines(path):
+    if not path or not os.path.exists(path):
+        return ''
+    out = []
+    for psm in ('6', '3'):
+        try:
+            proc = subprocess.run(['tesseract', path, 'stdout', '--psm', psm],
+                                  capture_output=True, text=True, timeout=120)
+            lines = [re.sub(r'\s+', ' ', l).strip() for l in (proc.stdout or '').splitlines() if l.strip()]
+            out.append('psm%s: %s' % (psm, ' | '.join(lines)))
+        except Exception as exc:
+            out.append('psm%s failed: %s' % (psm, exc))
+    return ' || '.join(out)
+
+
 def snapshot(tag):
     path = shot('ui-%s.png' % tag)
     words, raw = ocr(path)
@@ -81,6 +96,9 @@ def snapshot(tag):
         with open(os.path.join(DIR, 'ui-%s.tsv' % tag), 'w') as fh:
             fh.write(raw)
     log('OCR[%s]: %s' % (tag, ' | '.join('%s@%d,%d' % w for w in words)))
+    lines = ocr_lines(path)
+    if lines:
+        log('LINES[%s]: %s' % (tag, lines[:1200]))
     return words
 
 
@@ -143,6 +161,8 @@ def main():
     if actions:
         for action in actions:
             run_action(action, words)
+            if action.get('do') == 'shot':
+                words = snapshot(str(action.get('tag'))) if False else words
         time.sleep(float(cfg.get('after_actions_sleep', 4)))
         tail = int(cfg.get('tail_shots', 4))
         tail_interval = float(cfg.get('tail_interval', 8))
