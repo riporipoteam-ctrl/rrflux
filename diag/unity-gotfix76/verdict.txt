@@ -1,0 +1,782 @@
+after_pid=3408
+12-22 05:24:09.380   227   258 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-22 05:24:09.606   227   355 E RolesPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/roles.xml: Inappropriate ioctl for device
+12-22 05:24:22.988   227   277 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-22 05:24:22.993   227   277 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(466): Inappropriate ioctl for device
+12-22 05:24:22.996   227   274 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(466): Inappropriate ioctl for device
+12-22 05:24:23.033  1926  1928 W ziparchive: Unable to open '/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/base.dm': No such file or directory
+12-22 05:24:23.033  1926  1928 W ziparchive: Unable to open '/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/base.dm': No such file or directory
+12-22 05:24:23.037  1926  1928 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=6:7:8:9 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=6 --zip-location=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/base.apk --oat-fd=7 --oat-location=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/oat/arm64/base.odex --output-vdex-fd=8 --swap-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w== --instruction-set=arm64 --instruction-set-features=default --instruction-set-variant=generic --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xdeny-art-apex-data-files --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-22 05:24:23.037  1926  1928 I artd    : Opened FDs: 6:/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/base.apk 7:/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/oat/arm64/base.odex.7RSEVL.tmp 8:/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/oat/arm64/base.vdex.31JekF.tmp 9:/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/oat/arm64/base.odex.swap.VEyCOx.tmp 
+12-22 05:24:23.058  1929  1929 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=6 --zip-location=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/base.apk --oat-fd=7 --oat-location=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/oat/arm64/base.odex --output-vdex-fd=8 --swap-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w== --instruction-set=arm64 --instruction-set-features=default --instruction-set-variant=generic --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xdeny-art-apex-data-files --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-22 05:24:23.058  1929  1929 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=8 --class-loader-context=PCL[] --classpath-dir=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-22 05:24:23.453   227   277 I ArtService: Dexopt result: [packageName = com.AgainstGravity.RecRoom] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/base.apk, primaryAbi=true, abi=arm64-v8a, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=418, dex2oatCpuTimeMillis=810, sizeBytes=16410196, sizeBeforeBytes=0}
+12-22 05:24:23.455   227   277 V BackupManagerService: [UserID:0] restoreAtInstall pkg=com.AgainstGravity.RecRoom token=1 restoreSet=0
+12-22 05:24:23.458   227   277 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-22 05:24:23.460   614  1936 E BackupHelper: java.io.FileNotFoundException: /data/user_de/0/com.android.permissioncontroller/files/delayed_restore_permissions.xml: open failed: ENOENT (No such file or directory)
+12-22 05:24:23.460   614  1936 E BackupHelper: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 05:24:23.464   859   909 D SessionCommitReceiver: Removing PromiseIcon for package: com.AgainstGravity.RecRoom, install reason: 0, alreadyAddedPromiseIcon: false
+12-22 05:24:23.467   825   825 D CarrierSvcBindHelper: onPackageAdded: com.AgainstGravity.RecRoom
+12-22 05:24:23.471   227   571 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10087, mPackageName='com.AgainstGravity.RecRoom, mAppProcessToken='null'}
+12-22 05:24:23.472   614   614 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.AgainstGravity.RecRoom, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-22 05:24:23.481   227   258 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-22 05:24:23.484   825   825 D CarrierSvcBindHelper: onPackageModified: com.AgainstGravity.RecRoom
+12-22 05:24:23.487   227   258 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-22 05:24:23.487   227   667 D ConnectivityService: requestNetwork for uid/pid:10016/1725 activeRequest: null callbackRequest: 51 [NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10016 RequestorUid: 10016 RequestorPkg: com.android.statementservice UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-22 05:24:23.491   227   530 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10016 RequestorUid: 10016 RequestorPkg: com.android.statementservice UnderlyingNetworks: Null] ]
+12-22 05:24:23.491   227   530 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10016 RequestorUid: 10016 RequestorPkg: com.android.statementservice UnderlyingNetworks: Null] ]
+12-22 05:24:23.491   227   538 D ConnectivityService: NetReassign [52 : null → 100] [c 0] [a 0] [i 0]
+12-22 05:24:23.491   227   530 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10016 RequestorUid: 10016 RequestorPkg: com.android.statementservice UnderlyingNetworks: Null] ]
+12-22 05:24:23.492   227   537 D EthernetNetworkFactory: eth0: onNetworkNeeded for request: NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10016 RequestorUid: 10016 RequestorPkg: com.android.statementservice UnderlyingNetworks: Null] ]
+12-22 05:24:23.492   227   537 D EthernetNetworkFactory: IpClient already started
+12-22 05:24:23.504   179   518 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=17 sent=21 lost=0 retrans=0 sent_bytes=1500 recv_bytes=8228 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=98, peer_streams_left_uni=99
+12-22 05:24:23.504   179   518 I doh::connection::driver: Handled DNS request: stream ID 8, network 100, stream_capacity=Ok(11830)
+12-22 05:24:23.504   179   518 I doh::connection::driver: optional_timeout: timeout=Some(68.876841ms), network 100
+12-22 05:24:23.505   179   518 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=17 sent=22 lost=0 retrans=0 sent_bytes=1701 recv_bytes=8228 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=97, peer_streams_left_uni=99
+12-22 05:24:23.505   179   518 I doh::connection::driver: Handled DNS request: stream ID 12, network 100, stream_capacity=Ok(11659)
+12-22 05:24:23.505   179   518 I doh::connection::driver: optional_timeout: timeout=Some(68.913522ms), network 100
+12-22 05:24:23.505   179   518 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=17 sent=23 lost=0 retrans=0 sent_bytes=1903 recv_bytes=8228 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=96, peer_streams_left_uni=99
+12-22 05:24:23.505   179   518 I doh::connection::driver: Handled DNS request: stream ID 16, network 100, stream_capacity=Ok(11488)
+12-22 05:24:23.505   179   518 I doh::connection::driver: optional_timeout: timeout=Some(68.950075ms), network 100
+12-22 05:24:23.514   179   518 I doh::connection::driver: optional_timeout: timeout=Some(54.696334ms), network 100
+12-22 05:24:23.518   179   518 I doh::connection::driver: Got 468 bytes of response data from stream ID 12 on network 100
+12-22 05:24:23.518   179   518 I doh::connection::driver: optional_timeout: timeout=Some(54.999955127s), network 100
+12-22 05:24:23.519   179   518 I doh::connection::driver: Got 468 bytes of response data from stream ID 16 on network 100
+12-22 05:24:23.519   179   518 I doh::connection::driver: optional_timeout: timeout=Some(54.999894109s), network 100
+12-22 05:24:23.519   179   518 I doh::connection::driver: optional_timeout: timeout=Some(54.999959766s), network 100
+12-22 05:24:23.528   179   518 I doh::connection::driver: Got 468 bytes of response data from stream ID 8 on network 100
+12-22 05:24:23.528   179   518 I doh::connection::driver: optional_timeout: timeout=Some(54.999871964s), network 100
+12-22 05:24:23.528   179   518 I doh::connection::driver: optional_timeout: timeout=Some(54.999957047s), network 100
+12-22 05:24:23.531   227   537 D EthernetNetworkFactory: eth0: onNetworkUnneeded for request: NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10016 RequestorUid: 10016 RequestorPkg: com.android.statementservice UnderlyingNetworks: Null] ]
+12-22 05:24:24.761   227   258 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-22 05:24:33.562   227   277 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(162): Inappropriate ioctl for device
+12-22 05:24:33.565   227   274 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(162): Inappropriate ioctl for device
+12-22 05:24:34.584   227   258 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-22 05:24:36.230   227   657 V SplashScreenExceptionList: SplashScreen checking exception for package com.AgainstGravity.RecRoom (target sdk:35) -> false
+12-22 05:24:36.232   227   657 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-22 05:24:36.232   610   674 V WindowManagerShell: Transition requested: android.os.BinderProxy@68ed6aa TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=150987 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@1b5629b} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{d286638 com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-22 05:24:36.243   227   260 I ActivityManager: Start proc 3408:com.AgainstGravity.RecRoom/u0a87 for next-top-activity {com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
+12-22 05:24:36.250  3408  3408 I Gravity.RecRoom: Using CollectorTypeCC GC.
+12-22 05:24:36.252  3408  3408 E Gravity.RecRoom: Not starting debugger since process cannot load the jdwp agent.
+12-22 05:24:36.261  3408  3408 W ziparchive: Unable to open '/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 05:24:36.261  3408  3408 W ziparchive: Unable to open '/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 05:24:36.263  3408  3408 W Gravity.RecRoom: Entry not found
+12-22 05:24:36.263  3408  3408 W ziparchive: Unable to open '/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 05:24:36.263  3408  3408 W ziparchive: Unable to open '/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 05:24:36.263  3408  3408 W Gravity.RecRoom: Entry not found
+12-22 05:24:36.264  3408  3408 D nativeloader: Configuring clns-4 for other apk /data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/base.apk:/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/split_UnityDataAssetPack.apk:/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/split_UnityStreamingAssetsPack.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64:/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/base.apk!/lib/arm64-v8a:/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.AgainstGravity.RecRoom
+12-22 05:24:36.273  3408  3408 V GraphicsEnvironment: ANGLE GameManagerService for com.AgainstGravity.RecRoom: false
+12-22 05:24:36.273  3408  3408 V GraphicsEnvironment: com.AgainstGravity.RecRoom is not listed in per-application setting
+12-22 05:24:36.286  3408  3429 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 05:24:36.286  3408  3426 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-22 05:24:36.291   227   660 D CoreBackPreview: Window{f92f89e u0 Splash Screen com.AgainstGravity.RecRoom}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2ae8f77, mPriority=0, mIsAnimationCallback=false}
+12-22 05:24:36.293  3408  3431 I FA      :   adb shell setprop debug.firebase.analytics.app com.AgainstGravity.RecRoom
+12-22 05:24:36.309   227   249 V WindowManager: Sent Transition #7 createdAt=12-22 05:24:36.226 via request=TransitionRequestInfo { type = 1, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity } baseActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} topActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} origActivity=null realActivity=ComponentInfo{com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} numActivities=1 lastActiveTime=150987 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{b53595f Task{12d1833 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{6322fac com.againstgravity.recroom.GooglePlayNativeActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isTopActivityTransparent=false locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null, flags = 0 }
+12-22 05:24:36.309   227   249 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{b53595f Task{12d1833 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x43adb80 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0},{WCT{RemoteToken{8ece475 Task{c3d2a29 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x79e0a71 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0}]}
+12-22 05:24:36.313  3408  3442 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 05:24:36.313  3408  3442 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 05:24:36.314  3408  3442 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 05:24:36.314  3408  3442 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 05:24:36.315    37    37 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-22 05:24:36.315    37    37 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/files/: Operation not supported on transport endpoint
+12-22 05:24:36.323  3439  3439 D nativeloader:   com_android_tethering: libandroid_net_connectivity_com_android_net_module_util_jni.so:libcronet.114.0.5735.84.so:libframework-connectivity-jni.so:libframework-connectivity-tiramisu-jni.so:libservice-connectivity.so
+12-22 05:24:36.347  3408  3456 I FluxGOT : libunity base not found
+12-22 05:24:36.348  3408  3456 I FluxGOT : il2cpp fixups base=0xf675d8cad000 mprotect=0 ok=200 bad=0 total=200
+12-22 05:24:36.348  3408  3456 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xf67662fff840 b=1
+12-22 05:24:36.351  3408  3408 I FluxGOT : unity fixups base=0xf675d3aab000 mprotect=0 ok=200 bad=0 total=200
+12-22 05:24:36.351  3408  3408 I FluxGOT : datafix n=19 base=0xf675d3aab000 mprotect=0
+12-22 05:24:36.351  3408  3408 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff58614a0 b=1
+12-22 05:24:36.361  3408  3456 I FLUXREC : fluxrec: attempt=0 base=0xf675d8cad000 domain=0x0 flag=0x0 cur=0x0
+12-22 05:24:36.361  3408  3408 V Unity   : Context Type: ActivityOrService
+12-22 05:24:36.365  3408  3434 E adservices: Failed to bind to measurement service: java.lang.IllegalStateException: Service is not available.
+12-22 05:24:36.371  3408  3408 W RecRoom : getDynamicLink:onFailure
+12-22 05:24:36.371  3408  3408 W RecRoom : com.google.android.gms.common.api.ApiException: 17: API: DynamicLinks.API is not available on this device. Connection failed with: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at com.google.android.gms.common.internal.ApiExceptionUtil.fromStatus(com.google.android.gms:play-services-base@@18.6.0:3)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at com.google.android.gms.common.api.internal.ApiExceptionMapper.getException(com.google.android.gms:play-services-base@@18.6.0:1)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at com.google.android.gms.common.api.internal.zag.zad(com.google.android.gms:play-services-base@@18.6.0:1)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaF(com.google.android.gms:play-services-base@@18.6.0:7)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaE(com.google.android.gms:play-services-base@@18.6.0:2)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zar(com.google.android.gms:play-services-base@@18.6.0:26)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zao(com.google.android.gms:play-services-base@@18.6.0:13)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zap(com.google.android.gms:play-services-base@@18.6.0:8)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at com.google.android.gms.common.api.internal.GoogleApiManager.handleMessage(com.google.android.gms:play-services-base@@18.6.0:64)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at android.os.Looper.loop(Looper.java:294)
+12-22 05:24:36.371  3408  3408 W RecRoom : 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 05:24:36.377  3408  3431 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 05:24:36.384  3408  3431 E FA      : Task exception on worker thread: java.lang.IllegalArgumentException: Given String is empty or null: com.google.android.gms.measurement.internal.zzlw.zzT(com.google.android.gms:play-services-measurement-impl@@22.4.0:1)
+12-22 05:24:36.424   227   660 D CoreBackPreview: Window{860ca74 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@38f33f, mPriority=0, mIsAnimationCallback=false}
+12-22 05:24:36.438  3408  3436 D vulkan  : searching for layers in '/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64'
+12-22 05:24:36.439  3408  3436 D vulkan  : searching for layers in '/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/base.apk!/lib/arm64-v8a'
+12-22 05:24:36.440  3408  3436 D vulkan  : searching for layers in '/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/split_UnityDataAssetPack.apk!/lib/arm64-v8a'
+12-22 05:24:36.441  3408  3436 D vulkan  : searching for layers in '/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a'
+12-22 05:24:36.525   227   249 I ActivityTaskManager: Displayed com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity for user 0: +303ms
+12-22 05:24:36.557   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:36.559   227   660 I ImeTracker: com.AgainstGravity.RecRoom:465c08f9: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-22 05:24:36.559   227   660 I ImeTracker: com.AgainstGravity.RecRoom:465c08f9: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-22 05:24:36.562  3408  3460 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-22 05:24:36.566   227   657 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 05:24:36.603  3408  3431 E FA      : Failed to open freshly created database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 05:24:36.603  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 05:24:36.603  3408  3431 E FA      : Task exception on worker thread: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 05:24:36.604  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.604  3408  3431 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.604  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.604  3408  3431 E FA      : Task exception while flushing queue: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.606  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.606  3408  3431 E FA      : Error querying database.: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.606  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.606  3408  3431 E FA      : Error storing into table. key: consent_settings, app_id, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.606  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.606  3408  3431 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.607  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.607  3408  3431 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.607  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.607  3408  3431 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.607  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.607  3408  3431 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.607  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.607  3408  3431 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.609  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.609  3408  3431 E FA      : Error storing default event parameters. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.609  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.609  3408  3431 E FA      : Error checking backfill conditions: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:36.619  3408  3487 E PlayCore: UID: [10087]  PID: [3408] AssetPackServiceImpl : onError(-11)
+12-22 05:24:36.619  3408  3487 W PlayCore: UID: [10087]  PID: [3408] AssetPackManager : Could not sync active asset packs. com.google.android.play.core.assetpacks.AssetPackException: -11: Asset Pack Download Error(-11): The Play Store app is either not installed or not the official version. (https://developer.android.com/reference/com/google/android/play/core/assetpacks/model/AssetPackErrorCode.html#PLAY_STORE_NOT_FOUND)
+12-22 05:24:36.619    37    37 E vold    : Failed to set project id on /data/media/0/Android/obb/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-22 05:24:36.620  3408  3460 I Unity   : SystemInfo CPU = ARM64, Cores = 4, Memory = 15941mb
+12-22 05:24:36.620  3408  3460 I Unity   : SystemInfo ARM big.LITTLE configuration: 4 big (mask: 0xf), 0 little (mask: 0x0)
+12-22 05:24:36.620  3408  3460 I Unity   : ApplicationInfo 'com.AgainstGravity.RecRoom', Version '2026032301', Min API Level '26', Target API Level '35'
+12-22 05:24:36.620  3408  3460 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 05:24:36.621  3408  3460 I Unity   : Device Model 'redroid redroid14_arm64_only', OS 'Android OS 14 (API 34)'
+12-22 05:24:36.623   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:36.690   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:36.757   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:36.823   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:36.890   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:36.957   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:37.023   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:37.028   227   657 D CoreBackPreview: Window{f92f89e u0 Splash Screen com.AgainstGravity.RecRoom EXITING}: Setting back callback null
+12-22 05:24:37.029   227   701 W InputManager-JNI: Input channel object 'f92f89e Splash Screen com.AgainstGravity.RecRoom (client)' was disposed without first being removed with the input manager!
+12-22 05:24:37.090   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:37.156   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:37.223   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:37.290   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:37.358   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:37.361  3408  3456 I FLUXREC : fluxrec: attempt=1 base=0xf675d8cad000 domain=0xf67682209fc0 flag=0x0 cur=0x0
+12-22 05:24:37.362  3408  3456 I FLUXREC : fluxrec: thread_attach(0xf67682209fc0) -> 0xf6768220dea0
+12-22 05:24:37.362  3408  3456 I FLUXREC : fluxrec: post-attach settle wait
+12-22 05:24:37.423   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:38.627  3408  3460 I Gravity.RecRoom: Thread[31,tid=3460,Native,Thread*=0xb400f6775986a650,peer=0x12fb8698,"UnityMain"] recursive attempt to load library "/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libAVProVideo2Native.so"
+12-22 05:24:38.682  3408  3460 I AVProVideo: 📜 (UnityPlugin.cpp:211) UnityPluginLoad - AVPro Video version 3.2.8-ultra build 2507211624
+12-22 05:24:38.682  3408  3460 I AVProVideo: 💬️ (UnityPlugin.cpp:145) OnUnityGfxDeviceEventInitialize - Using null renderer
+12-22 05:24:38.713  3408  3460 I Unity   : Company Name: Against Gravity
+12-22 05:24:38.713  3408  3460 I Unity   : Product Name: Rec Room
+12-22 05:24:38.791   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: android.content.pm.PackageManager$NameNotFoundException: com.android.go.tethering
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.util.DeviceConfigUtils.resolveTetheringModuleVersion(DeviceConfigUtils.java:249)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.util.DeviceConfigUtils.getTetheringModuleVersion(DeviceConfigUtils.java:258)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.util.DeviceConfigUtils.isFeatureEnabled(DeviceConfigUtils.java:209)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.TetheringConfiguration$Dependencies.isFeatureEnabled(TetheringConfiguration.java:184)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.TetheringConfiguration.isFeatureEnabled(TetheringConfiguration.java:632)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.TetheringConfiguration.isTetheringFeatureEnabled(TetheringConfiguration.java:628)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.TetheringConfiguration.shouldEnableWearTethering(TetheringConfiguration.java:610)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.TetheringConfiguration.<init>(TetheringConfiguration.java:274)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.TetheringConfiguration.<init>(TetheringConfiguration.java:195)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.TetheringDependencies.generateTetheringConfiguration(TetheringDependencies.java:113)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:541)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Tethering.java:0)
+12-22 05:24:38.802   772   793 E DeviceConfigUtils: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1184)
+12-22 05:24:38.803    37    37 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/: Operation not supported on transport endpoint
+12-22 05:24:38.803    37    37 E vold    : Failed to set project id on /data/media/0/Android/data/com.AgainstGravity.RecRoom/cache/: Operation not supported on transport endpoint
+12-22 05:24:38.837   227   666 I WindowManager: finishDrawing of orientation change: Window{860ca74 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity} 42ms
+12-22 05:24:38.838   227   249 V WindowManager:     info={id=8 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{b53595f Task{12d1833 #8 type=standard I=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}}} m=CHANGE f=NONE p=WCT{RemoteToken{f658ccc DefaultTaskDisplayArea@133869014}} leash=Surface(name=Task=8)/@0x43adb80 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:0},{WCT{RemoteToken{f658ccc DefaultTaskDisplayArea@133869014}} m=CHANGE f=NONE p=WCT{RemoteToken{eb4b15 Display{#0 state=ON size=1280x720 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0xb108018 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:-1},{WCT{RemoteToken{eb4b15 Display{#0 state=ON size=1280x720 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x69be79b sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 1280, 720) d=0 r=0->1:-1}]}
+12-22 05:24:38.876  3408  3460 D Gravity.RecRoom: PlayerBase::PlayerBase()
+12-22 05:24:39.090   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 05:24:39.090   110   110 E CompositionEngine: [com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity#106] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 05:24:39.091   227   657 I ImeTracker: com.AgainstGravity.RecRoom:7cb5d68e: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR
+12-22 05:24:39.091   227   657 I ImeTracker: com.AgainstGravity.RecRoom:7cb5d68e: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-22 05:24:39.156   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 05:24:39.156   110   110 E CompositionEngine: [com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity#106] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 05:24:39.223   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 05:24:39.223   110   110 E CompositionEngine: [com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity#106] Invalid device requested composition type change: Client (1) --> Device (2)
+12-22 05:24:39.290   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:39.356   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:39.423   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:39.587  3408  3460 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+12-22 05:24:41.335  3408  3442 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 05:24:41.335  3408  3442 W GoogleApiManager: The service for com.google.android.gms.common.internal.service.zap is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 05:24:41.335  3408  3442 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 05:24:41.336  3408  3442 W GoogleApiManager: The service for com.google.android.gms.common.internal.service.zap is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 05:24:41.606   227   666 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 05:24:41.738   227   660 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 05:24:41.986  3408  3460 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/app_resources_lib.dm': No such file or directory
+12-22 05:24:41.987  3408  3460 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/google_api_resources_lib.dm': No such file or directory
+12-22 05:24:41.996  3408  3529 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-22 05:24:42.389  3408  3456 I FLUXREC : fluxrec: attempt=2 base=0xf675d8cad000 domain=0xf67682209fc0 flag=0x0 cur=0xf6768220dea0
+12-22 05:24:42.596  3408  3460 I Unity   : Env=prod, Flavor=Release, Commit=718a9775859d3ba60dfc7fb0a36032a65d809e26
+12-22 05:24:42.596  3408  3460 I Unity   : ObjectModel running with additional DOTS debug information.
+12-22 05:24:42.751  3408  3460 I Unity   : Porting stableID  to new prefs system
+12-22 05:24:43.297   227   660 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 05:24:43.299  3408  3460 I Unity   : RecRoomNativeInterface initialized
+12-22 05:24:43.411  3408  3460 I Unity   : [21:24:43] [0] [0.0002] [Log] [Unity] ShapeRenderingSys with Legacy Renderer
+12-22 05:24:43.457   227   660 I MediaFocusControl: requestAudioFocus() from uid/pid 10087/3408 AA=USAGE_GAME/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@8ddcb9c<native proxy object> callingPack=com.AgainstGravity.RecRoom req=1 flags=0x1 sdk=35
+12-22 05:24:43.532   227   660 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 05:24:43.556   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:43.573   227   660 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 05:24:43.593  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:43.593  3408  3431 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:43.593  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:43.593  3408  3431 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:43.593  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:43.593  3408  3431 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:43.593  3408  3431 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:43.593  3408  3431 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 05:24:43.594   179   518 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=24 sent=30 lost=0 retrans=0 sent_bytes=2291 recv_bytes=10524 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=95, peer_streams_left_uni=99
+12-22 05:24:43.594   179   518 I doh::connection::driver: Handled DNS request: stream ID 20, network 100, stream_capacity=Ok(11829)
+12-22 05:24:43.594   179   518 I doh::connection::driver: optional_timeout: timeout=Some(60.09361ms), network 100
+12-22 05:24:43.604  3408  3460 W Unity   : [21:24:43] [0] [0.1824] [Warning] [Unity | Warning] Existing instance of App __FIRAPP_DEFAULT found and options do not match the requested options.  Deleting __FIRAPP_DEFAULT to attempt recreation with requested options.
+12-22 05:24:43.604  3408  3460 W Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:43.604  3408  3460 W Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:43.604  3408  3460 W Unity   : Firebase.AppUtilPINVOKE:PollCallbacks()
+12-22 05:24:43.604  3408  3460 W Unity   : Firebase.AppUtil:PollCallbacks()
+12-22 05:24:43.604  3408  3460 W Unity   : Firebase.Platform.FirebaseHandler:Update()
+12-22 05:24:43.604  3408  3460 W Unity   : 
+12-22 05:24:43.604  3408  3460 I Unity   : [21:24:43] [0] [0.1932] [Log] [Unity] Firebase Analytics API Initializing
+12-22 05:24:43.604  3408  3460 I Unity   : [21:24:43] [0] [0.1932] [Log] [Unity] analytics API Initialized
+12-22 05:24:43.606   179   518 I doh::connection::driver: Got 468 bytes of response data from stream ID 20 on network 100
+12-22 05:24:43.606   179   518 I doh::connection::driver: optional_timeout: timeout=Some(54.999845091s), network 100
+12-22 05:24:43.606   179   518 I doh::connection::driver: optional_timeout: timeout=Some(54.999961975s), network 100
+12-22 05:24:43.623   110   110 E CompositionEngine: [Background for SurfaceView[com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity]#114] Invalid device requested composition type change: SolidColor (3) --> Device (2)
+12-22 05:24:43.777  3408  3460 I Unity   : [21:24:43] [0] [0.3663] [Log] [Unity] RenderGraph is now disabled.
+12-22 05:24:43.814  3408  3460 I Unity   : [21:24:43] [0] [0.4038] [Log] [Unity] MCluster RenderPipeline Constructor(False)
+12-22 05:24:43.988   227   249 I ActivityTaskManager: Fully drawn com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity: +7s770ms
+12-22 05:24:44.534   227   526 E NetworkStats: problem reading network stats
+12-22 05:24:44.534   227   526 E NetworkStats: java.lang.IllegalStateException: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.readNetworkStatsUidDetail(NetworkStatsService.java:2981)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.getNetworkStatsUidDetail(NetworkStatsService.java:2995)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.recordSnapshotLocked(NetworkStatsService.java:2274)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.performPollLocked(NetworkStatsService.java:2356)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.performPoll(NetworkStatsService.java:2329)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.-$$Nest$mperformPoll(NetworkStatsService.java:0)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService$3.onReceive(NetworkStatsService.java:2007)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1811)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.os.Looper.loop(Looper.java:294)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 05:24:44.534   227   526 E NetworkStats: Caused by: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.requestSwapActiveStatsMapLocked(NetworkStatsFactory.java:187)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.readNetworkStatsDetail(NetworkStatsFactory.java:210)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsService.readNetworkStatsUidDetail(NetworkStatsService.java:2979)
+12-22 05:24:44.534   227   526 E NetworkStats: 	... 14 more
+12-22 05:24:44.534   227   526 E NetworkStats: Caused by: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.BpfNetMaps.maybeThrow(BpfNetMaps.java:406)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.BpfNetMaps.swapActiveStatsMap(BpfNetMaps.java:941)
+12-22 05:24:44.534   227   526 E NetworkStats: 	at android.net.connectivity.com.android.server.net.NetworkStatsFactory.requestSwapActiveStatsMapLocked(NetworkStatsFactory.java:185)
+12-22 05:24:44.534   227   526 E NetworkStats: 	... 16 more
+12-22 05:24:44.646  3408  3460 I Unity   : [21:24:44] [0] [1.2353] [Log] [Default] Waiting for asset packs to be valid
+12-22 05:24:44.646  3408  3460 I Unity   : [21:24:44] [0] [1.2355] [Log] [Default] Asset pack load successful.
+12-22 05:24:44.675   227   660 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 05:24:44.681  3408  3460 I Unity   : [21:24:44] [0] [1.2707] [Log] [Default] Loading addressables...
+12-22 05:24:44.772  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:44.773  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:44.773  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:44.773  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:44.773  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:44.773  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:44.775  3408  3456 I FLUXREC : fluxrec: attempt=3 base=0xf675d8cad000 domain=0xf67682209fc0 flag=0x0 cur=0xf6768220dea0
+12-22 05:24:44.786  3408  3501 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle
+12-22 05:24:44.803  3408  3502 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/bd72059a99462ed93239fbe64ffd730c.bundle
+12-22 05:24:44.829  3408  3497 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/490b8c961642e49683bed53c45d18d46.bundle
+12-22 05:24:44.838  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:44.840  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:44.840  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:44.840  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:44.840  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:44.840  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:44.846  3408  3460 E Unity   : [21:24:44] [0] [1.4345] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 05:24:44.846  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.846  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.846  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.846  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.846  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 05:24:44.846  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 05:24:44.846  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 05:24:44.846  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 05:24:44.846  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 05:24:44.851  3408  3460 E Unity   : [21:24:44] [0] [1.4360] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/bd72059a99462ed93239fbe64ffd730c.bundle'.
+12-22 05:24:44.851  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.851  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.851  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.851  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.851  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 05:24:44.851  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 05:24:44.851  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 05:24:44.851  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 05:24:44.851  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 05:24:44.852  3408  3460 E Unity   : [21:24:44] [0] [1.4406] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/490b8c961642e49683bed53c45d18d46.bundle'.
+12-22 05:24:44.852  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.852  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.852  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.852  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.852  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 05:24:44.852  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 05:24:44.852  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 05:24:44.852  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 05:24:44.852  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 05:24:44.879  3408  3507 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/a85f2b6f3d8c238d6dd0fb1d894c0228.bundle
+12-22 05:24:44.879  3408  3507 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/a1934a6b80d724fe3e38a467f9fb657a.bundle
+12-22 05:24:44.880  3408  3505 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/d3e6f12c881fd4019cda58fdd026b3e2.bundle
+12-22 05:24:44.880  3408  3499 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/741a9e25745e8ae99ccf431784786b7b.bundle
+12-22 05:24:44.909  3408  3460 E Unity   : [21:24:44] [0] [1.4767] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/a85f2b6f3d8c238d6dd0fb1d894c0228.bundle'.
+12-22 05:24:44.909  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.909  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.909  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.909  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.909  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 05:24:44.909  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 05:24:44.909  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 05:24:44.909  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 05:24:44.909  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 05:24:44.910  3408  3460 E Unity   : [21:24:44] [0] [1.4991] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/a1934a6b80d724fe3e38a467f9fb657a.bundle'.
+12-22 05:24:44.910  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.910  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.910  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.910  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.910  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 05:24:44.910  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 05:24:44.910  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 05:24:44.910  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 05:24:44.910  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 05:24:44.912  3408  3460 E Unity   : [21:24:44] [0] [1.5000] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/d3e6f12c881fd4019cda58fdd026b3e2.bundle'.
+12-22 05:24:44.912  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.912  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.912  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.912  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.912  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 05:24:44.912  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 05:24:44.912  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 05:24:44.912  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 05:24:44.912  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 05:24:44.918  3408  3502 E Unity   : Unable to open archive file: /data/user/0/com.AgainstGravity.RecRoom/files/pack/fb208f8499ac146afb04b188a5d65000.bundle
+12-22 05:24:44.925  3408  3460 E Unity   : [21:24:44] [0] [1.5014] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/741a9e25745e8ae99ccf431784786b7b.bundle'.
+12-22 05:24:44.925  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.925  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.925  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.925  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.925  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 05:24:44.925  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 05:24:44.925  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 05:24:44.925  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 05:24:44.925  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 05:24:44.934  3408  3460 E Unity   : [21:24:44] [0] [1.5229] [Error] [Unity | Error] RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/fb208f8499ac146afb04b188a5d65000.bundle'.
+12-22 05:24:44.934  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.934  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.934  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.934  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.934  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:CompleteBundleLoad(AssetBundle)
+12-22 05:24:44.934  3408  3460 E Unity   : UnityEngine.ResourceManagement.ResourceProviders.AssetBundleResource:WaitForCompletionHandler()
+12-22 05:24:44.934  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:WaitForCompletion()
+12-22 05:24:44.934  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle:WaitForCompletion()
+12-22 05:24:44.934  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:InvokeWaitFo
+12-22 05:24:44.935  3408  3460 E Unity   : [21:24:44] [0] [1.5236] [Error] [Unity | Error] OperationException : GroupOperation failed because one of its dependencies failed
+12-22 05:24:44.935  3408  3460 E Unity   : RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 05:24:44.935  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.935  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.935  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.935  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.935  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.GroupOperation:CompleteIfDependenciesComplete()
+12-22 05:24:44.935  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+12-22 05:24:44.935  3408  3460 E Unity   : DelegateList`1:Invoke(T)
+12-22 05:24:44.935  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeCompletionEvent()
+12-22 05:24:44.935  3408  3460 E Unity   : UnityEngine.ResourceManagement.R
+12-22 05:24:44.937  3408  3460 E Unity   : [21:24:44] [0] [1.5254] [Error] [Unity | Error] System.Exception: Dependency Exception ---> UnityEngine.ResourceManagement.Exceptions.OperationException: GroupOperation failed because one of its dependencies failed ---> UnityEngine.ResourceManagement.Exceptions.RemoteProviderException: RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 05:24:44.937  3408  3460 E Unity   : 
+12-22 05:24:44.937  3408  3460 E Unity   :    --- End of inner exception stack trace ---
+12-22 05:24:44.937  3408  3460 E Unity   :    --- End of inner exception stack trace ---
+12-22 05:24:44.937  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.937  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.937  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.937  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.937  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeExecute()
+12-22 05:24:44.937  3408  3460 E Unity   : UnityEngine.ResourceManagement.
+12-22 05:24:44.937  3408  3460 E Unity   : [21:24:44] [0] [1.5261] [Error] [Unity | Error] OperationException : Dependency operation failed with System.Exception: Dependency Exception ---> UnityEngine.ResourceManagement.Exceptions.OperationException: GroupOperation failed because one of its dependencies failed ---> UnityEngine.ResourceManagement.Exceptions.RemoteProviderException: RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 05:24:44.937  3408  3460 E Unity   : 
+12-22 05:24:44.937  3408  3460 E Unity   :    --- End of inner exception stack trace ---
+12-22 05:24:44.937  3408  3460 E Unity   :    --- End of inner exception stack trace ---.
+12-22 05:24:44.937  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.937  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.937  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.937  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 05:24:44.937  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperatio
+12-22 05:24:44.938  3408  3460 E Unity   : [21:24:44] [0] [1.5268] [Error] [Unity | Error] OperationException : ChainOperation failed because dependent operation failed
+12-22 05:24:44.938  3408  3460 E Unity   : OperationException : Dependency operation failed with System.Exception: Dependency Exception ---> UnityEngine.ResourceManagement.Exceptions.OperationException: GroupOperation failed because one of its dependencies failed ---> UnityEngine.ResourceManagement.Exceptions.RemoteProviderException: RemoteProviderException : Invalid path in AssetBundleProvider: '/data/user/0/com.AgainstGravity.RecRoom/files/pack/e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 05:24:44.938  3408  3460 E Unity   : 
+12-22 05:24:44.938  3408  3460 E Unity   :    --- End of inner exception stack trace ---
+12-22 05:24:44.938  3408  3460 E Unity   :    --- End of inner exception stack trace ---.
+12-22 05:24:44.938  3408  3460 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 05:24:44.938  3408  3460 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 05:24:44.938  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:set_OperationException(Exception)
+12-22 05:24:44.938  3408  3460 E Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Ex
+12-22 05:24:44.960  3408  3460 I Unity   : [21:24:44] [0] [1.5496] [Log] [Unity] useNewLightBinning = No
+12-22 05:24:45.070   227   660 D GameManagerService: No-op for attempt to set game state for non-game app: com.AgainstGravity.RecRoom
+12-22 05:24:45.071  3408  3460 E Unity   : Failed to read data for the AssetBundle 'e21aa9a7911a182c9e75c417d5477bbe.bundle'.
+12-22 05:24:45.071  3408  3460 E Unity   : Failed to read data for the AssetBundle 'bd72059a99462ed93239fbe64ffd730c.bundle'.
+12-22 05:24:45.071  3408  3460 E Unity   : Failed to read data for the AssetBundle '490b8c961642e49683bed53c45d18d46.bundle'.
+12-22 05:24:45.071  3408  3460 E Unity   : Failed to read data for the AssetBundle 'a85f2b6f3d8c238d6dd0fb1d894c0228.bundle'.
+12-22 05:24:45.071  3408  3460 E Unity   : Failed to read data for the AssetBundle 'a1934a6b80d724fe3e38a467f9fb657a.bundle'.
+12-22 05:24:45.072  3408  3460 E Unity   : Failed to read data for the AssetBundle 'd3e6f12c881fd4019cda58fdd026b3e2.bundle'.
+12-22 05:24:45.072  3408  3460 E Unity   : Failed to read data for the AssetBundle '741a9e25745e8ae99ccf431784786b7b.bundle'.
+12-22 05:24:45.072  3408  3460 E Unity   : Failed to read data for the AssetBundle 'fb208f8499ac146afb04b188a5d65000.bundle'.
+12-22 05:24:45.079  3408  3460 E Unity   : NullReferenceException: Object reference not set to an instance of an object.
+12-22 05:24:45.079  3408  3460 E Unity   :   at RecRoomGameRoot.BBMMZLGROJM () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 05:24:45.079  3408  3460 E Unity   :   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 05:24:45.079  3408  3460 E Unity   :   at RecRoomGameRoot.BBMMZLGROJM () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 05:24:45.079  3408  3460 E Unity   :   at RecRoomGameRoot.CTLJOVZUDVC () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 05:24:45.079  3408  3460 E Unity   :   at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 05:24:45.079  3408  3460 E Unity   :   at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 05:24:45.079  3408  3460 E Unity   :   at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Thre
+12-22 05:24:45.840  3408  3456 I FLUXREC : fluxrec: attempt=4 base=0xf675d8cad000 domain=0xf67682209fc0 flag=0x0 cur=0xf6768220dea0
+12-22 05:24:45.895  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:45.896  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:45.896  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:45.896  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:45.896  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:45.896  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:46.291   227   274 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(305): Inappropriate ioctl for device
+12-22 05:24:46.305   825   825 D CarrierSvcBindHelper: onPackageModified: com.AgainstGravity.RecRoom
+12-22 05:24:46.897  3408  3456 I FLUXREC : fluxrec: attempt=5 base=0xf675d8cad000 domain=0xf67682209fc0 flag=0x0 cur=0xf6768220dea0
+12-22 05:24:46.956  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:46.957  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:46.957  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:46.957  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:46.957  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:46.957  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:47.958  3408  3456 I FLUXREC : fluxrec: attempt=6 base=0xf675d8cad000 domain=0xf67682209fc0 flag=0x0 cur=0xf6768220dea0
+12-22 05:24:48.012  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:48.014  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:48.014  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:48.014  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:48.014  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:48.014  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:49.014  3408  3456 I FLUXREC : fluxrec: attempt=7 base=0xf675d8cad000 domain=0xf67682209fc0 flag=0x0 cur=0xf6768220dea0
+12-22 05:24:49.078  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:49.079  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:49.079  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:49.079  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:49.079  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:49.079  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:50.135  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:50.136  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:50.136  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:50.136  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:50.136  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:50.136  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:51.192  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:51.193  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:51.193  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:51.193  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:51.193  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:51.193  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:52.248  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:52.250  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:52.250  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:52.250  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:52.250  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:52.250  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:53.305  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:53.306  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:53.306  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:53.306  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:53.306  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:53.306  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:54.361  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:54.363  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:54.363  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:54.363  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:54.363  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:54.363  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:55.421  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:55.422  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:55.422  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:55.422  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:55.422  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:55.422  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:56.477  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:56.479  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:56.479  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:56.479  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:56.479  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:56.479  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:57.538  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:57.539  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:57.539  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:57.539  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:57.539  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:57.539  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:58.605  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:58.606  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:58.606  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:58.606  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:58.606  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:58.606  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:24:59.661  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:24:59.662  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:24:59.662  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:24:59.662  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:24:59.662  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:24:59.662  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:00.717  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:00.718  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:00.718  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:00.718  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:00.718  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:00.718  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:01.777  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:01.779  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:01.779  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:01.779  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:01.779  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:01.779  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:01.803  1175  1790 W ModernMediaScanner: Failed to apply ContentProviderOperation(type=insert uri=content://media/internal/file values={instance_id=null, compilation=null, disc_number=null, duration=null, album_artist=null, description=null, resolution=1280×720, orientation=null, artist=null, author=null, height=720, is_drm=0, date_modified=1716823333, writer=null, composer=null, _modifier=3, datetaken=null, mime_type=image/png, bitrate=null, cd_track_number=null, xmp=[], year=null, _data=/data/local/tmp/s1.png, _size=5336, album=null, genre=null, title=s1, width=1280, document_id=null, capture_framerate=null, _special_format=0, num_tracks=null, original_document_id=null, media_type=1} exceptionAllowed)
+12-22 05:25:01.803  1175  1790 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/s1.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-22 05:25:02.779  3408  3456 I FLUXREC : fluxrec: attempt=20 base=0xf675d8cad000 domain=0xf67682209fc0 flag=0x0 cur=0xf6768220dea0
+12-22 05:25:02.834  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:02.835  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:02.835  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:02.835  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:02.835  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:02.835  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:03.891  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:03.892  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:03.892  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:03.892  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:03.892  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:03.892  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:04.948  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:04.949  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:04.949  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:04.949  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:04.949  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:04.949  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:06.007  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:06.009  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:06.009  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:06.009  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:06.009  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:06.009  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:07.065  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:07.066  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:07.066  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:07.066  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:07.066  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:07.066  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:08.121  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:08.122  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:08.122  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:08.122  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:08.122  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:08.122  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:09.177  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:09.178  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:09.178  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:09.178  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:09.178  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:09.178  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:10.234  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:10.235  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:10.235  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:10.235  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:10.235  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:10.236  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:11.291  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:11.293  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:11.293  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:11.293  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:11.293  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:11.293  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:12.355  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:12.357  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:12.357  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:12.357  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:12.357  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:12.357  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:13.419  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:13.420  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:13.420  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:13.420  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:13.420  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:13.420  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:14.475  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:14.476  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:14.476  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:14.476  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:14.476  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:14.476  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:15.530  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:15.531  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:15.531  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:15.531  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:15.531  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:15.531  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:16.586  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:16.587  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:16.587  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:16.587  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:16.587  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:16.587  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:17.641  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:17.642  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:17.642  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:17.642  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:17.642  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:17.642  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:18.695  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:18.697  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:18.697  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:18.697  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:18.697  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:18.697  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:19.751  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:19.752  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:19.752  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:19.752  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:19.752  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:19.752  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:20.806  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:20.808  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:20.808  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:20.808  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:20.808  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:20.808  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:21.862  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:21.863  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:21.863  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:21.863  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:21.863  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:21.863  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:22.918  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:22.919  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:22.920  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:22.920  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:22.920  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:22.920  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:23.920  3408  3456 I FLUXREC : fluxrec: attempt=40 base=0xf675d8cad000 domain=0xf67682209fc0 flag=0x0 cur=0xf6768220dea0
+12-22 05:25:23.983  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:23.984  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:23.984  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:23.984  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:23.984  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:23.984  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:25.041  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:25.042  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:25.042  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:25.042  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:25.042  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:25.042  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:26.098  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:26.099  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:26.099  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:26.099  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:26.099  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:26.099  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:27.114  1175  1790 W ModernMediaScanner: Failed to apply ContentProviderOperation(type=insert uri=content://media/internal/file values={instance_id=null, compilation=null, disc_number=null, duration=null, album_artist=null, description=null, resolution=1280×720, orientation=null, artist=null, author=null, height=720, is_drm=0, date_modified=1716823333, writer=null, composer=null, _modifier=3, datetaken=null, mime_type=image/png, bitrate=null, cd_track_number=null, xmp=[], year=null, _data=/data/local/tmp/s2.png, _size=5336, album=null, genre=null, title=s2, width=1280, document_id=null, capture_framerate=null, _special_format=0, num_tracks=null, original_document_id=null, media_type=1} exceptionAllowed)
+12-22 05:25:27.114  1175  1790 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/s2.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-22 05:25:27.159  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:27.163  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:27.163  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:27.163  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:27.163  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:27.163  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:28.220  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:28.222  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:28.222  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:28.222  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:28.222  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:28.222  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:29.276  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:29.277  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:29.277  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:29.277  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:29.277  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:29.277  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:30.340  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:30.341  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:30.341  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:30.341  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:30.341  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:30.341  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:31.404  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:31.406  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:31.406  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:31.406  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:31.406  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:31.406  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:32.460  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:32.461  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:32.461  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:32.461  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:32.461  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:32.461  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:33.518  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:33.520  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:33.520  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:33.520  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:33.520  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:33.520  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:34.573  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:34.575  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:34.575  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:34.575  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:34.575  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:34.575  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:35.630  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:35.631  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:35.631  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:35.631  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:35.631  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:35.631  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:36.687  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:36.688  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:36.688  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:36.688  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:36.688  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:36.688  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:37.749  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:37.750  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:37.750  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:37.750  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:37.750  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:37.750  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:38.606   179   518 I doh::connection::driver: H3Driver: Timer expired on network 100
+12-22 05:25:38.606   179   518 I doh::connection::driver: Connection 554effed537d4e8a936aa2ec2994b271872a492b closed on network 100, peer_error=None
+12-22 05:25:38.607   179   518 W doh::connection: Connection driver returns some Err: Closed
+12-22 05:25:38.813  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:38.814  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:38.814  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:38.814  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:38.814  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:38.814  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:39.868  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:39.870  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:39.870  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:39.870  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:39.870  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:39.870  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:40.933  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:40.934  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:40.934  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:40.934  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:40.934  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:40.934  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 05:25:41.989  3408  3456 I FLUXREC : fluxrec: scan classes=61264 manager=0xf6758537e700 send=0xf6758a2453f0 urifield=0xf6758a24d718 uriclass=0xf67580260060 tostr=0xf6758d866dd0 ctor=0xf6758d865a90 photon=0x0
+12-22 05:25:41.990  3408  3456 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf675f01daa58
+12-22 05:25:41.990  3408  3456 I FLUXREC : hook: target=0xf675f01daa58 module=/data/app/~~4vn-3cSxSfCVN7PWD6fmWw==/com.AgainstGravity.RecRoom-mf3iJYNju3tZ978y1Rz-0w==/lib/arm64/libil2cpp.so base=0xf675d8cad000 words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 05:25:41.990  3408  3456 E FLUXREC : hook: pc-relative instruction 3 (90020dd3), not patching 0xf675f01daa58
+12-22 05:25:41.990  3408  3456 E FLUXREC : hook failed for BestHTTP.HTTPManager.SendRequest at 0xf675f01daa58
+12-22 05:25:41.990  3408  3456 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
