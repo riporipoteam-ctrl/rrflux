@@ -1,0 +1,27 @@
+worker_ip=104.21.17.32
+---hosts-after
+127.0.0.1       localhost
+::1             ip6-localhost
+            104.21.17.32 ns.ripo-ripoteam.workers.dev
+---hosts-log
+---ping-name
+PING ns.ripo-ripoteam.workers.dev (104.21.17.32) 56(84) bytes of data.
+
+--- ns.ripo-ripoteam.workers.dev ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+
+---ndc
+gw=
+400 0 createPhysicalNetwork() failed (File exists)
+200 0 success
+200 0 success
+500 0 Command not recognized
+200 0 success
+---ping-after
+PING ns.ripo-ripoteam.workers.dev (104.21.17.32) 56(84) bytes of data.
+
+--- ns.ripo-ripoteam.workers.dev ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+
+Active default network: 100
+  NetworkAgentInfo{network{100}  handle{432902426637}  ni{Ethernet CONNECTED extra: 52:7a:82:d5:cf:d1} created=2026-12-22T03:44:27.251Z Score(Policies : EVER_EVALUATED&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0)  created 478135 firstValidated 478529 lastValidated 478529  lp{{InterfaceName: eth0 LinkAddresses: [ fe80::e64a:dea4:c0b7:aa95/64,172.17.0.2/16 ] DnsAddresses: [ /8.8.8.8 ] UsePrivateDns: true ValidatedPrivateDnsAddresses: [8.8.8.8] Domains: null MTU: 0 TcpBufferSizes: 524288,1048576,3145728,524288,1048576,2097152 Routes: [ fe80::/64 -> :: eth0 mtu 0,172.17.0.0/16 -> 0.0.0.0 eth0 mtu 0,0.0.0.0/0 -> 172.17.0.1 eth0 mtu 0 ]}}  nc{[ Transports: ETHERNET Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED LinkUpBandwidth>=100000Kbps LinkDnBandwidth>=100000Kbps Specifier: <EthernetNetworkSpecifier (eth0)> UnderlyingNetworks: Null]}  factorySerialNumber=1}

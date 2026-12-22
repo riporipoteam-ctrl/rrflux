@@ -1,0 +1,76 @@
+after_pid=
+12-22 03:44:47.676   777  1008 E TcpSocketTracker: Expect to get family 10 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:44:47.676   777  1008 E TcpSocketTracker: Expect to get family 2 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:44:57.275   178   188 E TcpSocketMonitor: Failed to poll TCP socket info: No such file or directory
+12-22 03:45:01.783  2010  2011 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=6:7:8:9 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=6 --zip-location=/data/app/~~SCKWmkaz0L2jLySQi9TX3w==/com.AgainstGravity.RecRoom-cDCFEFEs6W6qFpOqmr9iRA==/base.apk --oat-fd=7 --oat-location=/data/app/~~SCKWmkaz0L2jLySQi9TX3w==/com.AgainstGravity.RecRoom-cDCFEFEs6W6qFpOqmr9iRA==/oat/arm64/base.odex --output-vdex-fd=8 --swap-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~SCKWmkaz0L2jLySQi9TX3w==/com.AgainstGravity.RecRoom-cDCFEFEs6W6qFpOqmr9iRA== --instruction-set=arm64 --instruction-set-features=default --instruction-set-variant=generic --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xdeny-art-apex-data-files --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-22 03:45:01.802  2012  2012 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=6 --zip-location=/data/app/~~SCKWmkaz0L2jLySQi9TX3w==/com.AgainstGravity.RecRoom-cDCFEFEs6W6qFpOqmr9iRA==/base.apk --oat-fd=7 --oat-location=/data/app/~~SCKWmkaz0L2jLySQi9TX3w==/com.AgainstGravity.RecRoom-cDCFEFEs6W6qFpOqmr9iRA==/oat/arm64/base.odex --output-vdex-fd=8 --swap-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~SCKWmkaz0L2jLySQi9TX3w==/com.AgainstGravity.RecRoom-cDCFEFEs6W6qFpOqmr9iRA== --instruction-set=arm64 --instruction-set-features=default --instruction-set-variant=generic --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xdeny-art-apex-data-files --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-22 03:45:01.802  2012  2012 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=8 --class-loader-context=PCL[] --classpath-dir=/data/app/~~SCKWmkaz0L2jLySQi9TX3w==/com.AgainstGravity.RecRoom-cDCFEFEs6W6qFpOqmr9iRA== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:2026032301,app-version-code:23925262,art-version:-1
+12-22 03:45:02.262   178   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=19 sent=24 lost=0 retrans=0 sent_bytes=1762 recv_bytes=8998 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=97, peer_streams_left_uni=99
+12-22 03:45:02.262   178   523 I doh::connection::driver: Handled DNS request: stream ID 12, network 100, stream_capacity=Ok(11829)
+12-22 03:45:02.265   178   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=19 sent=25 lost=0 retrans=0 sent_bytes=1964 recv_bytes=8998 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=96, peer_streams_left_uni=99
+12-22 03:45:02.265   178   523 I doh::connection::driver: Handled DNS request: stream ID 16, network 100, stream_capacity=Ok(11658)
+12-22 03:45:02.265   178   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=19 sent=26 lost=0 retrans=0 sent_bytes=2166 recv_bytes=8998 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=95, peer_streams_left_uni=99
+12-22 03:45:02.265   178   523 I doh::connection::driver: Handled DNS request: stream ID 20, network 100, stream_capacity=Ok(11488)
+12-22 03:45:07.696   777  1008 E TcpSocketTracker: Expect to get family 10 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:45:07.696   777  1008 E TcpSocketTracker: Expect to get family 2 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:45:23.118  4891  4891 I FluxGOT : unity fixups base=0xfa839ab1b000 mprotect=0 ok=200 bad=0 total=200
+12-22 03:45:23.118  4891  4891 I FluxGOT : datafix n=19 base=0xfa839ab1b000 mprotect=0
+12-22 03:45:23.120  4891  4891 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffec5dde80 b=1
+12-22 03:45:23.157  4891  4891 I FluxGOT : il2cpp fixups base=0xfa83638a2000 mprotect=0 ok=200 bad=0 total=200
+12-22 03:45:23.157  4891  4891 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xffffec5dde80 b=1
+12-22 03:45:23.302   231   251 I ActivityTaskManager: Displayed com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity for user 0: +272ms
+12-22 03:45:23.394  4891  4924 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 03:45:25.881   777   798 E DeviceConfigUtils: 	at com.android.networkstack.tethering.util.DeviceConfigUtils.resolveTetheringModuleVersion(DeviceConfigUtils.java:249)
+12-22 03:45:25.949   612   676 V WindowManagerShell: Display is changing, resolve the animation hint.
+12-22 03:45:26.116  4891  4921 I FLUXREC : fluxrec: attempt=0 bound=1 domain=0x2904
+12-22 03:45:26.116  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:27.116  4891  4921 I FLUXREC : fluxrec: attempt=1 bound=1 domain=0x2904
+12-22 03:45:27.116  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:27.275   178   188 E TcpSocketMonitor: Failed to poll TCP socket info: No such file or directory
+12-22 03:45:27.698   777  1008 E TcpSocketTracker: Expect to get family 10 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:45:27.698   777  1008 E TcpSocketTracker: Expect to get family 2 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:45:28.117  4891  4921 I FLUXREC : fluxrec: attempt=2 bound=1 domain=0x2904
+12-22 03:45:28.117  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:29.117  4891  4921 I FLUXREC : fluxrec: attempt=3 bound=1 domain=0x2904
+12-22 03:45:29.117  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:30.117  4891  4921 I FLUXREC : fluxrec: attempt=4 bound=1 domain=0x2904
+12-22 03:45:30.117  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:30.414   178   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=26 sent=33 lost=0 retrans=0 sent_bytes=2553 recv_bytes=11294 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=94, peer_streams_left_uni=99
+12-22 03:45:30.414   178   523 I doh::connection::driver: Handled DNS request: stream ID 24, network 100, stream_capacity=Ok(11829)
+12-22 03:45:30.440  4891  5029 D TrafficStats: tagSocket(154) with statsTag=0x8001, statsUid=-1
+12-22 03:45:31.118  4891  4921 I FLUXREC : fluxrec: attempt=5 bound=1 domain=0x2904
+12-22 03:45:31.118  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:32.118  4891  4921 I FLUXREC : fluxrec: attempt=6 bound=1 domain=0x2904
+12-22 03:45:32.118  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:32.449   178   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=28 sent=36 lost=0 retrans=0 sent_bytes=2817 recv_bytes=12049 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=93, peer_streams_left_uni=99
+12-22 03:45:32.449   178   523 I doh::connection::driver: Handled DNS request: stream ID 28, network 100, stream_capacity=Ok(11828)
+12-22 03:45:32.482   178   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=28 sent=37 lost=0 retrans=0 sent_bytes=3020 recv_bytes=12049 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=92, peer_streams_left_uni=99
+12-22 03:45:32.482   178   523 I doh::connection::driver: Handled DNS request: stream ID 32, network 100, stream_capacity=Ok(11657)
+12-22 03:45:32.525  4891  5174 D TrafficStats: tagSocket(170) with statsTag=0xffffffff, statsUid=-1
+12-22 03:45:32.525  4891  5181 D TrafficStats: tagSocket(176) with statsTag=0xffffffff, statsUid=-1
+12-22 03:45:32.625  4891  5174 D Singular: SLSingularDeviceIdentifier [worker] - /resolve request successful
+12-22 03:45:32.718   178   523 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=33 sent=42 lost=0 retrans=0 sent_bytes=3346 recv_bytes=13596 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=91, peer_streams_left_uni=99
+12-22 03:45:32.718   178   523 I doh::connection::driver: Handled DNS request: stream ID 36, network 100, stream_capacity=Ok(11830)
+12-22 03:45:33.118  4891  4921 I FLUXREC : fluxrec: attempt=7 bound=1 domain=0x2904
+12-22 03:45:33.118  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:33.137  4891  4924 E Unity   : [19:45:33] [17] [8.2639] [Error] [Unity | Error] [RecNet.Features.NameServer] RecNet name server query failed (error code: summer): Could not resolve host 'ns.rec.net'
+12-22 03:45:34.119  4891  4921 I FLUXREC : fluxrec: attempt=8 bound=1 domain=0x2904
+12-22 03:45:34.119  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:34.608  4891  4924 E Unity   : [19:45:34] [26] [9.7339] [Error] [Unity | Error] [Platform.BootSequence] RecNet.RecNetUserFriendlyException: Failed to connect to RecNet (error code: summer)
+12-22 03:45:34.608  4891  4924 E Unity   :   at RecNet.Core.IHOSDHHNTXM (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 03:45:35.119  4891  4921 I FLUXREC : fluxrec: attempt=9 bound=1 domain=0x2904
+12-22 03:45:35.120  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:36.120  4891  4921 I FLUXREC : fluxrec: attempt=10 bound=1 domain=0x2904
+12-22 03:45:36.120  4891  4921 I FLUXREC : fluxrec: InstallHooks start classes=0
+12-22 03:45:36.347   612   676 V WindowManagerShell: Display is changing, resolve the animation hint.
+12-22 03:45:36.348   777   798 E DeviceConfigUtils: 	at com.android.networkstack.tethering.util.DeviceConfigUtils.resolveTetheringModuleVersion(DeviceConfigUtils.java:249)
+12-22 03:45:47.702   777  1008 E TcpSocketTracker: Expect to get family 10 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:45:47.702   777  1008 E TcpSocketTracker: Expect to get family 2 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:45:57.285   178   188 E TcpSocketMonitor: Failed to poll TCP socket info: No such file or directory
+12-22 03:46:07.725   777  1008 E TcpSocketTracker: Expect to get family 10 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:46:07.725   777  1008 E TcpSocketTracker: Expect to get family 2 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:46:27.286   178   188 E TcpSocketMonitor: Failed to poll TCP socket info: No such file or directory
+12-22 03:46:27.731   777  1008 E TcpSocketTracker: Expect to get family 10 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:46:27.732   777  1008 E TcpSocketTracker: Expect to get family 2 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:46:47.757   777  1008 E TcpSocketTracker: Expect to get family 10 SOCK_DIAG_BY_FAMILY message but get 2
+12-22 03:46:47.757   777  1008 E TcpSocketTracker: Expect to get family 2 SOCK_DIAG_BY_FAMILY message but get 2
