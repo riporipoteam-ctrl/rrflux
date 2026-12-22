@@ -1,0 +1,69 @@
+name: Agent phone gotfix56 fix gotfix55 workflow yaml
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix56.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Reindent literal smali lines inside gotfix55 yaml block scalar
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          p = '.github/workflows/agent-phone-gotfix55.yml'
+          s = open(p).read()
+          lines = s.split('\n')
+          out = []
+          inside = False
+          changed = 0
+          for ln in lines:
+              if not inside and re.match(r"^ {10}(new_report|new_invoke|new_expired) = '''", ln):
+                  inside = True
+                  out.append(ln)
+                  if not ln.rstrip().endswith("'''"):
+                      continue
+              elif inside:
+                  if not ln.strip():
+                      out.append(ln)
+                  elif ln.startswith('          '):
+                      out.append(ln)
+                  else:
+                      out.append('          ' + ln)
+                      changed += 1
+                  if ln.rstrip().endswith("'''") and not ln.lstrip().startswith('new_'):
+                      inside = False
+              else:
+                  out.append(ln)
+          open(p, 'w').write('\n'.join(out))
+          print('reindented', changed)
+          try:
+              import yaml
+              yaml.safe_load(open(p).read())
+              print('yaml ok')
+          except ModuleNotFoundError:
+              print('yaml module missing, skip validate')
+          PY
+          git diff --stat
+      - name: Commit fixed workflow
+        run: |
+          set -euo pipefail
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add .github/workflows/agent-phone-gotfix55.yml
+          if git diff --cached --quiet; then echo no-change; exit 0; fi
+          git commit -m 'Fix gotfix55 workflow yaml indentation for signin smali patch'
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
