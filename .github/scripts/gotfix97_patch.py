@@ -5,16 +5,16 @@ def replace_between(start_marker, end_marker, new_text):
     global s
     a = s.find(start_marker)
     if a < 0:
-        raise SystemExit('start missing ' + start_marker[:40])
+        sys.exit('start missing ' + start_marker[:40])
     b = s.find(end_marker, a + len(start_marker))
     if b < 0:
-        raise SystemExit('end missing ' + end_marker[:40])
+        sys.exit('end missing ' + end_marker[:40])
     s = s[:a] + new_text + s[b:]
 
 def rep(old, new):
     global s
     if old not in s:
-        raise SystemExit('anchor missing: ' + repr(old[:80]))
+        sys.exit('anchor missing: ' + repr(old[:80]))
     s = s.replace(old, new, 1)
 
 rep('using HttpSend = void *(*)(void *);', 'using HttpSend = void *(*)(void *, void *);')
@@ -41,6 +41,7 @@ rep('        uri_field = find_field(request_class, nullptr, "System.Uri");',
 
 new_hook = r'''static bool fluxrec_path_exists(const char *path) { return access(path, F_OK) == 0; }
 static void *fluxrec_hold_uri = nullptr;
+static void *fluxrec_pending_exc = nullptr;
 void *req_state_field = nullptr;
 void *req_response_field = nullptr;
 void *req_exception_field = nullptr;
@@ -50,7 +51,7 @@ static std::string fluxrec_read_string_loose(void *value) {
     const auto *raw = static_cast<const uint8_t *>(value);
     int32_t length = *reinterpret_cast<const int32_t *>(raw + 0x10);
     if (length <= 0) return {};
-    if (length > 600) length = 600;
+    if (length > 700) length = 700;
     const auto *chars = reinterpret_cast<const uint16_t *>(raw + 0x14);
     std::string out;
     out.reserve(static_cast<size_t>(length));
@@ -85,11 +86,20 @@ static void fluxrec_log_exception(void *exc) {
             std::string sval = fluxrec_read_string_loose(sv);
             if (!sval.empty()) LOGI("fluxrec: watch exc %s.%s=[%s]", en ? en : "?", fn ? fn : "?", sval.c_str());
         }
+        if (!api.class_get_parent) break;
+        ek = api.class_get_parent(ek);
+    }
+}
+
+static void fluxrec_log_exc_methods(void *exc) {
+    if (!exc) return;
+    void *ek = api.object_get_class(exc);
+    for (int depth = 0; ek && depth < 8; ++depth) {
         void *miter = nullptr;
         while (const void *m = api.class_get_methods(ek, &miter)) {
             const char *mn = api.method_get_name(m);
             if (!mn || api.method_get_param_count(m) != 0) continue;
-            if (strcmp(mn, "get_Message") == 0 || strcmp(mn, "ToString") == 0) {
+            if (strcmp(mn, "get_Message") == 0 || strcmp(mn, "ToString") == 0 || strcmp(mn, "get_StackTrace") == 0) {
                 void *ex2 = nullptr;
                 void *s2 = api.runtime_invoke(m, exc, nullptr, &ex2);
                 std::string msg = ex2 ? std::string("<invoke-exc>") : fluxrec_read_string_loose(s2);
@@ -106,10 +116,6 @@ static void *fluxrec_watch_thread(void *a) {
     FluxWatch *w = reinterpret_cast<FluxWatch *>(a);
     void *req = w->req;
     delete w;
-    if (api.thread_attach && api.domain_get) {
-        void *dom = api.domain_get();
-        if (dom) api.thread_attach(dom);
-    }
     int last = -99;
     for (int i = 0; i < 160; ++i) {
         long long v = 0;
@@ -130,12 +136,18 @@ static void *fluxrec_watch_thread(void *a) {
         if (scf) { long long c = -1; api.field_get_value(resp, scf, &c); code = static_cast<int>(c); }
     }
     LOGI("fluxrec: watch done req=%p state=%d resp=%p status=%d exc=%p", req, last, resp, code, exc);
-    if (exc) fluxrec_log_exception(exc);
+    if (exc) { fluxrec_log_exception(exc); fluxrec_pending_exc = exc; }
     return nullptr;
 }
 
 void *hook_http_send(void *request, void *method) {
     bool redirected = false;
+    if (fluxrec_pending_exc) {
+        void *pe = fluxrec_pending_exc;
+        fluxrec_pending_exc = nullptr;
+        LOGI("fluxrec: pending exc=%p now log methods on caller thread", pe);
+        fluxrec_log_exc_methods(pe);
+    }
     if (request) {
         void *rk = api.object_get_class(request);
         const char *rn = rk ? api.class_get_name(rk) : nullptr;
@@ -195,4 +207,4 @@ void *hook_http_send(void *request, void *method) {
 replace_between('static bool fluxrec_path_exists(const char *path)', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix99 v3 exc type fields methods')
+print('patched gotfix99 v4 no attach; fields in watch, methods on next caller')
