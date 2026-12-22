@@ -1,16 +1,20 @@
-config: {"observe_shots": 2, "observe_interval": 2, "actions": [{"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 1}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 1}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 1}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 1}, {"do": "keyevent", "code": 4}, {"do": "sleep", "seconds": 1}, {"do": "tap", "x": 916, "y": 590}], "after_actions_sleep": 8, "tail_shots": 6, "tail_interval": 6}
-pid=4821
-OCR[0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
-OCR[1]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+config: {"observe_shots": 2, "observe_interval": 2, "actions": [{"do": "shell", "cmd": "ime list -s; settings get secure default_input_method; dumpsys window | grep -E 'mCurrentFocus|mInputMethodTarget' | head -5"}, {"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 3}, {"do": "shot", "tag": "kbd1"}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 2}, {"do": "shot", "tag": "typed1"}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 2}, {"do": "shot", "tag": "kbd2"}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 2}, {"do": "shot", "tag": "typed2"}, {"do": "keyevent", "code": 4}, {"do": "sleep", "seconds": 2}, {"do": "shot", "tag": "posthide"}, {"do": "tap", "x": 916, "y": 590}, {"do": "sleep", "seconds": 6}], "after_actions_sleep": 6, "tail_shots": 4, "tail_interval": 6}
+pid=4785
+OCR[0]: Failed@399,500 | to@574,501 | RecNet@632,500 | (error@710,502 | code:@777,500 | Summer)@864,502 | |@640,578
+OCR[1]: Failed@399,500 | to@450,501 | connect@512,501 | to@574,501 | RecNet@632,501 | (error.@710,502 | code:@777,500 | summer)@864,502 | Sai@702,592
+SH[ime list -s; settings get secure default_input_method; dumpsys window | grep -E 'mCurrentFocus|mInputMethodTarget' | head -5] => com.android.inputmethod.latin/.LatinIME | com.android.inputmethod.latin/.LatinIME |   mCurrentFocus=Window{5355e71 u0 com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity}
 TAP 760,214
+OCR[kbd1]: Failed@399,500 | to@574,501 | RecNet@632,500 | (error.code:@743,502 | summer)@864,502 | Sa@702,592
 TYPE fluxrec193
+OCR[typed1]: Failed@399,500 | to@449,501 | connect@512,501 | to@574,501 | RecNet@632,500 | (error@710,502 | code:@777,500 | summer)@864,502 | Sal@702,592
 TAP 735,298
+OCR[kbd2]: Failed@399,500 | to@574,501 | RecNet@632,500 | (error.code:@743,502 | summer)@864,502 | Sails@702,592
 TYPE fluxrec1234
+OCR[typed2]: Failed@399,500 | to@449,501 | connect@512,501 | to@574,501 | RecNet@632,501 | (error@710,502 | code:@777,500 | summer)@864,502 | Sal@702,592
+OCR[posthide]: Failed@399,500 | to@574,501 | RecNet@632,501 | (error.@710,502 | code;@777,500 | summer)@864,502 | a@709,578
 TAP 916,590
-OCR[a0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
-OCR[a1]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
-OCR[a2]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
-OCR[a3]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
-OCR[a4]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
-OCR[a5]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
-pid_end=4821
+OCR[a0]: Failed@399,500 | to@449,501 | connect@512,501 | to@574,501 | RecNet@632,501 | (error@710,502 | code:@777,500 | summer)@864,502 | Sal@702,592
+OCR[a1]: Failed@399,500 | to@574,501 | RecNet@632,500 | summer)@864,502 | ai@717,592
+OCR[a2]: Failed@399,500 | to@450,501 | connect@512,501 | to@574,501 | RecNet@632,501 | (error.code:@743,502 | summer)@864,502 | als@712,592
+OCR[a3]: Failed@399,500 | to@449,501 | connect@512,501 | to@574,501 | RecNet@632,501 | (error@710,502 | code:@777,500 | summer)@864,502 | Sal@702,592
+pid_end=4785
