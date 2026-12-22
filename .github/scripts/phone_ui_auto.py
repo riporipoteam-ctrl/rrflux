@@ -118,6 +118,12 @@ def run_action(action, words):
         sh('input keyevent %s' % action['code'])
     elif kind == 'sleep':
         time.sleep(float(action.get('seconds', 1)))
+    elif kind == 'shot':
+        snapshot(str(action.get('tag', 'shot')))
+    elif kind == 'shell':
+        cmd = action['cmd']
+        out = sh(cmd)
+        log('SH[%s] => %s' % (cmd, out.strip().replace('\n', ' | ')[:800]))
     else:
         log('unknown action %s' % kind)
 
