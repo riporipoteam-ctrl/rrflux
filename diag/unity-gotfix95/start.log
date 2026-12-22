@@ -2,6 +2,6 @@ Starting: Intent { cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.Goo
 Status: ok
 LaunchState: COLD
 Activity: com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity
-TotalTime: 1364
-WaitTime: 1368
+TotalTime: 244
+WaitTime: 247
 Complete
