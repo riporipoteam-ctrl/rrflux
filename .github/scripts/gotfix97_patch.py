@@ -63,21 +63,38 @@ static std::string fluxrec_read_string_loose(void *value) {
     return out;
 }
 
+typedef const void *(*FluxClassGetType)(void *);
+
 static void fluxrec_log_exception(void *exc) {
     if (!exc) return;
+    FluxClassGetType cgt = reinterpret_cast<FluxClassGetType>(dlsym(il2cpp_handle, "il2cpp_class_get_type"));
     void *ek = api.object_get_class(exc);
-    for (int depth = 0; ek && depth < 6; ++depth) {
+    for (int depth = 0; ek && depth < 8; ++depth) {
         const char *en = api.class_get_name(ek);
         const char *ens = api.class_get_namespace(ek);
-        LOGI("fluxrec: watch exc cls[%d]=%s.%s", depth, ens ? ens : "", en ? en : "?");
+        std::string tname = cgt ? type_name(cgt(ek)) : std::string();
+        LOGI("fluxrec: watch exc cls[%d]=%s.%s type=[%s]", depth, ens ? ens : "", en ? en : "?", tname.c_str());
         void *fiter = nullptr;
         while (void *fld = api.class_get_fields(ek, &fiter)) {
-            if (type_name(api.field_get_type(fld)).find("System.String") == std::string::npos) continue;
             const char *fn = api.field_get_name(fld);
+            std::string ft = type_name(api.field_get_type(fld));
+            LOGI("fluxrec: watch exc field %s.%s type=%s", en ? en : "?", fn ? fn : "?", ft.c_str());
+            if (ft.find("String") == std::string::npos) continue;
             void *sv = nullptr;
             api.field_get_value(exc, fld, &sv);
             std::string sval = fluxrec_read_string_loose(sv);
             if (!sval.empty()) LOGI("fluxrec: watch exc %s.%s=[%s]", en ? en : "?", fn ? fn : "?", sval.c_str());
+        }
+        void *miter = nullptr;
+        while (const void *m = api.class_get_methods(ek, &miter)) {
+            const char *mn = api.method_get_name(m);
+            if (!mn || api.method_get_param_count(m) != 0) continue;
+            if (strcmp(mn, "get_Message") == 0 || strcmp(mn, "ToString") == 0) {
+                void *ex2 = nullptr;
+                void *s2 = api.runtime_invoke(m, exc, nullptr, &ex2);
+                std::string msg = ex2 ? std::string("<invoke-exc>") : fluxrec_read_string_loose(s2);
+                LOGI("fluxrec: watch exc invoke %s=[%s] ex2=%p", mn, msg.c_str(), ex2);
+            }
         }
         if (!api.class_get_parent) break;
         ek = api.class_get_parent(ek);
@@ -89,6 +106,10 @@ static void *fluxrec_watch_thread(void *a) {
     FluxWatch *w = reinterpret_cast<FluxWatch *>(a);
     void *req = w->req;
     delete w;
+    if (api.thread_attach && api.domain_get) {
+        void *dom = api.domain_get();
+        if (dom) api.thread_attach(dom);
+    }
     int last = -99;
     for (int i = 0; i < 160; ++i) {
         long long v = 0;
@@ -174,4 +195,4 @@ void *hook_http_send(void *request, void *method) {
 replace_between('static bool fluxrec_path_exists(const char *path)', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix99 v2 log exception message')
+print('patched gotfix99 v3 exc type fields methods')
