@@ -34,7 +34,7 @@ jobs:
                      'day_2026-12-21': ('2026-12-20T23:00:00+00:00','2026-12-21T23:00:00+00:00')}
           out = {}
           for wname,(a,b) in windows.items():
-              for gb in ['$metadata.trigger', '$workers.event.request.url', '$metadata.url']:
+              for gb in ['$metadata.type', '$metadata.messageTemplate', '$metadata.transactionName', '$metadata.message']:
                   body = {'queryId': 'paths', 'timeframe': {'from': ms(a), 'to': ms(b)}, 'view': 'calculations', 'limit': 200,
                           'parameters': {'datasets': ['cloudflare-workers'],
                               'filters': [{'key': '$metadata.service', 'operation': 'eq', 'type': 'string', 'value': 'api'}],
