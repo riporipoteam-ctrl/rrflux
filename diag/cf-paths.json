@@ -1,5 +1,5 @@
 {
- "peak_2026-12-21T11-13Z|$metadata.trigger": {
+ "peak_2026-12-21T11-13Z|$metadata.type": {
   "success": true,
   "errors": [],
   "messages": [
@@ -9,7 +9,7 @@
   ],
   "result": {
    "run": {
-    "id": "kwa8rhvj56r70v4uoj5j59xg",
+    "id": "ypy9guqgf93p2borwig2u4m2",
     "query": {
      "id": "paths",
      "description": "",
@@ -35,7 +35,7 @@
       "groupBys": [
        {
         "type": "string",
-        "value": "$metadata.trigger"
+        "value": "$metadata.type"
        }
       ],
       "limit": 200
@@ -43,8 +43,8 @@
      "workspaceId": "bb47472865954858c5044e5521884bf1",
      "environmentId": "cloudflare",
      "userId": "bb47472865954858c5044e5521884bf1",
-     "created": "2026-12-22T09:08:41.883Z",
-     "updated": "2026-12-22T09:08:41.883Z"
+     "created": "2026-12-22T09:09:36.111Z",
+     "updated": "2026-12-22T09:09:36.111Z"
     },
     "accountId": "bb47472865954858c5044e5521884bf1",
     "timeframe": {
@@ -56,9 +56,9 @@
     "granularity": 120000,
     "dry": false,
     "statistics": {
-     "elapsed": 0.030497561,
-     "rows_read": 73208,
-     "bytes_read": 911312,
+     "elapsed": 0.021251984,
+     "rows_read": 74311,
+     "bytes_read": 920136,
      "abr_level": 1
     }
    },
@@ -69,14 +69,14 @@
     }
    ],
    "statistics": {
-    "elapsed": 0.030497561,
-    "rows_read": 73208,
-    "bytes_read": 911312,
+    "elapsed": 0.021251984,
+    "rows_read": 74311,
+    "bytes_read": 920136,
     "abr_level": 1
    }
   }
  },
- "peak_2026-12-21T11-13Z|$workers.event.request.url": {
+ "peak_2026-12-21T11-13Z|$metadata.messageTemplate": {
   "success": true,
   "errors": [],
   "messages": [
@@ -86,7 +86,7 @@
   ],
   "result": {
    "run": {
-    "id": "me76yp7y7b0ow2r6qxpt30fh",
+    "id": "yev1aoedpww5205v1j97qyv6",
     "query": {
      "id": "paths",
      "description": "",
@@ -112,7 +112,7 @@
       "groupBys": [
        {
         "type": "string",
-        "value": "$workers.event.request.url"
+        "value": "$metadata.messageTemplate"
        }
       ],
       "limit": 200
@@ -120,8 +120,8 @@
      "workspaceId": "bb47472865954858c5044e5521884bf1",
      "environmentId": "cloudflare",
      "userId": "bb47472865954858c5044e5521884bf1",
-     "created": "2026-12-22T09:08:42.390Z",
-     "updated": "2026-12-22T09:08:42.390Z"
+     "created": "2026-12-22T09:09:36.496Z",
+     "updated": "2026-12-22T09:09:36.496Z"
     },
     "accountId": "bb47472865954858c5044e5521884bf1",
     "timeframe": {
@@ -133,9 +133,9 @@
     "granularity": 120000,
     "dry": false,
     "statistics": {
-     "elapsed": 0.017869119,
-     "rows_read": 73208,
-     "bytes_read": 911312,
+     "elapsed": 0.018895684,
+     "rows_read": 74311,
+     "bytes_read": 920136,
      "abr_level": 1
     }
    },
@@ -146,14 +146,14 @@
     }
    ],
    "statistics": {
-    "elapsed": 0.017869119,
-    "rows_read": 73208,
-    "bytes_read": 911312,
+    "elapsed": 0.018895684,
+    "rows_read": 74311,
+    "bytes_read": 920136,
     "abr_level": 1
    }
   }
  },
- "peak_2026-12-21T11-13Z|$metadata.url": {
+ "peak_2026-12-21T11-13Z|$metadata.transactionName": {
   "success": true,
   "errors": [],
   "messages": [
@@ -163,7 +163,7 @@
   ],
   "result": {
    "run": {
-    "id": "kemu7r229rqj5hqcshbwcno5",
+    "id": "mvkuxf79banl5cumkhxzoouj",
     "query": {
      "id": "paths",
      "description": "",
@@ -189,7 +189,7 @@
       "groupBys": [
        {
         "type": "string",
-        "value": "$metadata.url"
+        "value": "$metadata.transactionName"
        }
       ],
       "limit": 200
@@ -197,8 +197,8 @@
      "workspaceId": "bb47472865954858c5044e5521884bf1",
      "environmentId": "cloudflare",
      "userId": "bb47472865954858c5044e5521884bf1",
-     "created": "2026-12-22T09:08:42.839Z",
-     "updated": "2026-12-22T09:08:42.839Z"
+     "created": "2026-12-22T09:09:36.912Z",
+     "updated": "2026-12-22T09:09:36.912Z"
     },
     "accountId": "bb47472865954858c5044e5521884bf1",
     "timeframe": {
@@ -210,9 +210,9 @@
     "granularity": 120000,
     "dry": false,
     "statistics": {
-     "elapsed": 0.018738999,
-     "rows_read": 73208,
-     "bytes_read": 911312,
+     "elapsed": 0.028081608,
+     "rows_read": 74311,
+     "bytes_read": 920136,
      "abr_level": 1
     }
    },
@@ -223,14 +223,14 @@
     }
    ],
    "statistics": {
-    "elapsed": 0.018738999,
-    "rows_read": 73208,
-    "bytes_read": 911312,
+    "elapsed": 0.028081608,
+    "rows_read": 74311,
+    "bytes_read": 920136,
     "abr_level": 1
    }
   }
  },
- "day_2026-12-21|$metadata.trigger": {
+ "peak_2026-12-21T11-13Z|$metadata.message": {
   "success": true,
   "errors": [],
   "messages": [
@@ -240,7 +240,7 @@
   ],
   "result": {
    "run": {
-    "id": "c29rita3i4otdvbnlqas806n",
+    "id": "x42toa675ecgvex42w1p97n8",
     "query": {
      "id": "paths",
      "description": "",
@@ -266,7 +266,7 @@
       "groupBys": [
        {
         "type": "string",
-        "value": "$metadata.trigger"
+        "value": "$metadata.message"
        }
       ],
       "limit": 200
@@ -274,67 +274,40 @@
      "workspaceId": "bb47472865954858c5044e5521884bf1",
      "environmentId": "cloudflare",
      "userId": "bb47472865954858c5044e5521884bf1",
-     "created": "2026-12-22T09:08:43.207Z",
-     "updated": "2026-12-22T09:08:43.207Z"
+     "created": "2026-12-22T09:09:37.385Z",
+     "updated": "2026-12-22T09:09:37.385Z"
     },
     "accountId": "bb47472865954858c5044e5521884bf1",
     "timeframe": {
-     "from": 1797807600000,
-     "to": 1797894000000
+     "from": 1797850800000,
+     "to": 1797858000000
     },
     "userId": "bb47472865954858c5044e5521884bf1",
     "status": "COMPLETED",
-    "granularity": 1440000,
+    "granularity": 120000,
     "dry": false,
     "statistics": {
-     "elapsed": 0.037555392,
-     "rows_read": 753684,
-     "bytes_read": 7134840,
+     "elapsed": 0.02138335,
+     "rows_read": 74311,
+     "bytes_read": 920136,
      "abr_level": 1
     }
    },
    "calculations": [
     {
      "calculation": "count",
-     "aggregates": [
-      {
-       "groups": [
-        {
-         "key": "$metadata.trigger",
-         "value": "POST /api/images/v4/uploadsaved"
-        }
-       ],
-       "groupKey": "POST /api/images/v4/uploadsaved",
-       "value": 15,
-       "interval": 1,
-       "sampleInterval": 1,
-       "count": 15
-      },
-      {
-       "groups": [
-        {
-         "key": "$metadata.trigger",
-         "value": "POST /api/admin/v1/tokens/grant"
-        }
-       ],
-       "groupKey": "POST /api/admin/v1/tokens/grant",
-       "value": 2,
-       "interval": 1,
-       "sampleInterval": 1,
-       "count": 2
-      }
-     ]
+     "aggregates": []
     }
    ],
    "statistics": {
-    "elapsed": 0.037555392,
-    "rows_read": 753684,
-    "bytes_read": 7134840,
+    "elapsed": 0.02138335,
+    "rows_read": 74311,
+    "bytes_read": 920136,
     "abr_level": 1
    }
   }
  },
- "day_2026-12-21|$workers.event.request.url": {
+ "day_2026-12-21|$metadata.type": {
   "success": true,
   "errors": [],
   "messages": [
@@ -344,7 +317,7 @@
   ],
   "result": {
    "run": {
-    "id": "zey9jmaamev5ikphx6bvumw5",
+    "id": "de1a3gpz63a3mwnu54j4mvkt",
     "query": {
      "id": "paths",
      "description": "",
@@ -370,7 +343,7 @@
       "groupBys": [
        {
         "type": "string",
-        "value": "$workers.event.request.url"
+        "value": "$metadata.type"
        }
       ],
       "limit": 200
@@ -378,8 +351,8 @@
      "workspaceId": "bb47472865954858c5044e5521884bf1",
      "environmentId": "cloudflare",
      "userId": "bb47472865954858c5044e5521884bf1",
-     "created": "2026-12-22T09:08:44.180Z",
-     "updated": "2026-12-22T09:08:44.180Z"
+     "created": "2026-12-22T09:09:37.851Z",
+     "updated": "2026-12-22T09:09:37.851Z"
     },
     "accountId": "bb47472865954858c5044e5521884bf1",
     "timeframe": {
@@ -391,9 +364,9 @@
     "granularity": 1440000,
     "dry": false,
     "statistics": {
-     "elapsed": 0.04072288,
-     "rows_read": 753693,
-     "bytes_read": 9064094,
+     "elapsed": 0.045268361,
+     "rows_read": 754685,
+     "bytes_read": 7103137,
      "abr_level": 1
     }
    },
@@ -404,41 +377,28 @@
       {
        "groups": [
         {
-         "key": "$workers.event.request.url",
-         "value": "https://api.ripo-ripoteam.workers.dev/api/images/v4/uploadsaved"
+         "key": "$metadata.type",
+         "value": "cf-worker"
         }
        ],
-       "groupKey": "https://api.ripo-ripoteam.workers.dev/api/images/v4/uploadsaved",
-       "value": 15,
+       "groupKey": "cf-worker",
+       "value": 17,
        "interval": 1,
        "sampleInterval": 1,
-       "count": 15
-      },
-      {
-       "groups": [
-        {
-         "key": "$workers.event.request.url",
-         "value": "https://api.ripo-ripoteam.workers.dev/api/admin/v1/tokens/grant"
-        }
-       ],
-       "groupKey": "https://api.ripo-ripoteam.workers.dev/api/admin/v1/tokens/grant",
-       "value": 2,
-       "interval": 1,
-       "sampleInterval": 1,
-       "count": 2
+       "count": 17
       }
      ]
     }
    ],
    "statistics": {
-    "elapsed": 0.04072288,
-    "rows_read": 753693,
-    "bytes_read": 9064094,
+    "elapsed": 0.045268361,
+    "rows_read": 754685,
+    "bytes_read": 7103137,
     "abr_level": 1
    }
   }
  },
- "day_2026-12-21|$metadata.url": {
+ "day_2026-12-21|$metadata.messageTemplate": {
   "success": true,
   "errors": [],
   "messages": [
@@ -448,7 +408,7 @@
   ],
   "result": {
    "run": {
-    "id": "fmplmjxd7v22xqnrhjjlg2nb",
+    "id": "oj6dx1kl4k5ql7ko5nnp6qbm",
     "query": {
      "id": "paths",
      "description": "",
@@ -474,7 +434,7 @@
       "groupBys": [
        {
         "type": "string",
-        "value": "$metadata.url"
+        "value": "$metadata.messageTemplate"
        }
       ],
       "limit": 200
@@ -482,8 +442,8 @@
      "workspaceId": "bb47472865954858c5044e5521884bf1",
      "environmentId": "cloudflare",
      "userId": "bb47472865954858c5044e5521884bf1",
-     "created": "2026-12-22T09:08:44.745Z",
-     "updated": "2026-12-22T09:08:44.745Z"
+     "created": "2026-12-22T09:09:38.519Z",
+     "updated": "2026-12-22T09:09:38.519Z"
     },
     "accountId": "bb47472865954858c5044e5521884bf1",
     "timeframe": {
@@ -495,9 +455,163 @@
     "granularity": 1440000,
     "dry": false,
     "statistics": {
-     "elapsed": 0.036083745,
-     "rows_read": 753693,
-     "bytes_read": 9064094,
+     "elapsed": 0.027411072,
+     "rows_read": 754685,
+     "bytes_read": 7261981,
+     "abr_level": 1
+    }
+   },
+   "calculations": [
+    {
+     "calculation": "count",
+     "aggregates": []
+    }
+   ],
+   "statistics": {
+    "elapsed": 0.027411072,
+    "rows_read": 754685,
+    "bytes_read": 7261981,
+    "abr_level": 1
+   }
+  }
+ },
+ "day_2026-12-21|$metadata.transactionName": {
+  "success": true,
+  "errors": [],
+  "messages": [
+   {
+    "message": "Successful request"
+   }
+  ],
+  "result": {
+   "run": {
+    "id": "i58ugsb0ez3wyp7zb50y5s93",
+    "query": {
+     "id": "paths",
+     "description": "",
+     "name": "",
+     "generated": false,
+     "parameters": {
+      "datasets": [
+       "cloudflare-workers"
+      ],
+      "filters": [
+       {
+        "key": "$metadata.service",
+        "operation": "eq",
+        "value": "api",
+        "type": "string"
+       }
+      ],
+      "calculations": [
+       {
+        "operator": "count"
+       }
+      ],
+      "groupBys": [
+       {
+        "type": "string",
+        "value": "$metadata.transactionName"
+       }
+      ],
+      "limit": 200
+     },
+     "workspaceId": "bb47472865954858c5044e5521884bf1",
+     "environmentId": "cloudflare",
+     "userId": "bb47472865954858c5044e5521884bf1",
+     "created": "2026-12-22T09:09:39.036Z",
+     "updated": "2026-12-22T09:09:39.036Z"
+    },
+    "accountId": "bb47472865954858c5044e5521884bf1",
+    "timeframe": {
+     "from": 1797807600000,
+     "to": 1797894000000
+    },
+    "userId": "bb47472865954858c5044e5521884bf1",
+    "status": "COMPLETED",
+    "granularity": 1440000,
+    "dry": false,
+    "statistics": {
+     "elapsed": 0.029134603,
+     "rows_read": 754685,
+     "bytes_read": 7375136,
+     "abr_level": 1
+    }
+   },
+   "calculations": [
+    {
+     "calculation": "count",
+     "aggregates": []
+    }
+   ],
+   "statistics": {
+    "elapsed": 0.029134603,
+    "rows_read": 754685,
+    "bytes_read": 7375136,
+    "abr_level": 1
+   }
+  }
+ },
+ "day_2026-12-21|$metadata.message": {
+  "success": true,
+  "errors": [],
+  "messages": [
+   {
+    "message": "Successful request"
+   }
+  ],
+  "result": {
+   "run": {
+    "id": "xnu6dskm3wx7gwo2ewzrsc2v",
+    "query": {
+     "id": "paths",
+     "description": "",
+     "name": "",
+     "generated": false,
+     "parameters": {
+      "datasets": [
+       "cloudflare-workers"
+      ],
+      "filters": [
+       {
+        "key": "$metadata.service",
+        "operation": "eq",
+        "value": "api",
+        "type": "string"
+       }
+      ],
+      "calculations": [
+       {
+        "operator": "count"
+       }
+      ],
+      "groupBys": [
+       {
+        "type": "string",
+        "value": "$metadata.message"
+       }
+      ],
+      "limit": 200
+     },
+     "workspaceId": "bb47472865954858c5044e5521884bf1",
+     "environmentId": "cloudflare",
+     "userId": "bb47472865954858c5044e5521884bf1",
+     "created": "2026-12-22T09:09:39.406Z",
+     "updated": "2026-12-22T09:09:39.406Z"
+    },
+    "accountId": "bb47472865954858c5044e5521884bf1",
+    "timeframe": {
+     "from": 1797807600000,
+     "to": 1797894000000
+    },
+    "userId": "bb47472865954858c5044e5521884bf1",
+    "status": "COMPLETED",
+    "granularity": 1440000,
+    "dry": false,
+    "statistics": {
+     "elapsed": 0.036787606,
+     "rows_read": 754685,
+     "bytes_read": 9470270,
      "abr_level": 1
     }
    },
@@ -508,36 +622,62 @@
       {
        "groups": [
         {
-         "key": "$metadata.url",
-         "value": "https://api.ripo-ripoteam.workers.dev/api/images/v4/uploadsaved"
+         "key": "$metadata.message",
+         "value": "Error: D1_ERROR: UNIQUE constraint failed: image.id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)\n    at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:191:19)\n    at async cloudflare-internal:d1-api:451:19\n    at async createImage (api.app.js:82:13228)\n    at async api.app.js:1314:4683\n    at async o (api.app.js:71:74308)\n    at async describeRoute (api.app.js:71:101279)\n    at async o (api.app.js:71:74308)\n    at async api.app.js:1296:6027\n    at async o (api.app.js:71:74308)\n    at async o (api.app.js:71:74308)\n  [cause]: Error: UNIQUE constraint failed: image.id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)\n      at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:192:24)\n      at async cloudflare-internal:d1-api:451:19\n      at async createImage (api.app.js:82:13228)\n      at async api.app.js:1314:4683\n      at async o (api.app.js:71:74308)\n      at async describeRoute (api.app.js:71:101279)\n      at async o (api.app.js:71:74308)\n      at async api.app.js:1296:6027\n      at async o (api.app.js:71:74308)\n      at async o (api.app.js:71:74308)"
         }
        ],
-       "groupKey": "https://api.ripo-ripoteam.workers.dev/api/images/v4/uploadsaved",
-       "value": 15,
+       "groupKey": "Error: D1_ERROR: UNIQUE constraint failed: image.id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)\n    at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:191:19)\n    at async cloudflare-internal:d1-api:451:19\n    at async createImage (api.app.js:82:13228)\n    at async api.app.js:1314:4683\n    at async o (api.app.js:71:74308)\n    at async describeRoute (api.app.js:71:101279)\n    at async o (api.app.js:71:74308)\n    at async api.app.js:1296:6027\n    at async o (api.app.js:71:74308)\n    at async o (api.app.js:71:74308)\n  [cause]: Error: UNIQUE constraint failed: image.id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)\n      at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:192:24)\n      at async cloudflare-internal:d1-api:451:19\n      at async createImage (api.app.js:82:13228)\n      at async api.app.js:1314:4683\n      at async o (api.app.js:71:74308)\n      at async describeRoute (api.app.js:71:101279)\n      at async o (api.app.js:71:74308)\n      at async api.app.js:1296:6027\n      at async o (api.app.js:71:74308)\n      at async o (api.app.js:71:74308)",
+       "value": 11,
        "interval": 1,
        "sampleInterval": 1,
-       "count": 15
+       "count": 11
       },
       {
        "groups": [
         {
-         "key": "$metadata.url",
-         "value": "https://api.ripo-ripoteam.workers.dev/api/admin/v1/tokens/grant"
+         "key": "$metadata.message",
+         "value": "Error: D1_ERROR: UNIQUE constraint failed: image.id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)\n    at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:191:19)\n    at async cloudflare-internal:d1-api:451:19\n    at async createImage (api.app.js:82:13228)\n    at async api.app.js:1305:4684\n    at async o (api.app.js:71:74308)\n    at async describeRoute (api.app.js:71:101274)\n    at async o (api.app.js:71:74308)\n    at async api.app.js:1287:6028\n    at async o (api.app.js:71:74308)\n    at async o (api.app.js:71:74308)\n  [cause]: Error: UNIQUE constraint failed: image.id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)\n      at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:192:24)\n      at async cloudflare-internal:d1-api:451:19\n      at async createImage (api.app.js:82:13228)\n      at async api.app.js:1305:4684\n      at async o (api.app.js:71:74308)\n      at async describeRoute (api.app.js:71:101274)\n      at async o (api.app.js:71:74308)\n      at async api.app.js:1287:6028\n      at async o (api.app.js:71:74308)\n      at async o (api.app.js:71:74308)"
         }
        ],
-       "groupKey": "https://api.ripo-ripoteam.workers.dev/api/admin/v1/tokens/grant",
-       "value": 2,
+       "groupKey": "Error: D1_ERROR: UNIQUE constraint failed: image.id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)\n    at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:191:19)\n    at async cloudflare-internal:d1-api:451:19\n    at async createImage (api.app.js:82:13228)\n    at async api.app.js:1305:4684\n    at async o (api.app.js:71:74308)\n    at async describeRoute (api.app.js:71:101274)\n    at async o (api.app.js:71:74308)\n    at async api.app.js:1287:6028\n    at async o (api.app.js:71:74308)\n    at async o (api.app.js:71:74308)\n  [cause]: Error: UNIQUE constraint failed: image.id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)\n      at D1DatabaseSessionAlwaysPrimary._sendOrThrow (cloudflare-internal:d1-api:192:24)\n      at async cloudflare-internal:d1-api:451:19\n      at async createImage (api.app.js:82:13228)\n      at async api.app.js:1305:4684\n      at async o (api.app.js:71:74308)\n      at async describeRoute (api.app.js:71:101274)\n      at async o (api.app.js:71:74308)\n      at async api.app.js:1287:6028\n      at async o (api.app.js:71:74308)\n      at async o (api.app.js:71:74308)",
+       "value": 4,
        "interval": 1,
        "sampleInterval": 1,
-       "count": 2
+       "count": 4
+      },
+      {
+       "groups": [
+        {
+         "key": "$metadata.message",
+         "value": "[\"admin tokens granted\",{\"targetAccountId\":188,\"amount\":2000,\"newBalance\":2880}]"
+        }
+       ],
+       "groupKey": "[\"admin tokens granted\",{\"targetAccountId\":188,\"amount\":2000,\"newBalance\":2880}]",
+       "value": 1,
+       "interval": 1,
+       "sampleInterval": 1,
+       "count": 1
+      },
+      {
+       "groups": [
+        {
+         "key": "$metadata.message",
+         "value": "[\"admin tokens granted\",{\"targetAccountId\":188,\"amount\":2000,\"newBalance\":4880}]"
+        }
+       ],
+       "groupKey": "[\"admin tokens granted\",{\"targetAccountId\":188,\"amount\":2000,\"newBalance\":4880}]",
+       "value": 1,
+       "interval": 1,
+       "sampleInterval": 1,
+       "count": 1
       }
      ]
     }
    ],
    "statistics": {
-    "elapsed": 0.036083745,
-    "rows_read": 753693,
-    "bytes_read": 9064094,
+    "elapsed": 0.036787606,
+    "rows_read": 754685,
+    "bytes_read": 9470270,
     "abr_level": 1
    }
   }
@@ -552,7 +692,7 @@
   ],
   "result": {
    "run": {
-    "id": "r3mpf42r7h96odr0nj98cvyq",
+    "id": "dllbx1y7j1fvqx10auvgo9ue",
     "query": {
      "id": "sample",
      "description": "",
@@ -574,8 +714,8 @@
      "workspaceId": "bb47472865954858c5044e5521884bf1",
      "environmentId": "cloudflare",
      "userId": "bb47472865954858c5044e5521884bf1",
-     "created": "2026-12-22T09:08:45.714Z",
-     "updated": "2026-12-22T09:08:45.714Z"
+     "created": "2026-12-22T09:09:40.359Z",
+     "updated": "2026-12-22T09:09:40.359Z"
     },
     "accountId": "bb47472865954858c5044e5521884bf1",
     "timeframe": {
@@ -587,7 +727,7 @@
     "granularity": 1000,
     "dry": false,
     "statistics": {
-     "elapsed": 0.032252231,
+     "elapsed": 0.030735598,
      "rows_read": 69953,
      "bytes_read": 880744,
      "abr_level": 1
@@ -837,7 +977,7 @@
     ]
    },
    "statistics": {
-    "elapsed": 0.032252231,
+    "elapsed": 0.030735598,
     "rows_read": 69953,
     "bytes_read": 880744,
     "abr_level": 1
@@ -856,122 +996,122 @@
    {
     "key": "$metadata.message",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.messageTemplate",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.error",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.errorTemplate",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.origin",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.service",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.level",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.requestId",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.spanId",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.traceId",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.transactionName",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.spanName",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.spanStatus",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.spanStatusMessage",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.trigger",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.fingerprint",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.account",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.type",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.id",
     "type": "string",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.duration",
     "type": "number",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.latency",
     "type": "number",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.traceDuration",
     "type": "number",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.startTime",
     "type": "number",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    },
    {
     "key": "$metadata.endTime",
     "type": "number",
-    "lastSeenAt": 1797930526680
+    "lastSeenAt": 1797930580864
    }
   ]
  }
