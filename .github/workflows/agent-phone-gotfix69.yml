@@ -1,0 +1,81 @@
+name: Agent phone gotfix69 analyze il2cpp thread api
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix69.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot65-candidate
+          run-id: 50966718141
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Install tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu >/dev/null
+      - name: Disassemble thread api
+        run: |
+          set -euo pipefail
+          mkdir -p diag/il2cpp-threads work
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          unzip -q -o "$apk" 'lib/arm64-v8a/libil2cpp.so' -d work
+          obj() { aarch64-linux-gnu-objdump -d --start-address=$1 --stop-address=$2 work/lib/arm64-v8a/libil2cpp.so; }
+          {
+            echo '=== thread api 0xb227dfc ==='; obj 0xb227df0 0xb227ea0
+            echo '=== 0xb3dd888 ==='; obj 0xb3dd840 0xb3dd900
+            echo '=== 0xb275d44 guard ==='; obj 0xb275d44 0xb275d54
+            echo '=== 0xb275c70 ==='; obj 0xb275c70 0xb275cc8
+          } > diag/il2cpp-threads/disasm.txt 2>&1 || true
+          python3 - <<'PY' > diag/il2cpp-threads/globals.txt 2>&1
+          import struct
+          from elftools.elf.elffile import ELFFile
+          f = open('work/lib/arm64-v8a/libil2cpp.so','rb')
+          e = ELFFile(f)
+          def read_va(va, n):
+              for s in e.iter_sections():
+                  if s['sh_type'] == 'SHT_NOBITS':
+                      continue
+                  a = s['sh_addr']; sz = s['sh_size']
+                  if a <= va < a + sz:
+                      f.seek(s['sh_offset'] + (va - a)); return f.read(n)
+              return None
+          for name, va in [('0x1b706700', 0x1b706700), ('0x1b706540', 0x1b706540), ('0x1b7054e8', 0x1b7054e8), ('0x1b705490', 0x1b705490), ('0x1b706000', 0x1b706000), ('0x1b706700-16', 0x1b7066f0)]:
+              d = read_va(va, 16)
+              print(name, 'file bytes', d.hex() if d else None)
+          f.close()
+          PY
+          cat diag/il2cpp-threads/globals.txt
+          cat diag/il2cpp-threads/disasm.txt | head -120
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: il2cpp69-report
+          path: diag/il2cpp-threads/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/il2cpp-threads || true
+          git commit -m 'Add gotfix69 il2cpp thread api analysis' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
