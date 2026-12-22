@@ -1,6 +1,10 @@
 name: Agent phone gen131 workflow
 
 on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gen131.yml
   workflow_dispatch: {}
 
 permissions:
