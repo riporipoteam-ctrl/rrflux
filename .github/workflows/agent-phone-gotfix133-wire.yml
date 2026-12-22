@@ -1,0 +1,45 @@
+name: Agent phone gotfix133 wire
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix133-wire.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+          fetch-depth: 0
+      - name: Wire gotfix133 into gotfix131 pack script
+        run: |
+          python3 - <<'PY'
+          p = '.github/scripts/gotfix131_pack.py'
+          s = open(p).read()
+          if 'gotfix133_pack.py' in s:
+              print('already wired')
+          else:
+              open(p, 'a').write("\nexec(open('.github/scripts/gotfix133_pack.py').read())\n")
+              print('wired')
+          PY
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then echo "nothing to commit"; exit 0; fi
+          git config user.name "riporipoteam-ctrl"
+          git config user.email "ripo.ripoteam@gmail.com"
+          git add .github/scripts/gotfix131_pack.py
+          git commit -m "gotfix133: chain gotfix133 pack patch after gotfix131"
+          for i in 1 2 3; do
+            git push origin HEAD:agent/android-phone-patch && break
+            sleep 3
+            git pull --rebase --autostash origin agent/android-phone-patch || true
+          done
