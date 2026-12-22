@@ -1,0 +1,79 @@
+name: Agent phone gotfix91 inspect asset pack manifest
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix91.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Dump manifest and summarize
+        run: |
+          set -uo pipefail
+          mkdir -p orig d/unity-gotfix91 2>/dev/null || true
+          mkdir -p diag/unity-gotfix91 orig
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -exec ls -S {} + | head -1)
+          unzip -q -o "$xapk" 'UnityStreamingAssetsPack.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          unzip -p orig/UnityStreamingAssetsPack.apk assets/CustomAssetPacksData.json > diag/unity-gotfix91/CustomAssetPacksData.json
+          wc -c diag/unity-gotfix91/CustomAssetPacksData.json
+          python3 - <<'PY' > diag/unity-gotfix91/summary.txt 2>&1 || true
+          import json,re,collections
+          p='diag/unity-gotfix91/CustomAssetPacksData.json'
+          raw=open(p,'rb').read().decode('utf-8','replace')
+          print('len',len(raw))
+          print('head',raw[:1500])
+          try:
+              d=json.loads(raw)
+          except Exception as e:
+              print('json fail',e); raise SystemExit
+          print('TOPTYPE',type(d).__name__)
+          if isinstance(d,dict): print('KEYS',list(d.keys()))
+          if isinstance(d,list): print('LISTLEN',len(d))
+          print('bundle_refs_all',len(re.findall(r'[0-9a-f]{32}\\.bundle',raw)))
+          print('hash_refs_nobundle',len(re.findall(r'[0-9a-f]{32}(?![0-9a-f.])',raw)))
+          def find_strings(o,pat,path=''):
+              out=[]
+              if isinstance(o,dict):
+                  for k,v in o.items(): out+=find_strings(v,pat,path+'/'+str(k))
+              elif isinstance(o,list):
+                  for i,v in enumerate(o): out+=find_strings(v,pat,path+'[%d]'%i)
+              elif isinstance(o,str) and pat in o:
+                  out.append((path,o))
+              return out
+          for h in ['e21aa9a7911a182c9e75c417d5477bbe','bd72059a99462ed93239fbe64ffd730c','43ea1176ca25c0333547813ec3298808']:
+              hits=find_strings(d,h)
+              print('HASH',h,'hits',len(hits))
+              for path,s in hits[:8]: print('   ',path,s[:300])
+          print('DUMP_HEAD',json.dumps(d)[:3000])
+          def walk(o,path=''):
+              if isinstance(o,dict):
+                  for k,v in o.items(): walk(v,path+'/'+str(k))
+              elif isinstance(o,list):
+                  print('LIST',path,'len',len(o),'sample',json.dumps(o[:2])[:400])
+          walk(d)
+          PY
+          sed -n '1,200p' diag/unity-gotfix91/summary.txt | head -c 6000
+      - name: commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/unity-gotfix91 || true
+          git commit -m 'Add gotfix91 asset pack manifest dump' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
