@@ -1,0 +1,80 @@
+[  351.423283] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  351.426019] SELinux: SELinux: Loaded service context from:
+[  351.426040] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  351.426045] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  351.427029] SELinux: SELinux: Loaded service context from:
+[  351.427053] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  351.427059] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  352.274864] SELinux: SELinux: Loaded service context from:
+[  352.274892] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  352.274896] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  354.256421] SELinux: SELinux: Loaded service context from:
+[  354.256457] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  354.256462] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  354.258257] SELinux: SELinux: Loaded service context from:
+[  354.258277] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  354.258284] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  354.258898] SELinux: SELinux: Loaded service context from:
+[  354.258947] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  354.258953] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  354.259729] SELinux: SELinux: Loaded service context from:
+[  354.259750] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  354.259755] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  354.260519] SELinux: SELinux: Loaded service context from:
+[  354.260540] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  354.260546] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  354.261618] SELinux: SELinux: Loaded service context from:
+[  354.261641] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  354.261647] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  354.262420] SELinux: SELinux: Loaded service context from:
+[  354.262436] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  354.262441] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  354.266694] SELinux: SELinux: Loaded service context from:
+[  354.266715] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  354.266722] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  354.267471] SELinux: SELinux: Loaded service context from:
+[  354.267489] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  354.267494] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  354.693791] SELinux: SELinux: Loaded service context from:
+[  354.693819] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  354.693826] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  357.445183] SELinux: SELinux: Loaded service context from:
+[  357.445214] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  357.445219] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  368.651501] SELinux: SELinux: Loaded service context from:
+[  368.651606] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  368.651614] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  369.056043] SELinux: SELinux: Loaded service context from:
+[  369.056062] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  369.056068] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  371.070390] SELinux: SELinux: Loaded service context from:
+[  371.070425] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  371.070430] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  371.112753] SELinux: SELinux: Loaded service context from:
+[  371.112817] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  371.112832] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  371.112874] servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+[  371.406742] SELinux: SELinux: Loaded service context from:
+[  371.406772] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  371.406777] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  371.413731] SELinux: SELinux: Loaded service context from:
+[  371.413754] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  371.413759] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  371.471528] SELinux: SELinux: Loaded service context from:
+[  371.471557] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  371.471562] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  381.571938] SELinux: SELinux: Loaded service context from:
+[  381.571971] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  381.571976] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  381.593028] SELinux: SELinux: Loaded service context from:
+[  381.593060] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  381.593065] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  381.593099] servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+[  381.887000] SELinux: SELinux: Loaded service context from:
+[  381.887033] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  381.887038] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  381.890829] SELinux: SELinux: Loaded service context from:
+[  381.890850] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  381.890854] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  381.984197] logd: logdr: UID=0 GID=0 PID=5124 n tail=0 logMask=10 pid=0 start=0ns deadline=0ns
+[  382.017175] logd: logdr: UID=0 GID=0 PID=5131 n tail=0 logMask=9 pid=0 start=0ns deadline=0ns

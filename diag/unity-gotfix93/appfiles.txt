@@ -1,0 +1,14 @@
+total 244
+drwxrwx--- 2 u0_a87 ext_data_rw   4096 2026-12-22 08:08 crash
+-rw-rw---- 1 u0_a87 ext_data_rw     16 2026-12-22 08:08 appstate.raw
+drwxrws--- 2 u0_a87 ext_data_rw   4096 2026-12-22 08:08 HTTPCache
+drwxrws--- 2 u0_a87 ext_data_rw   4096 2026-12-22 08:08 Preferences
+drwxr-s--- 4 u0_a87 ext_data_rw   4096 2026-12-22 08:08 UnityCache
+-rw-rw---- 1 u0_a87 ext_data_rw 222174 2026-12-22 08:08 backtrace-cacert.pem
+drwxr-s--- 4 u0_a87 ext_data_rw   4096 2026-12-22 08:08 il2cpp
+---
+total 280
+-rw------- 1 u0_a87 u0_a87    572 2026-12-22 08:08 PersistedInstallation.W0RFRkFVTFRd+MTo5OTc5NDI4MTEwNDQ6YW5kcm9pZDoyMzcxODgwMDg5ZDE0MDY5NDY0OTMx.json
+-rw------- 1 u0_a87 u0_a87      0 2026-12-22 08:08 generatefid.lock
+-rw------- 1 u0_a87 u0_a87      4 2026-12-22 08:08 google_app_measurement.db
+drwxr-xr-x 8 u0_a87 u0_a87 274432 2026-12-22 08:08 pack

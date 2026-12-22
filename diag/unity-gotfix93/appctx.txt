@@ -1,0 +1,524 @@
+12-22 08:07:04.884  1523  1523 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+12-22 08:07:04.885    50    50 I tombstoned: received crash request for pid 1447
+12-22 08:07:04.902  1523  1523 E DEBUG   : failed to read process info: failed to open /proc/1249: No such file or directory
+12-22 08:07:05.042    50    50 E tombstoned: Tombstone written to: tombstone_03
+12-22 08:07:05.075   232   305 I BootReceiver: Copying /data/tombstones/tombstone_03 to DropBox (SYSTEM_TOMBSTONE)
+12-22 08:07:05.514   167   167 I Zygote  : Process 1648 exited due to signal 9 (Killed)
+12-22 08:07:05.853  1765  1765 I libc    : SetHeapTaggingLevel: tag level set to 0
+12-22 08:08:05.926  4791  4791 I Zygote  : seccomp disabled by setenforce 0
+12-22 08:08:05.926  4791  4791 I Gravity.RecRoom: Using CollectorTypeCC GC.
+12-22 08:08:05.929  4791  4791 E Gravity.RecRoom: Not starting debugger since process cannot load the jdwp agent.
+12-22 08:08:05.937  4791  4791 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10087; state: ENABLED
+12-22 08:08:05.937  4791  4791 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10087; state: ENABLED
+12-22 08:08:05.942  4791  4791 W ziparchive: Unable to open '/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 08:08:05.942  4791  4791 W ziparchive: Unable to open '/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 08:08:05.944  4791  4791 W Gravity.RecRoom: Entry not found
+12-22 08:08:05.944  4791  4791 W ziparchive: Unable to open '/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 08:08:05.944  4791  4791 W ziparchive: Unable to open '/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 08:08:05.944  4791  4791 W Gravity.RecRoom: Entry not found
+12-22 08:08:05.945  4791  4791 D nativeloader: Configuring clns-4 for other apk /data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/base.apk:/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/split_UnityDataAssetPack.apk:/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/split_UnityStreamingAssetsPack.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/lib/arm64:/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/base.apk!/lib/arm64-v8a:/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.AgainstGravity.RecRoom
+12-22 08:08:05.955  4791  4791 V GraphicsEnvironment: Currently set values for:
+12-22 08:08:05.955  4791  4791 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-22 08:08:05.955  4791  4791 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-22 08:08:05.955  4791  4791 V GraphicsEnvironment: ANGLE GameManagerService for com.AgainstGravity.RecRoom: false
+12-22 08:08:05.955  4791  4791 V GraphicsEnvironment: com.AgainstGravity.RecRoom is not listed in per-application setting
+12-22 08:08:05.955  4791  4791 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-22 08:08:05.959  4791  4791 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10087; state: ENABLED
+12-22 08:08:05.962  4791  4791 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-22 08:08:05.966  4791  4791 I FirebaseInitProvider: FirebaseApp initialization successful
+12-22 08:08:05.966  4791  4810 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-22 08:08:05.966  4791  4813 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 08:08:05.966  4791  4813 E DynamiteModule: Invalid GmsCore APK, remote loading disabled.
+12-22 08:08:05.966  4791  4813 I DynamiteModule: Considering local module com.google.android.gms.measurement.dynamite:141 and remote module com.google.android.gms.measurement.dynamite:0
+12-22 08:08:05.966  4791  4813 I DynamiteModule: Selected local version of com.google.android.gms.measurement.dynamite
+12-22 08:08:05.967  4791  4813 E DynamiteModule: Invalid GmsCore APK, remote loading disabled.
+12-22 08:08:05.967  4791  4791 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+12-22 08:08:05.977  4791  4815 I FA      : App measurement initialized, version: 119002
+12-22 08:08:05.977  4791  4815 I FA      : To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-22 08:08:05.977  4791  4815 I FA      : To enable faster debug mode event logging run:
+12-22 08:08:05.977  4791  4815 I FA      :   adb shell setprop debug.firebase.analytics.app com.AgainstGravity.RecRoom
+12-22 08:08:05.977  4791  4815 D MeasurementManager: AdServicesInfo.version=7
+12-22 08:08:05.980  4791  4819 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xeb249d11a70a290f
+12-22 08:08:05.985  4791  4816 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10087; state: ENABLED
+12-22 08:08:05.987  4791  4823 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 08:08:05.987  4791  4823 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 08:08:05.988  4791  4823 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 08:08:05.988  4791  4823 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 08:08:06.081  4791  4806 E adservices: onNullBinding android.adservices.MEASUREMENT_SERVICE
+12-22 08:08:06.082  4791  4820 E adservices: Failed to bind to measurement service: java.lang.IllegalStateException: Service is not available.
+12-22 08:08:06.085  4791  4815 W FA      : Failed to retrieve Firebase Instance Id
+12-22 08:08:06.094  4791  4815 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 08:08:06.094  4791  4815 W FA      : Service invalid
+12-22 08:08:06.097  4791  4815 W FA      : Failed to retrieve Firebase Instance Id
+12-22 08:08:06.097  4791  4815 I FA      : Tag Manager is not found and thus will not be used
+12-22 08:08:06.097  4791  4815 W GooglePlayServicesUtil: Google Play services is missing.
+12-22 08:08:06.100  4791  4815 W FA      : Failed to retrieve Firebase Instance Id
+12-22 08:08:06.100  4791  4815 W FA      : Failed to retrieve Firebase Instance Id
+12-22 08:08:06.100  4791  4815 W FA      : Failed to retrieve Firebase Instance Id
+12-22 08:08:06.177  4791  4837 I FluxGOT : libunity base not found
+12-22 08:08:06.178  4791  4837 I FluxGOT : il2cpp fixups base=0xe7c3f8214000 mprotect=0 ok=200 bad=0 total=200
+12-22 08:08:06.178  4791  4837 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xe7c41dafc840 b=1
+12-22 08:08:06.189  4791  4791 I FluxGOT : unity fixups base=0xe7c3f24f3000 mprotect=0 ok=200 bad=0 total=200
+12-22 08:08:06.189  4791  4791 I FluxGOT : datafix n=19 base=0xe7c3f24f3000 mprotect=0
+12-22 08:08:06.189  4791  4791 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffc1e8d0d0 b=1
+12-22 08:08:06.227  4791  4837 I FLUXREC : fluxrec: attempt=0 base=0xe7c3f8214000 domain=0x0 flag=0x0 cur=0x0
+12-22 08:08:06.228  4791  4791 I IL2CPP  : JNI_OnLoad
+12-22 08:08:06.228  4791  4791 V Unity   : Context Type: ActivityOrService
+12-22 08:08:06.231  4791  4791 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-22 08:08:06.231  4791  4791 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-22 08:08:06.233  4791  4815 E FA      : Task exception on worker thread: java.lang.IllegalArgumentException: Given String is empty or null: com.google.android.gms.measurement.internal.zzlw.zzT(com.google.android.gms:play-services-measurement-impl@@22.4.0:1)
+12-22 08:08:06.235  4791  4791 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10087; state: DISABLED
+12-22 08:08:06.236  4791  4791 W OpenGLRenderer: Unknown dataspace 0
+12-22 08:08:06.238  4791  4791 W RecRoom : getDynamicLink:onFailure
+12-22 08:08:06.238  4791  4791 W RecRoom : com.google.android.gms.common.api.ApiException: 17: API: DynamicLinks.API is not available on this device. Connection failed with: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at com.google.android.gms.common.internal.ApiExceptionUtil.fromStatus(com.google.android.gms:play-services-base@@18.6.0:3)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at com.google.android.gms.common.api.internal.ApiExceptionMapper.getException(com.google.android.gms:play-services-base@@18.6.0:1)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at com.google.android.gms.common.api.internal.zag.zad(com.google.android.gms:play-services-base@@18.6.0:1)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaF(com.google.android.gms:play-services-base@@18.6.0:7)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaE(com.google.android.gms:play-services-base@@18.6.0:2)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zar(com.google.android.gms:play-services-base@@18.6.0:26)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zao(com.google.android.gms:play-services-base@@18.6.0:13)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zap(com.google.android.gms:play-services-base@@18.6.0:8)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at com.google.android.gms.common.api.internal.GoogleApiManager.handleMessage(com.google.android.gms:play-services-base@@18.6.0:64)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at android.os.Looper.loop(Looper.java:294)
+12-22 08:08:06.238  4791  4791 W RecRoom : 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 08:08:06.239  4791  4791 V FA      : AppMeasurementService is starting up.
+12-22 08:08:06.265  4791  4817 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xeb249d11a70a290f
+12-22 08:08:06.271  4791  4815 E SQLiteLog: (21) API called with NULL prepared statement
+12-22 08:08:06.271  4791  4815 E SQLiteLog: (21) misuse at line 89060 of [831d0fb283]
+12-22 08:08:06.272  4791  4815 E FA      : Failed to verify columns on table that was just created: apps
+12-22 08:08:06.272  4791  4815 E FA      : Opening the database failed, dropping and recreating it
+12-22 08:08:06.272  4791  4817 D vulkan  : searching for layers in '/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/lib/arm64'
+12-22 08:08:06.274  4791  4817 D vulkan  : searching for layers in '/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/base.apk!/lib/arm64-v8a'
+12-22 08:08:06.275  4791  4817 D vulkan  : searching for layers in '/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/split_UnityDataAssetPack.apk!/lib/arm64-v8a'
+12-22 08:08:06.276  4791  4817 D vulkan  : searching for layers in '/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a'
+12-22 08:08:06.276  4791  4817 W libEGL  : ANGLE Warn:vulkan_icd.cpp:346 (ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+12-22 08:08:06.277  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-22 08:08:06.277  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-22 08:08:06.277  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-22 08:08:06.277  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-22 08:08:06.277  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-22 08:08:06.277  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-22 08:08:06.277  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-22 08:08:06.277  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-22 08:08:06.277  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-22 08:08:06.277  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-22 08:08:06.278  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-22 08:08:06.278  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-22 08:08:06.278  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-22 08:08:06.278  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-22 08:08:06.278  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000338000
+12-22 08:08:06.278  4791  4817 W SwiftShader: external/swiftshader/src/Vulkan/VkPhysicalDevice.cpp:649 WARNING: UNSUPPORTED: curExtension->sType: 1000437000
+12-22 08:08:06.280  4791  4817 I Gralloc4: mapper 4.x is not supported
+12-22 08:08:06.280  4791  4817 W Gralloc3: mapper 3.x is not supported
+12-22 08:08:06.282  4791  4817 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 43 usage b00: 3
+12-22 08:08:06.282  4791  4817 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-22 08:08:06.282  4791  4817 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 56 usage b00: 3
+12-22 08:08:06.282  4791  4817 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-22 08:08:06.282  4791  4817 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 59 usage b00: 3
+12-22 08:08:06.282  4791  4817 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-22 08:08:06.282  4791  4817 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 43 usage b00: 3
+12-22 08:08:06.282  4791  4817 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-22 08:08:06.282  4791  4817 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 56 usage b00: 3
+12-22 08:08:06.282  4791  4817 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-22 08:08:06.282  4791  4817 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 59 usage b00: 3
+12-22 08:08:06.282  4791  4817 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -3), handle=0x0
+12-22 08:08:06.282  4791  4817 I ANGLE   : Version (2.1.1 git hash: 35552d8fca88), Renderer (Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)))
+12-22 08:08:06.282  4791  4817 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-22 08:08:06.285  4791  4817 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-22 08:08:06.303  4791  4815 E SQLiteLog: (21) API called with NULL prepared statement
+12-22 08:08:06.303  4791  4815 E SQLiteLog: (21) misuse at line 89060 of [831d0fb283]
+12-22 08:08:06.303  4791  4815 E FA      : Failed to verify columns on table that was just created: apps
+12-22 08:08:06.303  4791  4815 E FA      : Failed to open freshly created database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 08:08:06.303  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 08:08:06.303  4791  4815 E FA      : Task exception on worker thread: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 08:08:06.328   606   679 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#6)android.os.BinderProxy@2c26e7@0
+12-22 08:08:06.357  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.357  4791  4815 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.357  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.357  4791  4815 E FA      : Task exception while flushing queue: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.359  4791  4815 W FA      : Callable skipped the worker queue.
+12-22 08:08:06.359  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.359  4791  4815 E FA      : Error querying database.: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.359  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.359  4791  4815 E FA      : Error storing into table. key: consent_settings, app_id, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.359  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.359  4791  4815 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.360  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.360  4791  4815 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.360  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.360  4791  4815 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.360  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.361  4791  4815 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.361  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.361  4791  4815 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.363  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.364  4791  4815 E FA      : Error storing default event parameters. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.364  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.364  4791  4815 E FA      : Error checking backfill conditions: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:06.408  4791  4847 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-22 08:08:06.466  4791  4847 I PlayCore: UID: [10087]  PID: [4791] AssetPackServiceListenerRegistry : registerListener
+12-22 08:08:06.467  4791  4871 W PlayCore: UID: [10087]  PID: [4791] PhoneskyVerificationUtils : Play Store package is not found.
+12-22 08:08:06.467  4791  4871 E PlayCore: UID: [10087]  PID: [4791] AssetPackServiceImpl : onError(-11)
+12-22 08:08:06.468  4791  4871 W PlayCore: UID: [10087]  PID: [4791] AssetPackManager : Could not sync active asset packs. com.google.android.play.core.assetpacks.AssetPackException: -11: Asset Pack Download Error(-11): The Play Store app is either not installed or not the official version. (https://developer.android.com/reference/com/google/android/play/core/assetpacks/model/AssetPackErrorCode.html#PLAY_STORE_NOT_FOUND)
+12-22 08:08:06.469  4791  4847 I Unity   : SystemInfo CPU = ARM64, Cores = 4, Memory = 15941mb
+12-22 08:08:06.469  4791  4847 I Unity   : SystemInfo ARM big.LITTLE configuration: 4 big (mask: 0xf), 0 little (mask: 0x0)
+12-22 08:08:06.469  4791  4847 I Unity   : ApplicationInfo 'com.AgainstGravity.RecRoom', Version '2026032301', Min API Level '26', Target API Level '35'
+12-22 08:08:06.469  4791  4847 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 08:08:06.469  4791  4847 I Unity   : Device Model 'redroid redroid14_arm64_only', OS 'Android OS 14 (API 34)'
+12-22 08:08:07.228  4791  4837 I FLUXREC : fluxrec: attempt=1 base=0xe7c3f8214000 domain=0xe7c4a149ffc0 flag=0x0 cur=0x0
+12-22 08:08:07.228  4791  4837 I FLUXREC : fluxrec: thread_attach(0xe7c4a149ffc0) -> 0xe7c4a14a3ea0
+12-22 08:08:07.228  4791  4837 I FLUXREC : fluxrec: post-attach settle wait
+12-22 08:08:08.572  4791  4847 I Gravity.RecRoom: Thread[33,tid=4847,Native,Thread*=0xb400e7c4a32679c0,peer=0x12ff8030,"UnityMain"] recursive attempt to load library "/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/lib/arm64/libAVProVideo2Native.so"
+12-22 08:08:08.627  4791  4847 I AVProVideo: 📜 (UnityPlugin.cpp:211) UnityPluginLoad - AVPro Video version 3.2.8-ultra build 2507211624
+12-22 08:08:08.627  4791  4847 I AVProVideo: 💬️ (UnityPlugin.cpp:145) OnUnityGfxDeviceEventInitialize - Using null renderer
+12-22 08:08:08.672  4791  4847 I Unity   : Company Name: Against Gravity
+12-22 08:08:08.672  4791  4847 I Unity   : Product Name: Rec Room
+12-22 08:08:08.751  4791  4847 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xeb249d11a70a290f
+12-22 08:08:08.752  4791  4847 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xeb249d11a70a290f
+12-22 08:08:08.752  4791  4847 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xeb249d11a70a290f
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:326) OpenGLESPlayerRenderer::setupEglContext - eglVersion: 1.5 Android META-EGL
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:336) OpenGLESPlayerRenderer::setupEglContext - eglVendor: Android
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:341) OpenGLESPlayerRenderer::setupEglContext - eglExtensions:
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_ANDROID_front_buffer_auto_refresh
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_ANDROID_get_native_client_buffer
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_ANDROID_presentation_time
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_EXT_surface_CTA861_3_metadata
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_EXT_surface_SMPTE2086_metadata
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_get_all_proc_addresses
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_swap_buffers_with_damage
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_ANDROID_image_native_buffer
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_ANDROID_recordable
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_EXT_buffer_age
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_EXT_create_context_robustness
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_EXT_image_gl_colorspace
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_EXT_pixel_format_float
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_IMG_context_priority
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_create_context
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_fence_sync
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_gl_colorspace
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_gl_renderbuffer_image
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_gl_texture_2D_image
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_gl_texture_cubemap_image
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_image
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_image_base
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_no_config_context
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_partial_update
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_reusable_sync
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_surfaceless_context
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:346) OpenGLESPlayerRenderer::setupEglContext   - EGL_KHR_wait_sync
+12-22 08:08:08.760  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:469) OpenGLESPlayerRenderer::setupEglContext - shareContext version: 3.0
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:92) VideoCaptureFactoryOpenGLES::setup - glVersion: OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: 35552d8fca88)
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:94) VideoCaptureFactoryOpenGLES::setup - glVendor: Google Inc. (Google)
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:96) VideoCaptureFactoryOpenGLES::setup - glRenderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0)
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:98) VideoCaptureFactoryOpenGLES::setup - glShadingLanguageVersion: OpenGL ES GLSL ES 3.10 (ANGLE 2.1.1 git hash: 35552d8fca88)
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:103) VideoCaptureFactoryOpenGLES::setup - glExtensions:
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_AMD_performance_monitor
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_base_vertex_base_instance
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_base_vertex_base_instance_shader_builtin
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_client_arrays
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_clip_cull_distance
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_compressed_texture_etc
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_copy_texture_3d
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_depth_texture
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_framebuffer_blit
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_framebuffer_multisample
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_get_image
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_get_serialized_context_string
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_get_tex_level_parameter
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_instanced_arrays
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_memory_object_flags
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_memory_size
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_multi_draw
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_pack_reverse_row_order
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_polygon_mode
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_program_cache_control
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_read_only_depth_stencil_feedback_loops
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_relaxed_vertex_attribute_type
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_renderability_validation
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_request_extension
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_rgbx_internal_format
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_robust_client_memory
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_robust_fragment_shader_output
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_shader_pixel_local_storage
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_shader_pixel_local_storage_coherent
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_stencil_texturing
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_texture_compression_dxt3
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_texture_compression_dxt5
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_texture_multisample
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_texture_usage
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_vulkan_image
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_yuv_internal_format
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_APPLE_clip_distance
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ARM_shader_framebuffer_fetch
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_CHROMIUM_bind_generates_resource
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_CHROMIUM_bind_uniform_location
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_CHROMIUM_copy_compressed_texture
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_CHROMIUM_copy_texture
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_CHROMIUM_lose_context
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_EGL_image_array
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_EGL_image_external_wrap_modes
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_EGL_image_storage
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_base_instance
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_blend_minmax
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_buffer_storage
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_clip_control
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_clip_cull_distance
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_color_buffer_float
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_color_buffer_half_float
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_compressed_ETC1_RGB8_sub_texture
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_conservative_depth
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_copy_image
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_debug_label
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_debug_marker
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_depth_clamp
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_discard_framebuffer
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_disjoint_timer_query
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_draw_buffers
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_draw_buffers_indexed
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_draw_elements_base_vertex
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_external_buffer
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_float_blend
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_frag_depth
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_instanced_arrays
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_map_buffer_range
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_memory_object
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_multi_draw_indirect
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_multisample_compatibility
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_occlusion_query_boolean
+12-22 08:08:08.761  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_polygon_offset_clamp
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_primitive_bounding_box
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_read_format_bgra
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_robustness
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_sRGB
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_sRGB_write_control
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_semaphore
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_semaphore_fd
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_separate_shader_objects
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_shader_framebuffer_fetch
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_shader_framebuffer_fetch_non_coherent
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_shader_io_blocks
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_shader_non_constant_global_initializers
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_shader_texture_lod
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_shadow_samplers
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_border_clamp
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_buffer
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_compression_bptc
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_compression_dxt1
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_compression_rgtc
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_compression_s3tc_srgb
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_cube_map_array
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_filter_anisotropic
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_format_BGRA8888
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_mirror_clamp_to_edge
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_norm16
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_rg
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_sRGB_R8
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_sRGB_RG8
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_sRGB_decode
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_storage
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_texture_type_2_10_10_10_REV
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_unpack_subimage
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_KHR_blend_equation_advanced
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_KHR_debug
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_KHR_texture_compression_astc_ldr
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_depth_buffer_float2
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_fence
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_framebuffer_blit
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_pack_subimage
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_pixel_buffer_object
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_polygon_mode
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_read_depth
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_read_depth_stencil
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_read_stencil
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_shader_noperspective_interpolation
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_EGL_image
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_EGL_image_external
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_EGL_image_external_essl3
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_EGL_sync
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_EAC_R11_signed_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_EAC_R11_unsigned_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_EAC_RG11_signed_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_EAC_RG11_unsigned_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_ETC1_RGB8_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_ETC2_RGB8_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_ETC2_RGBA8_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_ETC2_punchthroughA_RGBA8_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_ETC2_punchthroughA_sRGB8_alpha_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_ETC2_sRGB8_alpha8_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_compressed_ETC2_sRGB8_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_depth24
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_depth32
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_depth_texture
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_depth_texture_cube_map
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_draw_buffers_indexed
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_draw_elements_base_vertex
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_element_index_uint
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_fbo_render_mipmap
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_get_program_binary
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_mapbuffer
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_packed_depth_stencil
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_primitive_bounding_box
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_rgb8_rgba8
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_sample_shading
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_sample_variables
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_shader_image_atomic
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_shader_io_blocks
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_shader_multisample_interpolation
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_standard_derivatives
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_surfaceless_context
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_3D
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_border_clamp
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_buffer
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_cube_map_array
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_float
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_float_linear
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_half_float
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_half_float_linear
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_npot
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_stencil8
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_texture_storage_multisample_2d_array
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_vertex_array_object
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_vertex_half_float
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_vertex_type_10_10_10_2
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OVR_multiview
+12-22 08:08:08.762  4791  4847 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OVR_multiview2
+12-22 08:08:08.797  4791  4817 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-22 08:08:08.823  4791  4847 D libEGL  : dlopen (libGLESv2_angle.so) success at 0xeb249d11a70a290f
+12-22 08:08:08.830  4791  4847 I AAudio  : AAudioStreamBuilder_openStream() called ----------------------------------------
+12-22 08:08:08.831  4791  4847 I AudioStreamBuilder: rate   =  24000, channels  = 2, channelMask = 0x80000003, format   = 5, sharing = SH, dir = OUTPUT
+12-22 08:08:08.831  4791  4847 I AudioStreamBuilder: device =      0, sessionId = -1, perfMode = 12, callback: ON with frames = 512
+12-22 08:08:08.831  4791  4847 I AudioStreamBuilder: usage  =      0, contentType = 0, inputPreset = 0, allowedCapturePolicy = 0
+12-22 08:08:08.831  4791  4847 I AudioStreamBuilder: privacy sensitive = false, opPackageName = (null), attributionTag = (null)
+12-22 08:08:08.831  4791  4847 D Gravity.RecRoom: PlayerBase::PlayerBase()
+12-22 08:08:08.832  4791  4847 D AudioStreamTrack: open(), request notificationFrames = 0, frameCount = 8192
+12-22 08:08:08.839  4791  4847 D AudioStreamTrack: open() flags changed from 0x00000104 to 0x00000000
+12-22 08:08:08.839  4791  4847 D AudioStreamTrack: open() perfMode changed from 12 to 10
+12-22 08:08:08.839  4791  4847 D AAudioStream: setState(s#1) from 0 to 2
+12-22 08:08:08.840  4791  4847 I AAudio  : AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#1 ----------------
+12-22 08:08:08.840  4791  4847 D AAudio  : AAudioStream_requestStart(s#1) called --------------
+12-22 08:08:08.840  4791  4847 D AAudioStream: setState(s#1) from 2 to 3
+12-22 08:08:08.843  4791  4805 D AudioStreamLegacy: onAudioDeviceUpdate(deviceId = 2)
+12-22 08:08:08.843  4791  4847 D AAudio  : AAudioStream_requestStart(s#1) returned 0 ---------
+12-22 08:08:08.854  4791  4906 D AAudioStream: setState(s#1) from 3 to 4
+12-22 08:08:09.194   606   679 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#7)android.os.BinderProxy@1b62a12@0
+12-22 08:08:09.493  4791  4847 I IL2CPP  : Locale en-US
+12-22 08:08:09.584  4791  4847 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+12-22 08:08:09.689  4791  4847 W org.webrtc.Logging: HardwareVideoEncoderFactory: No shared EglBase.Context.  Encoders will not use texture mode.
+12-22 08:08:11.013  4791  4823 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 08:08:11.013  4791  4823 W GoogleApiManager: The service for com.google.android.gms.common.internal.service.zap is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 08:08:11.014  4791  4823 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 08:08:11.014  4791  4823 W GoogleApiManager: The service for com.google.android.gms.common.internal.service.zap is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 08:08:11.366  4791  4791 V FA      : onUnbind called for intent. action: com.google.android.gms.measurement.START
+12-22 08:08:11.366  4791  4791 V FA      : AppMeasurementService is shutting down.
+12-22 08:08:11.685  4791  4847 V MediaRouter: Selecting route: RouteInfo{ name=Phone, description=null, status=null, category=RouteCategory{ name=System types=ROUTE_TYPE_LIVE_AUDIO ROUTE_TYPE_LIVE_VIDEO  groupable=false }, supportedTypes=ROUTE_TYPE_LIVE_AUDIO ROUTE_TYPE_LIVE_VIDEO , presentationDisplay=null }
+12-22 08:08:11.685  4791  4847 I MediaRouter: Skip setBluetoothA2dpOn(): types=8388615, isPlaybackActive()=true, BT route=null
+12-22 08:08:12.087  4791  4847 W firebase: Database URL not set in the Firebase config.
+12-22 08:08:12.100  4791  4847 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/app_resources_lib.dm': No such file or directory
+12-22 08:08:12.102  4791  4847 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/google_api_resources_lib.dm': No such file or directory
+12-22 08:08:12.107  4791  4847 W firebase: Existing instance of App __FIRAPP_DEFAULT found and options do not match the requested options.  Deleting __FIRAPP_DEFAULT to attempt recreation with requested options.
+12-22 08:08:12.108  4791  4847 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-22 08:08:12.109  4791  4847 I firebase: Firebase Analytics API Initializing
+12-22 08:08:12.109  4791  4847 I firebase: analytics API Initialized
+12-22 08:08:12.110  4791  4926 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-22 08:08:12.111  4791  4928 E FirebaseInstanceId: Google Play services missing or without correct permission.
+12-22 08:08:12.251  4791  4837 I FLUXREC : fluxrec: attempt=2 base=0xe7c3f8214000 domain=0xe7c4a149ffc0 flag=0x0 cur=0xe7c4a14a3ea0
+12-22 08:08:14.106  4791  4837 I FLUXREC : fluxrec: scan classes=61264 manager=0xe7c3a537e700 send=0xe7c3aa2453f0 urifield=0xe7c3aa24d718 uriclass=0xe7c3a0260060 tostr=0xe7c3ad856550 ctor=0xe7c3ad855210 photon=0x0
+12-22 08:08:14.106  4791  4837 I FLUXREC : fluxrec: field 0 0x6000cf90000ffff module=- exec=0
+12-22 08:08:14.106  4791  4837 I FLUXREC : fluxrec: field 1 0x96 module=- exec=0
+12-22 08:08:14.107  4791  4837 I FLUXREC : fluxrec: field 2 0xe7c413406c60 module=/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/lib/arm64/libil2cpp.so exec=0
+12-22 08:08:14.107  4791  4837 I FLUXREC : fluxrec: field 3 0xe7c32d7875f6 module=- exec=0
+12-22 08:08:14.107  4791  4837 I FLUXREC : fluxrec: field 4 0x1 module=- exec=0
+12-22 08:08:14.107  4791  4837 I FLUXREC : fluxrec: field 6 0xe7c3aa245b88 module=- exec=0
+12-22 08:08:14.107  4791  4837 I FLUXREC : fluxrec: field 7 0xe7c40f741a58 module=/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/lib/arm64/libil2cpp.so exec=1
+12-22 08:08:14.107  4791  4837 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xe7c40f741a58
+12-22 08:08:14.107  4791  4837 I FLUXREC : hook: target=0xe7c40f741a58 module=/data/app/~~BircWpgViJpEMKHFnN5qww==/com.AgainstGravity.RecRoom-VqJXNPq7Y05EPvM9V499KA==/lib/arm64/libil2cpp.so words=d100c3ff a90157fe a9024ff4 90020dd3
+12-22 08:08:14.110  4791  4837 I FLUXREC : hook: mapped trampoline at 0xe7c413b65000 near 0xe7c40f741a58 dist=0x44235a8
+12-22 08:08:14.110  4791  4837 I FLUXREC : hook: installed 0xe7c40f741a58 -> 0xe7c4763d689c tramp=0xe7c413b65000
+12-22 08:08:14.110  4791  4837 I FLUXREC : hooked BestHTTP.HTTPManager.SendRequest at 0xe7c40f741a58 -> 0xe7c413b65000
+12-22 08:08:14.110  4791  4837 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-22 08:08:14.110  4791  4837 I FLUXREC : Flux Rec mobile hooks active
+12-22 08:08:14.176  4791  4847 I Unity   : Env=prod, Flavor=Release, Commit=718a9775859d3ba60dfc7fb0a36032a65d809e26
+12-22 08:08:14.176  4791  4847 I Unity   : ObjectModel running with additional DOTS debug information.
+12-22 08:08:14.295  4791  4847 I Unity   : Porting stableID  to new prefs system
+12-22 08:08:14.639  4791  4847 I Unity   : RecRoomNativeInterface initialized
+12-22 08:08:14.737  4791  4847 I Unity   : [00:08:14] [0] [0.0000] [Log] [Unity] ShapeRenderingSys with Legacy Renderer
+12-22 08:08:14.793  4791  4847 I PlayCore: UID: [10087]  PID: [4791] AssetPackServiceListenerRegistry : unregisterListener
+12-22 08:08:14.821  4791  4847 W Unity   : [00:08:14] [0] [0.0750] [Warning] [Unity | Warning] Existing instance of App __FIRAPP_DEFAULT found and options do not match the requested options.  Deleting __FIRAPP_DEFAULT to attempt recreation with requested options.
+12-22 08:08:14.821  4791  4847 W Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 08:08:14.821  4791  4847 W Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 08:08:14.821  4791  4847 W Unity   : Firebase.AppUtilPINVOKE:PollCallbacks()
+12-22 08:08:14.821  4791  4847 W Unity   : Firebase.AppUtil:PollCallbacks()
+12-22 08:08:14.821  4791  4847 W Unity   : Firebase.Platform.FirebaseHandler:Update()
+12-22 08:08:14.821  4791  4847 W Unity   : 
+12-22 08:08:14.821  4791  4847 I Unity   : [00:08:14] [0] [0.0838] [Log] [Unity] Firebase Analytics API Initializing
+12-22 08:08:14.821  4791  4847 I Unity   : [00:08:14] [0] [0.0838] [Log] [Unity] analytics API Initialized
+12-22 08:08:14.831  4791  4936 D TrafficStats: tagSocket(154) with statsTag=0x8001, statsUid=-1
+12-22 08:08:14.861  4791  4791 V FA      : AppMeasurementService is starting up.
+12-22 08:08:14.862  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:14.862  4791  4815 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:14.862  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:14.862  4791  4815 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:14.862  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:14.862  4791  4815 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:14.863  4791  4815 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:14.863  4791  4815 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 08:08:14.878  4791  4847 I Unity   : [00:08:14] [0] [0.1406] [Log] [Unity] RenderGraph is now disabled.
+12-22 08:08:14.883  4791  4847 I Unity   : [00:08:14] [0] [0.1453] [Log] [Unity] MCluster RenderPipeline Constructor(False)
+12-22 08:08:15.862  4791  4847 I Unity   : [00:08:15] [0] [1.1243] [Log] [Default] Waiting for asset packs to be valid
+12-22 08:08:15.862  4791  4847 I Unity   : [00:08:15] [0] [1.1245] [Log] [Default] Asset pack load successful.
+12-22 08:08:15.884  4791  4847 I Unity   : [00:08:15] [0] [1.1461] [Log] [Default] Loading addressables...
+12-22 08:08:16.070  4791  4920 W Unity   : The referenced script (Unknown) on this Behaviour is missing!
+12-22 08:08:16.196  4791  4920 W Unity   : The referenced script on this Behaviour (Game Object '[DebugConsole]') is missing!
+12-22 08:08:16.216  4791  4920 W Unity   : The referenced script (Unknown) on this Behaviour is missing!
+12-22 08:08:16.320  4791  4920 W Unity   : The referenced script on this Behaviour (Game Object '') is missing!
+12-22 08:08:16.357  4791  4847 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.Object:Internal_CloneSingleWithParent(Object, Transform, Boolean)
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.Object:Instantiate(Object, Transform, Boolean)
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.Object:Instantiate(T, Transform, Boolean)
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider:ProvideInstance(ResourceManager, AsyncOperationHandle`1, InstantiationParameters)
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.ResourceManagement.InstanceOperation:Execute()
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeExecute()
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+12-22 08:08:16.357  4791  4847 W Unity   : DelegateList`1:Invoke(T)
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeCompletionEvent()
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.AsyncOperation:InvokeCompletionEvent()
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.AssetBundleRequest:GetResult()
+12-22 08:08:16.357  4791  4847 W Unity   : UnityEngine.Resourc
+12-22 08:08:16.359  4791  4847 W Unity   : The referenced script (RecRoom.Debugging.DebugCommandListOnFirstLoginInvoker) on this Behaviour is missing!
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.Object:Internal_CloneSingleWithParent(Object, Transform, Boolean)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.Object:Instantiate(Object, Transform, Boolean)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.Object:Instantiate(T, Transform, Boolean)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider:ProvideInstance(ResourceManager, AsyncOperationHandle`1, InstantiationParameters)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.InstanceOperation:Execute()
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeExecute()
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+12-22 08:08:16.359  4791  4847 W Unity   : DelegateList`1:Invoke(T)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeCompletionEvent()
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.AsyncOperation:InvokeCompletionEvent()
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.AssetBundleReques
+12-22 08:08:16.359  4791  4847 W Unity   : The referenced script on this Behaviour (Game Object '[DebugConsole]') is missing!
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.Object:Internal_CloneSingleWithParent(Object, Transform, Boolean)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.Object:Instantiate(Object, Transform, Boolean)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.Object:Instantiate(T, Transform, Boolean)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider:ProvideInstance(ResourceManager, AsyncOperationHandle`1, InstantiationParameters)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.InstanceOperation:Execute()
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeExecute()
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+12-22 08:08:16.359  4791  4847 W Unity   : DelegateList`1:Invoke(T)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeCompletionEvent()
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.AsyncOperation:InvokeCompletionEvent()
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine.AssetBundleRequest:GetResult()
+12-22 08:08:16.359  4791  4847 W Unity   : UnityEngine
+12-22 08:08:16.365  4791  4847 I Unity   : [00:08:16] [0] [1.6274] [Log] [Unity] SingularSDK Awake, InitializeOnAwake=False
+12-22 08:08:16.365  4791  4847 W Unity   : DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+12-22 08:08:16.368  4791  4847 W Unity   : [00:08:16] [0] [1.6303] [Warning] [Unity | Warning] Your project uses a scriptable render pipeline. You can use Camera.stereoTargetEye only with the built-in renderer.
+12-22 08:08:16.906  4791  4847 I FLUXREC : redirected name server to ns.ripo-ripoteam.workers.dev
+12-22 08:08:26.074   167   167 I Zygote  : Process 4791 exited due to signal 11 (Segmentation fault); core dumped
+12-22 08:08:26.461   606   679 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#8)android.os.BinderProxy@65a178c@0
+12-22 08:08:26.473   606   679 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#9)android.os.BinderProxy@7c8f2c1@0

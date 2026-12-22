@@ -1,0 +1,9 @@
+total 1592
+-rw-rw---- 1 tombstoned system 440191 2026-12-22 08:07 tombstone_03
+-rw-rw---- 1 tombstoned system 258650 2026-12-22 08:07 tombstone_03.pb
+-rw-rw---- 1 tombstoned system  56425 2026-12-22 08:07 tombstone_02
+-rw-rw---- 1 tombstoned system  25930 2026-12-22 08:07 tombstone_02.pb
+-rw-rw---- 1 tombstoned system 468893 2026-12-22 08:07 tombstone_01
+-rw-rw---- 1 tombstoned system 278848 2026-12-22 08:07 tombstone_01.pb
+-rw-rw---- 1 tombstoned system  56108 2026-12-22 08:07 tombstone_00
+-rw-rw---- 1 tombstoned system  25756 2026-12-22 08:07 tombstone_00.pb

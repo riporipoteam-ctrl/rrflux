@@ -1,0 +1,44 @@
+--------- beginning of crash
+12-22 08:07:05.027  1523  1523 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-22 08:07:05.027  1523  1523 F DEBUG   : Build fingerprint: 'redroid/redroid_arm64_only/redroid_arm64_only:14/UD2A.240505.001.W1/eng.frank.20240527.152423:userdebug/test-keys'
+12-22 08:07:05.027  1523  1523 F DEBUG   : Revision: '0'
+12-22 08:07:05.027  1523  1523 F DEBUG   : ABI: 'arm64'
+12-22 08:07:05.027  1523  1523 F DEBUG   : Timestamp: 2026-12-22 08:07:04.902184678+0000
+12-22 08:07:05.027  1523  1523 F DEBUG   : Process uptime: 0s
+12-22 08:07:05.027  1523  1523 F DEBUG   : Cmdline: com.android.bluetooth
+12-22 08:07:05.027  1523  1523 F DEBUG   : pid: 1249, tid: 1447, name: bt_stack_manage  >>> com.android.bluetooth <<<
+12-22 08:07:05.027  1523  1523 F DEBUG   : uid: 1002
+12-22 08:07:05.027  1523  1523 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-22 08:07:05.027  1523  1523 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-22 08:07:05.027  1523  1523 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-22 08:07:05.027  1523  1523 F DEBUG   : Abort message: 'Failed HIDL return status not checked. Usually this happens because of a transport error (error parceling, binder driver, or from unparceling). If you see this in code calling into "Bn" classes in for a HAL server process, then it is likely that the code there is returning transport errors there (as opposed to errors defined within its protocol). Error is: Status(EX_TRANSACTION_FAILED): 'DEAD_OBJECT: ''
+12-22 08:07:05.027  1523  1523 F DEBUG   :     x0  0000000000000000  x1  00000000000005a7  x2  0000000000000006  x3  0000e7c4158fd1f0
+12-22 08:07:05.027  1523  1523 F DEBUG   :     x4  0000000000000000  x5  0000000000000000  x6  0000000000000000  x7  0000000000000000
+12-22 08:07:05.027  1523  1523 F DEBUG   :     x8  00000000000000f0  x9  0000e7c7334c2090  x10 0000000000000001  x11 0000e7c733515058
+12-22 08:07:05.027  1523  1523 F DEBUG   :     x12 0000e7c4158fc060  x13 00000000000001a6  x14 0000e7c4158fc110  x15 0000000000000000
+12-22 08:07:05.027  1523  1523 F DEBUG   :     x16 0000e7c733582d08  x17 0000e7c733556e90  x18 0000e7c413c94050  x19 00000000000004e1
+12-22 08:07:05.027  1523  1523 F DEBUG   :     x20 00000000000005a7  x21 00000000ffffffff  x22 0000e7c4158fe000  x23 0000000000000000
+12-22 08:07:05.027  1523  1523 F DEBUG   :     x24 0000e7c49fa16000  x25 b400e7c4c32182b0  x26 0000000000000000  x27 0000000000000001
+12-22 08:07:05.027  1523  1523 F DEBUG   :     x28 0000000000000000  x29 0000e7c4158fd270
+12-22 08:07:05.027  1523  1523 F DEBUG   :     lr  0000e7c7335069b8  sp  0000e7c4158fd1d0  pc  0000e7c7335069e4  pst 0000000000001000
+12-22 08:07:05.027  1523  1523 F DEBUG   : 18 total frames
+12-22 08:07:05.027  1523  1523 F DEBUG   : backtrace:
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #00 pc 00000000000669e4  /apex/com.android.runtime/lib64/bionic/libc.so (abort+164) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #01 pc 0000000000622bb0  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+116) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #02 pc 0000000000025140  /system/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_0::__invoke(char const*)+80) (BuildId: 030d243d03132df8f0694d23b35276bc)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #03 pc 00000000000246c8  /system/lib64/libbase.so (android::base::LogMessage::~LogMessage()+352) (BuildId: 030d243d03132df8f0694d23b35276bc)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #04 pc 0000000000052504  /system/lib64/libhidlbase.so (android::hardware::details::return_status::assertOk() const+236) (BuildId: 920d7d7e0d28c60d44e0796088c1e616)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #05 pc 0000000000052544  /system/lib64/libhidlbase.so (android::hardware::details::return_status::~return_status()+48) (BuildId: 920d7d7e0d28c60d44e0796088c1e616)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #06 pc 0000000000c2d024  /apex/com.android.btservices/lib64/libbluetooth_jni.so (bluetooth::hal::HciHalHidl::start_hidl()+1048) (BuildId: c919fa58d30a78fdb53015f13bd534d5)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #07 pc 0000000000c2c098  /apex/com.android.btservices/lib64/libbluetooth_jni.so (bluetooth::hal::HciHalHidl::Start()+224) (BuildId: c919fa58d30a78fdb53015f13bd534d5)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #08 pc 0000000000c183f8  /apex/com.android.btservices/lib64/libbluetooth_jni.so (bluetooth::ModuleRegistry::Start(bluetooth::ModuleFactory const*, bluetooth::os::Thread*)+636) (BuildId: c919fa58d30a78fdb53015f13bd534d5)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #09 pc 0000000000c18158  /apex/com.android.btservices/lib64/libbluetooth_jni.so (bluetooth::ModuleRegistry::Start(bluetooth::ModuleList*, bluetooth::os::Thread*)+56) (BuildId: c919fa58d30a78fdb53015f13bd534d5)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #10 pc 0000000000c19678  /apex/com.android.btservices/lib64/libbluetooth_jni.so (bluetooth::StackManager::handle_start_up(bluetooth::ModuleList*, bluetooth::os::Thread*, std::__1::promise<void>)+24) (BuildId: c919fa58d30a78fdb53015f13bd534d5)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #11 pc 0000000000c19998  /apex/com.android.btservices/lib64/libbluetooth_jni.so (base::internal::Invoker<base::internal::BindState<void (bluetooth::StackManager::*)(bluetooth::ModuleList*, bluetooth::os::Thread*, std::__1::promise<void>), base::internal::UnretainedWrapper<bluetooth::StackManager>, bluetooth::ModuleList*, bluetooth::os::Thread*, std::__1::promise<void> >, void ()>::RunOnce(base::internal::BindStateBase*)+80) (BuildId: c919fa58d30a78fdb53015f13bd534d5)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #12 pc 0000000000bb8564  /apex/com.android.btservices/lib64/libbluetooth_jni.so (bluetooth::os::Handler::handle_next_event()+236) (BuildId: c919fa58d30a78fdb53015f13bd534d5)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #13 pc 0000000000c1b588  /apex/com.android.btservices/lib64/libbluetooth_jni.so (bluetooth::os::Reactor::Run()+596) (BuildId: c919fa58d30a78fdb53015f13bd534d5)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #14 pc 0000000000c1c10c  /apex/com.android.btservices/lib64/libbluetooth_jni.so (bluetooth::os::Thread::run(bluetooth::os::Thread::Priority)+176) (BuildId: c919fa58d30a78fdb53015f13bd534d5)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #15 pc 0000000000c1c294  /apex/com.android.btservices/lib64/libbluetooth_jni.so (void* std::__1::__thread_proxy<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct> >, void (bluetooth::os::Thread::*)(bluetooth::os::Thread::Priority), bluetooth::os::Thread*, bluetooth::os::Thread::Priority> >(void*)+68) (BuildId: c919fa58d30a78fdb53015f13bd534d5)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #16 pc 00000000000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-22 08:07:05.027  1523  1523 F DEBUG   :       #17 pc 000000000006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-22 08:07:05.044  1249  1447 F libc    : failed to restore dumpable: Invalid argument
