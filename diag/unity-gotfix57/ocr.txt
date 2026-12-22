@@ -1,0 +1,18 @@
+=== diag/unity-gotfix57/screen1.png psm11 ===
+Failed to connect to RecNet (error code: Summer)
+
+ii
+=== diag/unity-gotfix57/screen1.png psm6 ===
+Failed to connect to RecNet (error code: Summer)
+=== diag/unity-gotfix57/screen2.png psm11 ===
+Failed to connect to RecNet (error code: summer)
+
+iis
+=== diag/unity-gotfix57/screen2.png psm6 ===
+Failed to connect to RecNet (error code: summer)
+=== diag/unity-gotfix57/screen3.png psm11 ===
+Failed to’connect to RecNet (error code: Summer)
+
+ii
+=== diag/unity-gotfix57/screen3.png psm6 ===
+Failed to’connect to RecNet (error code: Summer)
