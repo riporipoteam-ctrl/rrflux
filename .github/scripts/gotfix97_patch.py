@@ -33,7 +33,8 @@ diag = r'''        {
             req_state_field = find_field(request_class, "<State>k__BackingField", nullptr);
             req_response_field = find_field(request_class, "<Response>k__BackingField", nullptr);
             req_exception_field = find_field(request_class, "<Exception>k__BackingField", nullptr);
-            LOGI("fluxrec: watch fields state=%p resp=%p exc=%p", req_state_field, req_response_field, req_exception_field);
+            req_altssl_field = find_field(request_class, "<UseAlternateSSL>k__BackingField", nullptr);
+            LOGI("fluxrec: watch fields state=%p resp=%p exc=%p altssl=%p", req_state_field, req_response_field, req_exception_field, req_altssl_field);
         }
 '''
 rep('        uri_field = find_field(request_class, nullptr, "System.Uri");',
@@ -50,6 +51,7 @@ static void *fluxrec_pending_exc = nullptr;
 void *req_state_field = nullptr;
 void *req_response_field = nullptr;
 void *req_exception_field = nullptr;
+void *req_altssl_field = nullptr;
 
 static std::string fluxrec_read_string_loose(void *value) {
     if (!value) return {};
@@ -84,7 +86,6 @@ static void fluxrec_log_exception(void *exc) {
         while (void *fld = api.class_get_fields(ek, &fiter)) {
             const char *fn = api.field_get_name(fld);
             std::string ft = type_name(api.field_get_type(fld));
-            LOGI("fluxrec: watch exc field %s.%s type=%s", en ? en : "?", fn ? fn : "?", ft.c_str());
             if (ft.find("String") != std::string::npos) {
                 void *sv = nullptr;
                 api.field_get_value(exc, fld, &sv);
@@ -199,6 +200,15 @@ void *hook_http_send(void *request, void *method) {
                         void *back = nullptr;
                         api.field_get_value(request, uri_field, &back);
                         LOGI("redirected name server to %s newuri=%p field_back=%p match=%d", FLUXREC_SERVER_HOST, new_uri, back, back == new_uri ? 1 : 0);
+                        if (req_altssl_field) {
+                            unsigned char before = 0;
+                            api.field_get_value(request, req_altssl_field, &before);
+                            unsigned char disabled = 0;
+                            api.field_set_value(request, req_altssl_field, &disabled);
+                            unsigned char after = 1;
+                            api.field_get_value(request, req_altssl_field, &after);
+                            LOGI("fluxrec: UseAlternateSSL before=%u after=%u", (unsigned)before, (unsigned)after);
+                        }
                         redirected = true;
                     } else {
                         LOGE("failed to construct redirected System.Uri");
@@ -221,4 +231,4 @@ void *hook_http_send(void *request, void *method) {
 replace_between('static bool fluxrec_path_exists(const char *path)', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix99 v5 early hook + byte fields')
+print('patched gotfix100 disable BC alt ssl on redirected request')
