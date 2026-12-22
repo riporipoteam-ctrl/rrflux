@@ -1,0 +1,33 @@
+after_pid=
+12-22 03:59:43.591  4826  4826 I FluxGOT : unity fixups base=0xe4cf1a657000 mprotect=0 ok=200 bad=0 total=200
+12-22 03:59:43.592  4826  4826 I FluxGOT : datafix n=19 base=0xe4cf1a657000 mprotect=0
+12-22 03:59:43.593  4826  4826 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffd42e5f00 b=1
+12-22 03:59:43.631  4826  4826 I FluxGOT : il2cpp fixups base=0xe4cee0a56000 mprotect=0 ok=200 bad=0 total=200
+12-22 03:59:43.631  4826  4826 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xffffd42e5f00 b=1
+12-22 03:59:43.815   229   251 I ActivityTaskManager: Displayed com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity for user 0: +327ms
+12-22 03:59:43.911  4826  4878 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 03:59:46.589  4826  4861 I FLUXREC : fluxrec: attempt=0 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:46.589  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345
+12-22 03:59:47.590  4826  4861 I FLUXREC : fluxrec: attempt=1 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:47.590  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345
+12-22 03:59:48.590  4826  4861 I FLUXREC : fluxrec: attempt=2 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:48.590  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345
+12-22 03:59:49.590  4826  4861 I FLUXREC : fluxrec: attempt=3 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:49.590  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345
+12-22 03:59:50.591  4826  4861 I FLUXREC : fluxrec: attempt=4 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:50.591  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345
+12-22 03:59:51.591  4826  4861 I FLUXREC : fluxrec: attempt=5 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:51.591  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345
+12-22 03:59:52.592  4826  4861 I FLUXREC : fluxrec: attempt=6 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:52.592  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345
+12-22 03:59:53.592  4826  4861 I FLUXREC : fluxrec: attempt=7 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:53.592  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345
+12-22 03:59:53.715  4826  4878 E Unity   : [19:59:53] [17] [8.4034] [Error] [Unity | Error] [RecNet.Features.NameServer] RecNet name server query failed (error code: summer): Could not resolve host 'ns.rec.net'
+12-22 03:59:54.592  4826  4861 I FLUXREC : fluxrec: attempt=8 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:54.592  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345
+12-22 03:59:55.175  4826  4878 E Unity   : [19:59:55] [25] [9.8626] [Error] [Unity | Error] [Platform.BootSequence] RecNet.RecNetUserFriendlyException: Failed to connect to RecNet (error code: summer)
+12-22 03:59:55.175  4826  4878 E Unity   :   at RecNet.Core.IHOSDHHNTXM (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 03:59:55.594  4826  4861 I FLUXREC : fluxrec: attempt=9 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:55.594  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345
+12-22 03:59:56.595  4826  4861 I FLUXREC : fluxrec: attempt=10 bound=1 fn=0xe4ceebc7d65c dom=0x2904 domnum=2904
+12-22 03:59:56.599  4826  4861 I FLUXREC : fluxrec: allclasses dom=0x2904 arr=0x0 cnt=12345

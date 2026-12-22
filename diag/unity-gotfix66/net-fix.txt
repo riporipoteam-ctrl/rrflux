@@ -1,0 +1,14 @@
+---ndc
+gw=
+400 0 createPhysicalNetwork() failed (File exists)
+200 0 success
+200 0 success
+200 0 success
+---route
+172.17.0.0/16 dev eth0 proto kernel scope link src 172.17.0.2 
+---ping
+PING ns.ripo-ripoteam.workers.dev (104.21.17.32) 56(84) bytes of data.
+
+--- ns.ripo-ripoteam.workers.dev ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+
