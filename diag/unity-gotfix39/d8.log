@@ -1,0 +1,6 @@
+android_jar=/usr/local/lib/android/sdk/platforms/android-37.0/android.jar
+-rw-r--r-- 1 runner runner 7823600 Dec 22 00:25 work/classes2_new.dex
+
+work/shimout:
+total 4
+-rw-r--r-- 1 runner runner 1500 Dec 22 00:25 classes.dex
