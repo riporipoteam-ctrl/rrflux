@@ -1,5 +1,5 @@
-config: {"observe_shots": 1, "observe_interval": 2, "actions": [{"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 252}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 324}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 916, "y": 590}, {"do": "sleep", "seconds": 20}, {"do": "shot", "tag": "home0"}, {"do": "tap_word", "word": "CONTINUE CREATING ACCOUNT", "fallback_x": 915, "fallback_y": 513}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "step1"}, {"do": "tap", "x": 1000, "y": 290}, {"do": "sleep", "seconds": 3}, {"do": "shot", "tag": "tone1"}, {"do": "tap", "x": 1212, "y": 583}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "n1"}, {"do": "tap", "x": 1212, "y": 583}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "n2"}, {"do": "tap", "x": 1047, "y": 509}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "mod1"}], "after_actions_sleep": 2, "tail_shots": 2, "tail_interval": 6}
-pid=4819
+config: {"observe_shots": 1, "observe_interval": 2, "actions": [{"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 252}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 324}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 916, "y": 590}, {"do": "sleep", "seconds": 25}, {"do": "shot", "tag": "home0"}, {"do": "sleep", "seconds": 10}, {"do": "shot", "tag": "home1"}, {"do": "sleep", "seconds": 10}, {"do": "shot", "tag": "home2"}], "after_actions_sleep": 2, "tail_shots": 2, "tail_interval": 6}
+pid=4783
 OCR[0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@799,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
 LINESBOX[0]: Login@697,113 | @ Username@747,215 | Password@735,298 | Remember password@827,369 | Forgot password@764,422 | Create an account@771,474
 LINES[0]: psm6: Login | @ Username | Password | Remember password | Forgot password | Create an account || psm3: @ Username | Password | Remember password | Forgot password | Create an account
@@ -10,33 +10,19 @@ TAP 735,298
 TYPE fluxrec1234
 TAP 1104,324
 TAP 916,590
-OCR[home0]: g@316,294 | Vv@1105,421 | r@278,443 | 7@387,438
-LINESBOX[home0]: BS a@881,176 | t , Vv@691,382 | CONTINUE CREATING ACCOUNT@915,513
-LINES[home0]: psm6: gy! BS a : | t . , Vv | CONTINUE CREATING ACCOUNT || psm3: oe | v | CONTINUE CREATING ACCOUNT
-TAP 915,513
-OCR[step1]: cd@870,76 | Skin@933,152 | Tone@1011,155 | V7Oe@1046,287 | ¥@687,369
-LINESBOX[step1]: ¥ Si tj & &@642,155 | 280@699,462 | © buton@621,581 | er@240,617
-LINES[step1]: psm6: ¥ Si tj & & | 280 | © ome nosy buton to access more customization features! | er || psm3: Lie | OF Oh | Skin Tone
-TAP 1000,290
-OCR[tone1]: a@1009,68 | So@1005,89 | Skin@941,152 | Tone@1003,153 | Modify@1047,514 | }@318,576 | te@769,583 | |@1212,583
-LINESBOX[tone1]: ¥@681,369 | | Modify@678,453 | J@326,635
-LINES[tone1]: psm6: OlOiwtieie | ¥ ‘3° | | Modify | J || psm3: 
-TAP 1212,583
-OCR[n1]: Skin@933,152 | Tone@1011,155 | V7Oe@1046,287 | ¥@687,369 | Ss@789,599
-LINESBOX[n1]: ¥@227,184 | |@268,283 | %@1045,430
-LINES[n1]: psm6: ¥ Sid ey te | | ¥ eo | OY % || psm3: Lie | OF Ota | Skin Tone
-TAP 1212,583
-OCR[n2]: Skin@933,152 | Tone@1011,155 | V7Oe@1046,287 | ¥@687,369 | \@188,437
-LINESBOX[n2]: y id G3 &@649,155 | ye@878,369 | | Modify@660,533 | 4@317,630
-LINES[n2]: psm6: y 5) id ty G3 & | i ye | | Modify | e 4 || psm3: [=e2) | & | ~ | OF Ota | Skin Tone
-TAP 1047,509
-OCR[mod1]: fe)@573,154 | {e}@1158,154 | B88@867,180 | 8@927,193 | B@1037,193 | Uv@1159,193 | Neck@568,289 | Length@637,291 | Shoulder@588,402 | Width@671,402 | Chest@572,516 | Size@630,516 | tr@247,611 | 7@334,627
-LINESBOX[mod1]: fe) fe} fe) fe) fe) ie)@864,158 | 9 B Ee 8 8 Y@866,193 | a Neck Length@439,288 | Shoulder Width@621,402 | Chest Size@597,519 | Le@171,610
-LINES[mod1]: psm6: fe) fe} fe) fe) fe) ie) | 9 B Ee 8 8 Y | a Neck Length | Shoulder Width | Chest Size | Le || psm3: fe} fe} | 8 6 | Neck Length | Shoulder Width | Chest Size | CDo | pate) | 0>o0 | Jo
-OCR[a0]: fe)@573,154 | 9@574,193 | m8@949,174 | (8)@928,187 | alle)@1122,174 | Neck@568,289 | Length@637,291 | Shoulder@588,402 | Width@671,402 | Chest@572,516 | Size@630,516 | i@201,545 | t@145,610 | |@337,610
-LINESBOX[a0]: 0 |@1185,148 | © |e 8 | 8) AG@866,201 | — 3 Neck Length@435,278 | Shoulder Width@621,402 | i Chest Size@417,545
-LINES[a0]: psm6: 2) 2 2/010) 0 | | © |e 8 | 8) AG | — 3 ' Neck Length | Shoulder Width | i Chest Size || psm3: fe} fe} | 8 #8 | Neck Length | Shoulder Width | Chest Size | qo | Oo | (bo | cjo
-OCR[a1]: fe)@690,154 | 8@691,193 | 8@925,180 | B@1041,193 | Uv@1159,193 | Neck@568,289 | Length@637,292 | Shoulder@588,402 | Width@672,402 | Chest@572,515 | Size@630,516 | t@145,610
-LINESBOX[a1]: je) fe} oO je] oO@808,158 | 9 B Ee 8 8 Y@866,193 | Neck Length@607,292 | po@1020,322 | fj@326,345 | Shoulder Width@621,402 | Chest Size@597,518 | v2@247,610
-LINES[a1]: psm6: je) fe} oO je] oO ie) | 9 B Ee 8 8 Y | ' Neck Length | po | fj | Shoulder Width | Chest Size | v2 || psm3: fe) fe) | 8 68 | Neck Length | Shoulder Width | Chest Size | 4 | 8 | (Do | cCjo
-pid_end=4819
+OCR[home0]: Gg@310,296 | Vv@1105,421 | —@307,457
+LINESBOX[home0]: $@325,181 | 1 —@309,270 | | Vv@742,347 | —@307,457 | CONTINUE CREATING ACCOUNT@915,513
+LINES[home0]: psm6: $ | 1 — | | Vv | — | CONTINUE CREATING ACCOUNT || psm3: Soo | v | CONTINUE CREATING ACCOUNT
+OCR[home1]: 2@330,178 | Vv@1105,421 | Ph@279,460 | ied@364,451
+LINESBOX[home1]: 9@343,178 | —@326,249 | |@270,274 | | v@741,371 | CONTINUE CREATING ACCOUNT@915,513
+LINES[home1]: psm6: . 9 | — | | iw j | x | | v | Pie | CONTINUE CREATING ACCOUNT || psm3: oe | v | CONTINUE CREATING ACCOUNT
+OCR[home2]: =@327,249 | Vv@1105,421
+LINESBOX[home2]: —@327,249 | | }@327,274 | \ v@700,422 | py)@343,456 | : CONTINUE CREATING ACCOUNT@693,505
+LINES[home2]: psm6: — | | iD } | \ v | py) | : CONTINUE CREATING ACCOUNT || psm3: So | v | CONTINUE CREATING ACCOUNT
+OCR[a0]: Vv@1105,421
+LINESBOX[a0]: | | 4@329,357 | CONTINUE CREATING ACCOUNT@915,513
+LINES[a0]: psm6: | | 4 ¥ | CONTINUE CREATING ACCOUNT || psm3: oo | v | CONTINUE CREATING ACCOUNT
+OCR[a1]: a@328,181 | Vv@1105,421 | =@366,437
+LINESBOX[a1]: iw ES:@649,192 | r@314,315 | v@1105,421 | |@272,452 | CONTINUE CREATING ACCOUNT@915,513
+LINES[a1]: psm6: iw ES: : | r | ;3 v | | | CONTINUE CREATING ACCOUNT || psm3: v | CONTINUE CREATING ACCOUNT
+pid_end=4783
