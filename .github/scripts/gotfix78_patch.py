@@ -83,7 +83,7 @@ replace_between('static void *fluxrec_map_near(void *target, size_t size) {',
                 'static bool fluxrec_install_inline_hook(void *target, void *replacement, void **original) {',
                 new_map)
 
-s = s.replace('struct timespec req{5, 0};', 'struct timespec req{0, 300000000};', 1)
+s = s.replace('struct timespec req{5, 0};', 'struct timespec req{2, 0};', 1)
 open(p, 'w').write(s)
 print('patched gotfix78')
 with open('.github/scripts/gotfix95_patch.py', 'a') as f:
