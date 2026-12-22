@@ -34,7 +34,7 @@ jobs:
                      'day_2026-12-21': ('2026-12-20T23:00:00+00:00','2026-12-21T23:00:00+00:00')}
           out = {}
           for wname,(a,b) in windows.items():
-              for gb in ['$workers.event.request.path', '$workers.event.request.url']:
+              for gb in ['$metadata.trigger', '$workers.event.request.url', '$metadata.url']:
                   body = {'queryId': 'paths', 'timeframe': {'from': ms(a), 'to': ms(b)}, 'view': 'calculations', 'limit': 200,
                           'parameters': {'datasets': ['cloudflare-workers'],
                               'filters': [{'key': '$metadata.service', 'operation': 'eq', 'type': 'string', 'value': 'api'}],
@@ -42,14 +42,17 @@ jobs:
                               'groupBys': [{'type': 'string', 'value': gb}], 'limit': 200}}
                   r = call(U, body)
                   out[f'{wname}|{gb}'] = r
-                  if r.get('success'): break
+                  pass
               # method + path, plus a sample of rows to learn the schema
           body = {'queryId':'sample','timeframe':{'from':ms('2026-12-21T12:00:00+00:00'),'to':ms('2026-12-21T12:01:00+00:00')},'view':'events','limit':3,
                   'parameters':{'datasets':['cloudflare-workers'],'filters':[{'key':'$metadata.service','operation':'eq','type':'string','value':'api'}]}}
           out['sample_events'] = call(U, body)
+          out['keys'] = call(f'https://api.cloudflare.com/client/v4/accounts/{aid}/workers/observability/telemetry/keys', {'timeframe':{'from':ms('2026-12-21T12:00:00+00:00'),'to':ms('2026-12-21T12:10:00+00:00')},'datasets':['cloudflare-workers'],'filters':[{'key':'$metadata.service','operation':'eq','type':'string','value':'api'}],'limit':300})
           os.makedirs('diag', exist_ok=True)
           s = json.dumps(out, indent=1)
           s = s.replace(tok, '***')
+          [v.get('result',{}).get('calculations',[{}])[0].pop('series',None) for v in out.values() if isinstance(v,dict) and isinstance(v.get('result'),dict) and v['result'].get('calculations')]
+          s = json.dumps(out, indent=1).replace(tok,'***')
           open('diag/cf-paths.json','w').write(s[:3_000_000])
           PY
       - name: Commit
