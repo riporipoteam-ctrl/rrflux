@@ -193,3 +193,5 @@ if 'target_link_libraries(fluxrec_mobile PRIVATE log dl)' not in c2:
 c2 = c2.replace('target_link_libraries(fluxrec_mobile PRIVATE log dl)', 'target_link_libraries(fluxrec_mobile PRIVATE log dl z)', 1)
 open(cm, 'w').write(c2)
 print('gotfix131 pack patch applied')
+
+exec(open('.github/scripts/gotfix133_pack.py').read())
