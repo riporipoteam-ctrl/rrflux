@@ -1,0 +1,83 @@
+name: Agent phone gotfix53 inspect google signin path
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix53.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot42-candidate
+          run-id: 50939330130
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Inspect candidate for google play sign-in code
+        run: |
+          set -euo pipefail
+          mkdir -p work/dex work/smali diag/unity-gotfix53
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          cp "$apk" cand.apk
+          echo '== apk ==' > diag/unity-gotfix53/inspect.txt
+          ls -l cand.apk >> diag/unity-gotfix53/inspect.txt
+          echo '== libs and dex ==' >> diag/unity-gotfix53/inspect.txt
+          unzip -l cand.apk | grep -E 'lib/arm64-v8a|classes.*dex' >> diag/unity-gotfix53/inspect.txt || true
+          echo '== manifest (gms / play) ==' >> diag/unity-gotfix53/inspect.txt
+          unzip -q -o cand.apk 'classes*.dex' -d work/dex
+          curl -fsSL -o work/baksmali.jar https://github.com/baksmali/smali/releases/download/3.0.10/baksmali-3.0.10-fat.jar
+          for d in work/dex/classes*.dex; do
+            n=$(basename "$d" .dex)
+            java -Xmx6g -jar work/baksmali.jar d "$d" -o "work/smali/$n" >> diag/unity-gotfix53/baksmali.log 2>&1 || true
+          done
+          echo '== smali dirs ==' >> diag/unity-gotfix53/inspect.txt
+          ls work/smali >> diag/unity-gotfix53/inspect.txt || true
+          echo '== againstgravity classes ==' >> diag/unity-gotfix53/inspect.txt
+          find work/smali -path '*againstgravity*' -name '*.smali' | head -120 >> diag/unity-gotfix53/inspect.txt || true
+          echo '== files mentioning GooglePlayServicesNotAvailable ==' >> diag/unity-gotfix53/inspect.txt
+          grep -rl 'GooglePlayServicesNotAvailable' work/smali 2>/dev/null | head -60 >> diag/unity-gotfix53/inspect.txt || true
+          echo '== files mentioning PlayGames ==' >> diag/unity-gotfix53/inspect.txt
+          grep -rl 'PlayGames' work/smali 2>/dev/null | head -60 >> diag/unity-gotfix53/inspect.txt || true
+          echo '== files mentioning GoogleSignIn ==' >> diag/unity-gotfix53/inspect.txt
+          grep -rl 'GoogleSignIn' work/smali 2>/dev/null | head -60 >> diag/unity-gotfix53/inspect.txt || true
+          echo '== files mentioning signIn / SignInStatus ==' >> diag/unity-gotfix53/inspect.txt
+          grep -rlE 'signIn|SignInStatus|getSignInIntent|requestServerSideAccess' work/smali 2>/dev/null | head -80 >> diag/unity-gotfix53/inspect.txt || true
+          echo '== native strings ==' >> diag/unity-gotfix53/inspect.txt
+          unzip -p cand.apk 'lib/arm64-v8a/libil2cpp.so' > work/libil2cpp.so || true
+          ls -l work/libil2cpp.so >> diag/unity-gotfix53/inspect.txt || true
+          strings -n 8 work/libil2cpp.so | grep -iE 'Failed to sign into Google Play|GooglePlayServices|PlayGames|GoogleSignIn' | sort -u | head -80 >> diag/unity-gotfix53/inspect.txt || true
+          echo '== dex strings near google play ==' >> diag/unity-gotfix53/inspect.txt
+          grep -rhiE 'google.?play|play.?games|gms' diag/unity-gotfix53/inspect.txt | head -5 >> /dev/null || true
+          wc -c diag/unity-gotfix53/* || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot53-inspect
+          path: diag/unity-gotfix53/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/unity-gotfix53 || true
+          git commit -m 'Add gotfix53 google signin inspect report' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
