@@ -1,6 +1,10 @@
 name: Agent CF route usage readout
 
 on:
+  push:
+    branches: [agent/cf-usage]
+    paths:
+      - '.github/workflows/agent-cf-routes.yml'
   workflow_dispatch: {}
 
 permissions:
