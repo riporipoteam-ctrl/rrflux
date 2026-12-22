@@ -1,0 +1,126 @@
+name: Agent phone gotfix67 analyze il2cpp api
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix67.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot65-candidate
+          run-id: 50966718141
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Install tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu >/dev/null
+          python3 -m pip install --quiet --break-system-packages pyelftools
+      - name: Dump il2cpp api symbols and disassembly
+        run: |
+          set -euo pipefail
+          mkdir -p diag/il2cpp-api work
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          echo "$apk" > diag/il2cpp-api/apk.txt
+          unzip -q -o "$apk" 'lib/arm64-v8a/libil2cpp.so' 'assets/bin/Data/Managed/Metadata/global-metadata.dat' 'lib/arm64-v8a/libpairipcore.so' -d work || true
+          ls -l work/lib/arm64-v8a > diag/il2cpp-api/files.txt
+          find work/assets -type f 2>/dev/null | head -20 >> diag/il2cpp-api/files.txt || true
+          python3 - <<'PY' > diag/il2cpp-api/symbols.txt 2>&1
+          from elftools.elf.elffile import ELFFile
+          p = 'work/lib/arm64-v8a/libil2cpp.so'
+          f = open(p, 'rb')
+          e = ELFFile(f)
+          ds = e.get_section_by_name('.dynsym')
+          want = ['il2cpp_domain_get','il2cpp_domain_get_assemblies','il2cpp_assembly_get_image','il2cpp_image_get_class_count','il2cpp_image_get_class','il2cpp_class_get_name','il2cpp_class_get_namespace','il2cpp_class_get_methods','il2cpp_class_get_fields','il2cpp_class_get_parent','il2cpp_method_get_name','il2cpp_method_get_param_count','il2cpp_method_get_return_type','il2cpp_method_get_flags','il2cpp_type_get_name','il2cpp_field_get_name','il2cpp_field_get_type','il2cpp_field_get_value','il2cpp_field_set_value','il2cpp_object_get_class','il2cpp_object_new','il2cpp_string_new','il2cpp_runtime_invoke','il2cpp_free','il2cpp_init']
+          syms = []
+          for s in ds.iter_symbols():
+              n = s.name
+              if n.startswith('il2cpp_'):
+                  syms.append((s['st_value'], s['st_size'], s['st_info']['type'], n))
+          syms.sort()
+          print('dynsym total', ds.num_symbols(), 'il2cpp syms', len(syms))
+          with open('diag/il2cpp-api/dynsyms-il2cpp.txt', 'w') as o:
+              for v, sz, t, n in syms:
+                  o.write('%#x %d %s %s\n' % (v, sz, t, n))
+          found = {n for _, _, _, n in syms}
+          print('missing', sorted(set(want) - found))
+          out = open('diag/il2cpp-api/addr.txt', 'w')
+          for v, sz, t, n in syms:
+              if n in want:
+                  print('%s value=%#x size=%d type=%s' % (n, v, sz, t))
+                  out.write('%s %#x %d\n' % (n, v, sz))
+          out.close()
+          print('--- neighbourhood of il2cpp_domain_get ---')
+          for i, (v, sz, t, n) in enumerate(syms):
+              if n == 'il2cpp_domain_get':
+                  for j in range(max(0, i - 4), min(len(syms), i + 5)):
+                      print('%#x %d %s %s' % syms[j])
+          f.close()
+          PY
+          cat diag/il2cpp-api/symbols.txt
+          while read -r name addr size; do
+            start=$((addr))
+            if [ "$size" -le 0 ] || [ "$size" -gt 400 ]; then stop=$((addr + 192)); else stop=$((addr + size)); fi
+            printf '=== %s %s size=%s\n' "$name" "$addr" "$size" >> diag/il2cpp-api/disasm.txt
+            aarch64-linux-gnu-objdump -d --start-address=$start --stop-address=$stop work/lib/arm64-v8a/libil2cpp.so >> diag/il2cpp-api/disasm.txt 2>&1 || true
+          done < diag/il2cpp-api/addr.txt
+          wc -l diag/il2cpp-api/disasm.txt || true
+      - name: Scan metadata and libs for name server strings
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > diag/il2cpp-api/metadata-scan.txt 2>&1
+          import zipfile
+          apk = open('diag/il2cpp-api/apk.txt').read().strip()
+          z = zipfile.ZipFile(apk)
+          names = [n for n in z.namelist() if 'global-metadata' in n or 'libil2cpp' in n]
+          print('zip entries', names[:10], 'total', len(z.namelist()))
+          for n in names:
+              if 'global-metadata' not in n:
+                  continue
+              data = z.read(n)
+              print('metadata', n, len(data), data[:16].hex())
+              for pat in [b'ns.rec.net', b'https://ns.rec.net']:
+                  idx = 0
+                  cnt = 0
+                  while True:
+                      idx = data.find(pat, idx)
+                      if idx < 0:
+                          break
+                      if cnt < 3:
+                          print('FOUND', pat.decode(), 'at', hex(idx), 'ctx', data[max(0,idx-24):idx+len(pat)+40])
+                      idx += len(pat)
+                      cnt += 1
+                  print('count', pat.decode(), cnt)
+          PY
+          cat diag/il2cpp-api/metadata-scan.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: il2cpp67-report
+          path: diag/il2cpp-api/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/il2cpp-api || true
+          git commit -m 'Add gotfix67 il2cpp api symbol analysis' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
