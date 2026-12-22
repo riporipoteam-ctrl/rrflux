@@ -1,0 +1,53 @@
+after_pid=
+12-22 04:38:11.678  3412  3412 W ziparchive: Unable to open '/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 04:38:11.678  3412  3412 W ziparchive: Unable to open '/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 04:38:11.680  3412  3412 W ziparchive: Unable to open '/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 04:38:11.680  3412  3412 W ziparchive: Unable to open '/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 04:38:11.680  3412  3412 D nativeloader: Configuring clns-4 for other apk /data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/base.apk:/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/split_UnityDataAssetPack.apk:/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/split_UnityStreamingAssetsPack.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/lib/arm64:/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/base.apk!/lib/arm64-v8a:/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.AgainstGravity.RecRoom
+12-22 04:38:11.732  3412  3446 I FluxGOT : libunity base not found
+12-22 04:38:11.732  3412  3446 I FluxGOT : il2cpp fixups base=0xf63615474000 mprotect=0 ok=200 bad=0 total=200
+12-22 04:38:11.732  3412  3446 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xf63637ffa850 b=1
+12-22 04:38:11.733  3412  3446 I FLUXREC : fluxrec: attempt=0 base=0xf63615474000 domain=0x0 flag=0x0 cur=0x0
+12-22 04:38:11.734  3412  3412 I FluxGOT : unity fixups base=0xf636114aa000 mprotect=0 ok=200 bad=0 total=200
+12-22 04:38:11.734  3412  3412 I FluxGOT : datafix n=19 base=0xf636114aa000 mprotect=0
+12-22 04:38:11.734  3412  3412 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xfffff2106480 b=1
+12-22 04:38:11.745  3412  3412 V Unity   : Context Type: ActivityOrService
+12-22 04:38:11.780  3412  3440 D vulkan  : searching for layers in '/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/split_UnityDataAssetPack.apk!/lib/arm64-v8a'
+12-22 04:38:11.780  3412  3440 D vulkan  : searching for layers in '/data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a'
+12-22 04:38:11.846   231   248 I ActivityTaskManager: Displayed com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity for user 0: +198ms
+12-22 04:38:11.901  3412  3464 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-22 04:38:11.941  3412  3464 I Unity   : SystemInfo CPU = ARM64, Cores = 4, Memory = 15941mb
+12-22 04:38:11.941  3412  3464 I Unity   : SystemInfo ARM big.LITTLE configuration: 4 big (mask: 0xf), 0 little (mask: 0x0)
+12-22 04:38:11.942  3412  3464 I Unity   : ApplicationInfo 'com.AgainstGravity.RecRoom', Version '2026032301', Min API Level '26', Target API Level '35'
+12-22 04:38:11.942  3412  3464 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 04:38:11.942  3412  3464 I Unity   : Device Model 'redroid redroid14_arm64_only', OS 'Android OS 14 (API 34)'
+12-22 04:38:12.733  3412  3446 I FLUXREC : fluxrec: attempt=1 base=0xf63615474000 domain=0xf636b120ffc0 flag=0x0 cur=0x0
+12-22 04:38:12.733  3412  3446 I FLUXREC : fluxrec: thread_attach(0xf636b120ffc0) -> 0xf636b1213ea0
+12-22 04:38:13.862  3412  3446 I FLUXREC : fluxrec: scan classes=61264 manager=0xf635711a9f80 send=0xf63572911d68 urifield=0xf635729125c0 uriclass=0xf635c0260060 tostr=0xf63572917b58 ctor=0xf63572916818 photon=0x0
+12-22 04:38:13.863  3412  3446 E CRASH   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-22 04:38:13.863  3412  3446 E CRASH   : Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 04:38:13.863  3412  3446 E CRASH   : Build fingerprint: 'Must use __system_property_read_callback() to read'
+12-22 04:38:13.863  3412  3446 E CRASH   : Revision: '0'
+12-22 04:38:13.863  3412  3446 E CRASH   : ABI: 'arm64'
+12-22 04:38:13.863  3412  3446 E CRASH   : Timestamp: 2026-12-22 04:38:13.863277980+0000
+12-22 04:38:13.863  3412  3446 E CRASH   : pid: 3412, tid: 3446, name: Gravity.RecRoom  >>> com.AgainstGravity.RecRoom <<<
+12-22 04:38:13.863  3412  3446 E CRASH   : uid: 10087
+12-22 04:38:13.863  3412  3446 E CRASH   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr --------
+12-22 04:38:13.863  3412  3446 E CRASH   :     x0  0000f63637ffb6b8  x1  0000000000000000  x2  0000000000000000  x3  0000f63637ffb980
+12-22 04:38:13.863  3412  3446 E CRASH   :     x4  0000f63637ffba00  x5  0000000000000004  x6  0000000000000000  x7  0000000000000000
+12-22 04:38:13.863  3412  3446 E CRASH   :     x8  0000f636917a2000  x9  06000cf900010013  x10 0000f636917c8000  x11 0000000000000007
+12-22 04:38:13.863  3412  3446 E CRASH   :     x12 0000000000000003  x13 00000000000000ab  x14 0000f63637ffb6b8  x15 0000000000000000
+12-22 04:38:13.863  3412  3446 E CRASH   :     x16 0000f636917c2228  x17 0000f6395c8f5f00  x18 0000f63632730000  x19 06000cf90000fffb
+12-22 04:38:13.863  3412  3446 E CRASH   :     x20 06000cf90000ffff  x21 0000000000000005  x22 0000f63637ffb6b8  x23 0000f636917c8000
+12-22 04:38:13.863  3412  3446 E CRASH   :     x24 0000f63637ffc000  x25 00000000000000a8  x26 0000f636917c8000  x27 0000000094000000
+12-22 04:38:13.863  3412  3446 E CRASH   :     x28 0000f636917c7000  x29 0000f63637ffba40
+12-22 04:38:13.863  3412  3446 E CRASH   :     lr  0000f636917aa6e0  sp  0000f63637ffb680  pc  0000f636917aa728  pst 0000000060001000
+12-22 04:38:13.863  3412  3446 E CRASH   : backtrace:
+12-22 04:38:13.863  3412  3446 E CRASH   :       #00 pc 0000000000016728  /data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/lib/arm64/libfluxrec_mobile.so (__fix_instructions(unsigned int*, int, unsigned int*)+172) (BuildId: 9ced05ee1f164079e2367425f4292d7e35d58e60)
+12-22 04:38:13.863  3412  3446 E CRASH   :       #01 pc 00000000000164f4  /data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/lib/arm64/libfluxrec_mobile.so (A64HookFunctionV+180) (BuildId: 9ced05ee1f164079e2367425f4292d7e35d58e60)
+12-22 04:38:13.863  3412  3446 E CRASH   :       #02 pc 0000000000016fe8  /data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/lib/arm64/libfluxrec_mobile.so (A64HookFunction+148) (BuildId: 9ced05ee1f164079e2367425f4292d7e35d58e60)
+12-22 04:38:13.863  3412  3446 E CRASH   :       #03 pc 00000000000150d4  /data/app/~~O6wlBLRsH5xg6R0Dape1nA==/com.AgainstGravity.RecRoom-ydDOyWR8JzJQdsVI6yCCiQ==/lib/arm64/libfluxrec_mobile.so ((anonymous namespace)::bootstrap(void*)+2648) (BuildId: 9ced05ee1f164079e2367425f4292d7e35d58e60)
+12-22 04:38:13.863  3412  3446 E CRASH   :       #04 pc 00000000000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-22 04:38:13.863  3412  3446 E CRASH   :       #05 pc 000000000006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-22 04:38:13.964  3412  3446 E CRASH   : Forwarding signal 11
+12-22 04:38:14.164   166   166 I Zygote  : Process 3412 exited due to signal 11 (Segmentation fault)
