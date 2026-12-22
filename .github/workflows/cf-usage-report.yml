@@ -1,16 +1,20 @@
 name: Cloudflare usage report (read-only)
 
-# READ-ONLY diagnostics: how many Workers requests each script serves, per hour,
-# so the 100k/day free-plan burn is pinned on real numbers instead of estimates.
-# Only GET requests and GraphQL analytics queries. No deploys, no writes.
-# Prints aggregated counts and script names only; the token and account id are
-# never echoed (the account id is masked).
+# READ-ONLY diagnostics: Workers requests per script per hour (GraphQL analytics) and a
+# short live `wrangler tail` of the busiest workers aggregated by route/client, so the
+# 100k/day free-plan burn is pinned on real numbers. Only GET/analytics/tail calls:
+# no deploys, no writes. The token and account id are never printed (masked).
 
 on:
   workflow_dispatch:
+    inputs:
+      tail_seconds:
+        description: 'How long to tail api/fluxrec-api (seconds)'
+        required: false
+        default: '300'
   push:
     branches: [selfhost/off-cloudflare-request-cap]
-    paths: ['.github/workflows/cf-usage-report.yml', 'scripts/cf_usage_report.py']
+    paths: ['.github/workflows/cf-usage-report.yml', 'scripts/cf_usage_report.py', 'scripts/cf_tail_report.py']
 
 permissions:
   contents: read
@@ -18,15 +22,42 @@ permissions:
 jobs:
   report:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - name: Collect Workers analytics (read-only)
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 scripts/cf_usage_report.py | tee cf-usage-report.txt
+      - name: Resolve account id (masked)
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          id=$(curl -s -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/accounts | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"][0]["id"])')
+          echo "::add-mask::$id"
+          echo "CLOUDFLARE_ACCOUNT_ID=$id" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Live tail api + fluxrec-api (read-only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SECS: ${{ inputs.tail_seconds || '300' }}
+        run: |
+          npm i -g wrangler@4 >/dev/null 2>&1
+          for w in api fluxrec-api; do
+            timeout "$SECS" wrangler tail "$w" --format json > "tail-$w.jsonl" 2> "tail-$w.err" &
+          done
+          wait || true
+          for w in api fluxrec-api; do
+            echo "######## tail $w"; tail -n 3 "tail-$w.err" | grep -iv token || true
+            python3 scripts/cf_tail_report.py < "tail-$w.jsonl" | tee -a cf-tail-report.txt
+          done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: cf-usage-report
-          path: cf-usage-report.txt
+          path: |
+            cf-usage-report.txt
+            cf-tail-report.txt
           retention-days: 14
