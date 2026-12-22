@@ -1,0 +1,37 @@
+dynsym total 2454 il2cpp syms 238
+missing []
+il2cpp_init value=0xb2268dc size=44 type=STT_FUNC
+il2cpp_free value=0xb226a90 size=4 type=STT_FUNC
+il2cpp_assembly_get_image value=0xb226b2c size=100 type=STT_FUNC
+il2cpp_class_get_fields value=0xb226d20 size=120 type=STT_FUNC
+il2cpp_class_get_methods value=0xb226ff0 size=120 type=STT_FUNC
+il2cpp_class_get_name value=0xb2270e8 size=100 type=STT_FUNC
+il2cpp_class_get_namespace value=0xb22714c size=4 type=STT_FUNC
+il2cpp_class_get_parent value=0xb227150 size=4 type=STT_FUNC
+il2cpp_domain_get value=0xb22765c size=32 type=STT_FUNC
+il2cpp_domain_get_assemblies value=0xb227714 size=160 type=STT_FUNC
+il2cpp_field_get_name value=0xb227948 size=4 type=STT_FUNC
+il2cpp_field_get_type value=0xb2279cc size=4 type=STT_FUNC
+il2cpp_field_get_value value=0xb2279d0 size=4 type=STT_FUNC
+il2cpp_field_set_value value=0xb2279dc size=4 type=STT_FUNC
+il2cpp_method_get_return_type value=0xb227bb4 size=4 type=STT_FUNC
+il2cpp_method_get_name value=0xb227bc0 size=4 type=STT_FUNC
+il2cpp_method_get_param_count value=0xb227bd0 size=4 type=STT_FUNC
+il2cpp_method_get_flags value=0xb227be4 size=48 type=STT_FUNC
+il2cpp_object_get_class value=0xb227c4c size=4 type=STT_FUNC
+il2cpp_object_new value=0xb227c58 size=32 type=STT_FUNC
+il2cpp_runtime_invoke value=0xb227d38 size=148 type=STT_FUNC
+il2cpp_string_new value=0xb227de4 size=4 type=STT_FUNC
+il2cpp_type_get_name value=0xb227ee8 size=160 type=STT_FUNC
+il2cpp_image_get_class_count value=0xb2281d0 size=104 type=STT_FUNC
+il2cpp_image_get_class value=0xb228238 size=120 type=STT_FUNC
+--- neighbourhood of il2cpp_domain_get ---
+0xb22725c 8 STT_FUNC il2cpp_class_get_data_size
+0xb227264 8 STT_FUNC il2cpp_class_get_static_field_data
+0xb22726c 820 STT_FUNC il2cpp_stats_dump_to_file
+0xb2275dc 36 STT_FUNC il2cpp_stats_get_value
+0xb22765c 32 STT_FUNC il2cpp_domain_get
+0xb22767c 152 STT_FUNC il2cpp_domain_assembly_open
+0xb227714 160 STT_FUNC il2cpp_domain_get_assemblies
+0xb2277b4 12 STT_FUNC il2cpp_raise_exception
+0xb2277c0 4 STT_FUNC il2cpp_exception_from_name_msg

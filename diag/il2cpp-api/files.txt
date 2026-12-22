@@ -1,0 +1,4 @@
+total 451884
+-rw-r--r-- 1 runner runner 462670128 Jan  1  1981 libil2cpp.so
+-rwxr-xr-x 1 runner runner     52112 Dec 21 18:22 libpairipcore.so
+work/assets/bin/Data/Managed/Metadata/global-metadata.dat
