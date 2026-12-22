@@ -1,0 +1,9 @@
+-rw-r--r-- 1 runner runner 1452188075 Dec 22 00:55 cand_in.apk
+-rw-r--r-- 1 runner runner 4270944 Dec 22 00:55 work/fbapp.so
+  1467: 00000000004161c8     8 OBJECT  GLOBAL DEFAULT   21 _ZN8firebase23g_messaging_initializerE
+  6484: 00000000002cade8     4 FUNC    GLOBAL DEFAULT   10 _ZN8firebase9messaging10InitializeERKNS_3AppEPNS0_8ListenerE
+ 10096: 00000000002cadec  1320 FUNC    GLOBAL DEFAULT   10 _ZN8firebase9messaging10InitializeERKNS_3AppEPNS0_8ListenerERKNS0_16MessagingOptionsE
+ 10455: 00000000002ca108    20 FUNC    GLOBAL DEFAULT   10 _ZN8firebase9messaging8internal13IsInitializedEv
+symbol=_ZN8firebase9messaging10InitializeERKNS_3AppEPNS0_8ListenerE vaddr=0x2cade8 size=4
+file_offset=0x2cade8 orig=eaaffa17ff0302d1
+patched=00008052c0035fd6
