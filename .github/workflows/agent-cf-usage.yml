@@ -35,28 +35,48 @@ jobs:
                   return {'error': str(e)}
           def get(url):
               req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
-              with urllib.request.urlopen(req) as r:
-                  return json.load(r)
+              try:
+                  with urllib.request.urlopen(req) as r:
+                      return json.load(r)
+              except Exception as e:
+                  return {'error': str(e)}
           out = {}
           try:
               accs = get('https://api.cloudflare.com/client/v4/accounts')
-              aid = accs['result'][0]['id']
+              alist = accs.get('result') or []
+              out['accounts'] = [{'id': a.get('id'), 'name': a.get('name'), 'type': a.get('type')} for a in alist]
               end = datetime.datetime.now(datetime.timezone.utc)
               start = end - datetime.timedelta(hours=24)
-              tmpl = 'query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 1000, filter: {datetime_geq: $start, datetime_leq: $end, scriptName: "api"}) { sum { requests errors subrequests } dimensions { %s } } } } }'
-              def q(dim):
-                  r = gql(tmpl % dim, {'acct': aid, 'start': start.isoformat(), 'end': end.isoformat()})
-                  rows = []
-                  try:
-                      for x in r['data']['viewer']['accounts'][0]['workersInvocationsAdaptive']:
-                          rows.append({'d': x['dimensions'], 'n': x['sum']['requests']})
-                  except Exception as e:
-                      rows = [{'error': str(e), 'raw': str(r)[:800]}]
-                  return rows
-              out['by_status'] = q('status')
-              out['by_http'] = q('httpResponseStatus')
-              out['by_colo_hour'] = sorted(q('datetimeHour coloCode'), key=lambda r: -r.get('n', 0))[:24]
-              out['by_cache'] = q('cacheStatus')
+              start72 = end - datetime.timedelta(hours=72)
+              for a in alist[:3]:
+                  aid = a['id']
+                  res = {}
+                  scr = get('https://api.cloudflare.com/client/v4/accounts/%s/workers/scripts' % aid)
+                  res['scripts'] = sorted([s.get('id') for s in (scr.get('result') or [])])
+                  res['account_settings'] = get('https://api.cloudflare.com/client/v4/accounts/%s/workers/account-settings' % aid).get('result')
+                  def run(dims, s, e, limit=1000):
+                      tmpl = 'query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: %d, filter: {datetime_geq: $start, datetime_leq: $end}) { sum { requests errors subrequests } dimensions { %s } } } } }' % (limit, dims)
+                      r = gql(tmpl, {'acct': aid, 'start': s.isoformat(), 'end': e.isoformat()})
+                      rows = []
+                      try:
+                          for x in r['data']['viewer']['accounts'][0]['workersInvocationsAdaptive']:
+                              d = dict(x['dimensions']); d.update(x['sum']); rows.append(d)
+                      except Exception as ex:
+                          rows = [{'error': str(ex), 'raw': str(r)[:500]}]
+                      return rows
+                  res['scripts_24h'] = sorted(run('scriptName', start, end), key=lambda r: -(r.get('requests') or 0))
+                  res['scripts_hourly_72h'] = sorted(run('scriptName datetimeHour', start72, end, 4000), key=lambda r: -(r.get('requests') or 0))[:100]
+                  for name, body in [
+                      ('kv_ops_24h', 'kvOperationsAdaptiveGroups(limit: 1000, filter: {datetime_geq: $start, datetime_leq: $end}) { sum { requests } dimensions { actionType } }'),
+                      ('d1_queries_24h', 'd1QueriesAdaptiveGroups(limit: 1000, filter: {datetime_geq: $start, datetime_leq: $end}) { sum { rowsRead rowsWritten } dimensions { databaseId } }'),
+                  ]:
+                      qq = 'query($acct: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: {accountTag: $acct}) { ' + body + ' } } }'
+                      r = gql(qq, {'acct': aid, 'start': start.isoformat(), 'end': end.isoformat()})
+                      try:
+                          res[name] = r['data']['viewer']['accounts'][0]
+                      except Exception as ex:
+                          res[name] = {'error': str(ex), 'raw': str(r)[:600]}
+                  out[aid] = res
           except Exception as e:
               out['error'] = str(e)
           os.makedirs('diag/cf-usage', exist_ok=True)
