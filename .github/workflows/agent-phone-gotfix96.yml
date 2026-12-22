@@ -1,0 +1,106 @@
+name: Agent phone gotfix96 disassemble il2cpp crash site
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix96.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Install tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot95-candidate
+          run-id: 51010517074
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Extract libil2cpp and analyze crash addresses
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix96 work
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          unzip -o -q "$apk" 'lib/arm64-v8a/libil2cpp.so' -d work
+          so=work/lib/arm64-v8a/libil2cpp.so
+          ls -l "$so" > diag/unity-gotfix96/lib.txt
+          aarch64-linux-gnu-readelf -lW "$so" | head -60 > diag/unity-gotfix96/phdrs.txt
+          aarch64-linux-gnu-readelf -SW "$so" | head -80 > diag/unity-gotfix96/sections.txt
+          aarch64-linux-gnu-nm -D --numeric-sort "$so" > diag/unity-gotfix96/dynsym.txt 2>&1 || true
+          python3 - <<'PY' > diag/unity-gotfix96/analysis.txt 2>&1 || true
+          import subprocess
+          base = 0xf4a1ed438000
+          addrs = {
+              'sendreq': 0xf4a204965a58,
+              'lr': 0xf4a204966ea0,
+              'pc': 0xf4a20623d8cc,
+              'frame': 0xf4a204f027e0,
+          }
+          so = 'work/lib/arm64-v8a/libil2cpp.so'
+          syms = []
+          try:
+              out = subprocess.check_output(['aarch64-linux-gnu-nm', '-D', '--numeric-sort', so], text=True, errors='replace')
+              for line in out.splitlines():
+                  p = line.split()
+                  if len(p) >= 3:
+                      try:
+                          v = int(p[0], 16)
+                      except ValueError:
+                          continue
+                      syms.append((v, ' '.join(p[2:])))
+          except Exception as e:
+              print('nm failed', e)
+          syms.sort()
+          for k, a in addrs.items():
+              v = a - base
+              print(k, hex(v))
+              prev = None
+              for sv, sn in syms:
+                  if sv <= v:
+                      prev = (sv, sn)
+                  else:
+                      break
+              print(' nearest', prev)
+              lo = max(0, v - 0x180)
+              hi = v + 0x300
+              try:
+                  txt = subprocess.check_output(['aarch64-linux-gnu-objdump', '-d', '--start-address=' + hex(lo), '--stop-address=' + hex(hi), so], text=True, errors='replace')
+              except Exception as e:
+                  txt = 'objdump failed: %r' % (e,)
+              with open('diag/unity-gotfix96/disasm-' + k + '.txt', 'w') as f:
+                  f.write(txt)
+              print(' disasm chars', len(txt))
+          PY
+          cat diag/unity-gotfix96/analysis.txt
+          wc -c diag/unity-gotfix96/* || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot96-analysis
+          path: diag/unity-gotfix96/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/unity-gotfix96 || true
+          git commit -m 'Add gotfix96 il2cpp crash disassembly' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
