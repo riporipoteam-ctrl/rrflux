@@ -39,6 +39,7 @@ static void fluxrec_crash_handler(int sig, siginfo_t *si, void *uctx) {
     ucontext_t *uc = reinterpret_cast<ucontext_t *>(uctx);
     fluxrec_crash_str("=== FLUXREC CRASH ==="); fluxrec_crash_chr(10);
     fluxrec_crash_kv("sig=", static_cast<unsigned long long>(sig));
+    fluxrec_crash_kv("tid=", static_cast<unsigned long long>(0));
     fluxrec_crash_kv("si_code=", static_cast<unsigned long long>(si ? si->si_code : 0));
     fluxrec_crash_kv("si_addr=", static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(si ? si->si_addr : nullptr)));
     fluxrec_crash_kv("pc=", static_cast<unsigned long long>(uc->uc_mcontext.pc));
@@ -102,15 +103,42 @@ s = s[:i] + crash_handler + '\n' + s[i:]
 
 method_map = r'''
 #if defined(__ANDROID__)
-static void *fluxrec_method_code_ptr(const void *method) {
+struct FluxExecRange { uintptr_t lo; uintptr_t hi; };
+
+static std::vector<FluxExecRange> fluxrec_exec_ranges() {
+    std::vector<FluxExecRange> out;
+    FILE *f = fopen("/proc/self/maps", "r");
+    if (!f) return out;
+    char line[512];
+    while (fgets(line, sizeof(line), f)) {
+        unsigned long long lo = 0, hi = 0;
+        char perms[8] = {0};
+        if (sscanf(line, "%llx-%llx %7s", &lo, &hi, perms) != 3) continue;
+        if (perms[2] == 'x' && strstr(line, "libil2cpp")) {
+            FluxExecRange r;
+            r.lo = static_cast<uintptr_t>(lo);
+            r.hi = static_cast<uintptr_t>(hi);
+            out.push_back(r);
+        }
+    }
+    fclose(f);
+    return out;
+}
+
+static bool fluxrec_in_ranges(uintptr_t a, const std::vector<FluxExecRange> &rs) {
+    for (size_t i = 0; i < rs.size(); ++i) {
+        if (a >= rs[i].lo && a < rs[i].hi) return true;
+    }
+    return false;
+}
+
+static void *fluxrec_method_code_ptr(const void *method, const std::vector<FluxExecRange> &rs) {
     const uint64_t *raw = reinterpret_cast<const uint64_t *>(method);
     for (int i = 0; i < 8; ++i) {
-        void *candidate = reinterpret_cast<void *>(raw[i]);
-        if (!candidate) continue;
-        if ((raw[i] & 3) != 0) continue;
-        Dl_info di{};
-        if (dladdr(candidate, &di) && di.dli_fbase && fluxrec_addr_executable(candidate) &&
-            strstr(di.dli_fname ? di.dli_fname : "", "libil2cpp")) return candidate;
+        uint64_t v = raw[i];
+        if (!v) continue;
+        if ((v & 3) != 0) continue;
+        if (fluxrec_in_ranges(static_cast<uintptr_t>(v), rs)) return reinterpret_cast<void *>(static_cast<uintptr_t>(v));
     }
     return nullptr;
 }
@@ -119,9 +147,12 @@ struct FluxMethodEntry { uintptr_t addr; std::string label; };
 
 static void fluxrec_dump_method_map() {
     auto classes = all_classes();
+    auto ranges = fluxrec_exec_ranges();
+    LOGI("fluxrec: method map start classes=%zu ranges=%zu", classes.size(), ranges.size());
     std::vector<FluxMethodEntry> entries;
     entries.reserve(262144);
-    for (void *klass : classes) {
+    for (size_t ci = 0; ci < classes.size(); ++ci) {
+        void *klass = classes[ci];
         const char *cn = api.class_get_name(klass);
         const char *ns = api.class_get_namespace(klass);
         std::string cname;
@@ -129,7 +160,7 @@ static void fluxrec_dump_method_map() {
         else { cname = cn ? cn : "?"; }
         void *iter = nullptr;
         while (const void *method = api.class_get_methods(klass, &iter)) {
-            void *code = fluxrec_method_code_ptr(method);
+            void *code = fluxrec_method_code_ptr(method, ranges);
             if (!code) continue;
             const char *mn = api.method_get_name(method);
             uint32_t pc = api.method_get_param_count(method);
@@ -147,7 +178,8 @@ static void fluxrec_dump_method_map() {
     uintptr_t base = 0;
     if (dladdr(reinterpret_cast<void *>(api.domain_get), &info) && info.dli_fbase) base = reinterpret_cast<uintptr_t>(info.dli_fbase);
     const uintptr_t targets[] = {0x18e05890ull, 0x1752ee48ull, 0x1752da58ull, 0x1752eea0ull, 0x17aca7e0ull};
-    for (uintptr_t off : targets) {
+    for (size_t ti = 0; ti < sizeof(targets) / sizeof(targets[0]); ++ti) {
+        uintptr_t off = targets[ti];
         uintptr_t a = base + off;
         auto it = std::upper_bound(entries.begin(), entries.end(), a, [](uintptr_t v, const FluxMethodEntry &e) { return v < e.addr; });
         if (it != entries.begin()) {
@@ -169,7 +201,7 @@ if i < 0:
 s = s[:i] + method_map + '\n' + s[i:]
 
 rep('LOGI("Flux Rec mobile hooks active");',
-    'fluxrec_dump_method_map();\n            fluxrec_install_crash_handler();\n            LOGI("Flux Rec mobile hooks active");')
+    'fluxrec_install_crash_handler();\n            fluxrec_dump_method_map();\n            LOGI("Flux Rec mobile hooks active");')
 
 new_hook = r'''static bool fluxrec_path_exists(const char *path) { return access(path, F_OK) == 0; }
 
@@ -213,4 +245,4 @@ void *hook_http_send(void *request) {
 replace_between('void *hook_http_send(void *request) {', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix95 v3 (crash handler + method map + url log)')
+print('patched gotfix95 v4 (crash handler first, fast method map, url log)')
