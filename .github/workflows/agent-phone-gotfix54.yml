@@ -1,0 +1,71 @@
+name: Agent phone gotfix54 dump googleplaynative smali
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix54.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot42-candidate
+          run-id: 50939330130
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Dump googleplaynative smali
+        run: |
+          set -euo pipefail
+          mkdir -p work diag/unity-gotfix54
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          unzip -q -o "$apk" classes2.dex -d work
+          curl -fsSL -o work/baksmali.jar https://github.com/baksmali/smali/releases/download/3.0.10/baksmali-3.0.10-fat.jar
+          java -Xmx6g -jar work/baksmali.jar d work/classes2.dex -o work/s2 > diag/unity-gotfix54/baksmali.log 2>&1
+          find work/s2/com/recroom/googleplaynative -name '*.smali' | sort > diag/unity-gotfix54/filelist.txt
+          { for f in $(cat diag/unity-gotfix54/filelist.txt); do echo "===== $f ====="; cat "$f"; echo; done; } > diag/unity-gotfix54/googleplaynative.smali.txt
+          wc -c diag/unity-gotfix54/googleplaynative.smali.txt
+          python3 - <<'PY' > diag/unity-gotfix54/methods.txt
+          import glob, re
+          for p in sorted(glob.glob('work/s2/com/recroom/googleplaynative/*.smali')):
+              print('##', p.split('/')[-1])
+              for line in open(p, errors='replace'):
+                  if line.startswith('.method') or line.strip().startswith('.field'):
+                      print(' ', line.strip())
+          PY
+          grep -rl 'com/recroom/googleplaynative' work/s2 | head -60 > diag/unity-gotfix54/callers.txt || true
+          unzip -p "$apk" AndroidManifest.xml > work/AndroidManifest.xml || true
+          strings -n 4 work/AndroidManifest.xml > diag/unity-gotfix54/manifest-strings.txt || true
+          grep -iE 'google|gms|games|play|firebase' diag/unity-gotfix54/manifest-strings.txt | head -120 > diag/unity-gotfix54/manifest-google.txt || true
+          wc -c diag/unity-gotfix54/* || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot54-inspect
+          path: diag/unity-gotfix54/
+          retention-days: 7
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/unity-gotfix54 || true
+          git commit -m 'Add gotfix54 googleplaynative smali report' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
