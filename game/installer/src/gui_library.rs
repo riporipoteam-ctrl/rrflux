@@ -51,6 +51,8 @@ pub struct LibraryConfig {
     /// Show first-run onboarding until the player continues as a guest.
     pub show_onboarding: bool,
     pub cmd_tx: Sender<crate::library::LibCmd>,
+    /// v1.1.80: launcher account signed in at startup (username only).
+    pub account_user: Option<String>,
 }
 
 /// Which view the library window is showing.
@@ -400,6 +402,7 @@ mod imp {
         AccountLogin,
         AccountSignup,
         AccountFluxSettings,
+        DevPlay, // v1.1.80: owner-only Flux Rec Dev entry
         BackToWelcome,
         VerifyFiles,
     }
@@ -413,6 +416,8 @@ mod imp {
         onboarding_pending: bool,
         guest_mode: bool,
         cmd_tx: Sender<LibCmd>,
+        // v1.1.80: signed-in launcher account (None = guest / signed out).
+        account_user: Option<String>,
         // Library state
         ready: bool,
         install_required: bool,
@@ -471,6 +476,11 @@ mod imp {
     }
 
     impl State {
+        /// Flux Rec Dev is listed only for the owner account (server-side gate on auth-dev).
+        fn dev_visible(&self) -> bool {
+            self.account_user.as_deref().map(crate::devchannel::is_owner).unwrap_or(false)
+        }
+
         fn set_view(&mut self, view: View) {
             if self.view != view {
                 self.view = view;
@@ -488,6 +498,7 @@ mod imp {
         nav_account: RECT,
         play: RECT,
         library_play: RECT,
+        library_dev_play: RECT,
         downloads_play: RECT,
         uninstall: RECT,
         details: RECT, // v1.0.6: explicit Details button
@@ -561,6 +572,7 @@ mod imp {
                 onboarding_pending: config.show_onboarding,
                 guest_mode: false,
                 cmd_tx: config.cmd_tx,
+                account_user: config.account_user,
                 ready: false,
                 install_required: false,
                 update_available: false,
@@ -1350,8 +1362,8 @@ mod imp {
             nav_store: nav_row(0),
             nav_library: nav_row(1),
             nav_downloads: nav_row(2),
-            nav_account: RECT { left: 0, top: 0, right: 0, bottom: 0 },
-            nav_settings: nav_row(3),
+            nav_account: nav_row(3),
+            nav_settings: nav_row(4),
             // Home hero.
             card: RECT {
                 left: content_x,
@@ -1369,6 +1381,12 @@ mod imp {
                 left: content_x + 36,
                 top: library_action_y,
                 right: content_x + 36 + hero_play_w,
+                bottom: library_action_y + hero_btn_h,
+            },
+            library_dev_play: RECT {
+                left: content_x + 36 + hero_play_w + 12 + 150 + 12,
+                top: library_action_y,
+                right: content_x + 36 + hero_play_w * 2 + 12 + 150 + 12,
                 bottom: library_action_y + hero_btn_h,
             },
             downloads_play: RECT {
@@ -1557,6 +1575,9 @@ mod imp {
         if !onboarding_screen && pt_in(&rects.nav_downloads, x, y) {
             return Hot::NavDownloads;
         }
+        if !onboarding_screen && pt_in(&rects.nav_account, x, y) {
+            return Hot::NavAccount;
+        }
         if !onboarding_screen && pt_in(&rects.nav_settings, x, y) {
             return Hot::NavSettings;
         }
@@ -1600,6 +1621,9 @@ mod imp {
             View::Library => {
                 if pt_in(&rects.library_play, x, y) {
                     return Hot::Play;
+                }
+                if pt_in(&rects.library_dev_play, x, y) {
+                    return Hot::DevPlay;
                 }
                 if pt_in(&rects.uninstall, x, y) {
                     return Hot::Uninstall;
@@ -1812,6 +1836,7 @@ mod imp {
                 (&rects.nav_store, "Store", matches!(st.view, View::Store | View::Detail), Hot::NavStore),
                 (&rects.nav_library, "Library", st.view == View::Library, Hot::NavLibrary),
                 (&rects.nav_downloads, "Downloads", st.view == View::Downloads, Hot::NavDownloads),
+                (&rects.nav_account, "Account", st.view == View::Account, Hot::NavAccount),
                 (&rects.nav_settings, "Settings", st.view == View::Settings, Hot::NavSettings),
             ] {
                 draw_nav(mem, rect, label, active, st.hover == hot, p, st.anim_t)?;
@@ -2425,9 +2450,9 @@ mod imp {
         draw_text(hdc, "", inner_x, panel.top + 25, inner_w, 18, p.game_accent, 10, true, false)?;
         draw_text(hdc, "Make it yours", inner_x, panel.top + 53, inner_w, 40, p.text, 29, true, false)?;
         draw_text(hdc, "Use your Flux account or start playing as a guest. You can install and play either way.", inner_x, panel.top + 101, inner_w, 56, p.text_dim, 12, false, false)?;
-        draw_text(hdc, "Sign in and signup open Flux's secure account pages in your browser.", inner_x, panel.top + 161, inner_w, 34, p.text_dim, 10, false, false)?;
+        draw_text(hdc, "Sign in or create your Flux Rec account right here in the launcher.", inner_x, panel.top + 161, inner_w, 34, p.text_dim, 10, false, false)?;
 
-        draw_action_button(hdc, &rects.welcome_login, "Sign in to Flux", st.hover == Hot::WelcomeLogin, false, p)?;
+        draw_action_button(hdc, &rects.welcome_login, "Sign in", st.hover == Hot::WelcomeLogin, false, p)?;
         draw_action_button(hdc, &rects.welcome_signup, "Create account", st.hover == Hot::WelcomeSignup, true, p)?;
         draw_action_button(hdc, &rects.welcome_guest, "Continue as guest", st.hover == Hot::WelcomeGuest, false, p)?;
         draw_action_button(hdc, &rects.welcome_continue, "Continue to game as guest", st.hover == Hot::WelcomeContinue, false, p)?;
@@ -2517,10 +2542,24 @@ mod imp {
             draw_text(hdc, "RT", account_card.left + 24, account_card.top + 34, 62, 38, p.accent, 25, true, true)?;
         }
         draw_text(hdc, "", account_card.left + 104, account_card.top + 25, account_card.right - account_card.left - 128, 18, p.game_accent, 10, true, false)?;
-        draw_text(hdc, "Choose how to play", account_card.left + 104, account_card.top + 50, account_card.right - account_card.left - 128, 36, p.text, 24, true, false)?;
-        draw_text(hdc, "Sign in or create your account on Flux. Account pages open in your browser; this launcher does not store your password.", account_card.left + 28, account_card.top + 108, account_card.right - account_card.left - 56, 58, p.text_dim, 11, false, false)?;
-        draw_action_button(hdc, &rects.account_login, "Sign in to Flux", st.hover == Hot::AccountLogin, false, p)?;
-        draw_action_button(hdc, &rects.account_signup, "Create account", st.hover == Hot::AccountSignup, true, p)?;
+        let (heading, blurb, login_label, second_label) = match st.account_user.as_deref() {
+            Some(name) => (
+                format!("Signed in as {name}"),
+                "Your launcher is signed in to your Flux Rec account. The launcher keeps only your username, never your password.".to_string(),
+                "Switch account",
+                "Sign out",
+            ),
+            None => (
+                "Choose how to play".to_string(),
+                "Sign in or create your Flux Rec account here. Your password is sent only to Flux Rec and is never saved by the launcher.".to_string(),
+                "Sign in",
+                "Create account",
+            ),
+        };
+        draw_text(hdc, &heading, account_card.left + 104, account_card.top + 50, account_card.right - account_card.left - 128, 36, p.text, 24, true, false)?;
+        draw_text(hdc, &blurb, account_card.left + 28, account_card.top + 108, account_card.right - account_card.left - 56, 58, p.text_dim, 11, false, false)?;
+        draw_action_button(hdc, &rects.account_login, login_label, st.hover == Hot::AccountLogin, false, p)?;
+        draw_action_button(hdc, &rects.account_signup, second_label, st.hover == Hot::AccountSignup, true, p)?;
         let account_note = RECT { left: account_card.left + 28, top: rects.account_login.bottom + 22, right: account_card.right - 28, bottom: account_card.bottom - 28 };
         draw_text(
             hdc,
@@ -3155,6 +3194,12 @@ mod imp {
 
         let play_label = if st.install_required { "Install" } else if st.update_available { "Update & Play" } else { "Play" };
         draw_play_button(hdc, play, play_label, st.hover == Hot::Play, p)?;
+        if st.dev_visible() && !st.install_required {
+            // v1.1.80: second library entry, same installed files, dev overlay.
+            let dev = &rects.library_dev_play;
+            draw_pill(hdc, &RECT { left: dev.left, top: dev.top - 36, right: dev.left + 150, bottom: dev.top - 8 }, "FLUX REC DEV", p.game_accent, COLORREF(0x00FFFFFF))?;
+            draw_play_button(hdc, dev, "Play Flux Rec Dev", st.hover == Hot::DevPlay, p)?;
+        }
         if !st.install_required {
             draw_glass_button(hdc, &rects.uninstall, if st.uninstall_armed { "Click again to uninstall" } else { "Uninstall" }, st.hover == Hot::Uninstall)?;
         }
@@ -4346,7 +4391,10 @@ mod imp {
                     let x = (lparam.0 & 0xFFFF) as i16 as i32;
                     let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as i32;
                     let rects = compute_rects(st.win_w, st.win_h);
-                    let hot = hit_test(&rects, st.view, x, y, st.carousel_bitmaps.len());
+                    let mut hot = hit_test(&rects, st.view, x, y, st.carousel_bitmaps.len());
+                    if hot == Hot::DevPlay && (!st.dev_visible() || st.install_required) {
+                        hot = Hot::None;
+                    }
                     if hot != st.hover {
                         st.hover = hot;
                         let _ = InvalidateRect(hwnd, None, false);
@@ -4413,6 +4461,19 @@ mod imp {
         }
     }
 
+    /// v1.1.80: in-launcher sign in / sign up. Returns true when an account signed in.
+    unsafe fn account_dialog(hwnd: HWND, st: &mut State, signup: bool) -> bool {
+        match crate::gui_auth::run(hwnd, signup) {
+            Some(username) => {
+                crate::devchannel::save_account(&username);
+                st.account_user = Some(username);
+                st.guest_mode = false;
+                true
+            }
+            None => false,
+        }
+    }
+
     unsafe fn start_play(hwnd: HWND, st: &mut State) {
         st.set_view(View::Working);
         st.percent = 0;
@@ -4449,14 +4510,14 @@ mod imp {
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::NavAccount => {
-                st.set_view(View::Settings);
+                st.set_view(View::Account);
                 let _ = InvalidateRect(hwnd, None, false);
             }
-            Hot::WelcomeLogin => {
-                let _ = st.cmd_tx.send(LibCmd::OpenFluxLogin);
-            }
-            Hot::WelcomeSignup => {
-                let _ = st.cmd_tx.send(LibCmd::OpenFluxSignup);
+            Hot::WelcomeLogin | Hot::WelcomeSignup => {
+                if account_dialog(hwnd, st, hot == Hot::WelcomeSignup) {
+                    st.set_view(View::Onboarding);
+                }
+                let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::WelcomeGuest => {
                 st.guest_mode = true;
@@ -4483,10 +4544,29 @@ mod imp {
                 let _ = st.cmd_tx.send(LibCmd::OpenFluxSettings);
             }
             Hot::AccountLogin => {
-                let _ = st.cmd_tx.send(LibCmd::OpenFluxLogin);
+                account_dialog(hwnd, st, false);
+                let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::AccountSignup => {
-                let _ = st.cmd_tx.send(LibCmd::OpenFluxSignup);
+                if st.account_user.is_some() {
+                    // Signed in: this button is "Sign out".
+                    crate::devchannel::clear_account();
+                    st.account_user = None;
+                } else {
+                    account_dialog(hwnd, st, true);
+                }
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::DevPlay => {
+                if st.view == View::Library && st.dev_visible() && !st.install_required {
+                    st.set_view(View::Working);
+                    st.percent = 0;
+                    st.stage = "Starting Flux Rec Dev…".to_string();
+                    st.detail = String::new();
+                    st.progress_anim = 0.0;
+                    let _ = st.cmd_tx.send(LibCmd::PlayDev);
+                    let _ = InvalidateRect(hwnd, None, false);
+                }
             }
             Hot::BackToWelcome => {
                 st.set_view(if st.onboarding_pending { View::Welcome } else { View::Store });

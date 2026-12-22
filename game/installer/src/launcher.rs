@@ -679,6 +679,14 @@ fn compact_render_profile() -> bool { false }
 /// is missing (e.g. antivirus quarantine), say so plainly instead of
 /// launching into that guaranteed failure. Re-running setup restores them.
 pub fn launch_game(dir: &Path, progress: &Progress) {
+    launch_game_with_overlay(dir, None, progress)
+}
+
+/// v1.1.80: `overlay_dll` = Flux Rec Dev. The installed injector is started with
+/// explicit `<client-folder> <overlay dll>` arguments so the patch (and the
+/// 2026patch.ini beside it) load from the dev overlay folder. Nothing in `dir`
+/// is written for a dev launch; `None` is the unchanged public launch.
+pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress: &Progress) {
     // v1.1.76 ran ensure_radio_pack here, BEFORE the injector/game started.
     // On clients without the 9 local MP3s that downloads ~200 MB (or waits on
     // slow/rate-limited GitHub) before the game opens, which made laptops look
@@ -742,10 +750,12 @@ pub fn launch_game(dir: &Path, progress: &Progress) {
                 // which cost seconds on slow laptops and turned a stale
                 // injector into a 30-second hang. The injector itself performs
                 // the same validation before it signals ready.
-                let mut injector_child = match crate::stealth::hidden_command(&injector_path)
-                    .current_dir(dir)
-                    .spawn()
-                {
+                let mut injector_command = crate::stealth::hidden_command(&injector_path);
+                injector_command.current_dir(dir);
+                if let Some(dll) = overlay_dll {
+                    injector_command.arg(dir).arg(dll);
+                }
+                let mut injector_child = match injector_command.spawn() {
                     Ok(child) => child,
                     Err(_) => {
                         progress.set_status("Could not start the 2026 patch injector.", 100);
@@ -806,7 +816,10 @@ pub fn launch_game(dir: &Path, progress: &Progress) {
                         "-screen-fullscreen",
                         "0",
                     ]);
-                    cap_patch_framerate(dir, 30);
+                    match overlay_dll.and_then(|dll| dll.parent()) {
+                        Some(overlay) => cap_patch_framerate(overlay, 30),
+                        None => cap_patch_framerate(dir, 30),
+                    }
                     println!(
                         "[launcher] low-power profile: 1280x720 windowed, DX11, 30 FPS (ram={ram_mb} MB)"
                     );
