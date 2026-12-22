@@ -10,7 +10,7 @@
    "d": {
     "status": "success"
    },
-   "n": 768750
+   "n": 271254
   }
  ],
  "by_http": [
@@ -18,31 +18,25 @@
    "d": {
     "httpResponseStatus": 404
    },
-   "n": 44
+   "n": 60
   },
   {
    "d": {
-    "httpResponseStatus": 500
+    "httpResponseStatus": 503
    },
-   "n": 15
-  },
-  {
-   "d": {
-    "httpResponseStatus": 204
-   },
-   "n": 45
+   "n": 1
   },
   {
    "d": {
     "httpResponseStatus": 401
    },
-   "n": 62
+   "n": 111
   },
   {
    "d": {
     "httpResponseStatus": 200
    },
-   "n": 768579
+   "n": 271060
   },
   {
    "d": {
@@ -54,177 +48,177 @@
    "d": {
     "httpResponseStatus": 400
    },
-   "n": 5
+   "n": 22
   }
  ],
  "by_colo_hour": [
   {
    "d": {
-    "coloCode": "ZAG",
-    "datetimeHour": "2026-12-21T12:00:00Z"
+    "coloCode": "EWR",
+    "datetimeHour": "2026-12-22T17:00:00Z"
    },
-   "n": 240774
-  },
-  {
-   "d": {
-    "coloCode": "ZAG",
-    "datetimeHour": "2026-12-21T11:00:00Z"
-   },
-   "n": 237182
-  },
-  {
-   "d": {
-    "coloCode": "ZAG",
-    "datetimeHour": "2026-12-21T13:00:00Z"
-   },
-   "n": 87083
+   "n": 92940
   },
   {
    "d": {
     "coloCode": "EWR",
-    "datetimeHour": "2026-12-21T18:00:00Z"
+    "datetimeHour": "2026-12-22T16:00:00Z"
    },
-   "n": 59134
+   "n": 77556
   },
   {
    "d": {
     "coloCode": "EWR",
-    "datetimeHour": "2026-12-21T19:00:00Z"
+    "datetimeHour": "2026-12-22T18:00:00Z"
    },
-   "n": 47727
-  },
-  {
-   "d": {
-    "coloCode": "MCI",
-    "datetimeHour": "2026-12-21T02:00:00Z"
-   },
-   "n": 39549
+   "n": 58476
   },
   {
    "d": {
     "coloCode": "ZAG",
-    "datetimeHour": "2026-12-21T19:00:00Z"
+    "datetimeHour": "2026-12-22T10:00:00Z"
    },
-   "n": 24276
+   "n": 23804
   },
   {
    "d": {
-    "coloCode": "DEN",
-    "datetimeHour": "2026-12-21T02:00:00Z"
+    "coloCode": "EWR",
+    "datetimeHour": "2026-12-22T19:00:00Z"
    },
-   "n": 2407
+   "n": 5343
   },
   {
    "d": {
-    "coloCode": "MCI",
-    "datetimeHour": "2026-12-21T03:00:00Z"
+    "coloCode": "EWR",
+    "datetimeHour": "2026-12-22T12:00:00Z"
    },
-   "n": 1165
-  },
-  {
-   "d": {
-    "coloCode": "BOS",
-    "datetimeHour": "2026-12-21T19:00:00Z"
-   },
-   "n": 830
-  },
-  {
-   "d": {
-    "coloCode": "ORD",
-    "datetimeHour": "2026-12-21T10:00:00Z"
-   },
-   "n": 342
-  },
-  {
-   "d": {
-    "coloCode": "ORD",
-    "datetimeHour": "2026-12-21T07:00:00Z"
-   },
-   "n": 283
+   "n": 265
   },
   {
    "d": {
     "coloCode": "DFW",
-    "datetimeHour": "2026-12-21T01:00:00Z"
+    "datetimeHour": "2026-12-22T14:00:00Z"
    },
-   "n": 269
-  },
-  {
-   "d": {
-    "coloCode": "EWR",
-    "datetimeHour": "2026-12-21T06:00:00Z"
-   },
-   "n": 264
+   "n": 257
   },
   {
    "d": {
     "coloCode": "MIA",
-    "datetimeHour": "2026-12-21T03:00:00Z"
+    "datetimeHour": "2026-12-22T10:00:00Z"
    },
-   "n": 260
+   "n": 254
   },
   {
    "d": {
     "coloCode": "EWR",
-    "datetimeHour": "2026-12-21T03:00:00Z"
+    "datetimeHour": "2026-12-22T13:00:00Z"
    },
-   "n": 259
+   "n": 250
+  },
+  {
+   "d": {
+    "coloCode": "IAD",
+    "datetimeHour": "2026-12-22T15:00:00Z"
+   },
+   "n": 240
   },
   {
    "d": {
     "coloCode": "DFW",
-    "datetimeHour": "2026-12-21T13:00:00Z"
+    "datetimeHour": "2026-12-22T17:00:00Z"
    },
-   "n": 259
+   "n": 240
   },
   {
    "d": {
     "coloCode": "ORD",
-    "datetimeHour": "2026-12-21T09:00:00Z"
+    "datetimeHour": "2026-12-22T10:00:00Z"
    },
-   "n": 248
-  },
-  {
-   "d": {
-    "coloCode": "ATL",
-    "datetimeHour": "2026-12-21T04:00:00Z"
-   },
-   "n": 248
-  },
-  {
-   "d": {
-    "coloCode": "LAX",
-    "datetimeHour": "2026-12-21T05:00:00Z"
-   },
-   "n": 247
+   "n": 234
   },
   {
    "d": {
     "coloCode": "SJC",
-    "datetimeHour": "2026-12-21T08:00:00Z"
+    "datetimeHour": "2026-12-22T18:00:00Z"
    },
-   "n": 240
+   "n": 232
   },
   {
    "d": {
-    "coloCode": "EWR",
-    "datetimeHour": "2026-12-21T05:00:00Z"
+    "coloCode": "SJC",
+    "datetimeHour": "2026-12-22T17:00:00Z"
    },
-   "n": 240
-  },
-  {
-   "d": {
-    "coloCode": "DEN",
-    "datetimeHour": "2026-12-21T01:00:00Z"
-   },
-   "n": 228
+   "n": 229
   },
   {
    "d": {
     "coloCode": "MIA",
-    "datetimeHour": "2026-12-21T10:00:00Z"
+    "datetimeHour": "2026-12-22T13:00:00Z"
    },
-   "n": 228
+   "n": 227
+  },
+  {
+   "d": {
+    "coloCode": "ORD",
+    "datetimeHour": "2026-12-22T12:00:00Z"
+   },
+   "n": 216
+  },
+  {
+   "d": {
+    "coloCode": "DFW",
+    "datetimeHour": "2026-12-22T12:00:00Z"
+   },
+   "n": 216
+  },
+  {
+   "d": {
+    "coloCode": "DFW",
+    "datetimeHour": "2026-12-22T18:00:00Z"
+   },
+   "n": 204
+  },
+  {
+   "d": {
+    "coloCode": "EWR",
+    "datetimeHour": "2026-12-22T11:00:00Z"
+   },
+   "n": 203
+  },
+  {
+   "d": {
+    "coloCode": "ATL",
+    "datetimeHour": "2026-12-22T16:00:00Z"
+   },
+   "n": 202
+  },
+  {
+   "d": {
+    "coloCode": "LAX",
+    "datetimeHour": "2026-12-22T10:00:00Z"
+   },
+   "n": 201
+  },
+  {
+   "d": {
+    "coloCode": "ATL",
+    "datetimeHour": "2026-12-22T14:00:00Z"
+   },
+   "n": 200
+  },
+  {
+   "d": {
+    "coloCode": "LAX",
+    "datetimeHour": "2026-12-22T12:00:00Z"
+   },
+   "n": 197
+  },
+  {
+   "d": {
+    "coloCode": "IAD",
+    "datetimeHour": "2026-12-22T16:00:00Z"
+   },
+   "n": 197
   }
  ],
  "by_cache": [
@@ -232,7 +226,7 @@
    "d": {
     "cacheStatus": "unknown"
    },
-   "n": 768751
+   "n": 271255
   }
  ]
 }
