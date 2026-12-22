@@ -1,0 +1,115 @@
+name: Agent phone gotfix90 analyze bundles
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix90.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Download original XAPK
+        run: |
+          set -euo pipefail
+          mkdir -p orig cand diag/unity-gotfix90
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -exec ls -S {} + | head -1)
+          test -n "$xapk"
+          unzip -q -o "$xapk" '*.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          ls -l orig > diag/unity-gotfix90/orig.txt
+      - name: Download candidate base apk
+        uses: actions/download-artifact@v4
+        with:
+          name: unitygot85-candidate
+          run-id: 50994484056
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Analyze layouts
+        run: |
+          set -uo pipefail
+          d=diag/unity-gotfix90
+          o=$d/analysis.txt
+          : > "$o"
+          {
+            echo "=== orig apks ==="
+            ls -l orig
+            for pack in UnityDataAssetPack.apk UnityStreamingAssetsPack.apk; do
+              echo
+              echo "=== $pack ==="
+              unzip -l "orig/$pack" | tail -1
+              echo "--- total entries: $(unzip -Z1 orig/$pack | wc -l)"
+              echo "--- top dirs:"
+              unzip -Z1 "orig/$pack" | awk -F/ '{print $1"/"$2}' | sort | uniq -c | sort -rn | head -20
+              echo "--- ext histogram:"
+              unzip -Z1 "orig/$pack" | awk -F/ '{n=$NF; if (index(n,".")>0) {sub(/^.*\./,"",n); print tolower(n)} else print "(none)"}' | sort | uniq -c | sort -rn | head -20
+              echo "--- first 30 entries:"
+              unzip -Z1 "orig/$pack" | head -30
+              echo "--- entries matching .bundle (count):"
+              unzip -Z1 "orig/$pack" | grep -ic '\.bundle' || true
+              echo "--- sample .bundle entries:"
+              unzip -Z1 "orig/$pack" | grep -i '\.bundle' | head -12 || true
+              echo "--- entries matching aa:"
+              unzip -Z1 "orig/$pack" | grep -iE '(^|/)aa/' | head -20 || true
+              echo "--- contains missing hashes:"
+              unzip -Z1 "orig/$pack" | grep -iE 'e21aa9a7911a182c9e75c417d5477bbe|bd72059a99462ed93239fbe64ffd730c|490b8c961642e49683bed53c45d18d46' | head -10 || true
+            done
+            echo
+            echo "=== candidate base apk ==="
+            apk=$(find cand -type f -name '*.apk' | head -1)
+            cp "$apk" candidate.apk
+            ls -l candidate.apk
+            echo "--- total entries: $(unzip -Z1 candidate.apk | wc -l)"
+            echo "--- assets/ entries: $(unzip -Z1 candidate.apk | grep -c '^assets/')"
+            echo "--- top dirs:"
+            unzip -Z1 candidate.apk | awk -F/ '{print $1"/"$2"/"$3}' | sort | uniq -c | sort -rn | head -20
+            echo "--- json entries:"
+            unzip -Z1 candidate.apk | grep -iE '\.json$' | head -60 || true
+            echo "--- catalog/settings/hash entries:"
+            unzip -Z1 candidate.apk | grep -iE 'catalog|settings|addressable|\.hash$' | head -60 || true
+            echo "--- aa entries:"
+            unzip -Z1 candidate.apk | grep -iE '(^|/)aa/' | head -40 || true
+            echo "--- missing hashes in base listing:"
+            unzip -Z1 candidate.apk | grep -iE 'e21aa9a7911a182c9e75c417d5477bbe|bd72059a99462ed93239fbe64ffd730c' | head -5 || true
+          } >> "$o" 2>&1
+          rm -rf /tmp/cat && mkdir -p /tmp/cat
+          unzip -q -o candidate.apk 'assets/*' -d /tmp/cat 2>/dev/null || true
+          echo "--- extracted candidate assets count: $(find /tmp/cat -type f | wc -l)" >> "$o"
+          find /tmp/cat -maxdepth 5 -type f -printf '%s %p\n' 2>/dev/null | sort -rn | head -30 >> "$o" || true
+          echo "--- candidate json contents (first 8 under 200k):" >> "$o"
+          for f in $(find /tmp/cat -type f -name '*.json' -size -200k | head -8); do echo "== $f"; head -c 1500 "$f"; echo; done >> "$o" 2>&1 || true
+          rm -rf /tmp/ss && mkdir -p /tmp/ss
+          unzip -q -o orig/UnityStreamingAssetsPack.apk 'assets/*' -d /tmp/ss 2>/dev/null || true
+          echo "--- streaming assets extracted: $(find /tmp/ss -type f | wc -l)" >> "$o"
+          echo "--- streaming top files by size:" >> "$o"
+          find /tmp/ss -type f -printf '%s %p\n' 2>/dev/null | sort -rn | head -20 >> "$o" || true
+          echo "--- streaming json files:" >> "$o"
+          find /tmp/ss -type f -name '*.json' -printf '%s %p\n' | head -30 >> "$o" || true
+          echo "--- grep missing hash in streaming extracted:" >> "$o"
+          timeout 60 grep -rIl 'e21aa9a7911a182c9e75c417d5477bbe' /tmp/ss 2>/dev/null | head -5 >> "$o" || true
+          for f in $(find /tmp/ss -type f -name '*catalog*.json' -o -type f -name 'settings.json' | head -4); do echo "== $f"; head -c 2500 "$f"; echo; done >> "$o" 2>&1 || true
+          echo "--- bundle name samples in /tmp/ss:" >> "$o"
+          find /tmp/ss -type f -name '*.bundle' -printf '%f\n' | head -15 >> "$o" || true
+          wc -c "$o" || true
+      - name: commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/unity-gotfix90 || true
+          git commit -m 'Add gotfix90 bundle layout analysis' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
