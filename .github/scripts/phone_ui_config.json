@@ -16,8 +16,12 @@
     {"do": "sleep", "seconds": 3},
     {"do": "tap", "x": 916, "y": 590},
     {"do": "sleep", "seconds": 32},
-    {"do": "shell", "cmd": "logcat -d -v time | grep -iE 'bootsequence|AppExitState|Orientation|RecCenter|roomjoin|matchmaking' | tail -50"},
-    {"do": "shot", "tag": "s0"}
+    {"do": "shot", "tag": "s0"},
+    {"do": "tap", "x": 801, "y": 414},
+    {"do": "sleep", "seconds": 8},
+    {"do": "shot", "tag": "t1"},
+    {"do": "sleep", "seconds": 8},
+    {"do": "shot", "tag": "t2"}
   ],
   "after_actions_sleep": 2,
   "tail_shots": 0,
