@@ -1,0 +1,58 @@
+a39=cand39/FluxRec-Android-2026032301-gotfix39.apk
+a31=cand31/FluxRec-Android-2026032301-gotfix31.apk
+  7823600  1981-01-01 01:01   classes2.dex
+  8095476  1981-01-01 01:01   classes.dex
+    51296  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppAnalytics.so
+  4270944  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppApp-12_10_1.so
+    51304  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppDynamicLinks.so
+    67760  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppMessaging.so
+462670128  1981-01-01 01:01   lib/arm64-v8a/libil2cpp.so
+ 27674992  1981-01-01 01:01   lib/arm64-v8a/libunity.so
+     5084  2026-12-21 18:21   classes3.dex
+     1500  2026-12-22 00:27   classes4.dex
+--- dup-names-39 ---
+
+94308a8beade4f34cf5d5dcefb0d99e68cef5d8767ea66e217d13072f435cac9  -
+94308a8beade4f34cf5d5dcefb0d99e68cef5d8767ea66e217d13072f435cac9  -
+=== work/d39/classes.dex ===
+string_ids_size     : 59034
+method_ids_size     : 56659
+class_defs_size     : 8742
+8742
+=== work/d39/classes2.dex ===
+string_ids_size     : 50626
+method_ids_size     : 53236
+class_defs_size     : 6741
+6741
+      type          : 'Lcom/google/firebase/messaging/FirebaseMessaging;'
+      type          : '(Lcom/google/firebase/messaging/FirebaseMessaging;)V'
+  Class descriptor  : 'Lcom/unity3d/player/PlayAssetDeliveryUnityWrapper;'
+    #0              : (in Lcom/unity3d/player/PlayAssetDeliveryUnityWrapper;)
+=== work/d39/classes3.dex ===
+string_ids_size     : 95
+method_ids_size     : 40
+class_defs_size     : 11
+11
+=== work/d31/classes2.dex ===
+string_ids_size     : 50625
+method_ids_size     : 53235
+class_defs_size     : 6741
+6741
+      type          : 'Lcom/google/firebase/messaging/FirebaseMessaging;'
+      type          : '(Lcom/google/firebase/messaging/FirebaseMessaging;)V'
+  Class descriptor  : 'Lcom/unity3d/player/PlayAssetDeliveryUnityWrapper;'
+    #0              : (in Lcom/unity3d/player/PlayAssetDeliveryUnityWrapper;)
+=== classes4 ===
+  Class descriptor  : 'Lcom/fluxrec/PackShim;'
+work/d31:
+total 15640
+-rw-r--r-- 1 runner runner 8095476 Jan  1  1981 classes.dex
+-rw-r--r-- 1 runner runner 7907652 Jan  1  1981 classes2.dex
+-rw-r--r-- 1 runner runner    5084 Dec 21 18:21 classes3.dex
+
+work/d39:
+total 15564
+-rw-r--r-- 1 runner runner 8095476 Jan  1  1981 classes.dex
+-rw-r--r-- 1 runner runner 7823600 Jan  1  1981 classes2.dex
+-rw-r--r-- 1 runner runner    5084 Dec 21 18:21 classes3.dex
+-rw------- 1 runner runner    1500 Dec 22 00:27 classes4.dex
