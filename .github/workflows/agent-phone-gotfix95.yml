@@ -137,7 +137,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq python3-lz4 >/dev/null
+          sudo apt-get install -y -qq python3-lz4 tesseract-ocr >/dev/null
           python3 -m pip install --quiet --break-system-packages lz4 || true
       - uses: actions/download-artifact@v4
         with:
@@ -454,6 +454,7 @@ jobs:
           pid=$(docker exec control pidof $PKG | awk '{print $1}' || true)
           echo pid_at34=$pid >> $d/pid.txt
           echo after_pid=$pid | tee $d/verdict.txt
+          python3 .github/scripts/phone_ui_auto.py "$d" > $d/ui-auto.log 2>&1 || true
           docker exec control logcat -d -b main -b system > $d/main.log || true
           grep -a -E "FLUXREC|fluxrec:|hook:|redirected|Photon|FluxGOT|FluxStub|debuggerd|Fatal signal|signal [0-9]|SIGSEGV|SIGABRT|backtrace|Aborted|CRASH|il2cpp|RecNet|Displayed|BootSequence|NameServer|Tachyon|onSignIn|SignIn|Unity|RecRoom|Exception|exception|ERROR|Error|Login|login|Account|account|Network|network|Connect|connect|ns[.]rec[.]net|pairip|PairIP|Unable to open|AssetBundle|ddressables|Asset pack|asset pack|files/pack|Outfit|outfit|CustomAssetPack" $d/main.log | tail -2500 >> $d/verdict.txt || true
           rm -f $d/main.log
