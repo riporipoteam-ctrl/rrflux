@@ -1,0 +1,243 @@
+## AdvertisingIdInfo.smali
+  .method public constructor <init>()V
+  .method public static getAdvertisingIdInfo()Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;
+## Contact.smali
+  .field public displayName:Ljava/lang/String;
+  .field private emailAddresses:Ljava/util/List;
+  .field private phoneNumbers:Ljava/util/List;
+  .method public constructor <init>(Ljava/lang/String;)V
+  .method public addEmail(Ljava/lang/String;)V
+  .method public addPhone(Ljava/lang/String;)V
+  .method public getEmails()[Ljava/lang/String;
+  .method public getPhones()[Ljava/lang/String;
+## ContactProvider.smali
+  .field private static contactCache:Ljava/util/HashMap;
+  .method public constructor <init>()V
+  .method public static GetContacts()[Lcom/recroom/googleplaynative/Contact;
+## FirebaseUtil.smali
+  .method public constructor <init>()V
+  .method public static GetAPIKey()Ljava/lang/String;
+  .method public static GetPrimaryClientId()Ljava/lang/String;
+  .method public static GetSecondaryClientId()Ljava/lang/String;
+## HardwareInfo.smali
+  .method public constructor <init>()V
+  .method public static getDeviceName()Ljava/lang/String;
+## InAppReviewManager$$ExternalSyntheticLambda0.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/InAppReviewManager;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/InAppReviewManager;)V
+  .method public final onComplete(Lcom/google/android/gms/tasks/Task;)V
+## InAppReviewManager$$ExternalSyntheticLambda1.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/InAppReviewManager;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/InAppReviewManager;)V
+  .method public final onComplete(Lcom/google/android/gms/tasks/Task;)V
+## InAppReviewManager.smali
+  .field private final callback:Lcom/recroom/googleplaynative/InAppReviewManagerCallback;
+  .field private final manager:Lcom/google/android/play/core/review/ReviewManager;
+  .method public constructor <init>(ZLcom/recroom/googleplaynative/InAppReviewManagerCallback;)V
+  .method synthetic lambda$requestReview$0$com-recroom-googleplaynative-InAppReviewManager(Lcom/google/android/gms/tasks/Task;)V
+  .method synthetic lambda$requestReview$1$com-recroom-googleplaynative-InAppReviewManager(Lcom/google/android/gms/tasks/Task;)V
+  .method public requestReview()V
+## InAppReviewManagerCallback.smali
+  .method public abstract JNICallback_OnReviewFlowComplete(Z)V
+## ProductManager$$ExternalSyntheticLambda0.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;)V
+  .method public final onProductDetailsResponse(Lcom/android/billingclient/api/BillingResult;Lcom/android/billingclient/api/QueryProductDetailsResult;)V
+## ProductManager$$ExternalSyntheticLambda1.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+  .method public final onQueryPurchasesResponse(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+## ProductManager$$ExternalSyntheticLambda10.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .field public final synthetic f$1:Ljava/util/List;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+  .method public final onQueryPurchasesResponse(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+## ProductManager$$ExternalSyntheticLambda11.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+  .method public final onQueryPurchasesResponse(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+## ProductManager$$ExternalSyntheticLambda12.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+  .method public final onConnectionStateChanged()V
+## ProductManager$$ExternalSyntheticLambda13.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .field public final synthetic f$1:Lcom/android/billingclient/api/Purchase;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Lcom/android/billingclient/api/Purchase;)V
+  .method public final onConnectionStateChanged()V
+## ProductManager$$ExternalSyntheticLambda2.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+  .method public final onPurchasesUpdated(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+## ProductManager$$ExternalSyntheticLambda3.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .field public final synthetic f$1:Ljava/lang/String;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/lang/String;)V
+  .method public final onConnectionStateChanged()V
+## ProductManager$$ExternalSyntheticLambda4.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .field public final synthetic f$1:[Ljava/lang/String;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;[Ljava/lang/String;)V
+  .method public final onConnectionStateChanged()V
+## ProductManager$$ExternalSyntheticLambda5.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+  .method public final onConsumeResponse(Lcom/android/billingclient/api/BillingResult;Ljava/lang/String;)V
+## ProductManager$$ExternalSyntheticLambda6.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .field public final synthetic f$1:Ljava/util/List;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+  .method public final onQueryPurchasesResponse(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+## ProductManager$$ExternalSyntheticLambda7.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .field public final synthetic f$1:Ljava/util/List;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+  .method public final onProductDetailsReady(ZLjava/util/List;)V
+## ProductManager$$ExternalSyntheticLambda8.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .field public final synthetic f$1:Ljava/util/List;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+  .method public final onProductDetailsReady(ZLjava/util/List;)V
+## ProductManager$$ExternalSyntheticLambda9.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+  .method public final onConnectionStateChanged()V
+## ProductManager$1.smali
+  .field final synthetic this$0:Lcom/recroom/googleplaynative/ProductManager;
+  .field final synthetic val$connectionStateListener:Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+  .method constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+  .method public onBillingServiceDisconnected()V
+  .method public onBillingSetupFinished(Lcom/android/billingclient/api/BillingResult;)V
+## ProductManager$ConnectionStateListener.smali
+  .method public abstract onConnectionStateChanged()V
+## ProductManager$SKUResultListener.smali
+  .method public abstract onProductDetailsReady(ZLjava/util/List;)V
+## ProductManager.smali
+  .field private final callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+  .field private final client:Lcom/android/billingclient/api/BillingClient;
+  .field private isConnected:Z
+  .field private isConnecting:Z
+  .field private productCache:Ljava/util/HashMap;
+  .method public static synthetic $r8$lambda$9V3V8ddaiBJp4czov72T-zDmE9w(Lcom/recroom/googleplaynative/ProductManager;Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+  .method public constructor <init>(Lcom/recroom/googleplaynative/ProductManagerCallback;)V
+  .method static synthetic access$002(Lcom/recroom/googleplaynative/ProductManager;Z)Z
+  .method static synthetic access$102(Lcom/recroom/googleplaynative/ProductManager;Z)Z
+  .method private consumePurchase(Lcom/android/billingclient/api/Purchase;)V
+  .method private ensureConnection(Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+  .method static synthetic lambda$queryProductDetails_Internal$3(Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;Lcom/android/billingclient/api/BillingResult;Lcom/android/billingclient/api/QueryProductDetailsResult;)V
+  .method private onPurchasesUpdated(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+  .method private queryProductDetails_Internal(Ljava/util/List;Ljava/lang/String;Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;)V
+  .method public getPriceForProductDetails(Lcom/android/billingclient/api/ProductDetails;)Ljava/lang/String;
+  .method synthetic lambda$consumePurchase$12$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/BillingResult;Ljava/lang/String;)V
+  .method synthetic lambda$markPurchaseComplete$11$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/Purchase;)V
+  .method synthetic lambda$purchaseProduct$7$com-recroom-googleplaynative-ProductManager(Ljava/lang/String;)V
+  .method synthetic lambda$queryProductDetails$0$com-recroom-googleplaynative-ProductManager(Ljava/util/List;ZLjava/util/List;)V
+  .method synthetic lambda$queryProductDetails$1$com-recroom-googleplaynative-ProductManager(Ljava/util/List;ZLjava/util/List;)V
+  .method synthetic lambda$queryProductDetails$2$com-recroom-googleplaynative-ProductManager([Ljava/lang/String;)V
+  .method synthetic lambda$queryPurchases$10$com-recroom-googleplaynative-ProductManager()V
+  .method synthetic lambda$queryPurchases$8$com-recroom-googleplaynative-ProductManager(Ljava/util/List;Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+  .method synthetic lambda$queryPurchases$9$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+  .method synthetic lambda$queryUnconsumedPurchases$4$com-recroom-googleplaynative-ProductManager(Ljava/util/List;Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+  .method synthetic lambda$queryUnconsumedPurchases$5$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+  .method synthetic lambda$queryUnconsumedPurchases$6$com-recroom-googleplaynative-ProductManager()V
+  .method public markPurchaseComplete(Lcom/android/billingclient/api/Purchase;)V
+  .method public purchaseProduct(Ljava/lang/String;)V
+  .method public queryProductDetails([Ljava/lang/String;)V
+  .method public queryPurchases()V
+  .method public queryUnconsumedPurchases()V
+## ProductManagerCallback.smali
+  .method public abstract JNICallback_OnProductResultsReady(Z[Lcom/android/billingclient/api/ProductDetails;)V
+  .method public abstract JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+  .method public abstract JNICallback_OnPurchaseMarkedComplete(ZLjava/lang/String;)V
+  .method public abstract JNICallback_OnUnconsumedPurchasesReady(Z[Lcom/android/billingclient/api/Purchase;)V
+## R$string.smali
+  .field public static firebase_api_key:I = 0x7f0b0025
+  .field public static primary_firebase_client_id:I = 0x7f0b002c
+  .field public static secondary_firebase_client_id:I = 0x7f0b002e
+  .field public static server_client_id:I = 0x7f0b002f
+  .method private constructor <init>()V
+## R$xml.smali
+  .field public static provider_paths:I = 0x7f0e0001
+  .method private constructor <init>()V
+## R.smali
+  .method private constructor <init>()V
+## SharingFileProvider.smali
+  .method public constructor <init>()V
+## SharingManager.smali
+  .field public static Instance:Lcom/recroom/googleplaynative/SharingManager; = null
+  .field private static final SHARE_RC:I = 0x58
+  .field public callback:Lcom/recroom/googleplaynative/SharingManagerCallback;
+  .method public constructor <init>(Lcom/recroom/googleplaynative/SharingManagerCallback;)V
+  .method public shareScreenshotAndText(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+  .method public shareText(Ljava/lang/String;)V
+## SharingManagerCallback.smali
+  .method public abstract JNICallback_OnShareComplete(ZLjava/lang/String;)V
+## SharingManagerReceiver.smali
+  .method public constructor <init>()V
+  .method public onReceive(Landroid/content/Context;Landroid/content/Intent;)V
+## SignInActivity$$ExternalSyntheticLambda0.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/SignInActivity;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/SignInActivity;)V
+  .method public final onSuccess(Ljava/lang/Object;)V
+## SignInActivity$$ExternalSyntheticLambda1.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/SignInActivity;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/SignInActivity;)V
+  .method public final onFailure(Ljava/lang/Exception;)V
+## SignInActivity$$ExternalSyntheticLambda2.smali
+  .field public final synthetic f$0:Lcom/recroom/googleplaynative/SignInActivity;
+  .field public final synthetic f$1:Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;
+  .method public synthetic constructor <init>(Lcom/recroom/googleplaynative/SignInActivity;Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;)V
+  .method public final onComplete(Lcom/google/android/gms/tasks/Task;)V
+## SignInActivity.smali
+  .field private static instance:Lcom/recroom/googleplaynative/SignInActivity;
+  .field private final RC_SIGN_IN:I
+  .field private activeAccount:Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+  .field private callback:Lcom/recroom/googleplaynative/SignInCallback;
+  .field private latestDeepLink:Ljava/lang/String;
+  .field private signInStatusCode:I
+  .method public constructor <init>()V
+  .method public static Instance()Lcom/recroom/googleplaynative/SignInActivity;
+  .method private ReportSignInSuccess()V
+  .method private handleDeepLink(Landroid/content/Intent;)V
+  .method private handleSignInResult(Lcom/google/android/gms/tasks/Task;)V
+  .method private logIntent(Ljava/lang/String;Landroid/content/Intent;)V
+  .method public JNICall_consumeDeepLink()V
+  .method public JNICall_getLatestDeepLink()Ljava/lang/String;
+  .method public attachListener(Lcom/recroom/googleplaynative/SignInCallback;)V
+  .method public getStatusCode()I
+  .method public invokeSignIn()V
+  .method public isTokenExpired()Z
+  .method synthetic lambda$handleDeepLink$1$com-recroom-googleplaynative-SignInActivity(Lcom/google/firebase/dynamiclinks/PendingDynamicLinkData;)V
+  .method synthetic lambda$handleDeepLink$2$com-recroom-googleplaynative-SignInActivity(Ljava/lang/Exception;)V
+  .method synthetic lambda$invokeSignIn$0$com-recroom-googleplaynative-SignInActivity(Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;Lcom/google/android/gms/tasks/Task;)V
+  .method public onActivityResult(IILandroid/content/Intent;)V
+  .method protected onCreate(Landroid/os/Bundle;)V
+  .method protected onNewIntent(Landroid/content/Intent;)V
+## SignInCallback.smali
+  .method public abstract JNICallback_OnSignInComplete(ZLjava/lang/String;Ljava/lang/String;)V
+## UnityPlayerActivity.smali
+  .field protected mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+  .method public constructor <init>()V
+  .method public dispatchKeyEvent(Landroid/view/KeyEvent;)Z
+  .method public bridge synthetic getUnityPlayerConnection()Lcom/unity3d/player/UnityPlayer;
+  .method public getUnityPlayerConnection()Lcom/unity3d/player/UnityPlayerForActivityOrService;
+  .method public onConfigurationChanged(Landroid/content/res/Configuration;)V
+  .method protected onCreate(Landroid/os/Bundle;)V
+  .method protected onDestroy()V
+  .method public onGenericMotionEvent(Landroid/view/MotionEvent;)Z
+  .method public onKeyDown(ILandroid/view/KeyEvent;)Z
+  .method public onKeyUp(ILandroid/view/KeyEvent;)Z
+  .method public onLowMemory()V
+  .method protected onNewIntent(Landroid/content/Intent;)V
+  .method protected onPause()V
+  .method public onRequestPermissionsResult(I[Ljava/lang/String;[I)V
+  .method protected onResume()V
+  .method protected onStart()V
+  .method protected onStop()V
+  .method public onTouchEvent(Landroid/view/MotionEvent;)Z
+  .method public onTrimMemory(I)V
+  .method public onUnityPlayerQuitted()V
+  .method public onUnityPlayerUnloaded()V
+  .method public onWindowFocusChanged(Z)V
+  .method public requestPermissions(Lcom/unity3d/player/PermissionRequest;)V
+  .method protected updateUnityCommandLineArguments(Ljava/lang/String;)Ljava/lang/String;

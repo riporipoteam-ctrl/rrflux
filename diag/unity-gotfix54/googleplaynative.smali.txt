@@ -1,0 +1,4558 @@
+===== work/s2/com/recroom/googleplaynative/AdvertisingIdInfo.smali =====
+.class public Lcom/recroom/googleplaynative/AdvertisingIdInfo;
+.super Ljava/lang/Object;
+.source "AdvertisingIdInfo.java"
+
+
+# direct methods
+.method public constructor <init>()V
+    .registers 1
+
+    .line 9
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method public static getAdvertisingIdInfo()Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;
+    .registers 1
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/io/IOException;,
+            Lcom/google/android/gms/common/GooglePlayServicesRepairableException;,
+            Lcom/google/android/gms/common/GooglePlayServicesNotAvailableException;
+        }
+    .end annotation
+
+    .line 13
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lcom/google/android/gms/ads/identifier/AdvertisingIdClient;->getAdvertisingIdInfo(Landroid/content/Context;)Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
+===== work/s2/com/recroom/googleplaynative/Contact.smali =====
+.class public Lcom/recroom/googleplaynative/Contact;
+.super Ljava/lang/Object;
+.source "Contact.java"
+
+
+# instance fields
+.field public displayName:Ljava/lang/String;
+
+.field private emailAddresses:Ljava/util/List;
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "Ljava/util/List<",
+            "Ljava/lang/String;",
+            ">;"
+        }
+    .end annotation
+.end field
+
+.field private phoneNumbers:Ljava/util/List;
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "Ljava/util/List<",
+            "Ljava/lang/String;",
+            ">;"
+        }
+    .end annotation
+.end field
+
+
+# direct methods
+.method public constructor <init>(Ljava/lang/String;)V
+    .registers 2
+
+    .line 13
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    .line 14
+    iput-object p1, p0, Lcom/recroom/googleplaynative/Contact;->displayName:Ljava/lang/String;
+
+    .line 15
+    new-instance p1, Ljava/util/ArrayList;
+
+    invoke-direct {p1}, Ljava/util/ArrayList;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/Contact;->emailAddresses:Ljava/util/List;
+
+    .line 16
+    new-instance p1, Ljava/util/ArrayList;
+
+    invoke-direct {p1}, Ljava/util/ArrayList;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/Contact;->phoneNumbers:Ljava/util/List;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public addEmail(Ljava/lang/String;)V
+    .registers 3
+
+    .line 21
+    iget-object v0, p0, Lcom/recroom/googleplaynative/Contact;->emailAddresses:Ljava/util/List;
+
+    invoke-interface {v0, p1}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+
+    return-void
+.end method
+
+.method public addPhone(Ljava/lang/String;)V
+    .registers 3
+
+    .line 26
+    iget-object v0, p0, Lcom/recroom/googleplaynative/Contact;->phoneNumbers:Ljava/util/List;
+
+    invoke-interface {v0, p1}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+
+    return-void
+.end method
+
+.method public getEmails()[Ljava/lang/String;
+    .registers 3
+
+    .line 31
+    iget-object v0, p0, Lcom/recroom/googleplaynative/Contact;->emailAddresses:Ljava/util/List;
+
+    invoke-interface {v0}, Ljava/util/List;->size()I
+
+    move-result v1
+
+    new-array v1, v1, [Ljava/lang/String;
+
+    invoke-interface {v0, v1}, Ljava/util/List;->toArray([Ljava/lang/Object;)[Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, [Ljava/lang/String;
+
+    return-object v0
+.end method
+
+.method public getPhones()[Ljava/lang/String;
+    .registers 3
+
+    .line 36
+    iget-object v0, p0, Lcom/recroom/googleplaynative/Contact;->phoneNumbers:Ljava/util/List;
+
+    invoke-interface {v0}, Ljava/util/List;->size()I
+
+    move-result v1
+
+    new-array v1, v1, [Ljava/lang/String;
+
+    invoke-interface {v0, v1}, Ljava/util/List;->toArray([Ljava/lang/Object;)[Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, [Ljava/lang/String;
+
+    return-object v0
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ContactProvider.smali =====
+.class public Lcom/recroom/googleplaynative/ContactProvider;
+.super Ljava/lang/Object;
+.source "ContactProvider.java"
+
+
+# static fields
+.field private static contactCache:Ljava/util/HashMap;
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "Ljava/util/HashMap<",
+            "Ljava/lang/String;",
+            "Lcom/recroom/googleplaynative/Contact;",
+            ">;"
+        }
+    .end annotation
+.end field
+
+
+# direct methods
+.method public constructor <init>()V
+    .registers 1
+
+    .line 14
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method public static GetContacts()[Lcom/recroom/googleplaynative/Contact;
+    .registers 10
+
+    .line 20
+    sget-object v0, Lcom/recroom/googleplaynative/ContactProvider;->contactCache:Ljava/util/HashMap;
+
+    if-nez v0, :cond_9a
+
+    .line 22
+    new-instance v0, Ljava/util/HashMap;
+
+    invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
+
+    sput-object v0, Lcom/recroom/googleplaynative/ContactProvider;->contactCache:Ljava/util/HashMap;
+
+    .line 24
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/recroom/googleplaynative/SignInActivity;->getContentResolver()Landroid/content/ContentResolver;
+
+    move-result-object v1
+
+    .line 27
+    sget-object v2, Landroid/provider/ContactsContract$Data;->CONTENT_URI:Landroid/net/Uri;
+
+    const-string v0, "mimetype"
+
+    const-string v7, "lookup"
+
+    const-string v8, "display_name"
+
+    const-string v9, "data1"
+
+    filled-new-array {v0, v7, v8, v9, v9}, [Ljava/lang/String;
+
+    move-result-object v3
+
+    const/4 v5, 0x0
+
+    const-string v6, "display_name"
+
+    const/4 v4, 0x0
+
+    invoke-virtual/range {v1 .. v6}, Landroid/content/ContentResolver;->query(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;
+
+    move-result-object v1
+
+    .line 36
+    invoke-interface {v1}, Landroid/database/Cursor;->getCount()I
+
+    move-result v2
+
+    if-lez v2, :cond_97
+
+    .line 38
+    :cond_2f
+    :goto_2f
+    invoke-interface {v1}, Landroid/database/Cursor;->moveToNext()Z
+
+    move-result v2
+
+    if-eqz v2, :cond_97
+
+    .line 40
+    invoke-interface {v1, v7}, Landroid/database/Cursor;->getColumnIndex(Ljava/lang/String;)I
+
+    move-result v2
+
+    invoke-interface {v1, v2}, Landroid/database/Cursor;->getString(I)Ljava/lang/String;
+
+    move-result-object v2
+
+    .line 41
+    sget-object v3, Lcom/recroom/googleplaynative/ContactProvider;->contactCache:Ljava/util/HashMap;
+
+    invoke-virtual {v3, v2}, Ljava/util/HashMap;->containsKey(Ljava/lang/Object;)Z
+
+    move-result v3
+
+    if-nez v3, :cond_57
+
+    .line 43
+    invoke-interface {v1, v8}, Landroid/database/Cursor;->getColumnIndex(Ljava/lang/String;)I
+
+    move-result v3
+
+    invoke-interface {v1, v3}, Landroid/database/Cursor;->getString(I)Ljava/lang/String;
+
+    move-result-object v3
+
+    .line 44
+    sget-object v4, Lcom/recroom/googleplaynative/ContactProvider;->contactCache:Ljava/util/HashMap;
+
+    new-instance v5, Lcom/recroom/googleplaynative/Contact;
+
+    invoke-direct {v5, v3}, Lcom/recroom/googleplaynative/Contact;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v4, v2, v5}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    .line 47
+    :cond_57
+    invoke-interface {v1, v0}, Landroid/database/Cursor;->getColumnIndex(Ljava/lang/String;)I
+
+    move-result v3
+
+    invoke-interface {v1, v3}, Landroid/database/Cursor;->getString(I)Ljava/lang/String;
+
+    move-result-object v3
+
+    .line 48
+    const-string v4, "vnd.android.cursor.item/phone_v2"
+
+    invoke-virtual {v3, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v4
+
+    if-eqz v4, :cond_7b
+
+    .line 50
+    invoke-interface {v1, v9}, Landroid/database/Cursor;->getColumnIndex(Ljava/lang/String;)I
+
+    move-result v3
+
+    invoke-interface {v1, v3}, Landroid/database/Cursor;->getString(I)Ljava/lang/String;
+
+    move-result-object v3
+
+    .line 51
+    sget-object v4, Lcom/recroom/googleplaynative/ContactProvider;->contactCache:Ljava/util/HashMap;
+
+    invoke-virtual {v4, v2}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v2
+
+    check-cast v2, Lcom/recroom/googleplaynative/Contact;
+
+    invoke-virtual {v2, v3}, Lcom/recroom/googleplaynative/Contact;->addPhone(Ljava/lang/String;)V
+
+    goto :goto_2f
+
+    .line 53
+    :cond_7b
+    const-string v4, "vnd.android.cursor.item/email_v2"
+
+    invoke-virtual {v3, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v3
+
+    if-eqz v3, :cond_2f
+
+    .line 55
+    invoke-interface {v1, v9}, Landroid/database/Cursor;->getColumnIndex(Ljava/lang/String;)I
+
+    move-result v3
+
+    invoke-interface {v1, v3}, Landroid/database/Cursor;->getString(I)Ljava/lang/String;
+
+    move-result-object v3
+
+    .line 56
+    sget-object v4, Lcom/recroom/googleplaynative/ContactProvider;->contactCache:Ljava/util/HashMap;
+
+    invoke-virtual {v4, v2}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v2
+
+    check-cast v2, Lcom/recroom/googleplaynative/Contact;
+
+    invoke-virtual {v2, v3}, Lcom/recroom/googleplaynative/Contact;->addEmail(Ljava/lang/String;)V
+
+    goto :goto_2f
+
+    .line 61
+    :cond_97
+    invoke-interface {v1}, Landroid/database/Cursor;->close()V
+
+    .line 64
+    :cond_9a
+    sget-object v0, Lcom/recroom/googleplaynative/ContactProvider;->contactCache:Ljava/util/HashMap;
+
+    invoke-virtual {v0}, Ljava/util/HashMap;->values()Ljava/util/Collection;
+
+    move-result-object v0
+
+    sget-object v1, Lcom/recroom/googleplaynative/ContactProvider;->contactCache:Ljava/util/HashMap;
+
+    invoke-virtual {v1}, Ljava/util/HashMap;->size()I
+
+    move-result v1
+
+    new-array v1, v1, [Lcom/recroom/googleplaynative/Contact;
+
+    invoke-interface {v0, v1}, Ljava/util/Collection;->toArray([Ljava/lang/Object;)[Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, [Lcom/recroom/googleplaynative/Contact;
+
+    return-object v0
+.end method
+
+===== work/s2/com/recroom/googleplaynative/FirebaseUtil.smali =====
+.class public Lcom/recroom/googleplaynative/FirebaseUtil;
+.super Ljava/lang/Object;
+.source "FirebaseUtil.java"
+
+
+# direct methods
+.method public constructor <init>()V
+    .registers 1
+
+    .line 3
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method public static GetAPIKey()Ljava/lang/String;
+    .registers 2
+
+    .line 17
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object v0
+
+    sget v1, Lcom/recroom/googleplaynative/R$string;->firebase_api_key:I
+
+    invoke-virtual {v0, v1}, Lcom/recroom/googleplaynative/SignInActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
+.method public static GetPrimaryClientId()Ljava/lang/String;
+    .registers 2
+
+    .line 7
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object v0
+
+    sget v1, Lcom/recroom/googleplaynative/R$string;->primary_firebase_client_id:I
+
+    invoke-virtual {v0, v1}, Lcom/recroom/googleplaynative/SignInActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
+.method public static GetSecondaryClientId()Ljava/lang/String;
+    .registers 2
+
+    .line 12
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object v0
+
+    sget v1, Lcom/recroom/googleplaynative/R$string;->secondary_firebase_client_id:I
+
+    invoke-virtual {v0, v1}, Lcom/recroom/googleplaynative/SignInActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
+===== work/s2/com/recroom/googleplaynative/HardwareInfo.smali =====
+.class public Lcom/recroom/googleplaynative/HardwareInfo;
+.super Ljava/lang/Object;
+.source "HardwareInfo.java"
+
+
+# direct methods
+.method public constructor <init>()V
+    .registers 1
+
+    .line 5
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method public static getDeviceName()Ljava/lang/String;
+    .registers 2
+
+    .line 9
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+
+    sget-object v1, Landroid/os/Build;->BRAND:Ljava/lang/String;
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    const-string v1, "_"
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    sget-object v1, Landroid/os/Build;->MODEL:Ljava/lang/String;
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
+===== work/s2/com/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda0.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda0;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/google/android/gms/tasks/OnCompleteListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/InAppReviewManager;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/InAppReviewManager;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda0;->f$0:Lcom/recroom/googleplaynative/InAppReviewManager;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onComplete(Lcom/google/android/gms/tasks/Task;)V
+    .registers 3
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda0;->f$0:Lcom/recroom/googleplaynative/InAppReviewManager;
+
+    invoke-virtual {v0, p1}, Lcom/recroom/googleplaynative/InAppReviewManager;->lambda$requestReview$1$com-recroom-googleplaynative-InAppReviewManager(Lcom/google/android/gms/tasks/Task;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda1.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda1;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/google/android/gms/tasks/OnCompleteListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/InAppReviewManager;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/InAppReviewManager;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda1;->f$0:Lcom/recroom/googleplaynative/InAppReviewManager;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onComplete(Lcom/google/android/gms/tasks/Task;)V
+    .registers 3
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda1;->f$0:Lcom/recroom/googleplaynative/InAppReviewManager;
+
+    invoke-virtual {v0, p1}, Lcom/recroom/googleplaynative/InAppReviewManager;->lambda$requestReview$0$com-recroom-googleplaynative-InAppReviewManager(Lcom/google/android/gms/tasks/Task;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/InAppReviewManager.smali =====
+.class public Lcom/recroom/googleplaynative/InAppReviewManager;
+.super Ljava/lang/Object;
+.source "InAppReviewManager.java"
+
+
+# instance fields
+.field private final callback:Lcom/recroom/googleplaynative/InAppReviewManagerCallback;
+
+.field private final manager:Lcom/google/android/play/core/review/ReviewManager;
+
+
+# direct methods
+.method public constructor <init>(ZLcom/recroom/googleplaynative/InAppReviewManagerCallback;)V
+    .registers 3
+
+    .line 15
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    .line 16
+    iput-object p2, p0, Lcom/recroom/googleplaynative/InAppReviewManager;->callback:Lcom/recroom/googleplaynative/InAppReviewManagerCallback;
+
+    if-eqz p1, :cond_13
+
+    .line 19
+    new-instance p1, Lcom/google/android/play/core/review/testing/FakeReviewManager;
+
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object p2
+
+    invoke-direct {p1, p2}, Lcom/google/android/play/core/review/testing/FakeReviewManager;-><init>(Landroid/content/Context;)V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/InAppReviewManager;->manager:Lcom/google/android/play/core/review/ReviewManager;
+
+    goto :goto_1d
+
+    .line 23
+    :cond_13
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object p1
+
+    invoke-static {p1}, Lcom/google/android/play/core/review/ReviewManagerFactory;->create(Landroid/content/Context;)Lcom/google/android/play/core/review/ReviewManager;
+
+    move-result-object p1
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/InAppReviewManager;->manager:Lcom/google/android/play/core/review/ReviewManager;
+
+    :goto_1d
+    return-void
+.end method
+
+
+# virtual methods
+.method synthetic lambda$requestReview$0$com-recroom-googleplaynative-InAppReviewManager(Lcom/google/android/gms/tasks/Task;)V
+    .registers 3
+
+    .line 36
+    iget-object v0, p0, Lcom/recroom/googleplaynative/InAppReviewManager;->callback:Lcom/recroom/googleplaynative/InAppReviewManagerCallback;
+
+    invoke-virtual {p1}, Lcom/google/android/gms/tasks/Task;->isSuccessful()Z
+
+    move-result p1
+
+    invoke-interface {v0, p1}, Lcom/recroom/googleplaynative/InAppReviewManagerCallback;->JNICallback_OnReviewFlowComplete(Z)V
+
+    return-void
+.end method
+
+.method synthetic lambda$requestReview$1$com-recroom-googleplaynative-InAppReviewManager(Lcom/google/android/gms/tasks/Task;)V
+    .registers 4
+
+    .line 32
+    invoke-virtual {p1}, Lcom/google/android/gms/tasks/Task;->isSuccessful()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1f
+
+    .line 34
+    invoke-virtual {p1}, Lcom/google/android/gms/tasks/Task;->getResult()Ljava/lang/Object;
+
+    move-result-object p1
+
+    check-cast p1, Lcom/google/android/play/core/review/ReviewInfo;
+
+    .line 35
+    iget-object v0, p0, Lcom/recroom/googleplaynative/InAppReviewManager;->manager:Lcom/google/android/play/core/review/ReviewManager;
+
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object v1
+
+    invoke-interface {v0, v1, p1}, Lcom/google/android/play/core/review/ReviewManager;->launchReviewFlow(Landroid/app/Activity;Lcom/google/android/play/core/review/ReviewInfo;)Lcom/google/android/gms/tasks/Task;
+
+    move-result-object p1
+
+    .line 36
+    new-instance v0, Lcom/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda1;
+
+    invoke-direct {v0, p0}, Lcom/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda1;-><init>(Lcom/recroom/googleplaynative/InAppReviewManager;)V
+
+    invoke-virtual {p1, v0}, Lcom/google/android/gms/tasks/Task;->addOnCompleteListener(Lcom/google/android/gms/tasks/OnCompleteListener;)Lcom/google/android/gms/tasks/Task;
+
+    goto :goto_25
+
+    .line 40
+    :cond_1f
+    iget-object p1, p0, Lcom/recroom/googleplaynative/InAppReviewManager;->callback:Lcom/recroom/googleplaynative/InAppReviewManagerCallback;
+
+    const/4 v0, 0x0
+
+    invoke-interface {p1, v0}, Lcom/recroom/googleplaynative/InAppReviewManagerCallback;->JNICallback_OnReviewFlowComplete(Z)V
+
+    :goto_25
+    return-void
+.end method
+
+.method public requestReview()V
+    .registers 3
+
+    .line 29
+    iget-object v0, p0, Lcom/recroom/googleplaynative/InAppReviewManager;->manager:Lcom/google/android/play/core/review/ReviewManager;
+
+    invoke-interface {v0}, Lcom/google/android/play/core/review/ReviewManager;->requestReviewFlow()Lcom/google/android/gms/tasks/Task;
+
+    move-result-object v0
+
+    .line 30
+    new-instance v1, Lcom/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda0;
+
+    invoke-direct {v1, p0}, Lcom/recroom/googleplaynative/InAppReviewManager$$ExternalSyntheticLambda0;-><init>(Lcom/recroom/googleplaynative/InAppReviewManager;)V
+
+    invoke-virtual {v0, v1}, Lcom/google/android/gms/tasks/Task;->addOnCompleteListener(Lcom/google/android/gms/tasks/OnCompleteListener;)Lcom/google/android/gms/tasks/Task;
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/InAppReviewManagerCallback.smali =====
+.class public interface abstract Lcom/recroom/googleplaynative/InAppReviewManagerCallback;
+.super Ljava/lang/Object;
+.source "InAppReviewManagerCallback.java"
+
+
+# virtual methods
+.method public abstract JNICallback_OnReviewFlowComplete(Z)V
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda0.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda0;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/android/billingclient/api/ProductDetailsResponseListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda0;->f$0:Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onProductDetailsResponse(Lcom/android/billingclient/api/BillingResult;Lcom/android/billingclient/api/QueryProductDetailsResult;)V
+    .registers 4
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda0;->f$0:Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;
+
+    invoke-static {v0, p1, p2}, Lcom/recroom/googleplaynative/ProductManager;->lambda$queryProductDetails_Internal$3(Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;Lcom/android/billingclient/api/BillingResult;Lcom/android/billingclient/api/QueryProductDetailsResult;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda1.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda1;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/android/billingclient/api/PurchasesResponseListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda1;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onQueryPurchasesResponse(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 4
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda1;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    invoke-virtual {v0, p1, p2}, Lcom/recroom/googleplaynative/ProductManager;->lambda$queryPurchases$9$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda10.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda10;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/android/billingclient/api/PurchasesResponseListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+.field public final synthetic f$1:Ljava/util/List;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+    .registers 3
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda10;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda10;->f$1:Ljava/util/List;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onQueryPurchasesResponse(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 5
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda10;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iget-object v1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda10;->f$1:Ljava/util/List;
+
+    invoke-virtual {v0, v1, p1, p2}, Lcom/recroom/googleplaynative/ProductManager;->lambda$queryUnconsumedPurchases$4$com-recroom-googleplaynative-ProductManager(Ljava/util/List;Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda11.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda11;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/android/billingclient/api/PurchasesResponseListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda11;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onQueryPurchasesResponse(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 4
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda11;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    invoke-virtual {v0, p1, p2}, Lcom/recroom/googleplaynative/ProductManager;->lambda$queryUnconsumedPurchases$5$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda12.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda12;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda12;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onConnectionStateChanged()V
+    .registers 2
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda12;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    invoke-virtual {v0}, Lcom/recroom/googleplaynative/ProductManager;->lambda$queryUnconsumedPurchases$6$com-recroom-googleplaynative-ProductManager()V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda13.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda13;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+.field public final synthetic f$1:Lcom/android/billingclient/api/Purchase;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Lcom/android/billingclient/api/Purchase;)V
+    .registers 3
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda13;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda13;->f$1:Lcom/android/billingclient/api/Purchase;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onConnectionStateChanged()V
+    .registers 3
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda13;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iget-object v1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda13;->f$1:Lcom/android/billingclient/api/Purchase;
+
+    invoke-virtual {v0, v1}, Lcom/recroom/googleplaynative/ProductManager;->lambda$markPurchaseComplete$11$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/Purchase;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda2.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda2;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/android/billingclient/api/PurchasesUpdatedListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda2;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onPurchasesUpdated(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 4
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda2;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    invoke-static {v0, p1, p2}, Lcom/recroom/googleplaynative/ProductManager;->$r8$lambda$9V3V8ddaiBJp4czov72T-zDmE9w(Lcom/recroom/googleplaynative/ProductManager;Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda3.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda3;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+.field public final synthetic f$1:Ljava/lang/String;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/lang/String;)V
+    .registers 3
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda3;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda3;->f$1:Ljava/lang/String;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onConnectionStateChanged()V
+    .registers 3
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda3;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iget-object v1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda3;->f$1:Ljava/lang/String;
+
+    invoke-virtual {v0, v1}, Lcom/recroom/googleplaynative/ProductManager;->lambda$purchaseProduct$7$com-recroom-googleplaynative-ProductManager(Ljava/lang/String;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda4.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda4;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+.field public final synthetic f$1:[Ljava/lang/String;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;[Ljava/lang/String;)V
+    .registers 3
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda4;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda4;->f$1:[Ljava/lang/String;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onConnectionStateChanged()V
+    .registers 3
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda4;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iget-object v1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda4;->f$1:[Ljava/lang/String;
+
+    invoke-virtual {v0, v1}, Lcom/recroom/googleplaynative/ProductManager;->lambda$queryProductDetails$2$com-recroom-googleplaynative-ProductManager([Ljava/lang/String;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda5.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda5;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/android/billingclient/api/ConsumeResponseListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda5;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onConsumeResponse(Lcom/android/billingclient/api/BillingResult;Ljava/lang/String;)V
+    .registers 4
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda5;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    invoke-virtual {v0, p1, p2}, Lcom/recroom/googleplaynative/ProductManager;->lambda$consumePurchase$12$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/BillingResult;Ljava/lang/String;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda6.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda6;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/android/billingclient/api/PurchasesResponseListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+.field public final synthetic f$1:Ljava/util/List;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+    .registers 3
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda6;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda6;->f$1:Ljava/util/List;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onQueryPurchasesResponse(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 5
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda6;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iget-object v1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda6;->f$1:Ljava/util/List;
+
+    invoke-virtual {v0, v1, p1, p2}, Lcom/recroom/googleplaynative/ProductManager;->lambda$queryPurchases$8$com-recroom-googleplaynative-ProductManager(Ljava/util/List;Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda7.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda7;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+.field public final synthetic f$1:Ljava/util/List;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+    .registers 3
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda7;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda7;->f$1:Ljava/util/List;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onProductDetailsReady(ZLjava/util/List;)V
+    .registers 5
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda7;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iget-object v1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda7;->f$1:Ljava/util/List;
+
+    invoke-virtual {v0, v1, p1, p2}, Lcom/recroom/googleplaynative/ProductManager;->lambda$queryProductDetails$1$com-recroom-googleplaynative-ProductManager(Ljava/util/List;ZLjava/util/List;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda8.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda8;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+.field public final synthetic f$1:Ljava/util/List;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+    .registers 3
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda8;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda8;->f$1:Ljava/util/List;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onProductDetailsReady(ZLjava/util/List;)V
+    .registers 5
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda8;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iget-object v1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda8;->f$1:Ljava/util/List;
+
+    invoke-virtual {v0, v1, p1, p2}, Lcom/recroom/googleplaynative/ProductManager;->lambda$queryProductDetails$0$com-recroom-googleplaynative-ProductManager(Ljava/util/List;ZLjava/util/List;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda9.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda9;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/ProductManager;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda9;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onConnectionStateChanged()V
+    .registers 2
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda9;->f$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    invoke-virtual {v0}, Lcom/recroom/googleplaynative/ProductManager;->lambda$queryPurchases$10$com-recroom-googleplaynative-ProductManager()V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$1.smali =====
+.class Lcom/recroom/googleplaynative/ProductManager$1;
+.super Ljava/lang/Object;
+.source "ProductManager.java"
+
+# interfaces
+.implements Lcom/android/billingclient/api/BillingClientStateListener;
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingMethod;
+    value = Lcom/recroom/googleplaynative/ProductManager;->ensureConnection(Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x0
+    name = null
+.end annotation
+
+
+# instance fields
+.field final synthetic this$0:Lcom/recroom/googleplaynative/ProductManager;
+
+.field final synthetic val$connectionStateListener:Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+
+
+# direct methods
+.method constructor <init>(Lcom/recroom/googleplaynative/ProductManager;Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+    .registers 3
+    .annotation system Ldalvik/annotation/MethodParameters;
+        accessFlags = {
+            0x8010,
+            0x1010
+        }
+        names = {
+            null,
+            null
+        }
+    .end annotation
+
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "()V"
+        }
+    .end annotation
+
+    .line 344
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$1;->this$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/ProductManager$1;->val$connectionStateListener:Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public onBillingServiceDisconnected()V
+    .registers 3
+
+    .line 357
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$1;->this$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    const/4 v1, 0x0
+
+    # setter for: Lcom/recroom/googleplaynative/ProductManager;->isConnected:Z
+    invoke-static {v0, v1}, Lcom/recroom/googleplaynative/ProductManager;->access$002(Lcom/recroom/googleplaynative/ProductManager;Z)Z
+
+    .line 358
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$1;->this$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    # setter for: Lcom/recroom/googleplaynative/ProductManager;->isConnecting:Z
+    invoke-static {v0, v1}, Lcom/recroom/googleplaynative/ProductManager;->access$102(Lcom/recroom/googleplaynative/ProductManager;Z)Z
+
+    .line 359
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$1;->val$connectionStateListener:Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+
+    invoke-interface {v0}, Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;->onConnectionStateChanged()V
+
+    return-void
+.end method
+
+.method public onBillingSetupFinished(Lcom/android/billingclient/api/BillingResult;)V
+    .registers 4
+
+    .line 348
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager$1;->this$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result p1
+
+    const/4 v1, 0x0
+
+    if-nez p1, :cond_b
+
+    const/4 p1, 0x1
+
+    goto :goto_c
+
+    :cond_b
+    move p1, v1
+
+    :goto_c
+    # setter for: Lcom/recroom/googleplaynative/ProductManager;->isConnected:Z
+    invoke-static {v0, p1}, Lcom/recroom/googleplaynative/ProductManager;->access$002(Lcom/recroom/googleplaynative/ProductManager;Z)Z
+
+    .line 349
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$1;->this$0:Lcom/recroom/googleplaynative/ProductManager;
+
+    # setter for: Lcom/recroom/googleplaynative/ProductManager;->isConnecting:Z
+    invoke-static {p1, v1}, Lcom/recroom/googleplaynative/ProductManager;->access$102(Lcom/recroom/googleplaynative/ProductManager;Z)Z
+
+    .line 350
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager$1;->val$connectionStateListener:Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+
+    invoke-interface {p1}, Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;->onConnectionStateChanged()V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$ConnectionStateListener.smali =====
+.class interface abstract Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;
+.super Ljava/lang/Object;
+.source "ProductManager.java"
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lcom/recroom/googleplaynative/ProductManager;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x60a
+    name = "ConnectionStateListener"
+.end annotation
+
+
+# virtual methods
+.method public abstract onConnectionStateChanged()V
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager$SKUResultListener.smali =====
+.class interface abstract Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;
+.super Ljava/lang/Object;
+.source "ProductManager.java"
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lcom/recroom/googleplaynative/ProductManager;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x60a
+    name = "SKUResultListener"
+.end annotation
+
+
+# virtual methods
+.method public abstract onProductDetailsReady(ZLjava/util/List;)V
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(Z",
+            "Ljava/util/List<",
+            "Lcom/android/billingclient/api/ProductDetails;",
+            ">;)V"
+        }
+    .end annotation
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManager.smali =====
+.class public Lcom/recroom/googleplaynative/ProductManager;
+.super Ljava/lang/Object;
+.source "ProductManager.java"
+
+
+# annotations
+.annotation system Ldalvik/annotation/MemberClasses;
+    value = {
+        Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;,
+        Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;
+    }
+.end annotation
+
+
+# instance fields
+.field private final callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+.field private final client:Lcom/android/billingclient/api/BillingClient;
+
+.field private isConnected:Z
+
+.field private isConnecting:Z
+
+.field private productCache:Ljava/util/HashMap;
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "Ljava/util/HashMap<",
+            "Ljava/lang/String;",
+            "Lcom/android/billingclient/api/ProductDetails;",
+            ">;"
+        }
+    .end annotation
+.end field
+
+
+# direct methods
+.method public static synthetic $r8$lambda$9V3V8ddaiBJp4czov72T-zDmE9w(Lcom/recroom/googleplaynative/ProductManager;Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 3
+
+    invoke-direct {p0, p1, p2}, Lcom/recroom/googleplaynative/ProductManager;->onPurchasesUpdated(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+
+    return-void
+.end method
+
+.method public constructor <init>(Lcom/recroom/googleplaynative/ProductManagerCallback;)V
+    .registers 3
+
+    .line 40
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    const/4 v0, 0x0
+
+    .line 34
+    iput-boolean v0, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnected:Z
+
+    .line 35
+    iput-boolean v0, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnecting:Z
+
+    .line 41
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    .line 43
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object p1
+
+    invoke-static {p1}, Lcom/android/billingclient/api/BillingClient;->newBuilder(Landroid/content/Context;)Lcom/android/billingclient/api/BillingClient$Builder;
+
+    move-result-object p1
+
+    new-instance v0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda2;
+
+    invoke-direct {v0, p0}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda2;-><init>(Lcom/recroom/googleplaynative/ProductManager;)V
+
+    .line 44
+    invoke-virtual {p1, v0}, Lcom/android/billingclient/api/BillingClient$Builder;->setListener(Lcom/android/billingclient/api/PurchasesUpdatedListener;)Lcom/android/billingclient/api/BillingClient$Builder;
+
+    move-result-object p1
+
+    .line 45
+    invoke-static {}, Lcom/android/billingclient/api/PendingPurchasesParams;->newBuilder()Lcom/android/billingclient/api/PendingPurchasesParams$Builder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/android/billingclient/api/PendingPurchasesParams$Builder;->enableOneTimeProducts()Lcom/android/billingclient/api/PendingPurchasesParams$Builder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/android/billingclient/api/PendingPurchasesParams$Builder;->build()Lcom/android/billingclient/api/PendingPurchasesParams;
+
+    move-result-object v0
+
+    invoke-virtual {p1, v0}, Lcom/android/billingclient/api/BillingClient$Builder;->enablePendingPurchases(Lcom/android/billingclient/api/PendingPurchasesParams;)Lcom/android/billingclient/api/BillingClient$Builder;
+
+    move-result-object p1
+
+    .line 46
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingClient$Builder;->build()Lcom/android/billingclient/api/BillingClient;
+
+    move-result-object p1
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->client:Lcom/android/billingclient/api/BillingClient;
+
+    return-void
+.end method
+
+.method static synthetic access$002(Lcom/recroom/googleplaynative/ProductManager;Z)Z
+    .registers 2
+
+    .line 20
+    iput-boolean p1, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnected:Z
+
+    return p1
+.end method
+
+.method static synthetic access$102(Lcom/recroom/googleplaynative/ProductManager;Z)Z
+    .registers 2
+
+    .line 20
+    iput-boolean p1, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnecting:Z
+
+    return p1
+.end method
+
+.method private consumePurchase(Lcom/android/billingclient/api/Purchase;)V
+    .registers 4
+
+    .line 312
+    invoke-static {}, Lcom/android/billingclient/api/ConsumeParams;->newBuilder()Lcom/android/billingclient/api/ConsumeParams$Builder;
+
+    move-result-object v0
+
+    .line 313
+    invoke-virtual {p1}, Lcom/android/billingclient/api/Purchase;->getPurchaseToken()Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-virtual {v0, p1}, Lcom/android/billingclient/api/ConsumeParams$Builder;->setPurchaseToken(Ljava/lang/String;)Lcom/android/billingclient/api/ConsumeParams$Builder;
+
+    move-result-object p1
+
+    .line 314
+    invoke-virtual {p1}, Lcom/android/billingclient/api/ConsumeParams$Builder;->build()Lcom/android/billingclient/api/ConsumeParams;
+
+    move-result-object p1
+
+    .line 316
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->client:Lcom/android/billingclient/api/BillingClient;
+
+    new-instance v1, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda5;
+
+    invoke-direct {v1, p0}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda5;-><init>(Lcom/recroom/googleplaynative/ProductManager;)V
+
+    invoke-virtual {v0, p1, v1}, Lcom/android/billingclient/api/BillingClient;->consumeAsync(Lcom/android/billingclient/api/ConsumeParams;Lcom/android/billingclient/api/ConsumeResponseListener;)V
+
+    return-void
+.end method
+
+.method private ensureConnection(Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+    .registers 4
+
+    .line 331
+    iget-boolean v0, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnected:Z
+
+    if-eqz v0, :cond_8
+
+    .line 333
+    invoke-interface {p1}, Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;->onConnectionStateChanged()V
+
+    return-void
+
+    .line 337
+    :cond_8
+    iget-boolean v0, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnecting:Z
+
+    if-eqz v0, :cond_d
+
+    return-void
+
+    :cond_d
+    const/4 v0, 0x1
+
+    .line 342
+    iput-boolean v0, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnecting:Z
+
+    .line 343
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->client:Lcom/android/billingclient/api/BillingClient;
+
+    new-instance v1, Lcom/recroom/googleplaynative/ProductManager$1;
+
+    invoke-direct {v1, p0, p1}, Lcom/recroom/googleplaynative/ProductManager$1;-><init>(Lcom/recroom/googleplaynative/ProductManager;Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+
+    invoke-virtual {v0, v1}, Lcom/android/billingclient/api/BillingClient;->startConnection(Lcom/android/billingclient/api/BillingClientStateListener;)V
+
+    return-void
+.end method
+
+.method static synthetic lambda$queryProductDetails_Internal$3(Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;Lcom/android/billingclient/api/BillingResult;Lcom/android/billingclient/api/QueryProductDetailsResult;)V
+    .registers 3
+
+    .line 108
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result p1
+
+    if-nez p1, :cond_8
+
+    const/4 p1, 0x1
+
+    goto :goto_9
+
+    :cond_8
+    const/4 p1, 0x0
+
+    .line 109
+    :goto_9
+    invoke-virtual {p2}, Lcom/android/billingclient/api/QueryProductDetailsResult;->getProductDetailsList()Ljava/util/List;
+
+    move-result-object p2
+
+    .line 107
+    invoke-interface {p0, p1, p2}, Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;->onProductDetailsReady(ZLjava/util/List;)V
+
+    return-void
+.end method
+
+.method private onPurchasesUpdated(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 6
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(",
+            "Lcom/android/billingclient/api/BillingResult;",
+            "Ljava/util/List<",
+            "Lcom/android/billingclient/api/Purchase;",
+            ">;)V"
+        }
+    .end annotation
+
+    .line 366
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result v0
+
+    const/4 v1, 0x0
+
+    const/4 v2, 0x1
+
+    if-nez v0, :cond_21
+
+    if-eqz p2, :cond_21
+
+    .line 368
+    invoke-interface {p2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object p1
+
+    :goto_e
+    invoke-interface {p1}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result p2
+
+    if-eqz p2, :cond_20
+
+    invoke-interface {p1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object p2
+
+    check-cast p2, Lcom/android/billingclient/api/Purchase;
+
+    .line 370
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    invoke-interface {v0, v2, v1, p2}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+
+    goto :goto_e
+
+    :cond_20
+    return-void
+
+    .line 374
+    :cond_21
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result p1
+
+    if-ne p1, v2, :cond_28
+
+    goto :goto_29
+
+    :cond_28
+    move v2, v1
+
+    .line 375
+    :goto_29
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const/4 p2, 0x0
+
+    invoke-interface {p1, v1, v2, p2}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+
+    return-void
+.end method
+
+.method private queryProductDetails_Internal(Ljava/util/List;Ljava/lang/String;Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;)V
+    .registers 7
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(",
+            "Ljava/util/List<",
+            "Ljava/lang/String;",
+            ">;",
+            "Ljava/lang/String;",
+            "Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;",
+            ")V"
+        }
+    .end annotation
+
+    .line 92
+    new-instance v0, Ljava/util/ArrayList;
+
+    invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+
+    .line 93
+    invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object p1
+
+    :goto_9
+    invoke-interface {p1}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_29
+
+    invoke-interface {p1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v1
+
+    check-cast v1, Ljava/lang/String;
+
+    .line 95
+    invoke-static {}, Lcom/android/billingclient/api/QueryProductDetailsParams$Product;->newBuilder()Lcom/android/billingclient/api/QueryProductDetailsParams$Product$Builder;
+
+    move-result-object v2
+
+    .line 96
+    invoke-virtual {v2, v1}, Lcom/android/billingclient/api/QueryProductDetailsParams$Product$Builder;->setProductId(Ljava/lang/String;)Lcom/android/billingclient/api/QueryProductDetailsParams$Product$Builder;
+
+    move-result-object v1
+
+    .line 97
+    invoke-virtual {v1, p2}, Lcom/android/billingclient/api/QueryProductDetailsParams$Product$Builder;->setProductType(Ljava/lang/String;)Lcom/android/billingclient/api/QueryProductDetailsParams$Product$Builder;
+
+    move-result-object v1
+
+    .line 98
+    invoke-virtual {v1}, Lcom/android/billingclient/api/QueryProductDetailsParams$Product$Builder;->build()Lcom/android/billingclient/api/QueryProductDetailsParams$Product;
+
+    move-result-object v1
+
+    .line 99
+    invoke-interface {v0, v1}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+
+    goto :goto_9
+
+    .line 102
+    :cond_29
+    invoke-static {}, Lcom/android/billingclient/api/QueryProductDetailsParams;->newBuilder()Lcom/android/billingclient/api/QueryProductDetailsParams$Builder;
+
+    move-result-object p1
+
+    .line 103
+    invoke-virtual {p1, v0}, Lcom/android/billingclient/api/QueryProductDetailsParams$Builder;->setProductList(Ljava/util/List;)Lcom/android/billingclient/api/QueryProductDetailsParams$Builder;
+
+    move-result-object p1
+
+    .line 104
+    invoke-virtual {p1}, Lcom/android/billingclient/api/QueryProductDetailsParams$Builder;->build()Lcom/android/billingclient/api/QueryProductDetailsParams;
+
+    move-result-object p1
+
+    .line 106
+    iget-object p2, p0, Lcom/recroom/googleplaynative/ProductManager;->client:Lcom/android/billingclient/api/BillingClient;
+
+    new-instance v0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda0;
+
+    invoke-direct {v0, p3}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda0;-><init>(Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;)V
+
+    invoke-virtual {p2, p1, v0}, Lcom/android/billingclient/api/BillingClient;->queryProductDetailsAsync(Lcom/android/billingclient/api/QueryProductDetailsParams;Lcom/android/billingclient/api/ProductDetailsResponseListener;)V
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public getPriceForProductDetails(Lcom/android/billingclient/api/ProductDetails;)Ljava/lang/String;
+    .registers 4
+
+    .line 115
+    invoke-virtual {p1}, Lcom/android/billingclient/api/ProductDetails;->getOneTimePurchaseOfferDetails()Lcom/android/billingclient/api/ProductDetails$OneTimePurchaseOfferDetails;
+
+    move-result-object v0
+
+    if-eqz v0, :cond_b
+
+    .line 118
+    invoke-virtual {v0}, Lcom/android/billingclient/api/ProductDetails$OneTimePurchaseOfferDetails;->getFormattedPrice()Ljava/lang/String;
+
+    move-result-object p1
+
+    return-object p1
+
+    .line 121
+    :cond_b
+    invoke-virtual {p1}, Lcom/android/billingclient/api/ProductDetails;->getSubscriptionOfferDetails()Ljava/util/List;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_48
+
+    .line 122
+    invoke-interface {p1}, Ljava/util/List;->size()I
+
+    move-result v0
+
+    if-nez v0, :cond_18
+
+    goto :goto_48
+
+    :cond_18
+    const/4 v0, 0x0
+
+    .line 127
+    invoke-interface {p1, v0}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object p1
+
+    check-cast p1, Lcom/android/billingclient/api/ProductDetails$SubscriptionOfferDetails;
+
+    invoke-virtual {p1}, Lcom/android/billingclient/api/ProductDetails$SubscriptionOfferDetails;->getPricingPhases()Lcom/android/billingclient/api/ProductDetails$PricingPhases;
+
+    move-result-object p1
+
+    if-nez p1, :cond_2b
+
+    .line 130
+    new-instance p1, Ljava/lang/String;
+
+    invoke-direct {p1}, Ljava/lang/String;-><init>()V
+
+    return-object p1
+
+    .line 133
+    :cond_2b
+    invoke-virtual {p1}, Lcom/android/billingclient/api/ProductDetails$PricingPhases;->getPricingPhaseList()Ljava/util/List;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_42
+
+    .line 134
+    invoke-interface {p1}, Ljava/util/List;->size()I
+
+    move-result v1
+
+    if-lez v1, :cond_42
+
+    .line 136
+    invoke-interface {p1, v0}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object p1
+
+    check-cast p1, Lcom/android/billingclient/api/ProductDetails$PricingPhase;
+
+    invoke-virtual {p1}, Lcom/android/billingclient/api/ProductDetails$PricingPhase;->getFormattedPrice()Ljava/lang/String;
+
+    move-result-object p1
+
+    return-object p1
+
+    .line 139
+    :cond_42
+    new-instance p1, Ljava/lang/String;
+
+    invoke-direct {p1}, Ljava/lang/String;-><init>()V
+
+    return-object p1
+
+    .line 124
+    :cond_48
+    :goto_48
+    new-instance p1, Ljava/lang/String;
+
+    invoke-direct {p1}, Ljava/lang/String;-><init>()V
+
+    return-object p1
+.end method
+
+.method synthetic lambda$consumePurchase$12$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/BillingResult;Ljava/lang/String;)V
+    .registers 5
+
+    .line 318
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result p2
+
+    if-nez p2, :cond_f
+
+    .line 320
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const/4 p2, 0x1
+
+    const-string v0, "Purchase consumed successfully"
+
+    invoke-interface {p1, p2, v0}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMarkedComplete(ZLjava/lang/String;)V
+
+    goto :goto_28
+
+    .line 324
+    :cond_f
+    iget-object p2, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const-string v1, "Consumable billing result indicates failure: "
+
+    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result p1
+
+    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p1
+
+    const/4 v0, 0x0
+
+    invoke-interface {p2, v0, p1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMarkedComplete(ZLjava/lang/String;)V
+
+    :goto_28
+    return-void
+.end method
+
+.method synthetic lambda$markPurchaseComplete$11$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/Purchase;)V
+    .registers 5
+
+    .line 278
+    iget-boolean v0, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnected:Z
+
+    const/4 v1, 0x0
+
+    if-eqz v0, :cond_48
+
+    .line 280
+    invoke-virtual {p1}, Lcom/android/billingclient/api/Purchase;->getProducts()Ljava/util/List;
+
+    move-result-object v0
+
+    .line 281
+    invoke-interface {v0}, Ljava/util/List;->size()I
+
+    move-result v2
+
+    if-nez v2, :cond_17
+
+    .line 283
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const-string v0, "No product IDs associated with purchase"
+
+    invoke-interface {p1, v1, v0}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMarkedComplete(ZLjava/lang/String;)V
+
+    return-void
+
+    .line 286
+    :cond_17
+    invoke-interface {v0, v1}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Ljava/lang/String;
+
+    .line 287
+    iget-object v2, p0, Lcom/recroom/googleplaynative/ProductManager;->productCache:Ljava/util/HashMap;
+
+    invoke-virtual {v2, v0}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Lcom/android/billingclient/api/ProductDetails;
+
+    if-nez v0, :cond_2f
+
+    .line 290
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const-string v0, "SKU not found in cache"
+
+    invoke-interface {p1, v1, v0}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMarkedComplete(ZLjava/lang/String;)V
+
+    return-void
+
+    .line 293
+    :cond_2f
+    const-string v1, "subs"
+
+    invoke-virtual {v0}, Lcom/android/billingclient/api/ProductDetails;->getProductType()Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_44
+
+    .line 295
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const/4 v0, 0x1
+
+    const-string v1, "Purchase is a subscription"
+
+    invoke-interface {p1, v0, v1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMarkedComplete(ZLjava/lang/String;)V
+
+    goto :goto_4f
+
+    .line 299
+    :cond_44
+    invoke-direct {p0, p1}, Lcom/recroom/googleplaynative/ProductManager;->consumePurchase(Lcom/android/billingclient/api/Purchase;)V
+
+    goto :goto_4f
+
+    .line 304
+    :cond_48
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const-string v0, "Not connected"
+
+    invoke-interface {p1, v1, v0}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMarkedComplete(ZLjava/lang/String;)V
+
+    :goto_4f
+    return-void
+.end method
+
+.method synthetic lambda$purchaseProduct$7$com-recroom-googleplaynative-ProductManager(Ljava/lang/String;)V
+    .registers 6
+
+    .line 180
+    iget-boolean v0, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnected:Z
+
+    const/4 v1, 0x0
+
+    const/4 v2, 0x0
+
+    if-eqz v0, :cond_60
+
+    .line 183
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->productCache:Ljava/util/HashMap;
+
+    invoke-virtual {v0, p1}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object p1
+
+    check-cast p1, Lcom/android/billingclient/api/ProductDetails;
+
+    if-nez p1, :cond_15
+
+    .line 186
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    invoke-interface {v0, v2, v2, v1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+
+    .line 190
+    :cond_15
+    invoke-static {}, Lcom/android/billingclient/api/BillingFlowParams$ProductDetailsParams;->newBuilder()Lcom/android/billingclient/api/BillingFlowParams$ProductDetailsParams$Builder;
+
+    move-result-object v0
+
+    .line 191
+    invoke-virtual {v0, p1}, Lcom/android/billingclient/api/BillingFlowParams$ProductDetailsParams$Builder;->setProductDetails(Lcom/android/billingclient/api/ProductDetails;)Lcom/android/billingclient/api/BillingFlowParams$ProductDetailsParams$Builder;
+
+    move-result-object v0
+
+    .line 194
+    invoke-virtual {p1}, Lcom/android/billingclient/api/ProductDetails;->getSubscriptionOfferDetails()Ljava/util/List;
+
+    move-result-object p1
+
+    if-eqz p1, :cond_36
+
+    .line 195
+    invoke-interface {p1}, Ljava/util/List;->size()I
+
+    move-result v3
+
+    if-lez v3, :cond_36
+
+    .line 197
+    invoke-interface {p1, v2}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object p1
+
+    check-cast p1, Lcom/android/billingclient/api/ProductDetails$SubscriptionOfferDetails;
+
+    .line 198
+    invoke-virtual {p1}, Lcom/android/billingclient/api/ProductDetails$SubscriptionOfferDetails;->getOfferToken()Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-virtual {v0, p1}, Lcom/android/billingclient/api/BillingFlowParams$ProductDetailsParams$Builder;->setOfferToken(Ljava/lang/String;)Lcom/android/billingclient/api/BillingFlowParams$ProductDetailsParams$Builder;
+
+    .line 202
+    :cond_36
+    invoke-virtual {v0}, Lcom/android/billingclient/api/BillingFlowParams$ProductDetailsParams$Builder;->build()Lcom/android/billingclient/api/BillingFlowParams$ProductDetailsParams;
+
+    move-result-object p1
+
+    .line 205
+    invoke-static {}, Lcom/android/billingclient/api/BillingFlowParams;->newBuilder()Lcom/android/billingclient/api/BillingFlowParams$Builder;
+
+    move-result-object v0
+
+    .line 206
+    invoke-static {p1}, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
+
+    move-result-object p1
+
+    invoke-virtual {v0, p1}, Lcom/android/billingclient/api/BillingFlowParams$Builder;->setProductDetailsParamsList(Ljava/util/List;)Lcom/android/billingclient/api/BillingFlowParams$Builder;
+
+    move-result-object p1
+
+    .line 207
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingFlowParams$Builder;->build()Lcom/android/billingclient/api/BillingFlowParams;
+
+    move-result-object p1
+
+    .line 210
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->client:Lcom/android/billingclient/api/BillingClient;
+
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object v3
+
+    invoke-virtual {v0, v3, p1}, Lcom/android/billingclient/api/BillingClient;->launchBillingFlow(Landroid/app/Activity;Lcom/android/billingclient/api/BillingFlowParams;)Lcom/android/billingclient/api/BillingResult;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result p1
+
+    if-eqz p1, :cond_65
+
+    .line 214
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    invoke-interface {p1, v2, v2, v1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+
+    goto :goto_65
+
+    .line 219
+    :cond_60
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    invoke-interface {p1, v2, v2, v1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+
+    :cond_65
+    :goto_65
+    return-void
+.end method
+
+.method synthetic lambda$queryProductDetails$0$com-recroom-googleplaynative-ProductManager(Ljava/util/List;ZLjava/util/List;)V
+    .registers 6
+
+    .line 0
+    if-nez p2, :cond_b
+
+    .line 67
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const/4 p2, 0x0
+
+    new-array p3, p2, [Lcom/android/billingclient/api/ProductDetails;
+
+    invoke-interface {p1, p2, p3}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnProductResultsReady(Z[Lcom/android/billingclient/api/ProductDetails;)V
+
+    return-void
+
+    .line 71
+    :cond_b
+    invoke-interface {p1, p3}, Ljava/util/List;->addAll(Ljava/util/Collection;)Z
+
+    .line 73
+    new-instance p2, Ljava/util/HashMap;
+
+    invoke-direct {p2}, Ljava/util/HashMap;-><init>()V
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/ProductManager;->productCache:Ljava/util/HashMap;
+
+    .line 74
+    invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object p2
+
+    :goto_19
+    invoke-interface {p2}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result p3
+
+    if-eqz p3, :cond_2f
+
+    invoke-interface {p2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object p3
+
+    check-cast p3, Lcom/android/billingclient/api/ProductDetails;
+
+    .line 76
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->productCache:Ljava/util/HashMap;
+
+    invoke-virtual {p3}, Lcom/android/billingclient/api/ProductDetails;->getProductId()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {v0, v1, p3}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    goto :goto_19
+
+    .line 79
+    :cond_2f
+    iget-object p2, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    invoke-interface {p1}, Ljava/util/List;->size()I
+
+    move-result p3
+
+    new-array p3, p3, [Lcom/android/billingclient/api/ProductDetails;
+
+    invoke-interface {p1, p3}, Ljava/util/List;->toArray([Ljava/lang/Object;)[Ljava/lang/Object;
+
+    move-result-object p1
+
+    check-cast p1, [Lcom/android/billingclient/api/ProductDetails;
+
+    const/4 p3, 0x1
+
+    invoke-interface {p2, p3, p1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnProductResultsReady(Z[Lcom/android/billingclient/api/ProductDetails;)V
+
+    return-void
+.end method
+
+.method synthetic lambda$queryProductDetails$1$com-recroom-googleplaynative-ProductManager(Ljava/util/List;ZLjava/util/List;)V
+    .registers 4
+
+    .line 0
+    if-nez p2, :cond_b
+
+    .line 60
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const/4 p2, 0x0
+
+    new-array p3, p2, [Lcom/android/billingclient/api/ProductDetails;
+
+    invoke-interface {p1, p2, p3}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnProductResultsReady(Z[Lcom/android/billingclient/api/ProductDetails;)V
+
+    return-void
+
+    .line 63
+    :cond_b
+    new-instance p2, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda8;
+
+    invoke-direct {p2, p0, p3}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda8;-><init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+
+    const-string p3, "subs"
+
+    invoke-direct {p0, p1, p3, p2}, Lcom/recroom/googleplaynative/ProductManager;->queryProductDetails_Internal(Ljava/util/List;Ljava/lang/String;Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;)V
+
+    return-void
+.end method
+
+.method synthetic lambda$queryProductDetails$2$com-recroom-googleplaynative-ProductManager([Ljava/lang/String;)V
+    .registers 4
+
+    .line 53
+    iget-boolean v0, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnected:Z
+
+    if-eqz v0, :cond_19
+
+    .line 55
+    invoke-virtual {p1}, [Ljava/lang/String;->clone()Ljava/lang/Object;
+
+    move-result-object p1
+
+    check-cast p1, [Ljava/lang/String;
+
+    invoke-static {p1}, Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;
+
+    move-result-object p1
+
+    .line 56
+    new-instance v0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda7;
+
+    invoke-direct {v0, p0, p1}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda7;-><init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+
+    const-string v1, "inapp"
+
+    invoke-direct {p0, p1, v1, v0}, Lcom/recroom/googleplaynative/ProductManager;->queryProductDetails_Internal(Ljava/util/List;Ljava/lang/String;Lcom/recroom/googleplaynative/ProductManager$SKUResultListener;)V
+
+    goto :goto_21
+
+    .line 85
+    :cond_19
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const/4 v0, 0x0
+
+    new-array v1, v0, [Lcom/android/billingclient/api/ProductDetails;
+
+    invoke-interface {p1, v0, v1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnProductResultsReady(Z[Lcom/android/billingclient/api/ProductDetails;)V
+
+    :goto_21
+    return-void
+.end method
+
+.method synthetic lambda$queryPurchases$10$com-recroom-googleplaynative-ProductManager()V
+    .registers 4
+
+    .line 228
+    iget-boolean v0, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnected:Z
+
+    if-eqz v0, :cond_1d
+
+    .line 230
+    invoke-static {}, Lcom/android/billingclient/api/QueryPurchasesParams;->newBuilder()Lcom/android/billingclient/api/QueryPurchasesParams$Builder;
+
+    move-result-object v0
+
+    const-string v1, "inapp"
+
+    invoke-virtual {v0, v1}, Lcom/android/billingclient/api/QueryPurchasesParams$Builder;->setProductType(Ljava/lang/String;)Lcom/android/billingclient/api/QueryPurchasesParams$Builder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/android/billingclient/api/QueryPurchasesParams$Builder;->build()Lcom/android/billingclient/api/QueryPurchasesParams;
+
+    move-result-object v0
+
+    .line 231
+    iget-object v1, p0, Lcom/recroom/googleplaynative/ProductManager;->client:Lcom/android/billingclient/api/BillingClient;
+
+    new-instance v2, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda1;
+
+    invoke-direct {v2, p0}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda1;-><init>(Lcom/recroom/googleplaynative/ProductManager;)V
+
+    invoke-virtual {v1, v0, v2}, Lcom/android/billingclient/api/BillingClient;->queryPurchasesAsync(Lcom/android/billingclient/api/QueryPurchasesParams;Lcom/android/billingclient/api/PurchasesResponseListener;)V
+
+    goto :goto_24
+
+    .line 269
+    :cond_1d
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const/4 v1, 0x0
+
+    const/4 v2, 0x0
+
+    invoke-interface {v0, v2, v2, v1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+
+    :goto_24
+    return-void
+.end method
+
+.method synthetic lambda$queryPurchases$8$com-recroom-googleplaynative-ProductManager(Ljava/util/List;Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 8
+
+    .line 239
+    invoke-virtual {p2}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result v0
+
+    const/4 v1, 0x0
+
+    const/4 v2, 0x1
+
+    const/4 v3, 0x0
+
+    if-eqz v0, :cond_17
+
+    .line 241
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    invoke-virtual {p2}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result p2
+
+    if-ne p2, v2, :cond_12
+
+    goto :goto_13
+
+    :cond_12
+    move v2, v3
+
+    :goto_13
+    invoke-interface {p1, v3, v2, v1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+
+    return-void
+
+    .line 245
+    :cond_17
+    new-instance p2, Ljava/util/ArrayList;
+
+    invoke-direct {p2}, Ljava/util/ArrayList;-><init>()V
+
+    if-eqz p1, :cond_21
+
+    .line 248
+    invoke-interface {p2, p1}, Ljava/util/List;->addAll(Ljava/util/Collection;)Z
+
+    :cond_21
+    if-eqz p3, :cond_26
+
+    .line 252
+    invoke-interface {p2, p3}, Ljava/util/List;->addAll(Ljava/util/Collection;)Z
+
+    .line 254
+    :cond_26
+    invoke-interface {p2}, Ljava/util/List;->size()I
+
+    move-result p1
+
+    if-lez p1, :cond_43
+
+    .line 256
+    invoke-interface {p2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object p1
+
+    :goto_30
+    invoke-interface {p1}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result p2
+
+    if-eqz p2, :cond_42
+
+    invoke-interface {p1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object p2
+
+    check-cast p2, Lcom/android/billingclient/api/Purchase;
+
+    .line 258
+    iget-object p3, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    invoke-interface {p3, v2, v3, p2}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+
+    goto :goto_30
+
+    :cond_42
+    return-void
+
+    .line 263
+    :cond_43
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    invoke-interface {p1, v3, v3, v1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+
+    return-void
+.end method
+
+.method synthetic lambda$queryPurchases$9$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 5
+
+    .line 232
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result v0
+
+    if-eqz v0, :cond_17
+
+    .line 234
+    iget-object p2, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result p1
+
+    const/4 v0, 0x1
+
+    const/4 v1, 0x0
+
+    if-ne p1, v0, :cond_11
+
+    goto :goto_12
+
+    :cond_11
+    move v0, v1
+
+    :goto_12
+    const/4 p1, 0x0
+
+    invoke-interface {p2, v1, v0, p1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+
+    return-void
+
+    .line 237
+    :cond_17
+    invoke-static {}, Lcom/android/billingclient/api/QueryPurchasesParams;->newBuilder()Lcom/android/billingclient/api/QueryPurchasesParams$Builder;
+
+    move-result-object p1
+
+    const-string v0, "subs"
+
+    invoke-virtual {p1, v0}, Lcom/android/billingclient/api/QueryPurchasesParams$Builder;->setProductType(Ljava/lang/String;)Lcom/android/billingclient/api/QueryPurchasesParams$Builder;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Lcom/android/billingclient/api/QueryPurchasesParams$Builder;->build()Lcom/android/billingclient/api/QueryPurchasesParams;
+
+    move-result-object p1
+
+    .line 238
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->client:Lcom/android/billingclient/api/BillingClient;
+
+    new-instance v1, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda6;
+
+    invoke-direct {v1, p0, p2}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda6;-><init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+
+    invoke-virtual {v0, p1, v1}, Lcom/android/billingclient/api/BillingClient;->queryPurchasesAsync(Lcom/android/billingclient/api/QueryPurchasesParams;Lcom/android/billingclient/api/PurchasesResponseListener;)V
+
+    return-void
+.end method
+
+.method synthetic lambda$queryUnconsumedPurchases$4$com-recroom-googleplaynative-ProductManager(Ljava/util/List;Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 4
+
+    .line 157
+    invoke-virtual {p2}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result p2
+
+    if-eqz p2, :cond_f
+
+    .line 159
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const/4 p2, 0x0
+
+    new-array p3, p2, [Lcom/android/billingclient/api/Purchase;
+
+    invoke-interface {p1, p2, p3}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnUnconsumedPurchasesReady(Z[Lcom/android/billingclient/api/Purchase;)V
+
+    return-void
+
+    .line 163
+    :cond_f
+    invoke-interface {p1, p3}, Ljava/util/List;->addAll(Ljava/util/Collection;)Z
+
+    .line 164
+    iget-object p2, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    invoke-interface {p1}, Ljava/util/List;->size()I
+
+    move-result p3
+
+    new-array p3, p3, [Lcom/android/billingclient/api/Purchase;
+
+    invoke-interface {p1, p3}, Ljava/util/List;->toArray([Ljava/lang/Object;)[Ljava/lang/Object;
+
+    move-result-object p1
+
+    check-cast p1, [Lcom/android/billingclient/api/Purchase;
+
+    const/4 p3, 0x1
+
+    invoke-interface {p2, p3, p1}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnUnconsumedPurchasesReady(Z[Lcom/android/billingclient/api/Purchase;)V
+
+    return-void
+.end method
+
+.method synthetic lambda$queryUnconsumedPurchases$5$com-recroom-googleplaynative-ProductManager(Lcom/android/billingclient/api/BillingResult;Ljava/util/List;)V
+    .registers 5
+
+    .line 150
+    invoke-virtual {p1}, Lcom/android/billingclient/api/BillingResult;->getResponseCode()I
+
+    move-result p1
+
+    if-eqz p1, :cond_f
+
+    .line 152
+    iget-object p1, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const/4 p2, 0x0
+
+    new-array v0, p2, [Lcom/android/billingclient/api/Purchase;
+
+    invoke-interface {p1, p2, v0}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnUnconsumedPurchasesReady(Z[Lcom/android/billingclient/api/Purchase;)V
+
+    return-void
+
+    .line 155
+    :cond_f
+    invoke-static {}, Lcom/android/billingclient/api/QueryPurchasesParams;->newBuilder()Lcom/android/billingclient/api/QueryPurchasesParams$Builder;
+
+    move-result-object p1
+
+    const-string v0, "subs"
+
+    invoke-virtual {p1, v0}, Lcom/android/billingclient/api/QueryPurchasesParams$Builder;->setProductType(Ljava/lang/String;)Lcom/android/billingclient/api/QueryPurchasesParams$Builder;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Lcom/android/billingclient/api/QueryPurchasesParams$Builder;->build()Lcom/android/billingclient/api/QueryPurchasesParams;
+
+    move-result-object p1
+
+    .line 156
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->client:Lcom/android/billingclient/api/BillingClient;
+
+    new-instance v1, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda10;
+
+    invoke-direct {v1, p0, p2}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda10;-><init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/util/List;)V
+
+    invoke-virtual {v0, p1, v1}, Lcom/android/billingclient/api/BillingClient;->queryPurchasesAsync(Lcom/android/billingclient/api/QueryPurchasesParams;Lcom/android/billingclient/api/PurchasesResponseListener;)V
+
+    return-void
+.end method
+
+.method synthetic lambda$queryUnconsumedPurchases$6$com-recroom-googleplaynative-ProductManager()V
+    .registers 4
+
+    .line 146
+    iget-boolean v0, p0, Lcom/recroom/googleplaynative/ProductManager;->isConnected:Z
+
+    if-eqz v0, :cond_1d
+
+    .line 148
+    invoke-static {}, Lcom/android/billingclient/api/QueryPurchasesParams;->newBuilder()Lcom/android/billingclient/api/QueryPurchasesParams$Builder;
+
+    move-result-object v0
+
+    const-string v1, "inapp"
+
+    invoke-virtual {v0, v1}, Lcom/android/billingclient/api/QueryPurchasesParams$Builder;->setProductType(Ljava/lang/String;)Lcom/android/billingclient/api/QueryPurchasesParams$Builder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Lcom/android/billingclient/api/QueryPurchasesParams$Builder;->build()Lcom/android/billingclient/api/QueryPurchasesParams;
+
+    move-result-object v0
+
+    .line 149
+    iget-object v1, p0, Lcom/recroom/googleplaynative/ProductManager;->client:Lcom/android/billingclient/api/BillingClient;
+
+    new-instance v2, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda11;
+
+    invoke-direct {v2, p0}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda11;-><init>(Lcom/recroom/googleplaynative/ProductManager;)V
+
+    invoke-virtual {v1, v0, v2}, Lcom/android/billingclient/api/BillingClient;->queryPurchasesAsync(Lcom/android/billingclient/api/QueryPurchasesParams;Lcom/android/billingclient/api/PurchasesResponseListener;)V
+
+    goto :goto_25
+
+    .line 171
+    :cond_1d
+    iget-object v0, p0, Lcom/recroom/googleplaynative/ProductManager;->callback:Lcom/recroom/googleplaynative/ProductManagerCallback;
+
+    const/4 v1, 0x0
+
+    new-array v2, v1, [Lcom/android/billingclient/api/Purchase;
+
+    invoke-interface {v0, v1, v2}, Lcom/recroom/googleplaynative/ProductManagerCallback;->JNICallback_OnUnconsumedPurchasesReady(Z[Lcom/android/billingclient/api/Purchase;)V
+
+    :goto_25
+    return-void
+.end method
+
+.method public markPurchaseComplete(Lcom/android/billingclient/api/Purchase;)V
+    .registers 3
+
+    .line 276
+    new-instance v0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda13;
+
+    invoke-direct {v0, p0, p1}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda13;-><init>(Lcom/recroom/googleplaynative/ProductManager;Lcom/android/billingclient/api/Purchase;)V
+
+    invoke-direct {p0, v0}, Lcom/recroom/googleplaynative/ProductManager;->ensureConnection(Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+
+    return-void
+.end method
+
+.method public purchaseProduct(Ljava/lang/String;)V
+    .registers 3
+
+    .line 178
+    new-instance v0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda3;
+
+    invoke-direct {v0, p0, p1}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda3;-><init>(Lcom/recroom/googleplaynative/ProductManager;Ljava/lang/String;)V
+
+    invoke-direct {p0, v0}, Lcom/recroom/googleplaynative/ProductManager;->ensureConnection(Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+
+    return-void
+.end method
+
+.method public queryProductDetails([Ljava/lang/String;)V
+    .registers 3
+
+    .line 51
+    new-instance v0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda4;
+
+    invoke-direct {v0, p0, p1}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda4;-><init>(Lcom/recroom/googleplaynative/ProductManager;[Ljava/lang/String;)V
+
+    invoke-direct {p0, v0}, Lcom/recroom/googleplaynative/ProductManager;->ensureConnection(Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+
+    return-void
+.end method
+
+.method public queryPurchases()V
+    .registers 2
+
+    .line 226
+    new-instance v0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda9;
+
+    invoke-direct {v0, p0}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda9;-><init>(Lcom/recroom/googleplaynative/ProductManager;)V
+
+    invoke-direct {p0, v0}, Lcom/recroom/googleplaynative/ProductManager;->ensureConnection(Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+
+    return-void
+.end method
+
+.method public queryUnconsumedPurchases()V
+    .registers 2
+
+    .line 144
+    new-instance v0, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda12;
+
+    invoke-direct {v0, p0}, Lcom/recroom/googleplaynative/ProductManager$$ExternalSyntheticLambda12;-><init>(Lcom/recroom/googleplaynative/ProductManager;)V
+
+    invoke-direct {p0, v0}, Lcom/recroom/googleplaynative/ProductManager;->ensureConnection(Lcom/recroom/googleplaynative/ProductManager$ConnectionStateListener;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/ProductManagerCallback.smali =====
+.class public interface abstract Lcom/recroom/googleplaynative/ProductManagerCallback;
+.super Ljava/lang/Object;
+.source "ProductManagerCallback.java"
+
+
+# virtual methods
+.method public abstract JNICallback_OnProductResultsReady(Z[Lcom/android/billingclient/api/ProductDetails;)V
+.end method
+
+.method public abstract JNICallback_OnPurchaseMade(ZZLcom/android/billingclient/api/Purchase;)V
+.end method
+
+.method public abstract JNICallback_OnPurchaseMarkedComplete(ZLjava/lang/String;)V
+.end method
+
+.method public abstract JNICallback_OnUnconsumedPurchasesReady(Z[Lcom/android/billingclient/api/Purchase;)V
+.end method
+
+===== work/s2/com/recroom/googleplaynative/R$string.smali =====
+.class public final Lcom/recroom/googleplaynative/R$string;
+.super Ljava/lang/Object;
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lcom/recroom/googleplaynative/R;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x19
+    name = "string"
+.end annotation
+
+
+# static fields
+.field public static firebase_api_key:I = 0x7f0b0025
+
+.field public static primary_firebase_client_id:I = 0x7f0b002c
+
+.field public static secondary_firebase_client_id:I = 0x7f0b002e
+
+.field public static server_client_id:I = 0x7f0b002f
+
+
+# direct methods
+.method private constructor <init>()V
+    .registers 1
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/R$xml.smali =====
+.class public final Lcom/recroom/googleplaynative/R$xml;
+.super Ljava/lang/Object;
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lcom/recroom/googleplaynative/R;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x19
+    name = "xml"
+.end annotation
+
+
+# static fields
+.field public static provider_paths:I = 0x7f0e0001
+
+
+# direct methods
+.method private constructor <init>()V
+    .registers 1
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/R.smali =====
+.class public final Lcom/recroom/googleplaynative/R;
+.super Ljava/lang/Object;
+
+
+# annotations
+.annotation system Ldalvik/annotation/MemberClasses;
+    value = {
+        Lcom/recroom/googleplaynative/R$string;,
+        Lcom/recroom/googleplaynative/R$xml;
+    }
+.end annotation
+
+
+# direct methods
+.method private constructor <init>()V
+    .registers 1
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/SharingFileProvider.smali =====
+.class public Lcom/recroom/googleplaynative/SharingFileProvider;
+.super Landroidx/core/content/FileProvider;
+.source "SharingFileProvider.java"
+
+
+# direct methods
+.method public constructor <init>()V
+    .registers 1
+
+    .line 5
+    invoke-direct {p0}, Landroidx/core/content/FileProvider;-><init>()V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/SharingManager.smali =====
+.class public Lcom/recroom/googleplaynative/SharingManager;
+.super Ljava/lang/Object;
+.source "SharingManager.java"
+
+
+# static fields
+.field public static Instance:Lcom/recroom/googleplaynative/SharingManager; = null
+
+.field private static final SHARE_RC:I = 0x58
+
+
+# instance fields
+.field public callback:Lcom/recroom/googleplaynative/SharingManagerCallback;
+
+
+# direct methods
+.method public constructor <init>(Lcom/recroom/googleplaynative/SharingManagerCallback;)V
+    .registers 2
+
+    .line 29
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    .line 30
+    sput-object p0, Lcom/recroom/googleplaynative/SharingManager;->Instance:Lcom/recroom/googleplaynative/SharingManager;
+
+    .line 31
+    iput-object p1, p0, Lcom/recroom/googleplaynative/SharingManager;->callback:Lcom/recroom/googleplaynative/SharingManagerCallback;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public shareScreenshotAndText(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+    .registers 7
+
+    .line 54
+    new-instance v0, Landroid/content/Intent;
+
+    invoke-direct {v0}, Landroid/content/Intent;-><init>()V
+
+    .line 55
+    const-string v1, "android.intent.action.SEND"
+
+    invoke-virtual {v0, v1}, Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
+
+    .line 56
+    invoke-virtual {v0, p3}, Landroid/content/Intent;->setType(Ljava/lang/String;)Landroid/content/Intent;
+
+    .line 57
+    const-string v1, "android.intent.extra.TEXT"
+
+    invoke-virtual {v0, v1, p1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+
+    const/4 p1, 0x1
+
+    .line 58
+    invoke-virtual {v0, p1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+
+    .line 60
+    sget-object p1, Lcom/unity3d/player/UnityPlayer;->currentActivity:Landroid/app/Activity;
+
+    invoke-virtual {p1}, Landroid/app/Activity;->getApplicationContext()Landroid/content/Context;
+
+    move-result-object p1
+
+    .line 63
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object v1
+
+    new-instance v2, Ljava/lang/StringBuilder;
+
+    invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
+
+    .line 64
+    invoke-virtual {p1}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-virtual {v2, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p1
+
+    const-string v2, ".fileprovider"
+
+    invoke-virtual {p1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p1
+
+    new-instance v2, Ljava/io/File;
+
+    invoke-direct {v2, p2}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+
+    .line 62
+    invoke-static {v1, p1, v2}, Landroidx/core/content/FileProvider;->getUriForFile(Landroid/content/Context;Ljava/lang/String;Ljava/io/File;)Landroid/net/Uri;
+
+    move-result-object p1
+
+    .line 75
+    filled-new-array {p3}, [Ljava/lang/String;
+
+    move-result-object p2
+
+    .line 76
+    new-instance p3, Landroid/content/ClipData;
+
+    new-instance v1, Landroid/content/ClipData$Item;
+
+    invoke-direct {v1, p1}, Landroid/content/ClipData$Item;-><init>(Landroid/net/Uri;)V
+
+    const-string v2, "RecRoom screenshot"
+
+    invoke-direct {p3, v2, p2, v1}, Landroid/content/ClipData;-><init>(Ljava/lang/CharSequence;[Ljava/lang/String;Landroid/content/ClipData$Item;)V
+
+    invoke-virtual {v0, p3}, Landroid/content/Intent;->setClipData(Landroid/content/ClipData;)V
+
+    .line 79
+    const-string p2, "android.intent.extra.STREAM"
+
+    invoke-virtual {v0, p2, p1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;
+
+    .line 81
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object p1
+
+    .line 83
+    new-instance p2, Landroid/content/Intent;
+
+    const-class p3, Lcom/recroom/googleplaynative/SharingManagerReceiver;
+
+    invoke-direct {p2, p1, p3}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+
+    const/high16 p3, 0xc000000
+
+    const/16 v1, 0x58
+
+    invoke-static {p1, v1, p2, p3}, Landroid/app/PendingIntent;->getBroadcast(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
+
+    move-result-object p1
+
+    const/4 p2, 0x0
+
+    .line 89
+    invoke-virtual {p1}, Landroid/app/PendingIntent;->getIntentSender()Landroid/content/IntentSender;
+
+    move-result-object p1
+
+    invoke-static {v0, p2, p1}, Landroid/content/Intent;->createChooser(Landroid/content/Intent;Ljava/lang/CharSequence;Landroid/content/IntentSender;)Landroid/content/Intent;
+
+    move-result-object p1
+
+    .line 90
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object p2
+
+    invoke-virtual {p2, p1}, Lcom/recroom/googleplaynative/SignInActivity;->startActivity(Landroid/content/Intent;)V
+
+    return-void
+.end method
+
+.method public shareText(Ljava/lang/String;)V
+    .registers 6
+
+    .line 36
+    new-instance v0, Landroid/content/Intent;
+
+    invoke-direct {v0}, Landroid/content/Intent;-><init>()V
+
+    .line 37
+    const-string v1, "android.intent.action.SEND"
+
+    invoke-virtual {v0, v1}, Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
+
+    .line 38
+    const-string v1, "android.intent.extra.TEXT"
+
+    invoke-virtual {v0, v1, p1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+
+    .line 39
+    const-string p1, "text/plain"
+
+    invoke-virtual {v0, p1}, Landroid/content/Intent;->setType(Ljava/lang/String;)Landroid/content/Intent;
+
+    .line 41
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object p1
+
+    .line 43
+    new-instance v1, Landroid/content/Intent;
+
+    const-class v2, Lcom/recroom/googleplaynative/SharingManagerReceiver;
+
+    invoke-direct {v1, p1, v2}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+
+    const/high16 v2, 0xc000000
+
+    const/16 v3, 0x58
+
+    invoke-static {p1, v3, v1, v2}, Landroid/app/PendingIntent;->getBroadcast(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
+
+    const/4 p1, 0x0
+
+    .line 48
+    invoke-static {v0, p1}, Landroid/content/Intent;->createChooser(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;
+
+    move-result-object p1
+
+    .line 49
+    invoke-static {}, Lcom/recroom/googleplaynative/SignInActivity;->Instance()Lcom/recroom/googleplaynative/SignInActivity;
+
+    move-result-object v0
+
+    invoke-virtual {v0, p1}, Lcom/recroom/googleplaynative/SignInActivity;->startActivity(Landroid/content/Intent;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/SharingManagerCallback.smali =====
+.class public interface abstract Lcom/recroom/googleplaynative/SharingManagerCallback;
+.super Ljava/lang/Object;
+.source "SharingManagerCallback.java"
+
+
+# virtual methods
+.method public abstract JNICallback_OnShareComplete(ZLjava/lang/String;)V
+.end method
+
+===== work/s2/com/recroom/googleplaynative/SharingManagerReceiver.smali =====
+.class public Lcom/recroom/googleplaynative/SharingManagerReceiver;
+.super Landroid/content/BroadcastReceiver;
+.source "SharingManagerReceiver.java"
+
+
+# direct methods
+.method public constructor <init>()V
+    .registers 1
+
+    .line 13
+    invoke-direct {p0}, Landroid/content/BroadcastReceiver;-><init>()V
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public onReceive(Landroid/content/Context;Landroid/content/Intent;)V
+    .registers 4
+
+    .line 18
+    const-string p1, "android.intent.extra.CHOSEN_COMPONENT"
+
+    invoke-virtual {p2, p1}, Landroid/content/Intent;->getParcelableExtra(Ljava/lang/String;)Landroid/os/Parcelable;
+
+    move-result-object p1
+
+    check-cast p1, Landroid/content/ComponentName;
+
+    if-eqz p1, :cond_c
+
+    const/4 p2, 0x1
+
+    goto :goto_d
+
+    :cond_c
+    const/4 p2, 0x0
+
+    :goto_d
+    if-eqz p2, :cond_14
+
+    .line 20
+    invoke-virtual {p1}, Landroid/content/ComponentName;->getPackageName()Ljava/lang/String;
+
+    move-result-object p1
+
+    goto :goto_16
+
+    :cond_14
+    const-string p1, ""
+
+    .line 21
+    :goto_16
+    sget-object v0, Lcom/recroom/googleplaynative/SharingManager;->Instance:Lcom/recroom/googleplaynative/SharingManager;
+
+    iget-object v0, v0, Lcom/recroom/googleplaynative/SharingManager;->callback:Lcom/recroom/googleplaynative/SharingManagerCallback;
+
+    invoke-interface {v0, p2, p1}, Lcom/recroom/googleplaynative/SharingManagerCallback;->JNICallback_OnShareComplete(ZLjava/lang/String;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda0.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda0;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/google/android/gms/tasks/OnSuccessListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/SignInActivity;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/SignInActivity;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda0;->f$0:Lcom/recroom/googleplaynative/SignInActivity;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onSuccess(Ljava/lang/Object;)V
+    .registers 3
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda0;->f$0:Lcom/recroom/googleplaynative/SignInActivity;
+
+    check-cast p1, Lcom/google/firebase/dynamiclinks/PendingDynamicLinkData;
+
+    invoke-virtual {v0, p1}, Lcom/recroom/googleplaynative/SignInActivity;->lambda$handleDeepLink$1$com-recroom-googleplaynative-SignInActivity(Lcom/google/firebase/dynamiclinks/PendingDynamicLinkData;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda1.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda1;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/google/android/gms/tasks/OnFailureListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/SignInActivity;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/SignInActivity;)V
+    .registers 2
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda1;->f$0:Lcom/recroom/googleplaynative/SignInActivity;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onFailure(Ljava/lang/Exception;)V
+    .registers 3
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda1;->f$0:Lcom/recroom/googleplaynative/SignInActivity;
+
+    invoke-virtual {v0, p1}, Lcom/recroom/googleplaynative/SignInActivity;->lambda$handleDeepLink$2$com-recroom-googleplaynative-SignInActivity(Ljava/lang/Exception;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda2.smali =====
+.class public final synthetic Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda2;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lcom/google/android/gms/tasks/OnCompleteListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lcom/recroom/googleplaynative/SignInActivity;
+
+.field public final synthetic f$1:Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lcom/recroom/googleplaynative/SignInActivity;Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;)V
+    .registers 3
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda2;->f$0:Lcom/recroom/googleplaynative/SignInActivity;
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda2;->f$1:Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onComplete(Lcom/google/android/gms/tasks/Task;)V
+    .registers 4
+
+    .line 0
+    iget-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda2;->f$0:Lcom/recroom/googleplaynative/SignInActivity;
+
+    iget-object v1, p0, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda2;->f$1:Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;
+
+    invoke-virtual {v0, v1, p1}, Lcom/recroom/googleplaynative/SignInActivity;->lambda$invokeSignIn$0$com-recroom-googleplaynative-SignInActivity(Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;Lcom/google/android/gms/tasks/Task;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/SignInActivity.smali =====
+.class public Lcom/recroom/googleplaynative/SignInActivity;
+.super Lcom/recroom/googleplaynative/UnityPlayerActivity;
+.source "SignInActivity.java"
+
+
+# static fields
+.field private static instance:Lcom/recroom/googleplaynative/SignInActivity;
+
+
+# instance fields
+.field private final RC_SIGN_IN:I
+
+.field private activeAccount:Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+
+.field private callback:Lcom/recroom/googleplaynative/SignInCallback;
+
+.field private latestDeepLink:Ljava/lang/String;
+
+.field private signInStatusCode:I
+
+
+# direct methods
+.method public constructor <init>()V
+    .registers 2
+
+    .line 15
+    invoke-direct {p0}, Lcom/recroom/googleplaynative/UnityPlayerActivity;-><init>()V
+
+    const/16 v0, 0x57
+
+    .line 17
+    iput v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->RC_SIGN_IN:I
+
+    const/4 v0, 0x0
+
+    .line 21
+    iput-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->latestDeepLink:Ljava/lang/String;
+
+    return-void
+.end method
+
+.method public static Instance()Lcom/recroom/googleplaynative/SignInActivity;
+    .registers 1
+
+    .line 26
+    sget-object v0, Lcom/recroom/googleplaynative/SignInActivity;->instance:Lcom/recroom/googleplaynative/SignInActivity;
+
+    return-object v0
+.end method
+
+.method private ReportSignInSuccess()V
+    .registers 5
+
+    .line 147
+    iget-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->callback:Lcom/recroom/googleplaynative/SignInCallback;
+
+    if-nez v0, :cond_c
+
+    .line 149
+    const-string v0, "RecRoom"
+
+    const-string v1, "No callback object was present, sign-in success will not be reported"
+
+    invoke-static {v0, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+
+    return-void
+
+    .line 155
+    :cond_c
+    iget-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->activeAccount:Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+
+    invoke-virtual {v0}, Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;->getId()Ljava/lang/String;
+
+    move-result-object v0
+
+    if-nez v0, :cond_19
+
+    .line 158
+    new-instance v0, Ljava/lang/String;
+
+    invoke-direct {v0}, Ljava/lang/String;-><init>()V
+
+    .line 160
+    :cond_19
+    iget-object v1, p0, Lcom/recroom/googleplaynative/SignInActivity;->activeAccount:Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+
+    invoke-virtual {v1}, Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;->getIdToken()Ljava/lang/String;
+
+    move-result-object v1
+
+    if-nez v1, :cond_26
+
+    .line 163
+    new-instance v1, Ljava/lang/String;
+
+    invoke-direct {v1}, Ljava/lang/String;-><init>()V
+
+    .line 165
+    :cond_26
+    iget-object v2, p0, Lcom/recroom/googleplaynative/SignInActivity;->callback:Lcom/recroom/googleplaynative/SignInCallback;
+
+    const/4 v3, 0x1
+
+    invoke-interface {v2, v3, v0, v1}, Lcom/recroom/googleplaynative/SignInCallback;->JNICallback_OnSignInComplete(ZLjava/lang/String;Ljava/lang/String;)V
+
+    return-void
+.end method
+
+.method private handleDeepLink(Landroid/content/Intent;)V
+    .registers 3
+
+    .line 216
+    invoke-static {}, Lcom/google/firebase/dynamiclinks/FirebaseDynamicLinks;->getInstance()Lcom/google/firebase/dynamiclinks/FirebaseDynamicLinks;
+
+    move-result-object v0
+
+    .line 217
+    invoke-virtual {v0, p1}, Lcom/google/firebase/dynamiclinks/FirebaseDynamicLinks;->getDynamicLink(Landroid/content/Intent;)Lcom/google/android/gms/tasks/Task;
+
+    move-result-object p1
+
+    new-instance v0, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda0;
+
+    invoke-direct {v0, p0}, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda0;-><init>(Lcom/recroom/googleplaynative/SignInActivity;)V
+
+    .line 218
+    invoke-virtual {p1, p0, v0}, Lcom/google/android/gms/tasks/Task;->addOnSuccessListener(Landroid/app/Activity;Lcom/google/android/gms/tasks/OnSuccessListener;)Lcom/google/android/gms/tasks/Task;
+
+    move-result-object p1
+
+    new-instance v0, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda1;
+
+    invoke-direct {v0, p0}, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda1;-><init>(Lcom/recroom/googleplaynative/SignInActivity;)V
+
+    .line 230
+    invoke-virtual {p1, p0, v0}, Lcom/google/android/gms/tasks/Task;->addOnFailureListener(Landroid/app/Activity;Lcom/google/android/gms/tasks/OnFailureListener;)Lcom/google/android/gms/tasks/Task;
+
+    return-void
+.end method
+
+.method private handleSignInResult(Lcom/google/android/gms/tasks/Task;)V
+    .registers 5
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(",
+            "Lcom/google/android/gms/tasks/Task<",
+            "Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;",
+            ">;)V"
+        }
+    .end annotation
+
+    .line 187
+    :try_start_0
+    const-class v0, Lcom/google/android/gms/common/api/ApiException;
+
+    invoke-virtual {p1, v0}, Lcom/google/android/gms/tasks/Task;->getResult(Ljava/lang/Class;)Ljava/lang/Object;
+
+    move-result-object p1
+
+    check-cast p1, Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/SignInActivity;->activeAccount:Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+
+    .line 188
+    invoke-direct {p0}, Lcom/recroom/googleplaynative/SignInActivity;->ReportSignInSuccess()V
+    :try_end_d
+    .catch Lcom/google/android/gms/common/api/ApiException; {:try_start_0 .. :try_end_d} :catch_e
+
+    goto :goto_44
+
+    :catch_e
+    move-exception p1
+
+    .line 194
+    invoke-virtual {p1}, Lcom/google/android/gms/common/api/ApiException;->getStatusCode()I
+
+    move-result p1
+
+    iput p1, p0, Lcom/recroom/googleplaynative/SignInActivity;->signInStatusCode:I
+
+    .line 195
+    iget-object p1, p0, Lcom/recroom/googleplaynative/SignInActivity;->callback:Lcom/recroom/googleplaynative/SignInCallback;
+
+    if-nez p1, :cond_36
+
+    .line 197
+    new-instance p1, Ljava/lang/StringBuilder;
+
+    const-string v0, "No callback object was present, sign-in exception "
+
+    invoke-direct {p1, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    iget v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->signInStatusCode:I
+
+    invoke-virtual {p1, v0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object p1
+
+    const-string v0, " will not be reported"
+
+    invoke-virtual {p1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p1
+
+    const-string v0, "RecRoom"
+
+    invoke-static {v0, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+
+    return-void
+
+    .line 200
+    :cond_36
+    new-instance v0, Ljava/lang/String;
+
+    invoke-direct {v0}, Ljava/lang/String;-><init>()V
+
+    new-instance v1, Ljava/lang/String;
+
+    invoke-direct {v1}, Ljava/lang/String;-><init>()V
+
+    const/4 v2, 0x0
+
+    invoke-interface {p1, v2, v0, v1}, Lcom/recroom/googleplaynative/SignInCallback;->JNICallback_OnSignInComplete(ZLjava/lang/String;Ljava/lang/String;)V
+
+    :goto_44
+    return-void
+.end method
+
+.method private logIntent(Ljava/lang/String;Landroid/content/Intent;)V
+    .registers 7
+
+    .line 206
+    invoke-virtual {p2}, Landroid/content/Intent;->getExtras()Landroid/os/Bundle;
+
+    move-result-object p2
+
+    if-eqz p2, :cond_4e
+
+    .line 208
+    invoke-virtual {p2}, Landroid/os/Bundle;->keySet()Ljava/util/Set;
+
+    move-result-object v0
+
+    invoke-interface {v0}, Ljava/util/Set;->iterator()Ljava/util/Iterator;
+
+    move-result-object v0
+
+    :goto_e
+    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_4e
+
+    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v1
+
+    check-cast v1, Ljava/lang/String;
+
+    .line 209
+    new-instance v2, Ljava/lang/StringBuilder;
+
+    invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
+
+    invoke-virtual {v2, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v2
+
+    const-string v3, ":: "
+
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v2
+
+    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v2
+
+    const-string v3, " : "
+
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v2
+
+    invoke-virtual {p2, v1}, Landroid/os/Bundle;->get(Ljava/lang/String;)Ljava/lang/Object;
+
+    move-result-object v3
+
+    if-eqz v3, :cond_3e
+
+    invoke-virtual {p2, v1}, Landroid/os/Bundle;->get(Ljava/lang/String;)Ljava/lang/Object;
+
+    move-result-object v1
+
+    goto :goto_40
+
+    :cond_3e
+    const-string v1, "NULL"
+
+    :goto_40
+    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    move-result-object v1
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v1
+
+    const-string v2, "RecRoom"
+
+    invoke-static {v2, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+
+    goto :goto_e
+
+    :cond_4e
+    return-void
+.end method
+
+
+# virtual methods
+.method public JNICall_consumeDeepLink()V
+    .registers 2
+
+    const/4 v0, 0x0
+
+    .line 243
+    iput-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->latestDeepLink:Ljava/lang/String;
+
+    return-void
+.end method
+
+.method public JNICall_getLatestDeepLink()Ljava/lang/String;
+    .registers 2
+
+    .line 238
+    iget-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->latestDeepLink:Ljava/lang/String;
+
+    return-object v0
+.end method
+
+.method public attachListener(Lcom/recroom/googleplaynative/SignInCallback;)V
+    .registers 2
+
+    .line 81
+    iput-object p1, p0, Lcom/recroom/googleplaynative/SignInActivity;->callback:Lcom/recroom/googleplaynative/SignInCallback;
+
+    return-void
+.end method
+
+.method public getStatusCode()I
+    .registers 2
+
+    .line 140
+    iget v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->signInStatusCode:I
+
+    return v0
+.end method
+
+.method public invokeSignIn()V
+    .registers 4
+
+    .line 86
+    sget v0, Lcom/recroom/googleplaynative/R$string;->server_client_id:I
+
+    invoke-virtual {p0, v0}, Lcom/recroom/googleplaynative/SignInActivity;->getString(I)Ljava/lang/String;
+
+    move-result-object v0
+
+    .line 87
+    new-instance v1, Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions$Builder;
+
+    sget-object v2, Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions;->DEFAULT_SIGN_IN:Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions;
+
+    invoke-direct {v1, v2}, Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions$Builder;-><init>(Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions;)V
+
+    .line 88
+    invoke-virtual {v1, v0}, Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions$Builder;->requestIdToken(Ljava/lang/String;)Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions$Builder;
+
+    move-result-object v0
+
+    .line 89
+    invoke-virtual {v0}, Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions$Builder;->build()Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions;
+
+    move-result-object v0
+
+    .line 91
+    invoke-static {p0, v0}, Lcom/google/android/gms/auth/api/signin/GoogleSignIn;->getClient(Landroid/app/Activity;Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions;)Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;
+
+    move-result-object v0
+
+    .line 93
+    invoke-virtual {v0}, Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;->silentSignIn()Lcom/google/android/gms/tasks/Task;
+
+    move-result-object v1
+
+    .line 94
+    invoke-virtual {v1}, Lcom/google/android/gms/tasks/Task;->isSuccessful()Z
+
+    move-result v2
+
+    if-eqz v2, :cond_2f
+
+    .line 97
+    invoke-virtual {v1}, Lcom/google/android/gms/tasks/Task;->getResult()Ljava/lang/Object;
+
+    move-result-object v0
+
+    check-cast v0, Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+
+    iput-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->activeAccount:Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+
+    .line 98
+    invoke-direct {p0}, Lcom/recroom/googleplaynative/SignInActivity;->ReportSignInSuccess()V
+
+    goto :goto_37
+
+    .line 104
+    :cond_2f
+    new-instance v2, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda2;
+
+    invoke-direct {v2, p0, v0}, Lcom/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda2;-><init>(Lcom/recroom/googleplaynative/SignInActivity;Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;)V
+
+    invoke-virtual {v1, v2}, Lcom/google/android/gms/tasks/Task;->addOnCompleteListener(Lcom/google/android/gms/tasks/OnCompleteListener;)Lcom/google/android/gms/tasks/Task;
+
+    :goto_37
+    return-void
+.end method
+
+.method public isTokenExpired()Z
+    .registers 2
+
+    .line 143
+    iget-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->activeAccount:Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+
+    if-eqz v0, :cond_d
+
+    invoke-virtual {v0}, Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;->isExpired()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_b
+
+    goto :goto_d
+
+    :cond_b
+    const/4 v0, 0x0
+
+    goto :goto_e
+
+    :cond_d
+    :goto_d
+    const/4 v0, 0x1
+
+    :goto_e
+    return v0
+.end method
+
+.method synthetic lambda$handleDeepLink$1$com-recroom-googleplaynative-SignInActivity(Lcom/google/firebase/dynamiclinks/PendingDynamicLinkData;)V
+    .registers 4
+
+    .line 0
+    if-eqz p1, :cond_29
+
+    .line 220
+    invoke-virtual {p1}, Lcom/google/firebase/dynamiclinks/PendingDynamicLinkData;->getLink()Landroid/net/Uri;
+
+    move-result-object p1
+
+    .line 222
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const-string v1, "getDynamicLink:onSuccess: "
+
+    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v1, "RecRoom"
+
+    invoke-static {v1, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
+
+    if-eqz p1, :cond_29
+
+    .line 225
+    invoke-virtual {p1}, Landroid/net/Uri;->toString()Ljava/lang/String;
+
+    move-result-object p1
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/SignInActivity;->latestDeepLink:Ljava/lang/String;
+
+    .line 226
+    const-string v0, "[LinkManager]"
+
+    const-string v1, "ReceiveFirebaseDeepLink"
+
+    invoke-static {v0, v1, p1}, Lcom/unity3d/player/UnityPlayer;->UnitySendMessage(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+    :cond_29
+    return-void
+.end method
+
+.method synthetic lambda$handleDeepLink$2$com-recroom-googleplaynative-SignInActivity(Ljava/lang/Exception;)V
+    .registers 4
+
+    .line 0
+    const/4 v0, 0x0
+
+    .line 231
+    iput-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->latestDeepLink:Ljava/lang/String;
+
+    .line 232
+    const-string v0, "RecRoom"
+
+    const-string v1, "getDynamicLink:onFailure"
+
+    invoke-static {v0, v1, p1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+
+    return-void
+.end method
+
+.method synthetic lambda$invokeSignIn$0$com-recroom-googleplaynative-SignInActivity(Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;Lcom/google/android/gms/tasks/Task;)V
+    .registers 5
+
+    .line 108
+    :try_start_0
+    const-class v0, Lcom/google/android/gms/common/api/ApiException;
+
+    invoke-virtual {p2, v0}, Lcom/google/android/gms/tasks/Task;->getResult(Ljava/lang/Class;)Ljava/lang/Object;
+
+    move-result-object p2
+
+    check-cast p2, Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+
+    iput-object p2, p0, Lcom/recroom/googleplaynative/SignInActivity;->activeAccount:Lcom/google/android/gms/auth/api/signin/GoogleSignInAccount;
+
+    .line 109
+    invoke-direct {p0}, Lcom/recroom/googleplaynative/SignInActivity;->ReportSignInSuccess()V
+    :try_end_d
+    .catch Lcom/google/android/gms/common/api/ApiException; {:try_start_0 .. :try_end_d} :catch_e
+
+    goto :goto_55
+
+    :catch_e
+    move-exception p2
+
+    .line 117
+    invoke-virtual {p2}, Lcom/google/android/gms/common/api/ApiException;->getStatusCode()I
+
+    move-result v0
+
+    const/4 v1, 0x4
+
+    if-ne v0, v1, :cond_20
+
+    .line 120
+    invoke-virtual {p1}, Lcom/google/android/gms/auth/api/signin/GoogleSignInClient;->getSignInIntent()Landroid/content/Intent;
+
+    move-result-object p1
+
+    const/16 p2, 0x57
+
+    .line 121
+    invoke-virtual {p0, p1, p2}, Lcom/recroom/googleplaynative/SignInActivity;->startActivityForResult(Landroid/content/Intent;I)V
+
+    goto :goto_55
+
+    .line 125
+    :cond_20
+    invoke-virtual {p2}, Lcom/google/android/gms/common/api/ApiException;->getStatusCode()I
+
+    move-result p1
+
+    iput p1, p0, Lcom/recroom/googleplaynative/SignInActivity;->signInStatusCode:I
+
+    .line 126
+    iget-object p1, p0, Lcom/recroom/googleplaynative/SignInActivity;->callback:Lcom/recroom/googleplaynative/SignInCallback;
+
+    if-nez p1, :cond_47
+
+    .line 128
+    new-instance p1, Ljava/lang/StringBuilder;
+
+    const-string p2, "No callback object was present, sign-in exception "
+
+    invoke-direct {p1, p2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    iget p2, p0, Lcom/recroom/googleplaynative/SignInActivity;->signInStatusCode:I
+
+    invoke-virtual {p1, p2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object p1
+
+    const-string p2, " will not be reported"
+
+    invoke-virtual {p1, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p1
+
+    const-string p2, "RecRoom"
+
+    invoke-static {p2, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+
+    return-void
+
+    .line 131
+    :cond_47
+    new-instance p2, Ljava/lang/String;
+
+    invoke-direct {p2}, Ljava/lang/String;-><init>()V
+
+    new-instance v0, Ljava/lang/String;
+
+    invoke-direct {v0}, Ljava/lang/String;-><init>()V
+
+    const/4 v1, 0x0
+
+    invoke-interface {p1, v1, p2, v0}, Lcom/recroom/googleplaynative/SignInCallback;->JNICallback_OnSignInComplete(ZLjava/lang/String;Ljava/lang/String;)V
+
+    :goto_55
+    return-void
+.end method
+
+.method public onActivityResult(IILandroid/content/Intent;)V
+    .registers 4
+
+    .line 171
+    invoke-super {p0, p1, p2, p3}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->onActivityResult(IILandroid/content/Intent;)V
+
+    const/16 p2, 0x57
+
+    if-ne p1, p2, :cond_e
+
+    .line 178
+    invoke-static {p3}, Lcom/google/android/gms/auth/api/signin/GoogleSignIn;->getSignedInAccountFromIntent(Landroid/content/Intent;)Lcom/google/android/gms/tasks/Task;
+
+    move-result-object p1
+
+    .line 179
+    invoke-direct {p0, p1}, Lcom/recroom/googleplaynative/SignInActivity;->handleSignInResult(Lcom/google/android/gms/tasks/Task;)V
+
+    :cond_e
+    return-void
+.end method
+
+.method protected onCreate(Landroid/os/Bundle;)V
+    .registers 4
+
+    .line 64
+    invoke-virtual {p0}, Lcom/recroom/googleplaynative/SignInActivity;->getIntent()Landroid/content/Intent;
+
+    move-result-object v0
+
+    .line 65
+    const-string v1, "onCreate"
+
+    invoke-direct {p0, v1, v0}, Lcom/recroom/googleplaynative/SignInActivity;->logIntent(Ljava/lang/String;Landroid/content/Intent;)V
+
+    .line 67
+    invoke-direct {p0, v0}, Lcom/recroom/googleplaynative/SignInActivity;->handleDeepLink(Landroid/content/Intent;)V
+
+    .line 69
+    iget-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    if-eqz v0, :cond_18
+
+    .line 70
+    iget-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->destroy()V
+
+    const/4 v0, 0x0
+
+    .line 71
+    iput-object v0, p0, Lcom/recroom/googleplaynative/SignInActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    .line 74
+    :cond_18
+    invoke-super {p0, p1}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->onCreate(Landroid/os/Bundle;)V
+
+    .line 76
+    sput-object p0, Lcom/recroom/googleplaynative/SignInActivity;->instance:Lcom/recroom/googleplaynative/SignInActivity;
+
+    return-void
+.end method
+
+.method protected onNewIntent(Landroid/content/Intent;)V
+    .registers 4
+
+    .line 42
+    new-instance v0, Landroid/content/Intent;
+
+    const-class v1, Lcom/google/firebase/messaging/MessageForwardingService;
+
+    invoke-direct {v0, p0, v1}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+
+    .line 43
+    const-string v1, "com.google.android.c2dm.intent.RECEIVE"
+
+    invoke-virtual {v0, v1}, Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
+
+    .line 44
+    invoke-virtual {v0, p1}, Landroid/content/Intent;->putExtras(Landroid/content/Intent;)Landroid/content/Intent;
+
+    .line 45
+    invoke-virtual {p1}, Landroid/content/Intent;->getData()Landroid/net/Uri;
+
+    move-result-object v1
+
+    invoke-virtual {v0, v1}, Landroid/content/Intent;->setData(Landroid/net/Uri;)Landroid/content/Intent;
+
+    .line 46
+    invoke-static {p0, v0}, Lcom/google/firebase/messaging/MessageForwardingService;->enqueueWork(Landroid/content/Context;Landroid/content/Intent;)V
+
+    .line 48
+    const-string v0, "onNewIntent"
+
+    invoke-direct {p0, v0, p1}, Lcom/recroom/googleplaynative/SignInActivity;->logIntent(Ljava/lang/String;Landroid/content/Intent;)V
+
+    .line 50
+    invoke-direct {p0, p1}, Lcom/recroom/googleplaynative/SignInActivity;->handleDeepLink(Landroid/content/Intent;)V
+
+    .line 52
+    invoke-super {p0, p1}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->onNewIntent(Landroid/content/Intent;)V
+
+    return-void
+.end method
+
+===== work/s2/com/recroom/googleplaynative/SignInCallback.smali =====
+.class public interface abstract Lcom/recroom/googleplaynative/SignInCallback;
+.super Ljava/lang/Object;
+.source "SignInCallback.java"
+
+
+# virtual methods
+.method public abstract JNICallback_OnSignInComplete(ZLjava/lang/String;Ljava/lang/String;)V
+.end method
+
+===== work/s2/com/recroom/googleplaynative/UnityPlayerActivity.smali =====
+.class public Lcom/recroom/googleplaynative/UnityPlayerActivity;
+.super Landroid/app/Activity;
+.source "UnityPlayerActivity.java"
+
+# interfaces
+.implements Lcom/unity3d/player/IUnityPlayerLifecycleEvents;
+.implements Lcom/unity3d/player/IUnityPermissionRequestSupport;
+.implements Lcom/unity3d/player/IUnityPlayerSupport;
+
+
+# instance fields
+.field protected mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+
+# direct methods
+.method public constructor <init>()V
+    .registers 1
+
+    .line 23
+    invoke-direct {p0}, Landroid/app/Activity;-><init>()V
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public dispatchKeyEvent(Landroid/view/KeyEvent;)Z
+    .registers 4
+
+    .line 157
+    invoke-virtual {p1}, Landroid/view/KeyEvent;->getAction()I
+
+    move-result v0
+
+    const/4 v1, 0x2
+
+    if-ne v0, v1, :cond_e
+
+    .line 158
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0, p1}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->injectEvent(Landroid/view/InputEvent;)Z
+
+    move-result p1
+
+    return p1
+
+    .line 159
+    :cond_e
+    invoke-super {p0, p1}, Landroid/app/Activity;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
+
+    move-result p1
+
+    return p1
+.end method
+
+.method public bridge synthetic getUnityPlayerConnection()Lcom/unity3d/player/UnityPlayer;
+    .registers 2
+
+    .line 23
+    invoke-virtual {p0}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->getUnityPlayerConnection()Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
+.method public getUnityPlayerConnection()Lcom/unity3d/player/UnityPlayerForActivityOrService;
+    .registers 2
+
+    .line 55
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    return-object v0
+.end method
+
+.method public onConfigurationChanged(Landroid/content/res/Configuration;)V
+    .registers 3
+
+    .line 142
+    invoke-super {p0, p1}, Landroid/app/Activity;->onConfigurationChanged(Landroid/content/res/Configuration;)V
+
+    .line 143
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0, p1}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->configurationChanged(Landroid/content/res/Configuration;)V
+
+    return-void
+.end method
+
+.method protected onCreate(Landroid/os/Bundle;)V
+    .registers 4
+
+    const/4 v0, 0x1
+
+    .line 42
+    invoke-virtual {p0, v0}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->requestWindowFeature(I)Z
+
+    .line 43
+    invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
+
+    .line 45
+    invoke-virtual {p0}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->getIntent()Landroid/content/Intent;
+
+    move-result-object p1
+
+    const-string v0, "unity"
+
+    invoke-virtual {p1, v0}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-virtual {p0, p1}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->updateUnityCommandLineArguments(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object p1
+
+    .line 46
+    invoke-virtual {p0}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->getIntent()Landroid/content/Intent;
+
+    move-result-object v1
+
+    invoke-virtual {v1, v0, p1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+
+    .line 48
+    new-instance p1, Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-direct {p1, p0, p0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;-><init>(Landroid/content/Context;Lcom/unity3d/player/IUnityPlayerLifecycleEvents;)V
+
+    iput-object p1, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    .line 49
+    invoke-virtual {p1}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->getFrameLayout()Landroid/widget/FrameLayout;
+
+    move-result-object p1
+
+    invoke-virtual {p0, p1}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->setContentView(Landroid/view/View;)V
+
+    .line 50
+    iget-object p1, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {p1}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->getFrameLayout()Landroid/widget/FrameLayout;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Landroid/widget/FrameLayout;->requestFocus()Z
+
+    return-void
+.end method
+
+.method protected onDestroy()V
+    .registers 2
+
+    .line 80
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->destroy()V
+
+    .line 81
+    invoke-super {p0}, Landroid/app/Activity;->onDestroy()V
+
+    return-void
+.end method
+
+.method public onGenericMotionEvent(Landroid/view/MotionEvent;)Z
+    .registers 3
+
+    .line 179
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->getFrameLayout()Landroid/widget/FrameLayout;
+
+    move-result-object v0
+
+    invoke-virtual {v0, p1}, Landroid/widget/FrameLayout;->onGenericMotionEvent(Landroid/view/MotionEvent;)Z
+
+    move-result p1
+
+    return p1
+.end method
+
+.method public onKeyDown(ILandroid/view/KeyEvent;)Z
+    .registers 4
+
+    .line 177
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->getFrameLayout()Landroid/widget/FrameLayout;
+
+    move-result-object v0
+
+    invoke-virtual {v0, p1, p2}, Landroid/widget/FrameLayout;->onKeyDown(ILandroid/view/KeyEvent;)Z
+
+    move-result p1
+
+    return p1
+.end method
+
+.method public onKeyUp(ILandroid/view/KeyEvent;)Z
+    .registers 4
+
+    .line 176
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->getFrameLayout()Landroid/widget/FrameLayout;
+
+    move-result-object v0
+
+    invoke-virtual {v0, p1, p2}, Landroid/widget/FrameLayout;->onKeyUp(ILandroid/view/KeyEvent;)Z
+
+    move-result p1
+
+    return p1
+.end method
+
+.method public onLowMemory()V
+    .registers 3
+
+    .line 117
+    invoke-super {p0}, Landroid/app/Activity;->onLowMemory()V
+
+    .line 118
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    sget-object v1, Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;->Critical:Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;
+
+    invoke-virtual {v0, v1}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->onTrimMemory(Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;)V
+
+    return-void
+.end method
+
+.method protected onNewIntent(Landroid/content/Intent;)V
+    .registers 3
+
+    .line 73
+    invoke-virtual {p0, p1}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->setIntent(Landroid/content/Intent;)V
+
+    .line 74
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0, p1}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->newIntent(Landroid/content/Intent;)V
+
+    return-void
+.end method
+
+.method protected onPause()V
+    .registers 2
+
+    .line 103
+    invoke-super {p0}, Landroid/app/Activity;->onPause()V
+
+    .line 104
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->onPause()V
+
+    return-void
+.end method
+
+.method public onRequestPermissionsResult(I[Ljava/lang/String;[I)V
+    .registers 5
+
+    .line 171
+    invoke-super {p0, p1, p2, p3}, Landroid/app/Activity;->onRequestPermissionsResult(I[Ljava/lang/String;[I)V
+
+    .line 172
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0, p0, p1, p2, p3}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->permissionResponse(Landroid/app/Activity;I[Ljava/lang/String;[I)V
+
+    return-void
+.end method
+
+.method protected onResume()V
+    .registers 2
+
+    .line 110
+    invoke-super {p0}, Landroid/app/Activity;->onResume()V
+
+    .line 111
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->onResume()V
+
+    return-void
+.end method
+
+.method protected onStart()V
+    .registers 2
+
+    .line 96
+    invoke-super {p0}, Landroid/app/Activity;->onStart()V
+
+    .line 97
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->onStart()V
+
+    return-void
+.end method
+
+.method protected onStop()V
+    .registers 2
+
+    .line 90
+    invoke-super {p0}, Landroid/app/Activity;->onStop()V
+
+    .line 91
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->onStop()V
+
+    return-void
+.end method
+
+.method public onTouchEvent(Landroid/view/MotionEvent;)Z
+    .registers 3
+
+    .line 178
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->getFrameLayout()Landroid/widget/FrameLayout;
+
+    move-result-object v0
+
+    invoke-virtual {v0, p1}, Landroid/widget/FrameLayout;->onTouchEvent(Landroid/view/MotionEvent;)Z
+
+    move-result p1
+
+    return p1
+.end method
+
+.method public onTrimMemory(I)V
+    .registers 3
+
+    .line 124
+    invoke-super {p0, p1}, Landroid/app/Activity;->onTrimMemory(I)V
+
+    const/4 v0, 0x5
+
+    if-eq p1, v0, :cond_1f
+
+    const/16 v0, 0xa
+
+    if-eq p1, v0, :cond_17
+
+    const/16 v0, 0xf
+
+    if-eq p1, v0, :cond_f
+
+    goto :goto_26
+
+    .line 134
+    :cond_f
+    iget-object p1, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    sget-object v0, Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;->Critical:Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;
+
+    invoke-virtual {p1, v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->onTrimMemory(Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;)V
+
+    goto :goto_26
+
+    .line 131
+    :cond_17
+    iget-object p1, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    sget-object v0, Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;->High:Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;
+
+    invoke-virtual {p1, v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->onTrimMemory(Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;)V
+
+    goto :goto_26
+
+    .line 128
+    :cond_1f
+    iget-object p1, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    sget-object v0, Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;->Medium:Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;
+
+    invoke-virtual {p1, v0}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->onTrimMemory(Lcom/unity3d/player/UnityPlayerForActivityOrService$MemoryUsage;)V
+
+    :goto_26
+    return-void
+.end method
+
+.method public onUnityPlayerQuitted()V
+    .registers 1
+
+    return-void
+.end method
+
+.method public onUnityPlayerUnloaded()V
+    .registers 2
+
+    const/4 v0, 0x1
+
+    .line 60
+    invoke-virtual {p0, v0}, Lcom/recroom/googleplaynative/UnityPlayerActivity;->moveTaskToBack(Z)Z
+
+    return-void
+.end method
+
+.method public onWindowFocusChanged(Z)V
+    .registers 3
+
+    .line 149
+    invoke-super {p0, p1}, Landroid/app/Activity;->onWindowFocusChanged(Z)V
+
+    .line 150
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0, p1}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->windowFocusChanged(Z)V
+
+    return-void
+.end method
+
+.method public requestPermissions(Lcom/unity3d/player/PermissionRequest;)V
+    .registers 3
+
+    .line 166
+    iget-object v0, p0, Lcom/recroom/googleplaynative/UnityPlayerActivity;->mUnityPlayer:Lcom/unity3d/player/UnityPlayerForActivityOrService;
+
+    invoke-virtual {v0, p1}, Lcom/unity3d/player/UnityPlayerForActivityOrService;->addPermissionRequest(Lcom/unity3d/player/PermissionRequest;)V
+
+    return-void
+.end method
+
+.method protected updateUnityCommandLineArguments(Ljava/lang/String;)Ljava/lang/String;
+    .registers 2
+
+    return-object p1
+.end method
+
