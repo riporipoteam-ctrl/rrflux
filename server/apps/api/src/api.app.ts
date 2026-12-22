@@ -56,6 +56,40 @@ app.use(
 // ambient credential for `*` to expose. Do not add cookie auth without narrowing it.
 app.use('*', withDefaultCors())
 
+// v1.1.84: per-route request counters (Workers Free daily quota debug).
+// Counts live in isolate memory; one JSON row per minute goes to D1.
+// Never blocks a response; silently no-ops when the table/binding is absent.
+type UsageState = { day: string; counts: Map<string, number>; lastFlush: number }
+const usageState: UsageState = { day: '', counts: new Map(), lastFlush: 0 }
+function usageKey(method: string, pathname: string): string {
+	const parts = (pathname.replace(/\/+$/, '') || '/').split('/').slice(0, 5)
+	return method + ' ' + parts.map((s) => (/^[0-9]+$/.test(s) || /^[0-9a-fA-F-]{8,}$/.test(s) || s.length > 40 ? ':x' : s)).join('/')
+}
+app.use('*', async (c, next) => {
+	try {
+		const now = Date.now()
+		const day = new Date(now).toISOString().slice(0, 10)
+		if (usageState.day !== day) {
+			usageState.day = day
+			usageState.counts.clear()
+			usageState.lastFlush = now
+		}
+		const key = usageKey(c.req.method, c.req.path)
+		usageState.counts.set(key, (usageState.counts.get(key) ?? 0) + 1)
+		if (now - usageState.lastFlush >= 60000) {
+			usageState.lastFlush = now
+			const bucket = Object.fromEntries(usageState.counts)
+			usageState.counts.clear()
+			const db = (c.env as { DB?: D1Database }).DB
+			if (db) {
+				const flush = db.prepare('INSERT INTO usage_flushes (ts, data) VALUES (?, ?)').bind(now, JSON.stringify(bucket)).run().catch(() => undefined)
+				try { c.executionCtx.waitUntil(flush) } catch { /* tests */ }
+			}
+		}
+	} catch { /* never break a request over accounting */ }
+	await next()
+})
+
 // v1.1.57: make public Cache-Control responses actually live at the edge.
 // Cloudflare Workers bypass the shared cache unless the worker uses the
 // Cache API, so every Watch page open was rebuilding the same JSON from D1/FS.
