@@ -33,6 +33,10 @@ static bool fluxrec_http_rewrite(std::string &url) {
         if (url.compare(0, 8, "https://") == 0) url.replace(0, 8, "http://");
         return true;
     }
+    if (url.compare(0, 6, "wss://") == 0 && url.find("ripo-ripoteam.workers.dev") != std::string::npos) {
+        url.replace(0, 6, "ws://");
+        return true;
+    }
     if (url.compare(0, 8, "https://") == 0 && url.find("ripo-ripoteam.workers.dev") != std::string::npos) {
         url.replace(0, 8, "http://");
         return true;
@@ -83,7 +87,7 @@ void *hook_http_send(void *request, void *method) {
 replace_between('static bool fluxrec_path_exists(const char *path)', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix103 http redirect + version v=20260323.14')
+print('patched gotfix111 wss->ws redirect + version v=20260323.14')
 
 import os
 import subprocess
