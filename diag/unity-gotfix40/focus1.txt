@@ -1,0 +1,2 @@
+  mCurrentFocus=Window{2bd9165 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}
+  mFocusedApp=ActivityRecord{574d1cf u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}
