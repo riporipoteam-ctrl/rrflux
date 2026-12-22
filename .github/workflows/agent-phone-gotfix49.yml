@@ -1,0 +1,60 @@
+name: Agent phone gotfix49 inspect ios ipa bundles
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix49.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Download and inspect iOS IPA
+        run: |
+          set -euo pipefail
+          mkdir -p diag/unity-gotfix49 work
+          curl -L --fail --retry 3 --retry-all-errors -o ios.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/iOS-May-2026/RecRoom_2026032301.ipa.zip
+          unzip -q -o ios.zip -d work/ios
+          ls -la work/ios > diag/unity-gotfix49/files.txt
+          ipa=$(find work/ios -name '*.ipa' | head -1)
+          python3 - <<'PY' > diag/unity-gotfix49/report.txt 2>&1 || true
+          import zipfile
+          fail = ['e21aa9a7911a182c9e75c417d5477bbe','bd72059a99462ed93239fbe64ffd730c','490b8c961642e49683bed53c45d18d46','a85f2b6f3d8c238d6dd0fb1d894c0228','a1934a6b80d724fe3e38a467f9fb657a','d3e6f12c881fd4019cda58fdd026b3e2','741a9e25745e8ae99ccf431784786b7b','fb208f8499ac146afb04b188a5d65000']
+          import glob
+          p = glob.glob('work/ios/**/*.ipa', recursive=True)[0]
+          z = zipfile.ZipFile(p)
+          names = z.namelist()
+          print('ipa', p, 'entries', len(names))
+          for n in names[:10]: print(' ', n)
+          bundles = [n for n in names if n.endswith('.bundle')]
+          print('bundle count', len(bundles))
+          for n in bundles[:10]: print(' B', n)
+          for h in fail:
+              hits = [n for n in names if h in n]
+              print('has', h, len(hits), hits[:2])
+          for kw in ['catalog.bin','CustomAssetPacksData','aa/','Addressables']:
+              hits = [n for n in names if kw in n]
+              print('kw', kw, len(hits), hits[:3])
+          inds = sorted(((z.getinfo(n).file_size, n) for n in bundles), reverse=True)[:10]
+          for s, n in inds: print(' big', s, n)
+          PY
+          cat diag/unity-gotfix49/report.txt
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/unity-gotfix49 || true
+          git commit -m 'Add gotfix49 ios ipa inspect report' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
