@@ -1,0 +1,60 @@
+[  569.820289] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  569.820295] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  569.822040] SELinux: SELinux: Loaded service context from:
+[  569.822066] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  569.822071] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  569.822624] SELinux: SELinux: Loaded service context from:
+[  569.822638] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  569.822643] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  569.823360] SELinux: SELinux: Loaded service context from:
+[  569.823377] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  569.823382] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  569.825914] SELinux: SELinux: Loaded service context from:
+[  569.825935] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  569.825939] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  569.826968] SELinux: SELinux: Loaded service context from:
+[  569.827000] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  569.827007] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  570.659658] SELinux: SELinux: Loaded service context from:
+[  570.659690] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  570.659696] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  572.553255] SELinux: SELinux: Loaded service context from:
+[  572.553287] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  572.553293] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  572.555205] SELinux: SELinux: Loaded service context from:
+[  572.555227] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  572.555232] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  572.555860] SELinux: SELinux: Loaded service context from:
+[  572.555877] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  572.555882] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  572.556745] SELinux: SELinux: Loaded service context from:
+[  572.556769] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  572.556775] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  572.557589] SELinux: SELinux: Loaded service context from:
+[  572.557612] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  572.557619] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  572.558850] SELinux: SELinux: Loaded service context from:
+[  572.558875] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  572.558880] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  572.559804] SELinux: SELinux: Loaded service context from:
+[  572.559824] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  572.559831] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  572.564247] SELinux: SELinux: Loaded service context from:
+[  572.564271] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  572.564277] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  572.564910] SELinux: SELinux: Loaded service context from:
+[  572.564924] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  572.564929] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  572.958106] SELinux: SELinux: Loaded service context from:
+[  572.958140] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  572.958145] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  575.777991] SELinux: SELinux: Loaded service context from:
+[  575.778024] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  575.778030] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  588.023077] SELinux: SELinux: Loaded service context from:
+[  588.023094] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  588.023100] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  588.389865] SELinux: SELinux: Loaded service context from:
+[  588.390588] SELinux: 		/system/etc/selinux/plat_service_contexts
+[  588.390596] SELinux: 		/vendor/etc/selinux/vendor_service_contexts
+[  601.327333] logd: logdr: UID=0 GID=0 PID=5099 n tail=0 logMask=9 pid=0 start=0ns deadline=0ns

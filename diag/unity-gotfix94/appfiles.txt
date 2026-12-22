@@ -1,0 +1,8 @@
+total 244
+drwxrwx--- 2 u0_a87 ext_data_rw   4096 2026-12-22 08:18 crash
+-rw-rw---- 1 u0_a87 ext_data_rw     16 2026-12-22 08:18 appstate.raw
+drwxrws--- 2 u0_a87 ext_data_rw   4096 2026-12-22 08:18 HTTPCache
+drwxrws--- 2 u0_a87 ext_data_rw   4096 2026-12-22 08:18 Preferences
+drwxr-s--- 4 u0_a87 ext_data_rw   4096 2026-12-22 08:18 UnityCache
+-rw-rw---- 1 u0_a87 ext_data_rw 222174 2026-12-22 08:18 backtrace-cacert.pem
+drwxr-s--- 4 u0_a87 ext_data_rw   4096 2026-12-22 08:18 il2cpp

@@ -1,0 +1,5 @@
+#### /storage/emulated/0/Android/data/com.AgainstGravity.RecRoom/files/crash
+total 8
+drwxrwx--- 2 u0_a87 ext_data_rw 4096 2026-12-22 08:18 .
+drwxrws--- 7 u0_a87 ext_data_rw 4096 2026-12-22 08:18 ..
+#### /data/data/com.AgainstGravity.RecRoom/files/crash
