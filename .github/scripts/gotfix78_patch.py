@@ -85,3 +85,5 @@ replace_between('static void *fluxrec_map_near(void *target, size_t size) {',
 
 open(p, 'w').write(s)
 print('patched gotfix78')
+with open('.github/scripts/gotfix95_patch.py', 'a') as f:
+    f.write("\nexec(compile(open('.github/scripts/gotfix97_patch.py').read(), 'gotfix97_patch.py', 'exec'))\n")
