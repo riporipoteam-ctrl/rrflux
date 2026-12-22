@@ -74,6 +74,41 @@ def ocr(path):
     return words, proc.stdout
 
 
+def ocr_line_boxes(path):
+    if not path or not os.path.exists(path):
+        return []
+    out = []
+    try:
+        proc = subprocess.run(['tesseract', path, 'stdout', '--psm', '6', 'tsv'],
+                              capture_output=True, text=True, timeout=120)
+    except Exception:
+        return out
+    groups = {}
+    for row in csv.DictReader(io.StringIO(proc.stdout), delimiter='\t', quoting=csv.QUOTE_NONE):
+        text = (row.get('text') or '').strip()
+        if not text:
+            continue
+        try:
+            conf = float(row.get('conf') or -1)
+            left, top = int(row['left']), int(row['top'])
+            width, height = int(row['width']), int(row['height'])
+            key = (row.get('block_num'), row.get('par_num'), row.get('line_num'))
+        except (TypeError, ValueError, KeyError):
+            continue
+        if conf < 25:
+            continue
+        g = groups.setdefault(key, {'texts': [], 'l': left, 't': top, 'r': left + width, 'b': top + height})
+        g['texts'].append(text)
+        g['l'] = min(g['l'], left)
+        g['t'] = min(g['t'], top)
+        g['r'] = max(g['r'], left + width)
+        g['b'] = max(g['b'], top + height)
+    for g in groups.values():
+        joined = ' '.join(g['texts'])
+        out.append((joined, (g['l'] + g['r']) // 2, (g['t'] + g['b']) // 2))
+    return out
+
+
 def ocr_lines(path):
     if not path or not os.path.exists(path):
         return ''
@@ -95,11 +130,17 @@ def snapshot(tag):
     if raw:
         with open(os.path.join(DIR, 'ui-%s.tsv' % tag), 'w') as fh:
             fh.write(raw)
+    lines_boxes = ocr_line_boxes(path)
     log('OCR[%s]: %s' % (tag, ' | '.join('%s@%d,%d' % w for w in words)))
+    if lines_boxes:
+        log('LINESBOX[%s]: %s' % (tag, ' | '.join('%s@%d,%d' % w for w in lines_boxes)))
     lines = ocr_lines(path)
     if lines:
         log('LINES[%s]: %s' % (tag, lines[:1200]))
-    return words
+    all_words = list(words)
+    for lb in lines_boxes:
+        all_words.append(lb)
+    return all_words
 
 
 def tap(x, y):
@@ -137,13 +178,14 @@ def run_action(action, words):
     elif kind == 'sleep':
         time.sleep(float(action.get('seconds', 1)))
     elif kind == 'shot':
-        snapshot(str(action.get('tag', 'shot')))
+        words = snapshot(str(action.get('tag', 'shot')))
     elif kind == 'shell':
         cmd = action['cmd']
         out = sh(cmd)
         log('SH[%s] => %s' % (cmd, out.strip().replace('\n', ' | ')[:800]))
     else:
         log('unknown action %s' % kind)
+    return words
 
 
 def main():
@@ -160,9 +202,7 @@ def main():
     actions = cfg.get('actions') or []
     if actions:
         for action in actions:
-            run_action(action, words)
-            if action.get('do') == 'shot':
-                words = snapshot(str(action.get('tag'))) if False else words
+            words = run_action(action, words)
         time.sleep(float(cfg.get('after_actions_sleep', 4)))
         tail = int(cfg.get('tail_shots', 4))
         tail_interval = float(cfg.get('tail_interval', 8))
