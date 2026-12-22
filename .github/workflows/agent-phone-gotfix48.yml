@@ -1,0 +1,77 @@
+name: Agent phone gotfix48 inspect custom asset packs and ios payload
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix48.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Download original Android XAPK and iOS IPA
+        run: |
+          set -euo pipefail
+          mkdir -p orig diag/unity-gotfix48 work
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o $xapk 'UnityStreamingAssetsPack.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          curl -L --fail --retry 3 --retry-all-errors -o ios.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/iOS-May-2026/RecRoom_2026032301.ipa.zip
+          ls -l ios.zip orig > diag/unity-gotfix48/files.txt
+      - name: Analyze custom asset packs and iOS zip
+        run: |
+          set -euo pipefail
+          unzip -p orig/UnityStreamingAssetsPack.apk assets/CustomAssetPacksData.json > work/custom.json
+          unzip -p orig/UnityStreamingAssetsPack.apk assets/aa/catalog.bin > work/catalog.bin || true
+          python3 - <<'PY' > diag/unity-gotfix48/report.txt 2>&1 || true
+          import json, zipfile, re, collections
+          fail = ['e21aa9a7911a182c9e75c417d5477bbe','bd72059a99462ed93239fbe64ffd730c','490b8c961642e49683bed53c45d18d46','a85f2b6f3d8c238d6dd0fb1d894c0228','a1934a6b80d724fe3e38a467f9fb657a','d3e6f12c881fd4019cda58fdd026b3e2','741a9e25745e8ae99ccf431784786b7b','fb208f8499ac146afb04b188a5d65000']
+          data = json.load(open('work/custom.json'))
+          entries = data.get('Entries', [])
+          print('entries', len(entries))
+          allb = set()
+          for e in entries:
+              bs = e.get('AssetBundles', [])
+              allb.update(bs)
+              hits = [h for h in fail if h in bs]
+              print('PACK', e.get('AssetPackName'), 'type', e.get('DeliveryType'), 'bundles', len(bs), 'hits', hits)
+          print('unique custom bundles', len(allb))
+          for h in fail:
+              owners = [e.get('AssetPackName') for e in entries if h in e.get('AssetBundles', [])]
+              print('owner', h, owners)
+          z = zipfile.ZipFile('ios.zip')
+          names = z.namelist()
+          print('ios zip entries', len(names))
+          print('ios top sample')
+          for n in names[:15]: print(' ', n)
+          bundles = [n for n in names if n.endswith('.bundle')]
+          print('ios bundle count', len(bundles))
+          for n in bundles[:10]: print(' IOSB', n)
+          for h in fail:
+              hits = [n for n in names if h in n]
+              print('ios has', h, len(hits), hits[:2])
+          cat = [n for n in names if 'catalog.bin' in n or n.endswith('catalog.hash')]
+          print('ios catalogs', cat[:10])
+          PY
+          cat diag/unity-gotfix48/report.txt
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/unity-gotfix48 || true
+          git commit -m 'Add gotfix48 custom packs ios report' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
