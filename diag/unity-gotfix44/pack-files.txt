@@ -1,0 +1,28 @@
+total 84
+drwxr-xr-x 7 runner runner  4096 Dec 22 01:09 .
+drwxr-xr-x 5 runner runner  4096 Dec 22 01:08 ..
+-rw-r--r-- 1 runner runner 49224 Dec 22 01:09 CustomAssetPacksData.json
+drwxr-xr-x 2 runner runner  4096 Dec 22 01:09 Packaging
+drwxr-xr-x 3 runner runner  4096 Dec 22 01:09 Paintball
+drwxr-xr-x 2 runner runner  4096 Dec 22 01:09 SteamVR
+drwxr-xr-x 2 runner runner  4096 Dec 22 01:09 Videos
+drwxr-xr-x 4 runner runner  4096 Dec 22 01:09 aa
+-rw-r--r-- 1 runner runner  1144 Dec 22 01:09 google-services-desktop.json
+/data/data/com.AgainstGravity.RecRoom/files:
+total 12
+drwxr-xr-x 3 u0_a87 u0_a87 4096 2026-12-22 01:09 .
+drwx------ 5 u0_a87 u0_a87 4096 2026-12-22 01:09 ..
+drwxr-xr-x 7 u0_a87 u0_a87 4096 2026-12-22 01:09 pack
+
+/data/data/com.AgainstGravity.RecRoom/files/pack:
+total 84
+drwxr-xr-x 7 u0_a87 u0_a87  4096 2026-12-22 01:09 .
+drwxr-xr-x 3 u0_a87 u0_a87  4096 2026-12-22 01:09 ..
+-rw-r--r-- 1 u0_a87 u0_a87 49224 2026-12-22 01:09 CustomAssetPacksData.json
+drwxr-xr-x 2 u0_a87 u0_a87  4096 2026-12-22 01:09 Packaging
+drwxr-xr-x 3 u0_a87 u0_a87  4096 2026-12-22 01:09 Paintball
+drwxr-xr-x 2 u0_a87 u0_a87  4096 2026-12-22 01:09 SteamVR
+drwxr-xr-x 2 u0_a87 u0_a87  4096 2026-12-22 01:09 Videos
+drwxr-xr-x 4 u0_a87 u0_a87  4096 2026-12-22 01:09 aa
+-rw-r--r-- 1 u0_a87 u0_a87  1144 2026-12-22 01:09 google-services-desktop.json
+1383
