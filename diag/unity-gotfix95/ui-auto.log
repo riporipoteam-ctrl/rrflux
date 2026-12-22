@@ -1,7 +1,16 @@
-config: {"observe_shots": 4, "observe_interval": 4, "actions": [], "after_actions_sleep": 4, "tail_shots": 0, "tail_interval": 8}
-pid=4799
-OCR[0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@712,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@916,590
-OCR[1]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@712,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@916,590
-OCR[2]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@712,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@916,590
-OCR[3]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@712,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@916,590
-pid_end=4799
+config: {"observe_shots": 2, "observe_interval": 2, "actions": [{"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 1}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 1}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 1}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 1}, {"do": "keyevent", "code": 4}, {"do": "sleep", "seconds": 1}, {"do": "tap", "x": 916, "y": 590}], "after_actions_sleep": 8, "tail_shots": 6, "tail_interval": 6}
+pid=4821
+OCR[0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+OCR[1]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+TAP 760,214
+TYPE fluxrec193
+TAP 735,298
+TYPE fluxrec1234
+TAP 916,590
+OCR[a0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+OCR[a1]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+OCR[a2]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+OCR[a3]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+OCR[a4]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+OCR[a5]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+pid_end=4821
