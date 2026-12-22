@@ -1,0 +1,288 @@
+=== guard 0xb275d44 ===
+
+work/lib/arm64-v8a/libil2cpp.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+000000000b275d00 <DllCanUnloadNow@@Base+0x4e7c>:
+ b275d00:	aa0003e1 	mov	x1, x0
+ b275d04:	91002260 	add	x0, x19, #0x8
+ b275d08:	29027c28 	stp	w8, wzr, [x1, #16]
+ b275d0c:	a8c14ffe 	ldp	x30, x19, [sp], #16
+ b275d10:	17fedcb1 	b	b22cfd4 <mono_class_get_checked@@Base+0x3ce8>
+ b275d14:	a9bf4ffe 	stp	x30, x19, [sp, #-16]!
+ b275d18:	b0082488 	adrp	x8, 1b706000 <__cxa_unexpected_handler@@Base+0x4f9d8>
+ b275d1c:	f9438108 	ldr	x8, [x8, #1792]
+ b275d20:	aa0003f3 	mov	x19, x0
+ b275d24:	b9400108 	ldr	w8, [x8]
+ b275d28:	2a0803e0 	mov	w0, w8
+ b275d2c:	94059ed7 	bl	b3dd888 <__emutls_get_address@@Base+0xd3170>
+ b275d30:	f9400808 	ldr	x8, [x0, #16]
+ b275d34:	aa1303e1 	mov	x1, x19
+ b275d38:	9101c100 	add	x0, x8, #0x70
+ b275d3c:	a8c14ffe 	ldp	x30, x19, [sp], #16
+ b275d40:	17fedca5 	b	b22cfd4 <mono_class_get_checked@@Base+0x3ce8>
+ b275d44:	b0082488 	adrp	x8, 1b706000 <__cxa_unexpected_handler@@Base+0x4f9d8>
+ b275d48:	f9438108 	ldr	x8, [x8, #1792]
+ b275d4c:	b9400100 	ldr	w0, [x8]
+ b275d50:	14059ece 	b	b3dd888 <__emutls_get_address@@Base+0xd3170>
+ b275d54:	f81f0ffe 	str	x30, [sp, #-16]!
+ b275d58:	b0082488 	adrp	x8, 1b706000 <__cxa_unexpected_handler@@Base+0x4f9d8>
+ b275d5c:	f9438108 	ldr	x8, [x8, #1792]
+ b275d60:	b9400100 	ldr	w0, [x8]
+ b275d64:	94059ec9 	bl	b3dd888 <__emutls_get_address@@Base+0xd3170>
+ b275d68:	f9400808 	ldr	x8, [x0, #16]
+ b275d6c:	f9403900 	ldr	x0, [x8, #112]
+ b275d70:	f84107fe 	ldr	x30, [sp], #16
+ b275d74:	d65f03c0 	ret
+ b275d78:	f81d0ffe 	str	x30, [sp, #-48]!
+ b275d7c:	a90157f6 	stp	x22, x21, [sp, #16]
+ b275d80:	a9024ff4 	stp	x20, x19, [sp, #32]
+ b275d84:	b0082488 	adrp	x8, 1b706000 <__cxa_unexpected_handler@@Base+0x4f9d8>
+ b275d88:	f942a515 	ldr	x21, [x8, #1352]
+ b275d8c:	f860dab4 	ldr	x20, [x21, w0, sxtw #3]
+ b275d90:	d50339bf 	dmb	ishld
+ b275d94:	b50003b4 	cbnz	x20, b275e08 <DllCanUnloadNow@@Base+0x4f84>
+ b275d98:	d007c461 	adrp	x1, 1ab03000 <_ZTISt10bad_typeid@@Base+0x223678>
+ b275d9c:	f942dc21 	ldr	x1, [x1, #1464]
+ b275da0:	2a0003f3 	mov	w19, w0
+ b275da4:	910023e0 	add	x0, sp, #0x8
+ b275da8:	93407e76 	sxtw	x22, w19
+ b275dac:	97fed6e2 	bl	b22b934 <mono_class_get_checked@@Base+0x2648>
+ b275db0:	f8767ab4 	ldr	x20, [x21, x22, lsl #3]
+ b275db4:	b5000274 	cbnz	x20, b275e00 <DllCanUnloadNow@@Base+0x4f7c>
+ b275db8:	b0082488 	adrp	x8, 1b706000 <__cxa_unexpected_handler@@Base+0x4f9d8>
+ b275dbc:	f942b508 	ldr	x8, [x8, #1384]
+ b275dc0:	b0082489 	adrp	x9, 1b706000 <__cxa_unexpected_handler@@Base+0x4f9d8>
+ b275dc4:	f942b129 	ldr	x9, [x9, #1376]
+ b275dc8:	b9800108 	ldrsw	x8, [x8]
+ b275dcc:	8b080128 	add	x8, x9, x8
+ b275dd0:	52800489 	mov	w9, #0x24                  	// #36
+ b275dd4:	9b0922c8 	madd	x8, x22, x9, x8
+ b275dd8:	b9400500 	ldr	w0, [x8, #4]
+ b275ddc:	94000309 	bl	b276a00 <DllCanUnloadNow@@Base+0x5b7c>
+ b275de0:	aa0003f4 	mov	x20, x0
+ b275de4:	94005069 	bl	b289f88 <DllCanUnloadNow@@Base+0x19104>
+ b275de8:	a945a688 	ldp	x8, x9, [x20, #88]
+ b275dec:	b9402508 	ldr	w8, [x8, #36]
+ b275df0:	4b080268 	sub	w8, w19, w8
+ b275df4:	f868d934 	ldr	x20, [x9, w8, sxtw #3]
+ b275df8:	d5033bbf 	dmb	ish
+ b275dfc:	f8367ab4 	str	x20, [x21, x22, lsl #3]
+=== real domain getter 0xb275c70 ===
+
+work/lib/arm64-v8a/libil2cpp.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+000000000b275c00 <DllCanUnloadNow@@Base+0x4d7c>:
+ b275c00:	f9400008 	ldr	x8, [x0]
+ b275c04:	aa0003f3 	mov	x19, x0
+ b275c08:	f9404108 	ldr	x8, [x8, #128]
+ b275c0c:	b40000c8 	cbz	x8, b275c24 <DllCanUnloadNow@@Base+0x4da0>
+ b275c10:	f9401101 	ldr	x1, [x8, #32]
+ b275c14:	b4000081 	cbz	x1, b275c24 <DllCanUnloadNow@@Base+0x4da0>
+ b275c18:	aa1303e0 	mov	x0, x19
+ b275c1c:	a8c14ffe 	ldp	x30, x19, [sp], #16
+ b275c20:	d61f0020 	br	x1
+ b275c24:	52800800 	mov	w0, #0x40                  	// #64
+ b275c28:	97ffa2b3 	bl	b25e6f4 <JNI_OnUnload@@Base+0xa6ac>
+ b275c2c:	b4000200 	cbz	x0, b275c6c <DllCanUnloadNow@@Base+0x4de8>
+ b275c30:	9007b329 	adrp	x9, 1a8d9000 <ExecuteProgram@plt+0x103fbd0>
+ b275c34:	911f0129 	add	x9, x9, #0x7c0
+ b275c38:	aa0003e8 	mov	x8, x0
+ b275c3c:	9102212a 	add	x10, x9, #0x88
+ b275c40:	9103812b 	add	x11, x9, #0xe0
+ b275c44:	b900301f 	str	wzr, [x0, #48]
+ b275c48:	f9001c1f 	str	xzr, [x0, #56]
+ b275c4c:	f9000009 	str	x9, [x0]
+ b275c50:	a900fc0a 	stp	x10, xzr, [x0, #8]
+ b275c54:	f8018d0b 	str	x11, [x8, #24]!
+ b275c58:	91046129 	add	x9, x9, #0x118
+ b275c5c:	a9024c09 	stp	x9, x19, [x0, #32]
+ b275c60:	aa0803e0 	mov	x0, x8
+ b275c64:	a8c14ffe 	ldp	x30, x19, [sp], #16
+ b275c68:	d65f03c0 	ret
+ b275c6c:	97ffedc6 	bl	b271384 <DllCanUnloadNow@@Base+0x500>
+ b275c70:	f81e0ffe 	str	x30, [sp, #-32]!
+ b275c74:	a9014ff4 	stp	x20, x19, [sp, #16]
+ b275c78:	b0082494 	adrp	x20, 1b706000 <__cxa_unexpected_handler@@Base+0x4f9d8>
+ b275c7c:	f942a280 	ldr	x0, [x20, #1344]
+ b275c80:	b50001e0 	cbnz	x0, b275cbc <DllCanUnloadNow@@Base+0x4e38>
+ b275c84:	52800800 	mov	w0, #0x40                  	// #64
+ b275c88:	aa1f03e1 	mov	x1, xzr
+ b275c8c:	97fed7a9 	bl	b22bb30 <mono_class_get_checked@@Base+0x2844>
+ b275c90:	f007b348 	adrp	x8, 1a8e0000 <_ZTISt10bad_typeid@@Base+0x678>
+ b275c94:	f9408508 	ldr	x8, [x8, #264]
+ b275c98:	f902a280 	str	x0, [x20, #1344]
+ b275c9c:	9100c013 	add	x19, x0, #0x30
+ b275ca0:	f9400908 	ldr	x8, [x8, #16]
+ b275ca4:	aa0803e0 	mov	x0, x8
+ b275ca8:	97ffbe43 	bl	b2655b4 <JNI_OnUnload@@Base+0x1156c>
+ b275cac:	aa0003e1 	mov	x1, x0
+ b275cb0:	aa1303e0 	mov	x0, x19
+ b275cb4:	97fedcc8 	bl	b22cfd4 <mono_class_get_checked@@Base+0x3ce8>
+ b275cb8:	f942a280 	ldr	x0, [x20, #1344]
+ b275cbc:	a9414ff4 	ldp	x20, x19, [sp, #16]
+ b275cc0:	f84207fe 	ldr	x30, [sp], #32
+ b275cc4:	d65f03c0 	ret
+ b275cc8:	17ffffea 	b	b275c70 <DllCanUnloadNow@@Base+0x4dec>
+ b275ccc:	a9bf4ffe 	stp	x30, x19, [sp, #-16]!
+ b275cd0:	f007b348 	adrp	x8, 1a8e0000 <_ZTISt10bad_typeid@@Base+0x678>
+ b275cd4:	f9408508 	ldr	x8, [x8, #264]
+ b275cd8:	d0fca241 	adrp	x1, 46bf000 <_ZTSNSt6__ndk117bad_function_callE@@Base-0x1ecff2e>
+ b275cdc:	f0fca182 	adrp	x2, 46a8000 <_ZTSNSt6__ndk117bad_function_callE@@Base-0x1ee6f2e>
+ b275ce0:	aa0003f3 	mov	x19, x0
+ b275ce4:	f9400108 	ldr	x8, [x8]
+ b275ce8:	912ae021 	add	x1, x1, #0xab8
+ b275cec:	913ef842 	add	x2, x2, #0xfbe
+ b275cf0:	aa0803e0 	mov	x0, x8
+ b275cf4:	94005877 	bl	b28bed0 <DllCanUnloadNow@@Base+0x1b04c>
+ b275cf8:	97ffbe2f 	bl	b2655b4 <JNI_OnUnload@@Base+0x1156c>
+ b275cfc:	b9401a68 	ldr	w8, [x19, #24]
+=== 0xb2650f0 ===
+
+work/lib/arm64-v8a/libil2cpp.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+000000000b2650c0 <JNI_OnUnload@@Base+0x11078>:
+ b2650c0:	aa1303e1 	mov	x1, x19
+ b2650c4:	f9400e80 	ldr	x0, [x20, #24]
+ b2650c8:	9405e103 	bl	b3dd4d4 <__emutls_get_address@@Base+0xd2dbc>
+ b2650cc:	34000080 	cbz	w0, b2650dc <JNI_OnUnload@@Base+0x11094>
+ b2650d0:	eb1502df 	cmp	x22, x21
+ b2650d4:	54ffff41 	b.ne	b2650bc <JNI_OnUnload@@Base+0x11074>  // b.any
+ b2650d8:	aa1f03f4 	mov	x20, xzr
+ b2650dc:	aa1403e0 	mov	x0, x20
+ b2650e0:	a9424ff4 	ldp	x20, x19, [sp, #32]
+ b2650e4:	a94157f6 	ldp	x22, x21, [sp, #16]
+ b2650e8:	f84307fe 	ldr	x30, [sp], #48
+ b2650ec:	d65f03c0 	ret
+ b2650f0:	f9400000 	ldr	x0, [x0]
+ b2650f4:	d65f03c0 	ret
+ b2650f8:	a9ba7bfd 	stp	x29, x30, [sp, #-96]!
+ b2650fc:	a9016ffc 	stp	x28, x27, [sp, #16]
+ b265100:	a90267fa 	stp	x26, x25, [sp, #32]
+ b265104:	a9035ff8 	stp	x24, x23, [sp, #48]
+ b265108:	a90457f6 	stp	x22, x21, [sp, #64]
+ b26510c:	a9054ff4 	stp	x20, x19, [sp, #80]
+ b265110:	b9401008 	ldr	w8, [x0, #16]
+ b265114:	7100051f 	cmp	w8, #0x1
+ b265118:	540006cb 	b.lt	b2651f0 <JNI_OnUnload@@Base+0x111a8>  // b.tstop
+ b26511c:	aa0003f3 	mov	x19, x0
+ b265120:	aa0103f4 	mov	x20, x1
+ b265124:	2a1f03f5 	mov	w21, wzr
+ b265128:	92fe0019 	mov	x25, #0xfffffffffffffff     	// #1152921504606846975
+ b26512c:	92fc001a 	mov	x26, #0x1fffffffffffffff    	// #2305843009213693951
+ b265130:	aa1303e0 	mov	x0, x19
+ b265134:	2a1503e1 	mov	w1, w21
+ b265138:	9400a62c 	bl	b28e9e8 <DllCanUnloadNow@@Base+0x1db64>
+ b26513c:	a940a289 	ldp	x9, x8, [x20, #8]
+ b265140:	9100601b 	add	x27, x0, #0x18
+ b265144:	eb08013f 	cmp	x9, x8
+ b265148:	54000082 	b.cs	b265158 <JNI_OnUnload@@Base+0x11110>  // b.hs, b.nlast
+ b26514c:	f800853b 	str	x27, [x9], #8
+ b265150:	f9000689 	str	x9, [x20, #8]
+ b265154:	14000023 	b	b2651e0 <JNI_OnUnload@@Base+0x11198>
+ b265158:	f9400296 	ldr	x22, [x20]
+ b26515c:	cb160137 	sub	x23, x9, x22
+ b265160:	9343fefd 	asr	x29, x23, #3
+ b265164:	910007a9 	add	x9, x29, #0x1
+ b265168:	d37dfd2a 	lsr	x10, x9, #61
+ b26516c:	b500050a 	cbnz	x10, b26520c <JNI_OnUnload@@Base+0x111c4>
+ b265170:	cb160108 	sub	x8, x8, x22
+ b265174:	9342fd0a 	asr	x10, x8, #2
+ b265178:	eb09015f 	cmp	x10, x9
+ b26517c:	9a8a3129 	csel	x9, x9, x10, cc	// cc = lo, ul, last
+=== 0xb26508c ===
+
+work/lib/arm64-v8a/libil2cpp.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+000000000b265040 <JNI_OnUnload@@Base+0x10ff8>:
+ b265040:	39450929 	ldrb	w9, [x9, #322]
+ b265044:	4b0b014a 	sub	w10, w10, w11
+ b265048:	7100093f 	cmp	w9, #0x2
+ b26504c:	93407d40 	sxtw	x0, w10
+ b265050:	540001c3 	b.cc	b265088 <JNI_OnUnload@@Base+0x11040>  // b.lo, b.ul, b.last
+ b265054:	5280004a 	mov	w10, #0x2                   	// #2
+ b265058:	1a8a812a 	csel	w10, w9, w10, hi	// hi = pmore
+ b26505c:	91006108 	add	x8, x8, #0x18
+ b265060:	91001029 	add	x9, x1, #0x4
+ b265064:	d100054a 	sub	x10, x10, #0x1
+ b265068:	f85f810b 	ldur	x11, [x8, #-8]
+ b26506c:	b880452c 	ldrsw	x12, [x9], #4
+ b265070:	b980010d 	ldrsw	x13, [x8]
+ b265074:	f100054a 	subs	x10, x10, #0x1
+ b265078:	91004108 	add	x8, x8, #0x10
+ b26507c:	9b00316b 	madd	x11, x11, x0, x12
+ b265080:	cb0d0160 	sub	x0, x11, x13
+ b265084:	54ffff21 	b.ne	b265068 <JNI_OnUnload@@Base+0x11020>  // b.any
+ b265088:	d65f03c0 	ret
+ b26508c:	b0082500 	adrp	x0, 1b706000 <__cxa_unexpected_handler@@Base+0x4f9d8>
+ b265090:	910bc000 	add	x0, x0, #0x2f0
+ b265094:	d65f03c0 	ret
+ b265098:	f81d0ffe 	str	x30, [sp, #-48]!
+ b26509c:	a90157f6 	stp	x22, x21, [sp, #16]
+ b2650a0:	a9024ff4 	stp	x20, x19, [sp, #32]
+ b2650a4:	b0082508 	adrp	x8, 1b706000 <__cxa_unexpected_handler@@Base+0x4f9d8>
+ b2650a8:	910bc108 	add	x8, x8, #0x2f0
+ b2650ac:	a9405915 	ldp	x21, x22, [x8]
+ b2650b0:	eb1602bf 	cmp	x21, x22
+ b2650b4:	54000120 	b.eq	b2650d8 <JNI_OnUnload@@Base+0x11090>  // b.none
+ b2650b8:	aa0003f3 	mov	x19, x0
+ b2650bc:	f84086b4 	ldr	x20, [x21], #8
+=== 0xb2655b4 ===
+
+work/lib/arm64-v8a/libil2cpp.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+000000000b265580 <JNI_OnUnload@@Base+0x11538>:
+ b265580:	aa1303e1 	mov	x1, x19
+ b265584:	aa1603e2 	mov	x2, x22
+ b265588:	9402a607 	bl	b30eda4 <__emutls_get_address@@Base+0x468c>
+ b26558c:	aa1503e0 	mov	x0, x21
+ b265590:	aa1603e1 	mov	x1, x22
+ b265594:	97ff18b0 	bl	b22b854 <mono_class_get_checked@@Base+0x2568>
+ b265598:	aa1403e0 	mov	x0, x20
+ b26559c:	a9424ff4 	ldp	x20, x19, [sp, #32]
+ b2655a0:	a94157f6 	ldp	x22, x21, [sp, #16]
+ b2655a4:	a8c35ffe 	ldp	x30, x23, [sp], #48
+ b2655a8:	d65f03c0 	ret
+ b2655ac:	aa1f03f4 	mov	x20, xzr
+ b2655b0:	17fffffa 	b	b265598 <JNI_OnUnload@@Base+0x11550>
+ b2655b4:	140000c6 	b	b2658cc <JNI_OnUnload@@Base+0x11884>
+ b2655b8:	f81d0ffe 	str	x30, [sp, #-48]!
+ b2655bc:	a90157f6 	stp	x22, x21, [sp, #16]
+ b2655c0:	a9024ff4 	stp	x20, x19, [sp, #32]
+ b2655c4:	f9400016 	ldr	x22, [x0]
+ b2655c8:	aa0003f3 	mov	x19, x0
+ b2655cc:	39450ac8 	ldrb	w8, [x22, #322]
+ b2655d0:	340000c8 	cbz	w8, b2655e8 <JNI_OnUnload@@Base+0x115a0>
+ b2655d4:	aa1303e0 	mov	x0, x19
+ b2655d8:	a9424ff4 	ldp	x20, x19, [sp, #32]
+ b2655dc:	a94157f6 	ldp	x22, x21, [sp, #16]
+ b2655e0:	f84307fe 	ldr	x30, [sp], #48
+ b2655e4:	17fffd21 	b	b264a68 <JNI_OnUnload@@Base+0x10a20>
+ b2655e8:	b98146d5 	ldrsw	x21, [x22, #324]
+ b2655ec:	aa1503e0 	mov	x0, x21
+ b2655f0:	9400da0e 	bl	b29be28 <DllCanUnloadNow@@Base+0x2afa4>
+ b2655f4:	f9000016 	str	x22, [x0]
+ b2655f8:	d007c4e8 	adrp	x8, 1ab03000 <_ZTISt10bad_typeid@@Base+0x223678>
+ b2655fc:	f942cd08 	ldr	x8, [x8, #1432]
+ b265600:	aa0003f4 	mov	x20, x0
+ b265604:	c85ffd09 	ldaxr	x9, [x8]
+ b265608:	91000529 	add	x9, x9, #0x1
+ b26560c:	c80afd09 	stlxr	w10, x9, [x8]
+ b265610:	35ffffaa 	cbnz	w10, b265604 <JNI_OnUnload@@Base+0x115bc>
+ b265614:	91004296 	add	x22, x20, #0x10
+ b265618:	91004261 	add	x1, x19, #0x10
+ b26561c:	d10042a2 	sub	x2, x21, #0x10
