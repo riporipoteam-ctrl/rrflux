@@ -1,4 +1,4 @@
-name: Agent phone gotfix56 fix gotfix55 workflow yaml
+name: Agent phone gotfix56 yaml check
 
 on:
   push:
@@ -11,59 +11,45 @@ permissions:
   contents: write
 
 jobs:
-  fix:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           ref: agent/android-phone-patch
-      - name: Reindent literal smali lines inside gotfix55 yaml block scalar
+      - name: Check gotfix55 yaml
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import re
-          p = '.github/workflows/agent-phone-gotfix55.yml'
-          s = open(p).read()
-          lines = s.split('\n')
-          out = []
-          inside = False
-          changed = 0
-          for ln in lines:
-              if not inside and re.match(r"^ {10}(new_report|new_invoke|new_expired) = '''", ln):
-                  inside = True
-                  out.append(ln)
-                  if not ln.rstrip().endswith("'''"):
-                      continue
-              elif inside:
-                  if not ln.strip():
-                      out.append(ln)
-                  elif ln.startswith('          '):
-                      out.append(ln)
-                  else:
-                      out.append('          ' + ln)
-                      changed += 1
-                  if ln.rstrip().endswith("'''") and not ln.lstrip().startswith('new_'):
-                      inside = False
-              else:
-                  out.append(ln)
-          open(p, 'w').write('\n'.join(out))
-          print('reindented', changed)
+          mkdir -p diag/agent-yamlcheck
+          python3 - <<'PY' > diag/agent-yamlcheck/check.txt 2>&1 || true
+          import sys
           try:
               import yaml
-              yaml.safe_load(open(p).read())
-              print('yaml ok')
-          except ModuleNotFoundError:
-              print('yaml module missing, skip validate')
+              print('pyyaml ok')
+          except Exception as e:
+              print('no pyyaml', repr(e))
+              sys.exit(0)
+          for f in ['.github/workflows/agent-phone-gotfix54.yml', '.github/workflows/agent-phone-gotfix55.yml']:
+              try:
+                  yaml.safe_load(open(f).read())
+                  print(f, 'OK')
+              except Exception as e:
+                  print(f, 'ERR', type(e).__name__, str(e)[:2000])
+          raw = open('.github/workflows/agent-phone-gotfix55.yml').read()
+          print('literal-backslash-n count', raw.count('\\n'))
+          print('real lines', len(raw.split(chr(10))))
+          for i, ln in enumerate(raw.split(chr(10)), 1):
+              if len(ln) > 400:
+                  print('LONGLINE', i, len(ln), ln[:200])
           PY
-          git diff --stat
-      - name: Commit fixed workflow
+          cat diag/agent-yamlcheck/check.txt
+      - name: Commit check
+        if: always()
         run: |
-          set -euo pipefail
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add .github/workflows/agent-phone-gotfix55.yml
-          if git diff --cached --quiet; then echo no-change; exit 0; fi
-          git commit -m 'Fix gotfix55 workflow yaml indentation for signin smali patch'
+          git add -f diag/agent-yamlcheck || true
+          git commit -m 'Add gotfix55 yaml check report' || true
           git pull --rebase --autostash || true
           for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
