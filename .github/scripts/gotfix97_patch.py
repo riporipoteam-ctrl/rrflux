@@ -23,6 +23,12 @@ new_hook = r'''static bool fluxrec_path_exists(const char *path) { return access
 static void *fluxrec_hold_uri = nullptr;
 
 static bool fluxrec_http_rewrite(std::string &url) {
+    bool changed = false;
+    size_t vp = url.find("v=20260323.01");
+    if (vp != std::string::npos) {
+        url.replace(vp, 13, "v=20260323.14");
+        changed = true;
+    }
     if (use_configured_name_server(url)) {
         if (url.compare(0, 8, "https://") == 0) url.replace(0, 8, "http://");
         return true;
@@ -31,7 +37,7 @@ static bool fluxrec_http_rewrite(std::string &url) {
         url.replace(0, 8, "http://");
         return true;
     }
-    return false;
+    return changed;
 }
 
 void *hook_http_send(void *request, void *method) {
@@ -77,4 +83,4 @@ void *hook_http_send(void *request, void *method) {
 replace_between('static bool fluxrec_path_exists(const char *path)', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix101 http redirect for ripo workers')
+print('patched gotfix102 http redirect + version v=20260323.14')
