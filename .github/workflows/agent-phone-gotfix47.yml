@@ -1,0 +1,95 @@
+name: Agent phone gotfix47 inspect catalog and missing bundles
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-gotfix47.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot42-candidate
+          run-id: 50939330130
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Download original XAPK
+        run: |
+          set -euo pipefail
+          mkdir -p orig diag/unity-gotfix47 work
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          ls -laR xapksrc | head -40 > diag/unity-gotfix47/xapk-listing.txt
+          xapk=$(find xapksrc -type f -name '*.xapk' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          unzip -q -o $xapk '*.apk' -d orig
+          unzip -l $xapk | head -60 > diag/unity-gotfix47/xapk-inner.txt
+          rm -rf xapk.zip xapksrc
+      - name: Inspect catalogs and missing bundles
+        run: |
+          set -euo pipefail
+          out=diag/unity-gotfix47/inspect.txt
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          cp $apk candidate.apk
+          ls -l candidate.apk orig > diag/unity-gotfix47/orig-apks.txt
+          {
+            echo === candidate.apk bundles
+            unzip -l candidate.apk | grep -cE '\.bundle$' || true
+            echo === candidate.apk aa entries
+            unzip -l candidate.apk | grep -E 'assets/aa|catalog' | head -20 || true
+            echo === extract catalog files
+            mkdir -p work/cat
+            unzip -q -o orig/UnityStreamingAssetsPack.apk 'assets/aa/catalog.bin' 'assets/aa/catalog.hash' 'assets/aa/settings.json' 'assets/CustomAssetPacksData.json' -d work/cat || true
+            find work/cat -type f -exec ls -l {} + || true
+            echo === settings.json
+            cat work/cat/assets/aa/settings.json || true
+            echo
+            echo === catalog strings summary
+            strings work/cat/assets/aa/catalog.bin > work/catalog.str || true
+            wc -l work/catalog.str
+            echo -- has e21aa
+            grep -c e21aa9a7911a182c9e75c417d5477bbe work/catalog.str || true
+            echo -- context e21aa
+            grep -n -m3 -C4 e21aa9a7911a182c9e75c417d5477bbe work/catalog.str || true
+            echo -- urls in catalog
+            grep -oE 'https?://[^ ]+' work/catalog.str | sort -u | head -40 || true
+            echo -- bundle names wanted by catalog
+            grep -oE '[0-9a-f]{32}\.bundle' work/catalog.str | sort -u > work/want.txt || true
+            wc -l work/want.txt
+            unzip -l orig/UnityStreamingAssetsPack.apk | awk '{print $4}' | grep bundle$ | sed 's#.*/##' | sort -u > work/have.txt || true
+            wc -l work/have.txt
+            comm -23 work/want.txt work/have.txt > work/missing.txt || true
+            echo -- missing count
+            wc -l work/missing.txt
+            echo -- missing list
+            cat work/missing.txt || true
+            echo === CustomAssetPacksData.json
+            head -c 4000 work/cat/assets/CustomAssetPacksData.json || true
+            echo
+            echo === CustomAssetPacks grep e21aa
+            grep -o 'e21aa[0-9a-f]*' work/cat/assets/CustomAssetPacksData.json | head || true
+            echo === catalog non-hash strings sample
+            grep -vE '^[0-9a-f]{32}\.bundle$' work/catalog.str | head -80 || true
+          } > $out 2>&1 || true
+          tail -c 12000 $out
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f diag/unity-gotfix47 || true
+          git commit -m 'Add gotfix47 catalog inspect report' || true
+          git pull --rebase --autostash || true
+          for i in 1 2 3; do git push && break; sleep 2; git pull --rebase --autostash || true; done
