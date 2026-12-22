@@ -1,7 +1,7 @@
-config: {"observe_shots": 1, "observe_interval": 2, "actions": [{"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 252}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 324}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 916, "y": 590}, {"do": "sleep", "seconds": 20}, {"do": "shot", "tag": "home0"}, {"do": "tap_word", "word": "CONTINUE CREATING ACCOUNT", "fallback_x": 430, "fallback_y": 447}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "step1"}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "step2"}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "step3"}], "after_actions_sleep": 2, "tail_shots": 2, "tail_interval": 6}
-pid=4813
-OCR[0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@713,423 | password@799,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
-LINESBOX[0]: Login@697,113 | @ Username@747,215 | Password@735,298 | Remember password@827,369 | Forgot password@764,422 | Create an account@771,474
+config: {"observe_shots": 1, "observe_interval": 2, "actions": [{"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 252}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 324}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 916, "y": 590}, {"do": "sleep", "seconds": 20}, {"do": "shot", "tag": "home0"}, {"do": "tap_word", "word": "CONTINUE CREATING ACCOUNT", "fallback_x": 915, "fallback_y": 513}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "step1"}, {"do": "tap", "x": 1212, "y": 583}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "n1"}, {"do": "tap", "x": 1212, "y": 583}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "n2"}, {"do": "tap", "x": 1212, "y": 583}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "n3"}, {"do": "tap", "x": 1212, "y": 583}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "n4"}, {"do": "tap", "x": 1212, "y": 583}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "n5"}], "after_actions_sleep": 2, "tail_shots": 2, "tail_interval": 6}
+pid=4809
+OCR[0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@712,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+LINESBOX[0]: Login@697,113 | @ Username@747,215 | Password@735,298 | Remember password@827,369 | Forgot password@763,422 | Create an account@771,474
 LINES[0]: psm6: Login | @ Username | Password | Remember password | Forgot password | Create an account || psm3: @ Username | Password | Remember password | Forgot password | Create an account
 TAP 760,214
 TYPE fluxrec193
@@ -10,23 +10,37 @@ TAP 735,298
 TYPE fluxrec1234
 TAP 1104,324
 TAP 916,590
-OCR[home0]: \/@324,245 | ome@905,342 | |@1018,339 | L@1024,332
-LINESBOX[home0]: ‘ oe@704,176 | [ Welcome back!@701,320 | pe com@670,391 | tia) English v@910,422 | CONTINUE CREATING ACCOUNT@915,513
-LINES[home0]: psm6: ‘ oe | [ Welcome back! | pe is com | = tia) English v | CONTINUE CREATING ACCOUNT || psm3: 
+OCR[home0]: 5)@324,182 | m@906,343 | t@958,339 | ck@1018,339 | E@797,427 | v@1104,421 | f@277,450 | i@392,448
+LINESBOX[home0]: 9 oe@693,176 | 7 Welcome back@656,341 | Englis Vv@955,420 | ) wa@559,448 | CONTINUE CREATING ACCOUNT@915,513
+LINES[home0]: psm6: 9 oe | 7 Welcome back | BA} Englis Vv | e ) wa | CONTINUE CREATING ACCOUNT || psm3: for | Bj Enlis v | CONTINUE CREATING ACCOUNT
 TAP 915,513
-OCR[step1]: a@1009,68 | So@1005,89 | Skin@941,152 | Tone@1003,153 | Modify@688,514 | GD)@516,583 | nary@662,583 | |@1212,583
-LINESBOX[step1]: \ ves@737,270 | Modify@688,514 | Modity button to access more customization features!@872,577
-LINES[step1]: psm6: o[o]]ey= | \ Oe, ves | Ys | Modify | (D) Tepthe Modity button to access more customization features! || psm3: 
-OCR[step2]: Skin@933,152 | Tone@1011,155 | V7Oe@1046,287 | Y@687,354
-LINESBOX[step2]: j | Y vO”@670,349 | n @@875,430 | |@1213,569
-LINES[step2]: psm6: c 7086E | j | Y vO” | n @ | [Cwm waieoiannaeacna | || psm3: Lie | ; | OF Ota | Skin Tone
-OCR[step3]: So@1005,89 | a@1009,68 | O@229,119 | Skin@941,152 | Tone@1003,153 | Modify@688,514 | ptm@593,583 | tao@723,583 | |@1212,583
-LINESBOX[step3]: rev@1046,291 | wi@160,410 | Modify@688,514 | Dep the Mosity button to access more customization features!@799,577
-LINES[step3]: psm6: 2S. OfoOtswiecle | aA O, rev | wi ‘7 | Modify | Dep the Mosity button to access more customization features! || psm3: 
-OCR[a0]: a@1009,68 | So@1005,89 | Oo@232,117 | Skin@941,152 | Tone@1003,153 | ®@687,257 | Modify@688,514
-LINESBOX[a0]: 9. it & &@647,117 | |@166,321 | Modify@688,514 | torre oaty features |@900,582
-LINES[a0]: psm6: 9. it ti & & | | eo, ~e# | i) G | Modify | WD torre oaty outontoaccassmore customization features | || psm3: 
-OCR[a1]: So@1005,89 | a@1009,68 | OD@250,124 | Skin@941,152 | Tone@1003,153 | Modify@688,514
-LINESBOX[a1]: Cj to} & tS &@915,76 | OG@322,396 | Modify@688,514 | OD woaty |@867,583
-LINES[a1]: psm6: } Cj to} & tS & | ja\ eo, res | Y OG C | Modify | OD reve woaty eaten accessmorecutomzatontemues! | || psm3: 
-pid_end=4813
+OCR[step1]: cd@870,76 | Skin@940,152 | Tone@1004,153 | Y«@878,373 | ‘y@371,594
+LINESBOX[step1]: 5@240,175 | a ¥@492,369 | Modify@1047,509
+LINES[step1]: psm6: 5 O@Oisiecle | a ¥ ‘3° | f Modify | oe) eee || psm3: 
+TAP 1212,583
+OCR[n1]: So@1005,89 | a@1009,68 | Skin@940,152 | Tone@1004,153 | J@268,189 | Modify@1047,514 | |@321,492 | GE)@516,583 | enim@590,583 | wan@726,583 | te@769,583 | |@1212,583
+LINESBOX[n1]: 9@265,189 | va ¥@499,369 | Modify@1047,509 | »\ : to access more features! |@667,579 | Es@221,611
+LINES[n1]: psm6: 9 Sid ey te | va ¥ ‘3° | Modify | »\ : BD Teptme modi buton to access more customization features! | | Es || psm3: 
+TAP 1212,583
+OCR[n2]: cd@870,76 | Ski@932,155 | one@1011,155 | V7Oe@1046,287 | ¥@687,369
+LINESBOX[n2]: 0 Oi ka &@646,158 | t= |@227,612
+LINES[n2]: psm6: 0 Oi ka G3 & | T2.@u | t= | || psm3: Lie | OF Oh | Skin Tone
+TAP 1212,583
+OCR[n3]: So@1005,89 | a@1009,68 | Skin@940,152 | Tone@1004,153 | Modify@1047,514 | |)@516,583 | enim@590,583 | meaty@662,583 | te@769,583 | |@1212,583
+LINESBOX[n3]: a Skin Tone@613,186 | ¥ x Fy@878,369 | | We@689,457 | >» modity button to access more features! |@691,579
+LINES[n3]: psm6: Sid ey te | a Skin Tone | %! | : ¥ x Fy | | We | >» i, BH) teptme modity button to access more customization features! | || psm3: 
+TAP 1212,583
+OCR[n4]: a@1009,68 | So@1005,89 | Skin@940,152 | Tone@1004,153 | Modify@1047,514 | r@124,616
+LINESBOX[n4]: SC] i} &@915,77 | ¥@681,369 | Modify@1047,509
+LINES[n4]: psm6: : SC] i} yy tS & | om ¥ ‘3° | Modify | .-) =ao-—— || psm3: 
+TAP 1212,583
+OCR[n5]: So@1005,89 | a@1009,68 | Skin@940,152 | Tone@1004,153 | J@244,183 | ¥@681,369 | GE)@516,583 | enim@590,583 | te@769,583 | |@1212,583 | y@161,624
+LINESBOX[n5]: 5 Sis ty &@662,153 | J, woaty |@690,519
+LINES[n5]: psm6: 5 Sis ty GS & | J, tev woaty butt accessmorecutomzaton tenures! | || psm3: 
+OCR[a0]: a@1009,68 | Y@726,77 | So@1005,89 | Skin@940,152 | Tone@1004,153 | Modify@1047,514 | q@344,606 | GE)@516,583 | |@1212,583
+LINESBOX[a0]: ? Sic} ts &@653,153 | a ¥@494,369 | Modify@1047,509 | 4@257,608
+LINES[a0]: psm6: ? Sic} ty) ts & | a ¥ ‘3° | Modify | 4 || psm3: 
+OCR[a1]: So@1005,89 | a@1009,68 | Si@769,77 | J@248,198 | ¥@681,369 | |)@516,583 | enim@590,583 | aon@728,583 | te@769,583 | |@1212,583 | yi@95,628 | j@327,631
+LINESBOX[a1]: Modify@1047,510 | |@334,631
+LINES[a1]: psm6: OO alela | Modify | a | || psm3: 
+pid_end=4809
