@@ -1,0 +1,48 @@
+name: Agent phone gotfix133 wire
+
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-133.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+          fetch-depth: 0
+      - name: Wire gotfix133 patch into gotfix132 workflow
+        run: |
+          python3 - <<'PY'
+          p = '.github/workflows/agent-phone-gotfix132.yml'
+          s = open(p).read()
+          old = 'python3 .github/scripts/gotfix131_pack.py'
+          new = old + '\n          python3 .github/scripts/gotfix133_pack.py'
+          if 'gotfix133_pack.py' in s:
+              print('already wired')
+          else:
+              assert old in s, 'anchor missing'
+              open(p, 'w').write(s.replace(old, new, 1))
+              print('wired')
+          PY
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then echo "nothing to commit"; exit 0; fi
+          git config user.name "riporipoteam-ctrl"
+          git config user.email "ripo.ripoteam@gmail.com"
+          git add .github/workflows/agent-phone-gotfix132.yml
+          git commit -m "gotfix133: pack patch extracts bundles from every installed apk split"
+          for i in 1 2 3; do
+            git push origin HEAD:agent/android-phone-patch && break
+            sleep 3
+            git pull --rebase --autostash origin agent/android-phone-patch || true
+          done
