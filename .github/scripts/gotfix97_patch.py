@@ -72,7 +72,7 @@ void *hook_http_send(void *request, void *method) {
                         void *newstr = api.runtime_invoke(uri_to_string, new_uri, nullptr, &exception);
                         std::string check = exception ? std::string("<exc>") : read_ascii_uri(newstr);
                         LOGI("fluxrec: new uri tostring=[%s] exc=%p", check.c_str(), exception);
-                        api.field_set_value(request, uri_field, &new_uri);
+                        api.field_set_value(request, uri_field, new_uri);
                         void *back = nullptr;
                         api.field_get_value(request, uri_field, &back);
                         LOGI("redirected name server to %s newuri=%p field_back=%p match=%d", FLUXREC_SERVER_HOST, new_uri, back, back == new_uri ? 1 : 0);
@@ -91,4 +91,4 @@ void *hook_http_send(void *request, void *method) {
 replace_between('static bool fluxrec_path_exists(const char *path)', 'using PhotonFactory', new_hook)
 
 open(p, 'w').write(s)
-print('patched gotfix97 diagnostics hook')
+print('patched gotfix98 fixed field_set_value ref arg')
