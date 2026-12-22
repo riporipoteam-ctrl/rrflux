@@ -1,0 +1,653 @@
+=== orig apks ===
+total 2353200
+-rw-rw-rw- 1 runner runner 1786208365 Jun 13  2026 UnityDataAssetPack.apk
+-rw-rw-rw- 1 runner runner  449156424 Jun 13  2026 UnityStreamingAssetsPack.apk
+-rw-rw-rw- 1 runner runner   41707077 Jun 13  2026 com.AgainstGravity.RecRoom.apk
+-rw-rw-rw- 1 runner runner  132585676 Jun 13  2026 config.arm64_v8a.apk
+
+=== UnityDataAssetPack.apk ===
+1785508426                     12545 files
+--- total entries: 12545
+--- top dirs:
+  12540 assets/bin
+      1 stamp-cert-sha256/
+      1 META-INF/MANIFEST.MF
+      1 META-INF/BNDLTOOL.SF
+      1 META-INF/BNDLTOOL.RSA
+      1 AndroidManifest.xml/
+--- ext histogram:
+  10107 (none)
+   1288 resource
+    170 split1
+    170 split0
+    131 split2
+    102 split3
+     84 split4
+     74 split5
+     60 split6
+     54 split7
+     50 split8
+     38 split9
+     32 split10
+     27 split11
+     23 assets
+     21 split12
+     17 split13
+     14 split14
+     12 split15
+     10 split16
+--- first 30 entries:
+AndroidManifest.xml
+assets/bin/Data/00000000000000000000000000000000
+assets/bin/Data/0000000000000000f000000000000000
+assets/bin/Data/0003e3856bb946949b2cece2bdb0da50
+assets/bin/Data/000d6b5c9b618344eb0d4231b3fd2120
+assets/bin/Data/000d6b5c9b618344eb0d4231b3fd2120.resource
+assets/bin/Data/000d9e6c0645a61439f1a40e8956291c
+assets/bin/Data/000e533ada1133b4684697db04e1202c
+assets/bin/Data/0013af5fb8e0b784c9eb65e59ce43657
+assets/bin/Data/0013af5fb8e0b784c9eb65e59ce43657.resource
+assets/bin/Data/001eabaf0060be741a4580e89154d0ba
+assets/bin/Data/00203bc285eee1949bba54824bd30b35
+assets/bin/Data/0025e0f9f3eb764428ffed427c9ce71a
+assets/bin/Data/0025e0f9f3eb764428ffed427c9ce71a.resource
+assets/bin/Data/002b073c9c576744c81cc5a1d8d9ba22
+assets/bin/Data/002b626f34107514583dfe2f1f294eb2
+assets/bin/Data/003a47892c04907449b19c848ed03bfa
+assets/bin/Data/0045a6fce3e47454a847a09c45f13489
+assets/bin/Data/0047403f611ae504ba5bfec4ab62da33
+assets/bin/Data/004c3c154799c974dbd158d8e2c946e9
+assets/bin/Data/004f371572fa2c549902da69f91b7565
+assets/bin/Data/0051dbdb160238a46b7cef604d6bf1b5
+assets/bin/Data/0053afdd63e3edf40845d54cf9814416
+assets/bin/Data/0056c43756c60484a9a658cbf1f950e9
+assets/bin/Data/005ea00e1ec79af48901c49e54b9a329
+assets/bin/Data/0064c6d8a123fea43abdd801b9dc804f
+assets/bin/Data/0065cf17465a45c418f04c5337715a23
+assets/bin/Data/006836f5c1b970944b6c74d8c2be2c17
+assets/bin/Data/00723ccededabb74fa673b4cf0b3b002
+assets/bin/Data/00759923ec3764742af2b78d89d9b12f
+--- entries matching .bundle (count):
+0
+--- sample .bundle entries:
+--- entries matching aa:
+--- contains missing hashes:
+
+=== UnityStreamingAssetsPack.apk ===
+449054011                     1411 files
+--- total entries: 1411
+--- top dirs:
+   1387 assets/aa
+     13 assets/SteamVR
+      2 assets/Videos
+      1 stamp-cert-sha256/
+      1 assets/google-services-desktop.json
+      1 assets/Paintball
+      1 assets/Packaging
+      1 assets/CustomAssetPacksData.json
+      1 META-INF/MANIFEST.MF
+      1 META-INF/BNDLTOOL.SF
+      1 META-INF/BNDLTOOL.RSA
+      1 AndroidManifest.xml/
+--- ext histogram:
+   1383 bundle
+     16 json
+      3 mp4
+      2 xml
+      1 txt
+      1 sf
+      1 rsa
+      1 mf
+      1 hash
+      1 bin
+      1 (none)
+--- first 30 entries:
+AndroidManifest.xml
+assets/CustomAssetPacksData.json
+assets/Packaging/Config.txt
+assets/Paintball/DriveIn/Paintball_Drive_In_Classic_Movies_Full.mp4
+assets/SteamVR/actions.json
+assets/SteamVR/binding_holographic_hmd.json
+assets/SteamVR/binding_index_hmd.json
+assets/SteamVR/binding_rift.json
+assets/SteamVR/binding_vive.json
+assets/SteamVR/binding_vive_cosmos.json
+assets/SteamVR/binding_vive_pro.json
+assets/SteamVR/binding_vive_tracker_camera.json
+assets/SteamVR/bindings_holographic_controller.json
+assets/SteamVR/bindings_knuckles.json
+assets/SteamVR/bindings_oculus_touch.json
+assets/SteamVR/bindings_vive_controller.json
+assets/SteamVR/bindings_vive_cosmos_controller.json
+assets/Videos/HYPERSPACE jump_MP4.mp4
+assets/Videos/jumbodome approach_MP4.mp4
+assets/aa/AddressablesLink/link.xml
+assets/aa/Android/00230771f06753bea70ca79f99d39ec6.bundle
+assets/aa/Android/002d16a74dfca8d1de4470420d772c99.bundle
+assets/aa/Android/0036ae893551c35c1690f8c942380cdc.bundle
+assets/aa/Android/00866c360558cdadcb2b9d2649d3ca88.bundle
+assets/aa/Android/0086ec4e81c779abdbf39064f081d2dd.bundle
+assets/aa/Android/00b726373740e0ab6f7d3e794c714c60.bundle
+assets/aa/Android/00c01b3bcdc67c159fcc7ae006d42ecb.bundle
+assets/aa/Android/00e46d906adef52b640e8444c184c708.bundle
+assets/aa/Android/010d14810bac34f08ed59c8391f7d22c.bundle
+assets/aa/Android/012542fd117f8b5227c381444971ce33.bundle
+--- entries matching .bundle (count):
+1383
+--- sample .bundle entries:
+assets/aa/Android/00230771f06753bea70ca79f99d39ec6.bundle
+assets/aa/Android/002d16a74dfca8d1de4470420d772c99.bundle
+assets/aa/Android/0036ae893551c35c1690f8c942380cdc.bundle
+assets/aa/Android/00866c360558cdadcb2b9d2649d3ca88.bundle
+assets/aa/Android/0086ec4e81c779abdbf39064f081d2dd.bundle
+assets/aa/Android/00b726373740e0ab6f7d3e794c714c60.bundle
+assets/aa/Android/00c01b3bcdc67c159fcc7ae006d42ecb.bundle
+assets/aa/Android/00e46d906adef52b640e8444c184c708.bundle
+assets/aa/Android/010d14810bac34f08ed59c8391f7d22c.bundle
+assets/aa/Android/012542fd117f8b5227c381444971ce33.bundle
+assets/aa/Android/012e252a4b12605a3aaa4efa2eb24863.bundle
+assets/aa/Android/01711dc824cf66a52ec5d6962f3fd219.bundle
+grep: write error: Broken pipe
+--- entries matching aa:
+assets/aa/AddressablesLink/link.xml
+assets/aa/Android/00230771f06753bea70ca79f99d39ec6.bundle
+assets/aa/Android/002d16a74dfca8d1de4470420d772c99.bundle
+assets/aa/Android/0036ae893551c35c1690f8c942380cdc.bundle
+assets/aa/Android/00866c360558cdadcb2b9d2649d3ca88.bundle
+assets/aa/Android/0086ec4e81c779abdbf39064f081d2dd.bundle
+assets/aa/Android/00b726373740e0ab6f7d3e794c714c60.bundle
+assets/aa/Android/00c01b3bcdc67c159fcc7ae006d42ecb.bundle
+assets/aa/Android/00e46d906adef52b640e8444c184c708.bundle
+assets/aa/Android/010d14810bac34f08ed59c8391f7d22c.bundle
+assets/aa/Android/012542fd117f8b5227c381444971ce33.bundle
+assets/aa/Android/012e252a4b12605a3aaa4efa2eb24863.bundle
+assets/aa/Android/01711dc824cf66a52ec5d6962f3fd219.bundle
+assets/aa/Android/0176a2fc38351f041fa3ea6ae21dd01a.bundle
+assets/aa/Android/01ca9b3bcd19980565391bdf78b6e125.bundle
+assets/aa/Android/02255d505a9b1a7c16d5dc7483069fac.bundle
+assets/aa/Android/0258cee65087d901440415638fad5923.bundle
+assets/aa/Android/025afe7099e70005ee5b1224ea41c304.bundle
+assets/aa/Android/027a6bfa4a7b5a22dcecaee84c51f92e.bundle
+assets/aa/Android/029d54b5d3c9b5b31479abd5a53f5b33.bundle
+grep: write error: Broken pipe
+--- contains missing hashes:
+
+=== candidate base apk ===
+-rw-r--r-- 1 runner runner 1453306363 Dec 22 07:45 candidate.apk
+--- total entries: 14220
+--- assets/ entries: 13996
+--- top dirs:
+  12565 assets/bin/Data
+   1383 assets/aa/Android
+      2 okhttp3/internal/publicsuffix
+      1 review.properties//
+      1 resources.arsc//
+      1 res/xml/splits0.xml
+      1 res/xml/provider_paths.xml
+      1 res/xml/com_android_billingclient_phenotype.xml
+      1 res/raw/keep_cronet_api.xml
+      1 res/raw/firebase_common_keep.xml
+      1 res/raw/com_android_billingclient_registration_info.binarypb
+      1 res/raw/com_android_billingclient_heterodyne_info
+      1 res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png
+      1 res/mipmap-xxxhdpi-v4/ic_launcher_background.png
+      1 res/mipmap-xxxhdpi-v4/app_icon_round.png
+      1 res/mipmap-xxxhdpi-v4/app_icon.png
+      1 res/mipmap-xxhdpi-v4/ic_launcher_foreground.png
+      1 res/mipmap-xxhdpi-v4/ic_launcher_background.png
+      1 res/mipmap-xxhdpi-v4/app_icon_round.png
+      1 res/mipmap-xxhdpi-v4/app_icon.png
+--- json entries:
+assets/CustomAssetPacksData.json
+assets/google-services-desktop.json
+assets/aa/settings.json
+assets/bin/Data/RuntimeInitializeOnLoads.json
+assets/bin/Data/ScriptingAssemblies.json
+assets/SteamVR/actions.json
+assets/SteamVR/binding_holographic_hmd.json
+assets/SteamVR/binding_index_hmd.json
+assets/SteamVR/binding_rift.json
+assets/SteamVR/binding_vive.json
+assets/SteamVR/binding_vive_cosmos.json
+assets/SteamVR/binding_vive_pro.json
+assets/SteamVR/binding_vive_tracker_camera.json
+assets/SteamVR/bindings_holographic_controller.json
+assets/SteamVR/bindings_knuckles.json
+assets/SteamVR/bindings_oculus_touch.json
+assets/SteamVR/bindings_vive_controller.json
+assets/SteamVR/bindings_vive_cosmos_controller.json
+--- catalog/settings/hash entries:
+assets/aa/catalog.bin
+assets/aa/catalog.hash
+assets/aa/settings.json
+assets/aa/AddressablesLink/link.xml
+--- aa entries:
+assets/aa/catalog.bin
+assets/aa/catalog.hash
+assets/aa/settings.json
+assets/aa/AddressablesLink/link.xml
+assets/aa/Android/00230771f06753bea70ca79f99d39ec6.bundle
+assets/aa/Android/002d16a74dfca8d1de4470420d772c99.bundle
+assets/aa/Android/0036ae893551c35c1690f8c942380cdc.bundle
+assets/aa/Android/00866c360558cdadcb2b9d2649d3ca88.bundle
+assets/aa/Android/0086ec4e81c779abdbf39064f081d2dd.bundle
+assets/aa/Android/00b726373740e0ab6f7d3e794c714c60.bundle
+assets/aa/Android/00c01b3bcdc67c159fcc7ae006d42ecb.bundle
+assets/aa/Android/00e46d906adef52b640e8444c184c708.bundle
+assets/aa/Android/010d14810bac34f08ed59c8391f7d22c.bundle
+assets/aa/Android/012542fd117f8b5227c381444971ce33.bundle
+assets/aa/Android/012e252a4b12605a3aaa4efa2eb24863.bundle
+assets/aa/Android/01711dc824cf66a52ec5d6962f3fd219.bundle
+assets/aa/Android/0176a2fc38351f041fa3ea6ae21dd01a.bundle
+assets/aa/Android/01ca9b3bcd19980565391bdf78b6e125.bundle
+assets/aa/Android/02255d505a9b1a7c16d5dc7483069fac.bundle
+assets/aa/Android/0258cee65087d901440415638fad5923.bundle
+assets/aa/Android/025afe7099e70005ee5b1224ea41c304.bundle
+assets/aa/Android/027a6bfa4a7b5a22dcecaee84c51f92e.bundle
+assets/aa/Android/029d54b5d3c9b5b31479abd5a53f5b33.bundle
+assets/aa/Android/02ca9ce664a28aa47c1b12124744a1a5.bundle
+assets/aa/Android/02ee566d493ce9264a983a191de7f8a5.bundle
+assets/aa/Android/031e93aabd1ea2219c869a08d090d2c3.bundle
+assets/aa/Android/03959d8ae279f9229738cb06629c5232.bundle
+assets/aa/Android/03d37b343999ea76306f12064caa2b28.bundle
+assets/aa/Android/040d4e8e2e7c299f20a7c05fcdc42d7f.bundle
+assets/aa/Android/04b4c83658e719dc396a4e66665bf555.bundle
+assets/aa/Android/04eceace3c8bb92ee27accaad954315b.bundle
+assets/aa/Android/054c88e356116b4dd8a3c7eef6ce52ed.bundle
+assets/aa/Android/0552ff828181c493f26a7e2aed1e9412.bundle
+assets/aa/Android/056ea358476dda1486b5728c1ae0c35a.bundle
+assets/aa/Android/059acbe51ffe098e75aa43a7eb35ae6e.bundle
+assets/aa/Android/05b4359b93915ffc33f96f990d32e23f.bundle
+assets/aa/Android/06238e70c14666638ecf26f216f9fa97.bundle
+assets/aa/Android/0630a996731d6f689805334cad44e5b8.bundle
+assets/aa/Android/063b6b6653aa642616fd21d3d4701899.bundle
+assets/aa/Android/068a154089509b110c3d482696e42adc.bundle
+grep: write error: Broken pipe
+--- missing hashes in base listing:
+--- extracted candidate assets count: 13996
+82576471 /tmp/cat/assets/aa/Android/43ea1176ca25c0333547813ec3298808.bundle
+37856436 /tmp/cat/assets/aa/Android/5c91ea11b5d1563aae878dd8be401e34.bundle
+31637236 /tmp/cat/assets/aa/Android/85515de19d04f3c4dfe704e6f02046e3.bundle
+27926432 /tmp/cat/assets/bin/Data/sharedassets30.resource
+21371396 /tmp/cat/assets/aa/Android/1df8e0efac4f496ebc58d7e6f86480c3.bundle
+14678752 /tmp/cat/assets/bin/Data/sharedassets77.resource
+12835442 /tmp/cat/assets/Paintball/DriveIn/Paintball_Drive_In_Classic_Movies_Full.mp4
+11679376 /tmp/cat/assets/bin/Data/cca9d79d12c0b624e8c2abac48d21125
+11314723 /tmp/cat/assets/aa/Android/f124b399caea956fb2ae85b8413c07d2.bundle
+10811890 /tmp/cat/assets/aa/Android/b1a0b840467d50b0fbe1fbc1413be7b7.bundle
+10759136 /tmp/cat/assets/bin/Data/sharedassets59.resource
+10609160 /tmp/cat/assets/bin/Data/00000000000000000000000000000000
+9349140 /tmp/cat/assets/bin/Data/globalgamemanagers
+9339584 /tmp/cat/assets/bin/Data/sharedassets107.resource
+9146240 /tmp/cat/assets/aa/Android/18ef1d8f9bbcd55ad98f5cf5c94cae8a.bundle
+9144288 /tmp/cat/assets/bin/Data/db69b81a39109544a97480a540cec8ba.resource
+7984244 /tmp/cat/assets/aa/Android/ab1d5a1da53bda0f5c830ecba17ff7aa.bundle
+7736992 /tmp/cat/assets/bin/Data/sharedassets69.resource
+7607936 /tmp/cat/assets/bin/Data/sharedassets104.resource
+7478240 /tmp/cat/assets/bin/Data/sharedassets72.resource
+7234240 /tmp/cat/assets/bin/Data/sharedassets63.resource
+6625021 /tmp/cat/assets/aa/Android/c5e8887bc7055995a274521e80f660e1.bundle
+6623008 /tmp/cat/assets/bin/Data/027cb452823dec848ac7031d029e429e.resource
+6582304 /tmp/cat/assets/bin/Data/sharedassets54.resource
+6579168 /tmp/cat/assets/bin/Data/sharedassets76.resource
+6286656 /tmp/cat/assets/bin/Data/sharedassets81.resource
+6207380 /tmp/cat/assets/aa/Android/6d3223da354de646ab79d5660dcac9d2.bundle
+5912896 /tmp/cat/assets/bin/Data/sharedassets80.resource
+5707136 /tmp/cat/assets/bin/Data/sharedassets56.resource
+5650624 /tmp/cat/assets/bin/Data/sharedassets103.resource
+--- candidate json contents (first 8 under 200k):
+== /tmp/cat/assets/google-services-desktop.json
+{
+  "project_info": {
+    "project_number": "997942811044",
+    "project_id": "recroom-22803",
+    "storage_bucket": "recroom-22803.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:997942811044:android:2371880089d14069464931",
+        "android_client_info": {
+          "package_name": "com.AgainstGravity.RecRoom"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "FB_CLIENT3_PLACEHOLDER",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "FB_API_PLACEHOLDER"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "FB_CLIENT3_PLACEHOLDER",
+              "client_type": 3
+            },
+            {
+              "client_id": "FB_CLIENT2_PLACEHOLDER",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.AgainstGravity.RecRoomBeta"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
+== /tmp/cat/assets/SteamVR/bindings_oculus_touch.json
+{
+   "action_manifest_version" : 0,
+   "alias_info" : {},
+   "app_key" : "steam.app.471710",
+   "bindings" : {
+      "/actions/default" : {
+         "chords" : [],
+         "haptics" : [
+            {
+               "output" : "/actions/default/out/mainhaptic",
+               "path" : "/user/hand/left/output/haptic"
+            },
+            {
+               "output" : "/actions/default/out/mainhaptic",
+               "path" : "/user/hand/right/output/haptic"
+            }
+         ],
+         "poses" : [
+            {
+               "output" : "/actions/default/in/pose",
+               "path" : "/user/hand/left/pose/raw"
+            },
+            {
+               "output" : "/actions/default/in/pose",
+               "path" : "/user/hand/right/pose/raw"
+            }
+         ],
+         "skeleton" : [
+            {
+               "output" : "/actions/default/in/skeletonlefthand",
+               "path" : "/user/hand/left/input/skeleton/left"
+            },
+            {
+               "output" : "/actions/default/in/skeletonrighthand",
+               "path" : "/user/hand/right/input/skeleton/right"
+            }
+         ],
+         "sources" : [
+            {
+               "inputs" : {
+                  "click" : {
+                     "output" : "/actions/default/in/sprint"
+                  },
+                  "position" : {
+                     "output" : "/actions/default/in/walk"
+                  }
+               },
+  
+== /tmp/cat/assets/SteamVR/actions.json
+{
+  "actions": [
+    {
+      "name": "/actions/default/in/Pose",
+      "type": "pose"
+    },
+    {
+      "name": "/actions/default/in/SkeletonLeftHand",
+      "type": "skeleton",
+      "skeleton": "/skeleton/hand/left"
+    },
+    {
+      "name": "/actions/default/in/SkeletonRightHand",
+      "type": "skeleton",
+      "skeleton": "/skeleton/hand/right"
+    },
+    {
+      "name": "/actions/default/in/HeadsetOnHead",
+      "type": "boolean",
+      "requirement": "optional"
+    },
+    {
+      "name": "/actions/default/in/Menu",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/default/in/Walk",
+      "type": "vector2"
+    },
+    {
+      "name": "/actions/default/in/Teleport",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/default/in/Pickup",
+      "type": "vector1"
+    },
+    {
+      "name": "/actions/default/in/Trigger",
+      "type": "vector1"
+    },
+    {
+      "name": "/actions/default/in/Sprint",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/default/in/Slide",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/default/in/PushToTalk",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/default/in/SmoothRotate",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/default/in/Rotate",
+      "type": "vector2"
+    },
+    {
+      "name": "/actions/default/in/SwipeRotate",
+      "type": "vector2",
+      "requirement": "optional"
+    },
+    {
+      "n
+== /tmp/cat/assets/SteamVR/binding_vive_tracker_camera.json
+{
+  "bindings": {
+    "/actions/mixedreality": {
+      "chords": [],
+      "poses": [],
+      "haptics": [],
+      "sources": [],
+      "skeleton": []
+    }
+  },
+  "controller_type": "vive_tracker_camera",
+  "description": "",
+  "name": "tracker_forcamera"
+}
+== /tmp/cat/assets/SteamVR/binding_index_hmd.json
+{
+  "alias_info": {},
+  "bindings": {
+    "/actions/default": {
+      "chords": [],
+      "haptics": [],
+      "poses": [],
+      "skeleton": [],
+      "sources": [
+        {
+          "inputs": {
+            "click": {
+              "output": "/actions/default/in/headsetonhead"
+            }
+          },
+          "mode": "button",
+          "path": "/user/head/proximity"
+        }
+      ]
+    }
+  },
+  "controller_type": "indexhmd",
+  "description": "",
+  "name": "index hmd defaults",
+  "options": {},
+  "simulated_actions": []
+}
+
+== /tmp/cat/assets/SteamVR/binding_vive.json
+{
+   "alias_info" : {},
+   "bindings" : {
+      "/actions/default" : {
+         "chords" : [],
+         "haptics" : [],
+         "poses" : [],
+         "skeleton" : [],
+         "sources" : [
+            {
+               "inputs" : {
+                  "click" : {
+                     "output" : "/actions/default/in/headsetonhead"
+                  }
+               },
+               "mode" : "button",
+               "path" : "/user/head/proximity"
+            }
+         ]
+      }
+   },
+   "controller_type" : "vive",
+   "description" : "",
+   "name" : "vive defaults",
+   "options" : {},
+   "simulated_actions" : []
+}
+
+== /tmp/cat/assets/SteamVR/binding_vive_pro.json
+{
+   "alias_info" : {},
+   "bindings" : {
+      "/actions/default" : {
+         "chords" : [],
+         "haptics" : [],
+         "poses" : [],
+         "skeleton" : [],
+         "sources" : [
+            {
+               "inputs" : {
+                  "click" : {
+                     "output" : "/actions/default/in/headsetonhead"
+                  }
+               },
+               "mode" : "button",
+               "path" : "/user/head/proximity"
+            }
+         ]
+      }
+   },
+   "controller_type" : "vive_pro",
+   "description" : "",
+   "name" : "vive_pro defaults",
+   "options" : {},
+   "simulated_actions" : []
+}
+
+== /tmp/cat/assets/SteamVR/binding_holographic_hmd.json
+{
+   "alias_info" : {},
+   "bindings" : {
+      "/actions/default" : {
+         "chords" : [],
+         "haptics" : [],
+         "poses" : [],
+         "skeleton" : [],
+         "sources" : [
+            {
+               "inputs" : {
+                  "click" : {
+                     "output" : "/actions/default/in/headsetonhead"
+                  }
+               },
+               "mode" : "button",
+               "path" : "/user/head/proximity"
+            }
+         ]
+      }
+   },
+   "controller_type" : "holographic_hmd",
+   "description" : "",
+   "name" : "holographic_hmd defaults",
+   "options" : {},
+   "simulated_actions" : []
+}
+
+--- streaming assets extracted: 1406
+--- streaming top files by size:
+82576471 /tmp/ss/assets/aa/Android/43ea1176ca25c0333547813ec3298808.bundle
+37856436 /tmp/ss/assets/aa/Android/5c91ea11b5d1563aae878dd8be401e34.bundle
+31637236 /tmp/ss/assets/aa/Android/85515de19d04f3c4dfe704e6f02046e3.bundle
+21371396 /tmp/ss/assets/aa/Android/1df8e0efac4f496ebc58d7e6f86480c3.bundle
+12835442 /tmp/ss/assets/Paintball/DriveIn/Paintball_Drive_In_Classic_Movies_Full.mp4
+11314723 /tmp/ss/assets/aa/Android/f124b399caea956fb2ae85b8413c07d2.bundle
+10811890 /tmp/ss/assets/aa/Android/b1a0b840467d50b0fbe1fbc1413be7b7.bundle
+9146240 /tmp/ss/assets/aa/Android/18ef1d8f9bbcd55ad98f5cf5c94cae8a.bundle
+7984244 /tmp/ss/assets/aa/Android/ab1d5a1da53bda0f5c830ecba17ff7aa.bundle
+6625021 /tmp/ss/assets/aa/Android/c5e8887bc7055995a274521e80f660e1.bundle
+6207380 /tmp/ss/assets/aa/Android/6d3223da354de646ab79d5660dcac9d2.bundle
+5530972 /tmp/ss/assets/aa/Android/d386dc983204960ad15e2fc743982995.bundle
+4987452 /tmp/ss/assets/aa/Android/16079ee01a0c29220760d8ebfcde3a67.bundle
+4801986 /tmp/ss/assets/aa/Android/7b3ac31f46677fb36cd0869cf05a4cb0.bundle
+4301556 /tmp/ss/assets/aa/Android/3767bac4f4b11c4e127cde438f011a81.bundle
+4274996 /tmp/ss/assets/aa/Android/2ba9bf7e34b514f16b799154a0a0b824.bundle
+4266886 /tmp/ss/assets/aa/Android/063b6b6653aa642616fd21d3d4701899.bundle
+4178265 /tmp/ss/assets/aa/Android/9fbf72920ec531046a834462719eb0d4.bundle
+3968760 /tmp/ss/assets/aa/Android/ee61d0666426349289ae3758fd511a22.bundle
+3939431 /tmp/ss/assets/aa/Android/1a69c270f22345b84a4334a6d1fed7b4.bundle
+--- streaming json files:
+1144 /tmp/ss/assets/google-services-desktop.json
+10128 /tmp/ss/assets/SteamVR/bindings_oculus_touch.json
+5232 /tmp/ss/assets/SteamVR/actions.json
+271 /tmp/ss/assets/SteamVR/binding_vive_tracker_camera.json
+563 /tmp/ss/assets/SteamVR/binding_index_hmd.json
+649 /tmp/ss/assets/SteamVR/binding_vive.json
+657 /tmp/ss/assets/SteamVR/binding_vive_pro.json
+671 /tmp/ss/assets/SteamVR/binding_holographic_hmd.json
+9686 /tmp/ss/assets/SteamVR/bindings_vive_controller.json
+11267 /tmp/ss/assets/SteamVR/bindings_knuckles.json
+810 /tmp/ss/assets/SteamVR/bindings_vive_cosmos_controller.json
+572 /tmp/ss/assets/SteamVR/binding_vive_cosmos.json
+649 /tmp/ss/assets/SteamVR/binding_rift.json
+8617 /tmp/ss/assets/SteamVR/bindings_holographic_controller.json
+854 /tmp/ss/assets/aa/settings.json
+49224 /tmp/ss/assets/CustomAssetPacksData.json
+--- grep missing hash in streaming extracted:
+/tmp/ss/assets/CustomAssetPacksData.json
+== /tmp/ss/assets/aa/settings.json
+{"m_buildTarget":"Android","m_SettingsHash":"452cb18af2e534c7ee94fef8324026a3","m_CatalogLocations":[{"m_Keys":["AddressablesMainContentCatalog"],"m_InternalId":"{UnityEngine.AddressableAssets.Addressables.RuntimePath}/catalog.bin","m_Provider":"UnityEngine.AddressableAssets.ResourceProviders.ContentCatalogProvider","m_Dependencies":[],"m_ResourceType":{"m_AssemblyName":"Unity.Addressables, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null","m_ClassName":"UnityEngine.AddressableAssets.ResourceLocators.ContentCatalogData"},"SerializedData":[]}],"m_LogResourceManagerExceptions":true,"m_ExtraInitializationData":[],"m_DisableCatalogUpdateOnStart":false,"m_IsLocalCatalogInBundle":false,"m_CertificateHandlerType":{"m_AssemblyName":"","m_ClassName":""},"m_AddressablesVersion":"2.3.1","m_maxConcurrentWebRequests":500,"m_CatalogRequestsTimeout":0}
+--- bundle name samples in /tmp/ss:
+e5c1f86ca8d79639b8a86d1adcb414ef.bundle
+46208c4825e398fd92c73fbd4c3e7452.bundle
+f50dad4f44fd1215283d082955c42917.bundle
+0552ff828181c493f26a7e2aed1e9412.bundle
+eb431ca961bb478d762c5b959c75c1b7.bundle
+6a9fb4d1bf291f2ce684f6886b9371cb.bundle
+a1c0ae0d8f7d2f12172abde5734b6aec.bundle
+c1d321d08dca0b5af7f50ed63f3a4bce.bundle
+f2b57b6bdfa02a62cb032b02258a6649.bundle
+79d528d165c7d9d186a56cbd2c18fd57.bundle
+d075a5e654d73b226bdfd50da9766834.bundle
+d0474273cd0d143634c2f69d8ce78c25.bundle
+ba91ad818b3d145b08e15d25e1999483.bundle
+68b5869aa73f193962a6874d7cc0bdbb.bundle
+5a874ed27f14f18ece448426ab288da9.bundle
