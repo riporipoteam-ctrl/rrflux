@@ -1,0 +1,124 @@
+== apk ==
+-rw-r--r-- 1 runner runner 1452188075 Dec 22 02:20 cand.apk
+== libs and dex ==
+  7823600  1981-01-01 01:01   classes2.dex
+  8095476  1981-01-01 01:01   classes.dex
+  4534472  1981-01-01 01:01   lib/arm64-v8a/lib_burst_generated.so
+   157880  1981-01-01 01:01   lib/arm64-v8a/libAudio360-JNI.so
+  3339440  1981-01-01 01:01   lib/arm64-v8a/libAudio360.so
+  1768192  1981-01-01 01:01   lib/arm64-v8a/libAudioPluginDissonance.so
+   956512  1981-01-01 01:01   lib/arm64-v8a/libAVProMovieCaptureNative.so
+   714912  1981-01-01 01:01   lib/arm64-v8a/libAVProVideo2Native.so
+   594632  1981-01-01 01:01   lib/arm64-v8a/libbacktrace-android.so
+  3973120  1981-01-01 01:01   lib/arm64-v8a/libcurl.so
+    51296  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppAnalytics.so
+  4270944  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppApp-12_10_1.so
+    51304  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppDynamicLinks.so
+    67760  1981-01-01 01:01   lib/arm64-v8a/libFirebaseCppMessaging.so
+462670128  1981-01-01 01:01   lib/arm64-v8a/libil2cpp.so
+ 10111752  1981-01-01 01:01   lib/arm64-v8a/libjingle_peerconnection_so.so
+     6728  1981-01-01 01:01   lib/arm64-v8a/libmain.so
+   430360  1981-01-01 01:01   lib/arm64-v8a/libopus-recroom.so
+   386960  1981-01-01 01:01   lib/arm64-v8a/libopus.so
+    10120  1981-01-01 01:01   lib/arm64-v8a/libopusJNI.so
+   255616  1981-01-01 01:01   lib/arm64-v8a/libresample-rh.so
+   707696  1981-01-01 01:01   lib/arm64-v8a/libRRTexture.so
+    22560  1981-01-01 01:01   lib/arm64-v8a/libsamplerate-android.so
+ 27674992  1981-01-01 01:01   lib/arm64-v8a/libunity.so
+ 14185904  1981-01-01 01:01   lib/arm64-v8a/libwebrtc.so
+     5084  2026-12-21 18:21   classes3.dex
+    52112  2026-12-21 18:22   lib/arm64-v8a/libpairipcore.so
+     1500  2026-12-22 00:27   classes4.dex
+== manifest (gms / play) ==
+== smali dirs ==
+classes
+classes2
+classes3
+classes4
+== againstgravity classes ==
+work/smali/classes/com/againstgravity/recroom/PatchGfxApi.smali
+work/smali/classes/com/againstgravity/recroom/GooglePlayNativeActivity.smali
+== files mentioning GooglePlayServicesNotAvailable ==
+work/smali/classes2/com/recroom/googleplaynative/AdvertisingIdInfo.smali
+work/smali/classes/com/google/android/gms/ads/identifier/AdvertisingIdClient.smali
+work/smali/classes/com/google/android/gms/auth/zzd.smali
+work/smali/classes/com/google/android/gms/net/CronetProviderInstaller.smali
+work/smali/classes/com/google/android/gms/net/PlayServicesCronetProvider.smali
+work/smali/classes/com/google/android/gms/security/ProviderInstaller.smali
+work/smali/classes/com/google/android/gms/security/zza.smali
+work/smali/classes/com/google/android/gms/common/GooglePlayServicesUtilLight.smali
+work/smali/classes/com/google/android/gms/common/GoogleApiAvailabilityLight.smali
+work/smali/classes/com/google/android/gms/common/GooglePlayServicesNotAvailableException.smali
+== files mentioning PlayGames ==
+== files mentioning GoogleSignIn ==
+work/smali/classes2/com/recroom/googleplaynative/SignInActivity.smali
+work/smali/classes2/com/recroom/googleplaynative/SignInActivity$$ExternalSyntheticLambda2.smali
+work/smali/classes/com/google/android/gms/signin/internal/zad.smali
+work/smali/classes/com/google/android/gms/signin/internal/SignInClientImpl.smali
+work/smali/classes/com/google/android/gms/auth/api/zzd.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInOptions$Builder.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInStatusCodes.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/zzd.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/zae.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInOptionsExtension.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInClient$zzd.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignIn.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInApi.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/zab.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInClient.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInAccount.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInOptions.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInResult.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/zzc.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInClient$zzc.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzu.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzx.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzt.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/GoogleSignInOptionsExtensionParcelable.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzj.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/SignInConfiguration.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzi.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzg.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzk.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/Storage.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzc.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzf.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzv.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzl.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzr.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzq.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/SignInHubActivity.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzh.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zaa.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzw.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/SignInAccount.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/zaa.smali
+work/smali/classes/com/google/android/gms/auth/api/Auth.smali
+work/smali/classes/com/google/android/gms/common/internal/zau.smali
+work/smali/classes/com/google/android/gms/common/internal/zat.smali
+work/smali/classes/com/google/android/gms/common/api/Api$ApiOptions.smali
+work/smali/classes/com/google/android/gms/common/api/GoogleApi.smali
+work/smali/classes/com/google/android/gms/common/api/GoogleApiClient$Builder.smali
+work/smali/classes/com/google/android/gms/common/api/Api$ApiOptions$HasGoogleSignInAccountOptions.smali
+work/smali/classes/com/aantik/vmrunnerlogger/Object.smali
+== files mentioning signIn / SignInStatus ==
+work/smali/classes2/com/recroom/googleplaynative/SignInActivity.smali
+work/smali/classes/com/google/android/gms/signin/internal/SignInClientImpl.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInStatusCodes.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignIn.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInApi.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/GoogleSignInClient.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzi.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzg.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/zzf.smali
+work/smali/classes/com/google/android/gms/auth/api/signin/internal/SignInHubActivity.smali
+work/smali/classes/com/google/android/gms/auth/api/identity/SignInClient.smali
+work/smali/classes/com/google/android/gms/common/internal/BaseGmsClient.smali
+work/smali/classes/com/google/android/gms/common/internal/ServiceSpecificExtraArgs$GamesExtraArgs.smali
+work/smali/classes/com/google/android/gms/common/api/Api$Client.smali
+work/smali/classes/com/google/android/gms/common/api/internal/zaz.smali
+work/smali/classes/com/google/android/gms/common/api/internal/NonGmsServiceBrokerClient.smali
+work/smali/classes/com/google/android/gms/internal/auth-api/zzao.smali
+== native strings ==
+-rw-r--r-- 1 runner runner 462670128 Dec 22 02:20 work/libil2cpp.so
+== dex strings near google play ==
