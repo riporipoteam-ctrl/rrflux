@@ -13,3 +13,21 @@
 12-22 19:56:16.210  1982  2018 I FLUXREC : fluxrec: pack extract progress files=12000 bundles=1383 failed=0
 12-22 19:56:16.703  1982  2018 I FLUXREC : fluxrec: pack extract progress files=13000 bundles=1383 failed=0
 12-22 19:56:19.508  1982  2018 I FLUXREC : fluxrec: pack extract done files=13996 bundles=1383 failed=0
+12-22 20:38:55.276  1978  2021 I FLUXREC : fluxrec: pack extract begin dir=/data/app/~~lHbmJ9vGUFKKe9V6J4X7RQ==/com.AgainstGravity.RecRoom-EwHp_xyr77ZcD5-mxEk5yg== apks=3
+12-22 20:38:56.874  1978  2021 I FLUXREC : fluxrec: pack extract progress files=2000 bundles=1383 failed=0
+12-22 20:38:57.094  1978  2021 I FLUXREC : fluxrec: pack extract progress files=4000 bundles=1383 failed=0
+12-22 20:38:57.352  1978  2021 I FLUXREC : fluxrec: pack extract progress files=6000 bundles=1383 failed=0
+12-22 20:38:57.591  1978  2021 I FLUXREC : fluxrec: pack extract progress files=8000 bundles=1383 failed=0
+12-22 20:38:57.819  1978  2021 I FLUXREC : fluxrec: pack extract progress files=10000 bundles=1383 failed=0
+12-22 20:38:58.086  1978  2021 I FLUXREC : fluxrec: pack extract progress files=12000 bundles=1383 failed=0
+12-22 20:39:01.205  1978  2021 I FLUXREC : fluxrec: pack extracted apk=/data/app/~~lHbmJ9vGUFKKe9V6J4X7RQ==/com.AgainstGravity.RecRoom-EwHp_xyr77ZcD5-mxEk5yg==/base.apk files=13996 bundles=1383 failed=0
+12-22 20:39:01.206  1978  2021 I FLUXREC : fluxrec: pack extract progress files=14000 bundles=1383 failed=0
+12-22 20:39:01.212  1978  2021 I FLUXREC : fluxrec: pack extract progress files=16000 bundles=1383 failed=0
+12-22 20:39:01.218  1978  2021 I FLUXREC : fluxrec: pack extract progress files=18000 bundles=1383 failed=0
+12-22 20:39:01.224  1978  2021 I FLUXREC : fluxrec: pack extract progress files=20000 bundles=1383 failed=0
+12-22 20:39:01.230  1978  2021 I FLUXREC : fluxrec: pack extract progress files=22000 bundles=1383 failed=0
+12-22 20:39:01.235  1978  2021 I FLUXREC : fluxrec: pack extract progress files=24000 bundles=1383 failed=0
+12-22 20:39:01.242  1978  2021 I FLUXREC : fluxrec: pack extract progress files=26000 bundles=1383 failed=0
+12-22 20:39:01.243  1978  2021 I FLUXREC : fluxrec: pack extracted apk=/data/app/~~lHbmJ9vGUFKKe9V6J4X7RQ==/com.AgainstGravity.RecRoom-EwHp_xyr77ZcD5-mxEk5yg==/split_UnityDataAssetPack.apk files=12540 bundles=0 failed=0
+12-22 20:39:01.267  1978  2021 I FLUXREC : fluxrec: pack extracted apk=/data/app/~~lHbmJ9vGUFKKe9V6J4X7RQ==/com.AgainstGravity.RecRoom-EwHp_xyr77ZcD5-mxEk5yg==/split_UnityStreamingAssetsPack.apk files=1406 bundles=1383 failed=0
+12-22 20:39:01.267  1978  2021 I FLUXREC : fluxrec: pack extract done files=27942 bundles=2766 failed=0
