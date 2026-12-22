@@ -1,0 +1,15 @@
+12-22 19:56:13.380  1982  2018 I FLUXREC : fluxrec: pack extract begin apk=/data/app/~~E2ecKnx6hnNvhEl1VXzaRA==/com.AgainstGravity.RecRoom-NbkZnwbcizY6LeacRkj9dQ==/base.apk
+12-22 19:56:14.617  1982  2018 I FLUXREC : fluxrec: pack extract progress files=1000 bundles=969 failed=0
+12-22 19:56:14.981  1982  2018 I FLUXREC : fluxrec: pack extract progress files=2000 bundles=1383 failed=0
+12-22 19:56:15.103  1982  2018 I FLUXREC : fluxrec: pack extract progress files=3000 bundles=1383 failed=0
+12-22 19:56:15.203  1982  2018 I FLUXREC : fluxrec: pack extract progress files=4000 bundles=1383 failed=0
+12-22 19:56:15.319  1982  2018 I FLUXREC : fluxrec: pack extract progress files=5000 bundles=1383 failed=0
+12-22 19:56:15.466  1982  2018 I FLUXREC : fluxrec: pack extract progress files=6000 bundles=1383 failed=0
+12-22 19:56:15.596  1982  2018 I FLUXREC : fluxrec: pack extract progress files=7000 bundles=1383 failed=0
+12-22 19:56:15.719  1982  2018 I FLUXREC : fluxrec: pack extract progress files=8000 bundles=1383 failed=0
+12-22 19:56:15.850  1982  2018 I FLUXREC : fluxrec: pack extract progress files=9000 bundles=1383 failed=0
+12-22 19:56:15.949  1982  2018 I FLUXREC : fluxrec: pack extract progress files=10000 bundles=1383 failed=0
+12-22 19:56:16.101  1982  2018 I FLUXREC : fluxrec: pack extract progress files=11000 bundles=1383 failed=0
+12-22 19:56:16.210  1982  2018 I FLUXREC : fluxrec: pack extract progress files=12000 bundles=1383 failed=0
+12-22 19:56:16.703  1982  2018 I FLUXREC : fluxrec: pack extract progress files=13000 bundles=1383 failed=0
+12-22 19:56:19.508  1982  2018 I FLUXREC : fluxrec: pack extract done files=13996 bundles=1383 failed=0
