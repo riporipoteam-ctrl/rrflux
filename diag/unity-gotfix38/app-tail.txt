@@ -1,0 +1,197 @@
+12-22 00:16:10.300  2009  2009 I Gravity.RecRoom: Using CollectorTypeCC GC.
+12-22 00:16:10.302  2009  2009 E Gravity.RecRoom: Not starting debugger since process cannot load the jdwp agent.
+12-22 00:16:10.311  2009  2009 W ziparchive: Unable to open '/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 00:16:10.311  2009  2009 W ziparchive: Unable to open '/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/split_UnityDataAssetPack.dm': No such file or directory
+12-22 00:16:10.313  2009  2009 W Gravity.RecRoom: Entry not found
+12-22 00:16:10.313  2009  2009 W ziparchive: Unable to open '/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 00:16:10.313  2009  2009 W ziparchive: Unable to open '/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-22 00:16:10.314  2009  2009 W Gravity.RecRoom: Entry not found
+12-22 00:16:10.314  2009  2009 D nativeloader: Configuring clns-4 for other apk /data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/base.apk:/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/split_UnityDataAssetPack.apk:/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/split_UnityStreamingAssetsPack.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/lib/arm64:/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/base.apk!/lib/arm64-v8a:/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.AgainstGravity.RecRoom
+12-22 00:16:10.325  2009  2009 V GraphicsEnvironment: ANGLE GameManagerService for com.AgainstGravity.RecRoom: false
+12-22 00:16:10.325  2009  2009 V GraphicsEnvironment: com.AgainstGravity.RecRoom is not listed in per-application setting
+12-22 00:16:10.332  2009  2009 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-22 00:16:10.337  2009  2009 I FirebaseInitProvider: FirebaseApp initialization successful
+12-22 00:16:10.339  2009  2029 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 00:16:10.339  2009  2027 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-22 00:16:10.347  2009  2032 I FA      :   adb shell setprop debug.firebase.analytics.app com.AgainstGravity.RecRoom
+12-22 00:16:10.360  2009  2040 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 00:16:10.360  2009  2040 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 00:16:10.360  2009  2040 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 00:16:10.360  2009  2040 W GoogleApiManager: The service for com.google.firebase.dynamiclinks.internal.DynamicLinksClient is not available: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 00:16:10.406  2009  2009 V Unity   : Context Type: ActivityOrService
+12-22 00:16:10.416  2009  2009 W RecRoom : getDynamicLink:onFailure
+12-22 00:16:10.416  2009  2009 W RecRoom : com.google.android.gms.common.api.ApiException: 17: API: DynamicLinks.API is not available on this device. Connection failed with: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at com.google.android.gms.common.internal.ApiExceptionUtil.fromStatus(com.google.android.gms:play-services-base@@18.6.0:3)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at com.google.android.gms.common.api.internal.ApiExceptionMapper.getException(com.google.android.gms:play-services-base@@18.6.0:1)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at com.google.android.gms.common.api.internal.zag.zad(com.google.android.gms:play-services-base@@18.6.0:1)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaF(com.google.android.gms:play-services-base@@18.6.0:7)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zaE(com.google.android.gms:play-services-base@@18.6.0:2)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zar(com.google.android.gms:play-services-base@@18.6.0:26)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zao(com.google.android.gms:play-services-base@@18.6.0:13)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at com.google.android.gms.common.api.internal.zabo.zap(com.google.android.gms:play-services-base@@18.6.0:8)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at com.google.android.gms.common.api.internal.GoogleApiManager.handleMessage(com.google.android.gms:play-services-base@@18.6.0:64)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at android.os.Looper.loopOnce(Looper.java:205)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at android.os.Looper.loop(Looper.java:294)
+12-22 00:16:10.416  2009  2009 W RecRoom : 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-22 00:16:10.473  2009  2034 D vulkan  : searching for layers in '/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/lib/arm64'
+12-22 00:16:10.474  2009  2034 D vulkan  : searching for layers in '/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/base.apk!/lib/arm64-v8a'
+12-22 00:16:10.475  2009  2034 D vulkan  : searching for layers in '/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/split_UnityDataAssetPack.apk!/lib/arm64-v8a'
+12-22 00:16:10.476  2009  2034 D vulkan  : searching for layers in '/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a'
+12-22 00:16:10.597  2009  2055 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-22 00:16:10.651  2009  2055 I PlayCore: UID: [10087]  PID: [2009] AssetPackServiceListenerRegistry : registerListener
+12-22 00:16:10.652  2009  2082 W PlayCore: UID: [10087]  PID: [2009] PhoneskyVerificationUtils : Play Store package is not found.
+12-22 00:16:10.652  2009  2082 E PlayCore: UID: [10087]  PID: [2009] AssetPackServiceImpl : onError(-11)
+12-22 00:16:10.652  2009  2082 W PlayCore: UID: [10087]  PID: [2009] AssetPackManager : Could not sync active asset packs. com.google.android.play.core.assetpacks.AssetPackException: -11: Asset Pack Download Error(-11): The Play Store app is either not installed or not the official version. (https://developer.android.com/reference/com/google/android/play/core/assetpacks/model/AssetPackErrorCode.html#PLAY_STORE_NOT_FOUND)
+12-22 00:16:10.758  2009  2031 D SharedPreferencesImpl: Time required to fsync /data/user/0/com.AgainstGravity.RecRoom/shared_prefs/com.google.android.gms.measurement.prefs.xml: [<1: 0, <2: 0, <4: 0, <8: 0, <16: 0, <32: 0, <64: 0, <128: 0, <256: 0, <512: 1, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-22 00:16:10.763  2009  2055 I Unity   : SystemInfo CPU = ARM64, Cores = 4, Memory = 15941mb
+12-22 00:16:10.763  2009  2055 I Unity   : SystemInfo ARM big.LITTLE configuration: 4 big (mask: 0xf), 0 little (mask: 0x0)
+12-22 00:16:10.763  2009  2055 I Unity   : ApplicationInfo 'com.AgainstGravity.RecRoom', Version '2026032301', Min API Level '26', Target API Level '35'
+12-22 00:16:10.763  2009  2055 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-22 00:16:10.763  2009  2055 I Unity   : Device Model 'redroid redroid14_arm64_only', OS 'Android OS 14 (API 34)'
+12-22 00:16:10.774  2009  2038 E adservices: Failed to bind to measurement service: java.lang.IllegalStateException: Service is not available.
+12-22 00:16:10.778  2009  2032 W FA      : Failed to retrieve Firebase Instance Id
+12-22 00:16:12.246  2009  2032 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 00:16:12.250  2009  2032 W FA      : Failed to retrieve Firebase Instance Id
+12-22 00:16:12.253  2009  2032 W FA      : Failed to retrieve Firebase Instance Id
+12-22 00:16:12.253  2009  2032 W FA      : Failed to retrieve Firebase Instance Id
+12-22 00:16:12.254  2009  2032 W FA      : Failed to retrieve Firebase Instance Id
+12-22 00:16:12.254  2009  2032 E FA      : Task exception on worker thread: java.lang.IllegalArgumentException: Given String is empty or null: com.google.android.gms.measurement.internal.zzlw.zzT(com.google.android.gms:play-services-measurement-impl@@22.4.0:1)
+12-22 00:16:12.329  2009  2032 E FA      : Failed to open freshly created database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 00:16:12.329  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 00:16:12.329  2009  2032 E FA      : Task exception on worker thread: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-22 00:16:12.330  2009  2032 E FA      : Failed to acquire storage lock: java.io.FileNotFoundException: /data/user/0/com.AgainstGravity.RecRoom/files/google_app_measurement.db: open failed: EACCES (Permission denied): com.google.android.gms.measurement.internal.zzpv.zzaz(com.google.android.gms:play-services-measurement@@22.4.0:9)
+12-22 00:16:12.330  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.330  2009  2032 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.330  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.330  2009  2032 E FA      : Task exception while flushing queue: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.332  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.332  2009  2032 E FA      : Error querying database.: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.332  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.332  2009  2032 E FA      : Error storing into table. key: consent_settings, app_id, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.332  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.332  2009  2032 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.332  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.332  2009  2032 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.333  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.333  2009  2032 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.333  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.333  2009  2032 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.333  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.333  2009  2032 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.335  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.335  2009  2032 E FA      : Error storing default event parameters. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.335  2009  2032 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.335  2009  2032 E FA      : Error checking backfill conditions: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-22 00:16:12.973  2009  2055 I Gravity.RecRoom: Thread[29,tid=2055,Native,Thread*=0xb400fbadea85beb0,peer=0x12f79370,"UnityMain"] recursive attempt to load library "/data/app/~~M9pAXAiEVFu2J7ZI2VnEtg==/com.AgainstGravity.RecRoom-XoD2NGUqI7y9MQr8iyfnnw==/lib/arm64/libAVProVideo2Native.so"
+12-22 00:16:13.028  2009  2055 I AVProVideo: 📜 (UnityPlugin.cpp:211) UnityPluginLoad - AVPro Video version 3.2.8-ultra build 2507211624
+12-22 00:16:13.028  2009  2055 I AVProVideo: 💬️ (UnityPlugin.cpp:145) OnUnityGfxDeviceEventInitialize - Using null renderer
+12-22 00:16:13.058  2009  2055 I Unity   : Company Name: Against Gravity
+12-22 00:16:13.058  2009  2055 I Unity   : Product Name: Rec Room
+12-22 00:16:13.152  2009  2055 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_ANGLE_pack_reverse_row_order
+12-22 00:16:13.152  2009  2055 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_EXT_unpack_subimage
+12-22 00:16:13.152  2009  2055 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_NV_pack_subimage
+12-22 00:16:13.152  2009  2055 I AVProVideo: 💬️ (OpenGLESPlayerRenderer.cpp:109) VideoCaptureFactoryOpenGLES::setup   - GL_OES_packed_depth_stencil
+12-22 00:16:13.219  2009  2055 I AudioStreamBuilder: privacy sensitive = false, opPackageName = (null), attributionTag = (null)
+12-22 00:16:13.219  2009  2055 D Gravity.RecRoom: PlayerBase::PlayerBase()
+12-22 00:16:13.967  2009  2055 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+12-22 00:16:15.385  2009  2040 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 00:16:15.386  2009  2040 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 00:16:16.334  2009  2055 W firebase: Database URL not set in the Firebase config.
+12-22 00:16:16.345  2009  2055 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/app_resources_lib.dm': No such file or directory
+12-22 00:16:16.347  2009  2055 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/google_api_resources_lib.dm': No such file or directory
+12-22 00:16:16.352  2009  2055 W ziparchive: Unable to open '/data/user/0/com.AgainstGravity.RecRoom/cache/google_api_resources_lib.dm': No such file or directory
+12-22 00:16:16.352  2009  2055 W firebase: Existing instance of App __FIRAPP_DEFAULT found and options do not match the requested options.  Deleting __FIRAPP_DEFAULT to attempt recreation with requested options.
+12-22 00:16:16.353  2009  2055 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-22 00:16:16.354  2009  2055 I firebase: Firebase Analytics API Initializing
+12-22 00:16:16.354  2009  2055 I firebase: analytics API Initialized
+12-22 00:16:16.354  2009  2055 W GooglePlayServicesUtil: com.AgainstGravity.RecRoom requires the Google Play Store, but it is missing.
+12-22 00:16:16.354  2009  2055 E firebase: Messaging already shut down.
+12-22 00:16:16.355  2009  2130 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-22 00:16:16.355  2009  2132 E FirebaseInstanceId: Google Play services missing or without correct permission.
+12-22 00:16:16.356  2009  2055 E Unity   : Exception while invoking delegate for OMDCZLOVNVU.DRYWPHZMHIR:
+12-22 00:16:16.356  2009  2055 E Unity   : Failed to resolve instance of type RecRoom.MarketingAnalytics.JPNOPYIYQJW: Failed to create new injected instance - Exception has been thrown by the target of an invocation.
+12-22 00:16:16.356  2009  2055 E Unity   : Exception has been thrown by the target of an invocation.
+12-22 00:16:16.356  2009  2055 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 00:16:16.356  2009  2055 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-22 00:16:16.356  2009  2055 E Unity   : 
+12-22 00:16:16.357  2009  2055 E Unity   : InitializationException:  Firebase modules failed to initialize: messaging (missing dependency)
+12-22 00:16:16.357  2009  2055 E Unity   :   at Firebase.FirebaseApp.CreateAndTrack (Firebase.FirebaseApp+CreateDelegate createDelegate, Firebase.FirebaseApp existingProxy) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.357  2009  2055 E Unity   :   at RecRoom.Firebase.QPRECMGOKXJ.PTIUAWJQTIW () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.357  2009  2055 E Unity   :   at RecRoom.MarketingAnalytics.GOESZPHIMNQ.GKSORJLJDMZ () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.357  2009  2055 E Unity   :   at System.Linq.Enumerable+WhereSelectListIterator`2[TSource,TResult].MoveNext () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.357  2009  2055 E Unity   :   at System.Collections.Generic.List`1[T].AddEnumerable (System.Collections.Generic.IEnumerable`1[T] enumerable) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.357  2009  2055 E Unity   :   at System.Linq.Enumerable.ToList[TSource] (System.Collections.Generic.IEnumerable`1[T] source) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.357  2009  2055 E Unity   :   at RecRoom.MarketingAnalytics.YEJUKHBPYVB.GKSORJLJDMZ () [0x00000] in <00000000000000000
+12-22 00:16:16.399  2009  2055 E Unity   : Exception while invoking delegate for RecRoom.ObjectModel.ObjectModelBootstrap.BeginApplication:
+12-22 00:16:16.399  2009  2055 E Unity   : Failed to resolve instance: Cannot inject into dead resolved instance for key (RecRoom.MarketingAnalytics.JROTHIIJVZB)
+12-22 00:16:16.399  2009  2055 E Unity   : Cannot inject into dead resolved instance for key (RecRoom.MarketingAnalytics.JROTHIIJVZB)
+12-22 00:16:16.399  2009  2055 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 00:16:16.399  2009  2055 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-22 00:16:16.399  2009  2055 E Unity   : 
+12-22 00:16:16.400  2009  2055 E Unity   : InvalidOperationException: Cannot inject into dead resolved instance for key (RecRoom.MarketingAnalytics.JROTHIIJVZB)
+12-22 00:16:16.400  2009  2055 E Unity   :   at UJect.Assertions.DZSZUQWVHLM.OPZDVPCOBSJ[f] (UJect.QPNMFQWMJDW a, System.String b, f c) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.400  2009  2055 E Unity   :   at UJect.TNEKCCANHHI.HWDRVPNRQRN (UJect.InjectionKey a, UJect.Resolvers.OMFWQDPTIKR b) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.400  2009  2055 E Unity   :   at UJect.TNEKCCANHHI.ZSFEMCSGQHE () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.400  2009  2055 E Unity   :   at UJect.TNEKCCANHHI.GWIJDFEVSVJ[j] (UJect.InjectionKey a, j& b) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.400  2009  2055 E Unity   :   at UJect.TNEKCCANHHI.LRBGKMPHKRZ (System.Type a, System.String b, System.Object& dependency) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.400  2009  2055 E Unity   :   at RecRoom.Foundation.Service.Services+ROQHMRUSRUV.Get (System.Type type) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.400  2009  2055 E Unity   :   at RecRoom.BMKZZJAIQUZ.ZOAAZBVUTVJ[c] (RecRoom.Foundation.Service.ODEDMYTJIPB a) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.400  2009  2055 E Unity   :   at Re
+12-22 00:16:16.403  2009  2055 E Unity   : Exception while invoking delegate for RecNet.Core.NQCHVFUMTPA:
+12-22 00:16:16.403  2009  2055 E Unity   : No dependency of type RecNet.AAWFAVSIYDA found
+12-22 00:16:16.403  2009  2055 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 00:16:16.403  2009  2055 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-22 00:16:16.403  2009  2055 E Unity   : 
+12-22 00:16:16.403  2009  2055 E Unity   : ArgumentException: No dependency of type RecNet.AAWFAVSIYDA found
+12-22 00:16:16.403  2009  2055 E Unity   :   at UJect.TNEKCCANHHI.Get[TInterface] (System.String customId) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.403  2009  2055 E Unity   :   at RecNet.Core.NQCHVFUMTPA () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.403  2009  2055 E Unity   :   at RecRoom.Initialization.RuntimeInitializationHelper.CDQZHVZSTMX[a] () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.403  2009  2055 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-22 00:16:16.403  2009  2055 E Unity   : 
+12-22 00:16:16.403  2009  2055 E Unity   : Exception while invoking delegate for RecNet.Data.NAWUXMVYEOA.DRYWPHZMHIR:
+12-22 00:16:16.403  2009  2055 E Unity   : No dependency of type RecRoom.Analytics.AccessInterfaces.XGHVQINIOKV found
+12-22 00:16:16.403  2009  2055 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 00:16:16.403  2009  2055 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-22 00:16:16.403  2009  2055 E Unity   : 
+12-22 00:16:16.404  2009  2055 E Unity   : ArgumentException: No dependency of type RecRoom.Analytics.AccessInterfaces.XGHVQINIOKV found
+12-22 00:16:16.404  2009  2055 E Unity   :   at UJect.TNEKCCANHHI.Get[TInterface] (System.String customId) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.404  2009  2055 E Unity   :   at RecNet.Data.NAWUXMVYEOA.LVUPSFRWXMC () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.404  2009  2055 E Unity   :   at RecRoom.Initialization.RuntimeInitializationHelper.CDQZHVZSTMX[a] () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.404  2009  2055 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-22 00:16:16.404  2009  2055 E Unity   : 
+12-22 00:16:16.407  2009  2055 E Unity   : ArgumentException: No dependency of type RecRoom.IAWYQZXWWGW found
+12-22 00:16:16.407  2009  2055 E Unity   :   at UJect.TNEKCCANHHI.Get[TInterface] (System.String customId) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.407  2009  2055 E Unity   :   at RecRoomGameRoot.Awake () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.407  2009  2055 E Unity   : 
+12-22 00:16:16.407  2009  2055 E Unity   : ArgumentException: No dependency of type AmplitudeAnalytics.VNFTYYKESJR found
+12-22 00:16:16.407  2009  2055 E Unity   :   at UJect.TNEKCCANHHI.Get[TInterface] (System.String customId) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.407  2009  2055 E Unity   :   at AmplitudeAnalytics.AmplitudeAnalyticsClient.Awake () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.407  2009  2055 E Unity   : 
+12-22 00:16:16.422  2009  2055 I Unity   : RecRoomNativeInterface initialized
+12-22 00:16:16.505  2009  2055 E Unity   : [16:16:16] [0] [0.0000] [Error] [Unity | Error] Exception while invoking delegate for RecRoom.ZVQZQZBDATE.RPJGEDVAPHM:
+12-22 00:16:16.505  2009  2055 E Unity   : No dependency of type RecRoom.CJIETWQIHNP found
+12-22 00:16:16.505  2009  2055 E Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-22 00:16:16.505  2009  2055 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-22 00:16:16.505  2009  2055 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-22 00:16:16.505  2009  2055 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:AfterSceneLoad()
+12-22 00:16:16.505  2009  2055 E Unity   : 
+12-22 00:16:16.506  2009  2055 E Unity   : Exception: [16:16:16] [0] [0.0004] [Exception] [Unity | Error] No dependency of type RecRoom.CJIETWQIHNP found
+12-22 00:16:16.506  2009  2055 E Unity   :   at UJect.TNEKCCANHHI.Get[TInterface] (System.String customId) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.506  2009  2055 E Unity   :   at RecRoom.ZVQZQZBDATE.RPJGEDVAPHM () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.506  2009  2055 E Unity   :   at RecRoom.Initialization.RuntimeInitializationHelper.CDQZHVZSTMX[a] () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.506  2009  2055 E Unity   :   at RecRoom.Initialization.RuntimeInitializationHelper.AfterSceneLoad () [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.506  2009  2055 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:LogException(Exception, Object)
+12-22 00:16:16.506  2009  2055 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:CDQZHVZSTMX()
+12-22 00:16:16.506  2009  2055 E Unity   : RecRoom.Initialization.RuntimeInitializationHelper:AfterSceneLoad()
+12-22 00:16:16.506  2009  2055 E Unity   : 
+12-22 00:16:16.518  2009  2055 I Unity   : [16:16:16] [0] [0.0127] [Log] [Unity] ShapeRenderingSys with Legacy Renderer
+12-22 00:16:16.545  2009  2055 E Unity   : Exception: [16:16:16] [0] [0.0391] [Exception] [Unity | Error] Object reference not set to an instance of an object.
+12-22 00:16:16.545  2009  2055 E Unity   :   at RecRoomGameRoot.OnApplicationFocus (System.Boolean focus) [0x00000] in <00000000000000000000000000000000>:0 
+12-22 00:16:16.545  2009  2055 E Unity   : RecRoom.Debugging.CIXDCYFBBXN:LogException(Exception, Object)
+12-22 00:16:16.545  2009  2055 E Unity   : UnityEngine.Debug:CallOverridenDebugHandler(Exception, Object)
+12-22 00:16:16.545  2009  2055 E Unity   : 
+12-22 00:16:16.591  2009  2055 I PlayCore: UID: [10087]  PID: [2009] AssetPackServiceListenerRegistry : unregisterListener
+12-22 00:16:16.623  2009  2090 D SharedPreferencesImpl: Time required to fsync /data/user/0/com.AgainstGravity.RecRoom/shared_prefs/FirebaseHeartBeatW0RFRkFVTFRd+MTo5OTc5NDI4MTEwNDQ6YW5kcm9pZDoyMzcxODgwMDg5ZDE0MDY5NDY0OTMx.xml: [<1: 0, <2: 0, <4: 0, <8: 0, <16: 0, <32: 0, <64: 0, <128: 1, <256: 0, <512: 1, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-22 00:16:16.649  2009  2055 I Unity   : [16:16:16] [0] [0.1443] [Log] [Unity] RenderGraph is now disabled.
+12-22 00:16:16.655  2009  2055 I Unity   : [16:16:16] [0] [0.1495] [Log] [Unity] MCluster RenderPipeline Constructor(False)
