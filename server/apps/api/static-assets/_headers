@@ -37,3 +37,85 @@
   Content-Type: application/json
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
   Access-Control-Allow-Origin: *
+# v-perf (2026-12-22): constant GET answers the client asks for on launch, watch
+# open and every menu return. Asset-first = zero Worker invocations.
+/api/quickPlay/v1/getandclear
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/messages/v1/favoriteFriendOnlineStatus
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/progressionEvents/active
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/purchasableXpBoosts/activations
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/images/v2/named
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/roomkeys/v1/mine
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/roomkeys/v1/room
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/versioncheck/islandedversions
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/customAvatarItems/v1/isCreationAllowedForAccount
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/customAvatarItems/v1/isCreationEnabled
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/customAvatarItems/v1/isRenderingEnabled
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/customAvatarItems/v1/minPriceForPublicItem
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/inventions/v1/featureddormskins
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/inventions/v1/fromcreators
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/inventions/v1/specialTags
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/keepsakes/categories
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/config/v1/freegiftbutton
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/apple/musicpromotion/active
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/referee/files
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+/api/rooms/v1/filters
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *

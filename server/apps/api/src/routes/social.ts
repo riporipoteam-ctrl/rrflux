@@ -781,10 +781,32 @@ export const socialRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			return c.json({
+			// v-perf: the friends header re-asks this on every watch/menu open. Presence only
+			// moves on a ~minute heartbeat, so a 20s per-caller edge copy answers repeats
+			// without the friend-graph x presence join (saves D1 reads + latency; the
+			// invocation itself still counts).
+			const cache =
+				typeof caches === 'undefined' || /vitest/i.test(String((c.env as { ENVIRONMENT?: string }).ENVIRONMENT ?? ''))
+					? null
+					: (caches as unknown as { default?: Cache }).default ?? null
+			const key = new Request(`https://cache.local/friendOnlineStatus/${id}`)
+			const hit = cache ? await cache.match(key).catch(() => undefined) : undefined
+			if (hit) return new Response(hit.body, hit)
+			const res = c.json({
 				success: true,
 				value: { FriendsOnlineCount: await countOnlineFriends(c.env.DB, id) },
 			})
+			if (cache) {
+				const copy = res.clone()
+				const stored = new Response(copy.body, copy)
+				stored.headers.set('Cache-Control', 'public, max-age=20')
+				try {
+					c.executionCtx.waitUntil(cache.put(key, stored))
+				} catch {
+					// no executionCtx: skip storing
+				}
+			}
+			return res
 		}
 	)
 	.get(
