@@ -1,0 +1,55 @@
+--------- beginning of crash
+12-22 05:11:24.125  3427  3479 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 3479 (UnityMain), pid 3427 (Gravity.RecRoom)
+12-22 05:11:24.304  3513  3513 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-22 05:11:24.304  3513  3513 F DEBUG   : Build fingerprint: 'redroid/redroid_arm64_only/redroid_arm64_only:14/UD2A.240505.001.W1/eng.frank.20240527.152423:userdebug/test-keys'
+12-22 05:11:24.304  3513  3513 F DEBUG   : Revision: '0'
+12-22 05:11:24.304  3513  3513 F DEBUG   : ABI: 'arm64'
+12-22 05:11:24.304  3513  3513 F DEBUG   : Timestamp: 2026-12-22 05:11:24.184385828+0000
+12-22 05:11:24.304  3513  3513 F DEBUG   : Process uptime: 5s
+12-22 05:11:24.304  3513  3513 F DEBUG   : Cmdline: com.AgainstGravity.RecRoom
+12-22 05:11:24.304  3513  3513 F DEBUG   : pid: 3427, tid: 3479, name: UnityMain  >>> com.AgainstGravity.RecRoom <<<
+12-22 05:11:24.304  3513  3513 F DEBUG   : uid: 10087
+12-22 05:11:24.304  3513  3513 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-22 05:11:24.304  3513  3513 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-22 05:11:24.304  3513  3513 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-22 05:11:24.304  3513  3513 F DEBUG   : Abort message: 'terminating with uncaught exception of type Il2CppExceptionWrapper'
+12-22 05:11:24.304  3513  3513 F DEBUG   :     x0  0000000000000000  x1  0000000000000d97  x2  0000000000000006  x3  0000f2e0e07f9730
+12-22 05:11:24.304  3513  3513 F DEBUG   :     x4  736f646277641f73  x5  736f646277641f73  x6  736f646277641f73  x7  7f7f7f7f7f7f7f7f
+12-22 05:11:24.304  3513  3513 F DEBUG   :     x8  00000000000000f0  x9  0000f2e4198a6090  x10 0000000000000001  x11 0000f2e4198f9058
+12-22 05:11:24.304  3513  3513 F DEBUG   :     x12 0000000000000000  x13 0000000000000000  x14 0000000000000000  x15 0000000000000000
+12-22 05:11:24.304  3513  3513 F DEBUG   :     x16 0000f2e419966d08  x17 0000f2e41993ae90  x18 0000f2e0de26a000  x19 0000000000000d63
+12-22 05:11:24.304  3513  3513 F DEBUG   :     x20 0000000000000d97  x21 00000000ffffffff  x22 ffffff80ffffffc8  x23 0000f2e0e07f9980
+12-22 05:11:24.304  3513  3513 F DEBUG   :     x24 0000f2e0e07f9860  x25 0000f2e0e07f98a0  x26 b400f2e3584515bf  x27 000000000000004b
+12-22 05:11:24.304  3513  3513 F DEBUG   :     x28 00000000ffffffff  x29 0000f2e0e07f97b0
+12-22 05:11:24.304  3513  3513 F DEBUG   :     lr  0000f2e4198ea9b8  sp  0000f2e0e07f9710  pc  0000f2e4198ea9e4  pst 0000000000001000
+12-22 05:11:24.304  3513  3513 F DEBUG   : 29 total frames
+12-22 05:11:24.304  3513  3513 F DEBUG   : backtrace:
+12-22 05:11:24.304  3513  3513 F DEBUG   :       #00 pc 00000000000669e4  /apex/com.android.runtime/lib64/bionic/libc.so (abort+164) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-22 05:11:24.304  3513  3513 F DEBUG   :       #01 pc 000000000b2f3564  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.304  3513  3513 F DEBUG   :       #02 pc 000000000b2f37a4  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.304  3513  3513 F DEBUG   :       #03 pc 000000000b2f361c  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.304  3513  3513 F DEBUG   :       #04 pc 000000000b2f2bc0  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.304  3513  3513 F DEBUG   :       #05 pc 000000000b2f2b14  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (__cxa_throw+124) (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.304  3513  3513 F DEBUG   :       #06 pc 000000000b27135c  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.304  3513  3513 F DEBUG   :       #07 pc 000000000b2862a4  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.304  3513  3513 F DEBUG   :       #08 pc 00000000191646f0  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.304  3513  3513 F DEBUG   :       #09 pc 000000000b28d584  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #10 pc 000000000b287638  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #11 pc 000000000b2268f8  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libil2cpp.so (il2cpp_init+28) (BuildId: 4ccdffb2a6460e2b1838c7860e58c8d38b6bd36f)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #12 pc 0000000000977c68  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libunity.so (BuildId: b02fc828bbb0f7f66317970ad63b52da9597c795)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #13 pc 0000000000a086f8  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libunity.so (BuildId: b02fc828bbb0f7f66317970ad63b52da9597c795)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #14 pc 0000000000a094a4  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libunity.so (BuildId: b02fc828bbb0f7f66317970ad63b52da9597c795)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #15 pc 0000000000a0a7ec  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/lib/arm64/libunity.so (BuildId: b02fc828bbb0f7f66317970ad63b52da9597c795)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #16 pc 0000000000227430  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #17 pc 000000000020a330  /apex/com.android.art/lib64/libart.so (nterp_helper+4016) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #18 pc 0000000000d69284  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/oat/arm64/base.vdex (com.unity3d.player.z0.handleMessage+280)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #19 pc 000000000055af2c  /system/framework/arm64/boot-framework.oat (android.os.Handler.dispatchMessage+140) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #20 pc 000000000055e0ac  /system/framework/arm64/boot-framework.oat (android.os.Looper.loopOnce+1036) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #21 pc 000000000055dbf8  /system/framework/arm64/boot-framework.oat (android.os.Looper.loop+552) (BuildId: 8e3dcf00895594f1241edb5f4a82acb71c295342)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #22 pc 0000000000209418  /apex/com.android.art/lib64/libart.so (nterp_helper+152) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #23 pc 0000000000d5cd20  /data/app/~~-IilzEUbJpKA_IHZe5uthw==/com.AgainstGravity.RecRoom-g1NpLyicPUQFYkGy59Pahg==/oat/arm64/base.vdex (com.unity3d.player.B0.run+48)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #24 pc 00000000002109a4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #25 pc 00000000002539a4  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+172) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #26 pc 000000000066f48c  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback(void*)+1404) (BuildId: 55b9536b61b755b7bae82e95aa498dab)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #27 pc 00000000000cb6a8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+208) (BuildId: 8bd98d931a32d13659267d7d53286e73)
+12-22 05:11:24.305  3513  3513 F DEBUG   :       #28 pc 000000000006821c  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: 8bd98d931a32d13659267d7d53286e73)
