@@ -151,6 +151,33 @@ def color_grid(w, h, bpp, px, gw=4, gh=2):
         return 'color failed: %s' % exc
 
 
+def zart(tag, w, h, bpp, px, crop, cell, thresh=150):
+    try:
+        x0, y0, x1, y1 = crop
+        x1 = min(w, x1)
+        y1 = min(h, y1)
+        for yy in range(y0, y1, cell):
+            row = []
+            for xx in range(x0, x1, cell):
+                tot = 0
+                cnt = 0
+                for dy in range(cell):
+                    if yy + dy >= h:
+                        break
+                    base = (yy + dy) * w * bpp
+                    for dx in range(cell):
+                        if xx + dx >= w:
+                            break
+                        i = base + (xx + dx) * bpp
+                        tot += px[i] * 30 + px[i + 1] * 59 + px[i + 2] * 11
+                        cnt += 100
+                v = tot // max(1, cnt)
+                row.append('#' if v < thresh else ' ')
+            log('Z[%s:%d] %s' % (tag, yy, ''.join(row)))
+    except Exception as exc:
+        log('ZART failed: %s' % exc)
+
+
 def vocr(tag, w, h, bpp, px, mode, crop, factor):
     try:
         x0, y0, x1, y1 = crop or (0, 0, w, h)
@@ -187,10 +214,23 @@ def vocr(tag, w, h, bpp, px, mode, crop, factor):
         with open(p, 'wb') as f:
             f.write(('P6\n%d %d\n255\n' % (cw, (y1 - y0) * factor)).encode())
             f.write(out)
-        proc = subprocess.run(['tesseract', p, 'stdout', '--psm', '6'],
+        proc = subprocess.run(['tesseract', p, 'stdout', '--psm', '6', 'tsv'],
                               capture_output=True, text=True, timeout=120)
-        lines = [re.sub(r'\s+', ' ', l).strip() for l in (proc.stdout or '').splitlines() if l.strip()]
-        log('VOCR[%s:%s:x%d:%s]: %s' % (tag, mode, factor, ('crop' if crop else 'full'), ' | '.join(lines)[:700]))
+        words = []
+        for row in csv.DictReader(io.StringIO(proc.stdout), delimiter='\t', quoting=csv.QUOTE_NONE):
+            text = (row.get('text') or '').strip()
+            if not text:
+                continue
+            try:
+                conf = float(row.get('conf') or -1)
+                left, top = int(row['left']), int(row['top'])
+                width, height = int(row['width']), int(row['height'])
+            except (TypeError, ValueError, KeyError):
+                continue
+            if conf < 30:
+                continue
+            words.append((text, x0 + (left + width // 2) // factor, y0 + (top + height // 2) // factor))
+        log('VOCR[%s:%s:x%d:%s]: %s' % (tag, mode, factor, ('crop' if crop else 'full'), ' | '.join('%s@%d,%d' % w for w in words)[:1100]))
     except Exception as exc:
         log('VOCR[%s:%s] failed: %s' % (tag, mode, exc))
 
@@ -292,11 +332,14 @@ def snapshot(tag):
         w0, h0, bpp0, px0 = read_png(path)
         log('COL[%s]: %s' % (tag, color_grid(w0, h0, bpp0, px0)))
         log('ART[%s]: %s' % (tag, ascii_art(w0, h0, bpp0, px0)))
-        vocr(tag, w0, h0, bpp0, px0, 'inv', None, 1)
-        vocr(tag, w0, h0, bpp0, px0, 'thr', None, 1)
-        vocr(tag, w0, h0, bpp0, px0, 'inv', (520, 200, 1260, 660), 2)
-        vocr(tag, w0, h0, bpp0, px0, 'thr', (520, 200, 1260, 660), 2)
-        vocr(tag, w0, h0, bpp0, px0, 'invthr', (250, 90, 480, 520), 3)
+        vocr(tag, w0, h0, bpp0, px0, 'inv', (540, 230, 1260, 340), 3)
+        vocr(tag, w0, h0, bpp0, px0, 'thr', (540, 230, 1260, 340), 3)
+        vocr(tag, w0, h0, bpp0, px0, 'inv', (540, 340, 1260, 470), 3)
+        vocr(tag, w0, h0, bpp0, px0, 'thr', (540, 340, 1260, 470), 3)
+        vocr(tag, w0, h0, bpp0, px0, 'inv', (540, 470, 1260, 660), 3)
+        vocr(tag, w0, h0, bpp0, px0, 'thr', (540, 470, 1260, 660), 3)
+        vocr(tag, w0, h0, bpp0, px0, 'invthr', (240, 100, 460, 520), 4)
+        zart(tag, w0, h0, bpp0, px0, (620, 300, 1220, 460), 5)
     except Exception as exc:
         log('image block failed: %s' % exc)
     all_words = list(words)
