@@ -1,6 +1,6 @@
-config: {"observe_shots": 1, "observe_interval": 2, "actions": [{"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 252}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 324}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 916, "y": 590}, {"do": "sleep", "seconds": 22}, {"do": "shot", "tag": "home0"}, {"do": "tap_word", "word": "CONTINUE CREATING ACCOUNT", "fallback_x": 915, "fallback_y": 513}, {"do": "sleep", "seconds": 12}, {"do": "shot", "tag": "wiz0"}, {"do": "sleep", "seconds": 3}, {"do": "shot", "tag": "wiz1"}, {"do": "tap", "x": 1212, "y": 583}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "wiz2"}, {"do": "tap", "x": 247, "y": 611}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "wiz3"}, {"do": "tap", "x": 334, "y": 627}, {"do": "sleep", "seconds": 6}, {"do": "shot", "tag": "wiz4"}], "after_actions_sleep": 4, "tail_shots": 2, "tail_interval": 6}
-pid=4805
-OCR[0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@712,423 | password@798,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
+config: {"observe_shots": 1, "observe_interval": 2, "actions": [{"do": "tap", "x": 760, "y": 214}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec193"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 252}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 735, "y": 298}, {"do": "sleep", "seconds": 3}, {"do": "text", "value": "fluxrec1234"}, {"do": "sleep", "seconds": 2}, {"do": "tap", "x": 1104, "y": 324}, {"do": "sleep", "seconds": 3}, {"do": "tap", "x": 916, "y": 590}, {"do": "sleep", "seconds": 25}, {"do": "shot", "tag": "home0"}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "home1"}, {"do": "sleep", "seconds": 8}, {"do": "shot", "tag": "home2"}], "after_actions_sleep": 4, "tail_shots": 2, "tail_interval": 6}
+pid=4807
+OCR[0]: Login@697,113 | @@691,215 | Username@758,214 | =@685,240 | Password@735,298 | =@686,324 | Remember@777,367 | password@884,369 | Forgot@712,423 | password@797,422 | Create@713,474 | an@763,476 | account@821,475 | PLAY@915,590
 LINESBOX[0]: Login@697,113 | @ Username@747,215 | Password@735,298 | Remember password@827,369 | Forgot password@763,422 | Create an account@771,474
 LINES[0]: psm6: Login | @ Username | Password | Remember password | Forgot password | Create an account || psm3: @ Username | Password | Remember password | Forgot password | Create an account
 TAP 760,214
@@ -10,32 +10,17 @@ TAP 735,298
 TYPE fluxrec1234
 TAP 1104,324
 TAP 916,590
-OCR[home0]: ‘g@311,297 | Vv@1105,421
-LINESBOX[home0]: —@329,250 | v@1105,421 | p fh@338,448 | J@269,475 | CONTINUE CREATING ACCOUNT@915,513
-LINES[home0]: psm6: — | ig | v | p <= fh | J | CONTINUE CREATING ACCOUNT || psm3: oo | v | CONTINUE CREATING ACCOUNT
-TAP 915,513
-OCR[wiz0]: hy@913,76 | Skin@940,152 | Tone@1004,153 | ()@239,196 | Modify@1047,514
-LINESBOX[wiz0]: ¢ ¥@481,309 | | Modify@696,440
-LINES[wiz0]: psm6: 70o6¢e | ¢ ¥ ‘3° | | Modify | | || psm3: 
-OCR[wiz1]: hy@913,76 | Sor@1004,89 | Skin@940,152 | Tone@1004,153 | Modify@1047,514 | p@121,634 | j@331,628
-LINESBOX[wiz1]: 7066@963,76 | e Skin Tone@595,192 | | ¥ ) 9@750,369 | | Modify@689,474 | 4@331,628
-LINES[wiz1]: psm6: 7066 | e Skin Tone | | ¥ ) . 9 | | Modify | [\ 4 || psm3: 
-TAP 1212,583
-OCR[wiz2]: hy@913,76 | Sor@1004,89 | Skin@940,152 | Tone@1004,153 | ¢@227,189 | Modify@1047,514 | !@349,598
-LINESBOX[wiz2]: 7066@963,76 | Skin Tone@975,152 | |@330,322 | Modify@1047,514 | !@349,598
-LINES[wiz2]: psm6: 7066 | @ Skin Tone | | ff vO | Modify | ! || psm3: ORO | Gy & | Sor | Skin Tone
-TAP 247,611
-OCR[wiz3]: Skin@941,152 | Tone@1012,155 | V7Oe@1046,287 | fy@1074,514
-LINESBOX[wiz3]: O@228,184 | | Y @@651,413 | ae@216,636
-LINES[wiz3]: psm6: O 700868E4E | | Y @ | ae || psm3: 
-TAP 334,627
-OCR[wiz4]: hy@913,76 | Sor@1004,89 | Skin@940,152 | Tone@1004,153 | Q@230,191 | Modify@1047,514
-LINESBOX[wiz4]: CS &@1054,76 | QO.@442,196 | f@355,599
-LINES[wiz4]: psm6: oo CS & | QO. | |W | > f || psm3: Sis ty GS & | Skin Tone | . ° | D
-OCR[a0]: Sor@1003,89 | Skin@940,152 | Tone@1004,153 | Q@225,187 | Modify@1047,514 | |@312,608
-LINESBOX[a0]: 7066@963,76 | () Skin Tone@593,187 | | Modify@683,483 | (@309,608
-LINES[a0]: psm6: 7066 | () Skin Tone | ar YW V7O”e | ; C | | Modify | ( || psm3: ORO | re eS | Sor | Skin Tone
-OCR[a1]: hy@912,76 | So@1005,89 | &@1009,68 | Skin@940,152 | Tone@1004,153 | Modify@1047,514 | !@351,597
-LINESBOX[a1]: Skin Tone@975,152 | ¥ x@784,369 | /f@348,597
-LINES[a1]: psm6: 70866 | Skin Tone | ¥ x | /f || psm3: 
-pid_end=4805
+OCR[home0]: uf@351,368
+LINESBOX[home0]: Q@349,199 | u@328,299
+LINES[home0]: psm6: Q | u —_ | Ui || psm3: 
+OCR[home1]: 
+LINES[home1]: psm6: i | A || psm3: Om | er = | Ss
+OCR[home2]: 
+LINESBOX[home2]: Q@326,215 | aaa@873,360
+LINES[home2]: psm6: Q | : aaa || psm3: ae | _ ae | —
+OCR[a0]: ¥@330,371
+LINESBOX[a0]: Q@337,193
+LINES[a0]: psm6: Q | os | H, || psm3: 
+OCR[a1]: g@320,294
+LINES[a1]: psm6: @ | os || psm3: 
+pid_end=4807
