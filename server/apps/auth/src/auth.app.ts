@@ -671,7 +671,25 @@ const app = new Hono<App>()
 			// Identities that already have links keep the normal picker below.
 			if (platformInt === PlatformType.Steam) {
 				const deviceId = await readCachedLoginDeviceId(c)
-				return c.json(await steamLoginPicker(c.env.DB, id, deviceId))
+				const picker = await steamLoginPicker(c.env.DB, id, deviceId)
+				// Flux Rec Dev only (DEV_ALLOWED_USERNAMES unset on public = no-op): the dev
+				// overlay runs with a new device id, so the device-remembered owner entry is
+				// missing and the client falls into account creation (refused on dev). Offer the
+				// EXISTING allow-listed accounts as password entries instead — password still
+				// required, nothing is created or linked, no other account is listed.
+				const devNames = String(c.env.DEV_ALLOWED_USERNAMES ?? '')
+					.split(',')
+					.map((name) => name.trim())
+					.filter(Boolean)
+				if (devNames.length > 0 && picker.every((entry) => entry.accountId === 0)) {
+					const owners: ReturnType<typeof passwordRememberedLogin>[] = []
+					for (const name of devNames) {
+						const owner = await getAccountByUsername(c.env.DB, name)
+						if (owner) owners.push(passwordRememberedLogin(owner, id))
+					}
+					if (owners.length > 0) return c.json(owners)
+				}
+				return c.json(picker)
 			}
 			// Listed straight from the link table, which is also what the `cached_login`
 			// grant authorizes against — so the picker can't offer an account the grant
