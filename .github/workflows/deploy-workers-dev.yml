@@ -38,7 +38,7 @@ jobs:
       RECFLARE_STARTING_TOKENS: ${{ secrets.RECFLARE_STARTING_TOKENS }}
       # Dev-only worker vars (become --var DEV_CHANNEL / DEV_ALLOWED_USERNAMES).
       RECFLARE_DEV_CHANNEL: '1'
-      RECFLARE_DEV_ALLOWED_USERNAMES: 'Ripo6000,FluxTester42,FluxTester44'
+      RECFLARE_DEV_ALLOWED_USERNAMES: 'Ripo6000' # owner only (CI FluxTester accounts run on the public workers, not dev)
       # Dependency order: Durable Object host and service-binding targets first.
       DEV_WORKERS: 'notify,econ,rooms,discovery,auth,accounts,api,lists,clubs,cdn,img,match,commerce,ai,chat,ns,link,cards,playersettings'
     steps:

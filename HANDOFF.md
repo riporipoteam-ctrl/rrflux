@@ -16,7 +16,14 @@ public workers, `main`, `ripo-team-launcher-v*` releases and the public updater 
   push to dev with `[reseed]` in the commit message.
 - **Login gate:** auth worker refuses to issue any token (403 `access_denied`, "Flux Rec Dev is
   a private test channel…") unless the account username is in `DEV_ALLOWED_USERNAMES`
-  = `Ripo6000,FluxTester42,FluxTester44` (set only on dev). Unset on public = no-op.
+  = `Ripo6000` only (set only on dev; FluxTester42/44 removed 2026-12-22, CI duo runs use the
+  public workers). `create_account` (signup / guest / anonymous) is refused 403 on dev before any
+  account row is created. Unset on public = no-op.
+- **Public launcher v1.1.80:** owner signs in inside Ripo Team Launcher (Account) as Ripo6000 →
+  Library shows a second entry "Play Flux Rec Dev": same install folder, injector started with
+  `<game dir> %LOCALAPPDATA%\RipoTeamLauncher\FluxRecDev\2026patch.dll`; that overlay ini has
+  ApiHost=api-dev. Drop a dev-built 2026patch.dll in `...\FluxRecDev\override\` to test
+  unreleased patch changes; otherwise the public DLL is copied. Public files never written.
   api/auth `/` discovery doc uses DOMAIN+SUBDOMAINS only when `DEV_CHANNEL=1`.
 - **Dev launcher:** `.github/workflows/build-flux-rec-dev.yml` (push to `dev` touching
   game/**) runs `game/installer/tools/dev-channel.sh` (CI-only rebrand) and builds

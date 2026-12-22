@@ -981,6 +981,20 @@ const app = new Hono<App>()
 			//    via create_account or /account/me/changepassword.
 			let accountId: string
 			if (grantType === 'create_account') {
+				// Flux Rec Dev channel: no signups and no guest/anonymous accounts at all.
+				// Refused BEFORE anything is minted so no account row is ever created on dev
+				// (an allow-listed username that doesn't exist yet can't be claimed here).
+				if (String(c.env.DEV_ALLOWED_USERNAMES ?? '').trim() !== '') {
+					logger.info('dev channel: signup refused', { ip: clientIp })
+					return c.json(
+						{
+							error: 'access_denied',
+							error_description:
+								'Flux Rec Dev is a private test channel: new accounts and guest play are disabled. Only the owner account (Ripo6000) can sign in.',
+						},
+						403
+					)
+				}
 				// A banned player's next move is a new account, so the evasion arms are checked
 				// BEFORE one is minted — against the only identity a signup has, the IP it came
 				// from and the platform identity it just proved. Refusing after the fact (as the
