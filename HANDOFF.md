@@ -33,6 +33,16 @@ public workers, `main`, `ripo-team-launcher-v*` releases and the public updater 
   2026-12-21, 99.97% HTTP 200 — i.e. a client-side API polling/retry loop, not cdn Range
   chunks, is the main burner. Moving cdn/img off run_worker_first is NOT done yet (their
   blobs live in R2/blob store, so it needs a GitHub-Releases/HF mirror + client URL change).
+- **dev-perf (2026-12-22, merged to dev only):** 20 more constant GET answers served
+  asset-first from api `static-assets/` (quickPlay getandclear, progressionEvents/active,
+  purchasableXpBoosts, images/v2/named, rooms/v1/filters, customAvatarItems flags, …) = 0
+  Worker invocations; 20s per-caller edge cache on POST friendOnlineStatus; notify hub
+  answers SignalR pings via setWebSocketAutoResponse (DO stays hibernated); api logs one
+  `reqstat <METHOD> <path>` line per request ONLY when DEV_CHANNEL=1. To get real per-endpoint
+  counts after an owner session on Flux Rec Dev: bump `diag/run-trigger` on branch
+  `agent/cf-paths` (read-only Workers Logs query, writes diag/cf-paths.json). The 12-21
+  ZAG spike is NOT attributed to an endpoint yet: the free-plan Workers Logs query does not
+  group invocation events by path, only console lines. Colo ZAG != one client.
 
 # Flux Rec — HANDOFF: Radio Stations 42–50 (Update 50)
 
