@@ -11,6 +11,9 @@ permissions:
   contents: write
   actions: read
 
+env:
+  GH_REPO: riporipoteam-ctrl/rrflux
+
 jobs:
   publish-apk:
     runs-on: ubuntu-latest
