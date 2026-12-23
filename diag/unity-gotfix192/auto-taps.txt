@@ -1,0 +1,16 @@
+== login fluxrec8986
+== scroll down before loop
+== q1 card 860 413
+== q2 notifications allow 639 415
+== q3 swipe
+== q4 swipe
+== q5 swipe
+== q6 swipe
+== q7 swipe
+== q8 swipe
+== q9 swipe
+== q10 swipe
+== q11 swipe
+== q12 swipe
+== q13 swipe
+== q14 swipe
