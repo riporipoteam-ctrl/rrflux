@@ -1,9 +1,3 @@
-12-23 12:29:03.322  2007  2053 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
-12-23 12:29:44.013  2007  2060 E Unity   :   at TrickstersTLAManager.ASYSJIBMYKA () [0x00000] in <00000000000000000000000000000000>:0 
-12-23 12:29:44.013  2007  2060 E Unity   :   at TrickstersTLAManager.ASYSJIBMYKA () [0x00000] in <00000000000000000000000000000000>:0 
-12-23 12:29:44.013  2007  2060 E Unity   :   at TrickstersTLAManager.IRSGKVUFLQP () [0x00000] in <00000000000000000000000000000000>:0 
-12-23 12:29:44.013  2007  2060 E Unity   :   at TrickstersTLAManager.IRSGKVUFLQP () [0x00000] in <00000000000000000000000000000000>:0 
-12-23 12:29:44.013  2007  2060 E Unity   :   at TrickstersTLAManager.JFQZEZYEBBZ () [0x00000] in <00000000000000000000000000000000>:0 
-12-23 12:29:44.013  2007  2060 E Unity   :   at TrickstersTLAManager..ctor (XWOVGRSUTHA localPlayerPedometer, RecNet.MNPPKFJRFBH gameConfigsProvider, RecRoom.Reactions.CAXUSVDJKRJ customizer, RecNet.UNNHU
 12-23 12:29:44.235  2007  2060 E Unity   : RecNetMalformedResponseException: Response was empty
+12-23 12:30:23.660  2007  2092 E Unity   : System.AggregateException: A Task's exception(s) were not observed either by Waiting on the Task or accessing its Exception property. As a result, the unobserved exception was rethrown by the finalizer thread. (PromiseException: InvalidOperationException: Sequence contains no matching element) ---> RecRoom.Async.PromiseException: PromiseException: InvalidOperationException: Sequence contains no matching element ---> RecRoom.Async.PromiseException: InvalidOperationException: Sequence contains no matching element ---> System.InvalidOperationException: Sequence contains no matching element
 12-23 12:30:23.660  2007  2092 E Unity   :   at RecNet.RoomInstance.IUSSKWQEKRW (RecNet.Rooms.RoomDetailsDTO a, System.String b) [0x00000] in <00000000000000000000000000000000>:0 
