@@ -2,7 +2,8 @@
 // Run: node --test test.mjs
 import { test, before, after } from 'node:test';
 import assert from 'node:assert';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 
 const PORT = 18787, BASE = `http://127.0.0.1:${PORT}`;
@@ -19,7 +20,8 @@ const auth = () => ({ authorization: `Bearer ${token}`, 'content-type': 'applica
 
 before(async () => {
   proc = spawn(process.execPath, [new URL('./server.mjs', import.meta.url).pathname], {
-    env: { ...process.env, PORT, DB_PATH: path.join(tmp, 't.db'),
+    env: { ...process.env, PORT, DB_PATH: path.join(tmp, 't.db'), TRUST_PROXY: '1',
+      PRESENCE_TTL_MS: '2000',
       SEED_PATH: path.join(tmp, 'seed.json'), ADMIN_TOKEN: 'test-admin' },
     stdio: ['ignore', 'pipe', 'pipe'] });
   for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE + '/health')).ok) return; } catch {}
@@ -29,7 +31,7 @@ before(async () => {
 after(() => { proc?.kill(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
 test('health/stats/bootstrap/presence', async () => {
-  assert.equal((await call('/health')).body.ok, true);
+  const h=(await call('/health')).body; assert.equal(h.ok, true); assert.equal(h.dbWritable, true); assert.ok(h.journalMode);
   const s = await call('/fluxsocial/stats'); assert.equal(typeof s.body.playersOnline, 'number');
   assert.equal(typeof s.body.accounts, 'number');
   const b = await call('/api/bootstrap?accountId=1');
@@ -39,6 +41,19 @@ test('health/stats/bootstrap/presence', async () => {
     body: JSON.stringify({ accountId: 42, room: 'RecCenter' }) });
   const pres = await call('/api/presence/online');
   assert.ok(pres.body.players.some(x => x.accountId === 42));
+  // regression: relative DB_PATH with missing data/ dir must not crash
+  const rel = spawn(process.execPath, [new URL('./server.mjs', import.meta.url).pathname],
+    { cwd: tmp, env: { ...process.env, PORT: PORT + 1, DB_PATH: './data/flux-vm.db' },
+      stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    let ok = false;
+    for (let i = 0; i < 50 && !ok; i++) {
+      try { ok = (await fetch(`http://127.0.0.1:${PORT + 1}/health`)).ok; } catch {}
+      if (!ok) await new Promise(r => setTimeout(r, 100));
+    }
+    assert.ok(ok, 'server starts with relative DB_PATH and no data/ dir');
+    assert.ok(fs.existsSync(path.join(tmp, 'data', 'flux-vm.db')));
+  } finally { rel.kill(); }
 });
 
 test('auth: signup validation, login, connect/token, me, bad password', async () => {
@@ -68,6 +83,15 @@ test('auth: signup validation, login, connect/token, me, bad password', async ()
   const me = await call('/fluxsocial/me', { headers: auth() });
   assert.equal(me.body.username, 'Tester1');
   assert.equal((await call('/fluxsocial/me')).status, 401);
+  // regression: behind proxy, throttle keys on X-Forwarded-For, not one
+  // shared bucket — 35 distinct client IPs all pass, same IP caps at 30/min
+  const badSignup = ip => call('/fluxsocial/signup', { method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+    body: JSON.stringify({ username: 'x' }) });
+  for (let i = 0; i < 35; i++) assert.equal((await badSignup(`203.0.113.${i}`)).status, 400);
+  let last;
+  for (let i = 0; i < 32; i++) last = await badSignup('198.51.100.9');
+  assert.equal(last.status, 429);
 });
 
 test('rooms: create, list, get, mine, favorite', async () => {
@@ -81,6 +105,8 @@ test('rooms: create, list, get, mine, favorite', async () => {
   const fav = await call(`/rooms/${roomId}/interactionby/me/favorite`, { method: 'POST', headers: auth(), body: '{}' });
   assert.equal(fav.body.favorited, true);
   assert.equal((await call('/rooms/favoritedby/me', { headers: auth() })).body.rooms.length, 1);
+  const relist = await call('/rooms');
+  assert.equal(relist.body.rooms.find(r => r.RoomId === roomId).Stats.FavoriteCount, 1);
   assert.equal((await call('/rooms', { method: 'POST', body: '{}' })).status, 401);
 });
 
@@ -145,4 +171,20 @@ test('long-poll wake + 404 shape', async () => {
     body: JSON.stringify({ accountId, command: { type: 'ping' } }) });
   assert.equal((await poll).body.commands.length, 1);
   assert.equal((await call('/nope')).status, 404);
+  // regression: presence evicts after TTL (test TTL 2s) instead of forever
+  await call('/player/heartbeat', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ accountId: 999, room: 'RecCenter' }) });
+  assert.ok((await call('/api/presence/online')).body.players.some(x => x.accountId === 999));
+  await new Promise(r => setTimeout(r, 3200));
+  assert.ok(!(await call('/api/presence/online')).body.players.some(x => x.accountId === 999));
+  // regression: backup.sh is WAL-safe (VACUUM INTO), accounts survive
+  const bakDir = path.join(tmp, 'bak');
+  execFileSync('sh', [new URL('./backup.sh', import.meta.url).pathname],
+    { env: { ...process.env, DB_PATH: path.join(tmp, 't.db'), BACKUP_DIR: bakDir } });
+  const bak = fs.readdirSync(bakDir).filter(f => f.endsWith('.db'));
+  assert.equal(bak.length, 1);
+  const bdb = new DatabaseSync(path.join(bakDir, bak[0]), { readOnly: true });
+  assert.equal(bdb.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+  assert.ok(bdb.prepare('SELECT COUNT(*) n FROM accounts').get().n >= 1);
+  bdb.close();
 });

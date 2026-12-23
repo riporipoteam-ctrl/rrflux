@@ -26,15 +26,44 @@
 import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 
 const PORT = process.env.PORT || 8787;
-const DB_PATH = process.env.DB_PATH || new URL('./flux-vm.db', import.meta.url).pathname;
+// Default DB lives in /home/data (persistent on Azure App Service, where
+// wwwroot is replaced on deploy). Fall back to ./data next to the server
+// when /home/data cannot be created (local dev / other hosts).
+function defaultDbPath() {
+  try { fs.mkdirSync('/home/data', { recursive: true }); fs.accessSync('/home/data', fs.constants.W_OK);
+    return '/home/data/flux-vm.db'; }
+  catch { return fileURLToPath(new URL('./data/flux-vm.db', import.meta.url)); }
+}
+const DB_PATH = process.env.DB_PATH || defaultDbPath();
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
-fs.mkdirSync(new URL('.', `file://${DB_PATH}`).pathname, { recursive: true });
+// Only trust X-Forwarded-For when a known proxy fronts us (deploy configs
+// set TRUST_PROXY=1); otherwise clients could spoof it to dodge throttling.
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const PRESENCE_TTL_MS = Math.max(1000, +process.env.PRESENCE_TTL_MS || 90_000);
+// Relative DB_PATH (e.g. ./data/flux-vm.db) must create its dir, not crash.
+if (DB_PATH !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(DB_PATH)), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
-db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;
+// Journal fallback: WAL needs shared-memory mmap, which network filesystems
+// (e.g. Azure /home SMB) may reject. Try WAL, fall back to DELETE journal
+// instead of crashing or silently running in a broken mode.
+let journalMode = 'delete';
+try {
+  const r = db.prepare('PRAGMA journal_mode=WAL').get();
+  journalMode = String(r?.journal_mode || '').toLowerCase();
+  if (journalMode !== 'wal') throw new Error('wal unavailable: ' + journalMode);
+} catch (e) {
+  console.error('WAL unavailable, falling back to DELETE journal:', e.message);
+  try { journalMode = String(db.prepare('PRAGMA journal_mode=DELETE').get()?.journal_mode || 'delete').toLowerCase(); }
+  catch { journalMode = 'delete'; }
+}
+db.exec(`PRAGMA synchronous=${journalMode === 'wal' ? 'NORMAL' : 'FULL'};
+PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
 CREATE TABLE IF NOT EXISTS presence(account_id INTEGER PRIMARY KEY, room TEXT, seen_at INTEGER);
 CREATE TABLE IF NOT EXISTS commands(id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER, body TEXT, created_at INTEGER, delivered INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS idx_cmd_acct ON commands(account_id, delivered);
@@ -60,7 +89,7 @@ CREATE TABLE IF NOT EXISTS announcement(id INTEGER PRIMARY KEY AUTOINCREMENT, an
 
 // ---- optional deploy-time seed (catalogue/announcements/rooms) ----
 try {
-  const seedPath = process.env.SEED_PATH || new URL('./seed.json', import.meta.url).pathname;
+  const seedPath = process.env.SEED_PATH || fileURLToPath(new URL('./seed.json', import.meta.url));
   if (fs.existsSync(seedPath)) {
     const seed = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
     const empty = t => db.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n === 0;
@@ -79,16 +108,36 @@ try {
   }
 } catch (e) { console.error('seed load failed:', e.message); }
 
-const presence = new Map(); // accountId -> {room, seen}
+const presence = new Map(); // accountId -> {room, seen, dirty}
 const waiters = new Map();  // accountId -> Set<resolve>
 const sockets = new Set();  // {sock, accountId, threads:Set}
+const socketsByAccount = new Map(); // accountId -> Set<client> (fan-out index)
 let reqs = 0; const started = Date.now();
+// Presence cap: bound memory against heartbeat spam with fake account ids.
+// Oldest-seen entries evict first (Map order refreshed on every touch).
+const PRESENCE_CAP = Math.max(100, +process.env.PRESENCE_CAP || 10_000);
+const touchPresence = (id, room) => {
+  const prev = presence.get(id);
+  if (prev) presence.delete(id); // refresh eviction order
+  presence.set(id, { room: room || prev?.room || 'lobby', seen: Date.now(), dirty: true });
+  while (presence.size > PRESENCE_CAP) presence.delete(presence.keys().next().value);
+};
 
+// Flush dirty presence only (not all rows every 5s) and evict stale
+// entries so the map/DB don't grow forever or rewrite 500 rows/5s idle.
 setInterval(() => {
+  const cutoff = Date.now() - PRESENCE_TTL_MS;
+  const dirty = [];
+  for (const [id, p] of presence) {
+    if (p.seen < cutoff) presence.delete(id);
+    else if (p.dirty) dirty.push([id, p]);
+  }
+  if (!dirty.length) return;
   const stmt = db.prepare('INSERT INTO presence VALUES(?,?,?) ON CONFLICT(account_id) DO UPDATE SET room=excluded.room, seen_at=excluded.seen_at');
-  db.exec('BEGIN'); try { for (const [id, p] of presence) stmt.run(id, p.room, p.seen); db.exec('COMMIT'); }
+  db.exec('BEGIN');
+  try { for (const [id, p] of dirty) { stmt.run(id, p.room, p.seen); p.dirty = false; } db.exec('COMMIT'); }
   catch { db.exec('ROLLBACK'); }
-}, 5000).unref();
+}, Math.min(5000, Math.max(250, PRESENCE_TTL_MS / 2))).unref();
 
 const json = (res, code, obj, extra = {}) => { const b = JSON.stringify(obj);
   res.writeHead(code, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(b),
@@ -123,11 +172,25 @@ const accountDTO = a => a && ({ accountId: a.id, id: a.id, username: a.username,
   displayName: a.display_name, email: a.email, createdAt: a.created_at });
 const getAccount = id => db.prepare('SELECT * FROM accounts WHERE id=?').get(id);
 
-// naive per-IP throttle for credential endpoints (10/min)
+// Per-IP throttle for credential endpoints (30/min). Behind a proxy every
+// user shares remoteAddress, so key on the first X-Forwarded-For hop when
+// TRUST_PROXY=1 — otherwise one global bucket caps all signups/logins.
 const throttle = new Map();
-function throttled(req) { const ip = req.socket.remoteAddress || '?'; const now = Date.now();
+function clientIp(req) {
+  if (TRUST_PROXY) {
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (/^[0-9a-fA-F:.]+$/.test(xff)) return xff;
+    const real = String(req.headers['x-real-ip'] || '').trim();
+    if (/^[0-9a-fA-F:.]+$/.test(real)) return real;
+  }
+  return req.socket.remoteAddress || '?';
+}
+function throttled(req) { const ip = clientIp(req); const now = Date.now();
   const hits = (throttle.get(ip) || []).filter(t => now - t < 60_000); hits.push(now);
-  throttle.set(ip, hits); return hits.length > 30; }
+  throttle.set(ip, hits);
+  if (throttle.size > 10_000) // bound memory: drop expired buckets
+    for (const [k, v] of throttle) if (!v.some(t => now - t < 60_000)) throttle.delete(k);
+  return hits.length > 30; }
 
 function login(usernameOrEmail, password) {
   const a = db.prepare('SELECT * FROM accounts WHERE username=? OR email=?')
@@ -137,13 +200,21 @@ function login(usernameOrEmail, password) {
 }
 
 // ---- DTOs mirrored from worker shapes ----
-const roomDTO = r => ({ RoomId: r.id, id: r.id, Name: r.name, name: r.name,
+const roomDTO = (r, favCount) => ({ RoomId: r.id, id: r.id, Name: r.name, name: r.name,
   Description: r.description, description: r.description, CreatorAccountId: r.creator_id,
   creatorId: r.creator_id, Accessibility: r.accessibility,
   accessibility: ['private', 'public', 'unlisted'][r.accessibility] || 'public',
   ImageName: r.image_name || '', Stats: { VisitCount: r.visits || 0, CheerCount: 0,
-    FavoriteCount: db.prepare('SELECT COUNT(*) n FROM room_favorites WHERE room_id=?').get(r.id).n },
+    FavoriteCount: favCount ?? db.prepare('SELECT COUNT(*) n FROM room_favorites WHERE room_id=?').get(r.id).n },
   visits: r.visits || 0, createdAt: r.created_at });
+// List form: ONE grouped favorite-count query for all rooms (was N+1).
+function roomsDTO(rows) {
+  if (!rows.length) return [];
+  const counts = new Map(db.prepare(`SELECT room_id, COUNT(*) n FROM room_favorites
+    WHERE room_id IN (${rows.map(() => '?').join(',')}) GROUP BY room_id`)
+    .all(...rows.map(r => r.id)).map(r => [r.room_id, r.n]));
+  return rows.map(r => roomDTO(r, counts.get(r.id) || 0));
+}
 const announcementDTO = r => ({ AnnouncementId: r.announcement_id > 2_147_483_647
     ? 100_000_000 + (Math.abs(r.announcement_id) % 1_900_000_000) : r.announcement_id,
   AnnouncementType: 1, Title: r.title, Body: r.body, CreatedAt: r.created_at,
@@ -180,30 +251,39 @@ function threadDTO(t, me) { const members = db.prepare('SELECT account_id FROM c
 const isMember = (threadId, accountId) =>
   !!db.prepare('SELECT 1 FROM chat_members WHERE thread_id=? AND account_id=?').get(threadId, accountId);
 function postMessage(threadId, accountId, text) {
+  const now = Date.now();
   const info = db.prepare('INSERT INTO chat_messages(thread_id,account_id,body,created_at) VALUES(?,?,?,?)')
-    .run(threadId, accountId, text, Date.now());
-  const m = db.prepare('SELECT * FROM chat_messages WHERE id=?').get(info.lastInsertRowid);
-  const dto = msgDTO(m);
-  for (const s of sockets) if (s.threads.has(threadId) || isMember(threadId, s.accountId))
-    wsSend(s.sock, JSON.stringify({ type: 'message', message: dto }));
+    .run(threadId, accountId, text, now);
+  const dto = msgDTO({ id: Number(info.lastInsertRowid), thread_id: threadId,
+    account_id: accountId, body: text, created_at: now });
+  // Fan out via member->socket index: one members query + one prebuilt
+  // frame, delivered only to members' sockets. (Was: an isMember DB query
+  // for every connected socket not joined — ~490 queries/msg at 500.)
+  const frame = wsFrameBuffer(JSON.stringify({ type: 'message', message: dto }));
+  for (const { account_id } of db.prepare('SELECT account_id FROM chat_members WHERE thread_id=?').all(threadId))
+    for (const s of socketsByAccount.get(account_id) || [])
+      if (!s.sock.destroyed) s.sock.write(frame);
   return dto;
 }
 // 5s read caches: bootstrap/stats are the hot paths, catalogue changes rarely
 let cache = { at: 0, ann: [], rooms: [], accounts: 0 };
 function refreshCache() { if (Date.now() - cache.at < 5000) return cache;
   cache = { at: Date.now(), ann: announcementsFor(null),
-    rooms: db.prepare('SELECT * FROM rooms WHERE accessibility=1 ORDER BY visits DESC LIMIT 20').all().map(roomDTO),
+    rooms: roomsDTO(db.prepare('SELECT * FROM rooms WHERE accessibility=1 ORDER BY visits DESC LIMIT 20').all()),
     accounts: db.prepare('SELECT COUNT(*) n FROM accounts').get().n }; return cache; }
-const onlineIds = () => [...presence.entries()].filter(([, p]) => Date.now() - p.seen < 90_000).map(([id]) => id);
+const onlineIds = () => { const c = Date.now() - PRESENCE_TTL_MS;
+  return [...presence.entries()].filter(([, p]) => p.seen >= c).map(([id]) => id); };
+const onlineCount = () => { const c = Date.now() - PRESENCE_TTL_MS; let n = 0;
+  for (const p of presence.values()) if (p.seen >= c) n++; return n; };
 
 // ---- WebSocket (RFC6455 minimal: text/ping/pong/close, no fragmentation in) ----
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
-function wsSend(sock, text) { if (sock.destroyed) return;
-  const data = Buffer.from(text); let head;
+function wsFrameBuffer(text) { const data = Buffer.from(text); let head;
   if (data.length < 126) head = Buffer.from([0x81, data.length]);
   else if (data.length < 65536) { head = Buffer.alloc(4); head[0] = 0x81; head[1] = 126; head.writeUInt16BE(data.length, 2); }
   else { head = Buffer.alloc(10); head[0] = 0x81; head[1] = 127; head.writeBigUInt64BE(BigInt(data.length), 2); }
-  sock.write(Buffer.concat([head, data])); }
+  return Buffer.concat([head, data]); }
+function wsSend(sock, text) { if (!sock.destroyed) sock.write(wsFrameBuffer(text)); }
 function wsFrame(sock, opcode, data) { if (sock.destroyed) return;
   sock.write(Buffer.concat([Buffer.from([0x80 | opcode, data.length]), data])); }
 function handleUpgrade(req, sock, url) {
@@ -215,7 +295,9 @@ function handleUpgrade(req, sock, url) {
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
     `Sec-WebSocket-Accept: ${accept}\r\n\r\n`);
   const client = { sock, accountId, threads: new Set() }; sockets.add(client);
-  presence.set(accountId, { room: presence.get(accountId)?.room || 'lobby', seen: Date.now() });
+  if (!socketsByAccount.has(accountId)) socketsByAccount.set(accountId, new Set());
+  socketsByAccount.get(accountId).add(client);
+  touchPresence(accountId);
   wsSend(sock, JSON.stringify({ type: 'hello', accountId, online: onlineIds().length }));
   let buf = Buffer.alloc(0);
   sock.on('data', chunk => { buf = Buffer.concat([buf, chunk]);
@@ -234,17 +316,20 @@ function handleUpgrade(req, sock, url) {
       if (opcode === 0x9) { wsFrame(sock, 0xA, payload); continue; }
       if (opcode !== 0x1) continue;
       let msg; try { msg = JSON.parse(payload.toString()); } catch { continue; }
-      presence.set(accountId, { room: presence.get(accountId)?.room || 'lobby', seen: Date.now() });
+      touchPresence(accountId);
       if (msg.type === 'join' && isMember(+msg.threadId, accountId)) {
         client.threads.add(+msg.threadId);
         wsSend(sock, JSON.stringify({ type: 'joined', threadId: +msg.threadId })); }
-      else if (msg.type === 'message' && isMember(+msg.threadId, accountId) &&
-               typeof msg.body === 'string' && msg.body.trim())
-        postMessage(+msg.threadId, accountId, msg.body.slice(0, 4000));
+      else if (msg.type === 'message' && typeof msg.body === 'string' && msg.body.trim() &&
+               (client.threads.has(+msg.threadId) || isMember(+msg.threadId, accountId))) {
+        client.threads.add(+msg.threadId);
+        postMessage(+msg.threadId, accountId, msg.body.slice(0, 4000)); }
       else if (msg.type === 'ping')
         wsSend(sock, JSON.stringify({ type: 'pong', online: onlineIds().length }));
     } });
-  const drop = () => sockets.delete(client);
+  const drop = () => { sockets.delete(client);
+    const set = socketsByAccount.get(accountId);
+    if (set) { set.delete(client); if (!set.size) socketsByAccount.delete(accountId); } };
   sock.on('close', drop); sock.on('error', drop);
 }
 
@@ -257,18 +342,27 @@ const server = http.createServer(async (req, res) => {
       'access-control-allow-headers': 'Content-Type, Authorization' }); return res.end(); }
 
     // ---- existing hot paths (unchanged shapes) ----
-    if (p === '/health') return json(res, 200, { ok: true, uptime_s: (Date.now() - started) / 1000 | 0, online: presence.size, reqs });
+    if (p === '/health') {
+      let dbWritable = false;
+      try { db.prepare('SELECT 1').get();
+        if (DB_PATH === ':memory:') dbWritable = true;
+        else { fs.accessSync(path.dirname(path.resolve(DB_PATH)), fs.constants.W_OK);
+          if (fs.existsSync(DB_PATH)) fs.accessSync(DB_PATH, fs.constants.W_OK);
+          dbWritable = true; } } catch { dbWritable = false; }
+      return json(res, dbWritable ? 200 : 503, { ok: dbWritable, dbWritable, journalMode,
+        uptime_s: (Date.now() - started) / 1000 | 0, online: onlineCount(), reqs });
+    }
     if (p === '/fluxsocial/stats') return json(res, 200, { playersOnline: onlineIds().length,
       accounts: refreshCache().accounts },
       { 'cache-control': 'public, max-age=15, stale-while-revalidate=60' });
     if (p === '/player/heartbeat' && m === 'POST') {
       const b = await body(req); const id = authedId(req, u) ?? (+b.accountId || 0);
-      if (id) presence.set(id, { room: b.room || 'lobby', seen: Date.now() });
-      return json(res, 200, { ok: true, online: presence.size, nextHeartbeatSec: 60 });
+      if (id) touchPresence(id, b.room || 'lobby');
+      return json(res, 200, { ok: true, online: onlineCount(), nextHeartbeatSec: 60 });
     }
     if (p === '/api/bootstrap') {
       const id = authedId(req, u) ?? (+u.searchParams.get('accountId') || 0);
-      return json(res, 200, { accountId: id, online: presence.size, presence: presence.get(id) || null,
+      return json(res, 200, { accountId: id, online: onlineCount(), presence: presence.get(id) || null,
         account: id ? accountDTO(getAccount(id)) : null, announcements: id ? announcementsFor(id) : refreshCache().ann,
         featuredRooms: refreshCache().rooms,
         config: { pollSec: 30, heartbeatSec: 60, imageCacheSec: 86400 }, serverTime: Date.now() });
@@ -350,10 +444,10 @@ const server = http.createServer(async (req, res) => {
       const rows = q
         ? db.prepare('SELECT * FROM rooms WHERE accessibility=1 AND name LIKE ? ORDER BY visits DESC LIMIT 100').all(`%${q}%`)
         : db.prepare('SELECT * FROM rooms WHERE accessibility=1 ORDER BY visits DESC LIMIT 100').all();
-      return json(res, 200, { rooms: rows.map(roomDTO) });
+      return json(res, 200, { rooms: roomsDTO(rows) });
     }
     if (p === '/featuredrooms/current' && m === 'GET')
-      return json(res, 200, { rooms: db.prepare('SELECT * FROM rooms WHERE accessibility=1 ORDER BY visits DESC LIMIT 20').all().map(roomDTO) });
+      return json(res, 200, { rooms: roomsDTO(db.prepare('SELECT * FROM rooms WHERE accessibility=1 ORDER BY visits DESC LIMIT 20').all()) });
     if (p === '/rooms' && m === 'POST') {
       const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
       const b = await body(req); const name = String(b.name || b.Name || '').trim();
@@ -366,12 +460,12 @@ const server = http.createServer(async (req, res) => {
     }
     if ((p === '/fluxsocial/rooms' || p === '/rooms/createdby/me') && m === 'GET') {
       const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
-      return json(res, 200, { rooms: db.prepare('SELECT * FROM rooms WHERE creator_id=? ORDER BY visits DESC LIMIT 100').all(id).map(roomDTO) });
+      return json(res, 200, { rooms: roomsDTO(db.prepare('SELECT * FROM rooms WHERE creator_id=? ORDER BY visits DESC LIMIT 100').all(id)) });
     }
     if (p === '/rooms/favoritedby/me' && m === 'GET') {
       const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
-      return json(res, 200, { rooms: db.prepare(`SELECT r.* FROM rooms r JOIN room_favorites f ON f.room_id=r.id
-        WHERE f.account_id=? ORDER BY r.visits DESC`).all(id).map(roomDTO) });
+      return json(res, 200, { rooms: roomsDTO(db.prepare(`SELECT r.* FROM rooms r JOIN room_favorites f ON f.room_id=r.id
+        WHERE f.account_id=? ORDER BY r.visits DESC`).all(id)) });
     }
     let mm2;
     if ((mm2 = /^\/rooms\/(\d+)\/interactionby\/me\/favorite$/.exec(p)) && m === 'POST') {
@@ -387,7 +481,8 @@ const server = http.createServer(async (req, res) => {
       const r = db.prepare('SELECT * FROM rooms WHERE id=?').get(+mm2[1]);
       if (!r || (r.accessibility === 0 && authedId(req, u) !== r.creator_id))
         return json(res, 404, { success: false, error: 'no such room' });
-      return json(res, 200, { room: roomDTO(r), ...roomDTO(r),
+      const dto = roomDTO(r);
+      return json(res, 200, { room: dto, ...dto,
         playersOnline: onlineIds().filter(id => presence.get(id)?.room === r.name).length });
     }
 
@@ -471,7 +566,8 @@ const server = http.createServer(async (req, res) => {
           VALUES(?,?,?,?,?,?,?,?)`).run(annId, title, text, String(b.imageName || ''), String(b.linkUri || ''),
           String(b.linkLabel || ''), +b.createdBy || 0, targets?.length ? JSON.stringify(targets) : null);
         const dto = announcementDTO(db.prepare('SELECT * FROM announcement WHERE announcement_id=?').get(annId));
-        for (const s of sockets) wsSend(s.sock, JSON.stringify({ type: 'AnnouncementUpdate', announcement: dto }));
+        const frame = wsFrameBuffer(JSON.stringify({ type: 'AnnouncementUpdate', announcement: dto }));
+        for (const s of sockets) if (!s.sock.destroyed) s.sock.write(frame);
         return json(res, 200, { success: true, announcement: dto });
       }
       if (p.endsWith('/list') && m === 'GET')

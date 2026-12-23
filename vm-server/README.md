@@ -68,3 +68,33 @@ sync with prod until a data migration is built and proven.
 Public route: see `PUBLIC-ROUTE.md` (Altare first, CMO Studio test,
 Railway trial; deploy configs `Dockerfile`/`railway.toml`/`start.sh`).
 Tailscale Funnel remains dead (client-only); no public URL yet.
+
+## Deploy-blocker fixes 2026-12-23 (Lane 4)
+1. `package.json` added (engines node>=22.5, `npm start`/`npm test`) for
+   Altare/CMO runtime detection. Zero dependencies, no lockfile needed.
+2. Relative `DB_PATH=./data/flux-vm.db` no longer crashes when `data/` is
+   missing — server creates `path.dirname(path.resolve(DB_PATH))`.
+3. Auth throttle (30/min/IP) keys on first `X-Forwarded-For` hop when
+   `TRUST_PROXY=1` (set by `start.sh`/`Dockerfile`; set it in console for
+   package.json deploys behind a proxy, leave unset if directly exposed).
+   Was: shared proxy IP = one global bucket for all signups/logins.
+4. `backup.sh` rewritten WAL-safe: `VACUUM INTO` + integrity_check, honors
+   `DB_PATH`/`BACKUP_DIR`/`KEEP` (14), fails loud if DB missing. Was:
+   plain `cp` of `.db` only, losing WAL contents.
+5. `roomDTO` N+1 fixed: list endpoints run one grouped favorite-count
+   query (`roomsDTO`); single-room GET builds DTO once.
+6. Presence evicts after 90s (`PRESENCE_TTL_MS` override) and the 5s flush
+   writes dirty rows only. Was: map never evicted, all rows rewritten/5s.
+7. WS chat fan-out via member->socket index: one members query + one
+   prebuilt frame per message, delivered only to members' sockets. Was:
+   `isMember` DB query per connected socket (~490/msg at 500 sockets).
+Also: `watchdog.sh` honors `PORT`; a credential that had been left in a
+`start.sh` comment was removed from the tree (rotate it — git history
+still contains it).
+Proof 2026-12-23 (isolated port/DB, shared VM): tests 7/7 (incl. new
+regressions for relative DB_PATH, per-XFF throttle, favorite count,
+presence eviction, WAL backup); 500-player HTTP load 0 errors, 622 rps,
+online=500; `/rooms` 100 rooms x100 concurrent 388ms wall; WS 500/500
+connected, 1,000 msgs into 50x10-member threads = 10,000/10,000 frames
+in 520ms (was ~2,500 in 3s), 10 msgs into a 500-member thread =
+5,000/5,000 frames in 137ms; RSS ~115MB.

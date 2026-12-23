@@ -1,0 +1,13 @@
+{
+  "name": "flux-vm-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Flux Rec VM API — zero-dependency Node + SQLite",
+  "type": "module",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test.mjs",
+    "load": "node load-test.mjs"
+  }
+}
