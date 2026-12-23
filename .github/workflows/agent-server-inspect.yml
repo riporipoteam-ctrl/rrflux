@@ -1,0 +1,69 @@
+name: Agent server inspect
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Fetch main sources and analyze
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -uo pipefail
+          d=diag/server-inspect
+          mkdir -p $d /tmp/srv
+          git fetch origin main --depth=1 >/dev/null 2>&1 || true
+          git checkout FETCH_HEAD -- server/apps/rooms/src/rooms.app.ts server/apps/lists/src/lists.app.ts server/apps/lists/src/curated-lists.ts server/apps/rooms/migrations/0007_subrooms.sql 2>/dev/null || true
+          cp server/apps/rooms/src/rooms.app.ts /tmp/srv/rooms.app.ts 2>/dev/null || true
+          cp server/apps/lists/src/lists.app.ts /tmp/srv/lists.app.ts 2>/dev/null || true
+          python3 - <<'PY'
+          import re,os
+          def dump(src, out, pats, ctx=25, maxhits=8):
+              if not os.path.exists(src):
+                  open(out,'w').write('missing '+src); return
+              lines=open(src, errors='replace').read().split('\n')
+              o=open(out,'w')
+              for pat in pats:
+                  rx=re.compile(pat)
+                  hits=[i for i,l in enumerate(lines) if rx.search(l)]
+                  o.write(f'=== PATTERN {pat} hits {len(hits)}\n')
+                  for i in hits[:maxhits]:
+                      o.write(f'--- line {i+1}\n')
+                      o.write('\n'.join(f'{j+1}: {lines[j]}' for j in range(max(0,i-ctx), min(len(lines), i+ctx+1))))
+                      o.write('\n')
+              o.close()
+          dump('/tmp/srv/rooms.app.ts','diag/server-inspect/rooms.txt',[r"include",r"SubRooms",r"rooms/details",r"app.get\(.*rooms",r"re.?embed",r"JsonResponse\(.*room"],25,6)
+          dump('/tmp/srv/lists.app.ts','diag/server-inspect/lists.txt',[r"bulk",r"No such list",r"curatedlists",r"placeholderCuratedList"],25,6)
+          PY
+          ls -la $d > $d/ls.txt
+          q() {
+            python3 - "$1" "$d/$2" <<'PY'
+          import os,sys,json,urllib.request as u
+          sql=sys.argv[1]; out=sys.argv[2]
+          body=json.dumps({"sql":sql}).encode()
+          req=u.Request('https://api.cloudflare.com/client/v4/accounts/bb47472865954858c5044e5521884bf1/d1/database/d08b35b7-ec2d-4730-90ea-9d217f84c4b5/query',data=body,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+          try:
+            open(out,'w').write(u.urlopen(req).read().decode())
+          except Exception as e:
+            open(out,'w').write('ERR '+str(e))
+          PY
+          }
+          q "SELECT list_id, creator_account_id, list_type, list_name FROM list ORDER BY list_id DESC LIMIT 20" lists_recent.json
+          q "SELECT * FROM list WHERE list_id=17859340" list_17859340.json
+          q "SELECT count(*) AS n FROM list" list_count.json
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/server-inspect || true
+          git commit -m 'Add server inspect report' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
