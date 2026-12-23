@@ -1,0 +1,523 @@
+=== PATTERN bulk hits 1
+--- line 924
+899: 	.onError(withOnError())
+900: 	.notFound(withNotFound())
+901: 
+902: 	// Root health check.
+903: 	.get(
+904: 		'/',
+905: 		describeRoute({
+906: 			tags: ['Service'],
+907: 			summary: 'Health check',
+908: 			description: 'Liveness probe for the lists worker. No auth; the body is plain text.',
+909: 			responses: {
+910: 				200: {
+911: 					description: 'Service is up',
+912: 					content: { 'text/plain': { schema: { type: 'string', example: 'hello, world!' } } },
+913: 				},
+914: 			},
+915: 		}),
+916: 		async (c) => {
+917: 			return c.text('hello, world!')
+918: 		}
+919: 	)
+920: 
+921: 	// Resolve the requested IDs rather than returning an unrelated placeholder. Captured
+922: 	// IDs can exceed JavaScript's safe integer range and must stay as strings internally.
+923: 	.get(
+924: 		'/curatedlists/bulk',
+925: 		describeRoute({
+926: 			tags: ['Lists', '2025'],
+927: 			summary: 'Curated lists by id',
+928: 			description: [
+929: 				'Lists named by repeated `?id=` parameters, in request order. Missing IDs are omitted.',
+930: 				'Public player lists and the authenticated caller’s own lists are included; another',
+931: 				'player’s private list is not disclosed. Captured 64-bit IDs retain all their digits.',
+932: 			].join('\n'),
+933: 			parameters: [LIST_IDS_PARAM],
+934: 			responses: { 200: json(CuratedListsBulk, 'The requested accessible lists') },
+935: 		}),
+936: 		async (c) => {
+937: 			const ids = [...new Set(c.req.queries('id') ?? [])].filter((id) => /^[1-9]\d*$/.test(id))
+938: 			if (ids.length === 0) return c.json([])
+939: 			const accountId = c.req.header('Authorization') ? await authedId(c) : null
+940: 			const stored = await getPlayerListsByIds(c.env.DB, ids, accountId)
+941: 			const byId = new Map(stored.map((list) => [list.ListId, list]))
+942: 			const lists = ids.flatMap((id) => {
+943: 				const playerList = byId.get(id)
+944: 				const captured = capturedCuratedListById(id)
+945: 				// Fixture ID 1 can collide with a generated player-list ID.
+946: 				const list = playerList?.CreatorAccountId === accountId ? playerList : captured ?? playerList
+947: 				return list ? [list] : []
+948: 			})
+949: 			return c.body(`[${lists.map(serializeCuratedList).join(',')}]`, 200, {
+=== PATTERN No such list hits 1
+--- line 1020
+995: 				'D1 is asked FIRST, so a player’s own list wins over a capture that happens to share its',
+996: 				'name: the captures are this server’s fixtures and a player’s list is their data.',
+997: 				'',
+998: 				'Not auth-gated — the client names the owner rather than proving it, `Accessibility` is a',
+999: 				'property of the list rather than of the reader, and the answer is only ever ids the',
+1000: 				'client then resolves itself.',
+1001: 				'',
+1002: 				'A name matching NEITHER answers an EMPTY PLACEHOLDER: a whole list object echoing the',
+1003: 				'name and `type` asked for, with no `ItemIds`. The client breaks on anything that is',
+1004: 				'not a list, so a miss cannot be `{}` or a 404; and answering it with an unrelated',
+1005: 				'capture would put one page’s rows under another page’s heading, which reads as real',
+1006: 				'content. The two exceptions resolve to real lists rather than placeholders — a',
+1007: 				'reserved `__` playlist nobody owns yet, and a request naming no list at all, which',
+1008: 				'gets the page default for its `type`.',
+1009: 			].join('\n'),
+1010: 			parameters: [CREATOR_ACCOUNT_ID_PARAM, LIST_TYPE_PARAM, LIST_NAME_PARAM],
+1011: 			responses: {
+1012: 				200: json(CuratedListRead, 'The list, or an empty placeholder when there is no such list'),
+1013: 			},
+1014: 		}),
+1015: 		async (c) => {
+1016: 			const creatorAccountId = c.req.query('creatorAccountId')
+1017: 			const type = c.req.query('type')
+1018: 			const name = c.req.query('name')
+1019: 
+1020: 			// No such list: a well-formed but EMPTY list echoing what was asked for. The client
+1021: 			// BREAKS on a bare `{}`, and broke differently on the 404 this sent before it, so the
+1022: 			// answer has to be a list — "there is no such list" expressed as a list with nothing in
+1023: 			// it. Empty `ItemIds` is what keeps it from reading as content.
+1024: 			const list =
+1025: 				(await ownedList(c, creatorAccountId, type, name)) ??
+1026: 				resolveCuratedList(creatorAccountId, type, name) ??
+1027: 				placeholderCuratedList(creatorAccountId, type, name)
+1028: 
+1029: 			// Serialized by hand rather than through `c.json`: the reference's `ListId`s are
+1030: 			// 64-bit and are carried as strings so their digits survive being parsed — see
+1031: 			// `serializeCuratedList`, which puts them back on the wire as numbers.
+1032: 			return c.body(serializeCuratedList(list), 200, { 'content-type': 'application/json' })
+1033: 		}
+1034: 	)
+1035: 
+1036: 	// Save an item into one of the caller's own lists, creating the list if they don't have
+1037: 	// it yet (`PUT /curatedlists/:name/items/:itemId/createlistifneeded`) — what the client
+1038: 	// calls when someone saves a room for later. The path names the list and the item
+1039: 	// (`/curatedlists/__SavedForLater_Rooms/items/953/createlistifneeded`), and the form body
+1040: 	// carries `accessibility` and `type`.
+1041: 	//
+1042: 	// AUTH-GATED, and the owner is the TOKEN's account: unlike the read, this call names no
+1043: 	// `creatorAccountId`, so the only account it could mean is the caller's — and a route
+1044: 	// that took an owner from the client would let anyone write into anyone's list.
+1045: 	//
+=== PATTERN curatedlists hits 6
+--- line 924
+899: 	.onError(withOnError())
+900: 	.notFound(withNotFound())
+901: 
+902: 	// Root health check.
+903: 	.get(
+904: 		'/',
+905: 		describeRoute({
+906: 			tags: ['Service'],
+907: 			summary: 'Health check',
+908: 			description: 'Liveness probe for the lists worker. No auth; the body is plain text.',
+909: 			responses: {
+910: 				200: {
+911: 					description: 'Service is up',
+912: 					content: { 'text/plain': { schema: { type: 'string', example: 'hello, world!' } } },
+913: 				},
+914: 			},
+915: 		}),
+916: 		async (c) => {
+917: 			return c.text('hello, world!')
+918: 		}
+919: 	)
+920: 
+921: 	// Resolve the requested IDs rather than returning an unrelated placeholder. Captured
+922: 	// IDs can exceed JavaScript's safe integer range and must stay as strings internally.
+923: 	.get(
+924: 		'/curatedlists/bulk',
+925: 		describeRoute({
+926: 			tags: ['Lists', '2025'],
+927: 			summary: 'Curated lists by id',
+928: 			description: [
+929: 				'Lists named by repeated `?id=` parameters, in request order. Missing IDs are omitted.',
+930: 				'Public player lists and the authenticated caller’s own lists are included; another',
+931: 				'player’s private list is not disclosed. Captured 64-bit IDs retain all their digits.',
+932: 			].join('\n'),
+933: 			parameters: [LIST_IDS_PARAM],
+934: 			responses: { 200: json(CuratedListsBulk, 'The requested accessible lists') },
+935: 		}),
+936: 		async (c) => {
+937: 			const ids = [...new Set(c.req.queries('id') ?? [])].filter((id) => /^[1-9]\d*$/.test(id))
+938: 			if (ids.length === 0) return c.json([])
+939: 			const accountId = c.req.header('Authorization') ? await authedId(c) : null
+940: 			const stored = await getPlayerListsByIds(c.env.DB, ids, accountId)
+941: 			const byId = new Map(stored.map((list) => [list.ListId, list]))
+942: 			const lists = ids.flatMap((id) => {
+943: 				const playerList = byId.get(id)
+944: 				const captured = capturedCuratedListById(id)
+945: 				// Fixture ID 1 can collide with a generated player-list ID.
+946: 				const list = playerList?.CreatorAccountId === accountId ? playerList : captured ?? playerList
+947: 				return list ? [list] : []
+948: 			})
+949: 			return c.body(`[${lists.map(serializeCuratedList).join(',')}]`, 200, {
+--- line 955
+930: 				'Public player lists and the authenticated caller’s own lists are included; another',
+931: 				'player’s private list is not disclosed. Captured 64-bit IDs retain all their digits.',
+932: 			].join('\n'),
+933: 			parameters: [LIST_IDS_PARAM],
+934: 			responses: { 200: json(CuratedListsBulk, 'The requested accessible lists') },
+935: 		}),
+936: 		async (c) => {
+937: 			const ids = [...new Set(c.req.queries('id') ?? [])].filter((id) => /^[1-9]\d*$/.test(id))
+938: 			if (ids.length === 0) return c.json([])
+939: 			const accountId = c.req.header('Authorization') ? await authedId(c) : null
+940: 			const stored = await getPlayerListsByIds(c.env.DB, ids, accountId)
+941: 			const byId = new Map(stored.map((list) => [list.ListId, list]))
+942: 			const lists = ids.flatMap((id) => {
+943: 				const playerList = byId.get(id)
+944: 				const captured = capturedCuratedListById(id)
+945: 				// Fixture ID 1 can collide with a generated player-list ID.
+946: 				const list = playerList?.CreatorAccountId === accountId ? playerList : captured ?? playerList
+947: 				return list ? [list] : []
+948: 			})
+949: 			return c.body(`[${lists.map(serializeCuratedList).join(',')}]`, 200, {
+950: 				'content-type': 'application/json',
+951: 			})
+952: 		}
+953: 	)
+954: 
+955: 	// One curated list (`GET /curatedlists?creatorAccountId=&type=&name=`). The client reads
+956: 	// back ONE list object — not a collection — and asks for two different things through the
+957: 	// same three parameters:
+958: 	//
+959: 	//  - A discovery PAGE's row set, which is a static capture in `static/curated-lists.json`
+960: 	//    (`ItemIds` are the discovery section keys the page is built from, not room ids).
+961: 	//  - A PLAYER's own playlist, which lives in D1 — the `list` / `list_item` tables this
+962: 	//    worker owns. `__SavedForLater_Rooms` is the one the client creates for itself: the
+963: 	//    Play menu's "Saved for Later" row is `MyPlaylistByName` pointed at that name, and it
+964: 	//    is asked for with the player's own id and `type=1` (Rooms), so its `ItemIds` are
+965: 	//    room ids.
+966: 	//
+967: 	// D1 is asked FIRST, so a player's own list wins over a capture that happens to share its
+968: 	// name — the captures are this server's fixtures and a player's list is their data.
+969: 	// Nothing else distinguishes the two requests: both are the same three parameters.
+970: 	//
+971: 	// A name that matches NEITHER answers an EMPTY PLACEHOLDER list, 200 — a whole list object
+972: 	// echoing the name and type asked for, with no `ItemIds`. The client breaks on anything that
+973: 	// is not a list: a bare `{}` breaks it, and so did the 404 this sent before that. The
+974: 	// fallbacks it had originally were worse still — an unrelated capture, putting one page's
+975: 	// rows under another page's heading, which reads as real content. Empty `ItemIds` is what
+976: 	// keeps the placeholder from reading as content of its own. The exceptions are the client's
+977: 	// own reserved playlists and a request naming no list at all; both are real answers, not
+978: 	// misses (see `resolveCuratedList`).
+979: 	.get(
+980: 		'/curatedlists',
+--- line 980
+955: 	// One curated list (`GET /curatedlists?creatorAccountId=&type=&name=`). The client reads
+956: 	// back ONE list object — not a collection — and asks for two different things through the
+957: 	// same three parameters:
+958: 	//
+959: 	//  - A discovery PAGE's row set, which is a static capture in `static/curated-lists.json`
+960: 	//    (`ItemIds` are the discovery section keys the page is built from, not room ids).
+961: 	//  - A PLAYER's own playlist, which lives in D1 — the `list` / `list_item` tables this
+962: 	//    worker owns. `__SavedForLater_Rooms` is the one the client creates for itself: the
+963: 	//    Play menu's "Saved for Later" row is `MyPlaylistByName` pointed at that name, and it
+964: 	//    is asked for with the player's own id and `type=1` (Rooms), so its `ItemIds` are
+965: 	//    room ids.
+966: 	//
+967: 	// D1 is asked FIRST, so a player's own list wins over a capture that happens to share its
+968: 	// name — the captures are this server's fixtures and a player's list is their data.
+969: 	// Nothing else distinguishes the two requests: both are the same three parameters.
+970: 	//
+971: 	// A name that matches NEITHER answers an EMPTY PLACEHOLDER list, 200 — a whole list object
+972: 	// echoing the name and type asked for, with no `ItemIds`. The client breaks on anything that
+973: 	// is not a list: a bare `{}` breaks it, and so did the 404 this sent before that. The
+974: 	// fallbacks it had originally were worse still — an unrelated capture, putting one page's
+975: 	// rows under another page's heading, which reads as real content. Empty `ItemIds` is what
+976: 	// keeps the placeholder from reading as content of its own. The exceptions are the client's
+977: 	// own reserved playlists and a request naming no list at all; both are real answers, not
+978: 	// misses (see `resolveCuratedList`).
+979: 	.get(
+980: 		'/curatedlists',
+981: 		describeRoute({
+982: 			tags: ['Lists', '2025'],
+983: 			summary: 'One curated list',
+984: 			description: [
+985: 				'ONE list object — not a collection — asked for with the same three parameters whether',
+986: 				'the client wants a discovery PAGE’s row set or a PLAYER’s own playlist:',
+987: 				'',
+988: 				'- A page’s rows are a static capture in `static/curated-lists.json`, whose `ItemIds`',
+989: 				'  are the discovery section keys the page is built from (not room ids).',
+990: 				'- A player’s playlist lives in D1, in the `list` / `list_item` tables this worker owns.',
+991: 				'  `__SavedForLater_Rooms` is the one the client creates for itself — the Play menu’s',
+992: 				'  “Saved for Later” row, asked for with the player’s own id and `type=1` (Rooms), so its',
+993: 				'  `ItemIds` are room ids.',
+994: 				'',
+995: 				'D1 is asked FIRST, so a player’s own list wins over a capture that happens to share its',
+996: 				'name: the captures are this server’s fixtures and a player’s list is their data.',
+997: 				'',
+998: 				'Not auth-gated — the client names the owner rather than proving it, `Accessibility` is a',
+999: 				'property of the list rather than of the reader, and the answer is only ever ids the',
+1000: 				'client then resolves itself.',
+1001: 				'',
+1002: 				'A name matching NEITHER answers an EMPTY PLACEHOLDER: a whole list object echoing the',
+1003: 				'name and `type` asked for, with no `ItemIds`. The client breaks on anything that is',
+1004: 				'not a list, so a miss cannot be `{}` or a 404; and answering it with an unrelated',
+1005: 				'capture would put one page’s rows under another page’s heading, which reads as real',
+--- line 1037
+1012: 				200: json(CuratedListRead, 'The list, or an empty placeholder when there is no such list'),
+1013: 			},
+1014: 		}),
+1015: 		async (c) => {
+1016: 			const creatorAccountId = c.req.query('creatorAccountId')
+1017: 			const type = c.req.query('type')
+1018: 			const name = c.req.query('name')
+1019: 
+1020: 			// No such list: a well-formed but EMPTY list echoing what was asked for. The client
+1021: 			// BREAKS on a bare `{}`, and broke differently on the 404 this sent before it, so the
+1022: 			// answer has to be a list — "there is no such list" expressed as a list with nothing in
+1023: 			// it. Empty `ItemIds` is what keeps it from reading as content.
+1024: 			const list =
+1025: 				(await ownedList(c, creatorAccountId, type, name)) ??
+1026: 				resolveCuratedList(creatorAccountId, type, name) ??
+1027: 				placeholderCuratedList(creatorAccountId, type, name)
+1028: 
+1029: 			// Serialized by hand rather than through `c.json`: the reference's `ListId`s are
+1030: 			// 64-bit and are carried as strings so their digits survive being parsed — see
+1031: 			// `serializeCuratedList`, which puts them back on the wire as numbers.
+1032: 			return c.body(serializeCuratedList(list), 200, { 'content-type': 'application/json' })
+1033: 		}
+1034: 	)
+1035: 
+1036: 	// Save an item into one of the caller's own lists, creating the list if they don't have
+1037: 	// it yet (`PUT /curatedlists/:name/items/:itemId/createlistifneeded`) — what the client
+1038: 	// calls when someone saves a room for later. The path names the list and the item
+1039: 	// (`/curatedlists/__SavedForLater_Rooms/items/953/createlistifneeded`), and the form body
+1040: 	// carries `accessibility` and `type`.
+1041: 	//
+1042: 	// AUTH-GATED, and the owner is the TOKEN's account: unlike the read, this call names no
+1043: 	// `creatorAccountId`, so the only account it could mean is the caller's — and a route
+1044: 	// that took an owner from the client would let anyone write into anyone's list.
+1045: 	//
+1046: 	// Answers the list as it now stands rather than an acknowledgement, so the row the client
+1047: 	// re-renders is the one this call just changed.
+1048: 	.put(
+1049: 		'/curatedlists/:name/items/:itemId/createlistifneeded',
+1050: 		describeRoute({
+1051: 			tags: ['Lists', '2025'],
+1052: 			summary: 'Save an item into the caller’s list',
+1053: 			description: [
+1054: 				'Saves an item into one of the caller’s own lists, creating the list when they have none',
+1055: 				'by that name — what the client calls when someone saves a room for later. The path names',
+1056: 				'the list and the item; the form body carries `accessibility` and `type`, both of which',
+1057: 				'apply only on creation.',
+1058: 				'',
+1059: 				'AUTH-GATED, and the owner is the TOKEN’s account: unlike the read, this call names no',
+1060: 				'`creatorAccountId`, so the only account it could mean is the caller’s — and taking an',
+1061: 				'owner from the client would let anyone write into anyone’s list.',
+1062: 				'',
+--- line 1039
+1014: 		}),
+1015: 		async (c) => {
+1016: 			const creatorAccountId = c.req.query('creatorAccountId')
+1017: 			const type = c.req.query('type')
+1018: 			const name = c.req.query('name')
+1019: 
+1020: 			// No such list: a well-formed but EMPTY list echoing what was asked for. The client
+1021: 			// BREAKS on a bare `{}`, and broke differently on the 404 this sent before it, so the
+1022: 			// answer has to be a list — "there is no such list" expressed as a list with nothing in
+1023: 			// it. Empty `ItemIds` is what keeps it from reading as content.
+1024: 			const list =
+1025: 				(await ownedList(c, creatorAccountId, type, name)) ??
+1026: 				resolveCuratedList(creatorAccountId, type, name) ??
+1027: 				placeholderCuratedList(creatorAccountId, type, name)
+1028: 
+1029: 			// Serialized by hand rather than through `c.json`: the reference's `ListId`s are
+1030: 			// 64-bit and are carried as strings so their digits survive being parsed — see
+1031: 			// `serializeCuratedList`, which puts them back on the wire as numbers.
+1032: 			return c.body(serializeCuratedList(list), 200, { 'content-type': 'application/json' })
+1033: 		}
+1034: 	)
+1035: 
+1036: 	// Save an item into one of the caller's own lists, creating the list if they don't have
+1037: 	// it yet (`PUT /curatedlists/:name/items/:itemId/createlistifneeded`) — what the client
+1038: 	// calls when someone saves a room for later. The path names the list and the item
+1039: 	// (`/curatedlists/__SavedForLater_Rooms/items/953/createlistifneeded`), and the form body
+1040: 	// carries `accessibility` and `type`.
+1041: 	//
+1042: 	// AUTH-GATED, and the owner is the TOKEN's account: unlike the read, this call names no
+1043: 	// `creatorAccountId`, so the only account it could mean is the caller's — and a route
+1044: 	// that took an owner from the client would let anyone write into anyone's list.
+1045: 	//
+1046: 	// Answers the list as it now stands rather than an acknowledgement, so the row the client
+1047: 	// re-renders is the one this call just changed.
+1048: 	.put(
+1049: 		'/curatedlists/:name/items/:itemId/createlistifneeded',
+1050: 		describeRoute({
+1051: 			tags: ['Lists', '2025'],
+1052: 			summary: 'Save an item into the caller’s list',
+1053: 			description: [
+1054: 				'Saves an item into one of the caller’s own lists, creating the list when they have none',
+1055: 				'by that name — what the client calls when someone saves a room for later. The path names',
+1056: 				'the list and the item; the form body carries `accessibility` and `type`, both of which',
+1057: 				'apply only on creation.',
+1058: 				'',
+1059: 				'AUTH-GATED, and the owner is the TOKEN’s account: unlike the read, this call names no',
+1060: 				'`creatorAccountId`, so the only account it could mean is the caller’s — and taking an',
+1061: 				'owner from the client would let anyone write into anyone’s list.',
+1062: 				'',
+1063: 				'Answers the list as it now stands rather than an acknowledgement, so the row the client',
+1064: 				're-renders is the one this call just changed. Saving the same item twice leaves it in',
+--- line 1049
+1024: 			const list =
+1025: 				(await ownedList(c, creatorAccountId, type, name)) ??
+1026: 				resolveCuratedList(creatorAccountId, type, name) ??
+1027: 				placeholderCuratedList(creatorAccountId, type, name)
+1028: 
+1029: 			// Serialized by hand rather than through `c.json`: the reference's `ListId`s are
+1030: 			// 64-bit and are carried as strings so their digits survive being parsed — see
+1031: 			// `serializeCuratedList`, which puts them back on the wire as numbers.
+1032: 			return c.body(serializeCuratedList(list), 200, { 'content-type': 'application/json' })
+1033: 		}
+1034: 	)
+1035: 
+1036: 	// Save an item into one of the caller's own lists, creating the list if they don't have
+1037: 	// it yet (`PUT /curatedlists/:name/items/:itemId/createlistifneeded`) — what the client
+1038: 	// calls when someone saves a room for later. The path names the list and the item
+1039: 	// (`/curatedlists/__SavedForLater_Rooms/items/953/createlistifneeded`), and the form body
+1040: 	// carries `accessibility` and `type`.
+1041: 	//
+1042: 	// AUTH-GATED, and the owner is the TOKEN's account: unlike the read, this call names no
+1043: 	// `creatorAccountId`, so the only account it could mean is the caller's — and a route
+1044: 	// that took an owner from the client would let anyone write into anyone's list.
+1045: 	//
+1046: 	// Answers the list as it now stands rather than an acknowledgement, so the row the client
+1047: 	// re-renders is the one this call just changed.
+1048: 	.put(
+1049: 		'/curatedlists/:name/items/:itemId/createlistifneeded',
+1050: 		describeRoute({
+1051: 			tags: ['Lists', '2025'],
+1052: 			summary: 'Save an item into the caller’s list',
+1053: 			description: [
+1054: 				'Saves an item into one of the caller’s own lists, creating the list when they have none',
+1055: 				'by that name — what the client calls when someone saves a room for later. The path names',
+1056: 				'the list and the item; the form body carries `accessibility` and `type`, both of which',
+1057: 				'apply only on creation.',
+1058: 				'',
+1059: 				'AUTH-GATED, and the owner is the TOKEN’s account: unlike the read, this call names no',
+1060: 				'`creatorAccountId`, so the only account it could mean is the caller’s — and taking an',
+1061: 				'owner from the client would let anyone write into anyone’s list.',
+1062: 				'',
+1063: 				'Answers the list as it now stands rather than an acknowledgement, so the row the client',
+1064: 				're-renders is the one this call just changed. Saving the same item twice leaves it in',
+1065: 				'the list once.',
+1066: 				'',
+1067: 				'The response drops `Accessibility`, which the read keeps. That is a real difference in',
+1068: 				'what the client is sent, not an oversight — every other key, and their order, is the',
+1069: 				'read’s.',
+1070: 			].join('\n'),
+1071: 			security: AUTHED,
+1072: 			parameters: [SAVE_LIST_NAME_PARAM, ITEM_ID_PARAM],
+1073: 			requestBody: form(SaveItemBody, 'Applied only when the list is created'),
+1074: 			responses: {
+=== PATTERN placeholderCuratedList hits 2
+--- line 25
+1: import { Hono } from 'hono'
+2: import { describeRoute, openAPIRouteHandler } from 'hono-openapi'
+3: import { useWorkersLogger } from 'workers-tagged-logger'
+4: 
+5: import {
+6: 	Accessibility,
+7: 	addPlayerListItem,
+8: 	getBaseRooms,
+9: 	getHotRooms,
+10: 	getNewRooms,
+11: 	getPlayerList,
+12: 	getPlayerListsByIds,
+13: 	getRecentlyUpdatedRooms,
+14: 	getVisitedRooms,
+15: } from '@repo/domain'
+16: import { withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
+17: import { validateAndGetAccountId } from '@repo/jwt'
+18: 
+19: import { COACH_ACCOUNT_ID } from '../../api/src/custom-avatar-items-load'
+20: import { CatalogKind, catalogWearableStoreItems, UNSELLABLE_RARITIES } from '../../econ/src/catalog-load'
+21: import sf32025 from '../../econ/static/storefronts/sf3-2025.json'
+22: import avatarItemCatalog from '../../econ/static/db/avatar-items.json'
+23: import {
+24: 	capturedCuratedListById,
+25: 	placeholderCuratedList,
+26: 	resolveCuratedList,
+27: 	serializeCuratedList,
+28: } from './curated-lists'
+29: import {
+30: 	ALGORITHMIC_LIST_PARAM,
+31: 	ALGORITHMIC_TYPE_PARAM,
+32: 	AlgorithmicList,
+33: 	AUTHED,
+34: 	ContextualFeaturesAck,
+35: 	CREATOR_ACCOUNT_ID_PARAM,
+36: 	CuratedListRead,
+37: 	CuratedListSaved,
+38: 	CuratedListsBulk,
+39: 	form,
+40: 	ITEM_ID_PARAM,
+41: 	json,
+42: 	LIST_IDS_PARAM,
+43: 	LIST_NAME_PARAM,
+44: 	LIST_TYPE_PARAM,
+45: 	SAVE_LIST_NAME_PARAM,
+46: 	SaveItemBody,
+47: 	UNAUTHORIZED_RESPONSE,
+48: } from './openapi'
+49: 
+50: import type { Context } from 'hono'
+--- line 1027
+1002: 				'A name matching NEITHER answers an EMPTY PLACEHOLDER: a whole list object echoing the',
+1003: 				'name and `type` asked for, with no `ItemIds`. The client breaks on anything that is',
+1004: 				'not a list, so a miss cannot be `{}` or a 404; and answering it with an unrelated',
+1005: 				'capture would put one page’s rows under another page’s heading, which reads as real',
+1006: 				'content. The two exceptions resolve to real lists rather than placeholders — a',
+1007: 				'reserved `__` playlist nobody owns yet, and a request naming no list at all, which',
+1008: 				'gets the page default for its `type`.',
+1009: 			].join('\n'),
+1010: 			parameters: [CREATOR_ACCOUNT_ID_PARAM, LIST_TYPE_PARAM, LIST_NAME_PARAM],
+1011: 			responses: {
+1012: 				200: json(CuratedListRead, 'The list, or an empty placeholder when there is no such list'),
+1013: 			},
+1014: 		}),
+1015: 		async (c) => {
+1016: 			const creatorAccountId = c.req.query('creatorAccountId')
+1017: 			const type = c.req.query('type')
+1018: 			const name = c.req.query('name')
+1019: 
+1020: 			// No such list: a well-formed but EMPTY list echoing what was asked for. The client
+1021: 			// BREAKS on a bare `{}`, and broke differently on the 404 this sent before it, so the
+1022: 			// answer has to be a list — "there is no such list" expressed as a list with nothing in
+1023: 			// it. Empty `ItemIds` is what keeps it from reading as content.
+1024: 			const list =
+1025: 				(await ownedList(c, creatorAccountId, type, name)) ??
+1026: 				resolveCuratedList(creatorAccountId, type, name) ??
+1027: 				placeholderCuratedList(creatorAccountId, type, name)
+1028: 
+1029: 			// Serialized by hand rather than through `c.json`: the reference's `ListId`s are
+1030: 			// 64-bit and are carried as strings so their digits survive being parsed — see
+1031: 			// `serializeCuratedList`, which puts them back on the wire as numbers.
+1032: 			return c.body(serializeCuratedList(list), 200, { 'content-type': 'application/json' })
+1033: 		}
+1034: 	)
+1035: 
+1036: 	// Save an item into one of the caller's own lists, creating the list if they don't have
+1037: 	// it yet (`PUT /curatedlists/:name/items/:itemId/createlistifneeded`) — what the client
+1038: 	// calls when someone saves a room for later. The path names the list and the item
+1039: 	// (`/curatedlists/__SavedForLater_Rooms/items/953/createlistifneeded`), and the form body
+1040: 	// carries `accessibility` and `type`.
+1041: 	//
+1042: 	// AUTH-GATED, and the owner is the TOKEN's account: unlike the read, this call names no
+1043: 	// `creatorAccountId`, so the only account it could mean is the caller's — and a route
+1044: 	// that took an owner from the client would let anyone write into anyone's list.
+1045: 	//
+1046: 	// Answers the list as it now stands rather than an acknowledgement, so the row the client
+1047: 	// re-renders is the one this call just changed.
+1048: 	.put(
+1049: 		'/curatedlists/:name/items/:itemId/createlistifneeded',
+1050: 		describeRoute({
+1051: 			tags: ['Lists', '2025'],
+1052: 			summary: 'Save an item into the caller’s list',

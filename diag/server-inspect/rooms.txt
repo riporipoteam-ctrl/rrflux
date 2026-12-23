@@ -1,0 +1,526 @@
+=== PATTERN include hits 12
+--- line 303
+278: 	roles: string[] = []
+279: ) {
+280: 	const perm = (Permission: string, Role: number, Override: boolean): RoomPermission => ({
+281: 		Override,
+282: 		Permission,
+283: 		Role,
+284: 		Type: 0,
+285: 		Value: 'True',
+286: 	})
+287: 	const permissions: RoomPermission[] = [
+288: 		perm('CAN_USE_ROOM_RESET_BUTTON', 0, true),
+289: 		perm('CAN_USE_DELETE_ALL_BUTTON', 0, true),
+290: 		perm('CAN_SAVE_INVENTIONS', 0, true),
+291: 		perm('CAN_SPAWN_INVENTIONS', 0, true),
+292: 		perm('CAN_USE_PLAY_GIZMOS_TOGGLE', 0, true),
+293: 		perm('CAN_USE_MAKER_PEN', 30, false),
+294: 		perm('CAN_USE_ROOM_RESET_BUTTON', 30, true),
+295: 		perm('CAN_USE_DELETE_ALL_BUTTON', 30, true),
+296: 		perm('CAN_SAVE_INVENTIONS', 30, true),
+297: 		perm('CAN_SPAWN_INVENTIONS', 30, true),
+298: 		perm('CAN_USE_PLAY_GIZMOS_TOGGLE', 30, true),
+299: 	]
+300: 
+301: 	if (
+302: 		LEGACY_MAKER_PEN_ACCOUNT_IDS.has(accountId) ||
+303: 		roles.includes('developer') ||
+304: 		roles.includes('moderator')
+305: 	) {
+306: 		permissions.unshift(perm('CAN_USE_MAKER_PEN', 0, true))
+307: 	}
+308: 
+309: 	// The subroom's stored table wins, applied LAST and over the dev grant too: a
+310: 	// (Permission, Role) the table already carries is replaced in place — so the order
+311: 	// doesn't shift under the client, and no pair is ever listed twice with two values —
+312: 	// and one it doesn't (e.g. CAN_INVITE) is appended.
+313: 	for (const override of overrides) {
+314: 		const i = permissions.findIndex(
+315: 			(p) => p.Permission === override.Permission && p.Role === override.Role
+316: 		)
+317: 		if (i === -1) permissions.push(override)
+318: 		else permissions[i] = override
+319: 	}
+320: 	return {
+321: 		Permissions: permissions,
+322: 		PhotonAccessToken: '',
+323: 		RoomInstanceId: roomInstanceId,
+324: 	}
+325: }
+326: 
+327: /**
+328:  * Photon access-token handler. Auth-gated: resolves the caller, reads their current
+--- line 304
+279: ) {
+280: 	const perm = (Permission: string, Role: number, Override: boolean): RoomPermission => ({
+281: 		Override,
+282: 		Permission,
+283: 		Role,
+284: 		Type: 0,
+285: 		Value: 'True',
+286: 	})
+287: 	const permissions: RoomPermission[] = [
+288: 		perm('CAN_USE_ROOM_RESET_BUTTON', 0, true),
+289: 		perm('CAN_USE_DELETE_ALL_BUTTON', 0, true),
+290: 		perm('CAN_SAVE_INVENTIONS', 0, true),
+291: 		perm('CAN_SPAWN_INVENTIONS', 0, true),
+292: 		perm('CAN_USE_PLAY_GIZMOS_TOGGLE', 0, true),
+293: 		perm('CAN_USE_MAKER_PEN', 30, false),
+294: 		perm('CAN_USE_ROOM_RESET_BUTTON', 30, true),
+295: 		perm('CAN_USE_DELETE_ALL_BUTTON', 30, true),
+296: 		perm('CAN_SAVE_INVENTIONS', 30, true),
+297: 		perm('CAN_SPAWN_INVENTIONS', 30, true),
+298: 		perm('CAN_USE_PLAY_GIZMOS_TOGGLE', 30, true),
+299: 	]
+300: 
+301: 	if (
+302: 		LEGACY_MAKER_PEN_ACCOUNT_IDS.has(accountId) ||
+303: 		roles.includes('developer') ||
+304: 		roles.includes('moderator')
+305: 	) {
+306: 		permissions.unshift(perm('CAN_USE_MAKER_PEN', 0, true))
+307: 	}
+308: 
+309: 	// The subroom's stored table wins, applied LAST and over the dev grant too: a
+310: 	// (Permission, Role) the table already carries is replaced in place — so the order
+311: 	// doesn't shift under the client, and no pair is ever listed twice with two values —
+312: 	// and one it doesn't (e.g. CAN_INVITE) is appended.
+313: 	for (const override of overrides) {
+314: 		const i = permissions.findIndex(
+315: 			(p) => p.Permission === override.Permission && p.Role === override.Role
+316: 		)
+317: 		if (i === -1) permissions.push(override)
+318: 		else permissions[i] = override
+319: 	}
+320: 	return {
+321: 		Permissions: permissions,
+322: 		PhotonAccessToken: '',
+323: 		RoomInstanceId: roomInstanceId,
+324: 	}
+325: }
+326: 
+327: /**
+328:  * Photon access-token handler. Auth-gated: resolves the caller, reads their current
+329:  * room instance from the shared `presence` table (see @repo/domain), and returns the
+--- line 1151
+1126: 				h = Math.imul(h ^ auth.charCodeAt(i), 16777619) >>> 0
+1127: 			}
+1128: 			authKey = `.a${h.toString(36)}`
+1129: 		}
+1130: 		const key = new Request(c.req.url + authKey, { method: 'GET' })
+1131: 		let hit: Response | undefined
+1132: 		try {
+1133: 			hit = await cache.match(key)
+1134: 		} catch {
+1135: 			// Cache unavailable: fall through to the handler.
+1136: 		}
+1137: 		if (hit) {
+1138: 			// v1.1.72: an authenticated player's cache entry must be near-live. A cached
+1139: 			// feed/room/profile used to outlive a like, favorite, setting or edit by up to
+1140: 			// minutes, so the UI redrew stale counts/state. Within 2s a burst of opens still
+1141: 			// reuses the entry; after that the authenticated request rebuilds it.
+1142: 			if (auth) {
+1143: 				const at = Date.parse(hit.headers.get('date') ?? '')
+1144: 				if (!Number.isFinite(at) || Date.now() - at > 2000) hit = undefined
+1145: 			}
+1146: 		}
+1147: 		if (hit) return hit
+1148: 		await next()
+1149: 		if (c.res.status !== 200) return
+1150: 		const cc = c.res.headers.get('cache-control') ?? ''
+1151: 		if (!cc.includes('public') || cc.includes('no-store')) return
+1152: 		try {
+1153: 			const res = c.res.clone()
+1154: 			c.executionCtx.waitUntil(cache.put(key, res))
+1155: 		} catch {
+1156: 			// No executionCtx (tests) or cache write failure: response is already served.
+1157: 		}
+1158: 	})
+1159: 
+1160: 	.onError(withOnError())
+1161: 	.notFound(withNotFound())
+1162: 
+1163: 	.get(
+1164: 		'/',
+1165: 		describeRoute({
+1166: 			tags: ['Service'],
+1167: 			summary: 'Service liveness',
+1168: 			description: 'A fixed `{ service, status }` body. No auth — a plain liveness probe.',
+1169: 			responses: { 200: json(ServiceStatus, 'Always `{ service: "rooms", status: "ok" }`') },
+1170: 		}),
+1171: 		(c) => c.json({ service: 'rooms', status: 'ok' })
+1172: 	)
+1173: 
+1174: 	// Room lookup by `id` (first match wins) or `name`. A staff-managed global
+1175: 	// loading screen overrides the room's saved screen only in this response;
+1176: 	// clearing it reveals the untouched room value again.
+--- line 1686
+1661: 			const ids = field('id').flatMap(allIds)
+1662: 			if (ids.length > MAX_BULK_ROOM_IDS) return tooManyIds(c)
+1663: 			const [rooms, screens] = await Promise.all([
+1664: 				getRoomsByIds(c.env.DB, ids),
+1665: 				globalLoadingScreens(c.env.DB),
+1666: 			])
+1667: 
+1668: 			const excludePrivate = excludePrivateRooms(field('excludePrivateRooms')[0])
+1669: 			const visible = excludePrivate ? rooms.filter((r) => r.Accessibility === 1) : rooms
+1670: 			return c.json(applyGlobalLoadingScreens(visible, screens))
+1671: 		}
+1672: 	)
+1673: 
+1674: 	// Rooms created/owned by the caller. Auth-gated — no token is a 401, never
+1675: 	// account 1. `ownedby/me` drops the dorm (it's not a room the player made);
+1676: 	// the `createdby` variants return everything the account created. None of them
+1677: 	// filter on Accessibility: these are the owner's own "My Rooms" lists, so a room
+1678: 	// they haven't published yet (a fresh clone is Private) has to show up here.
+1679: 	// Only the public `ownedby/:accountId` profile list is accessibility-filtered.
+1680: 	.get(
+1681: 		'/roomserver/rooms/createdby/me',
+1682: 		describeRoute({
+1683: 			tags: ['My rooms'],
+1684: 			summary: 'Rooms the caller created (legacy path)',
+1685: 			description: [
+1686: 				'Every room the caller created, dorm included. Identical to',
+1687: 				'`GET /rooms/createdby/me` — the 2023 client calls this one under the `/roomserver`',
+1688: 				'prefix, so both forms are registered.',
+1689: 			].join(' '),
+1690: 			security: AUTHED,
+1691: 			responses: { 200: json(RoomDto.array(), 'The caller’s rooms'), 401: UNAUTHORIZED_RESPONSE },
+1692: 		}),
+1693: 		ownedRooms
+1694: 	)
+1695: 	.get(
+1696: 		'/rooms/ownedby/me',
+1697: 		describeRoute({
+1698: 			tags: ['My rooms'],
+1699: 			summary: 'Rooms the caller owns (excluding their dorm)',
+1700: 			description: [
+1701: 				'The caller’s own rooms with the dorm filtered out: a dorm is auto-provisioned, not a',
+1702: 				'room the player made, so it doesn’t belong in the “rooms you own” list. Use',
+1703: 				'`createdby/me` for everything the account created. Accessibility is deliberately NOT',
+1704: 				'filtered — this is the owner’s own list, so unpublished (Private) rooms appear, unlike',
+1705: 				'the public `ownedby/{accountId}` profile list.',
+1706: 			].join(' '),
+1707: 			security: AUTHED,
+1708: 			responses: {
+1709: 				200: json(RoomDto.array(), 'The caller’s rooms, dorm excluded'),
+1710: 				401: UNAUTHORIZED_RESPONSE,
+1711: 			},
+--- line 1720
+1695: 	.get(
+1696: 		'/rooms/ownedby/me',
+1697: 		describeRoute({
+1698: 			tags: ['My rooms'],
+1699: 			summary: 'Rooms the caller owns (excluding their dorm)',
+1700: 			description: [
+1701: 				'The caller’s own rooms with the dorm filtered out: a dorm is auto-provisioned, not a',
+1702: 				'room the player made, so it doesn’t belong in the “rooms you own” list. Use',
+1703: 				'`createdby/me` for everything the account created. Accessibility is deliberately NOT',
+1704: 				'filtered — this is the owner’s own list, so unpublished (Private) rooms appear, unlike',
+1705: 				'the public `ownedby/{accountId}` profile list.',
+1706: 			].join(' '),
+1707: 			security: AUTHED,
+1708: 			responses: {
+1709: 				200: json(RoomDto.array(), 'The caller’s rooms, dorm excluded'),
+1710: 				401: UNAUTHORIZED_RESPONSE,
+1711: 			},
+1712: 		}),
+1713: 		ownedRoomsExcludingDorm
+1714: 	)
+1715: 	.get(
+1716: 		'/rooms/createdby/me',
+1717: 		describeRoute({
+1718: 			tags: ['My rooms'],
+1719: 			summary: 'Rooms the caller created',
+1720: 			description: 'Every room the caller created, dorm included.',
+1721: 			security: AUTHED,
+1722: 			responses: { 200: json(RoomDto.array(), 'The caller’s rooms'), 401: UNAUTHORIZED_RESPONSE },
+1723: 		}),
+1724: 		ownedRooms
+1725: 	)
+1726: 
+1727: 	// Rooms the caller works on — the ones they CREATED plus anyone else's that name them in
+1728: 	// `Roles` (Host, Moderator or CoOwner). Auth-scoped: `me` resolves from the bearer token,
+1729: 	// and there is no query string or body to read.
+1730: 	//
+1731: 	// Created rooms used to be excluded, on the grounds that a room's `Roles` names its
+1732: 	// creator too and the client shows "owned" and "contributed" separately. That left the
+1733: 	// list empty for every account that had only built its own rooms — most of them — so it
+1734: 	// now overlaps `createdby/me` rather than coming back empty. The dorm stays out, as it
+1735: 	// does on `ownedby/me`. Like the other `*by/me` lists it answers a bare array of the
+1736: 	// canonical room DTO — no envelope, no paging wrapper — and doesn't filter on
+1737: 	// accessibility, since a contributor is working on the room whether or not it's
+1738: 	// published.
+1739: 	.get(
+1740: 		'/rooms/contributedby/me',
+1741: 		describeRoute({
+1742: 			tags: ['My rooms'],
+1743: 			summary: 'Rooms the caller owns or contributes to',
+1744: 			description: [
+1745: 				'Every room the caller works on, as a bare array: the ones they CREATED plus the ones',
+--- line 2142
+2117: 				'dorm (`MAX_ROOMS_PER_ACCOUNT`; 0 lifts the cap). The clone starts with no tags,',
+2118: 				'`IsRRO` cleared, and PRIVATE accessibility — a new room is unpublished until its',
+2119: 				'owner sets its accessibility, so it never lands in the public feeds on creation.',
+2120: 				'',
+2121: 				'Rejections — a blank or taken name, the cap, a source that disallows cloning — are',
+2122: 				'HTTP 200 with `success: false` and the message the client shows.',
+2123: 			].join('\n'),
+2124: 			security: AUTHED,
+2125: 			parameters: [roomIdParam],
+2126: 			requestBody: form(CloneRoomRequest, 'The new room’s name (also read from `?name=`)'),
+2127: 			responses: {
+2128: 				200: json(RoomEnvelope, 'The new room, or a rejection with `success: false`'),
+2129: 				401: UNAUTHORIZED_ENVELOPE,
+2130: 			},
+2131: 		}),
+2132: 		async (c) => {
+2133: 			const accountId = await authedAccountId(c)
+2134: 			if (accountId === null) {
+2135: 				return c.json({ success: false, error: 'Unauthorized', value: null }, 401)
+2136: 			}
+2137: 
+2138: 			// The 2026 client posts JSON ({"Name": ...}); older clients post a form. Read both,
+2139: 			// any casing, so a new room is not rejected as nameless.
+2140: 			const ctype = c.req.header('content-type') ?? ''
+2141: 			const body = (
+2142: 				ctype.includes('json')
+2143: 					? await c.req.json().catch(() => ({}))
+2144: 					: await c.req.parseBody().catch(() => ({}))
+2145: 			) as Record<string, unknown>
+2146: 			const raw =
+2147: 				body.name ?? body.Name ?? body.roomName ?? body.RoomName ?? c.req.query('name') ?? c.req.query('Name') ?? ''
+2148: 			const name = typeof raw === 'string' ? raw.trim() : ''
+2149: 
+2150: 			if (name === '') return roomEnvelope(c, null, 'You must enter a name for your room.')
+2151: 			// Shape before availability, so a rejected name costs no D1 read.
+2152: 			const badName = roomNameRejection(name, 'room name')
+2153: 			if (badName !== null) return roomEnvelope(c, null, badName)
+2154: 			if (await getRoomByName(c.env.DB, name)) {
+2155: 				return roomEnvelope(c, null, 'A room with that name already exists!')
+2156: 			}
+2157: 			// Cloning is how a player makes a room, so the per-account cap belongs here.
+2158: 			// Checked after the cheap validations so a rejected name costs no extra D1 read.
+2159: 			const maxRooms = intVar(c.env.MAX_ROOMS_PER_ACCOUNT, DEFAULT_MAX_ROOMS_PER_ACCOUNT)
+2160: 			if (maxRooms > 0 && (await countRoomsByCreator(c.env.DB, accountId)) >= maxRooms) {
+2161: 				logger.info('room create rejected: per-account room limit', { accountId })
+2162: 				return roomEnvelope(c, null, `You can only have ${maxRooms} rooms.`)
+2163: 			}
+2164: 			const room = await cloneRoom(
+2165: 				c.env.DB,
+2166: 				Number.parseInt(c.req.param('roomId'), 10),
+2167: 				name,
+=== PATTERN SubRooms hits 4
+--- line 1051
+1026: 	if (accountId === null) return unauthorized(c)
+1027: 	const rooms = await getRoomsByCreator(c.env.DB, accountId)
+1028: 	return c.json(rooms.filter((r) => r.IsDorm !== true))
+1029: }
+1030: 
+1031: /** Suggestions `/rooms/autocomplete_search` returns when the client names no `take`. */
+1032: const DEFAULT_SUGGESTION_COUNT = 10
+1033: 
+1034: /**
+1035:  * Match the live 2026 room-experience contract. The room worker reports these client-facing
+1036:  * settings; XP balances are still persisted by the econ worker and pushed through the
+1037:  * progression notification hub.
+1038:  */
+1039: const ROOM_XP_ENABLED = true
+1040: const ROOM_XP_DAILY_LIMIT = 10000
+1041: 
+1042: 
+1043: // v1.1.67: the canonical SocialOrientation room (46) is missing from the live D1
+1044: // and a player-created room named "SocialOrientation" (50268) shadows it in the
+1045: // name lookup, which sent the orientation flow back to Orientation in a loop.
+1046: // Ensure the seeded room exists lazily and resolve that name/id to it.
+1047: const SOCIAL_ORIENTATION_ROOM_ID = 46
+1048: async function ensureSocialOrientationRoom(db: D1Database) {
+1049: 	const existing = await getRoomById(db, SOCIAL_ORIENTATION_ROOM_ID)
+1050: 	if (existing) return existing
+1051: 	const data = `{"RoomId":46,"Name":"SocialOrientation","Description":"Meet new friends and explore Flux Rec together!","ImageName":"Orientation.jpg","WarningMask":0,"CustomWarning":null,"CreatorAccountId":1,"State":0,"Accessibility":1,"PublishState":0,"SupportsLevelVoting":false,"IsRRO":true,"IsRecRoomApproved":false,"ExcludeFromLists":false,"ExcludeFromSearch":false,"SupportsScreens":true,"SupportsWalkVR":true,"SupportsTeleportVR":true,"SupportsVRLow":true,"SupportsQuest2":true,"SupportsMobile":true,"SupportsJuniors":true,"MinLevel":0,"AgeRating":2,"CreatedAt":"2026-10-10T14:30:00.000000Z","PublishedAt":"2026-10-10T14:30:00.000000Z","BecameRRStudioRoomAt":null,"Stats":{"CheerCount":0,"FavoriteCount":0,"VisitorCount":0,"VisitCount":0},"RankingContext":null,"IsDorm":false,"IsPlacePlay":false,"MaxPlayerCalculationMode":0,"MaxPlayers":12,"CloningAllowed":false,"DisableMicAutoMute":false,"DisableRoomComments":true,"EncryptVoiceChat":false,"ToxmodEnabled":true,"LoadScreenLocked":false,"UgcVersion":1,"PersistenceVersion":0,"UgcSubVersion":null,"MinUgcSubVersion":null,"AutoLocalizeRoom":false,"LocalizationContext":{"TargetLocale":null,"Scope":null,"LocalizedFields":["Description","CustomWarning"]},"IsDeveloperOwned":true,"RankedEntityId":"46","Roles":[{"AccountId":1,"Role":255,"LastChangedByAccountId":null,"InvitedRole":0},{"AccountId":2,"Role":30,"LastChangedByAccountId":null,"InvitedRole":0},{"AccountId":28,"Role":255,"LastChangedByAccountId":null,"InvitedRole":0}],"IsJuniorCreated":false,"PromoImages":[],"PromoExternalContent":[],"LoadScreens":[],"RestrictedCircuitsAllowListNames":[],"SubRooms":[]}`
+1052: 	await db
+1053: 		.prepare('INSERT OR IGNORE INTO room (data, visits) VALUES (?1, 0)')
+1054: 		.bind(data)
+1055: 		.run()
+1056: 	await db
+1057: 		.prepare("INSERT OR IGNORE INTO room_tag (room_id, tag, type, is_primary_genre) VALUES (46, 'rro', 2, 0)")
+1058: 		.run()
+1059: 	await db
+1060: 		.prepare('INSERT OR IGNORE INTO subroom (sub_room_id, room_id, data) VALUES (70, 46, ?1)')
+1061: 		.bind(JSON.stringify({ SubRoomId: 70, RoomId: 46, CreatorAccountId: null, UnitySceneId: 'c79709d8-a31b-48aa-9eb8-cc31ba9505e8', Name: 'Home', LastModeratedSaveModerationState: 0, IsSandbox: false, MaxPlayers: 12, Accessibility: 1, ShouldAutoStageSaves: true }))
+1062: 		.run()
+1063: 	return getRoomById(db, SOCIAL_ORIENTATION_ROOM_ID)
+1064: }
+1065: async function lookupRoomByName(db: D1Database, name: string) {
+1066: 	if (name.trim().toLowerCase() === 'socialorientation') return ensureSocialOrientationRoom(db)
+1067: 	return getRoomByName(db, name)
+1068: }
+1069: // Watch/Play feeds send 100 rooms; some carry 255 SubRooms (1.6 MB of one feed),
+1070: // which froze low-end clients while the Watch page filled in. Cards never use them.
+1071: function slimFeedRoom(room: Room): Room {
+1072: 	const copy: Record<string, unknown> = { ...(room as unknown as Record<string, unknown>) }
+1073: 	delete copy.SubRooms
+1074: 	delete copy.PromoImages
+1075: 	delete copy.PromoExternalContent
+1076: 	delete copy.LoadScreens
+--- line 1069
+1044: // and a player-created room named "SocialOrientation" (50268) shadows it in the
+1045: // name lookup, which sent the orientation flow back to Orientation in a loop.
+1046: // Ensure the seeded room exists lazily and resolve that name/id to it.
+1047: const SOCIAL_ORIENTATION_ROOM_ID = 46
+1048: async function ensureSocialOrientationRoom(db: D1Database) {
+1049: 	const existing = await getRoomById(db, SOCIAL_ORIENTATION_ROOM_ID)
+1050: 	if (existing) return existing
+1051: 	const data = `{"RoomId":46,"Name":"SocialOrientation","Description":"Meet new friends and explore Flux Rec together!","ImageName":"Orientation.jpg","WarningMask":0,"CustomWarning":null,"CreatorAccountId":1,"State":0,"Accessibility":1,"PublishState":0,"SupportsLevelVoting":false,"IsRRO":true,"IsRecRoomApproved":false,"ExcludeFromLists":false,"ExcludeFromSearch":false,"SupportsScreens":true,"SupportsWalkVR":true,"SupportsTeleportVR":true,"SupportsVRLow":true,"SupportsQuest2":true,"SupportsMobile":true,"SupportsJuniors":true,"MinLevel":0,"AgeRating":2,"CreatedAt":"2026-10-10T14:30:00.000000Z","PublishedAt":"2026-10-10T14:30:00.000000Z","BecameRRStudioRoomAt":null,"Stats":{"CheerCount":0,"FavoriteCount":0,"VisitorCount":0,"VisitCount":0},"RankingContext":null,"IsDorm":false,"IsPlacePlay":false,"MaxPlayerCalculationMode":0,"MaxPlayers":12,"CloningAllowed":false,"DisableMicAutoMute":false,"DisableRoomComments":true,"EncryptVoiceChat":false,"ToxmodEnabled":true,"LoadScreenLocked":false,"UgcVersion":1,"PersistenceVersion":0,"UgcSubVersion":null,"MinUgcSubVersion":null,"AutoLocalizeRoom":false,"LocalizationContext":{"TargetLocale":null,"Scope":null,"LocalizedFields":["Description","CustomWarning"]},"IsDeveloperOwned":true,"RankedEntityId":"46","Roles":[{"AccountId":1,"Role":255,"LastChangedByAccountId":null,"InvitedRole":0},{"AccountId":2,"Role":30,"LastChangedByAccountId":null,"InvitedRole":0},{"AccountId":28,"Role":255,"LastChangedByAccountId":null,"InvitedRole":0}],"IsJuniorCreated":false,"PromoImages":[],"PromoExternalContent":[],"LoadScreens":[],"RestrictedCircuitsAllowListNames":[],"SubRooms":[]}`
+1052: 	await db
+1053: 		.prepare('INSERT OR IGNORE INTO room (data, visits) VALUES (?1, 0)')
+1054: 		.bind(data)
+1055: 		.run()
+1056: 	await db
+1057: 		.prepare("INSERT OR IGNORE INTO room_tag (room_id, tag, type, is_primary_genre) VALUES (46, 'rro', 2, 0)")
+1058: 		.run()
+1059: 	await db
+1060: 		.prepare('INSERT OR IGNORE INTO subroom (sub_room_id, room_id, data) VALUES (70, 46, ?1)')
+1061: 		.bind(JSON.stringify({ SubRoomId: 70, RoomId: 46, CreatorAccountId: null, UnitySceneId: 'c79709d8-a31b-48aa-9eb8-cc31ba9505e8', Name: 'Home', LastModeratedSaveModerationState: 0, IsSandbox: false, MaxPlayers: 12, Accessibility: 1, ShouldAutoStageSaves: true }))
+1062: 		.run()
+1063: 	return getRoomById(db, SOCIAL_ORIENTATION_ROOM_ID)
+1064: }
+1065: async function lookupRoomByName(db: D1Database, name: string) {
+1066: 	if (name.trim().toLowerCase() === 'socialorientation') return ensureSocialOrientationRoom(db)
+1067: 	return getRoomByName(db, name)
+1068: }
+1069: // Watch/Play feeds send 100 rooms; some carry 255 SubRooms (1.6 MB of one feed),
+1070: // which froze low-end clients while the Watch page filled in. Cards never use them.
+1071: function slimFeedRoom(room: Room): Room {
+1072: 	const copy: Record<string, unknown> = { ...(room as unknown as Record<string, unknown>) }
+1073: 	delete copy.SubRooms
+1074: 	delete copy.PromoImages
+1075: 	delete copy.PromoExternalContent
+1076: 	delete copy.LoadScreens
+1077: 	delete copy.RestrictedCircuitsAllowListNames
+1078: 	return copy as unknown as Room
+1079: }
+1080: function slimFeedPage<T extends { Results: Room[] }>(page: T): T {
+1081: 	return { ...page, Results: page.Results.map(slimFeedRoom) }
+1082: }
+1083: 
+1084: const app = new Hono<App>()
+1085: 	.use(
+1086: 		'*',
+1087: 		// middleware
+1088: 		(c, next) =>
+1089: 			useWorkersLogger(c.env.NAME, {
+1090: 				environment: c.env.ENVIRONMENT,
+1091: 				release: c.env.SENTRY_RELEASE,
+1092: 			})(c, next)
+1093: 	)
+1094: 
+--- line 1073
+1048: async function ensureSocialOrientationRoom(db: D1Database) {
+1049: 	const existing = await getRoomById(db, SOCIAL_ORIENTATION_ROOM_ID)
+1050: 	if (existing) return existing
+1051: 	const data = `{"RoomId":46,"Name":"SocialOrientation","Description":"Meet new friends and explore Flux Rec together!","ImageName":"Orientation.jpg","WarningMask":0,"CustomWarning":null,"CreatorAccountId":1,"State":0,"Accessibility":1,"PublishState":0,"SupportsLevelVoting":false,"IsRRO":true,"IsRecRoomApproved":false,"ExcludeFromLists":false,"ExcludeFromSearch":false,"SupportsScreens":true,"SupportsWalkVR":true,"SupportsTeleportVR":true,"SupportsVRLow":true,"SupportsQuest2":true,"SupportsMobile":true,"SupportsJuniors":true,"MinLevel":0,"AgeRating":2,"CreatedAt":"2026-10-10T14:30:00.000000Z","PublishedAt":"2026-10-10T14:30:00.000000Z","BecameRRStudioRoomAt":null,"Stats":{"CheerCount":0,"FavoriteCount":0,"VisitorCount":0,"VisitCount":0},"RankingContext":null,"IsDorm":false,"IsPlacePlay":false,"MaxPlayerCalculationMode":0,"MaxPlayers":12,"CloningAllowed":false,"DisableMicAutoMute":false,"DisableRoomComments":true,"EncryptVoiceChat":false,"ToxmodEnabled":true,"LoadScreenLocked":false,"UgcVersion":1,"PersistenceVersion":0,"UgcSubVersion":null,"MinUgcSubVersion":null,"AutoLocalizeRoom":false,"LocalizationContext":{"TargetLocale":null,"Scope":null,"LocalizedFields":["Description","CustomWarning"]},"IsDeveloperOwned":true,"RankedEntityId":"46","Roles":[{"AccountId":1,"Role":255,"LastChangedByAccountId":null,"InvitedRole":0},{"AccountId":2,"Role":30,"LastChangedByAccountId":null,"InvitedRole":0},{"AccountId":28,"Role":255,"LastChangedByAccountId":null,"InvitedRole":0}],"IsJuniorCreated":false,"PromoImages":[],"PromoExternalContent":[],"LoadScreens":[],"RestrictedCircuitsAllowListNames":[],"SubRooms":[]}`
+1052: 	await db
+1053: 		.prepare('INSERT OR IGNORE INTO room (data, visits) VALUES (?1, 0)')
+1054: 		.bind(data)
+1055: 		.run()
+1056: 	await db
+1057: 		.prepare("INSERT OR IGNORE INTO room_tag (room_id, tag, type, is_primary_genre) VALUES (46, 'rro', 2, 0)")
+1058: 		.run()
+1059: 	await db
+1060: 		.prepare('INSERT OR IGNORE INTO subroom (sub_room_id, room_id, data) VALUES (70, 46, ?1)')
+1061: 		.bind(JSON.stringify({ SubRoomId: 70, RoomId: 46, CreatorAccountId: null, UnitySceneId: 'c79709d8-a31b-48aa-9eb8-cc31ba9505e8', Name: 'Home', LastModeratedSaveModerationState: 0, IsSandbox: false, MaxPlayers: 12, Accessibility: 1, ShouldAutoStageSaves: true }))
+1062: 		.run()
+1063: 	return getRoomById(db, SOCIAL_ORIENTATION_ROOM_ID)
+1064: }
+1065: async function lookupRoomByName(db: D1Database, name: string) {
+1066: 	if (name.trim().toLowerCase() === 'socialorientation') return ensureSocialOrientationRoom(db)
+1067: 	return getRoomByName(db, name)
+1068: }
+1069: // Watch/Play feeds send 100 rooms; some carry 255 SubRooms (1.6 MB of one feed),
+1070: // which froze low-end clients while the Watch page filled in. Cards never use them.
+1071: function slimFeedRoom(room: Room): Room {
+1072: 	const copy: Record<string, unknown> = { ...(room as unknown as Record<string, unknown>) }
+1073: 	delete copy.SubRooms
+1074: 	delete copy.PromoImages
+1075: 	delete copy.PromoExternalContent
+1076: 	delete copy.LoadScreens
+1077: 	delete copy.RestrictedCircuitsAllowListNames
+1078: 	return copy as unknown as Room
+1079: }
+1080: function slimFeedPage<T extends { Results: Room[] }>(page: T): T {
+1081: 	return { ...page, Results: page.Results.map(slimFeedRoom) }
+1082: }
+1083: 
+1084: const app = new Hono<App>()
+1085: 	.use(
+1086: 		'*',
+1087: 		// middleware
+1088: 		(c, next) =>
+1089: 			useWorkersLogger(c.env.NAME, {
+1090: 				environment: c.env.ENVIRONMENT,
+1091: 				release: c.env.SENTRY_RELEASE,
+1092: 			})(c, next)
+1093: 	)
+1094: 
+1095: 	// The website (`www`) is a browser origin calling these endpoints directly, the way
+1096: 	// rec.net's own site called the game's API — its "My rooms" list is this worker's
+1097: 	// `GET /rooms/ownedby/me` — so the responses need CORS headers or the browser
+1098: 	// discards them. `origin: '*'` is deliberate and safe HERE because these endpoints
+--- line 4482
+4457: 	.get(
+4458: 		'/rooms/:roomId{[0-9]+}/experience/player',
+4459: 		describeRoute({
+4460: 			tags: ['Rooms'],
+4461: 			summary: 'The caller’s per-room experience',
+4462: 			description: [
+4463: 				'Per-room experience/progression for the calling player. Nothing tracks any yet, so',
+4464: 				'this is an empty list — which the client reads as “no progress in this room”, where',
+4465: 				'a 404 would stall the room load. No auth, matching `playerdata/me`: the answer is',
+4466: 				'the same for every caller until something writes here.',
+4467: 			].join(' '),
+4468: 			parameters: [roomIdParam],
+4469: 			responses: { 200: json(RoomExperiencePlayer, 'An empty list') },
+4470: 		}),
+4471: 		(c) => c.json([])
+4472: 	)
+4473: 
+4474: 	// Single room by id. 404 when the room isn't in D1. Ignores the
+4475: 	// include/unityAsset* query params.
+4476: 	.get(
+4477: 		'/rooms/:roomId{[0-9]+}',
+4478: 		describeRoute({
+4479: 			tags: ['Rooms'],
+4480: 			summary: 'A room by id',
+4481: 			description: [
+4482: 				'The room as stored, with its `SubRooms` re-attached. Unlike `GET /rooms?id=`, an',
+4483: 				'unknown room here is a 404, not `{}`. The `include`/`unityAsset*` query params the',
+4484: 				'client sends are accepted and ignored.',
+4485: 			].join(' '),
+4486: 			parameters: [
+4487: 				roomIdParam,
+4488: 				stringQuery('include', 'Accepted and ignored'),
+4489: 				stringQuery('unityAssetTarget', 'Accepted and ignored'),
+4490: 				stringQuery('unityAssetVersion', 'Accepted and ignored'),
+4491: 			],
+4492: 			responses: { 200: json(RoomDto, 'The room'), 404: { description: 'No such room' } },
+4493: 		}),
+4494: 		async (c) => {
+4495: 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+4496: 			const [room, screens] = await Promise.all([
+4497: 				getRoomById(c.env.DB, Number.parseInt(c.req.param('roomId'), 10)),
+4498: 				globalLoadingScreens(c.env.DB),
+4499: 			])
+4500: 			return room ? c.json(applyGlobalLoadingScreens([room], screens)[0]) : c.notFound()
+4501: 		}
+4502: 	)
+4503: 
+4504: 	// The republish limits, verbatim from the reference server. Fixed values, no auth:
+4505: 	// the client reads them to render its publish UI, before any room is in play.
+4506: 	.get(
+4507: 		'/publishState/configs',
+=== PATTERN rooms/details hits 0
+=== PATTERN app.get\(.*rooms hits 0
+=== PATTERN re.?embed hits 0
+=== PATTERN JsonResponse\(.*room hits 0

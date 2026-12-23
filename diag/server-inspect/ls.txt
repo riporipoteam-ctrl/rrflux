@@ -1,0 +1,6 @@
+total 68
+drwxr-xr-x   2 runner runner  4096 Dec 23 11:51 .
+drwxr-xr-x 173 runner runner  4096 Dec 23 11:51 ..
+-rw-r--r--   1 runner runner 28503 Dec 23 11:51 lists.txt
+-rw-r--r--   1 runner runner     0 Dec 23 11:51 ls.txt
+-rw-r--r--   1 runner runner 28712 Dec 23 11:51 rooms.txt
