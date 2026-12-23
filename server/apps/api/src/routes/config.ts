@@ -248,10 +248,11 @@ export const configRoutes = new Hono<App>({ strict: false })
 				'here is per-account and it is not auth-gated.',
 			responses: { 200: json(StatsigUserProperties, 'The fixed `StatsigEnabled` flag') },
 		}),
-		(c) => c.json({ success: true })
-	)
-	.get(
-		'/statsigUserProperties',
+		(c) => c.json({ success: true })async (c) => {
+			const version = await validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get())
+			if (version?.startsWith('20260323')) return c.json([])
+			return c.json({ success: true })
+		}ties',
 		(c) => c.json([])
 	)
 
