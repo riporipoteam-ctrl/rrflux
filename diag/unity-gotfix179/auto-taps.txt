@@ -1,0 +1,5 @@
+== tap bottom-right 1050 645 (avatar continue) try 1
+== username screen: generated username fluxrec8986
+== reached password screen with fluxrec8986
+== clear passwordHash of 199 and 200 via D1
+== password screen: tap 900 350, type, 66, tap 1020 495
