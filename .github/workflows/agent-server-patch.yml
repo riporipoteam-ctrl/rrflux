@@ -1,0 +1,34 @@
+name: Agent server patch lists bulk
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Patch lists bulk placeholder
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          p='server/apps/lists/src/lists.app.ts'
+          s=open(p).read()
+          old="return list ? [list] : []"
+          n=s.count(old)
+          print('occurrences', n)
+          if n != 1:
+            raise SystemExit('expected exactly 1 occurrence, got %d' % n)
+          new="return list ? [list] : [{ ...placeholderCuratedList(accountId ?? undefined, undefined, ''), ListId: id }]"
+          s=s.replace(old,new)
+          open(p,'w').write(s)
+          PY
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/lists-bulk-placeholder
+          git add server/apps/lists/src/lists.app.ts
+          git commit -m 'lists: bulk returns placeholder list for missing ids'
+          git push -f origin HEAD:refs/heads/agent/lists-bulk-placeholder
