@@ -1,5 +1,4 @@
 == login fluxrec8986
-tapword c-pass y play => 915 590
 == scroll down before loop
 == q1 card 860 413
 == q2 notifications allow 639 415

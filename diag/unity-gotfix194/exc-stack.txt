@@ -1,0 +1,83 @@
+12-23 12:30:23.660  2007  2092 E Unity   : Original Exception:
+12-23 12:30:23.660  2007  2092 E Unity   : 
+12-23 12:30:23.660  2007  2092 E Unity   : System.AggregateException: A Task's exception(s) were not observed either by Waiting on the Task or accessing its Exception property. As a result, the unobserved exception was rethrown by the finalizer thread. (PromiseException: InvalidOperationException: Sequence contains no matching element) ---> RecRoom.Async.PromiseException: PromiseException: InvalidOperationException: Sequence contains no matching element ---> RecRoom.Async.PromiseException: InvalidOperationException: Sequence contains no matching element ---> System.InvalidOperationException: Sequence contains no matching element
+12-23 12:30:23.660  2007  2092 E Unity   :   at System.Linq.Enumerable.First[TSource] (System.Collections.Generic.IEnumerable`1[T] source, System.Func`2[T,TResult] predicate) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 12:30:23.660  2007  2092 E Unity   :   at RecNet.RoomInstance.IUSSKWQEKRW (RecNet.Rooms.RoomDetailsDTO a, System.String b) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 12:30:23.660  2007  2092 E Unity   :   at Rec
+12-23 12:30:23.908  2007  2060 W Unity   : [04:30:23] [903] [81.7505] [Warning] [Unity | Warning] Your project uses a scriptable render pipeline. You can use Camera.stereoTargetEye only with the built-in renderer.
+12-23 12:30:24.135   177  2642 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10087 0}
+12-23 12:30:24.135   177  2643 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-23 12:30:24.135   177  2644 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-23 12:30:24.135   177   521 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=74 sent=90 lost=0 retrans=0 sent_bytes=7399 recv_bytes=25999 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=77, peer_streams_left_uni=99
+12-23 12:30:24.135   177   521 I doh::connection::driver: Handled DNS request: stream ID 92, network 100, stream_capacity=Ok(11827)
+12-23 12:30:24.135   177   521 I doh::connection::driver: optional_timeout: timeout=Some(73.404836ms), network 100
+12-23 12:30:24.136   177   521 I doh::connection::driver: Handling DNS request on network 100, is_in_early_data=false, stats=[recv=74 sent=91 lost=0 retrans=0 sent_bytes=7604 recv_bytes=25999 lost_bytes=0 peer_tps={ max_idle_timeout=240000, max_udp_payload_size=1472, initial_max_data=196608, initial_max_stream_data_bidi_local=131072, initial_max_stream_data_bidi_remote=131072, initial_max_stream_data_uni=131072, initial_max_streams_bidi=100, initial_max_streams_uni=103, ack_delay_exponent=3, max_ack_delay=25, disable_active_migration=false, active_conn_id_limit=2, max_datagram_frame_size=Some(65536)}], peer_streams_left_bidi=76, peer_streams_left_uni=99
+12-23 12:30:24.136   177   521 I doh::connection::driver: Handled DNS request: stream ID 96, network 100, stream_capacity=Ok(11655)
+12-23 12:30:24.136   177   521 I doh::connection::driver: optional_timeout: timeout=Some(73.479191ms), network 100
+12-23 12:30:24.139   177   521 I doh::connection::driver: optional_timeout: timeout=Some(54.999978224s), network 100
+12-23 12:30:24.186   177   521 I doh::connection::driver: Got 468 bytes of response data from stream ID 92 on network 100
+12-23 12:30:24.186   177   521 I doh::connection::driver: optional_timeout: timeout=Some(54.999959654s), network 100
+12-23 12:30:24.186   177  2644 I resolv  : res_doh_send: Https query result: 468, netid=100
+12-23 12:30:24.186   177  2644 I resolv  : doQuery: rcode=3, ancount=0, return value=468
+12-23 12:30:24.191   177   521 I doh::connection::driver: Got 468 bytes of response data from stream ID 96 on network 100
+12-23 12:30:24.191   177   521 I doh::connection::driver: optional_timeout: timeout=Some(54.999884219s), network 100
+12-23 12:30:24.191   177   521 I doh::connection::driver: optional_timeout: timeout=Some(54.999953759s), network 100
+12-23 12:30:24.191   177  2643 I resolv  : res_doh_send: Https query result: 468, netid=100
+12-23 12:30:24.191   177  2643 I resolv  : doQuery: rcode=3, ancount=0, return value=468
+12-23 12:30:25.820  2007  2060 W Unity   : [04:30:25] [905] [83.6625] [Warning] [Unity | Warning] [Backtrace]::Reponse code: 0, Response text: Cannot resolve destination host
+12-23 12:30:25.820  2007  2060 W Unity   :  Please check provided url to Backtrace service or learn more from our integration guide: https://support.backtrace.io/hc/en-us/articles/360040515991-Unity-Integration-Guide
+12-23 12:30:26.825  2007  2007 V FA      : onUnbind called for intent. action: com.google.android.gms.measurement.START
+12-23 12:30:26.829  2007  2007 V FA      : AppMeasurementService is shutting down.
+12-23 12:30:31.049  2645  2645 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-23 12:30:31.049  2645  2645 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-23 12:30:31.079    25    25 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-23 12:30:31.079  2645  2652 I Gralloc4: mapper 4.x is not supported
+12-23 12:30:31.079    25    25 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@3.0::IMapper/default in either framework or device VINTF manifest.
+12-23 12:30:31.079  2645  2652 W Gralloc3: mapper 3.x is not supported
+12-23 12:30:31.385   230   245 I ActivityManager: Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-23 12:30:31.409   230   251 I ActivityManager: Broadcast completed: result=0
+12-23 12:30:31.416  1185  1788 I MediaProvider: Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: Failed to apply ContentProviderOperation(type=insert uri=content://media/internal/file values={instance_id=null, compilation=null, disc_number=null, duration=null, album_artist=null, description=null, resolution=1280×720, orientation=null, artist=null, author=null, height=720, is_drm=0, date_modified=1716823333, writer=null, composer=null, _modifier=3, datetaken=null, mime_type=image/png, bitrate=null, cd_track_number=null, xmp=[], year=null, _data=/data/local/tmp/x.png, _size=635861, album=null, genre=null, title=x, width=1280, document_id=null, capture_framerate=null, _special_format=0, num_tracks=null, original_document_id=null, media_type=1} exceptionAllowed)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insert(MediaProvider.java:4989)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at android.content.ContentProviderOperation.applyInternal(ContentProviderOperation.java:375)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at android.content.ContentProviderOperation.apply(ContentProviderOperation.java:347)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at android.content.ContentProvider.applyBatch(ContentProvider.java:2653)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.applyBatch(MediaProvider.java:5339)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at android.content.ContentProvider.applyBatch(ContentProvider.java:2644)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at android.content.ContentResolver.applyBatch(ContentResolver.java:2246)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.applyPending(ModernMediaScanner.java:957)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.walkFileTree(ModernMediaScanner.java:455)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.runInternal(ModernMediaScanner.java:417)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.run(ModernMediaScanner.java:406)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner.scanFile(ModernMediaScanner.java:272)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.scanFile(MediaProvider.java:1943)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onScanFile(MediaService.java:225)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onHandleWork(MediaService.java:85)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at androidx.core.app.JobIntentService$CommandProcessor.doInBackground(JobIntentService.java:396)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at androidx.core.app.JobIntentService$CommandProcessor.doInBackground(JobIntentService.java:387)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at android.os.AsyncTask$3.call(AsyncTask.java:394)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: 	at java.lang.Thread.run(Thread.java:1012)
+12-23 12:30:31.420  1185  1788 I MediaProvider: End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+12-23 12:30:31.819   230   280 E SELinuxJNI: fileSelabelLookup => SELinux is disabled
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: Failed to verity-protect runtime-permissions
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at com.android.internal.security.VerityUtils.setUpFsverity(VerityUtils.java:80)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at com.android.server.security.FileIntegrity.setUpFsVerity(FileIntegrity.java:45)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.lambda$new$0(RuntimePermissionsPersistenceImpl.java:86)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.$r8$lambda$5h47_iJJQtrg6YAo_U8axU1owJI(RuntimePermissionsPersistenceImpl.java:0)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl$$ExternalSyntheticLambda0.enableFsVerity(R8$$SyntheticClass:0)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at com.android.permission.persistence.RuntimePermissionsPersistenceImpl.writeForUser(RuntimePermissionsPersistenceImpl.java:252)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.writePendingStates(Settings.java:5878)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence.-$$Nest$mwritePendingStates(Settings.java:0)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at com.android.server.pm.Settings$RuntimePermissionPersistence$PersistenceHandler.handleMessage(Settings.java:6133)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at android.os.Looper.loop(Looper.java:294)
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-23 12:30:39.182   177   195 E Netd    : Failed to dump IPv4 sockets struct tcp_info: No such file or directory
+12-23 12:30:39.182   177   195 E TcpSocketMonitor: Failed to poll TCP socket info: No such file or directory
+12-23 12:30:39.600   774  1009 E TcpSocketTracker: Expect to get family 10 SOCK_DIAG_BY_FAMILY message but get 2
