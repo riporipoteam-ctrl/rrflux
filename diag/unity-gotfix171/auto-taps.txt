@@ -1,0 +1,4 @@
+tapbig d0 continue|next => 776 512
+== tap bottom-right 1050 645 (avatar continue)
+== tap username field center 900 300
+== tap arrow 1126 341
