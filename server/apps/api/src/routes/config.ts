@@ -250,6 +250,10 @@ export const configRoutes = new Hono<App>({ strict: false })
 		}),
 		(c) => c.json({ success: true })
 	)
+	.get(
+		'/statsigUserProperties',
+		(c) => c.json([])
+	)
 
 	// Voice chat config. The client fetches it to set up voice.
 	// No reference shape, so return an empty object until the client needs fields.
