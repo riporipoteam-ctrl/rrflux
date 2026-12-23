@@ -1,0 +1,20 @@
+Archive:  orig/UnityStreamingAssetsPack.apk
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     1648  1981-01-01 01:01   AndroidManifest.xml
+    49224  1981-01-01 01:01   assets/CustomAssetPacksData.json
+        6  1981-01-01 01:01   assets/Packaging/Config.txt
+ 12835442  1981-01-01 01:01   assets/Paintball/DriveIn/Paintball_Drive_In_Classic_Movies_Full.mp4
+     5232  1981-01-01 01:01   assets/SteamVR/actions.json
+      671  1981-01-01 01:01   assets/SteamVR/binding_holographic_hmd.json
+      563  1981-01-01 01:01   assets/SteamVR/binding_index_hmd.json
+      649  1981-01-01 01:01   assets/SteamVR/binding_rift.json
+      649  1981-01-01 01:01   assets/SteamVR/binding_vive.json
+      572  1981-01-01 01:01   assets/SteamVR/binding_vive_cosmos.json
+      657  1981-01-01 01:01   assets/SteamVR/binding_vive_pro.json
+      271  1981-01-01 01:01   assets/SteamVR/binding_vive_tracker_camera.json
+     8617  1981-01-01 01:01   assets/SteamVR/bindings_holographic_controller.json
+    11267  1981-01-01 01:01   assets/SteamVR/bindings_knuckles.json
+    10128  1981-01-01 01:01   assets/SteamVR/bindings_oculus_touch.json
+     9686  1981-01-01 01:01   assets/SteamVR/bindings_vive_controller.json
+      810  1981-01-01 01:01   assets/SteamVR/bindings_vive_cosmos_controller.json

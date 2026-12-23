@@ -1,0 +1,20 @@
+Archive:  orig/UnityDataAssetPack.apk
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     1636  1981-01-01 01:01   AndroidManifest.xml
+ 10609160  1981-01-01 01:01   assets/bin/Data/00000000000000000000000000000000
+   285608  1981-01-01 01:01   assets/bin/Data/0000000000000000f000000000000000
+      900  1981-01-01 01:01   assets/bin/Data/0003e3856bb946949b2cece2bdb0da50
+      276  1981-01-01 01:01   assets/bin/Data/000d6b5c9b618344eb0d4231b3fd2120
+    19008  1981-01-01 01:01   assets/bin/Data/000d6b5c9b618344eb0d4231b3fd2120.resource
+      992  1981-01-01 01:01   assets/bin/Data/000d9e6c0645a61439f1a40e8956291c
+      760  1981-01-01 01:01   assets/bin/Data/000e533ada1133b4684697db04e1202c
+      264  1981-01-01 01:01   assets/bin/Data/0013af5fb8e0b784c9eb65e59ce43657
+    79168  1981-01-01 01:01   assets/bin/Data/0013af5fb8e0b784c9eb65e59ce43657.resource
+     5940  1981-01-01 01:01   assets/bin/Data/001eabaf0060be741a4580e89154d0ba
+     7596  1981-01-01 01:01   assets/bin/Data/00203bc285eee1949bba54824bd30b35
+      280  1981-01-01 01:01   assets/bin/Data/0025e0f9f3eb764428ffed427c9ce71a
+     4384  1981-01-01 01:01   assets/bin/Data/0025e0f9f3eb764428ffed427c9ce71a.resource
+   454104  1981-01-01 01:01   assets/bin/Data/002b073c9c576744c81cc5a1d8d9ba22
+      572  1981-01-01 01:01   assets/bin/Data/002b626f34107514583dfe2f1f294eb2
+      864  1981-01-01 01:01   assets/bin/Data/003a47892c04907449b19c848ed03bfa

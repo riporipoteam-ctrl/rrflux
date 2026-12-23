@@ -1,0 +1,163 @@
+12-23 08:08:18.248  1418  1418 E AppOpsPolicyHandler: java.lang.Exception: Failed to change exempt from activity background start to: non exempt
+12-23 08:08:18.249   229   243 W AppWidgetServiceImpl: Failed to read state: java.io.FileNotFoundException: /data/system/users/0/appwidgets.xml: open failed: ENOENT (No such file or directory)
+12-23 08:08:18.259  1418  1418 E AggregateFuture: java.lang.RuntimeException: Failed to set com.android.devicelockcontroller.policy.AppOpsPolicyHandler@7b7a857 policy
+12-23 08:08:18.274  1418  1418 E AggregateFuture: java.lang.IllegalStateException: Setup parameters does not exist!
+12-23 08:08:18.307   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-23 08:08:18.361   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.contacts.xml: Inappropriate ioctl for device
+12-23 08:08:18.370   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.documentsui.xml: Inappropriate ioctl for device
+12-23 08:08:18.973   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.documentsui.xml: Inappropriate ioctl for device
+12-23 08:08:19.045   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.contacts.xml: Inappropriate ioctl for device
+12-23 08:08:19.048   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-23 08:08:19.096  1418  1598 E TaskWorkerFactory: java.lang.NoSuchMethodException: com.android.devicelockcontroller.provision.worker.DeviceCheckInWorker.<init> [class android.content.Context, class androidx.work.WorkerParameters, interface com.google.common.util.concurrent.ListeningExecutorService]
+12-23 08:08:19.231   229   264 E KernelCpuUidFreqTimeReader: Failed to read /proc/uid_time_in_state: java.nio.file.NoSuchFileException: /proc/uid_time_in_state
+12-23 08:08:19.282   229   266 E KernelCpuUidFreqTimeReader: Failed to read /proc/uid_time_in_state: java.nio.file.NoSuchFileException: /proc/uid_time_in_state
+12-23 08:08:19.513   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/launchers/com.android.launcher30.xml: Inappropriate ioctl for device
+12-23 08:08:19.533   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/launchers/com.android.systemui0.xml: Inappropriate ioctl for device
+12-23 08:08:19.545   229   707 W Binder  : Caught a RuntimeException from the binder stub implementation.
+12-23 08:08:19.545   229   707 W Binder  : java.lang.SecurityException: Need REGISTER_STATS_PULL_ATOM permission.: Neither user 10064 nor current process has android.permission.REGISTER_STATS_PULL_ATOM.
+12-23 08:08:19.607  1180  1692 W ModernMediaScanner: Failed to visit /system/media: java.nio.file.NoSuchFileException: /system/media
+12-23 08:08:19.638  1180  1692 W ModernMediaScanner: Failed to visit /oem/media: java.nio.file.NoSuchFileException: /oem/media
+12-23 08:08:19.985   229   347 E RolesPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/roles.xml: Inappropriate ioctl for device
+12-23 08:08:20.530  1180  1692 W ModernMediaScanner: android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+12-23 08:08:20.791   229   229 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(325): Inappropriate ioctl for device
+12-23 08:08:21.191  1180  1692 W ModernMediaScanner: android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+12-23 08:08:21.455  1180  1316 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Download
+12-23 08:08:21.457  1180  1316 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Android
+12-23 08:08:21.459  1180  1316 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Android/media
+12-23 08:08:21.555   229   277 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(325): Inappropriate ioctl for device
+12-23 08:08:21.563   229   274 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(325): Inappropriate ioctl for device
+12-23 08:08:21.801   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/launchers/com.android.launcher30.xml: Inappropriate ioctl for device
+12-23 08:08:21.808   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/launchers/com.android.systemui0.xml: Inappropriate ioctl for device
+12-23 08:08:21.810   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.documentsui.xml: Inappropriate ioctl for device
+12-23 08:08:21.822   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.contacts.xml: Inappropriate ioctl for device
+12-23 08:08:21.830   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-23 08:08:21.835   229   257 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(325): Inappropriate ioctl for device
+12-23 08:08:21.841   229   257 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(325): Inappropriate ioctl for device
+12-23 08:08:22.523   229   257 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 08:08:26.436   229   257 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-23 08:08:26.446   229   347 E RolesPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/roles.xml: Inappropriate ioctl for device
+12-23 08:08:37.528   229   277 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 08:08:37.533   229   277 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(455): Inappropriate ioctl for device
+12-23 08:08:37.537   229   274 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(456): Inappropriate ioctl for device
+12-23 08:08:38.001   615  1886 E BackupHelper: java.io.FileNotFoundException: /data/user_de/0/com.android.permissioncontroller/files/delayed_restore_permissions.xml: open failed: ENOENT (No such file or directory)
+12-23 08:08:38.001   615  1886 E BackupHelper: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 08:08:38.063   229  1555 V SplashScreenExceptionList: SplashScreen checking exception for package com.AgainstGravity.RecRoom (target sdk:35) -> false
+12-23 08:08:38.114  1907  1924 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-23 08:08:38.144  1907  1956 I FLUXREC : fluxrec: pack extract begin dir=/data/app/~~ZFW0lyrxF_GmMdOFhfBWTA==/com.AgainstGravity.RecRoom-JNMX2aEPUEHDszJxfk_V8Q== apks=1
+12-23 08:08:38.147  1907  1907 I FluxGOT : unity fixups base=0xf255aa05e000 mprotect=0 ok=200 bad=0 total=200
+12-23 08:08:38.147  1907  1907 I FluxGOT : datafix n=19 base=0xf255aa05e000 mprotect=0
+12-23 08:08:38.149  1907  1907 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffc7321220 b=1
+12-23 08:08:38.166  1907  1933 E adservices: Failed to bind to measurement service: java.lang.IllegalStateException: Service is not available.
+12-23 08:08:38.184  1907  1955 I FluxGOT : il2cpp fixups base=0xf25570c8e000 mprotect=0 ok=200 bad=0 total=200
+12-23 08:08:38.184  1907  1955 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xf255b0b545f0 b=1
+12-23 08:08:38.185  1907  1955 I FLUXREC : fluxrec: attempt=0 base=0xf25570c8e000 domain=0x0 flag=0x0 cur=0x0
+12-23 08:08:38.196  1907  1907 W RecRoom : com.google.android.gms.common.api.ApiException: 17: API: DynamicLinks.API is not available on this device. Connection failed with: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-23 08:08:38.196  1907  1907 W RecRoom : 	at com.google.android.gms.common.internal.ApiExceptionUtil.fromStatus(com.google.android.gms:play-services-base@@18.6.0:3)
+12-23 08:08:38.196  1907  1907 W RecRoom : 	at com.google.android.gms.common.api.internal.ApiExceptionMapper.getException(com.google.android.gms:play-services-base@@18.6.0:1)
+12-23 08:08:38.198  1907  1929 E FA      : Task exception on worker thread: java.lang.IllegalArgumentException: Given String is empty or null: com.google.android.gms.measurement.internal.zzlw.zzT(com.google.android.gms:play-services-measurement-impl@@22.4.0:1)
+12-23 08:08:38.327  1907  1929 E FA      : Failed to open freshly created database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-23 08:08:38.327  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-23 08:08:38.327  1907  1929 E FA      : Task exception on worker thread: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-23 08:08:38.328  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.328  1907  1929 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.328  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.328  1907  1929 E FA      : Task exception while flushing queue: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.330  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.330  1907  1929 E FA      : Error querying database.: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.330  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.330  1907  1929 E FA      : Error storing into table. key: consent_settings, app_id, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.330  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.330  1907  1929 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.330  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.330  1907  1929 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.331  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.331  1907  1929 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.331  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.331  1907  1929 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.331  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.331  1907  1929 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.334  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.334  1907  1929 E FA      : Error storing default event parameters. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.334  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.334  1907  1929 E FA      : Error checking backfill conditions: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:38.381  1907  1988 W PlayCore: UID: [10087]  PID: [1907] AssetPackManager : Could not sync active asset packs. com.google.android.play.core.assetpacks.AssetPackException: -11: Asset Pack Download Error(-11): The Play Store app is either not installed or not the official version. (https://developer.android.com/reference/com/google/android/play/core/assetpacks/model/AssetPackErrorCode.html#PLAY_STORE_NOT_FOUND)
+12-23 08:08:38.604  1907  1956 I FLUXREC : fluxrec: pack extract progress files=2000 bundles=1969 failed=0
+12-23 08:08:38.785  1907  1956 I FLUXREC : fluxrec: pack extract progress files=4000 bundles=2730 failed=0
+12-23 08:08:38.865  1907  1956 I FLUXREC : fluxrec: pack extract progress files=6000 bundles=2730 failed=0
+12-23 08:08:38.951  1907  1956 I FLUXREC : fluxrec: pack extract progress files=8000 bundles=2730 failed=0
+12-23 08:08:39.032  1907  1956 I FLUXREC : fluxrec: pack extract progress files=10000 bundles=2730 failed=0
+12-23 08:08:39.110  1907  1956 I FLUXREC : fluxrec: pack extract progress files=12000 bundles=2730 failed=0
+12-23 08:08:39.185  1907  1955 I FLUXREC : fluxrec: attempt=1 base=0xf25570c8e000 domain=0x0 flag=0x0 cur=0x0
+12-23 08:08:39.235  1907  1956 I FLUXREC : fluxrec: pack extract progress files=14000 bundles=2730 failed=0
+12-23 08:08:39.282   229   257 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 08:08:40.185  1907  1955 I FLUXREC : fluxrec: attempt=2 base=0xf25570c8e000 domain=0xf25638210fc0 flag=0x0 cur=0x0
+12-23 08:08:40.186  1907  1955 I FLUXREC : fluxrec: thread_attach(0xf25638210fc0) -> 0xf25638214ea0
+12-23 08:08:40.186  1907  1955 I FLUXREC : fluxrec: post-attach settle wait
+12-23 08:08:40.968   770   792 E DeviceConfigUtils: android.content.pm.PackageManager$NameNotFoundException: com.android.go.tethering
+12-23 08:08:42.189  1907  1955 I FLUXREC : fluxrec: attempt=3 base=0xf25570c8e000 domain=0xf25638210fc0 flag=0x0 cur=0xf25638214ea0
+12-23 08:08:42.682  1907  1956 I FLUXREC : fluxrec: pack extracted apk=/data/app/~~ZFW0lyrxF_GmMdOFhfBWTA==/com.AgainstGravity.RecRoom-JNMX2aEPUEHDszJxfk_V8Q==/base.apk files=15343 bundles=2730 failed=0
+12-23 08:08:42.682  1907  1956 I FLUXREC : fluxrec: pack extract done files=15343 bundles=2730 failed=0
+12-23 08:08:45.233  1907  1955 I FLUXREC : fluxrec: scan classes=61264 manager=0xf255352be6f0 send=0xf25538ec8ce0 urifield=0xf25538ecca48 uriclass=0xf25530260060 tostr=0xf25538ecf1c8 ctor=0xf25538ecde88 photon=0x0
+12-23 08:08:45.233  1907  1955 I FLUXREC : fluxrec: field 0 0x6000cf90000ffff module=- exec=0
+12-23 08:08:45.233  1907  1955 I FLUXREC : fluxrec: field 1 0x96 module=- exec=0
+12-23 08:08:45.233  1907  1955 I FLUXREC : fluxrec: field 2 0xf2558be80c60 module=/data/app/~~ZFW0lyrxF_GmMdOFhfBWTA==/com.AgainstGravity.RecRoom-JNMX2aEPUEHDszJxfk_V8Q==/lib/arm64/libil2cpp.so exec=0
+12-23 08:08:45.233  1907  1955 I FLUXREC : fluxrec: field 3 0xf254bf7875f6 module=- exec=0
+12-23 08:08:45.233  1907  1955 I FLUXREC : fluxrec: field 4 0x1 module=- exec=0
+12-23 08:08:45.233  1907  1955 I FLUXREC : fluxrec: field 6 0xf25538ec9478 module=- exec=0
+12-23 08:08:45.233  1907  1955 I FLUXREC : fluxrec: field 7 0xf255881bba58 module=/data/app/~~ZFW0lyrxF_GmMdOFhfBWTA==/com.AgainstGravity.RecRoom-JNMX2aEPUEHDszJxfk_V8Q==/lib/arm64/libil2cpp.so exec=1
+12-23 08:08:45.233  1907  1955 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xf255881bba58
+12-23 08:08:45.233  1907  1955 I FLUXREC : hook: target=0xf255881bba58 module=/data/app/~~ZFW0lyrxF_GmMdOFhfBWTA==/com.AgainstGravity.RecRoom-JNMX2aEPUEHDszJxfk_V8Q==/lib/arm64/libil2cpp.so words=d100c3ff a90157fe a9024ff4 90020dd3
+12-23 08:08:45.236  1907  1955 I FLUXREC : hook: mapped trampoline at 0xf2558c5df000 near 0xf255881bba58 dist=0x44235a8
+12-23 08:08:45.236  1907  1955 I FLUXREC : hook: installed 0xf255881bba58 -> 0xf255b0b72bac tramp=0xf2558c5df000
+12-23 08:08:45.236  1907  1955 I FLUXREC : hooked BestHTTP.HTTPManager.SendRequest at 0xf255881bba58 -> 0xf2558c5df000
+12-23 08:08:45.236  1907  1955 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-23 08:08:45.240  1907  1955 I FLUXREC : fluxrec: method map start classes=61264 ranges=4
+12-23 08:08:45.675  1907  1955 I FLUXREC : fluxrec: method map classes=61264 entries=389910
+12-23 08:08:45.675  1907  1955 I FLUXREC : fluxrec: target base+0x18e05890 -> System.Uri::get_IsFile(0) at +0x18e05890 delta=0x0
+12-23 08:08:45.675  1907  1955 I FLUXREC : fluxrec: target base+0x1752ee48 -> BestHTTP.HTTPManager::GetKeyForRequest(1) at +0x1752ee48 delta=0x0
+12-23 08:08:45.675  1907  1955 I FLUXREC : fluxrec: target base+0x1752da58 -> BestHTTP.HTTPManager::SendRequest(1) at +0x1752da58 delta=0x0
+12-23 08:08:45.675  1907  1955 I FLUXREC : fluxrec: target base+0x1752eea0 -> BestHTTP.HTTPManager::GetKeyForRequest(1) at +0x1752ee48 delta=0x58
+12-23 08:08:45.675  1907  1955 I FLUXREC : fluxrec: target base+0x17aca7e0 -> <SendAsync>d__51::MoveNext(0) at +0x17aca578 delta=0x268
+12-23 08:08:45.698  1907  1955 I FLUXREC : Flux Rec mobile hooks active
+12-23 08:08:45.709  1907  2036 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-23 08:08:46.868  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:46.868  1907  1929 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:46.869  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:46.869  1907  1929 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:46.869  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:46.869  1907  1929 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:46.869  1907  1929 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:46.869  1907  1929 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 08:08:47.538   229   277 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(162): Inappropriate ioctl for device
+12-23 08:08:47.545   229   274 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(162): Inappropriate ioctl for device
+12-23 08:08:48.328  1907  1963 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-23 08:08:48.330  1907  1963 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-23 08:08:48.330  1907  1963 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-23 08:08:48.612   229   257 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 08:08:48.859  1907  1963 I FLUXREC : fluxrec: http request url=[https://ns.rec.net/]
+12-23 08:08:48.859  1907  1963 I FLUXREC : fluxrec: redirected to [http://ns.ripo-ripoteam.workers.dev/] newuri=0xf25412497c30 inv=0x0 back=0xf25412497c30 match=1
+12-23 08:08:48.864  1907  1963 I FLUXREC : fluxrec: original_http_send returned 0xf25413966a80
+12-23 08:08:49.489  1907  1997 E Unity   : Original Exception:
+12-23 08:08:49.489  1907  1997 E Unity   : System.AggregateException: A Task's exception(s) were not observed either by Waiting on the Task or accessing its Exception property. As a result, the unobserved exception was rethrown by the finalizer thread. (AndroidJavaException: com.google.android.gms.common.GooglePlayServicesNotAvailableException) ---> RecRoom.Async.PromiseException: AndroidJavaException: com.google.android.gms.common.GooglePlayServicesNotAvailableException ---> UnityEngine.AndroidJavaException: com.google.android.gms.common.GooglePlayServicesNotAvailableException
+12-23 08:08:49.489  1907  1997 E Unity   :   at UnityEngine.AndroidJNISafe.CheckException () [0x00000] in <00000000000000000000000000000000>:0 
+12-23 08:08:49.530  1907  1963 I FLUXREC : fluxrec: http request url=[https://api.ripo-ripoteam.workers.dev/api/gameconfigs/v1/all]
+12-23 08:08:49.530  1907  1963 I FLUXREC : fluxrec: redirected to [http://api.ripo-ripoteam.workers.dev/api/gameconfigs/v1/all] newuri=0xf254124647d0 inv=0x0 back=0xf254124647d0 match=1
+12-23 08:08:49.530  1907  1963 I FLUXREC : fluxrec: original_http_send returned 0xf2541341cd80
+12-23 08:08:50.887  1907  1963 I FLUXREC : fluxrec: http request url=[https://api.ripo-ripoteam.workers.dev/api/versioncheck/v4?v=20260323.01&p=6]
+12-23 08:08:50.887  1907  1963 I FLUXREC : fluxrec: redirected to [http://api.ripo-ripoteam.workers.dev/api/versioncheck/v4?v=20260323.14&p=6] newuri=0xf254123a7b40 inv=0x0 back=0xf254123a7b40 match=1
+12-23 08:08:50.887  1907  1963 I FLUXREC : fluxrec: original_http_send returned 0xf25413966a80
+12-23 08:08:50.888  1907  1963 I FLUXREC : fluxrec: http request url=[https://api.ripo-ripoteam.workers.dev/api/versioncheck/islandedversions]
+12-23 08:08:50.888  1907  1963 I FLUXREC : fluxrec: redirected to [http://api.ripo-ripoteam.workers.dev/api/versioncheck/islandedversions] newuri=0xf254123a7640 inv=0x0 back=0xf254123a7640 match=1
+12-23 08:08:50.888  1907  1963 I FLUXREC : fluxrec: original_http_send returned 0xf25413966780
+12-23 08:08:50.970  1907  1963 I FLUXREC : fluxrec: http request url=[https://econ.ripo-ripoteam.workers.dev/api/avatar/v1/defaultunlocked]
+12-23 08:08:50.970  1907  1963 I FLUXREC : fluxrec: redirected to [http://econ.ripo-ripoteam.workers.dev/api/avatar/v1/defaultunlocked] newuri=0xf254123ab550 inv=0x0 back=0xf254123ab550 match=1
+12-23 08:08:50.970  1907  1963 I FLUXREC : fluxrec: original_http_send returned 0xf25413966480
+12-23 08:08:51.042  1907  1963 I FLUXREC : fluxrec: http request url=[https://auth.ripo-ripoteam.workers.dev/cachedlogin/forplatformid/6/fluxrec-dev-android]
+12-23 08:08:51.042  1907  1963 I FLUXREC : fluxrec: redirected to [http://auth.ripo-ripoteam.workers.dev/cachedlogin/forplatformid/6/fluxrec-dev-android] newuri=0xf254123b7320 inv=0x0 back=0xf254123b7320 match=1
+12-23 08:08:51.042  1907  1963 I FLUXREC : fluxrec: original_http_send returned 0xf25413966300
+12-23 08:09:01.102   229   274 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(405): Inappropriate ioctl for device
+12-23 08:09:01.255   229   527 E NetworkStats: java.lang.IllegalStateException: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-23 08:09:01.255   229   527 E NetworkStats: Caused by: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-23 08:09:01.255   229   527 E NetworkStats: Caused by: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-23 08:09:23.979  1180  1692 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/s1.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 08:09:59.183  1180  1692 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/s2.png doesn't appear under [/system/media, /oem/media, /system/product/media]
