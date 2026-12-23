@@ -1,0 +1,44 @@
+name: Agent diag grep
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        required: true
+      regex:
+        required: true
+      mode:
+        required: true
+        default: 'grep'
+permissions:
+  contents: write
+jobs:
+  g:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: grep
+        env:
+          F: ${{ inputs.file }}
+          R: ${{ inputs.regex }}
+          M: ${{ inputs.mode }}
+        run: |
+          mkdir -p diag/grepout
+          if [ "$M" = "extract" ]; then
+            grep -aoE "$R" "$F" | sort | uniq -c | sort -rn | head -80 > diag/grepout/out.txt || echo empty > diag/grepout/out.txt
+          else
+            grep -aE "$R" "$F" | head -120 > diag/grepout/out.txt || echo empty > diag/grepout/out.txt
+          fi
+          wc -l diag/grepout/out.txt
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/grepout || true
+          git commit -m 'Update diag grep' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git pull --rebase origin agent/android-phone-patch || true; git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
