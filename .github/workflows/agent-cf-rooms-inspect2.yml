@@ -1,0 +1,49 @@
+name: Agent cf rooms inspect
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: D1 inspect
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -uo pipefail
+          mkdir -p diag/cf-rooms-inspect
+          d=diag/cf-rooms-inspect
+          q() {
+            python3 - "$1" "$d/$2" <<'PY'
+          import os,sys,json,urllib.request as u
+          sql=sys.argv[1]; out=sys.argv[2]
+          body=json.dumps({"sql":sql}).encode()
+          req=u.Request('https://api.cloudflare.com/client/v4/accounts/bb47472865954858c5044e5521884bf1/d1/database/d08b35b7-ec2d-4730-90ea-9d217f84c4b5/query',data=body,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+          try:
+            open(out,'w').write(u.urlopen(req).read().decode())
+          except Exception as e:
+            open(out,'w').write('ERR '+str(e))
+          PY
+          }
+          q "SELECT room_id, json_extract(data,'$.Name') AS nm FROM room ORDER BY room_id LIMIT 80" rooms_names.json
+          q "SELECT sub_room_id, room_id, data FROM subroom WHERE room_id IN (13,14,15,23,46)" subrooms_sel.json
+          q "SELECT room_instance_id, room_id, data FROM room_instance ORDER BY rowid DESC LIMIT 10" room_instances.json 2>/dev/null || true
+          q "SELECT name, sql FROM sqlite_master WHERE name IN ('room_instance','client_commands','list','list_item')" schemas.json
+          q "SELECT * FROM client_commands ORDER BY rowid DESC LIMIT 10" client_commands.json 2>/dev/null || true
+          q "SELECT * FROM list_item WHERE list_id=178 LIMIT 20" list178.json 2>/dev/null || true
+          ls -la $d > $d/ls.txt
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/cf-rooms-inspect || true
+          git commit -m 'Add cf rooms inspect report 2' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
