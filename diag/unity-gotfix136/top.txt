@@ -1,0 +1,25 @@
+Tasks: 80 total,   1 running,  79 sleeping,   0 stopped,   0 zombie
+  Mem:    15941M total,    15262M used,      678M free,       62M buffers
+ Swap:     3071M total,        0M used,     3071M free,    12518M cached
+400%cpu 227%user   0%nice  15%sys 158%idle   0%iow   0%irq   0%sirq   0%host
+    PID %CPU  %MEM[ARGS]
+    164  0.0   1.1 zygote64
+    175  0.0   0.0 wificond
+    767  0.0   0.6 webview_zygote
+     38  0.0   0.0 vold --blkid_context=u:r:blkid:s0 --blkid_untrusted_context=u:r:blkid_untrusted:s0 --fsck_context=u:r:fsck:s0 --fsck_untrusted_context=u:r:fsck_untrusted:s0
+     15  0.0   0.0 ueventd
+    137  0.0   0.0 traced_probes
+    141  0.0   0.0 traced
+   2397  0.0   0.0 top -b -n 1 -o PID,%CPU,%MEM,ARGS
+     55  0.0   0.0 tombstoned
+    227  0.0   2.1 system_server
+    113  3.8   0.5 surfaceflinger
+    173  0.0   0.0 storaged
+    194  0.0   0.0 statsd
+     24  0.0   0.0 servicemanager
+    177  0.0   0.0 rild
+     18  0.0   0.0 prng_seeder
+    172  0.0   0.0 netd
+    171  0.0   0.2 mediaserver
+    188  0.0   0.1 media.swcodec oid.media.swcodec/bin/mediaswcodec
+    170  0.0   0.0 media.metrics diametrics
