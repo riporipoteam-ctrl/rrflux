@@ -1,0 +1,9 @@
+id	1046	474
+Modify	1047	513
+fey	665	583
+button	723	583
+to	770	583
+acess	811	583
+more	867	583
+customization	955	583
+featured	1063	583
