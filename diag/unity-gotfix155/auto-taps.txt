@@ -1,0 +1,2 @@
+r1 CONTINUE => 777 513
+u1 is username screen; tap field (940 365)
