@@ -1,0 +1,46 @@
+name: Agent diag report pull
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: diag run id
+        required: true
+      dir:
+        description: target dir on branch
+        required: true
+      art:
+        description: artifact name
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  pull:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.art }}
+          run-id: ${{ inputs.run_id }}
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: ${{ inputs.dir }}
+      - name: Commit
+        env:
+          DIR: ${{ inputs.dir }}
+        run: |
+          set -e
+          ls -la "$DIR"
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f "$DIR"
+          git commit -m "Add diag report $DIR" || true
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin agent/android-phone-patch || true
+            git push origin HEAD:agent/android-phone-patch && break
+            sleep 3
+          done
