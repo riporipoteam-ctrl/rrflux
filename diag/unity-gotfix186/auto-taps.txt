@@ -1,0 +1,11 @@
+== login fluxrec8986
+tapbig d0 continue|next => 777 513
+== scroll down before loop
+== 1 swipe up
+== 2 swipe up
+== 3 swipe up
+== 4 swipe up
+== 5 swipe up
+== 6 swipe up
+== 7 swipe up
+== 8 swipe up
