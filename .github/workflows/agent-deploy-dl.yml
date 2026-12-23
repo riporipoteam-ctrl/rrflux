@@ -1,0 +1,112 @@
+name: Agent deploy dl worker
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write worker
+        run: |
+          mkdir -p cfdl diag
+          cat > cfdl/worker.js <<'EOF'
+          const BASE = 'https://github.com/riporipoteam-ctrl/rrflux/releases/download/fluxrec-android-phone-v3/';
+          const PARTS = [
+            { url: BASE + 'FluxRec-Android-2026032301-phone-v3.apk.part-0', size: 1468006400 },
+            { url: BASE + 'FluxRec-Android-2026032301-phone-v3.apk.part-1', size: 996966384 }
+          ];
+          const TOTAL = 2464972784;
+          const NAME = 'FluxRec-Android-2026032301-phone-v3.apk';
+          export default {
+            async fetch(req) {
+              const u = new URL(req.url);
+              if (u.pathname !== '/dl' && u.pathname !== '/' && u.pathname !== '/' + NAME) {
+                return new Response('not found', { status: 404 });
+              }
+              if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('method not allowed', { status: 405 });
+              const range = req.headers.get('range');
+              let start = 0, end = TOTAL - 1, status = 200;
+              if (range) {
+                const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+                if (!m) return new Response('bad range', { status: 416, headers: { 'content-range': 'bytes */' + TOTAL } });
+                if (m[1] === '') {
+                  const n = parseInt(m[2], 10);
+                  if (!isFinite(n) || n <= 0) return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + TOTAL } });
+                  start = Math.max(0, TOTAL - n);
+                } else {
+                  start = parseInt(m[1], 10);
+                  if (m[2] !== '') end = Math.min(TOTAL - 1, parseInt(m[2], 10));
+                }
+                if (isNaN(start) || start >= TOTAL || end < start) return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + TOTAL } });
+                status = 206;
+              }
+              const len = end - start + 1;
+              const headers = new Headers({
+                'content-type': 'application/vnd.android.package-archive',
+                'content-disposition': 'attachment; filename="' + NAME + '"',
+                'content-length': String(len),
+                'accept-ranges': 'bytes',
+                'cache-control': 'no-store',
+                'access-control-allow-origin': '*'
+              });
+              if (status === 206) headers.set('content-range', 'bytes ' + start + '-' + end + '/' + TOTAL);
+              if (req.method === 'HEAD') return new Response(null, { status, headers });
+              const segs = [];
+              let off = 0;
+              for (const p of PARTS) {
+                const pStart = off, pEnd = off + p.size - 1;
+                const s = Math.max(start, pStart), e = Math.min(end, pEnd);
+                if (s <= e) segs.push({ url: p.url, from: s - pStart, to: e - pStart });
+                off += p.size;
+              }
+              const rs = await Promise.all(segs.map(async (sg) => {
+                const r = await fetch(sg.url, { headers: { 'Range': 'bytes=' + sg.from + '-' + sg.to, 'user-agent': 'fluxrec-dl/1.0' } });
+                if (!r.ok) throw new Error('origin ' + r.status);
+                return r;
+              }));
+              if (rs.length === 1) return new Response(rs[0].body, { status, headers });
+              const { readable, writable } = new TransformStream();
+              const writer = writable.getWriter();
+              (async () => {
+                try {
+                  for (const r of rs) {
+                    const reader = r.body.getReader();
+                    while (true) {
+                      const { done, value } = await reader.read();
+                      if (done) break;
+                      await writer.write(value);
+                    }
+                  }
+                  await writer.close();
+                } catch (e) { try { await writer.abort(e); } catch (e2) {} }
+              })();
+              return new Response(readable, { status, headers });
+            }
+          };
+          EOF
+          cat > cfdl/wrangler.toml <<'EOF'
+          name = "fluxrec-dl"
+          main = "worker.js"
+          compatibility_date = "2026-12-01"
+          workers_dev = true
+          EOF
+      - name: Deploy
+        working-directory: cfdl
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: bb47472865954858c5044e5521884bf1
+        run: |
+          npx --yes wrangler@4 deploy 2>&1 | tee ../diag/cfdl-deploy.txt
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/cfdl-deploy.txt || true
+          git commit -m 'Add dl worker deploy log' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git pull --rebase origin agent/android-phone-patch || true; git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
