@@ -1,0 +1,35 @@
+name: Agent publish single apk
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  pub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxrec-single-apk
+          run-id: 51282561953
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: dl
+      - name: Publish
+        run: |
+          set -euo pipefail
+          apk=$(find dl -name 'FluxRec-single.apk' | head -1)
+          cp "$apk" app.apk
+          ls -l app.apk
+          h=$(sha256sum app.apk | cut -d' ' -f1)
+          printf '%s  FluxRec-Android-2026032301-phone-v3.apk\n' "$h" > SHA256SUMS-v3.txt
+          rm -f FluxRec-Android-2026032301-phone-v3.apk.part-*
+          split -b 1400m -d -a 1 app.apk FluxRec-Android-2026032301-phone-v3.apk.part-
+          ls -l FluxRec-Android-2026032301-phone-v3.apk.part-* SHA256SUMS-v3.txt
+          printf 'Flux Rec Android phone v3 - single patched APK (2.46 GB).\n\nGitHub caps one release asset at 2 GB, so the APK is uploaded in parts.\nJoin them first (from this release folder):\n  cat FluxRec-Android-2026032301-phone-v3.apk.part-* > FluxRec-Android-2026032301-phone-v3.apk\nWindows: copy /b FluxRec-Android-2026032301-phone-v3.apk.part-a + FluxRec-Android-2026032301-phone-v3.apk.part-b FluxRec-Android-2026032301-phone-v3.apk\nThen check SHA256SUMS-v3.txt and install the APK.\n' > README.txt
+          gh release create fluxrec-android-phone-v3 --prerelease --title "Flux Rec Android phone v3 (single APK)" --notes "Single APK build of the patched Flux Rec Android client. Uploaded in parts because the APK is 2.46 GB: join the parts first (see README.txt), verify SHA256SUMS-v3.txt, then install." || true
+          gh release upload fluxrec-android-phone-v3 FluxRec-Android-2026032301-phone-v3.apk.part-* SHA256SUMS-v3.txt README.txt --clobber
