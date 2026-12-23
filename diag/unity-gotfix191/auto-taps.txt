@@ -1,0 +1,29 @@
+== login fluxrec8986
+== scroll down before loop
+== q1 card 860 413
+tap3x q2 agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 873 436
+== q2 tapped 3x
+tapword q3 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 874 437
+== q3 tapped word
+tapword q4 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 874 437
+== q4 tapped word
+tapword q5 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 874 437
+== q5 tapped word
+tapword q6 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 874 437
+== q6 tapped word
+tapword q7 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 874 437
+== q7 tapped word
+tapword q8 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 874 437
+== q8 tapped word
+tapword q9 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 874 437
+== q9 tapped word
+tap3x q10 agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 873 436
+== q10 tapped 3x
+tapword q11 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 874 437
+== q11 tapped word
+tapword q12 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 874 437
+== q12 tapped word
+tap3x q13 agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 873 436
+== q13 tapped 3x
+tapword q14 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 874 437
+== q14 tapped word
