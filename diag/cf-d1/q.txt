@@ -1,0 +1,12 @@
+success=True err=[]
+accountId=199 username=fluxrec206
+keys=['accountId', 'availableUsernameChanges', 'bannerImage', 'createdAt', 'deviceClass', 'deviceId', 'displayEmoji', 'displayName', 'identityFlags', 'isJunior', 'lastLoginIp', 'lastLoginTime', 'passwordHash', 'personalPronouns', 'platforms', 'profileImage', 'setup', 'signupIp', 'username']
+  passwordHash = KNTtP2UQdxPU+aPC7q2HgQ==:1dKXyc4lCYt/y+9WDW6FAMp24rOA9baZgzIbi/652wE=
+setup={'credentials': True, 'birthday': False, 'avatar': True, 'orientationSeeded': True}
+accountId=200 username=fluxrec205
+keys=['accountId', 'bannerImage', 'createdAt', 'displayEmoji', 'displayName', 'identityFlags', 'isJunior', 'lastLoginIp', 'lastLoginTime', 'passwordHash', 'personalPronouns', 'platforms', 'profileImage', 'setup', 'signupIp', 'username']
+  passwordHash = +8GUuuoebdddhV780t/wiw==:KMLOJ/rjGIxNvCp1ea14LWeeWrzv65O5teSLL9aL6zU=
+setup={'credentials': True, 'birthday': False, 'avatar': False, 'orientationSeeded': True}
+accountId=201 username=fluxrec208
+keys=['accountId', 'bannerImage', 'createdAt', 'displayEmoji', 'displayName', 'identityFlags', 'isJunior', 'lastLoginIp', 'lastLoginTime', 'personalPronouns', 'platforms', 'profileImage', 'setup', 'signupIp', 'username']
+setup={'credentials': False, 'birthday': False, 'avatar': False, 'orientationSeeded': True}
