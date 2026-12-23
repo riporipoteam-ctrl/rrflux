@@ -1,0 +1,17 @@
+== login fluxrec8986
+tapbig d0 continue|next => 777 513
+== friends screen: tap top-left 300 170
+== still friends: keyevent 4
+== still friends: tap center 930 430
+== t1 friends: back
+== t2 friends: back
+== t3 friends: back
+== t4 friends: back
+== t5 friends: back
+== t6 friends: back
+== t7 friends: back
+== t8 friends: back
+== t9 friends: back
+== t10 friends: back
+== t11 friends: back
+== t12 friends: back
