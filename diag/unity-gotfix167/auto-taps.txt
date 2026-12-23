@@ -1,0 +1,2 @@
+tapbig d1 continue|next|got.?it|accept|agree|allow|enable|skip|done|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes => 777 513
+blind bottom-right tap 860 640 (modify screen)
