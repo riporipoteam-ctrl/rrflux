@@ -73,6 +73,9 @@ async function fetchCanonicalImage(c: Context<App>, key: string): Promise<Respon
 		headers.delete('content-length')
 		headers.delete('range')
 		headers.delete('if-none-match')
+		// Never forward caller credentials to the canonical host.
+		headers.delete('authorization')
+		headers.delete('cookie')
 		const response = await fetch(
 			new Request(url, {
 				method: 'GET',
@@ -1052,6 +1055,12 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 	if (eff?.height) keyUrl.searchParams.set('h', String(eff.height))
 	if (eff?.cropSquare) keyUrl.searchParams.set('crop', '1')
 	keyUrl.searchParams.set('__imageCacheVersion', '2')
+	// Signing mode changes the header, not the URL: without this, toggling
+	// IMG_SIGNING_ENABLED would keep serving the cached placeholder signature
+	// (edge cache survives deploys). Lane B guard, kept on main's key.
+	if (reqUrl.searchParams.get('sig') === 'p1' && c.env?.IMG_SIGNING_ENABLED === true) {
+		keyUrl.searchParams.set('__rsa', '1')
+	}
 	const key = new Request(keyUrl.toString(), { method: 'GET' })
 	const wantsSig = reqUrl.searchParams.get('sig') === 'p1'
 	const fixSignature = (res: Response): Response => {

@@ -5,6 +5,7 @@ import { headBlob, putBlob } from '@repo/blob-store'
 import {
 	createRoomInstance,
 	getRoomInstance,
+	invalidateRoomListCache,
 	MessageType,
 	NOTIFICATION_SCHEMA_DDL,
 	PRESENCE_SCHEMA_DDL,
@@ -147,6 +148,8 @@ beforeAll(async () => {
 // tests so seeded image blobs never leak from one case into the next.
 beforeEach(async () => {
 	await env.FIRESTORE_TEST_BACKEND!.fetch('https://firestore.test/__reset', { method: 'POST' })
+	// D1 storage rolls back between tests; the room-list isolate cache does not.
+	invalidateRoomListCache(env.DB)
 })
 
 describe('rooms endpoints', () => {
@@ -923,9 +926,15 @@ describe('rooms endpoints', () => {
 	})
 
 	it('GET /rooms/hot ranks rooms by the live presence in their instances', async () => {
+		// no-cache: the feed is memoized 15s per isolate (quota cut); this test
+		// asserts the live ranking, so it uses the documented bypass.
 		const feed = async (): Promise<number[]> =>
 			(
-				(await (await SELF.fetch(`${ORIGIN}/rooms/hot?skip=0&take=100`)).json()) as {
+				(await (
+					await SELF.fetch(`${ORIGIN}/rooms/hot?skip=0&take=100`, {
+						headers: { 'cache-control': 'no-cache' },
+					})
+				).json()) as {
 					Results: Array<{ RoomId: number }>
 				}
 			).Results.map((r) => r.RoomId)
@@ -973,7 +982,11 @@ describe('rooms endpoints', () => {
 
 	it('GET /rooms/carousel/rising serves only rooms players are in, busiest first', async () => {
 		const rising = async (qs = '?skip=0&take=100') =>
-			(await (await SELF.fetch(`${ORIGIN}/rooms/carousel/rising${qs}`)).json()) as {
+			(await (
+				await SELF.fetch(`${ORIGIN}/rooms/carousel/rising${qs}`, {
+					headers: { 'cache-control': 'no-cache' },
+				})
+			).json()) as {
 				Results: Array<{ RoomId: number; IsDorm?: boolean }>
 				TotalResults: number
 			}

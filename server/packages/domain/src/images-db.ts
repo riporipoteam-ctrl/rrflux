@@ -312,8 +312,8 @@ export async function deleteImage(db: D1Database, image: SavedImage): Promise<vo
  * accessible images (Accessibility === 1) are returned. `filter` narrows by
  * `SavedImageType` (0 = all types); `sort` orders the feed — `1` puts the most
  * cheered first (ties broken by newest), anything else is newest-first. Paginated
- * via skip/take; returns a bare array of SavedImage. The per-room set is small, so
- * the room_id index does the lookup and filtering/sorting happens in memory.
+ * via skip/take; returns a bare array of SavedImage. The room_id index does the
+ * lookup and filtering/sorting/paging happens in SQL (see below).
  *
  * NOTE: the exact `sort`/`filter` enum values are best guesses — the client sends
  * `sort=1&filter=1`, and this treats them as most-cheered / ShareCamera.
@@ -326,19 +326,35 @@ export async function getImagesByRoom(
 	skip: number,
 	take: number
 ): Promise<SavedImage[]> {
+	// Filter/sort/page in SQL, not memory: the old shape read EVERY photo row
+	// in the room (JSON-parsed in the isolate) to serve one page — a popular
+	// room's feed cost O(room photos) D1 rows per request. Now D1 returns at
+	// most `take` rows. Ordering mirrors the old in-memory sort exactly.
+	const { limit, offset } = clampPage(skip, take)
+	const order =
+		sort === 1
+			? "json_extract(data, '$.CheerCount') DESC, json_extract(data, '$.CreatedAt') DESC, id DESC"
+			: "json_extract(data, '$.CreatedAt') DESC, id DESC"
+	const typeClause = filter > 0 ? " AND json_extract(data, '$.Type') = ?2" : ''
+	const binds = filter > 0 ? [roomId, filter, limit, offset] : [roomId, limit, offset]
 	const { results } = await db
-		.prepare('SELECT data FROM image WHERE room_id = ?1')
-		.bind(roomId)
+		.prepare(
+			`SELECT data FROM image WHERE room_id = ?1 AND json_extract(data, '$.Accessibility') = 1${typeClause} ORDER BY ${order} LIMIT ?${binds.length - 1} OFFSET ?${binds.length}`
+		)
+		.bind(...binds)
 		.all<ImageRow>()
-	let images = results
-		.map((r) => JSON.parse(r.data) as SavedImage)
-		.filter((img) => img.Accessibility === 1)
+	return results.map((r) => JSON.parse(r.data) as SavedImage)
+}
 
-	if (filter > 0) images = images.filter((img) => img.Type === filter)
-
-	images.sort(sort === 1 ? (a, b) => b.CheerCount - a.CheerCount || newestFirst(a, b) : newestFirst)
-
-	return images.slice(skip, skip + take)
+/**
+ * Clamp a skip/take page to sane bounds. Negative/huge takes used to reach
+ * `slice()` (weird windows) or SQL `LIMIT -1` (unlimited) depending on the
+ * route; every feed now pages at most 100 rows, never negative.
+ */
+export function clampPage(skip: number, take: number): { limit: number; offset: number } {
+	const limit = !Number.isFinite(take) ? 100 : take <= 0 ? 0 : Math.min(Math.floor(take), 100)
+	const offset = Number.isFinite(skip) && skip > 0 ? Math.floor(skip) : 0
+	return { limit, offset }
 }
 
 /** Newest-first order: most recent CreatedAt, ties broken by higher Id. */
@@ -348,7 +364,7 @@ const newestFirst = (a: SavedImage, b: SavedImage) =>
 /**
  * The public images a player has taken — their photo list, newest first.
  * Paginated via skip/take; returns a bare array of SavedImage. Uses the
- * player_id index; the per-player set is small, so filtering/sorting is in memory.
+ * player_id index; filtering/sorting/paging happens in SQL.
  */
 export async function getImagesByPlayer(
 	db: D1Database,
@@ -357,15 +373,19 @@ export async function getImagesByPlayer(
 	skip: number,
 	take: number
 ): Promise<SavedImage[]> {
+	// SQL-side filter/sort/page (see getImagesByRoom): at most `take` rows read.
+	const { limit, offset } = clampPage(skip, take)
+	const order =
+		sort === 1
+			? "json_extract(data, '$.CheerCount') DESC, json_extract(data, '$.CreatedAt') DESC, id DESC"
+			: "json_extract(data, '$.CreatedAt') DESC, id DESC"
 	const { results } = await db
-		.prepare('SELECT data FROM image WHERE player_id = ?1')
-		.bind(playerId)
+		.prepare(
+			`SELECT data FROM image WHERE player_id = ?1 AND json_extract(data, '$.Accessibility') = 1 ORDER BY ${order} LIMIT ?2 OFFSET ?3`
+		)
+		.bind(playerId, limit, offset)
 		.all<ImageRow>()
-	return results
-		.map((r) => JSON.parse(r.data) as SavedImage)
-		.filter((img) => img.Accessibility === 1)
-		.sort(sort === 1 ? (a, b) => b.CheerCount - a.CheerCount || newestFirst(a, b) : newestFirst)
-		.slice(skip, skip + take)
+	return results.map((r) => JSON.parse(r.data) as SavedImage)
 }
 
 /**
@@ -381,14 +401,19 @@ export async function getAllImagesByPlayer(
 	skip: number,
 	take: number
 ): Promise<SavedImage[]> {
+	// SQL-side sort/page (see getImagesByRoom): at most `take` rows read.
+	const { limit, offset } = clampPage(skip, take)
+	const order =
+		sort === 1
+			? "json_extract(data, '$.CheerCount') DESC, json_extract(data, '$.CreatedAt') DESC, id DESC"
+			: "json_extract(data, '$.CreatedAt') DESC, id DESC"
 	const { results } = await db
-		.prepare('SELECT data FROM image WHERE player_id = ?1')
-		.bind(playerId)
+		.prepare(
+			`SELECT data FROM image WHERE player_id = ?1 ORDER BY ${order} LIMIT ?2 OFFSET ?3`
+		)
+		.bind(playerId, limit, offset)
 		.all<ImageRow>()
-	return results
-		.map((r) => JSON.parse(r.data) as SavedImage)
-		.sort(sort === 1 ? (a, b) => b.CheerCount - a.CheerCount || newestFirst(a, b) : newestFirst)
-		.slice(skip, skip + take)
+	return results.map((r) => JSON.parse(r.data) as SavedImage)
 }
 
 /**
@@ -571,7 +596,7 @@ export async function getSlideshowImages(
 			   AND json_extract(data, '$.Type') = ?1
 			 ORDER BY id DESC LIMIT ?2`
 		)
-		.bind(SavedImageType.ShareCamera, limit)
+		.bind(SavedImageType.ShareCamera, clampPage(0, limit).limit)
 		.all<ImageRow>()
 	const images = results.map((r) => JSON.parse(r.data) as SavedImage)
 
@@ -605,19 +630,21 @@ export async function getPlayerFeed(
 	skip: number,
 	take: number
 ): Promise<SavedImage[]> {
+	// Accessibility/order/page in SQL: the old shape materialized every match
+	// (the tagged-in arm has no index, so this scanned) and sliced in memory.
+	const { limit, offset } = clampPage(skip, take)
 	const { results } = await db
 		.prepare(
 			`SELECT data FROM image
-			 WHERE player_id = ?1
-			    OR EXISTS (SELECT 1 FROM json_each(image.data, '$.TaggedPlayerIds') WHERE value = ?1)`
+			 WHERE (player_id = ?1
+			    OR EXISTS (SELECT 1 FROM json_each(image.data, '$.TaggedPlayerIds') WHERE value = ?1))
+			   AND json_extract(data, '$.Accessibility') = 1
+			 ORDER BY json_extract(data, '$.CreatedAt') DESC, id DESC
+			 LIMIT ?2 OFFSET ?3`
 		)
-		.bind(playerId)
+		.bind(playerId, limit, offset)
 		.all<ImageRow>()
-	return results
-		.map((r) => JSON.parse(r.data) as SavedImage)
-		.filter((img) => img.Accessibility === 1)
-		.sort(newestFirst)
-		.slice(skip, skip + take)
+	return results.map((r) => JSON.parse(r.data) as SavedImage)
 }
 
 /**
@@ -724,9 +751,12 @@ export async function getSocialFeedImages(
 	db: D1Database,
 	opts: { callerId: number | null; friendIds: number[]; skip: number; take: number }
 ): Promise<SocialFeedImage[]> {
-	const { callerId, friendIds, skip, take } = opts
-	// Over-fetch: the privacy pass below can only remove rows, never add them.
-	const limit = skip + take + 25
+	const { callerId, friendIds } = opts
+	// Clamp first: an unclamped negative take made `limit` negative, and
+	// SQLite treats LIMIT -1 as UNLIMITED — one request could read the
+	// whole image table. Over-fetch: the privacy pass can only remove rows.
+	const { limit: pageLimit, offset } = clampPage(opts.skip, opts.take)
+	const limit = offset + pageLimit + 25
 	let results: ImageRow[]
 	if (callerId === null) {
 		const r = await db
@@ -762,7 +792,7 @@ export async function getSocialFeedImages(
 		[...new Set(images.map((i) => i.PlayerId))]
 	)
 	const visible = images.filter((img) => !hidden.has(img.PlayerId) || img.PlayerId === callerId)
-	const page = visible.slice(skip, skip + take)
+	const page = visible.slice(offset, offset + pageLimit)
 
 	const usernames = await getUsernames(db, [...new Set(page.map((i) => i.PlayerId))])
 	const roomIds = [...new Set(page.map((i) => i.RoomId).filter((v): v is number => v != null))]

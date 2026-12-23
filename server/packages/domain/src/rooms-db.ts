@@ -732,6 +732,7 @@ export async function cloneRoom(
 	// serializeRoom drops the hydrated SubRooms from the blob; the clone's subrooms are
 	// inserted into the subroom table below with fresh globally-unique ids.
 	await db.prepare('INSERT INTO room (data) VALUES (?1)').bind(serializeRoom(cloned)).run()
+	invalidateRoomListCache(db)
 	const sourceSubRooms = Array.isArray(source.SubRooms) ? (source.SubRooms as SubRoom[]) : []
 	const clonedSubRooms: SubRoom[] = []
 	for (const sub of sourceSubRooms) {
@@ -754,6 +755,7 @@ export async function setRoomDescription(
 		.prepare("UPDATE room SET data = json_set(data, '$.Description', ?2) WHERE room_id = ?1")
 		.bind(roomId, description)
 		.run()
+	invalidateRoomListCache(db)
 }
 
 /** Set a room's Name in place (the caller checks ownership + name uniqueness first). */
@@ -762,6 +764,7 @@ export async function setRoomName(db: D1Database, roomId: number, name: string):
 		.prepare("UPDATE room SET data = json_set(data, '$.Name', ?2) WHERE room_id = ?1")
 		.bind(roomId, name)
 		.run()
+	invalidateRoomListCache(db)
 }
 
 /** Set a room's ImageName in place (the caller is responsible for the owner check). */
@@ -774,6 +777,7 @@ export async function setRoomImage(
 		.prepare("UPDATE room SET data = json_set(data, '$.ImageName', ?2) WHERE room_id = ?1")
 		.bind(roomId, imageName)
 		.run()
+	invalidateRoomListCache(db)
 }
 
 /**
@@ -794,6 +798,7 @@ export async function updateRoomFields(
 		.prepare('UPDATE room SET data = ?2 WHERE room_id = ?1')
 		.bind(roomId, serializeRoom(updated))
 		.run()
+	invalidateRoomListCache(db)
 	return updated
 }
 
@@ -859,6 +864,7 @@ export async function setRoomRole(
 		.prepare('UPDATE room SET data = ?2 WHERE room_id = ?1')
 		.bind(roomId, serializeRoom(updated))
 		.run()
+	invalidateRoomListCache(db)
 	return updated
 }
 
@@ -916,6 +922,7 @@ export async function removeRoomRole(
 		.prepare('UPDATE room SET data = ?2 WHERE room_id = ?1')
 		.bind(roomId, serializeRoom(updated))
 		.run()
+	invalidateRoomListCache(db)
 	return updated
 }
 
@@ -979,6 +986,7 @@ export async function transferRoomOwnership(
 		.prepare('UPDATE room SET data = ?2 WHERE room_id = ?1')
 		.bind(roomId, serializeRoom(updated))
 		.run()
+	invalidateRoomListCache(db)
 	return updated
 }
 
@@ -1039,6 +1047,7 @@ export async function answerRoomRoleInvite(
 		.prepare('UPDATE room SET data = ?2 WHERE room_id = ?1')
 		.bind(roomId, serializeRoom(updated))
 		.run()
+	invalidateRoomListCache(db)
 	return updated
 }
 
@@ -1080,6 +1089,7 @@ export async function inviteRoomRole(
 		.prepare('UPDATE room SET data = ?2 WHERE room_id = ?1')
 		.bind(roomId, serializeRoom(updated))
 		.run()
+	invalidateRoomListCache(db)
 	return updated
 }
 
@@ -2024,6 +2034,7 @@ export async function setRoomTags(db: D1Database, roomId: number, tags: RoomTag[
 		)
 	}
 	await db.batch(statements)
+	invalidateRoomListCache(db)
 }
 
 /**
@@ -2596,6 +2607,7 @@ export async function seedRoomWithSubRooms(db: D1Database, room: Room): Promise<
 	const roomId = Number(room.RoomId)
 	const subRooms = Array.isArray(room.SubRooms) ? (room.SubRooms as SubRoom[]) : []
 	await db.prepare('INSERT OR IGNORE INTO room (data) VALUES (?1)').bind(serializeRoom(room)).run()
+	invalidateRoomListCache(db)
 	// `serializeRoom` drops `Tags`, so a seeded room's tags have to go to their own table or
 	// they'd vanish — the same step the migration's backfill takes for the imported rooms.
 	if (Array.isArray(room.Tags) && room.Tags.length > 0) {
@@ -2656,6 +2668,7 @@ export async function deleteRoom(db: D1Database, roomId: number): Promise<void> 
 			.bind(roomId),
 		db.prepare('DELETE FROM subroom WHERE room_id = ?1').bind(roomId),
 	])
+	invalidateRoomListCache(db)
 }
 
 /** Look up a single room by name (case-insensitive exact match). */
@@ -2860,18 +2873,20 @@ async function setInteraction(
 ): Promise<Interaction> {
 	const now = new Date().toISOString()
 	const value = desired ? 1 : 0
-	return toInteraction(
-		await db
-			.prepare(
-				`INSERT INTO interaction (player_id, room_id, ${column}, last_visited_at)
-				 VALUES (?1, ?2, ?4, ?3)
-				 ON CONFLICT(player_id, room_id)
-				 DO UPDATE SET ${column} = ?4, last_visited_at = ?3
-				 RETURNING cheered, favorited`
-			)
-			.bind(playerId, roomId, now, value)
-			.first<InteractionRow>()
-	)
+	const row = await db
+		.prepare(
+			`INSERT INTO interaction (player_id, room_id, ${column}, last_visited_at)
+			 VALUES (?1, ?2, ?4, ?3)
+			 ON CONFLICT(player_id, room_id)
+			 DO UPDATE SET ${column} = ?4, last_visited_at = ?3
+			 RETURNING cheered, favorited`
+		)
+		.bind(playerId, roomId, now, value)
+		.first<InteractionRow>()
+	// Cheer/favorite counts feed the hot/trending ranking: drop the memoized
+	// room lists (Lane B) now that the write has landed.
+	invalidateRoomListCache(db)
+	return toInteraction(row)
 }
 
 /** Toggle the player's cheer on a room, returning the resulting interaction. */
@@ -2908,6 +2923,7 @@ async function clearInteraction(
 		.prepare(`UPDATE interaction SET ${column} = 0 WHERE player_id = ?1 AND room_id = ?2`)
 		.bind(playerId, roomId)
 		.run()
+	invalidateRoomListCache(db)
 	return getInteraction(db, playerId, roomId)
 }
 
@@ -2962,7 +2978,7 @@ function roomHasAnyTag(room: Room, tags: Set<string>): boolean {
  *
  * `#community` is the one tag term that isn't a tag lookup — see {@link COMMUNITY_TAG}.
  */
-export async function searchRooms(
+async function searchRoomsUncached(
 	db: D1Database,
 	query: string,
 	skip: number,
@@ -3034,7 +3050,7 @@ export async function searchRooms(
  * Narrowed in SQL to the same rooms {@link searchRooms} considers; the matching itself is
  * in memory, like search's.
  */
-export async function autocompleteRoomSearch(
+async function autocompleteRoomSearchUncached(
 	db: D1Database,
 	query: string,
 	take: number
@@ -3193,7 +3209,7 @@ function createdAt(room: Room): number {
  * `tag=new` and `tag=community` are the filters that aren't tag lookups — see
  * {@link NEW_TAG} and {@link COMMUNITY_TAG}.
  */
-export async function getHotRooms(
+async function getHotRoomsUncached(
 	db: D1Database,
 	tag: string,
 	skip: number,
@@ -3302,7 +3318,7 @@ async function lastPublishedAtByRoom(db: D1Database): Promise<Map<number, number
  * Paginated via skip/take, `{ Results, TotalResults }` like the hot feed. The listable
  * filter runs in SQL ({@link LISTABLE_WHERE}); the ranking is in memory.
  */
-export async function getRecentlyUpdatedRooms(
+async function getRecentlyUpdatedRoomsUncached(
 	db: D1Database,
 	skip: number,
 	take: number
@@ -3360,7 +3376,7 @@ export async function getNewRooms(
  * client passes don't change the result. Paginated via skip/take; the listable filter runs
  * in SQL ({@link LISTABLE_WHERE}); the ranking is in memory.
  */
-export async function getRecommendedRooms(
+async function getRecommendedRoomsUncached(
 	db: D1Database,
 	skip: number,
 	take: number
@@ -3391,7 +3407,7 @@ export async function getRecommendedRooms(
  * Ties break the way the hot feed's do (stored engagement, then RoomId), so equally busy
  * rooms page stably.
  */
-export async function getTrendingRooms(
+async function getTrendingRoomsUncached(
 	db: D1Database,
 	skip: number,
 	take: number
@@ -3715,3 +3731,124 @@ export async function getOrCreateDormRoom(db: D1Database, accountId: number): Pr
 }
 
 // Deploy trigger for perf swarm 634324b: packages change selects all workers.
+
+/**
+ * Isolate cache for the room-list feeds (2026-12-23 quota cut).
+ *
+ * Every list above full-scans the listable/public rooms, JSON-parses each
+ * blob and slices in memory — O(all rooms) D1 rows per request, so 500
+ * players opening Watch/rooms burned the D1 rows-read budget in minutes
+ * even though each answer is identical for everyone. These feeds are the
+ * same for all callers and tolerate seconds of staleness (live counts in
+ * hot/trending lag at most the TTL), so memoize per isolate for 15s:
+ * repeat opens inside the window cost 0 D1 rows and 0 extra queries.
+ *
+ * One map per isolate (each worker binds exactly one D1 database, and the
+ * binding object's identity is not stable across requests, so it cannot be
+ * the key). In-flight promises are shared (stampede dedupe) and rejections
+ * are evicted — errors are never cached as empty results. A caller sending
+ * `Cache-Control: no-cache` bypasses the memo (routes pass bypassCache).
+ */
+const ROOM_LIST_TTL_MS = 15_000
+const ROOM_LIST_CACHE_MAX = 64
+const roomListCache = new Map<string, { at: number; value: Promise<unknown> }>()
+
+function cachedRoomList<T>(_db: D1Database, key: string, load: () => Promise<T>, bypassCache = false): Promise<T> {
+	if (bypassCache) return load()
+	const perDb = roomListCache
+	const hit = perDb.get(key)
+	if (hit && Date.now() - hit.at < ROOM_LIST_TTL_MS) return hit.value as Promise<T>
+	const value = load()
+	perDb.set(key, { at: Date.now(), value })
+	if (perDb.size > ROOM_LIST_CACHE_MAX) {
+		// Evict oldest-inserted entries; the hot keys re-insert on next miss.
+		for (const k of perDb.keys()) {
+			if (perDb.size <= ROOM_LIST_CACHE_MAX) break
+			if (k !== key) perDb.delete(k)
+		}
+	}
+	value.catch(() => {
+		if (perDb.get(key)?.value === value) perDb.delete(key)
+	})
+	return value
+}
+
+/**
+ * Drop this isolate's cached room lists. Called by the room mutators below
+ * (create/clone/rename/describe/image/tags/delete) so a change made through
+ * this isolate shows in the feeds immediately; other isolates converge
+ * within the TTL. Visit-count bumps deliberately do NOT invalidate — they
+ * happen on every join and would defeat the cache. Also the test hook:
+ * vitest rolls the D1 storage back between tests but module state persists.
+ */
+export function invalidateRoomListCache(_db?: D1Database): void {
+	roomListCache.clear()
+}
+
+export function searchRooms(
+	db: D1Database,
+	query: string,
+	skip: number,
+	take: number,
+	opts?: { bypassCache?: boolean }
+): Promise<{ Results: Room[]; TotalResults: number }> {
+	return cachedRoomList(db, `search:${query.trim().toLowerCase()}:${skip}:${take}`, () =>
+		searchRoomsUncached(db, query, skip, take), opts?.bypassCache
+	)
+}
+
+export function autocompleteRoomSearch(
+	db: D1Database,
+	query: string,
+	take: number,
+	opts?: { bypassCache?: boolean }
+): Promise<string[]> {
+	return cachedRoomList(db, `autocomplete:${query.trim().toLowerCase()}:${take}`, () =>
+		autocompleteRoomSearchUncached(db, query, take), opts?.bypassCache
+	)
+}
+
+export function getHotRooms(
+	db: D1Database,
+	tag: string,
+	skip: number,
+	take: number,
+	opts?: { bypassCache?: boolean }
+): Promise<{ Results: Room[]; TotalResults: number }> {
+	return cachedRoomList(db, `hot:${tag.trim().toLowerCase()}:${skip}:${take}`, () =>
+		getHotRoomsUncached(db, tag, skip, take), opts?.bypassCache
+	)
+}
+
+export function getRecentlyUpdatedRooms(
+	db: D1Database,
+	skip: number,
+	take: number,
+	opts?: { bypassCache?: boolean }
+): Promise<{ Results: Room[]; TotalResults: number }> {
+	return cachedRoomList(db, `recent:${skip}:${take}`, () =>
+		getRecentlyUpdatedRoomsUncached(db, skip, take), opts?.bypassCache
+	)
+}
+
+export function getRecommendedRooms(
+	db: D1Database,
+	skip: number,
+	take: number,
+	opts?: { bypassCache?: boolean }
+): Promise<Room[]> {
+	return cachedRoomList(db, `recommended:${skip}:${take}`, () =>
+		getRecommendedRoomsUncached(db, skip, take), opts?.bypassCache
+	)
+}
+
+export function getTrendingRooms(
+	db: D1Database,
+	skip: number,
+	take: number,
+	opts?: { bypassCache?: boolean }
+): Promise<{ Results: Room[]; TotalResults: number }> {
+	return cachedRoomList(db, `trending:${skip}:${take}`, () =>
+		getTrendingRoomsUncached(db, skip, take), opts?.bypassCache
+	)
+}

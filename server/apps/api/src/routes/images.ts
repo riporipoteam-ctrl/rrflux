@@ -414,8 +414,8 @@ export const imageRoutes = new Hono<App>({ strict: false })
 			const roomId = Number.parseInt(c.req.param('roomId'), 10)
 			const sort = Number.parseInt(c.req.query('sort') ?? '0', 10) || 0
 			const filter = Number.parseInt(c.req.query('filter') ?? '0', 10) || 0
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
+			const take = Math.min(100, Math.max(1, Number.parseInt(c.req.query('take') ?? '100', 10) || 100))
 			return c.json(await getImagesByRoom(c.env.DB, roomId, sort, filter, skip, take))
 		}
 	)
@@ -437,8 +437,8 @@ export const imageRoutes = new Hono<App>({ strict: false })
 		}),
 		async (c) => {
 			const playerId = Number.parseInt(c.req.param('playerId'), 10)
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
+			const take = Math.min(100, Math.max(1, Number.parseInt(c.req.query('take') ?? '100', 10) || 100))
 			const images = await getImagesByPlayer(c.env.DB, playerId, 0, skip, take)
 			return c.json(images.map(toImagesPlayer))
 		}
@@ -462,8 +462,8 @@ export const imageRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			const playerId = Number.parseInt(c.req.param('playerId'), 10)
 			const sort = Number.parseInt(c.req.query('sort') ?? '0', 10) || 0
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
+			const take = Math.min(100, Math.max(1, Number.parseInt(c.req.query('take') ?? '100', 10) || 100))
 			const images = await getImagesByPlayer(c.env.DB, playerId, sort, skip, take)
 			return c.json(images.map(toImagesPlayer))
 		}
@@ -485,8 +485,8 @@ export const imageRoutes = new Hono<App>({ strict: false })
 		}),
 		async (c) => {
 			const playerId = Number.parseInt(c.req.param('playerId'), 10)
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
+			const take = Math.min(100, Math.max(1, Number.parseInt(c.req.query('take') ?? '100', 10) || 100))
 			const images = await getPlayerFeed(c.env.DB, playerId, skip, take)
 			return c.json(images.map(toImagesPlayer))
 		}
@@ -884,8 +884,8 @@ imageRoutes
 		}),
 		async (c) => {
 			const playerId = Number.parseInt(c.req.param('playerId'), 10)
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Math.min(Number.parseInt(c.req.query('take') ?? '50', 10) || 50, 100)
+			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
+			const take = Math.min(100, Math.max(1, Number.parseInt(c.req.query('take') ?? '50', 10) || 50))
 
 			// Optional auth: who is asking determines what they may see. No token (or an
 			// invalid one) is fine — it just means "public only".
@@ -1071,8 +1071,8 @@ imageRoutes
 			const callerId = await authedId(c)
 			const friendIds =
 				callerId !== null ? await getFriendIds(c.env.DB, callerId).catch(() => []) : []
-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
-			const take = Math.min(Number.parseInt(c.req.query('take') ?? '50', 10) || 50, 100)
+			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
+			const take = Math.min(100, Math.max(1, Number.parseInt(c.req.query('take') ?? '50', 10) || 50))
 
 			const images = await getSocialFeedImages(c.env.DB, { callerId, friendIds, skip, take })
 			const domain = c.env.DOMAIN ?? 'ripo-ripoteam.workers.dev'

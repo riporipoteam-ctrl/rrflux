@@ -126,7 +126,9 @@ const app = new Hono<App>()
 			],
 			responses: { 200: json(CatalogSku.array(), 'Every available SKU') },
 		}),
-		(c) => c.json(catalog)
+		// Bundled static catalog (17KB): cacheable for an hour, changes only on
+		// redeploy. Without this every store open paid a Worker request + body.
+		(c) => c.json(catalog, 200, { 'cache-control': 'public, max-age=3600' })
 	)
 
 	// Pending purchases the client asks the server to reconcile — platform transactions

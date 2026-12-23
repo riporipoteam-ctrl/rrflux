@@ -155,7 +155,7 @@ function feedRoute(
 			...base,
 			keyPath: path,
 			defaultTake: 10,
-			maxTake: 50,
+			maxTake: 20,
 			autocomplete: true,
 			params: { query: q },
 			bypass: q.length > MAX_QUERY_LENGTH,
@@ -227,7 +227,8 @@ export function createPublicFeed(options: PublicFeedOptions = {}): MiddlewareHan
 		const take = integer('take', route.defaultTake, route.maxTake)
 		const skip = route.autocomplete ? 0 : integer('skip', 0, Number.MAX_SAFE_INTEGER)
 		const compact = !route.autocomplete && c.req.query('view') === 'web'
-		const bypass = route.bypass || skip > MAX_CACHED_SKIP
+		const noCache = (c.req.header('cache-control') ?? '').includes('no-cache')
+		const bypass = route.bypass || skip > MAX_CACHED_SKIP || noCache
 
 		const url = new URL(c.req.url)
 		url.pathname = route.keyPath

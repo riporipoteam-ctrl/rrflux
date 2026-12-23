@@ -1032,6 +1032,15 @@ async function ownedRoomsExcludingDorm(c: Context<App>) {
 const DEFAULT_SUGGESTION_COUNT = 10
 
 /**
+ * Room-list feeds are memoized per isolate for 15s (quota cut — each feed
+ * otherwise full-scans every listable room). A caller that needs the live
+ * answer sends the standard `Cache-Control: no-cache` and bypasses the memo.
+ */
+const listOpts = (c: { req: { header: (name: string) => string | undefined } }) => ({
+	bypassCache: (c.req.header('cache-control') ?? '').includes('no-cache'),
+})
+
+/**
  * Match the live 2026 room-experience contract. The room worker reports these client-facing
  * settings; XP balances are still persisted by the econ worker and pushed through the
  * progression notification hub.
@@ -1244,7 +1253,7 @@ const app = new Hono<App>()
 			const { skip, take } = pageSkipTake(c, 30)
 			// Public results, identical for everyone — same edge window as /rooms/hot.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			return c.json(await searchRooms(c.env.DB, query, skip, take))
+			return c.json(await searchRooms(c.env.DB, query, skip, take, listOpts(c)))
 		}
 	)
 
@@ -1288,7 +1297,8 @@ const app = new Hono<App>()
 				await autocompleteRoomSearch(
 					c.env.DB,
 					c.req.query('query') ?? '',
-					Number.isNaN(take) || take <= 0 ? DEFAULT_SUGGESTION_COUNT : Math.min(take, 50)
+					Number.isNaN(take) || take <= 0 ? DEFAULT_SUGGESTION_COUNT : Math.min(take, 20),
+					listOpts(c)
 				)
 			)
 		}
@@ -1330,7 +1340,7 @@ const app = new Hono<App>()
 			// Public feed, identical for everyone: let the edge absorb repeat
 			// watch opens instead of re-ranking 45 rooms per player per open.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			return c.json(slimFeedPage(await getHotRooms(c.env.DB, tag, skip, take)))
+			return c.json(slimFeedPage(await getHotRooms(c.env.DB, tag, skip, take, listOpts(c))))
 		}
 	)
 
@@ -1386,7 +1396,7 @@ const app = new Hono<App>()
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			return c.json(slimFeedPage(await getTrendingRooms(c.env.DB, skip, take)))
+			return c.json(slimFeedPage(await getTrendingRooms(c.env.DB, skip, take, listOpts(c))))
 		}
 	)
 	// The 2025/2026 page layouts request named carousel feeds. Missing routes here return
@@ -1431,12 +1441,16 @@ const app = new Hono<App>()
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			if (slug === 'rising') return c.json(slimFeedPage(await getTrendingRooms(c.env.DB, skip, take)))
+			if (slug === 'rising') {
+				return c.json(slimFeedPage(await getTrendingRooms(c.env.DB, skip, take, listOpts(c))))
+			}
 			if (slug === 'recentlyupdated') {
-				return c.json(slimFeedPage(await getRecentlyUpdatedRooms(c.env.DB, skip, take)))
+				return c.json(
+					slimFeedPage(await getRecentlyUpdatedRooms(c.env.DB, skip, take, listOpts(c)))
+				)
 			}
 			if (slug === 'staffpicks' || slug === 'inkshowcase' || slug === 'earnroomcurrency_algo') {
-				return c.json(slimFeedPage(await getHotRooms(c.env.DB, '', skip, take)))
+				return c.json(slimFeedPage(await getHotRooms(c.env.DB, '', skip, take, listOpts(c))))
 			}
 
 			const tag =
@@ -1445,10 +1459,16 @@ const app = new Hono<App>()
 				slug === 'new' ? 'new' :
 				categoryTags[slug]
 			if (tag === undefined) return c.notFound()
-			const page = await getHotRooms(c.env.DB, tag, skip, take)
+			const page = await getHotRooms(c.env.DB, tag, skip, take, listOpts(c))
 			// Category data is optional in old saves. A zero-result category must still draw a
 			// usable row; the client has no separate empty-state UI for these carousels.
-			return c.json(slimFeedPage(page.TotalResults === 0 ? await getHotRooms(c.env.DB, '', skip, take) : page))
+			return c.json(
+				slimFeedPage(
+					page.TotalResults === 0
+						? await getHotRooms(c.env.DB, '', skip, take, listOpts(c))
+						: page
+				)
+			)
 		}
 	)
 
@@ -1502,7 +1522,9 @@ const app = new Hono<App>()
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			return c.json((await getRecommendedRooms(c.env.DB, skip, take)).map(slimFeedRoom))
+			return c.json(
+				(await getRecommendedRooms(c.env.DB, skip, take, listOpts(c))).map(slimFeedRoom)
+			)
 		}
 	)
 

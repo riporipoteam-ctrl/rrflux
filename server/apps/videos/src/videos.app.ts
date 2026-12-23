@@ -183,9 +183,13 @@ const app = new Hono<App>()
 		}),
 		async (c) => {
 			const catalog = getCatalog(c.env)
-			return c.json({
-				videos: Object.entries(catalog).map(([id, entry]) => ({ id, ...entry })),
-			})
+			// Static env catalog: let clients/edge reuse it instead of paying a
+			// Worker request per Watch open. Changes only on redeploy/var edit.
+			return c.json(
+				{ videos: Object.entries(catalog).map(([id, entry]) => ({ id, ...entry })) },
+				200,
+				{ 'cache-control': 'public, max-age=300' }
+			)
 		}
 	)
 
@@ -234,7 +238,7 @@ const app = new Hono<App>()
 			if (!entry) {
 				return c.json({ id, title: '', url: '' }, 404)
 			}
-			return c.json({ id, ...entry })
+			return c.json({ id, ...entry }, 200, { 'cache-control': 'public, max-age=300' })
 		}
 	)
 
@@ -260,7 +264,9 @@ const app = new Hono<App>()
 				return c.json({ id, title: '', url: '' }, 404)
 			}
 			// Long-lived client-side cache: the mapping only changes on redeploy /
-			// var change, and the target MP4 itself is immutable.
+			// var change, and the target MP4 itself is immutable. (The header was
+			// missing, so every play paid a Worker request for this redirect.)
+			c.header('cache-control', 'public, max-age=86400')
 			return c.redirect(entry.url, 302)
 		}
 	)
