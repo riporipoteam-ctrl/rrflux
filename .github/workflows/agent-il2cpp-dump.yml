@@ -1,0 +1,57 @@
+name: Agent il2cpp dump
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot131-candidate
+          run-id: 51204622346
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Dump
+        run: |
+          set -uo pipefail
+          mkdir -p diag/il2cpp il2 out dumper
+          apk=$(find cand -name '*.apk' | head -1)
+          echo "apk=$apk" | tee diag/il2cpp/run.log
+          unzip -o -q "$apk" '*libil2cpp.so' '*global-metadata.dat' -d il2 || true
+          find il2 -type f | tee -a diag/il2cpp/run.log
+          curl -fsSL -o d.zip https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-v6.7.46.zip || true
+          unzip -q -o d.zip -d dumper || true
+          ls dumper | tee -a diag/il2cpp/run.log
+          dll=$(find dumper -name 'Il2CppDumper.dll' | head -1)
+          echo "dll=$dll" | tee -a diag/il2cpp/run.log
+          so=$(find il2 -name 'libil2cpp.so' | head -1)
+          md=$(find il2 -name 'global-metadata.dat' | head -1)
+          echo "so=$so md=$md" | tee -a diag/il2cpp/run.log
+          timeout 900 dotnet "$dll" "$so" "$md" out >> diag/il2cpp/run.log 2>&1 || true
+          tail -8 diag/il2cpp/run.log
+          ls -la out | tee -a diag/il2cpp/run.log
+          if [ -f out/dump.cs ]; then
+            python3 -c "d=open('out/dump.cs',errors='replace').read(); i=d.find('class RoomInstance'); print(d[max(0,i-300):i+7000] if i>=0 else 'no class'); j=d.find('IUSSKWQEKRW'); print(d[max(0,j-1500):j+1500] if j>=0 else 'no method')" > diag/il2cpp/roominstance.txt || true
+          fi
+          wc -c diag/il2cpp/roominstance.txt out/dump.cs || true
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/il2cpp || true
+          git commit -m 'Add il2cpp dump report' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git pull --rebase origin agent/android-phone-patch || true; git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
