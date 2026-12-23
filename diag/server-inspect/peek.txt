@@ -1,18 +1,86 @@
-745:	// dorm/orientation instances.
-994: * Orientation presence with (see auth's `placeNewPlayerInOrientation`). The client
-996: * presence while it still points at Orientation — doing so wipes the seed and
-1597:	const isSocialOrientation =
-1598:		roomKey.trim().toLowerCase() === 'socialorientation' || roomKey.trim() === '46'
-1599:	const requested = isSocialOrientation
-1962:	// `player/logout` right after a new player is seeded into Orientation (the auth
-1965:	// at Orientation is left as a no-op ack. An unauthenticated logout is also a no-op
-1976:				'Orientation seed (instance -2) is left as a no-op, so the account-creation',
-1990:					// room frees up (no-op for synthetic dorm/orientation), and tell
-2054:	// synthetic negatives ARE real answers and pass through — -2 is the Orientation seed.
-2067:				'pass through as they stand — -2 is the Orientation presence the `auth` worker seeds',
-3188:	// going anywhere in particular — at startup, and while sitting in Orientation. It
-3199:				'this is what the client posts at startup and while in Orientation, so forcing a',
-3251:			// Keep a brand-new player in the Orientation room the signup seeded (instance -2)
-3253:			// request forever, so finishing Orientation or asking for the dorm looped back
-3254:			// into Orientation. After a short signup grace window the player's real dorm is
-3263:				// stay in Orientation for the first 90 s after signup.
+ * simply fails to see what the other spawned. Players on another build therefore don't
+ * count as somebody to join: a room busy with them reads as empty and the caller gets a
+ * fresh instance beside them.
+ */
+async function resolveRoomInstance(
+	c: Context<App>,
+	roomKey: string,
+	isPrivate: boolean,
+	ownerId: number,
+	requestedSubRoomId?: number
+): Promise<ResolvedInstance> {
+	const id = Number.parseInt(roomKey, 10)
+	const isSocialOrientation =
+		roomKey.trim().toLowerCase() === 'socialorientation' || roomKey.trim() === '46'
+	const requested = isSocialOrientation
+		? (await getRoomById(c.env.DB, 46)) ?? (await getRoomByName(c.env.DB, roomKey))
+		: Number.isNaN(id)
+			? await getRoomByName(c.env.DB, roomKey)
+			: await getRoomById(c.env.DB, id)
+	if (!requested) return { instance: null, errorCode: NO_SUCH_ROOM }
+
+	const { room, subRoomId } = await substituteRoom(c, requested, requestedSubRoomId, ownerId)
+
+	const f = instanceFieldsFromRoom(room, subRoomId)
+
+	// A banned player never gets an instance. This is the whole enforcement of a room
+	// ban: the Photon room id only ever reaches a player through a matchmake, so
+	// refusing here means they have no coordinates to join or interact with. Handled
+	// before any instance is created or reused so a ban can't spawn one.
+	// Independent reads in parallel; the refusals below still apply in the
+	// same order, before any instance is created or reused. The presence read
+	// is the public path's current-instance exclusion (see below).
+	const [roomBanned, tokenVersion, currentPresence] = await Promise.all([
+		isPlayerBannedFromRoom(c.env.DB, f.roomId, ownerId),
+		callerVersion(c),
+		isPrivate
+			? Promise.resolve(null)
+			: getPresence<RoomInstance>(c.env.DB, ownerId),
+	])
+	if (roomBanned) {
+		logger.info('matchmake refused: player banned from room', { roomId: f.roomId, ownerId })
+		return { instance: null, errorCode: BANNED_FROM_ROOM }
+	}
+
+	// The build this player is on, from their token. A 2023 client can't load a scene
+	// saved at a newer persistence version, so it is refused the room outright (see
+	// persistenceVersionRefusal) before any instance is created or reused.
+	const tooNew = persistenceVersionRefusal(room, tokenVersion)
+	if (tooNew !== null) {
+		logger.info('matchmake refused: room persistence version too new for client build', {
+			roomId: f.roomId,
+			ownerId,
+			gameVersion: tokenVersion,
+		})
+		return { instance: null, errorCode: tooNew }
+	}
+
+	// Never place the player back into the instance they're already in: the client
+	// keys the room transition off a changing `roomInstanceId`, so re-matchmaking into
+	// your current instance (e.g. the only public instance of a room you're already in)
+	// returns the same id and hangs the client mid-join. Exclude it from the join
+	// search, which pushes them to another live instance if one exists or forces a
+	// fresh one below. (Only the public path reuses instances, so only it needs the
+	// read; a private matchmake always gets a fresh instance.)
+	const currentInstanceId = currentPresence?.roomInstance?.roomInstanceId
+	// The same build, with GAME_VERSION standing in for a token that names none. It scopes
+	// the search below and is stamped on the instance when one is created, which is what
+	// keeps a session to a single client version.
+	const gameVersion = tokenVersion ?? GAME_VERSION
+	// Reuse an existing joinable public instance *of the same subroom and the same
+	// build* — subrooms are separate places, so joining one must never land you in
+	// another, and neither must a session running a different version of the room.
+	// Private matchmakes always get a fresh instance. Create one when there's nothing
+	// to join.
+	let instance = isPrivate
+		? null
+		: await getJoinableInstance(c.env.DB, f.roomId, gameVersion, f.subRoomId, currentInstanceId)
+	if (!instance) {
+		instance = await createRoomInstance(c.env.DB, {
+			ownerAccountId: ownerId,
+			roomId: f.roomId,
+			subRoomId: f.subRoomId,
+			location: f.location,
+			dataBlob: f.dataBlob,
+			photonRoomId: crypto.randomUUID(),
+			name: f.name,
