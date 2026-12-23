@@ -7,3 +7,6 @@ final_pid=1978
 round1_pid=1979
 done_round=1
 final_pid=1979
+round1_pid=1981
+done_round=1
+final_pid=1981

@@ -19,3 +19,10 @@ Activity: com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNative
 TotalTime: 221
 WaitTime: 223
 Complete
+Starting: Intent { cmp=com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.AgainstGravity.RecRoom/com.againstgravity.recroom.GooglePlayNativeActivity
+TotalTime: 315
+WaitTime: 317
+Complete
