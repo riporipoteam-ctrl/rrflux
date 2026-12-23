@@ -1,80 +1,120 @@
-     15 http request url=[https://match.ripo-ripoteam.workers.dev/player/heartbeat]
-      8 http request url=[https://datacollection.ripo-ripoteam.workers.dev/data/events]
-      6 http request url=[https://api.ripo-ripoteam.workers.dev/api/customAvatarItems/v1/bulk]
-      2 http request url=[https://econ.ripo-ripoteam.workers.dev/api/avatar/v4/items]
-      2 http request url=[https://econ.ripo-ripoteam.workers.dev/api/avatar/v1/defaultbaseavataritems]
-      2 http request url=[https://chat.ripo-ripoteam.workers.dev/thread?maxCount=50&mode=0]
-      2 http request url=[http://econ.ripo-ripoteam.workers.dev/api/avatar/v1/defaultbaseavataritems]
-      2 http request url=[http://chat.ripo-ripoteam.workers.dev/thread?maxCount=50&mode=0]
-      1 http request url=[wss://notify.ripo-ripoteam.workers.dev/hub/v1?&id=f0fafd3b-22ac-4b5b-bb65-5981268784c8]
-      1 http request url=[ws://notify.ripo-ripoteam.workers.dev/hub/v1?&id=f0fafd3b-22ac-4b5b-bb65-5981268784c8]
-      1 http request url=[https://rooms.ripo-ripoteam.workers.dev/rooms?name=SocialOrientation&include=767277]
-      1 http request url=[https://rooms.ripo-ripoteam.workers.dev/rooms/52815894?include=767277]
-      1 http request url=[https://rooms.ripo-ripoteam.workers.dev/publishState/configs]
-      1 http request url=[https://playersettings.ripo-ripoteam.workers.dev/playersettings]
-      1 http request url=[https://platformnotifications.ripo-ripoteam.workers.dev/preferences]
-      1 http request url=[https://platformnotifications.ripo-ripoteam.workers.dev/device]
-      1 http request url=[https://platformnotifications.ripo-ripoteam.workers.dev/crm/me/config/v3]
-      1 http request url=[https://platformnotifications.ripo-ripoteam.workers.dev/config/categories]
-      1 http request url=[https://ns.rec.net/]
-      1 http request url=[https://notify.ripo-ripoteam.workers.dev/hub/v1/negotiate]
-      1 http request url=[https://match.ripo-ripoteam.workers.dev/player?id=200]
-      1 http request url=[https://match.ripo-ripoteam.workers.dev/player/qos]
-      1 http request url=[https://match.ripo-ripoteam.workers.dev/player/login]
-      1 http request url=[https://match.ripo-ripoteam.workers.dev/player/exclusivelogin]
-      1 http request url=[https://lists.ripo-ripoteam.workers.dev/curatedlists/bulk?id=17859340]
-      1 http request url=[https://link.ripo-ripoteam.workers.dev/pageview/consume]
-      1 http request url=[https://econ.ripo-ripoteam.workers.dev/econ/customAvatarItems/v1/owned?skip=0&take=1000&unityAssetTarget=2&unityAssetVersion=5]
-      1 http request url=[https://econ.ripo-ripoteam.workers.dev/api/storefronts/v4/balance/500]
-      1 http request url=[https://econ.ripo-ripoteam.workers.dev/api/avatar/v1/defaultunlocked]
-      1 http request url=[https://datacollection.ripo-ripoteam.workers.dev/sampling?sessionId=9f209482-9df4-4939-bd8b-8fa2a8fc4210]
-      1 http request url=[https://commerce.ripo-ripoteam.workers.dev/purchaseRestriction/isplayerrestricted]
-      1 http request url=[https://commerce.ripo-ripoteam.workers.dev/api/catalog/v1/all?onlyAvailableSkus=true]
-      1 http request url=[https://clubs.ripo-ripoteam.workers.dev/club/mine/member]
-      1 http request url=[https://clubs.ripo-ripoteam.workers.dev/announcements/v2/subscription/mine/unread?sendAnnouncements=true]
-      1 http request url=[https://clubs.ripo-ripoteam.workers.dev/announcements/v2/mine/unread]
-      1 http request url=[https://clubs.ripo-ripoteam.workers.dev/announcements/v2/mine/unread?sendAnnouncements=true]
-      1 http request url=[https://chat.ripo-ripoteam.workers.dev/thread/party?maxCount=1&mode=0]
-      1 http request url=[https://cdn.ripo-ripoteam.workers.dev/config/SkuConfig_v1.json]
-      1 http request url=[https://cdn.ripo-ripoteam.workers.dev/config/RRPlusConfig_v3.json]
-      1 http request url=[https://cdn.ripo-ripoteam.workers.dev/config/Prod/AvatarEffectConfig_v3.json]
-      1 http request url=[https://cdn.ripo-ripoteam.workers.dev/config/LoadingScreenTipData]
-      1 http request url=[https://auth.ripo-ripoteam.workers.dev/connect/token]
-      1 http request url=[https://auth.ripo-ripoteam.workers.dev/cachedlogin/forplatformid/6/fluxrec-dev-android]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/statsigUserProperties]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/outfits/me]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/versioncheck/v4?v=20260323.01&p=6]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/versioncheck/islandedversions]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/relationships/v2/get]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/quickPlay/v1/getandclear]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/players/v2/progression/bulk?id=200]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/playerReputation/v2/bulk?id=200]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/messages/v2/get]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/gameconfigs/v1/all]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/customAvatarItems/v1/isCreationAllowedForAccount]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/config/v2]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/config/v1/backtrace?platformType=GooglePlay&allocate=True]
-      1 http request url=[https://api.ripo-ripoteam.workers.dev/api/PlayerReporting/v1/moderationBlockDetails]
-      1 http request url=[https://accounts.ripo-ripoteam.workers.dev/account/me]
-      1 http request url=[https://accounts.ripo-ripoteam.workers.dev/account/bulk?id=200]
-      1 http request url=[http://rooms.ripo-ripoteam.workers.dev/rooms/52815894?include=767277]
-      1 http request url=[http://rooms.ripo-ripoteam.workers.dev/publishState/configs]
-      1 http request url=[http://playersettings.ripo-ripoteam.workers.dev/playersettings]
-      1 http request url=[http://platformnotifications.ripo-ripoteam.workers.dev/preferences]
-      1 http request url=[http://platformnotifications.ripo-ripoteam.workers.dev/device]
-      1 http request url=[http://platformnotifications.ripo-ripoteam.workers.dev/crm/me/config/v3]
-      1 http request url=[http://platformnotifications.ripo-ripoteam.workers.dev/config/categories]
-      1 http request url=[http://match.ripo-ripoteam.workers.dev/player?id=200]
-      1 http request url=[http://match.ripo-ripoteam.workers.dev/player/qos]
-      1 http request url=[http://match.ripo-ripoteam.workers.dev/player/login]
-      1 http request url=[http://econ.ripo-ripoteam.workers.dev/econ/customAvatarItems/v1/owned?skip=0&take=1000&unityAssetTarget=2&unityAssetVersion=5]
-      1 http request url=[http://econ.ripo-ripoteam.workers.dev/api/avatar/v4/items]
-      1 http request url=[http://datacollection.ripo-ripoteam.workers.dev/sampling?sessionId=9f209482-9df4-4939-bd8b-8fa2a8fc4210]
-      1 http request url=[http://commerce.ripo-ripoteam.workers.dev/purchaseRestriction/isplayerrestricted]
-      1 http request url=[http://commerce.ripo-ripoteam.workers.dev/api/catalog/v1/all?onlyAvailableSkus=true]
-      1 http request url=[http://clubs.ripo-ripoteam.workers.dev/club/mine/member]
-      1 http request url=[http://clubs.ripo-ripoteam.workers.dev/announcements/v2/subscription/mine/unread?sendAnnouncements=true]
-      1 http request url=[http://clubs.ripo-ripoteam.workers.dev/announcements/v2/mine/unread]
-      1 http request url=[http://clubs.ripo-ripoteam.workers.dev/announcements/v2/mine/unread?sendAnnouncements=true]
-      1 http request url=[http://chat.ripo-ripoteam.workers.dev/thread/party?maxCount=1&mode=0]
-      1 http request url=[http://cdn.ripo-ripoteam.workers.dev/config/SkuConfig_v1.json]
+12-23 12:28:40.384   774   800 E DeviceConfigUtils: android.content.pm.PackageManager$NameNotFoundException: com.android.go.tethering
+12-23 12:28:40.502  1214  1214 E AggregateFuture: java.lang.IllegalStateException: Setup parameters does not exist!
+12-23 12:28:40.506  1214  1214 E AggregateFuture: java.lang.RuntimeException: Failed to set com.android.devicelockcontroller.policy.AppOpsPolicyHandler@ecbbc03 policy
+12-23 12:28:40.690   865   865 E StrictMode: java.lang.IllegalAccessException: Tried to access UI related API:getWallpaperColors from a non-UI Context:android.app.Application@ff0f18c
+12-23 12:28:40.710  1402  1402 E StrictMode: java.lang.IllegalAccessException: Tried to access the API:LayoutInflater which needs to have proper configuration from a non-UI Context:com.android.documentsui.DocumentsApplication@a4a5411
+12-23 12:28:40.710  1402  1402 E StrictMode: java.lang.IllegalAccessException: Tried to access the API:ViewConfiguration which needs to have proper configuration from a non-UI Context:com.android.documentsui.DocumentsApplication@a4a5411
+12-23 12:28:40.742  1402  1402 E StrictMode: java.lang.IllegalAccessException: Tried to access the API:ViewConfiguration which needs to have proper configuration from a non-UI Context:com.android.documentsui.DocumentsApplication@a4a5411
+12-23 12:28:40.753  1402  1402 E StrictMode: java.lang.IllegalAccessException: Tried to access the API:ViewConfiguration which needs to have proper configuration from a non-UI Context:com.android.documentsui.DocumentsApplication@a4a5411
+12-23 12:28:40.795  1402  1402 E StrictMode: java.lang.IllegalAccessException: Tried to access the API:ViewConfiguration which needs to have proper configuration from a non-UI Context:com.android.documentsui.DocumentsApplication@a4a5411
+12-23 12:28:40.800  1185  1508 W MediaProvider: Exception encountered while reading xattr:user.extdbsessionid0 from path:/data/user/0/com.android.providers.media.module/databases/external.db.
+12-23 12:28:40.804  1185  1508 W MediaProvider: Exception encountered while reading xattr:user.extdbsessionid0 from path:/data/media/0.
+12-23 12:28:40.804  1185  1508 E MediaProvider: Xattr:user.extdbnextrowid0 not found on external storage: android.system.ErrnoException: getxattr failed: ENODATA (No data available)
+12-23 12:28:40.804  1185  1508 E MediaProvider: Xattr:user.extdbnextrowid0 not found on external storage: android.system.ErrnoException: getxattr failed: ENODATA (No data available)
+12-23 12:28:41.957   230  1024 W Binder  : Caught a RuntimeException from the binder stub implementation.
+12-23 12:28:41.957   230  1024 W Binder  : java.lang.SecurityException: Need REGISTER_STATS_PULL_ATOM permission.: Neither user 10063 nor current process has android.permission.REGISTER_STATS_PULL_ATOM.
+12-23 12:28:42.073   230   353 E RolesPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/roles.xml: Inappropriate ioctl for device
+12-23 12:28:42.093  1185  1788 W ModernMediaScanner: Failed to visit /system/media: java.nio.file.NoSuchFileException: /system/media
+12-23 12:28:42.096  1185  1788 W ModernMediaScanner: Failed to visit /oem/media: java.nio.file.NoSuchFileException: /oem/media
+12-23 12:28:42.975  1185  1788 W ModernMediaScanner: android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+12-23 12:28:43.588  1185  1788 W ModernMediaScanner: android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+12-23 12:28:43.850  1185  1440 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Download
+12-23 12:28:43.851  1185  1440 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Android
+12-23 12:28:43.853  1185  1440 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Android/media
+12-23 12:28:45.088   230   259 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 12:28:48.811   230   353 E RolesPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/roles.xml: Inappropriate ioctl for device
+12-23 12:28:49.771   230   259 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 12:28:54.918   230   280 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 12:28:55.393   616  1946 E BackupHelper: java.io.FileNotFoundException: /data/user_de/0/com.android.permissioncontroller/files/delayed_restore_permissions.xml: open failed: ENOENT (No such file or directory)
+12-23 12:28:55.393   616  1946 E BackupHelper: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 12:28:56.368   230   259 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 12:28:58.414  2007  2026 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-23 12:28:58.494  2007  2007 W RecRoom : com.google.android.gms.common.api.ApiException: 17: API: DynamicLinks.API is not available on this device. Connection failed with: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-23 12:28:58.494  2007  2007 W RecRoom : 	at com.google.android.gms.common.internal.ApiExceptionUtil.fromStatus(com.google.android.gms:play-services-base@@18.6.0:3)
+12-23 12:28:58.494  2007  2007 W RecRoom : 	at com.google.android.gms.common.api.internal.ApiExceptionMapper.getException(com.google.android.gms:play-services-base@@18.6.0:1)
+12-23 12:28:58.529  2007  2036 E adservices: Failed to bind to measurement service: java.lang.IllegalStateException: Service is not available.
+12-23 12:28:58.555  2007  2031 E FA      : Task exception on worker thread: java.lang.IllegalArgumentException: Given String is empty or null: com.google.android.gms.measurement.internal.zzlw.zzT(com.google.android.gms:play-services-measurement-impl@@22.4.0:1)
+12-23 12:28:58.718  2007  2089 W PlayCore: UID: [10087]  PID: [2007] AssetPackManager : Could not sync active asset packs. com.google.android.play.core.assetpacks.AssetPackException: -11: Asset Pack Download Error(-11): The Play Store app is either not installed or not the official version. (https://developer.android.com/reference/com/google/android/play/core/assetpacks/model/AssetPackErrorCode.html#PLAY_STORE_NOT_FOUND)
+12-23 12:28:58.725  2007  2031 E FA      : Failed to open freshly created database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-23 12:28:58.725  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-23 12:28:58.725  2007  2031 E FA      : Task exception on worker thread: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-23 12:28:58.733  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.733  2007  2031 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.733  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.733  2007  2031 E FA      : Task exception while flushing queue: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.735  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.735  2007  2031 E FA      : Error querying database.: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.735  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.735  2007  2031 E FA      : Error storing into table. key: consent_settings, app_id, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.735  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.735  2007  2031 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.735  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.735  2007  2031 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.736  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.736  2007  2031 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.736  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.736  2007  2031 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.736  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.736  2007  2031 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.737  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.737  2007  2031 E FA      : Error storing default event parameters. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.738  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:28:58.738  2007  2031 E FA      : Error checking backfill conditions: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:01.232   774   800 E DeviceConfigUtils: android.content.pm.PackageManager$NameNotFoundException: com.android.go.tethering
+12-23 12:29:06.400  2007  2131 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-23 12:29:07.469   230   259 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 12:29:07.509  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:07.509  2007  2031 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:07.510  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:07.510  2007  2031 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:07.510  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:07.510  2007  2031 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:07.510  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:07.510  2007  2031 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:09.001  2007  2060 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-23 12:29:09.003  2007  2060 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-23 12:29:09.004  2007  2060 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-23 12:29:10.221  2007  2092 E Unity   : Original Exception:
+12-23 12:29:10.221  2007  2092 E Unity   : System.AggregateException: A Task's exception(s) were not observed either by Waiting on the Task or accessing its Exception property. As a result, the unobserved exception was rethrown by the finalizer thread. (AndroidJavaException: com.google.android.gms.common.GooglePlayServicesNotAvailableException) ---> RecRoom.Async.PromiseException: AndroidJavaException: com.google.android.gms.common.GooglePlayServicesNotAvailableException ---> UnityEngine.AndroidJavaException: com.google.android.gms.common.GooglePlayServicesNotAvailableException
+12-23 12:29:10.221  2007  2092 E Unity   :   at UnityEngine.AndroidJNISafe.CheckException () [0x00000] in <00000000000000000000000000000000>:0 
+12-23 12:29:23.688   230   529 E NetworkStats: java.lang.IllegalStateException: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-23 12:29:23.688   230   529 E NetworkStats: Caused by: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-23 12:29:23.688   230   529 E NetworkStats: Caused by: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-23 12:29:23.976  1185  1788 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 12:29:41.474  1185  1788 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 12:29:43.950  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:43.950  2007  2031 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:43.950  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:43.950  2007  2031 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:43.951  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:43.951  2007  2031 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:43.951  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:43.951  2007  2031 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:43.951  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:43.951  2007  2031 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:29:44.013  2007  2060 E Unity   : NullReferenceException: Object reference not set to an instance of an object.
+12-23 12:29:44.235  2007  2060 E Unity   : RecNetMalformedResponseException: Response was empty
+12-23 12:29:44.905  2007  2060 E Unity   : Exception: Deserialization returned null
+12-23 12:29:45.436  2007  2060 E Unity   : JsonParsingException: expected:'[', actual:'{', at offset:0
+12-23 12:29:47.824  2007  2060 W BillingLogger: java.lang.NullPointerException: Attempt to read from field 'sun.misc.Unsafe com.google.android.gms.internal.play_billing.zzhn.zza' on a null object reference in method 'int com.google.android.gms.internal.play_billing.zzho.zzc(java.lang.Object, long)'
+12-23 12:29:47.824  2007  2060 W BillingClient: java.lang.NullPointerException: Attempt to invoke virtual method 'com.google.android.gms.internal.play_billing.zzfe com.google.android.gms.internal.play_billing.zzfi.zzm()' on a null object reference
+12-23 12:29:47.836  2007  2060 E Unity   : Exception: [04:29:47] [525] [45.6776] [Exception] [Unity | Error] Value cannot be null.
+12-23 12:29:57.834  1185  1788 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 12:30:08.127  1185  1788 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 12:30:12.038  2007  2060 E Unity   : JsonParsingException: expected:'[', actual:'{', at offset:0
+12-23 12:30:12.105  2007  2060 E Unity   : RecNetWebException: HTTP Error 404
+12-23 12:30:14.095  2007  2031 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:30:14.095  2007  2031 E FA      : Task exception on worker thread: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 12:30:20.579  1185  1788 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 12:30:22.741  2007  2060 I FLUXREC : fluxrec: http request url=[https://rooms.ripo-ripoteam.workers.dev/rooms?name=SocialOrientation&include=767277]
+12-23 12:30:22.741  2007  2060 I FLUXREC : fluxrec: redirected to [http://rooms.ripo-ripoteam.workers.dev/rooms?name=SocialOrientation&include=767277] newuri=0xe78a1d6f1730 inv=0x0 back=0xe78a1d6f1730 match=1
+12-23 12:30:22.996   230   259 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 12:30:23.084  2007  2060 I FLUXREC : fluxrec: http request url=[https://lists.ripo-ripoteam.workers.dev/curatedlists/bulk?id=17859340]
+12-23 12:30:23.084  2007  2060 I FLUXREC : fluxrec: redirected to [http://lists.ripo-ripoteam.workers.dev/curatedlists/bulk?id=17859340] newuri=0xe78a1d6f4eb0 inv=0x0 back=0xe78a1d6f4eb0 match=1
+12-23 12:30:23.645  2007  2060 E Unity   : Exception: Invalid list type (expected: Rooms, actual: Accounts)
+12-23 12:30:23.660  2007  2092 E Unity   : Original Exception:
+12-23 12:30:23.660  2007  2092 E Unity   : System.AggregateException: A Task's exception(s) were not observed either by Waiting on the Task or accessing its Exception property. As a result, the unobserved exception was rethrown by the finalizer thread. (PromiseException: InvalidOperationException: Sequence contains no matching element) ---> RecRoom.Async.PromiseException: PromiseException: InvalidOperationException: Sequence contains no matching element ---> RecRoom.Async.PromiseException: InvalidOperationException: Sequence contains no matching element ---> System.InvalidOperationException: Sequence contains no matching element
+12-23 12:30:31.419  1185  1788 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 12:30:32.866   230   259 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 12:31:00.648  1185  1788 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 12:31:31.422  1185  1788 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
