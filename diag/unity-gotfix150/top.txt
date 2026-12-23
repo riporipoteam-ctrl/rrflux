@@ -1,0 +1,30 @@
+Tasks: 80 total,   1 running,  79 sleeping,   0 stopped,   0 zombie
+  Mem:    15941M total,    15467M used,      473M free,       64M buffers
+ Swap:     3071M total,        0M used,     3071M free,    12588M cached
+400%cpu 308%user   0%nice  12%sys  81%idle   0%iow   0%irq   0%sirq   0%host
+    PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+   1981 u0_a87       10 -10  23G 1.5G 484M S  307  10.0   7:00.58 com.AgainstGravity.RecRoom
+    114 system       -3  -8  11G  83M  63M S  3.8   0.5   0:02.89 surfaceflinger
+     92 audioserver  20   0  11G  12M  11M S  3.8   0.0   0:00.77 android.hardware.audio.service
+   2627 root         20   0  10G 5.5M 4.8M R  0.0   0.0   0:00.01 top -b -n 1
+   2014 u0_a85       20   0  14G 101M  54M S  0.0   0.6   0:00.02 com.android.adservices.api
+   1845 bluetooth    20   0  10G  12M  11M S  0.0   0.0   0:00.00 android.hardware.bluetooth@1.1-service.sim
+   1824 system       20   0  14G  93M  45M S  0.0   0.5   0:00.02 com.android.localtransport
+   1791 u0_a13       20   0  15G 105M  55M S  0.0   0.6   0:00.11 com.android.statementservice
+   1768 shell        20   0  14G  91M  44M S  0.0   0.5   0:00.01 com.android.shell
+   1744 u0_a74       20   0  15G 103M  54M S  0.0   0.6   0:00.07 com.android.rkpdapp
+   1720 u0_a30       20   0  14G  93M  46M S  0.0   0.5   0:00.02 com.android.packageinstaller
+   1700 u0_a50       10 -10  15G 179M 104M S  0.0   1.1   0:01.06 com.android.inputmethod.latin
+   1660 system       20   0  14G  93M  45M S  0.0   0.5   0:00.02 com.android.dynsystem:dynsystem
+   1629 system       20   0  14G  91M  43M S  0.0   0.5   0:00.01 com.android.dynsystem
+   1603 u0_a33       20   0  14G  95M  48M S  0.0   0.5   0:00.02 com.android.traceur
+   1578 u0_a49       20   0  14G  92M  45M S  0.0   0.5   0:00.02 com.android.quicksearchbox
+   1551 u0_a16       20   0  14G  99M  51M S  0.0   0.6   0:00.04 com.android.providers.calendar
+   1515 u0_a22       20   0  14G  98M  50M S  0.0   0.6   0:00.03 com.android.managedprovisioning
+   1487 u0_a15       20   0  14G  95M  47M S  0.0   0.5   0:00.02 com.android.externalstorage
+   1423 u0_a19       20   0  14G 104M  55M S  0.0   0.6   0:00.06 android.process.media
+   1398 u0_a61       20   0  14G 106M  58M S  0.0   0.6   0:00.02 com.android.provision
+   1368 u0_a23       20   0  14G 111M  62M S  0.0   0.6   0:00.10 com.android.documentsui
+   1303 system       20   0  14G  95M  48M S  0.0   0.5   0:00.02 com.android.keychain
+   1265 u0_a84       20   0  15G 105M  56M S  0.0   0.6   0:00.08 com.android.devicelockcontroller
+   1237 u0_a14       20   0  14G 113M  63M S  0.0   0.7   0:00.14 android.process.acore
