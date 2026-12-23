@@ -1,0 +1,17 @@
+== login fluxrec8986
+tapword c-pass y play => 915 590
+== scroll down before loop
+== q1 card 860 413
+== q2 notifications allow 639 415
+== q3 wait or swipe
+== q4 wait or swipe
+== q5 wait or swipe
+== q6 wait or swipe
+== q7 wait or swipe
+== q8 wait or swipe
+== q9 wait or swipe
+== q10 wait or swipe
+== q11 wait or swipe
+== q12 wait or swipe
+== q13 wait or swipe
+== q14 wait or swipe
