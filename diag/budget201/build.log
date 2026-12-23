@@ -1,0 +1,47 @@
+patched gotfix76
+patched gotfix77
+patched gotfix78
+patched gotfix95 v4 (crash handler first, fast method map, url log)
+patched gotfix117 outfits/me timestamp cache-buster + wss->ws redirect + version v=20260323.14
+workflow already has phone_ui_auto
+gotfix131 pack patch applied
+gotfix133 pack patch applied
+gotfix201 request-budget patch applied
+NDK=/usr/local/lib/android/sdk/ndk/30.0.16248370
+-- The C compiler identification is Clang 21.0.0
+-- The CXX compiler identification is Clang 21.0.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (8.7s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/runner/work/rrflux/rrflux/build-flux
+[1/2] Building CXX object CMakeFiles/fluxrec_mobile.dir/home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp.o
+FAILED: [code=1] CMakeFiles/fluxrec_mobile.dir/home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp.o 
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DFLUXREC_PHOTON_CHAT=\"\" -DFLUXREC_PHOTON_REALTIME=\"ec2eaafc-0c8d-4e68-8f5f-fe4b1d3fb02f\" -DFLUXREC_PHOTON_REGION=\"us\" -DFLUXREC_PHOTON_VOICE=\"cfd2741f-4fab-46b3-a925-54d8bf922f0d\" -DFLUXREC_SERVER_HOST=\"ns.ripo-ripoteam.workers.dev\" -Dfluxrec_mobile_EXPORTS  -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fPIC -O2 -fvisibility=hidden -ffunction-sections -fdata-sections -MD -MT CMakeFiles/fluxrec_mobile.dir/home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp.o -MF CMakeFiles/fluxrec_mobile.dir/home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp.o.d -o CMakeFiles/fluxrec_mobile.dir/home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp.o -c /home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp
+/home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp:755:17: error: use of undeclared identifier 'fluxrec_budget_replay'; did you mean 'flux_budget_replay'?
+  755 |             if (fluxrec_budget_replay(request, url)) {
+      |                 ^~~~~~~~~~~~~~~~~~~~~
+      |                 flux_budget_replay
+/home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp:589:13: note: 'flux_budget_replay' declared here
+  589 | static bool flux_budget_replay(void *request, const std::string &url) {
+      |             ^
+/home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp:759:13: error: use of undeclared identifier 'fluxrec_budget_remember'; did you mean 'flux_budget_remember'?
+  759 |             fluxrec_budget_remember(request, url);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~
+      |             flux_budget_remember
+/home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp:625:13: note: 'flux_budget_remember' declared here
+  625 | static void flux_budget_remember(void *request, const std::string &url) {
+      |             ^
+/home/runner/work/rrflux/rrflux/mobile/runtime/common/fluxrec_runtime.cpp:1080:47: error: use of undeclared identifier 'pack_worker'
+ 1080 |     if (pthread_create(&pack_thread, nullptr, pack_worker, nullptr) == 0) pthread_detach(pack_thread);
+      |                                               ^~~~~~~~~~~
+3 errors generated.
+ninja: build stopped: subcommand failed.
