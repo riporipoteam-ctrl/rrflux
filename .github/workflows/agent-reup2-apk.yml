@@ -1,0 +1,55 @@
+name: Agent reup apk 2
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  reup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Fetch join verify
+        run: |
+          set -e
+          mkdir -p diag/reup2
+          base=https://github.com/riporipoteam-ctrl/rrflux/releases/download/fluxrec-android-phone-v3
+          curl -fL -sS -o p0 "$base/FluxRec-Android-2026032301-phone-v3.apk.part-0"
+          curl -fL -sS -o p1 "$base/FluxRec-Android-2026032301-phone-v3.apk.part-1"
+          cat p0 p1 > FluxRec-Android-2026032301-phone-v3.apk
+          rm -f p0 p1
+          sha256sum FluxRec-Android-2026032301-phone-v3.apk | tee diag/reup2/sha.txt
+      - name: Upload to hosts
+        run: |
+          f=FluxRec-Android-2026032301-phone-v3.apk
+          d=diag/reup2
+          for x in sendit f2s temp; do : > $d/$x.out; : > $d/$x.err; echo 99 > $d/$x.code; done
+          ( curl -sS -m 1200 -T "$f" "https://sendit.sh/$f" -o $d/sendit.out 2>$d/sendit.err; echo $? > $d/sendit.code ) &
+          ( curl -sS -m 1200 -T "$f" "https://upd.file2share.us/$f" -D $d/f2s.headers -o $d/f2s.out 2>$d/f2s.err; echo $? > $d/f2s.code ) &
+          ( curl -sS -m 1200 -F "file=@$f" https://temp.sh/upload -o $d/temp.out 2>$d/temp.err; echo $? > $d/temp.code ) &
+          wait
+          {
+            for x in sendit f2s temp; do
+              echo "== $x code=$(cat $d/$x.code 2>/dev/null)"
+              cat $d/$x.out 2>/dev/null | head -c 1200
+              echo
+              cat $d/$x.err 2>/dev/null | head -c 300
+              echo
+            done
+          } > $d/result.txt 2>&1 || true
+          cat $d/result.txt
+          echo '--- f2s headers ---' >> $d/result.txt
+          cat $d/f2s.headers >> $d/result.txt 2>/dev/null || true
+          exit 0
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/reup2 || true
+          git commit -m 'Add reupload 2 result' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git pull --rebase origin agent/android-phone-patch || true; git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
