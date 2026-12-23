@@ -944,7 +944,7 @@ const app = new Hono<App>()
 				const captured = capturedCuratedListById(id)
 				// Fixture ID 1 can collide with a generated player-list ID.
 				const list = playerList?.CreatorAccountId === accountId ? playerList : captured ?? playerList
-				return list ? [list] : []
+				return list ? [list] : [{ ...placeholderCuratedList(accountId ?? undefined, undefined, ''), ListId: id }]
 			})
 			return c.body(`[${lists.map(serializeCuratedList).join(',')}]`, 200, {
 				'content-type': 'application/json',
