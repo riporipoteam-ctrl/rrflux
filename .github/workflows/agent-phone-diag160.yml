@@ -1,0 +1,205 @@
+name: Agent phone diag160 password
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  diag:
+    runs-on: ubuntu-24.04-arm
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot131-candidate
+          run-id: 51204622346
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Prep
+        run: |
+          set -euo pipefail
+          mkdir -p orig sig diag/unity-gotfix160
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -not -path '*__MACOSX*' -exec ls -S {} + | head -1)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          cp "$apk" candidate.apk
+          rm -rf cand
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q -o bt.zip -d bt
+          find bt -name apksigner.jar | head -1 > apksigner.path
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq tesseract-ocr python3-pil || true
+      - name: Sign splits
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          jar=$(cat apksigner.path)
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+          export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+          passargs=(--ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD)
+          for f in UnityDataAssetPack.apk UnityStreamingAssetsPack.apk; do
+            java -Xmx8g -jar "$jar" sign --min-sdk-version 26 --max-sdk-version 35 ${passargs[@]} --in orig/$f --out sig/$f >> diag/unity-gotfix160/sign.txt 2>&1
+          done
+          rm -f fluxrec-key.jks
+      - name: Redroid
+        run: |
+          set -euo pipefail
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 $IMAGE >/dev/null
+          docker run -d --privileged --name control $IMAGE androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest >/dev/null
+          for i in {1..60}; do if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi; sleep 2; done
+          test $(docker exec control getprop sys.boot_completed) = 1
+          docker exec control settings put secure immersive_mode_confirmations confirmed
+      - name: Install login play
+        run: |
+          set -euo pipefail
+          d=diag/unity-gotfix160
+          docker exec --user 1000 control logcat -c -b all || true
+          splits=(sig/UnityDataAssetPack.apk sig/UnityStreamingAssetsPack.apk)
+          total=$(stat -c %s candidate.apk)
+          for f in "${splits[@]}"; do total=$(( total + $(stat -c %s "$f") )); done
+          session=$(docker exec --user 1000 control cmd package install-create -r -S $total | grep -oE '[0-9]+' | tail -1)
+          docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s candidate.apk) $session base.apk - < candidate.apk >/dev/null
+          for f in "${splits[@]}"; do docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s "$f") $session $(basename "$f") - < "$f" >/dev/null; done
+          docker exec --user 1000 control cmd package install-commit $session > $d/install.log
+          rm -f candidate.apk sig/*.apk
+          docker exec control rm -rf /data/data/$PKG/files/pack || true
+          docker exec control am force-stop $PKG || true
+          sleep 2
+          timeout 8 docker exec control am start -W -n $PKG/com.againstgravity.recroom.GooglePlayNativeActivity > $d/start.log 2>&1 || true
+          shot() { docker exec control screencap -p /data/local/tmp/x.png || true; docker exec control cat /data/local/tmp/x.png > $d/$1.png || true; }
+          sleep 20
+          shot a-login
+          docker exec control input tap 720 214
+          sleep 3
+          docker exec control input text fluxrecphone
+          sleep 2
+          docker exec control input keyevent 66
+          sleep 2
+          shot b-user
+          docker exec control input tap 735 298
+          sleep 3
+          docker exec control input text fluxrectest123
+          sleep 2
+          docker exec control input keyevent 66
+          sleep 3
+          shot c-pass
+          docker exec control input tap 915 590
+          sleep 30
+          shot r1
+          tesseract $d/r1.png $d/r1 --psm 6 tsv >/dev/null 2>&1 || true
+          line=$(awk -F'\t' 'NR>1 && NF>=12 && toupper($12)=="CONTINUE" {printf "%d %d", $7+$9/2, $8+$10/2; exit}' $d/r1.tsv || true)
+          echo "r1 CONTINUE => $line" >> $d/auto-taps.txt
+          if [ -n "$line" ]; then read -r x y <<< "$line"; docker exec control input tap $x $y || true; else docker exec control input tap 777 513 || true; fi
+          sleep 25
+          shot s1
+          ocrimg() { tesseract $d/$1.png $d/$1-x --psm 11 tsv >/dev/null 2>&1 || true; awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\t%d\t%d\n", $12,$7,$8,$9,$10}' $d/$1-x.tsv > $d/$1-x.txt || true; }
+          tapword() { local img=$1 rx=$2; awk -F'\t' -v rx="$rx" 'tolower($1) ~ tolower(rx) {printf "%d %d", $2+$4/2, $3+$5/2; exit}' $d/$img-x.txt > $d/coord.txt 2>/dev/null || true; local c; c=$(cat $d/coord.txt 2>/dev/null || true); if [ -n "$c" ]; then echo "tapword $img $rx => $c" >> $d/auto-taps.txt; read -r x y <<< "$c"; docker exec control input tap $x $y || true; return 0; fi; return 1; }
+          hasword() { local img=$1 rx=$2; awk -F'\t' -v rx="$rx" 'tolower($1) ~ tolower(rx) {f=1} END {exit !f}' $d/$img-x.txt; }
+          for k in $(seq 1 12); do
+            shot t$k
+            ocrimg t$k
+            if hasword t$k "choose"; then echo "choose-screen t$k" >> $d/auto-taps.txt; break; fi
+            if tapword t$k "continue|next|skip|confirm|accept|ok"; then sleep 14; continue; fi
+            docker exec control input tap 1150 640 || true
+            sleep 12
+          done
+          shot u1
+          docker exec control input tap 985 340
+          sleep 3
+          for i in $(seq 1 24); do docker exec control input keyevent 67 || true; done
+          sleep 1
+          docker exec control input text fluxrec204 || true
+          sleep 3
+          docker exec control input keyevent 66 || true
+          sleep 4
+          shot f1
+          ocrimg f1
+          if tapword f1 "continue|submit|next|done|ok|create"; then sleep 14; else docker exec control input tap 1020 495 || true; sleep 14; fi
+          for k in $(seq 1 8); do
+            shot w$k
+            ocrimg w$k
+            if hasword w$k "password"; then echo "password-screen w$k" >> $d/auto-taps.txt; break; fi
+            if tapword w$k "continue|next|ok"; then sleep 12; fi
+            sleep 4
+          done
+          shot p0
+          docker exec control input tap 985 340
+          sleep 3
+          for i in $(seq 1 24); do docker exec control input keyevent 67 || true; done
+          sleep 1
+          docker exec control input text FluxrecTest123 || true
+          sleep 3
+          docker exec control input keyevent 66 || true
+          sleep 4
+          shot p1
+          ocrimg p1
+          if tapword p1 "continue|submit|next|done|ok|create|sign"; then sleep 16; else docker exec control input tap 1020 495 || true; sleep 16; fi
+          shot p2
+          sleep 20
+          shot p3
+          sleep 20
+          shot p4
+          for t in u1 f1 p0 p1 p2 p3 p4; do
+            tesseract $d/$t.png $d/$t-p11 --psm 11 tsv >/dev/null 2>&1 || true
+            tesseract $d/$t.png $d/$t --psm 6 tsv >/dev/null 2>&1 || true
+            awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\n", $12,$7,$8}' $d/$t-p11.tsv > $d/$t-w11.txt || true
+            awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\n", $12,$7,$8}' $d/$t.tsv > $d/$t-w6.txt || true
+          done
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' > $d/focus.txt || true
+          docker exec control pidof $PKG > $d/pid.txt || true
+          docker exec control logcat -d -b main -b system -b crash | grep -aE 'FLUXREC|FluxGOT|FluxStub|RecNet|Exception|Error|Unity|statsig|outfits|JsonParsing|Avatar|HTTP' | tail -c 120000 > $d/logcat-filtered.txt || true
+          python3 - <<'PY'
+          from PIL import Image
+          import glob
+          chars = ' .:-=+*#%@'
+          for f in sorted(glob.glob('diag/unity-gotfix160/*.png')):
+              if '-p11' in f: continue
+              im = Image.open(f).convert('RGB')
+              w, h = im.size
+              small = im.resize((96, 40))
+              px = list(small.getdata())
+              lines = []
+              for y in range(40):
+                  row = ''
+                  for x in range(96):
+                      r, g, b = px[y*96+x]
+                      lum = (r*299 + g*587 + b*114) // 1000
+                      row += chars[lum * (len(chars)-1) // 255]
+                  lines.append(row)
+              with open(f[:-4] + '.ascii.txt', 'w') as o:
+                  o.write(f'file={f} size={w}x{h}\n')
+                  o.write('\n'.join(lines) + '\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot160-report
+          path: diag/unity-gotfix160/
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/unity-gotfix160 || true
+          git commit -m 'Add phone diag160 report' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
