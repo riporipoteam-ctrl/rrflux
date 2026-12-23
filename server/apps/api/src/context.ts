@@ -25,6 +25,16 @@ export type Env = SharedHonoEnv &
 	 * `RECFLARE_ADMIN_API_KEY` in the server `.env`. Absent until the operator sets it.
 	 */
 	ADMIN_API_KEY?: string
+	/**
+	 * Shared VM ⇄ CF replication relay secret (`wrangler secret put
+	 * REPL_TOKEN`, same value on the VM). Gates `/replication/*` only;
+	 * absent = those endpoints answer 503 and replication is disabled.
+	 * See vm-server/CF-REPLICATION.md.
+	 */
+	REPL_TOKEN?: string
+	/** Replication origin for this deployment; defaults to `cf`, set once
+	 *  and never changed (replication ids embed it). */
+	REPL_ORIGIN?: string
 	/** Fine-grained GitHub PAT (rrflux only, Actions read/write) used ONLY to
 	 *  workflow_dispatch the cloud-play session on Ripoyt's self-hosted
 	 *  Windows runner. Worker secret on BOTH `api` and `fluxrec-api` names.

@@ -360,6 +360,9 @@ fn persist_install_dir(dir: &Path) -> Result<(), String> {
 }
 
 /// Fetch the live player count (fail-soft: None on any error).
+/// CMO primary when configured and healthy, silent Cloudflare fallback
+/// otherwise; with no CMO base configured this is the old CF-only call.
+/// See `failover.rs` / `docs/cmo-failover-client.md`.
 fn fetch_player_count() -> Option<u32> {
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -370,25 +373,18 @@ fn fetch_player_count() -> Option<u32> {
             .timeout(Duration::from_secs(8))
             .build()
             .ok()?;
-        let response = client
-            .get("https://www.ripo-ripoteam.workers.dev/server-status")
-            .send()
-            .await
-            .ok()?;
-        if !response.status().is_success() {
-            return None;
-        }
-        let text = response.text().await.ok()?;
-        parse_live_player_count(&text)
+        let primary = crate::failover::configured_primary();
+        crate::failover::fetch_player_count(
+            &client,
+            primary.as_deref(),
+            crate::failover::CF_PLAYER_COUNT_URL,
+        )
+        .await
     })
 }
 
 fn parse_live_player_count(body: &str) -> Option<u32> {
-    let json: serde_json::Value = serde_json::from_str(body).ok()?;
-    if json.get("status")?.as_str()? != "online" {
-        return None;
-    }
-    u32::try_from(json.get("players")?.as_u64()?).ok()
+    crate::failover::parse_cf_count(body)
 }
 
 #[cfg(test)]

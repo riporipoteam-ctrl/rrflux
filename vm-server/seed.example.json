@@ -1,5 +1,7 @@
 {
-  "storeItems": [{ "id": "example-item", "name": "Example Item", "priceTokens": 100 }],
+  "storeItems": [{ "id": "example-item", "name": "Example Item", "priceTokens": 100, "PurchasableItemId": 777, "GiftDrop": { "GiftDropId": 888 } }],
   "announcements": [{ "AnnouncementId": 1, "Title": "Welcome", "Body": "Flux Rec is out now" }],
-  "rooms": [{ "name": "RecCenter", "description": "The lobby", "creatorId": 0, "visits": 0 }]
+  "rooms": [{ "name": "RecCenter", "description": "The lobby", "creatorId": 0, "visits": 0 }],
+  "videos": [{ "id": "example-video", "title": "Example Watch Video", "url": "https://example.com/video.mp4" }],
+  "photos": [{ "imageName": "sharecamera/example.jpg", "playerId": 0, "accessibility": 1, "description": "Seeded public photo (bytes on CF/R2)" }]
 }

@@ -5,11 +5,14 @@ import assert from 'node:assert';
 import { spawn, execFileSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import crypto from 'node:crypto'; import http from 'node:http';
 
 const PORT = 18787, BASE = `http://127.0.0.1:${PORT}`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'flux-vm-test-'));
 fs.writeFileSync(path.join(tmp, 'seed.json'), JSON.stringify({
-  storeItems: [{ id: 'hat1', name: 'Test Hat', priceTokens: 100 }],
+  storeItems: [{ id: 'hat1', name: 'Test Hat', priceTokens: 100, PurchasableItemId: 777, GiftDrop: { GiftDropId: 888 } }],
+  videos: [{ id: 'dQw4w9WgXcQ', title: 'Seeded Watch Video', url: 'https://example.com/watch.mp4' }],
+  photos: [{ imageName: 'sharecamera/seed.jpg', playerId: 0, accessibility: 1, description: 'seeded' }],
   announcements: [{ AnnouncementId: 1, Title: 'Welcome', Body: 'Flux Rec is out now' }],
   rooms: [{ name: 'RecCenter', description: 'lobby', creatorId: 0, visits: 10 }],
 }));
@@ -22,7 +25,8 @@ before(async () => {
   proc = spawn(process.execPath, [new URL('./server.mjs', import.meta.url).pathname], {
     env: { ...process.env, PORT, DB_PATH: path.join(tmp, 't.db'), TRUST_PROXY: '1',
       PRESENCE_TTL_MS: '2000',
-      SEED_PATH: path.join(tmp, 'seed.json'), ADMIN_TOKEN: 'test-admin' },
+      SEED_PATH: path.join(tmp, 'seed.json'), ADMIN_TOKEN: 'test-admin',
+      JWT_SECRET: 'test-jwt-secret', CF_ECON_BASE: '', IMG_BASE_URL: 'https://img.example.test' },
     stdio: ['ignore', 'pipe', 'pipe'] });
   for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE + '/health')).ok) return; } catch {}
     await new Promise(r => setTimeout(r, 100)); }
@@ -37,10 +41,14 @@ test('health/stats/bootstrap/presence', async () => {
   const b = await call('/api/bootstrap?accountId=1');
   assert.equal(b.body.announcements[0].Title, 'Welcome');
   assert.equal(b.body.featuredRooms[0].Name, 'RecCenter');
-  await call('/player/heartbeat', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ accountId: 42, room: 'RecCenter' }) });
+  assert.equal(b.body.accountId, 0); // bare ?accountId= reads nobody's bundle
+  assert.equal(b.body.account, null);
+  // heartbeat is auth-gated: unauth cannot fake presence for account 42
+  assert.equal((await call('/player/heartbeat', { method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ accountId: 42, room: 'RecCenter' }) })).status, 401);
   const pres = await call('/api/presence/online');
-  assert.ok(pres.body.players.some(x => x.accountId === 42));
+  assert.ok(!pres.body.players.some(x => x.accountId === 42));
   // regression: relative DB_PATH with missing data/ dir must not crash
   const rel = spawn(process.execPath, [new URL('./server.mjs', import.meta.url).pathname],
     { cwd: tmp, env: { ...process.env, PORT: PORT + 1, DB_PATH: './data/flux-vm.db' },
@@ -165,18 +173,27 @@ test('announcements: public DTO, admin create/list/delete, auth gate', async () 
 });
 
 test('long-poll wake + 404 shape', async () => {
-  const poll = call(`/api/client-commands/poll?accountId=${accountId}`);
+  assert.equal((await call(`/api/client-commands/poll?accountId=${accountId}`)).status, 401);
+  assert.equal((await call('/api/client-commands', { method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ accountId, command: { type: 'evil' } }) })).status, 401);
+  assert.equal((await call('/api/client-commands', { method: 'POST', headers: auth(),
+    body: JSON.stringify({ accountId: accountId + 999, command: { type: 'evil' } }) })).status, 403);
+  const poll = call('/api/client-commands/poll', { headers: auth() });
   await new Promise(r => setTimeout(r, 150));
-  await call('/api/client-commands', { method: 'POST', headers: { 'content-type': 'application/json' },
+  await call('/api/client-commands', { method: 'POST', headers: auth(),
     body: JSON.stringify({ accountId, command: { type: 'ping' } }) });
   assert.equal((await poll).body.commands.length, 1);
   assert.equal((await call('/nope')).status, 404);
   // regression: presence evicts after TTL (test TTL 2s) instead of forever
-  await call('/player/heartbeat', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ accountId: 999, room: 'RecCenter' }) });
-  assert.ok((await call('/api/presence/online')).body.players.some(x => x.accountId === 999));
+  assert.equal((await call('/player/heartbeat', { method: 'POST', headers: auth(),
+    body: JSON.stringify({ accountId: 999, room: 'RecCenter' }) })).status, 403);
+  const hb = await call('/player/heartbeat', { method: 'POST', headers: auth(),
+    body: JSON.stringify({ room: 'RecCenter' }) });
+  assert.equal(hb.body.ok, true); assert.equal(hb.body.playerId, accountId);
+  assert.ok((await call('/api/presence/online')).body.players.some(x => x.accountId === accountId));
   await new Promise(r => setTimeout(r, 3200));
-  assert.ok(!(await call('/api/presence/online')).body.players.some(x => x.accountId === 999));
+  assert.ok(!(await call('/api/presence/online')).body.players.some(x => x.accountId === accountId));
   // regression: backup.sh is WAL-safe (VACUUM INTO), accounts survive
   const bakDir = path.join(tmp, 'bak');
   execFileSync('sh', [new URL('./backup.sh', import.meta.url).pathname],
@@ -187,4 +204,214 @@ test('long-poll wake + 404 shape', async () => {
   assert.equal(bdb.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
   assert.ok(bdb.prepare('SELECT COUNT(*) n FROM accounts').get().n >= 1);
   bdb.close();
+});
+
+const cfJwt = (sub, { secret = 'test-jwt-secret', exp = Math.floor(Date.now() / 1000) + 3600, alg = 'HS256' } = {}) => {
+  const h = Buffer.from(JSON.stringify({ alg, typ: 'JWT' })).toString('base64url');
+  const b = Buffer.from(JSON.stringify({ iss: 'https://auth.recflare.net',
+    aud: 'https://auth.recflare.net', sub: String(sub), role: ['gameClient'],
+    'rn.ver': '2026test', nbf: Math.floor(Date.now() / 1000) - 10, exp })).toString('base64url');
+  const sig = alg === 'none' ? '' : crypto.createHmac('sha256', secret).update(`${h}.${b}`).digest('base64url');
+  return `${h}.${b}.${sig}`;
+};
+
+test('CF JWT compat: connect/token mints HS256, CF tokens accepted, forgeries rejected', async () => {
+  const ct = await call('/connect/token', { method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=password&username=Tester1&password=secret1&ver=2026test' });
+  assert.equal(ct.body.access_token.split('.').length, 3);
+  assert.equal(ct.body.expires_in, 86400);
+  const meJwt = await call('/fluxsocial/me', { headers: { authorization: `Bearer ${ct.body.access_token}` } });
+  assert.equal(meJwt.body.username, 'Tester1'); assert.equal(meJwt.body.via, 'cf-jwt');
+  // A CF-issued token for an account with no VM-local row still authenticates.
+  const cf = cfJwt(424242);
+  const meCf = await call('/account/me', { headers: { authorization: `Bearer ${cf}` } });
+  assert.equal(meCf.status, 200); assert.equal(meCf.body.accountId, 424242);
+  assert.equal(meCf.body.via, 'cf-jwt');
+  const hb = await call('/player/heartbeat', { method: 'POST',
+    headers: { authorization: `Bearer ${cf}`, 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(hb.body.playerId, 424242);
+  for (const bad of [cfJwt(424242, { secret: 'wrong' }),
+                     cfJwt(424242, { exp: Math.floor(Date.now() / 1000) - 10 }),
+                     cfJwt(424242, { alg: 'none' }), cfJwt('42junk')])
+    assert.equal((await call('/fluxsocial/me',
+      { headers: { authorization: `Bearer ${bad}` } })).status, 401);
+});
+
+test('photos: metadata CRUD, visibility, cheer, social feed (bytes stay CF)', async () => {
+  assert.equal((await call('/api/images/v4/uploadsaved', { method: 'POST', headers: auth(),
+    body: JSON.stringify({}) })).status, 400);
+  const mp = await fetch(BASE + '/api/images/v4/uploadsaved', { method: 'POST',
+    headers: { authorization: `Bearer ${token}` }, body: new FormData() });
+  assert.equal(mp.status, 415); // byte upload fails closed to CF/R2
+  const up = await call('/api/images/v4/uploadsaved', { method: 'POST', headers: auth(),
+    body: JSON.stringify({ ImageName: 'sharecamera/2026-12-23/test.jpg',
+      imgMeta: { savedImageType: 1, roomId: roomId, accessibility: 0, description: 'hi' } }) });
+  assert.equal(up.status, 200); assert.equal(up.body.PlayerId, accountId);
+  assert.equal(up.body.Accessibility, 0);
+  const photoId = up.body.SavedImageId; assert.ok(photoId > 0);
+  // private: invisible to anon lists/metadata, visible to owner social list
+  assert.equal((await call(`/api/images/v6/${photoId}`)).status, 404);
+  assert.equal((await call(`/api/images/v6/${photoId}`, { headers: auth() })).body.SavedImageId, photoId);
+  assert.ok(!(await call(`/api/images/v5/player/${accountId}`)).body.some(x => x.SavedImageId === photoId));
+  assert.ok((await call(`/api/social/v1/photos/player/${accountId}`, { headers: auth() }))
+    .body.photos.some(x => x.id === photoId && x.visibility === 'private' &&
+      x.url === 'https://img.example.test/sharecamera/2026-12-23/test.jpg'));
+  assert.ok(!(await call(`/api/social/v1/photos/player/${accountId}`)).body.photos.some(x => x.id === photoId));
+  // publish public via social endpoint, then anon surfaces see it
+  const pub = await call('/api/social/v1/photos/publish', { method: 'POST', headers: auth(),
+    body: JSON.stringify({ imageName: 'sharecamera/2026-12-23/test.jpg', visibility: 'public' }) });
+  assert.equal(pub.body.visibility, 'public'); assert.equal(pub.body.roomId, roomId);
+  assert.ok((await call(`/api/images/v5/player/${accountId}`)).body.some(x => x.SavedImageId === photoId));
+  assert.ok((await call(`/api/images/v4/room/${roomId}`)).body.some(x => x.Id === photoId));
+  assert.ok((await call('/api/social/v1/photos/feed')).body.photos.some(x => x.id === photoId));
+  assert.ok((await call('/api/images/v1/slideshow')).body.Images.some(x => x.SavedImageId === photoId));
+  assert.equal((await call(`/api/images/v5/bulk?ids=${photoId}&ids=999999`)).body.length, 1);
+  assert.equal((await call('/api/images/v6?name=' + encodeURIComponent('sharecamera/2026-12-23/test.jpg')))
+    .body.SavedImageId, photoId);
+  // cheer + bulk lookup (POST form like the client)
+  await call('/api/images/v1/cheer', { method: 'POST', headers: auth(),
+    body: JSON.stringify({ SavedImageId: photoId, Cheer: true }) });
+  const cheered = await call('/api/images/v5/cheered/bulk', { method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/x-www-form-urlencoded' },
+    body: `id=${photoId}&id=999999` });
+  assert.deepEqual(cheered.body, [{ SavedImageId: photoId, IsCheered: true },
+    { SavedImageId: 999999, IsCheered: false }]);
+  // visibility flip via modifyaccessibility + PATCH; non-owner refused
+  const mod = await call('/api/images/v1/modifyaccessibility', { method: 'POST', headers: auth(),
+    body: JSON.stringify({ SavedImageId: photoId, Accessibility: 2 }) });
+  assert.equal(mod.body.Accessibility, 2);
+  assert.equal((await call(`/api/images/v6/${photoId}`)).status, 404); // friends != public
+  const other = await call('/fluxsocial/signup', { method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: 'Tester2', displayName: 'Two', email: 't2@example.com', password: 'secret2' }) });
+  const otherAuth = { authorization: `Bearer ${other.body.token}`, 'content-type': 'application/json' };
+  assert.equal((await call(`/api/social/v1/photos/${photoId}`, { method: 'PATCH', headers: otherAuth,
+    body: JSON.stringify({ visibility: 'public' }) })).status, 403);
+  const patch = await call(`/api/social/v1/photos/${photoId}`, { method: 'PATCH', headers: auth(),
+    body: JSON.stringify({ visibility: 'private' }) });
+  assert.equal(patch.body.visibility, 'private');
+  // photo-tagging setting round-trip (bare int)
+  assert.equal((await call('/api/players/v1/playerPhotoTaggingSetting', { headers: auth() })).body, 0);
+  assert.equal((await call('/api/players/v1/playerPhotoTaggingSetting', { method: 'PUT', headers: auth(),
+    body: JSON.stringify({ Setting: 3 }) })).body, 3);
+  // img byte route redirects to CF, never serves bytes
+  const redir = await fetch(BASE + '/img/sharecamera/2026-12-23/test.jpg', { redirect: 'manual' });
+  assert.equal(redir.status, 302);
+  assert.equal(redir.headers.get('location'), 'https://img.example.test/sharecamera/2026-12-23/test.jpg');
+  // delete metadata (owner only)
+  assert.equal((await call('/api/images/v1/deletesaved', { method: 'DELETE', headers: otherAuth,
+    body: JSON.stringify({ ImageName: 'sharecamera/2026-12-23/test.jpg' }) })).status, 403);
+  const del = await call('/api/images/v1/deletesaved', { method: 'DELETE', headers: auth(),
+    body: JSON.stringify({ ImageName: 'sharecamera/2026-12-23/test.jpg' }) });
+  assert.equal(del.body.success, true); assert.equal(del.body.bytesDeleted, false);
+  assert.equal((await call(`/api/images/v6/${photoId}`, { headers: auth() })).status, 404);
+});
+
+test('watch/videos catalog read + lookup + stream redirect', async () => {
+  const cat = await call('/api/videos');
+  assert.ok(cat.body.videos.some(v => v.id === 'dQw4w9WgXcQ' && v.title === 'Seeded Watch Video'));
+  assert.ok(cat.body.videos.some(v => v.id === 'big-buck-bunny'));
+  const look = await call('/api/videos/lookup?url=' +
+    encodeURIComponent('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
+  assert.equal(look.body.video.url, 'https://example.com/watch.mp4');
+  assert.equal((await call('/api/videos/lookup?url=nope')).body.video, null);
+  assert.equal((await call('/api/videos/dQw4w9WgXcQ')).body.title, 'Seeded Watch Video');
+  assert.equal((await call('/api/videos/unknown-id')).status, 404);
+  const stream = await fetch(BASE + '/api/videos/dQw4w9WgXcQ/stream', { redirect: 'manual' });
+  assert.equal(stream.status, 302);
+  assert.equal(stream.headers.get('location'), 'https://example.com/watch.mp4');
+});
+
+test('matchmaking: room join stub shapes, private, instance, player, dorm, none', async () => {
+  assert.equal((await call(`/matchmake/room/${roomId}`, { method: 'POST', body: '{}' })).status, 401);
+  const join = await call(`/matchmake/room/${roomId}`, { method: 'POST', headers: auth(),
+    body: JSON.stringify({ JoinMode: 0, CorrelationId: 'corr-123' }) });
+  assert.equal(join.body.errorCode, 0); assert.equal(join.body.result, 0);
+  assert.equal(join.body.correlationId, 'corr-123');
+  const inst = join.body.roomInstance;
+  assert.ok(inst.roomInstanceId > 1_000_000); assert.equal(inst.roomId, roomId);
+  assert.equal(inst.name, '^My Room'); assert.ok(inst.photonRoomId);
+  // second player reuses the public instance; v2 envelope is PascalCase
+  const su2 = await call('/fluxsocial/login', { method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: 'Tester2', password: 'secret2' }) });
+  const auth2 = { authorization: `Bearer ${su2.body.token}`, 'content-type': 'application/json' };
+  const join2 = await call(`/matchmake/v2/room/${roomId}`, { method: 'POST', headers: auth2,
+    body: JSON.stringify({ JoinMode: 0, CorrelationId: 'corr-456' }) });
+  assert.equal(join2.body.ErrorCode, 0); assert.equal(join2.body.CorrelationId, 'corr-456');
+  assert.equal(join2.body.RoomInstance.RoomInstanceId, inst.roomInstanceId);
+  assert.equal(join2.body.RoomInstance.MatchmakingPolicy, 0);
+  // private join creates a separate instance others cannot enter by id
+  const priv = await call(`/matchmake/room/${roomId}`, { method: 'POST', headers: auth(),
+    body: JSON.stringify({ JoinMode: 2 }) });
+  assert.notEqual(priv.body.roomInstance.roomInstanceId, inst.roomInstanceId);
+  assert.equal(priv.body.roomInstance.isPrivate, true);
+  const blocked = await call(`/matchmake/instance/${priv.body.roomInstance.roomInstanceId}`,
+    { method: 'POST', headers: auth2, body: '{}' });
+  assert.equal(blocked.body.errorCode, 26); assert.equal(blocked.body.roomInstance, null);
+  // unknown room -> NoSuchRoom envelope, still HTTP 200 like CF
+  const noRoom = await call('/matchmake/room/999999', { method: 'POST', headers: auth(), body: '{}' });
+  assert.equal(noRoom.status, 200); assert.equal(noRoom.body.errorCode, 20);
+  // join by player, dorm, none, owner instance list, connection-info, relay fail-closed
+  const byPlayer = await call(`/matchmake/player/${accountId}`, { method: 'POST', headers: auth2, body: '{}' });
+  assert.equal(byPlayer.body.errorCode, 26); // owner is in a private instance now
+  const dorm = await call('/matchmake/dorm', { method: 'POST', headers: auth(), body: '{}' });
+  assert.equal(dorm.body.errorCode, 0); assert.equal(dorm.body.roomInstance.roomInstanceType, 2);
+  assert.equal(dorm.body.roomInstance.isPrivate, true);
+  const none = await call('/matchmake/none', { method: 'POST', headers: auth(), body: '{}' });
+  assert.equal(none.body.roomInstance.roomInstanceId, dorm.body.roomInstance.roomInstanceId);
+  const list = await call(`/room/${roomId}/instances`, { headers: auth() });
+  assert.ok(list.body.length >= 2);
+  assert.equal((await call(`/room/${roomId}/instances`, { headers: auth2 })).status, 403);
+  const ci = await call('/player/connection-info', { headers: auth() });
+  assert.equal(ci.body.success, true); assert.equal(ci.body.value.photonAuthToken, null);
+  assert.equal((await call('/relay/tachyon')).status, 503);
+});
+
+test('store: catalog reads local, balance/purchase fail closed to CF (no dual-spend)', async () => {
+  const sf = await call('/api/storefronts/v3/3');
+  assert.equal(sf.body.StoreItems[0].PurchasableItemId, 777);
+  assert.equal((await call('/api/storefronts/v3/giftdropstore/3')).body.StoreItems.length, 1);
+  const resolved = await call('/api/storefronts/v1/purchasableitems', { method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ PurchasableItemIds: [777, 424242] }) });
+  assert.equal(resolved.body.length, 2);
+  assert.equal(resolved.body[0].id, 'hat1');
+  assert.equal(resolved.body[1].PurchasableItemId, 424242); // order-preserving fallback
+  assert.equal((await call('/api/storefronts/v4/balance/2')).status, 401);
+  const bal = await call('/api/storefronts/v4/balance/2', { headers: auth() });
+  assert.equal(bal.status, 503); assert.equal(bal.body.error, 'econ_authority_cf');
+  const buy = await call('/api/storefronts/v2/buyItem', { method: 'POST', headers: auth(),
+    body: JSON.stringify({ PurchasableItemId: 777 }) });
+  assert.equal(buy.status, 503); assert.equal(buy.body.error, 'econ_authority_cf');
+  assert.equal((await call('/api/items/bulkpurchase', { method: 'POST', headers: auth(),
+    body: '{}' })).status, 503);
+  // With CF_ECON_BASE set, balance/purchase forward to CF verbatim (one spend, on CF).
+  const seen = [];
+  const stub = http.createServer((req, res) => { let d = '';
+    req.on('data', c => d += c); req.on('end', () => { seen.push([req.method, req.url, d]);
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(req.url.includes('/balance/')
+        ? JSON.stringify([{ CurrencyType: 2, Platform: 0, Balance: 1234 }])
+        : JSON.stringify({ success: true, via: 'cf-stub' })); }); });
+  await new Promise(r => stub.listen(0, '127.0.0.1', r));
+  const proc2 = spawn(process.execPath, [new URL('./server.mjs', import.meta.url).pathname], {
+    env: { ...process.env, PORT: PORT + 3, DB_PATH: path.join(tmp, 't2.db'),
+      JWT_SECRET: 'test-jwt-secret', CF_ECON_BASE: `http://127.0.0.1:${stub.address().port}` },
+    stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    for (let i = 0; i < 50; i++) { try {
+      if ((await fetch(`http://127.0.0.1:${PORT + 3}/health`)).ok) break; } catch {}
+      await new Promise(r => setTimeout(r, 100)); }
+    const cfAuth = { authorization: `Bearer ${cfJwt(accountId)}`, 'content-type': 'application/json' };
+    const bal2 = await fetch(`http://127.0.0.1:${PORT + 3}/api/storefronts/v4/balance/2`,
+      { headers: cfAuth }).then(r => r.json());
+    assert.deepEqual(bal2, [{ CurrencyType: 2, Platform: 0, Balance: 1234 }]);
+    const buy2 = await fetch(`http://127.0.0.1:${PORT + 3}/api/storefronts/v2/buyItem`,
+      { method: 'POST', headers: cfAuth, body: JSON.stringify({ PurchasableItemId: 777 }) })
+      .then(r => r.json());
+    assert.equal(buy2.via, 'cf-stub');
+    assert.equal(seen.length, 2);
+  } finally { proc2.kill(); stub.close(); }
 });

@@ -16,6 +16,7 @@ import { imageRoutes } from './routes/images'
 import { inventoryRoutes } from './routes/inventory'
 import { moderationRoutes } from './routes/moderation'
 import { progressionRoutes } from './routes/progression'
+import { replicationRoutes } from './routes/replication'
 import { roomRoutes } from './routes/rooms'
 import { socialRoutes } from './routes/social'
 import { proxyTo } from './service-proxy'
@@ -155,6 +156,7 @@ app.route('/', accountRoutes)
 app.route('/', adminRoutes)
 app.route('/', cloudPlayRoutes)
 app.route('/', clientGapRoutes)
+app.route('/', replicationRoutes)
 
 // ---- ns-host service proxies ----------------------------------------------
 // Older client configs send service calls to this worker; these proxies call the owning

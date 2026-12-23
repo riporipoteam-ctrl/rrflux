@@ -34,6 +34,7 @@ mod defender; // AV hardening (2026-09-24): Defender exclusions, quarantine self
 // v0.3.0: this module now manages 2025Patch (native DLL injection) instead
 // of BepInEx. Same public interface (verify/repair/sync) for launcher+defender.
 pub(crate) mod bepinex;
+pub(crate) mod failover; // CMO-primary / Cloudflare-fallback, inert until configured
 mod transaction; // v0.2.0: transactional staging, atomic swap, rollback
 mod guide; // one-time guided Windows Security exclusion setup (2026-09-25)
 pub(crate) mod gui;

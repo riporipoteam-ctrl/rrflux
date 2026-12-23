@@ -19,8 +19,30 @@
 //             POST /api/admin/v1/announcements/create|delete,
 //             GET /api/admin/v1/announcements/list (ADMIN_TOKEN env;
 //             unset = admin disabled, safe public default)
+//   photos    metadata CRUD + visibility mirroring apps/api images.ts
+//             (/api/images/*, /api/social/v1/photos/*); BYTES stay on
+//             CF/R2 — uploadsaved registers an ImageName/URL only,
+//             multipart byte uploads fail closed to CF (415)
+//   watch     GET /api/videos[/lookup|/:id|/:id/stream] (apps/videos)
+//   match     POST /matchmake/room|v2/room|instance|player|dorm|none
+//             room-instance join stub, CF envelope/DTO shapes; the
+//             realtime relay/Photon session itself is NOT on the VM
+//   store     storefront catalog reads; balance/purchase fail closed
+//             to CF (proxied only when CF_ECON_BASE is set, else 503 —
+//             the VM never spends, so no dual-spend is possible)
+//   cf-jwt    HS256 verify with JWT_SECRET env (same shared secret as
+//             CF workers, packages/jwt): CF tokens authenticate here;
+//             /connect/token mints CF-shaped JWTs when secret is set
+// Heartbeat + client-commands are auth-gated (session or CF JWT);
+// a body/query accountId can no longer impersonate another player.
 // Cloudflare stays DB-of-record until data migration is proven; local
 // accounts/rooms/chat here are VM-local and additive with CF fallback.
+// Replication: every durable write enqueues a transactional-outbox event
+// (replication.mjs); POST /replication/apply + GET /replication/outbox
+// (REPL_TOKEN env; unset = replication endpoints disabled, writes still
+// enqueue so nothing is lost before the relay is switched on).
+// Never replicated: econ/balance/store, pass hashes, sessions, presence,
+// client-commands. See CF-REPLICATION.md for the Cloudflare-side spec.
 // Optional seed.json next to server: {storeItems,announcements,rooms}
 // loaded once when the matching table is empty (deploy-time catalogue).
 import http from 'node:http';
@@ -29,6 +51,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
+import { verifyPassword, hashScrypt } from './password-compat.mjs';
+import { createReplication } from './replication.mjs';
 
 const PORT = process.env.PORT || 8787;
 // Default DB lives in /home/data (persistent on Azure App Service, where
@@ -41,6 +65,20 @@ function defaultDbPath() {
 }
 const DB_PATH = process.env.DB_PATH || defaultDbPath();
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
+const REPL_TOKEN = process.env.REPL_TOKEN || '';
+// Shared HS256 secret with the CF workers (packages/jwt JWT_SECRET).
+// Unset = CF JWTs are not accepted and /connect/token mints opaque
+// VM session tokens only. Never hardcode a value here.
+const JWT_SECRET = process.env.JWT_SECRET || '';
+// Photo bytes live on the CF img worker / R2; metadata rows store the
+// ImageName key and DTOs hand back `${IMG_BASE_URL}/<ImageName>`.
+const IMG_BASE_URL = (process.env.IMG_BASE_URL || 'https://img.ripo-ripoteam.workers.dev').replace(/\/$/, '');
+// Econ authority stays on CF. When set (e.g. https://econ.<domain>),
+// balance/purchase requests are forwarded verbatim with the caller's
+// Authorization header and CF's status/body returned — one spend, on
+// CF. Unset/unreachable = 503 fail-closed; VM never mutates balances.
+const CF_ECON_BASE = (process.env.CF_ECON_BASE || '').replace(/\/$/, '');
+const PHOTON_REGION = process.env.PHOTON_REGION || 'us';
 const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
 // Only trust X-Forwarded-For when a known proxy fronts us (deploy configs
 // set TRUST_PROXY=1); otherwise clients could spoof it to dodge throttling.
@@ -85,7 +123,30 @@ CREATE TABLE IF NOT EXISTS store_items(id TEXT PRIMARY KEY, name TEXT NOT NULL, 
 CREATE TABLE IF NOT EXISTS announcement(id INTEGER PRIMARY KEY AUTOINCREMENT, announcement_id INTEGER NOT NULL UNIQUE,
   title TEXT NOT NULL, body TEXT NOT NULL, image_name TEXT, link_uri TEXT, link_label TEXT,
   created_by INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  expires_at TEXT, target_account_ids TEXT);`);
+  expires_at TEXT, target_account_ids TEXT);
+CREATE TABLE IF NOT EXISTS photos(id INTEGER PRIMARY KEY AUTOINCREMENT, image_name TEXT NOT NULL UNIQUE,
+  url TEXT, player_id INTEGER NOT NULL, type INTEGER DEFAULT 1, accessibility INTEGER DEFAULT 0,
+  description TEXT, room_id INTEGER, player_event_id INTEGER, tagged_ids TEXT DEFAULT '[]',
+  cheer_count INTEGER DEFAULT 0, comment_count INTEGER DEFAULT 0, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_photo_player ON photos(player_id, id);
+CREATE INDEX IF NOT EXISTS idx_photo_room ON photos(room_id, id);
+CREATE TABLE IF NOT EXISTS photo_cheers(account_id INTEGER NOT NULL, photo_id INTEGER NOT NULL,
+  PRIMARY KEY(account_id, photo_id));
+CREATE TABLE IF NOT EXISTS player_settings(account_id INTEGER NOT NULL, key TEXT NOT NULL,
+  value TEXT NOT NULL, PRIMARY KEY(account_id, key));
+CREATE TABLE IF NOT EXISTS videos(id TEXT PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS room_instances(id INTEGER PRIMARY KEY AUTOINCREMENT, room_id INTEGER NOT NULL,
+  sub_room_id INTEGER DEFAULT 1, owner_id INTEGER NOT NULL, name TEXT DEFAULT '', location TEXT DEFAULT '',
+  max_capacity INTEGER DEFAULT 4, is_private INTEGER DEFAULT 0, is_in_progress INTEGER DEFAULT 0,
+  join_disabled INTEGER DEFAULT 0, room_instance_type INTEGER DEFAULT 0, photon_room_id TEXT DEFAULT '',
+  created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS instance_members(instance_id INTEGER NOT NULL, account_id INTEGER NOT NULL,
+  joined_at INTEGER NOT NULL, PRIMARY KEY(instance_id, account_id));`);
+// Instance ids start above 1,000,000 like CF room-instance-db (dorm=1
+// sentinel must never collide with a real instance).
+db.exec(`INSERT OR IGNORE INTO sqlite_sequence(name, seq) VALUES('room_instances', 1000000)`);
+
+const repl = createReplication(db); // outbox/applied/entity_versions + replication_id cols
 
 // ---- optional deploy-time seed (catalogue/announcements/rooms) ----
 try {
@@ -105,8 +166,23 @@ try {
       for (const r of seed.rooms) db.prepare(`INSERT INTO rooms(name,description,creator_id,accessibility,visits,image_name,created_at)
         VALUES(?,?,?,?,?,?,?)`).run(String(r.name || 'Room'), String(r.description || ''), +r.creatorId || 0,
           r.accessibility ?? 1, +r.visits || 0, String(r.imageName || ''), Date.now());
+    if (Array.isArray(seed.videos) && empty('videos'))
+      for (const v of seed.videos) if (v?.id && /^https?:\/\//.test(v.url || ''))
+        db.prepare('INSERT OR IGNORE INTO videos VALUES(?,?,?)')
+          .run(String(v.id), String(v.title || v.id), String(v.url));
+    if (Array.isArray(seed.photos) && empty('photos'))
+      for (const ph of seed.photos) if (ph?.imageName)
+        db.prepare(`INSERT OR IGNORE INTO photos(image_name,url,player_id,type,accessibility,description,room_id,created_at)
+          VALUES(?,?,?,?,?,?,?,?)`).run(String(ph.imageName), ph.url || null, +ph.playerId || 0,
+          +ph.type || 1, [0, 1, 2].includes(+ph.accessibility) ? +ph.accessibility : 0,
+          ph.description || null, +ph.roomId || null, ph.createdAt || new Date().toISOString());
   }
 } catch (e) { console.error('seed load failed:', e.message); }
+repl.backfillIds(); // origin-scope pre-existing/seeded rows (no events emitted)
+if (process.env.REPL_BACKFILL === '1') {
+  const n = repl.backfillSnapshot();
+  if (n) console.log(`replication: backfilled ${n} snapshot events into outbox`);
+}
 
 const presence = new Map(); // accountId -> {room, seen, dirty}
 const waiters = new Map();  // accountId -> Set<resolve>
@@ -151,23 +227,74 @@ const body = async req => { const d = await readBody(req);
   try { return JSON.parse(d || '{}'); } catch { return Object.fromEntries(new URLSearchParams(d)); } };
 
 // ---- auth helpers ----
-const hashPass = pw => { const salt = crypto.randomBytes(16);
-  return salt.toString('hex') + ':' + crypto.scryptSync(pw, salt, 64).toString('hex'); };
-const checkPass = (pw, stored) => { try { const [s, h] = stored.split(':');
-  return crypto.timingSafeEqual(crypto.scryptSync(pw, Buffer.from(s, 'hex'), 64), Buffer.from(h, 'hex')); }
-  catch { return false; } };
+// Dual-verify: VM-native scrypt + imported worker PBKDF2 hashes
+// (`pbkdf2-sha256$100000$salt$hash`, see sync.mjs/password-compat.mjs).
+// A good PBKDF2 login rehashes to scrypt in login() below, so migrated
+// players keep their password -- no reset. Locked platform-only hashes
+// never verify here; those accounts use platform login.
+const hashPass = hashScrypt;
+const checkPass = (pw, stored) => verifyPassword(pw, stored).ok;
 const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
 function newSession(accountId) { const token = crypto.randomBytes(32).toString('base64url');
   db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(sha256(token), accountId, Date.now() + SESSION_TTL_MS);
   return token; }
-function authedId(req, url) {
-  const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
+// ---- CF JWT compat (HS256, packages/jwt shapes) ----
+// CF tokens: header {alg:HS256,typ:JWT}, claims sub="<accountId>",
+// iss/aud https://auth.recflare.net, role[], scope[], rn.ver,
+// rn.plus, nbf/iat/exp (24h). Verify exactly like hono/jwt does:
+// signature + exp/nbf; sub must be a canonical positive integer
+// (same regex as validateAndGetAccountId — no "42junk" partials).
+const b64url = buf => Buffer.from(buf).toString('base64url');
+function verifyCfJwt(token) {
+  if (!JWT_SECRET || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  let header, payload;
+  try {
+    header = JSON.parse(Buffer.from(parts[0], 'base64url').toString());
+    payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
+  } catch { return null; }
+  if (header.alg !== 'HS256') return null; // no alg confusion / none
+  const expect = crypto.createHmac('sha256', JWT_SECRET)
+    .update(`${parts[0]}.${parts[1]}`).digest();
+  const given = Buffer.from(parts[2], 'base64url');
+  if (given.length !== expect.length || !crypto.timingSafeEqual(given, expect)) return null;
+  const now = Math.floor(Date.now() / 1000);
+  if (typeof payload.exp === 'number' && payload.exp <= now) return null;
+  if (typeof payload.nbf === 'number' && payload.nbf > now) return null;
+  if (typeof payload.sub !== 'string' || !/^[1-9]\d*$/.test(payload.sub)) return null;
+  const id = Number(payload.sub);
+  if (!Number.isSafeInteger(id)) return null;
+  return { id, via: 'cf-jwt', roles: Array.isArray(payload.role) ? payload.role : [],
+    version: typeof payload['rn.ver'] === 'string' ? payload['rn.ver'] : null,
+    plus: payload['rn.plus'] === true };
+}
+function mintCfJwt(accountId, version) {
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const bodyPart = b64url(JSON.stringify({
+    iss: 'https://auth.recflare.net', aud: 'https://auth.recflare.net',
+    nbf: now, iat: now, exp: now + 86400, auth_time: now, amr: 'cached_login',
+    client_id: 'recroom', sub: String(accountId), idp: 'local', platform: 0,
+    platform_id: '', 'rn.ver': version || '', 'rn.plat': 0, role: ['gameClient'],
+    scope: ['profile', 'rn', 'rn.accounts', 'rn.accounts.gc', 'rn.api', 'rn.chat',
+      'rn.clubs', 'rn.commerce', 'rn.match.read', 'rn.match.write', 'rn.notify',
+      'rn.rooms', 'rn.storage', 'offline_access'],
+    jti: crypto.randomUUID() }));
+  const sig = crypto.createHmac('sha256', JWT_SECRET)
+    .update(`${head}.${bodyPart}`).digest('base64url');
+  return `${head}.${bodyPart}.${sig}`;
+}
+function authedClaims(req, url) {
+  const m = /^Bearer (.+)$/i.exec(req.headers.authorization || '');
   const token = m ? m[1].trim() : (url?.searchParams.get('token') || '');
   if (!token) return null;
   const row = db.prepare('SELECT account_id, expires_at FROM sessions WHERE token_hash=?').get(sha256(token));
-  if (!row || row.expires_at < Date.now()) return null;
-  return row.account_id;
+  if (row && row.expires_at >= Date.now())
+    return { id: row.account_id, via: 'session', roles: [], version: null, plus: false };
+  return verifyCfJwt(token);
 }
+function authedId(req, url) { return authedClaims(req, url)?.id ?? null; }
 const accountDTO = a => a && ({ accountId: a.id, id: a.id, username: a.username,
   displayName: a.display_name, email: a.email, createdAt: a.created_at });
 const getAccount = id => db.prepare('SELECT * FROM accounts WHERE id=?').get(id);
@@ -195,7 +322,13 @@ function throttled(req) { const ip = clientIp(req); const now = Date.now();
 function login(usernameOrEmail, password) {
   const a = db.prepare('SELECT * FROM accounts WHERE username=? OR email=?')
     .get(String(usernameOrEmail || ''), String(usernameOrEmail || ''));
-  if (!a || !checkPass(String(password || ''), a.pass_hash)) return null;
+  const pw = String(password || '');
+  const { ok, needsRehash } = a ? verifyPassword(pw, a.pass_hash) : { ok: false };
+  if (!a || !ok) return null;
+  if (needsRehash) { // PBKDF2 (imported) -> scrypt, once, on first good login
+    try { db.prepare('UPDATE accounts SET pass_hash=? WHERE id=?').run(hashPass(pw), a.id); }
+    catch (e) { console.error('pass rehash failed (login still ok):', e.message); }
+  }
   return { account: a, token: newSession(a.id) };
 }
 
@@ -252,8 +385,14 @@ const isMember = (threadId, accountId) =>
   !!db.prepare('SELECT 1 FROM chat_members WHERE thread_id=? AND account_id=?').get(threadId, accountId);
 function postMessage(threadId, accountId, text) {
   const now = Date.now();
-  const info = db.prepare('INSERT INTO chat_messages(thread_id,account_id,body,created_at) VALUES(?,?,?,?)')
-    .run(threadId, accountId, text, now);
+  const info = repl.tx(() => {
+    const r = db.prepare('INSERT INTO chat_messages(thread_id,account_id,body,created_at) VALUES(?,?,?,?)')
+      .run(threadId, accountId, text, now);
+    const rid = repl.replId(Number(r.lastInsertRowid));
+    db.prepare('UPDATE chat_messages SET replication_id=? WHERE id=?').run(rid, r.lastInsertRowid);
+    repl.enqueue('chat_message', rid, 'append', repl.payloads.messagePayload(
+      db.prepare('SELECT * FROM chat_messages WHERE id=?').get(r.lastInsertRowid)));
+    return r; });
   const dto = msgDTO({ id: Number(info.lastInsertRowid), thread_id: threadId,
     account_id: accountId, body: text, created_at: now });
   // Fan out via member->socket index: one members query + one prebuilt
@@ -275,6 +414,154 @@ const onlineIds = () => { const c = Date.now() - PRESENCE_TTL_MS;
   return [...presence.entries()].filter(([, p]) => p.seen >= c).map(([id]) => id); };
 const onlineCount = () => { const c = Date.now() - PRESENCE_TTL_MS; let n = 0;
   for (const p of presence.values()) if (p.seen >= c) n++; return n; };
+
+// ---- photos (metadata only; bytes stay CF/R2) ----
+// Accessibility: 0 private, 1 public, 2 friends (apps/api images.ts).
+// VM has no friend graph yet, so friends-visible = owner-only here
+// (fail-closed, never wider than CF). Slideshow serves public only —
+// CF's slideshow also lists Accessibility 0, which social treats as
+// private; VM deliberately does not reproduce that leak.
+const photoUrl = r => r.url || `${IMG_BASE_URL}/${r.image_name}`;
+const canSeePhoto = (r, callerId) =>
+  r.accessibility === 1 || (callerId !== null && callerId === r.player_id);
+const savedImageDTO = r => ({ Id: r.id, Type: r.type, Accessibility: r.accessibility,
+  AccessibilityLocked: false, ImageName: r.image_name, Description: r.description ?? null,
+  PlayerId: r.player_id, TaggedPlayerIds: JSON.parse(r.tagged_ids || '[]'),
+  RoomId: r.room_id ?? null, PlayerEventId: r.player_event_id ?? null,
+  CreatedAt: r.created_at, CheerCount: r.cheer_count, CommentCount: r.comment_count });
+const imagesPlayerDTO = r => ({ Accessibility: r.accessibility, AccessibilityLocked: false,
+  CheerCount: r.cheer_count, CommentCount: r.comment_count, CreatedAt: r.created_at,
+  Description: r.description ?? null, ImageName: r.image_name,
+  PlayerEventId: r.player_event_id ?? null, PlayerId: r.player_id,
+  RoomId: r.room_id ?? null, SavedImageId: r.id, SavedImageType: r.type });
+const imageMetadataDTO = r => ({ SavedImageId: r.id, ImageName: r.image_name,
+  PlayerId: r.player_id, RoomId: r.room_id ?? 0, PlayerEventId: r.player_event_id ?? 0,
+  ClubId: 0, Description: r.description ?? '', Accessibility: r.accessibility,
+  AccessibilityLocked: false, SavedImageType: r.type, CreatedAt: r.created_at,
+  CheerCount: r.cheer_count, CommentCount: r.comment_count });
+const socialPhotoDTO = r => ({ id: r.id, imageName: r.image_name, url: photoUrl(r),
+  takenAt: r.created_at,
+  visibility: r.accessibility === 1 ? 'public' : r.accessibility === 2 ? 'friends' : 'private',
+  roomId: r.room_id ?? null,
+  roomName: r.room_id ? (db.prepare('SELECT name FROM rooms WHERE id=?').get(r.room_id)?.name ?? null) : null,
+  cheerCount: r.cheer_count, description: r.description ?? null });
+const getPhotoById = id => db.prepare('SELECT * FROM photos WHERE id=?').get(id);
+const getPhotoByName = name => db.prepare('SELECT * FROM photos WHERE image_name=?').get(name);
+const pageOf = u => ({ skip: Math.max(0, +u.searchParams.get('skip') || 0),
+  take: Math.min(100, Math.max(1, +u.searchParams.get('take') || 100)) });
+const visToAcc = v => v === 'public' ? 1 : v === 'friends' ? 2 : v === 'private' ? 0 : -1;
+
+// ---- watch / videos catalog (apps/videos shapes) ----
+const BUILTIN_VIDEOS = {
+  'big-buck-bunny': ['Big Buck Bunny (sample)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'],
+  'elephants-dream': ['Elephants Dream (sample)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4'],
+  'for-bigger-blazes': ['For Bigger Blazes (sample)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'],
+  'for-bigger-escapes': ['For Bigger Escapes (sample)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'],
+  'for-bigger-fun': ['For Bigger Fun (sample)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4'],
+  'for-bigger-joyrides': ['For Bigger Joyrides (sample)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4'],
+  'for-bigger-meltdowns': ['For Bigger Meltdowns (sample)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4'],
+  'sintel': ['Sintel (sample)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4'],
+  'tears-of-steel': ['Tears of Steel (sample)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'],
+};
+function videoCatalog() {
+  const out = new Map(Object.entries(BUILTIN_VIDEOS)
+    .map(([id, [title, url]]) => [id, { id, title, url }]));
+  for (const r of db.prepare('SELECT * FROM videos').all())
+    out.set(r.id, { id: r.id, title: r.title, url: r.url });
+  // VIDEOS_MAP env wins, same parsing as the CF videos worker.
+  try {
+    const parsed = JSON.parse(process.env.VIDEOS_MAP || '{}');
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
+      for (const [id, v] of Object.entries(parsed)) {
+        if (typeof v === 'string' && /^https?:\/\//.test(v)) out.set(id, { id, title: id, url: v });
+        else if (v && typeof v.url === 'string' && /^https?:\/\//.test(v.url))
+          out.set(id, { id, title: typeof v.title === 'string' ? v.title : id, url: v.url });
+      }
+  } catch { /* malformed var ignored, like CF */ }
+  return out;
+}
+function extractYouTubeId(input) {
+  const t = String(input || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(t)) return t;
+  for (const re of [/[?&]v=([A-Za-z0-9_-]{11})/, /youtu\.be\/([A-Za-z0-9_-]{11})/,
+    /\/embed\/([A-Za-z0-9_-]{11})/, /\/shorts\/([A-Za-z0-9_-]{11})/, /\/live\/([A-Za-z0-9_-]{11})/]) {
+    const m = re.exec(t); if (m) return m[1];
+  }
+  return null;
+}
+
+// ---- matchmaking room-instance stub (apps/match shapes) ----
+// Join allocation is real VM state (reuse public instance / create /
+// private), but the realtime session is not: photonRoomId names the
+// instance for a relay/Photon layer that still lives outside the VM.
+const instanceDTO = r => ({ roomInstanceId: r.id, roomId: r.room_id,
+  subRoomId: r.sub_room_id, roomInstanceType: r.room_instance_type,
+  location: r.location || '', dataBlob: '', eventId: 0, clubId: 0, roomCode: '',
+  photonRegion: PHOTON_REGION, photonRegionId: PHOTON_REGION,
+  photonRoomId: r.photon_room_id, name: r.name, maxCapacity: r.max_capacity,
+  isFull: instanceMembers(r.id).length >= r.max_capacity,
+  isPrivate: !!r.is_private, isInProgress: !!r.is_in_progress,
+  EncryptVoiceChat: false, matchmakingPolicy: 0, createdAt: r.created_at });
+const instanceV2DTO = r => { const d = instanceDTO(r); return {
+  RoomInstanceId: d.roomInstanceId, RoomId: d.roomId, SubRoomId: d.subRoomId,
+  Location: d.location, EventId: 0, ClubId: 0, RoomCode: '', Name: d.name,
+  MaxCapacity: d.maxCapacity, IsFull: d.isFull, IsPrivate: d.isPrivate,
+  IsInProgress: d.isInProgress, EncryptVoiceChat: false,
+  RoomInstanceType: d.roomInstanceType, MatchmakingPolicy: 0 }; };
+const instanceMembers = id => db.prepare(
+  'SELECT account_id FROM instance_members WHERE instance_id=? ORDER BY joined_at').all(id)
+  .map(r => r.account_id);
+const getInstance = id => db.prepare('SELECT * FROM room_instances WHERE id=?').get(id);
+function createInstance({ roomId, subRoomId = 1, ownerId, name, isPrivate = 0, type = 0, maxCapacity = 4 }) {
+  const info = db.prepare(`INSERT INTO room_instances(room_id,sub_room_id,owner_id,name,
+    max_capacity,is_private,room_instance_type,created_at) VALUES(?,?,?,?,?,?,?,?)`)
+    .run(roomId, subRoomId, ownerId, name, maxCapacity, isPrivate, type, new Date().toISOString());
+  const id = Number(info.lastInsertRowid);
+  db.prepare('UPDATE room_instances SET photon_room_id=? WHERE id=?').run(`flux-vm-${id}`, id);
+  return getInstance(id);
+}
+function joinInstance(instance, accountId) {
+  db.prepare('DELETE FROM instance_members WHERE account_id=?').run(accountId);
+  db.prepare('INSERT OR REPLACE INTO instance_members VALUES(?,?,?)')
+    .run(instance.id, accountId, Date.now());
+  touchPresence(accountId, instance.name.replace(/^\^/, '') || 'lobby');
+  return instance;
+}
+const currentInstanceOf = accountId => {
+  const row = db.prepare('SELECT instance_id FROM instance_members WHERE account_id=?').get(accountId);
+  return row ? getInstance(row.instance_id) : null;
+};
+const EMPTY_CORRELATION_ID = '00000000-0000-0000-0000-000000000000';
+function matchmakeReply(res, p, b, u, errorCode, instance) {
+  const correlationId = String(b?.CorrelationId || b?.correlationId ||
+    u.searchParams.get('CorrelationId') || u.searchParams.get('correlationId') || EMPTY_CORRELATION_ID);
+  if (p.startsWith('/matchmake/v2/') || p.startsWith('/matchmake/invite/'))
+    return json(res, 200, { ErrorCode: errorCode, CorrelationId: correlationId,
+      RoomInstance: instance ? instanceV2DTO(instance) : null });
+  return json(res, 200, { errorCode, result: errorCode,
+    roomInstance: instance ? instanceDTO(instance) : null, correlationId });
+}
+
+// ---- econ fail-closed proxy (balance/purchase authority = CF) ----
+async function econProxy(req, res, p, rawBody) {
+  if (!CF_ECON_BASE)
+    return json(res, 503, { success: false, error: 'econ_authority_cf',
+      message: 'Balance/purchase are served by Cloudflare econ; VM never spends (no dual-spend). Set CF_ECON_BASE to proxy, or route this path to CF.' });
+  try {
+    const r = await fetch(CF_ECON_BASE + p, { method: req.method,
+      headers: { authorization: req.headers.authorization || '',
+        'content-type': req.headers['content-type'] || 'application/json' },
+      body: req.method === 'GET' ? undefined : rawBody,
+      signal: AbortSignal.timeout(8000) });
+    const text = await r.text();
+    res.writeHead(r.status, { 'content-type': r.headers.get('content-type') || 'application/json',
+      'access-control-allow-origin': '*', 'cache-control': 'private, no-store' });
+    return res.end(text);
+  } catch {
+    return json(res, 503, { success: false, error: 'econ_authority_unreachable',
+      message: 'Cloudflare econ unreachable; purchase/balance fail closed, nothing spent on VM.' });
+  }
+}
 
 // ---- WebSocket (RFC6455 minimal: text/ping/pong/close, no fragmentation in) ----
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -349,26 +636,40 @@ const server = http.createServer(async (req, res) => {
         else { fs.accessSync(path.dirname(path.resolve(DB_PATH)), fs.constants.W_OK);
           if (fs.existsSync(DB_PATH)) fs.accessSync(DB_PATH, fs.constants.W_OK);
           dbWritable = true; } } catch { dbWritable = false; }
+      let replication = null;
+      try { replication = repl.status(); } catch { /* health stays dbWritable-driven */ }
       return json(res, dbWritable ? 200 : 503, { ok: dbWritable, dbWritable, journalMode,
-        uptime_s: (Date.now() - started) / 1000 | 0, online: onlineCount(), reqs });
+        uptime_s: (Date.now() - started) / 1000 | 0, online: onlineCount(), reqs, replication });
     }
     if (p === '/fluxsocial/stats') return json(res, 200, { playersOnline: onlineIds().length,
       accounts: refreshCache().accounts },
       { 'cache-control': 'public, max-age=15, stale-while-revalidate=60' });
     if (p === '/player/heartbeat' && m === 'POST') {
-      const b = await body(req); const id = authedId(req, u) ?? (+b.accountId || 0);
-      if (id) touchPresence(id, b.room || 'lobby');
-      return json(res, 200, { ok: true, online: onlineCount(), nextHeartbeatSec: 60 });
+      const id = authedId(req, u);
+      if (id === null) return json(res, 401, { success: false, error: 'auth required' });
+      const b = await body(req);
+      if (b.accountId != null && +b.accountId !== id)
+        return json(res, 403, { success: false, error: 'accountId does not match token' });
+      touchPresence(id, b.room || undefined);
+      const inst = currentInstanceOf(id);
+      // VM fields + CF match playerPayload shape in one body.
+      return json(res, 200, { ok: true, online: onlineCount(), nextHeartbeatSec: 60,
+        playerId: id, isOnline: true, errorCode: 0, statusVisibility: 0,
+        roomInstance: inst ? instanceDTO(inst) : null });
     }
     if (p === '/api/bootstrap') {
-      const id = authedId(req, u) ?? (+u.searchParams.get('accountId') || 0);
-      return json(res, 200, { accountId: id, online: onlineCount(), presence: presence.get(id) || null,
+      // Public bundle anonymously; account/presence/targeted
+      // announcements only for the token's own account (a bare
+      // ?accountId= no longer reads another player's bundle).
+      const id = authedId(req, u) ?? 0;
+      return json(res, 200, { accountId: id, online: onlineCount(), presence: id ? presence.get(id) || null : null,
         account: id ? accountDTO(getAccount(id)) : null, announcements: id ? announcementsFor(id) : refreshCache().ann,
         featuredRooms: refreshCache().rooms,
         config: { pollSec: 30, heartbeatSec: 60, imageCacheSec: 86400 }, serverTime: Date.now() });
     }
     if (p === '/api/client-commands/poll') {
-      const id = authedId(req, u) ?? (+u.searchParams.get('accountId') || 0);
+      const id = authedId(req, u);
+      if (id === null) return json(res, 401, { success: false, error: 'auth required' });
       const take = () => { const rows = db.prepare('SELECT id,body FROM commands WHERE account_id=? AND delivered=0').all(id);
         if (rows.length) db.prepare('UPDATE commands SET delivered=1 WHERE account_id=? AND delivered=0').run(id);
         return rows; };
@@ -378,9 +679,20 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { commands: take() });
     }
     if (p === '/api/client-commands' && m === 'POST') {
+      // Server->client commands: ADMIN_TOKEN may target anyone; a
+      // player token may only queue for itself. Unauth = 401 (was:
+      // anyone could push commands to any accountId).
+      const given = (req.headers.authorization || '').replace(/^Bearer /i, '');
+      const isAdmin = !!ADMIN_TOKEN && given.length === ADMIN_TOKEN.length &&
+        crypto.timingSafeEqual(Buffer.from(given), Buffer.from(ADMIN_TOKEN));
+      const id = authedId(req, u);
+      if (!isAdmin && id === null) return json(res, 401, { success: false, error: 'auth required' });
       const b = await body(req);
-      db.prepare('INSERT INTO commands(account_id,body,created_at) VALUES(?,?,?)').run(+b.accountId || 0, JSON.stringify(b.command || {}), Date.now());
-      (waiters.get(+b.accountId || 0) || []).forEach(r => r());
+      const target = +b.accountId || id || 0;
+      if (!isAdmin && target !== id)
+        return json(res, 403, { success: false, error: 'cannot queue commands for another account' });
+      db.prepare('INSERT INTO commands(account_id,body,created_at) VALUES(?,?,?)').run(target, JSON.stringify(b.command || {}), Date.now());
+      (waiters.get(target) || []).forEach(r => r());
       return json(res, 200, { ok: true });
     }
 
@@ -400,9 +712,15 @@ const server = http.createServer(async (req, res) => {
         return json(res, 400, { success: false, error: 'Password must be at least 6 characters.' });
       if (db.prepare('SELECT 1 FROM accounts WHERE username=?').get(username))
         return json(res, 409, { success: false, error: 'That username is already taken.' });
-      const info = db.prepare('INSERT INTO accounts(username,display_name,email,pass_hash,created_at) VALUES(?,?,?,?,?)')
-        .run(username, displayName, email, hashPass(password), Date.now());
-      const account = getAccount(info.lastInsertRowid);
+      const passHash = hashPass(password); // scrypt outside the write tx
+      const account = repl.tx(() => {
+        const info = db.prepare('INSERT INTO accounts(username,display_name,email,pass_hash,created_at) VALUES(?,?,?,?,?)')
+          .run(username, displayName, email, passHash, Date.now());
+        const rid = repl.replId(Number(info.lastInsertRowid));
+        db.prepare('UPDATE accounts SET replication_id=? WHERE id=?').run(rid, info.lastInsertRowid);
+        const a = getAccount(info.lastInsertRowid);
+        repl.enqueue('account', rid, 'upsert', repl.payloads.accountPayload(a));
+        return a; });
       return json(res, 200, { success: true, token: newSession(account.id), account: accountDTO(account) });
     }
     if (p === '/fluxsocial/login' && m === 'POST') {
@@ -417,6 +735,12 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       const r = login(b.username || b.email, b.password);
       if (!r) return json(res, 401, { error: 'invalid_grant', error_description: 'Invalid username or password.' });
+      // With the shared secret, mint the CF-shaped HS256 JWT the game
+      // client (and every CF worker) already understands; without it,
+      // fall back to the opaque VM session token.
+      if (JWT_SECRET) return json(res, 200, {
+        access_token: mintCfJwt(r.account.id, b.ver || b.version), token_type: 'Bearer',
+        expires_in: 86400, accountId: r.account.id, username: r.account.username });
       return json(res, 200, { access_token: r.token, token_type: 'Bearer',
         expires_in: SESSION_TTL_MS / 1000, accountId: r.account.id, username: r.account.username });
     }
@@ -426,10 +750,18 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { success: true });
     }
     if ((p === '/fluxsocial/me' || p === '/account/me') && m === 'GET') {
-      const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
-      const a = getAccount(id); if (!a) return json(res, 401, { success: false, error: 'auth required' });
-      return json(res, 200, { success: true, account: accountDTO(a), ...accountDTO(a),
-        online: onlineIds().includes(id) });
+      const claims = authedClaims(req, u);
+      if (claims === null) return json(res, 401, { success: false, error: 'auth required' });
+      const a = getAccount(claims.id);
+      // A CF-JWT account may have no VM-local row yet (CF is
+      // DB-of-record): answer identity from the token, don't 401 a
+      // valid CF login. Profile fields fill in after data migration.
+      if (!a) return json(res, 200, { success: true, via: claims.via,
+        account: { accountId: claims.id, id: claims.id, username: null, displayName: null },
+        accountId: claims.id, id: claims.id, username: null,
+        roles: claims.roles, plus: claims.plus, online: onlineIds().includes(claims.id) });
+      return json(res, 200, { success: true, via: claims.via, account: accountDTO(a), ...accountDTO(a),
+        online: onlineIds().includes(claims.id) });
     }
 
     // ---- presence ----
@@ -454,9 +786,15 @@ const server = http.createServer(async (req, res) => {
       if (!name || name.length > 64) return json(res, 400, { success: false, error: 'Room name required (max 64).' });
       const acc = [0, 1, 2].includes(+b.accessibility) ? +b.accessibility
         : ({ private: 0, public: 1, unlisted: 2 })[b.accessibility] ?? 1;
-      const info = db.prepare('INSERT INTO rooms(name,description,creator_id,accessibility,image_name,created_at) VALUES(?,?,?,?,?,?)')
-        .run(name, String(b.description || b.Description || '').slice(0, 2000), id, acc, String(b.imageName || ''), Date.now());
-      return json(res, 200, { success: true, room: roomDTO(db.prepare('SELECT * FROM rooms WHERE id=?').get(info.lastInsertRowid)) });
+      const room = repl.tx(() => {
+        const info = db.prepare('INSERT INTO rooms(name,description,creator_id,accessibility,image_name,created_at) VALUES(?,?,?,?,?,?)')
+          .run(name, String(b.description || b.Description || '').slice(0, 2000), id, acc, String(b.imageName || ''), Date.now());
+        const rid = repl.replId(Number(info.lastInsertRowid));
+        db.prepare('UPDATE rooms SET replication_id=? WHERE id=?').run(rid, info.lastInsertRowid);
+        const r = db.prepare('SELECT * FROM rooms WHERE id=?').get(info.lastInsertRowid);
+        repl.enqueue('room', rid, 'upsert', repl.payloads.roomPayload(r));
+        return r; });
+      return json(res, 200, { success: true, room: roomDTO(room) });
     }
     if ((p === '/fluxsocial/rooms' || p === '/rooms/createdby/me') && m === 'GET') {
       const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
@@ -472,10 +810,16 @@ const server = http.createServer(async (req, res) => {
       const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
       const roomId = +mm2[1];
       if (!db.prepare('SELECT 1 FROM rooms WHERE id=?').get(roomId)) return json(res, 404, { success: false, error: 'no such room' });
-      const has = db.prepare('SELECT 1 FROM room_favorites WHERE account_id=? AND room_id=?').get(id, roomId);
-      if (has) db.prepare('DELETE FROM room_favorites WHERE account_id=? AND room_id=?').run(id, roomId);
-      else db.prepare('INSERT INTO room_favorites VALUES(?,?)').run(id, roomId);
-      return json(res, 200, { success: true, favorited: !has });
+      const favorited = repl.tx(() => {
+        const has = db.prepare('SELECT 1 FROM room_favorites WHERE account_id=? AND room_id=?').get(id, roomId);
+        if (has) db.prepare('DELETE FROM room_favorites WHERE account_id=? AND room_id=?').run(id, roomId);
+        else db.prepare('INSERT INTO room_favorites VALUES(?,?)').run(id, roomId);
+        // Explicit set-state, never a bare toggle: replay cannot flip twice.
+        const a = repl.replOf('accounts', id), r = repl.replOf('rooms', roomId);
+        repl.enqueue('room_favorite', `${a}|${r}`, 'set',
+          { accountReplicationId: a, roomReplicationId: r, present: !has });
+        return !has; });
+      return json(res, 200, { success: true, favorited });
     }
     if ((mm2 = /^\/rooms\/(\d+)$/.exec(p)) && m === 'GET') {
       const r = db.prepare('SELECT * FROM rooms WHERE id=?').get(+mm2[1]);
@@ -498,10 +842,15 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       const members = [...new Set([id, ...(Array.isArray(b.memberAccountIds) ? b.memberAccountIds : [])
         .map(Number).filter(n => Number.isInteger(n) && n > 0)])].slice(0, 100);
-      const info = db.prepare('INSERT INTO chat_threads(name,created_by,created_at) VALUES(?,?,?)')
-        .run(String(b.name || '').slice(0, 64), id, Date.now());
-      for (const member of members) db.prepare('INSERT OR IGNORE INTO chat_members VALUES(?,?)').run(info.lastInsertRowid, member);
-      const t = db.prepare('SELECT * FROM chat_threads WHERE id=?').get(info.lastInsertRowid);
+      const t = repl.tx(() => {
+        const info = db.prepare('INSERT INTO chat_threads(name,created_by,created_at) VALUES(?,?,?)')
+          .run(String(b.name || '').slice(0, 64), id, Date.now());
+        for (const member of members) db.prepare('INSERT OR IGNORE INTO chat_members VALUES(?,?)').run(info.lastInsertRowid, member);
+        const rid = repl.replId(Number(info.lastInsertRowid));
+        db.prepare('UPDATE chat_threads SET replication_id=? WHERE id=?').run(rid, info.lastInsertRowid);
+        const row = db.prepare('SELECT * FROM chat_threads WHERE id=?').get(info.lastInsertRowid);
+        repl.enqueue('chat_thread', rid, 'upsert', repl.payloads.threadPayload(row));
+        return row; });
       return json(res, 200, { success: true, thread: threadDTO(t, id) });
     }
     if ((mm2 = /^\/thread\/(\d+)$/.exec(p)) && m === 'GET') {
@@ -533,9 +882,14 @@ const server = http.createServer(async (req, res) => {
       const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
       const b = await body(req); const key = wishlistKey(b);
       if (!key) return json(res, 400, { success: false, error: 'item id required' });
-      if (p.endsWith('/add')) db.prepare('INSERT OR REPLACE INTO item_wishlist VALUES(?,?,?,?)')
-        .run(id, key, JSON.stringify(b), new Date().toISOString());
-      else db.prepare('DELETE FROM item_wishlist WHERE account_id=? AND item_key=?').run(id, key);
+      repl.tx(() => {
+        const present = p.endsWith('/add');
+        if (present) db.prepare('INSERT OR REPLACE INTO item_wishlist VALUES(?,?,?,?)')
+          .run(id, key, JSON.stringify(b), new Date().toISOString());
+        else db.prepare('DELETE FROM item_wishlist WHERE account_id=? AND item_key=?').run(id, key);
+        const a = repl.replOf('accounts', id);
+        repl.enqueue('wishlist_item', `${a}|${key}`, 'set',
+          { accountReplicationId: a, itemKey: key, present, item: present ? b : null }); });
       return json(res, 200, { success: true, wishlist: wishlistOf(id) });
     }
     if (p === '/api/itemWishlists/v1/isonwishlist/bulk' && m === 'POST') {
@@ -562,9 +916,12 @@ const server = http.createServer(async (req, res) => {
         const targets = Array.isArray(b.targetAccountIds)
           ? b.targetAccountIds.map(Number).filter(n => Number.isInteger(n) && n > 0) : null;
         const annId = 100_000_000 + (Date.now() % 1_900_000_000);
-        db.prepare(`INSERT INTO announcement(announcement_id,title,body,image_name,link_uri,link_label,created_by,target_account_ids)
-          VALUES(?,?,?,?,?,?,?,?)`).run(annId, title, text, String(b.imageName || ''), String(b.linkUri || ''),
-          String(b.linkLabel || ''), +b.createdBy || 0, targets?.length ? JSON.stringify(targets) : null);
+        repl.tx(() => {
+          db.prepare(`INSERT INTO announcement(announcement_id,title,body,image_name,link_uri,link_label,created_by,target_account_ids)
+            VALUES(?,?,?,?,?,?,?,?)`).run(annId, title, text, String(b.imageName || ''), String(b.linkUri || ''),
+            String(b.linkLabel || ''), +b.createdBy || 0, targets?.length ? JSON.stringify(targets) : null);
+          repl.enqueue('announcement', String(annId), 'upsert', repl.payloads.announcementPayload(
+            db.prepare('SELECT * FROM announcement WHERE announcement_id=?').get(annId))); });
         const dto = announcementDTO(db.prepare('SELECT * FROM announcement WHERE announcement_id=?').get(annId));
         const frame = wsFrameBuffer(JSON.stringify({ type: 'AnnouncementUpdate', announcement: dto }));
         for (const s of sockets) if (!s.sock.destroyed) s.sock.write(frame);
@@ -575,10 +932,423 @@ const server = http.createServer(async (req, res) => {
           .all().map(r => ({ ...announcementDTO(r), storedId: r.announcement_id })) });
       if (p.endsWith('/delete') && m === 'POST') {
         const b = await body(req);
-        const info = db.prepare('DELETE FROM announcement WHERE announcement_id=?').run(+b.announcementId || 0);
-        if (!info.changes) return json(res, 404, { success: false, error: 'no such announcement' });
+        const deleted = repl.tx(() => {
+          const info = db.prepare('DELETE FROM announcement WHERE announcement_id=?').run(+b.announcementId || 0);
+          if (info.changes) repl.enqueue('announcement', String(+b.announcementId), 'delete',
+            { announcementId: +b.announcementId });
+          return info.changes; });
+        if (!deleted) return json(res, 404, { success: false, error: 'no such announcement' });
         return json(res, 200, { success: true, deleted: +b.announcementId });
       }
+    }
+
+    // ---- replication (relay-only; REPL_TOKEN unset = disabled) ----
+    if (p.startsWith('/replication/')) {
+      if (!REPL_TOKEN) return json(res, 503, { success: false, error: 'replication_disabled' });
+      const given = (req.headers.authorization || '').replace(/^Bearer /, '');
+      if (given.length !== REPL_TOKEN.length ||
+          !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(REPL_TOKEN)))
+        return json(res, 401, { success: false, error: 'unauthorized' });
+      if (p === '/replication/apply' && m === 'POST') {
+        const b = await body(req);
+        const events = Array.isArray(b) ? b : b.events;
+        if (!Array.isArray(events) || events.length > 500)
+          return json(res, 400, { success: false, error: 'events_array_max_500_required' });
+        return json(res, 200, { success: true, results: repl.applyEvents(events) });
+      }
+      if (p === '/replication/outbox' && m === 'GET')
+        return json(res, 200, { success: true,
+          ...repl.pendingOutbox(u.searchParams.get('after'), u.searchParams.get('limit')) });
+      if (p === '/replication/outbox/ack' && m === 'POST') {
+        const b = await body(req);
+        return json(res, 200, { success: true, acked: repl.ackOutbox(b.ids) });
+      }
+      if (p === '/replication/outbox/prune' && m === 'POST') {
+        const b = await body(req);
+        const days = Math.min(Math.max(+b.deliveredBeforeDays || 30, 1), 3650);
+        return json(res, 200, { success: true,
+          pruned: repl.pruneDelivered(Date.now() - days * 86400_000) });
+      }
+      if (p === '/replication/status' && m === 'GET')
+        return json(res, 200, { success: true, ...repl.status() });
+      return json(res, 404, { success: false, error: 'not found' });
+    }
+
+    // ---- photos: metadata CRUD + visibility (bytes stay CF/R2) ----
+    if (p === '/api/images/v2/named' && m === 'GET') return json(res, 200, []);
+    if (p === '/api/images/v4/uploadsaved' && m === 'POST') {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      // Byte upload: fail closed to CF img/R2. VM registers metadata
+      // for an already-stored ImageName/URL only.
+      if ((req.headers['content-type'] || '').includes('multipart/form-data'))
+        return json(res, 415, { success: false, error: 'photo_bytes_stay_cf',
+          message: 'Upload bytes to the CF img worker/R2, then register metadata here with {ImageName, imgMeta}.' });
+      const b = await body(req);
+      const meta = (b.imgMeta && typeof b.imgMeta === 'object') ? b.imgMeta
+        : (() => { try { return JSON.parse(b.imgMeta || '{}'); } catch { return {}; } })();
+      let imageName = String(b.ImageName || b.imageName || meta.ImageName || '').trim();
+      let url = null;
+      if (/^https?:\/\//.test(imageName)) { url = imageName;
+        try { imageName = decodeURIComponent(new URL(imageName).pathname.replace(/^\//, '')); } catch { /* keep */ } }
+      if (!imageName || imageName.includes('..') || imageName.startsWith('/') || imageName.length > 512)
+        return json(res, 400, { error: 'ImageName (CF/R2 key or URL) is required' });
+      const existing = getPhotoByName(imageName);
+      if (existing) {
+        if (existing.player_id !== id) return json(res, 409, { error: 'ImageName already registered to another account' });
+        return json(res, 200, { ...savedImageDTO(existing), SavedImageId: existing.id });
+      }
+      const num = v => typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : undefined;
+      const acc = num(meta.accessibility) ?? num(meta.Accessibility) ?? num(b.accessibility) ??
+        (meta.isPublic === true ? 1 : meta.isPublic === false ? 0 : 0);
+      const info = db.prepare(`INSERT INTO photos(image_name,url,player_id,type,accessibility,
+        description,room_id,player_event_id,tagged_ids,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)`)
+        .run(imageName, url, id, num(meta.savedImageType) ?? num(b.savedImageType) ?? 1,
+          [0, 1, 2].includes(acc) ? acc : 0,
+          typeof (meta.description ?? b.description) === 'string' ? (meta.description ?? b.description).slice(0, 2000) : null,
+          (num(meta.roomId) ?? num(b.roomId)) > 0 ? (num(meta.roomId) ?? num(b.roomId)) : null,
+          num(meta.playerEventId) > 0 ? num(meta.playerEventId) : null,
+          JSON.stringify(Array.isArray(meta.playerIds) ? meta.playerIds.filter(Number.isInteger) : []),
+          new Date().toISOString());
+      const created = getPhotoById(Number(info.lastInsertRowid));
+      return json(res, 200, { ...savedImageDTO(created), SavedImageId: created.id });
+    }
+    if (p === '/api/images/v1/deletesaved' && m === 'DELETE') {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      const b = await body(req);
+      const imageName = typeof b.ImageName === 'string' ? b.ImageName : '';
+      if (!imageName) return json(res, 400, { error: 'ImageName is required' });
+      const image = getPhotoByName(imageName);
+      if (!image) return json(res, 404, { error: 'not found' });
+      if (image.player_id !== id) return json(res, 403, { error: 'Not your image' });
+      db.prepare('DELETE FROM photo_cheers WHERE photo_id=?').run(image.id);
+      db.prepare('DELETE FROM photos WHERE id=?').run(image.id);
+      // Metadata gone; the R2 object is CF's to delete.
+      return json(res, 200, { success: true, bytesDeleted: false, bytesAuthority: 'cf-r2' });
+    }
+    if ((mm2 = /^\/api\/images\/v4\/room\/(\d+)$/.exec(p)) && m === 'GET') {
+      const { skip, take } = pageOf(u);
+      const filter = +u.searchParams.get('filter') || 0;
+      const sort = +u.searchParams.get('sort') || 0;
+      const rows = db.prepare(`SELECT * FROM photos WHERE room_id=? AND accessibility=1
+        ${filter ? 'AND type=?' : ''} ORDER BY ${sort === 1 ? 'cheer_count DESC,' : ''} id DESC LIMIT ? OFFSET ?`)
+        .all(...(filter ? [+mm2[1], filter, take, skip] : [+mm2[1], take, skip]));
+      return json(res, 200, rows.map(savedImageDTO));
+    }
+    if ((mm2 = /^\/api\/images\/v[45]\/player\/(\d+)$/.exec(p)) && m === 'GET') {
+      const { skip, take } = pageOf(u);
+      const sort = +u.searchParams.get('sort') || 0;
+      const rows = db.prepare(`SELECT * FROM photos WHERE player_id=? AND accessibility=1
+        ORDER BY ${sort === 1 ? 'cheer_count DESC,' : ''} id DESC LIMIT ? OFFSET ?`)
+        .all(+mm2[1], take, skip);
+      return json(res, 200, rows.map(imagesPlayerDTO));
+    }
+    if ((mm2 = /^\/api\/images\/v3\/feed\/player\/(\d+)$/.exec(p)) && m === 'GET') {
+      const { skip, take } = pageOf(u);
+      const rows = db.prepare(`SELECT * FROM photos WHERE accessibility=1 AND
+        (player_id=? OR tagged_ids LIKE ?) ORDER BY id DESC LIMIT ? OFFSET ?`)
+        .all(+mm2[1], `%${+mm2[1]}%`, take, skip)
+        .filter(r => r.player_id === +mm2[1] || JSON.parse(r.tagged_ids || '[]').includes(+mm2[1]));
+      return json(res, 200, rows.map(imagesPlayerDTO));
+    }
+    if (p === '/api/images/v1/slideshow' && m === 'GET') {
+      const asked = +u.searchParams.get('take');
+      const take = asked > 0 ? Math.min(asked, 100) : 10;
+      const rows = db.prepare(`SELECT * FROM photos WHERE accessibility=1 AND type=1
+        ORDER BY id DESC LIMIT ?`).all(take);
+      return json(res, 200, { Images: rows.map(r => ({ SavedImageId: r.id,
+          ImageName: r.image_name, url: photoUrl(r), PlayerId: r.player_id,
+          username: getAccount(r.player_id)?.username ?? null, RoomId: r.room_id,
+          roomName: r.room_id ? (db.prepare('SELECT name FROM rooms WHERE id=?').get(r.room_id)?.name ?? null) : null,
+          CreatedAt: r.created_at, CheerCount: r.cheer_count, Description: r.description })),
+        ValidTill: new Date(Date.now() + 2 * 60 * 1000).toISOString() });
+    }
+    if (p === '/api/images/v5/bulk' && m === 'GET') {
+      const callerId = authedId(req, u);
+      const ids = u.searchParams.getAll('ids').flatMap(s => s.split(','))
+        .map(s => parseInt(s.trim(), 10)).filter(Number.isInteger);
+      const out = [];
+      for (const pid of ids) { const r = getPhotoById(pid);
+        if (r && canSeePhoto(r, callerId)) out.push(savedImageDTO(r)); }
+      return json(res, 200, out);
+    }
+    if (p === '/api/images/v6' && m === 'GET') {
+      const name = u.searchParams.get('name') || '';
+      if (!name) return json(res, 400, { error: 'name is required' });
+      const r = getPhotoByName(name);
+      if (!r || !canSeePhoto(r, authedId(req, u))) return json(res, 404, { error: 'not found' });
+      return json(res, 200, imageMetadataDTO(r));
+    }
+    if ((mm2 = /^\/api\/images\/v6\/(\d+)$/.exec(p)) && m === 'GET') {
+      const r = getPhotoById(+mm2[1]);
+      if (!r || !canSeePhoto(r, authedId(req, u))) return json(res, 404, { error: 'not found' });
+      return json(res, 200, imageMetadataDTO(r));
+    }
+    if (p === '/api/images/v1/cheer' && m === 'POST') {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      const b = await body(req);
+      if (typeof b.SavedImageId === 'number' && getPhotoById(b.SavedImageId)) {
+        if (b.Cheer === true) db.prepare('INSERT OR IGNORE INTO photo_cheers VALUES(?,?)').run(id, b.SavedImageId);
+        else db.prepare('DELETE FROM photo_cheers WHERE account_id=? AND photo_id=?').run(id, b.SavedImageId);
+        db.prepare(`UPDATE photos SET cheer_count=(SELECT COUNT(*) FROM photo_cheers WHERE photo_id=?)
+          WHERE id=?`).run(b.SavedImageId, b.SavedImageId);
+      }
+      return json(res, 200, { success: true });
+    }
+    if (p === '/api/images/v5/cheered/bulk' && (m === 'GET' || m === 'POST')) {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      const rawIds = [...u.searchParams.getAll('id')];
+      if (m === 'POST') { const raw = await readBody(req);
+        for (const [k, v] of new URLSearchParams(raw)) if (k.toLowerCase() === 'id') rawIds.push(v);
+        if (!rawIds.length) try { const j = JSON.parse(raw);
+          for (const v of [].concat(j.id ?? j.ids ?? [])) rawIds.push(String(v)); } catch { /* form only */ } }
+      const ids = rawIds.flatMap(s => String(s).split(','))
+        .map(s => parseInt(s.trim(), 10)).filter(Number.isInteger);
+      const cheered = new Set(db.prepare('SELECT photo_id FROM photo_cheers WHERE account_id=?')
+        .all(id).map(r => r.photo_id));
+      return json(res, 200, ids.map(pid => ({ SavedImageId: pid, IsCheered: cheered.has(pid) })));
+    }
+    if (p === '/api/images/v1/modifyaccessibility' && m === 'POST') {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      const b = await body(req);
+      const toNum = v => { const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
+        return Number.isInteger(n) ? n : undefined; };
+      const acc = toNum(b.Accessibility) ?? toNum(b.accessibility) ??
+        (b.isPublic === true || b.IsPublic === true ? 1
+          : b.isPublic === false || b.IsPublic === false ? 0 : visToAcc(b.visibility));
+      const pid = toNum(b.SavedImageId) ?? toNum(b.savedImageId) ?? toNum(b.Id) ?? toNum(b.id);
+      const image = pid !== undefined ? getPhotoById(pid)
+        : (b.ImageName || b.imageName) ? getPhotoByName(b.ImageName || b.imageName) : null;
+      if (acc === undefined || acc < 0 || acc > 2 || (!pid && !b.ImageName && !b.imageName))
+        return json(res, 400, { error: 'SavedImageId and Accessibility are required' });
+      if (!image) return json(res, 404, { error: 'not found' });
+      if (image.player_id !== id) return json(res, 403, { error: 'Not your photo' });
+      db.prepare('UPDATE photos SET accessibility=? WHERE id=?').run(acc, image.id);
+      return json(res, 200, savedImageDTO(getPhotoById(image.id)));
+    }
+    if (p === '/api/players/v1/playerPhotoTaggingSetting' && (m === 'GET' || m === 'PUT')) {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      const read = () => { const r = db.prepare(
+          "SELECT value FROM player_settings WHERE account_id=? AND key='playerPhotoTaggingSetting'").get(id);
+        const n = parseInt(r?.value ?? '', 10); return Number.isNaN(n) ? 0 : n; };
+      if (m === 'GET') return json(res, 200, read());
+      const b = await body(req);
+      const raw = b.Setting ?? b.setting;
+      const setting = typeof raw === 'number' ? Math.trunc(raw)
+        : typeof raw === 'string' && raw.trim() !== '' ? parseInt(raw, 10) : NaN;
+      if (!Number.isInteger(setting)) return json(res, 200, read()); // no-op, like CF
+      db.prepare(`INSERT INTO player_settings VALUES(?, 'playerPhotoTaggingSetting', ?)
+        ON CONFLICT(account_id, key) DO UPDATE SET value=excluded.value`).run(id, String(setting));
+      return json(res, 200, setting);
+    }
+    if ((mm2 = /^\/api\/social\/v1\/photos\/player\/(\d+)$/.exec(p)) && m === 'GET') {
+      const playerId = +mm2[1]; const callerId = authedId(req, u);
+      const { skip } = pageOf(u);
+      const take = Math.min(100, Math.max(1, +u.searchParams.get('take') || 50));
+      const rows = db.prepare('SELECT * FROM photos WHERE player_id=? ORDER BY id DESC LIMIT ? OFFSET ?')
+        .all(playerId, take, skip).filter(r => canSeePhoto(r, callerId));
+      return json(res, 200, { photos: rows.map(socialPhotoDTO), total: rows.length });
+    }
+    if ((mm2 = /^\/api\/social\/v1\/photos\/(\d+)$/.exec(p)) && m === 'PATCH') {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      const b = await body(req);
+      const acc = visToAcc(b.visibility);
+      if (acc < 0) return json(res, 400, { error: 'visibility must be public, friends, or private' });
+      const image = getPhotoById(+mm2[1]);
+      if (!image) return json(res, 404, { error: 'not found' });
+      if (image.player_id !== id) return json(res, 403, { error: 'Not your photo' });
+      db.prepare('UPDATE photos SET accessibility=? WHERE id=?').run(acc, image.id);
+      return json(res, 200, socialPhotoDTO(getPhotoById(image.id)));
+    }
+    if (p === '/api/social/v1/photos/publish' && m === 'POST') {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      const b = await body(req);
+      const acc = visToAcc(b.visibility);
+      if (!b.imageName || acc < 0)
+        return json(res, 400, { error: 'imageName and visibility are required' });
+      const image = getPhotoByName(String(b.imageName));
+      if (!image) return json(res, 404, { error: 'not found' });
+      if (image.player_id !== id) return json(res, 403, { error: 'Not your photo' });
+      db.prepare('UPDATE photos SET accessibility=?, room_id=?, description=? WHERE id=?')
+        .run(acc, b.roomId === undefined ? image.room_id : (b.roomId ?? null),
+          b.description === undefined ? image.description
+            : (b.description === null ? null : String(b.description).slice(0, 2000)), image.id);
+      return json(res, 200, socialPhotoDTO(getPhotoById(image.id)));
+    }
+    if (p === '/api/social/v1/photos/feed' && m === 'GET') {
+      const callerId = authedId(req, u);
+      const { skip } = pageOf(u);
+      const take = Math.min(100, Math.max(1, +u.searchParams.get('take') || 50));
+      const rows = db.prepare(`SELECT * FROM photos WHERE accessibility=1
+        ${callerId !== null ? 'OR player_id=?' : ''} ORDER BY id DESC LIMIT ? OFFSET ?`)
+        .all(...(callerId !== null ? [callerId, take, skip] : [take, skip]));
+      return json(res, 200, { photos: rows.map(r => ({ ...socialPhotoDTO(r),
+        photographerId: r.player_id, username: getAccount(r.player_id)?.username ?? null })) });
+    }
+    // Byte serving stays CF/R2: redirect, never proxy/store bytes.
+    if (p.startsWith('/img/') && m === 'GET') {
+      const key = p.slice('/img/'.length);
+      if (!key || key.includes('..')) return json(res, 400, { error: 'bad image key' });
+      res.writeHead(302, { location: `${IMG_BASE_URL}/${key}`,
+        'access-control-allow-origin': '*' });
+      return res.end();
+    }
+
+    // ---- watch / videos catalog read ----
+    if (p === '/api/videos' && m === 'GET')
+      return json(res, 200, { videos: [...videoCatalog().values()] });
+    if (p === '/api/videos/lookup' && m === 'GET') {
+      const requestedUrl = u.searchParams.get('url') || '';
+      const vid = extractYouTubeId(requestedUrl);
+      const entry = vid ? videoCatalog().get(vid) : undefined;
+      return json(res, 200, { requestedUrl, video: entry || null });
+    }
+    if ((mm2 = /^\/api\/videos\/([^/]+)\/stream$/.exec(p)) && m === 'GET') {
+      const entry = videoCatalog().get(decodeURIComponent(mm2[1]));
+      if (!entry) return json(res, 404, { id: decodeURIComponent(mm2[1]), title: '', url: '' });
+      res.writeHead(302, { location: entry.url, 'access-control-allow-origin': '*' });
+      return res.end();
+    }
+    if ((mm2 = /^\/api\/videos\/([^/]+)$/.exec(p)) && m === 'GET') {
+      const entry = videoCatalog().get(decodeURIComponent(mm2[1]));
+      if (!entry) return json(res, 404, { id: decodeURIComponent(mm2[1]), title: '', url: '' });
+      return json(res, 200, entry);
+    }
+
+    // ---- matchmaking room-instance join stub ----
+    if (p.startsWith('/matchmake/') && m === 'POST') {
+      const id = authedId(req, u);
+      if (id === null) return json(res, 401, { error: 'auth required' });
+      const b = await body(req);
+      const joinMode = +(b.JoinMode ?? b.joinMode) || 0; // 2 = private
+      let mm3;
+      if (p === '/matchmake/dorm' || p === '/matchmake/none') {
+        if (p === '/matchmake/none') { const cur = currentInstanceOf(id);
+          if (cur) { joinInstance(cur, id); return matchmakeReply(res, p, b, u, 0, cur); } }
+        let dorm = db.prepare(`SELECT * FROM room_instances WHERE owner_id=? AND room_instance_type=2
+          ORDER BY id DESC LIMIT 1`).get(id);
+        if (!dorm) { const uname = getAccount(id)?.username;
+          dorm = createInstance({ roomId: 0, ownerId: id, isPrivate: 1, type: 2, maxCapacity: 4,
+            name: uname ? `@${uname}'s Dorm` : '@Dorm' }); }
+        joinInstance(dorm, id);
+        return matchmakeReply(res, p, b, u, 0, dorm);
+      }
+      if ((mm3 = /^\/matchmake\/(?:v2\/)?room\/([^/]+)(?:\/(\d+))?$/.exec(p))) {
+        const roomKey = decodeURIComponent(mm3[1]);
+        const room = /^\d+$/.test(roomKey)
+          ? db.prepare('SELECT * FROM rooms WHERE id=?').get(+roomKey)
+          : db.prepare('SELECT * FROM rooms WHERE name=? COLLATE NOCASE').get(roomKey);
+        if (!room) return matchmakeReply(res, p, b, u, 20, null); // NoSuchRoom
+        if (room.accessibility === 0 && room.creator_id !== id)
+          return matchmakeReply(res, p, b, u, 25, null); // RoomIsPrivate
+        const subRoomId = +(mm3[2] || 1);
+        let instance = null;
+        if (joinMode !== 2) {
+          const candidates = db.prepare(`SELECT * FROM room_instances WHERE room_id=? AND sub_room_id=?
+            AND is_private=0 AND join_disabled=0 ORDER BY id`).all(room.id, subRoomId);
+          instance = candidates.find(c => instanceMembers(c.id).length < c.max_capacity) || null;
+        }
+        if (!instance) instance = createInstance({ roomId: room.id, subRoomId, ownerId: id,
+          name: room.name.startsWith('^') || room.name.startsWith('@') ? room.name : `^${room.name}`,
+          isPrivate: joinMode === 2 ? 1 : 0, type: joinMode === 2 ? 1 : 0 });
+        joinInstance(instance, id);
+        return matchmakeReply(res, p, b, u, 0, instance);
+      }
+      if ((mm3 = /^\/matchmake\/instance\/(\d+)$/.exec(p))) {
+        const instance = getInstance(+mm3[1]);
+        if (!instance) return matchmakeReply(res, p, b, u, 20, null);
+        const members = instanceMembers(instance.id);
+        if (instance.is_private && instance.owner_id !== id && !members.includes(id))
+          return matchmakeReply(res, p, b, u, 26, null); // RoomInstanceIsPrivate
+        if (instance.join_disabled) return matchmakeReply(res, p, b, u, 22, null);
+        if (members.length >= instance.max_capacity && !members.includes(id))
+          return matchmakeReply(res, p, b, u, 3, null); // InsufficientSpace
+        joinInstance(instance, id);
+        return matchmakeReply(res, p, b, u, 0, instance);
+      }
+      if ((mm3 = /^\/matchmake\/(?:v2\/)?player\/(\d+)$/.exec(p))) {
+        const target = currentInstanceOf(+mm3[1]);
+        if (!target) return matchmakeReply(res, p, b, u, 2, null); // PlayerNotOnline
+        if (target.is_private && target.owner_id !== id)
+          return matchmakeReply(res, p, b, u, 26, null);
+        joinInstance(target, id);
+        return matchmakeReply(res, p, b, u, 0, target);
+      }
+      return json(res, 404, { error: 'not found' });
+    }
+    if ((mm2 = /^\/room\/(\d+)\/instances$/.exec(p)) && m === 'GET') {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      const room = db.prepare('SELECT * FROM rooms WHERE id=?').get(+mm2[1]);
+      if (!room) return json(res, 404, { error: 'no such room' });
+      if (room.creator_id !== id) return json(res, 403, { error: 'not your room' });
+      return json(res, 200, db.prepare('SELECT * FROM room_instances WHERE room_id=? ORDER BY id')
+        .all(room.id).map(r => ({ roomInstanceId: r.id, roomId: r.room_id,
+          subRoomId: r.sub_room_id,
+          isFull: instanceMembers(r.id).length >= r.max_capacity,
+          createdAt: r.created_at, playerIds: instanceMembers(r.id) })));
+    }
+    if ((mm2 = /^\/roominstance\/(\d+)\/(reportjoinresult|inprogress|markprivate)$/.exec(p)) &&
+        (m === 'POST' || m === 'PUT')) {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      const instance = getInstance(+mm2[1]);
+      if (!instance) return json(res, 404, { error: 'no such instance' });
+      const members = instanceMembers(instance.id);
+      if (instance.owner_id !== id && !members.includes(id))
+        return json(res, 403, { error: 'not in this instance' });
+      const b = await body(req);
+      if (mm2[2] === 'inprogress')
+        db.prepare('UPDATE room_instances SET is_in_progress=? WHERE id=?')
+          .run(b.isInProgress === false || b.inProgress === false ? 0 : 1, instance.id);
+      if (mm2[2] === 'markprivate')
+        db.prepare('UPDATE room_instances SET is_private=1 WHERE id=?').run(instance.id);
+      return json(res, 200, { success: true, roomInstance: instanceDTO(getInstance(instance.id)) });
+    }
+    if (p === '/player/connection-info' && m === 'GET') {
+      const claims = authedClaims(req, u);
+      if (claims === null) return json(res, 401, { error: 'auth required' });
+      const inst = currentInstanceOf(claims.id) ||
+        (+u.searchParams.get('roomInstanceId') ? getInstance(+u.searchParams.get('roomInstanceId')) : null);
+      // Relay/Photon credentials are not issued by the VM yet: nulls
+      // in the CF envelope rather than fake app ids/tokens.
+      return json(res, 200, { success: true, error: '', value: {
+        photonAuthToken: null, photonRealtimeAppId: null, photonVoiceAppId: null,
+        photonChatAppId: null, photonRegion: PHOTON_REGION,
+        photonRoomId: inst ? inst.photon_room_id : '',
+        voiceConnectionInfo: null, voiceServerId: null, experiments: null } });
+    }
+    if (p === '/relay/tachyon' || p === '/tachyon' || p === '/tachyon/shard')
+      return json(res, 503, { success: false, error: 'relay_not_on_vm',
+        message: 'Tachyon relay stays on its CF/hosted route; VM matchmaking only allocates instances.' });
+
+    // ---- store: catalog reads local, money fail-closed to CF ----
+    if ((mm2 = /^\/api\/storefronts\/v3\/(?:giftdropstore\/)?([^/]+)$/.exec(p)) && m === 'GET') {
+      const items = storeItems();
+      const { skip, take } = pageOf(u);
+      const sliced = u.searchParams.has('take') || u.searchParams.has('skip')
+        ? items.slice(skip, skip + take) : items;
+      return json(res, 200, { StorefrontId: mm2[1], StoreItems: sliced, items: sliced });
+    }
+    if (p === '/api/storefronts/v1/purchasableitems' && m === 'POST') {
+      const b = await body(req);
+      const purchasableIds = Array.isArray(b.PurchasableItemIds) ? b.PurchasableItemIds : [];
+      const giftDropIds = Array.isArray(b.GiftDropIds) ? b.GiftDropIds : [];
+      if (purchasableIds.length && giftDropIds.length)
+        return json(res, 400, { error: 'Only one item id list may be populated per request' });
+      const byGift = giftDropIds.length > 0;
+      const items = storeItems();
+      return json(res, 200, (byGift ? giftDropIds : purchasableIds).map(want =>
+        items.find(it => (byGift ? it.GiftDrop?.GiftDropId : it.PurchasableItemId) === want ||
+          String(it.id) === String(want)) ||
+        { PurchasableItemId: byGift ? 0 : want, GiftDrop: { GiftDropId: byGift ? want : 0 } }));
+    }
+    if (/^\/api\/storefronts\/v4\/balance\/[^/]+$/.test(p) && m === 'GET') {
+      if (authedId(req, u) === null) return json(res, 401, { error: 'auth required' });
+      return econProxy(req, res, p, '');
+    }
+    if (((p === '/api/storefronts/v2/buyItem' || p === '/api/items/bulkpurchase' ||
+          p === '/api/storefronts/v3/buyInvention' || p === '/api/CampusCard/v1/PurchaseWithTokens') && m === 'POST') ||
+        (p === '/api/storefronts/v2/buyInvention' && m === 'GET')) {
+      if (authedId(req, u) === null) return json(res, 401, { error: 'auth required' });
+      return econProxy(req, res, p, m === 'GET' ? '' : await readBody(req));
     }
 
     json(res, 404, { error: 'not found' });

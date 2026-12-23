@@ -98,3 +98,30 @@ online=500; `/rooms` 100 rooms x100 concurrent 388ms wall; WS 500/500
 connected, 1,000 msgs into 50x10-member threads = 10,000/10,000 frames
 in 520ms (was ~2,500 in 3s), 10 msgs into a 500-member thread =
 5,000/5,000 frames in 137ms; RSS ~115MB.
+
+## Data sync from Cloudflare D1/KV (lane A, not prod-run)
+`sync.mjs` (export/import/verify/export-postgres/inspect) migrates the
+vm-server parity surface from a D1 export + KV dump into this SQLite DB:
+accounts (+full blob, PBKDF2 hashes wrapped for dual-verify), rooms,
+chat, wishlist, announcements, photos metadata (`image`/
+`image_interaction`/`flux_photo_visibility`), store (`catalog` +
+`store_items`), player settings. Login dual-verifies imported PBKDF2
+hashes and rehashes to scrypt on first success — no password reset.
+Full mapping, risks and cutover runbook: `SYNC-PLAN.md`. Tests:
+`npm test` (server parity + `sync.test.mjs`, incl. synthetic-fixture
+login proof). Not run against prod; Cloudflare remains DB-of-record
+until the shadow/cutover steps in the plan are done.
+
+## Replication (outbox)
+
+Durable writes enqueue transactional-outbox events (`replication.mjs`); `/replication/*` endpoints are relay-only and need `REPL_TOKEN` set (unset = disabled). Econ/balance, credentials, sessions and presence never replicate. Design + Cloudflare-side spec: [CF-REPLICATION.md](CF-REPLICATION.md). Tests: `npm test` (server parity + `sync.test.mjs` + `replication.test.mjs`).
+
+## Parity Lane C 2026-12-23 (branch feat/vm-parity-lane-c)
+Photos metadata CRUD+visibility (bytes stay CF/R2, multipart → 415),
+Watch `/api/videos*` catalog, matchmaking room-instance join stub
+(CF envelopes/error codes; relay not on VM, 503), storefront catalog
+reads + balance/purchase fail-closed to CF (`CF_ECON_BASE` proxy or
+503, VM never spends), CF HS256 JWT compat (`JWT_SECRET` env;
+`/connect/token` mints CF-shaped JWTs), heartbeat/client-commands
+auth-gated. Full route list + still-missing: `PARITY.md`.
+Tests 12/12. Load test mints CF JWTs when `JWT_SECRET` is set.
