@@ -1,0 +1,10 @@
+== login fluxrec8986
+tapbig d0 continue|next => 777 513
+tapword t1 y continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|accept|agree|allow|got.?it|skip|later|not now|dismiss|rooms => 568 295
+tapword t2 y continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|accept|agree|allow|got.?it|skip|later|not now|dismiss|rooms => 568 295
+tapword t3 y continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|accept|agree|allow|got.?it|skip|later|not now|dismiss|rooms => 568 295
+tapword t4 y continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|accept|agree|allow|got.?it|skip|later|not now|dismiss|rooms => 568 295
+tapword t5 y continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|accept|agree|allow|got.?it|skip|later|not now|dismiss|rooms => 568 295
+tapword t6 y continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|accept|agree|allow|got.?it|skip|later|not now|dismiss|rooms => 568 295
+tapword t7 y continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|accept|agree|allow|got.?it|skip|later|not now|dismiss|rooms => 568 295
+tapword t8 y continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|accept|agree|allow|got.?it|skip|later|not now|dismiss|rooms => 568 295
