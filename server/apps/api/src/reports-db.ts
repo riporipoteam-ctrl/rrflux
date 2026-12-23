@@ -173,7 +173,12 @@ export interface NewReport {
 }
 
 /** Lazy columns for report kinds beyond player/event/invention/item/chat. */
+// Memoized per DB binding per isolate (WeakSet, as wishlist-db does): these
+// ALTERs ran on EVERY report create and admin report read — 3 serial D1
+// round-trips per call for columns that exist after the first success.
+const reportColumnsEnsured = new WeakSet<object>()
 export async function ensureReportColumns(db: D1Database): Promise<void> {
+	if (reportColumnsEnsured.has(db)) return
 	for (const ddl of [
 		'ALTER TABLE report ADD COLUMN report_kind TEXT',
 		'ALTER TABLE report ADD COLUMN target_id TEXT',
@@ -181,6 +186,7 @@ export async function ensureReportColumns(db: D1Database): Promise<void> {
 	]) {
 		await db.prepare(ddl).run().catch(() => undefined)
 	}
+	reportColumnsEnsured.add(db)
 }
 
 function deriveKind(input: NewReport): string {

@@ -1,0 +1,15 @@
+# Railway: Free plan $5/mo usage, no card (docs.railway.com/pricing/free-plan,
+# checked 2026-12-23). Free services SLEEP when idle + 0.5GB RAM cap ->
+# WS/long-poll drop on sleep, first hit wakes. Trial month: 1GB, no sleep.
+# Deploy: New Project -> Deploy from GitHub repo -> root dir vm-server.
+# Add a Volume mounted at /data or SQLite resets on every deploy.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+# PORT is injected by Railway; server.mjs reads process.env.PORT.

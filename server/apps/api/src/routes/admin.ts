@@ -178,7 +178,18 @@ async function requireVolunteerMod(c: Context<App>) {
 	if (a && (a.isVolunteerModerator === true || OWNER_USERNAMES.has(a.username.toLowerCase()))) return a
 	return null
 }
-async function ensureBanProposals(db: D1Database) {
+// Memoized per isolate: this CREATE ran on every ban-proposal route hit.
+let banProposalsEnsured: Promise<void> | null = null
+function ensureBanProposals(db: D1Database): Promise<void> {
+	if (!banProposalsEnsured) {
+		banProposalsEnsured = createBanProposalsTable(db).catch((e) => {
+			banProposalsEnsured = null
+			throw e
+		})
+	}
+	return banProposalsEnsured
+}
+async function createBanProposalsTable(db: D1Database) {
 	await db.prepare(`CREATE TABLE IF NOT EXISTS ban_proposals (
 		id INTEGER PRIMARY KEY AUTOINCREMENT, proposer_id INTEGER NOT NULL,
 		target_id INTEGER NOT NULL, target_username TEXT NOT NULL, reason TEXT NOT NULL,
@@ -217,6 +228,15 @@ const MAX_TOKEN_GRANT = 1_000_000
 const MAX_ANNOUNCEMENT_IMAGE_BYTES = 4 * 1024 * 1024
 
 const HUB_INSTANCE = 'global'
+
+// /players/online isolate cache (15s). RipoBot's status updater samples this
+// endpoint 12 times per 30s cycle (a Dec 20 D1-replica-flap workaround); the
+// handler reads first-primary now, so repeat samples inside a cycle only
+// re-scan presence/accounts/rooms. Serving the same body for 15s collapses
+// that to ~2 scans per isolate per cycle. Skipped under vitest, where tests
+// mutate presence between identical calls (same guard as api.app's cache).
+const ONLINE_CACHE_MS = 15_000
+let onlineCache: { at: number; body: string } | null = null
 
 /** Tell an online player their ban was lifted so the client clears the ban
  *  screen/state immediately — no game restart needed. Mirror of pushAdminBan
@@ -1276,6 +1296,15 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			const denied = await requireAdminKey(c)
 			if (denied) return denied
+			const cacheable =
+				String((c.env as { ENVIRONMENT?: string }).ENVIRONMENT ?? '').toLowerCase() !==
+				'vitest'
+			if (cacheable && onlineCache && Date.now() - onlineCache.at < ONLINE_CACHE_MS) {
+				return c.body(onlineCache.body, 200, {
+					'Content-Type': 'application/json',
+					'Cache-Control': 'private, max-age=15',
+				})
+			}
 			const now = Math.floor(Date.now() / 1000)
 			// D1 read replicas flap on presence: the same query alternated
 			// count 1/0/1 within seconds while a player was in game, so
@@ -1317,7 +1346,12 @@ export const adminRoutes = new Hono<App>({ strict: false })
 					roomId,
 				}
 			})
-			return c.json({ success: true as const, count: players.length, players })
+			const body = JSON.stringify({ success: true as const, count: players.length, players })
+			if (cacheable) onlineCache = { at: Date.now(), body }
+			return c.body(body, 200, {
+				'Content-Type': 'application/json',
+				'Cache-Control': 'private, max-age=15',
+			})
 		}
 	)
 
@@ -2200,13 +2234,13 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		try {
 			const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 			if (targetAccountIds) {
-				// Instant per-player push; hub queues for offline targets.
-				const results = await Promise.allSettled(
-					targetAccountIds.map((accountId) =>
-						hub.notifyPlayer(accountId, NotificationType.AnnouncementUpdate, { ...payload })
-					)
+				// Instant per-player push, one batched hub RPC; hub queues for offline targets.
+				const result = await hub.notifyPlayers(
+					targetAccountIds,
+					NotificationType.AnnouncementUpdate,
+					{ ...payload }
 				)
-				delivered = results.filter((r) => r.status === 'fulfilled').length
+				delivered = result.delivered + result.queued
 			} else {
 				const result = await hub.broadcast(NotificationType.AnnouncementUpdate, { ...payload })
 				delivered = result.delivered
@@ -2249,13 +2283,9 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		try {
 			const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 			if (removed.targetAccountIds) {
-				await Promise.allSettled(
-					removed.targetAccountIds.map((accountId) =>
-						hub.notifyPlayer(accountId, NotificationType.AnnouncementDelete, {
-							AnnouncementId: clientAnnouncementId(removed.announcementId),
-						})
-					)
-				)
+				await hub.notifyPlayers(removed.targetAccountIds, NotificationType.AnnouncementDelete, {
+					AnnouncementId: clientAnnouncementId(removed.announcementId),
+				})
 			} else {
 				await hub.broadcast(NotificationType.AnnouncementDelete, {
 					AnnouncementId: clientAnnouncementId(removed.announcementId),
@@ -2459,7 +2489,10 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		const id = await authedId(c).catch(() => null)
 		if (id === null) return c.json({ success: false as const, error: 'unauthorized' }, 401)
 		const commands = await pollClientCommands(c.env.DB, id)
-		return c.json({ success: true as const, commands })
+		// Idle poll cadence hint for the plugin (clamped client-side to
+		// 30-600s): lets quota pressure be eased without a plugin update.
+		// Older plugins ignore the extra field.
+		return c.json({ success: true as const, commands, pollAfterSeconds: 120 })
 	})
 	// Screenshot sink: { image: "<base64 jpeg>" } from the caller's client,
 	// stored as their latest spectate still (read via troll/spectate).

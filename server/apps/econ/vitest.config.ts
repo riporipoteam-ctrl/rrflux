@@ -45,6 +45,10 @@ export default defineConfig({
 									this.frames.push({ accountId, notificationType, payload })
 									return { delivered: 0, queued: true }
 								}
+								async notifyPlayers(playerIds, notificationType, payload) {
+									for (const accountId of playerIds) this.frames.push({ accountId, notificationType, payload })
+									return { delivered: 0, queued: playerIds.length }
+								}
 								async broadcast() { return { delivered: 0 } }
 								async failNextGiftNotificationOnce() { this.failNextGiftNotification = true }
 								/** Everything pushed since the last call, then forget it. */

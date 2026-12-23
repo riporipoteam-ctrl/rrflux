@@ -1,0 +1,5 @@
+{
+  "storeItems": [{ "id": "example-item", "name": "Example Item", "priceTokens": 100 }],
+  "announcements": [{ "AnnouncementId": 1, "Title": "Welcome", "Body": "Flux Rec is out now" }],
+  "rooms": [{ "name": "RecCenter", "description": "The lobby", "creatorId": 0, "visits": 0 }]
+}

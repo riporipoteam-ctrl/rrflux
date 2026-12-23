@@ -1,7 +1,8 @@
 /**
  * Owner -> client command channel (troll page fly / Maker Pen / freeze /
  * screenshot / takeover-nudge). The target's own client plugin polls
- * GET /api/client-commands/poll every 30s (5s while owner-active) and applies commands addressed to
+ * GET /api/client-commands/poll every 120s idle (5s while owner-active,
+ * server-tunable via the pollAfterSeconds response field) and applies commands addressed to
  * it (game/plugin-src/Patches/TrollClientPatch.cs); there is no server lever
  * for these effects, so the queue is the whole mechanism.
  *

@@ -28,9 +28,11 @@
 //    injection into the game's own control scheme); delta movement is.
 //
 // Command channel: this client polls GET {api}/api/client-commands/poll
-// every 30s while signed in (one in flight at a time; 5s for 2 min after a
-// command lands, exponential backoff to 5 min on HTTP failure/429 so a
-// Workers-quota outage is not hammered) and applies any commands addressed to it
+// every 120s while signed in (one in flight at a time; 5s for 2 min after a
+// command lands, exponential backoff to 10 min on HTTP failure/429 so a
+// Workers-quota outage is not hammered; the server can retune the idle
+// interval per response via pollAfterSeconds, clamped 30-600s) and applies
+// any commands addressed to it
 // (fly_on/off, makerpen_on/off, freeze/unfreeze, screenshot,
 // move {dx,dy,dz,yaw}). The server side of that channel (queue + owner
 // enqueue + screenshot sink) must exist for remote use; without it the
@@ -58,9 +60,19 @@ internal static class TrollClientPatch
     private static bool _frozenAtSet;
     private static bool _loggedHide, _loggedLimitedHide, _loggedDailyClick;
     private static bool _pollInFlight;
-    // Workers free quota: at 10s this poll alone was 360 req/player/hour.
-    // 30s idle = 120/hr; owner-active window keeps commands snappy.
-    private static float _pollInterval = 30f;
+    // Workers free quota: at 10s this poll alone was 360 req/player/hour,
+    // at 30s still 120/hr. 120s idle = 30/hr; the owner-active window
+    // (5s for 2 min after a command lands) keeps commands snappy exactly
+    // when someone is sending them, at negligible total cost.
+    private static float _pollInterval = 120f;
+    private static float _serverPollSeconds; // 0 = server has not said
+
+    private static float IdlePollSeconds()
+    {
+        float configured = Plugin.CommandPollIntervalSeconds?.Value ?? 120;
+        float wanted = _serverPollSeconds > 0f ? _serverPollSeconds : configured;
+        return Math.Max(30f, Math.Min(600f, wanted));
+    }
     private static float _pollFastUntil;
     // Cached hidden targets + rig. A cached target is re-hidden with a cheap
     // activeSelf check, so pooled profile/tab UI that reactivates on reopen
@@ -144,7 +156,7 @@ internal static class TrollClientPatch
             _nextSlowScan = now + 10f;
             HideReportCardScan();
         }
-        if (now >= _nextPoll) { _nextPoll = now + _pollInterval + UnityEngine.Random.Range(0f, 5f); PollCommands(); }
+        if (now >= _nextPoll) { _nextPoll = now + _pollInterval + UnityEngine.Random.Range(0f, 15f); PollCommands(); }
         if (Frozen) FreezeTick();
     }
 
@@ -429,6 +441,7 @@ internal static class TrollClientPatch
     // ---- command channel ------------------------------------------------------
     private static readonly Regex ActionRx = new Regex("\"action\"\\s*:\\s*\"([a-z_]+)\"");
     private static readonly Regex NumRx = new Regex("\"(dx|dy|dz|yaw)\"\\s*:\\s*(-?[0-9.]+)");
+    private static readonly Regex PollAfterRx = new Regex("\"pollAfterSeconds\"\\s*:\\s*([0-9.]+)");
 
     private static void PollCommands()
     {
@@ -440,13 +453,20 @@ internal static class TrollClientPatch
             _pollInFlight = false;
             if (code != 200 || string.IsNullOrEmpty(text))
             {
-                // Back off (30s -> 60 -> 120 -> 240 -> 300 cap): a 429/quota
+                // Back off (idle -> x2 -> ... -> 600 cap): a 429/quota
                 // outage must not be retried at full rate by every client.
-                _pollInterval = Math.Min(300f, Math.Max(30f, _pollInterval * 2f));
+                _pollInterval = Math.Min(600f, Math.Max(IdlePollSeconds(), _pollInterval * 2f));
                 _nextPoll = Math.Max(_nextPoll, Time.realtimeSinceStartup + _pollInterval);
                 return;
             }
-            _pollInterval = Time.realtimeSinceStartup < _pollFastUntil ? 5f : 30f;
+            // Server-tunable idle interval (lets quota pressure be eased
+            // without a plugin update); absent on older servers.
+            var hint = PollAfterRx.Match(text);
+            if (hint.Success && float.TryParse(hint.Groups[1].Value,
+                    System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var hinted))
+                _serverPollSeconds = hinted;
+            _pollInterval = Time.realtimeSinceStartup < _pollFastUntil ? 5f : IdlePollSeconds();
             // Fast path: the common empty poll skips both regex scans.
             if (text.IndexOf("\"action\"", StringComparison.Ordinal) < 0) return;
             // Owner is actively sending commands: poll fast for 2 minutes.

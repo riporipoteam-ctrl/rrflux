@@ -32,6 +32,10 @@ export default defineConfig({
 									this.sent.push({ playerId, notificationType, data })
 									return { delivered: 1, queued: false }
 								}
+								async notifyPlayers(playerIds, notificationType, data) {
+									for (const playerId of playerIds) this.sent.push({ playerId, notificationType, data })
+									return { delivered: playerIds.length, queued: 0 }
+								}
 								async broadcast() { return { delivered: 0 } }
 								async takeSent() {
 									const sent = this.sent

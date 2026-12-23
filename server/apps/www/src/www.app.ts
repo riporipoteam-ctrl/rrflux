@@ -134,6 +134,28 @@ const STAT_RANGES: Record<string, { seconds: number; bucketSeconds: number }> = 
 	'90d': { seconds: 90 * 86_400, bucketSeconds: 86_400 },
 }
 
+// Isolate caches for the public poll/bootstrap routes below. A status page,
+// Discord bot or open stats tab can poll these every few seconds; the data
+// moves at most every five minutes (match cron sample) or on deploy (config),
+// so a short isolate TTL cuts the per-hit D1 scan / Secrets Store reads to
+// ~1 per TTL per isolate. Skipped under vitest (tests mutate between calls).
+const pollCache = new Map<string, { at: number; body: string }>()
+function cachedPoll(c: Context<App>, key: string, ttlMs: number): Response | null {
+	if (String((c.env as { ENVIRONMENT?: string }).ENVIRONMENT ?? '').toLowerCase() === 'vitest')
+		return null
+	const hit = pollCache.get(key)
+	if (!hit || Date.now() - hit.at >= ttlMs) return null
+	return c.body(hit.body, 200, {
+		'Content-Type': 'application/json',
+		'Cache-Control': `public, max-age=${Math.floor(ttlMs / 1000)}, stale-while-revalidate=120`,
+	})
+}
+function storePoll(key: string, body: unknown): string {
+	const text = JSON.stringify(body)
+	pollCache.set(key, { at: Date.now(), body: text })
+	return text
+}
+
 const app = new Hono<App>()
 	.use(
 		'*',
@@ -155,9 +177,16 @@ const app = new Hono<App>()
 	// one build works for any operator. The site key is public (it ships in the widget
 	// markup either way); the secret never leaves the worker.
 	.get('/api/config', async (c) => {
+		// Bootstrap: first fetch of every SPA load, changes only on deploy.
+		// Isolate-cache per host (the Discord authorize URL embeds this host)
+		// so repeat loads skip the Secrets Store reads.
+		const cacheKey = `config:${new URL(c.req.url).host}`
+		const hit = cachedPoll(c, cacheKey, 300_000)
+		if (hit) return hit
 		c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
 		const [keys, discord] = await Promise.all([turnstileKeys(c.env), discordConfig(c.env)])
-		return c.json({
+		return c.body(
+			storePoll(cacheKey, {
 			signupEnabled: keys !== null,
 			turnstileSiteKey: keys?.siteKey ?? null,
 			// The benefits claim, on the same terms: open only when it's fully configured, and
@@ -176,7 +205,10 @@ const app = new Hono<App>()
 				cdn: cdnBase(c.env),
 				storage: storageBase(c.env),
 			},
-		})
+			}),
+			200,
+			{ 'Content-Type': 'application/json' }
+		)
 	})
 
 	// ---- Server status ------------------------------------------------------
@@ -190,14 +222,20 @@ const app = new Hono<App>()
 	// a field rather than off HTTP 200, and so a real health signal can replace the
 	// constant without changing the payload's shape.
 	.get('/server-status', withDefaultCors(), async (c) => {
+		const hit = cachedPoll(c, 'server-status', 30_000)
+		if (hit) return hit
 		c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
-		return c.json({
-			status: 'online',
+		return c.body(
+			storePoll('server-status', {
+				status: 'online',
 			// One presence row per account, expired rows excluded — see countOnlinePlayers.
 			// Players sitting in the lobby count as online, same as anywhere else we read
 			// presence.
-			players: await countOnlinePlayers(c.env.DB),
-		})
+				players: await countOnlinePlayers(c.env.DB),
+			}),
+			200,
+			{ 'Content-Type': 'application/json' }
+		)
 	})
 
 	// The history behind that head-count: the `online` series the `match` presence cron
@@ -213,6 +251,10 @@ const app = new Hono<App>()
 		const range = c.req.query('range') ?? '24h'
 		const window = STAT_RANGES[range]
 		if (!window) return c.json({ error: 'Unknown range.' }, 400)
+		// One sample lands every five minutes; a 60s isolate cache per range
+		// spares the window scan when a stats tab (or bot) polls faster.
+		const hit = cachedPoll(c, `stats:${range}`, 60_000)
+		if (hit) return hit
 
 		const now = Date.now()
 		const since = new Date(now - window.seconds * 1000)
@@ -224,8 +266,9 @@ const app = new Hono<App>()
 		// A new sample lands every five minutes, so a minute of browser cache costs nothing
 		// anyone can see and spares the scan when someone flips between ranges.
 		c.header('cache-control', 'public, max-age=60')
-		return c.json({
-			range,
+		return c.body(
+			storePoll(`stats:${range}`, {
+				range,
 			bucketSeconds: window.bucketSeconds,
 			// The window itself, so the chart's x-axis spans what was ASKED for rather than
 			// what came back — a server with three days of history shows three days of line.
@@ -234,8 +277,11 @@ const app = new Hono<App>()
 			online,
 			peak: buckets.reduce((max, b) => Math.max(max, b.peak), 0),
 			average: samples === 0 ? 0 : buckets.reduce((sum, b) => sum + b.sum, 0) / samples,
-			points: buckets.map((b) => ({ t: b.t, players: b.peak })),
-		})
+				points: buckets.map((b) => ({ t: b.t, players: b.peak })),
+			}),
+			200,
+			{ 'Content-Type': 'application/json' }
+		)
 	})
 
 	// ---- Public profile aggregate -------------------------------------------

@@ -507,6 +507,32 @@ export class NotificationsHub extends DurableObject<Env> {
 	 * {@link MAX_PENDING_PER_PLAYER}. Trimming is oldest-first and happens on the write, so
 	 * the bound holds no matter how the queue got long.
 	 */
+	/**
+	 * notifyPlayer to many players at once — the batch the chat/announcement
+	 * fan-outs need. One RPC round-trip for the whole thread instead of one per
+	 * member (each RPC is a Durable Object request), payload built once. Queued
+	 * semantics are notifyPlayer's: offline recipients get a pending row.
+	 * Returns how many recipients were reached live vs queued.
+	 */
+	async notifyPlayers(
+		playerIds: number[],
+		notificationType: string | number,
+		data?: Record<string, unknown>
+	): Promise<{ delivered: number; queued: number }> {
+		const payload = this.buildNotificationPayload(notificationType, data)
+		let delivered = 0
+		let queued = 0
+		for (const playerId of playerIds) {
+			if (this.deliverToPlayer(playerId, payload) === 0) {
+				this.queuePending(playerId, payload)
+				queued++
+			} else {
+				delivered++
+			}
+		}
+		return { delivered, queued }
+	}
+
 	private queuePending(playerId: number, payload: string): void {
 		this.ctx.storage.sql.exec(
 			'INSERT INTO pending (playerId, payload) VALUES (?, ?)',

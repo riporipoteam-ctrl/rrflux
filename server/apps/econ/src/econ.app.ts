@@ -6509,8 +6509,8 @@ const app = new Hono<App>({ strict: false })
 							if (!room) return
 							const audience = new Set([id, ...await getPlayerIdsInRoom(c.env.DB, roomId)])
 							if (creatorId !== null) audience.add(creatorId)
-							await Promise.all([...audience].map(playerId => c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
-								.notifyPlayer(playerId, NotificationType.SubscriptionUpdateRoom, { ...room })))
+							await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+							.notifyPlayers([...audience], NotificationType.SubscriptionUpdateRoom, { ...room })
 						} catch { logger.warn('Room Boost committed but room notification failed', { roomId }) }
 					})())
 				}

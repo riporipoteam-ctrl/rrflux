@@ -187,6 +187,7 @@ export async function claimChallengeGift(
 }
 
 /** Schema DDL (mirror of migrations/0026_challenge_token_claim.sql) — also builds the table in tests. */
+const challengeClaimEnsured = new WeakSet<object>()
 export const CHALLENGE_TOKEN_CLAIM_SCHEMA_DDL: string[] = [
 	`CREATE TABLE IF NOT EXISTS challenge_token_claim (
 		account_id INTEGER NOT NULL,
@@ -214,8 +215,12 @@ export async function claimChallengeTokens(
 ): Promise<boolean> {
 	// Lazy DDL: prod D1 schema drifts from migrations (Dec 12 fluxsocial 500s),
 	// and the caller swallows claim errors — a missing table would silently
-	// never pay. Creating it here makes the payout self-healing.
-	for (const ddl of CHALLENGE_TOKEN_CLAIM_SCHEMA_DDL) await db.prepare(ddl).run()
+	// never pay. Creating it here makes the payout self-healing. Memoized per
+	// DB binding per isolate so repeat claims skip the DDL round-trip.
+	if (!challengeClaimEnsured.has(db)) {
+		for (const ddl of CHALLENGE_TOKEN_CLAIM_SCHEMA_DDL) await db.prepare(ddl).run()
+		challengeClaimEnsured.add(db)
+	}
 	const row = await db
 		.prepare(
 			`INSERT INTO challenge_token_claim (account_id, challenge_map_id, challenge_id, tokens, granted_at)

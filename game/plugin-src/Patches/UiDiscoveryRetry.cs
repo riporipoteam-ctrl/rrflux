@@ -136,6 +136,7 @@ internal static class UiDiscoveryRetry
             try { FluxThemes.Tick(); } catch (Exception e) { Plugin.Log.LogDebug($"[THEME] tick failed: {e.Message}"); }
             try { OwnerTools.Tick(); } catch (Exception e) { Plugin.Log.LogDebug($"[OWNER] tick failed: {e.Message}"); }
             try { TrollClientPatch.Tick(); } catch (Exception e) { Plugin.Log.LogDebug($"[TROLL] tick failed: {e.Message}"); }
+            try { RequestBudgetPatch.Tick(); } catch (Exception e) { Plugin.Log.LogDebug($"[BUDGET] tick failed: {e.Message}"); }
             try
             {
                 if (Time.realtimeSinceStartup < _nextRun)

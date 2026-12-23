@@ -68,6 +68,10 @@ export default defineConfig({
 									this.sent.push({ playerIds, ephemeral: true, notificationType, data })
 									return { delivered: 0 }
 								}
+								async notifyPlayers(playerIds, notificationType, data) {
+									for (const playerId of playerIds) this.sent.push({ playerId, notificationType, data })
+									return { delivered: 0, queued: playerIds.length }
+								}
 								async broadcast() { return { delivered: 0 } }
 								async fetch(request) {
 									if (request.method === 'DELETE') {

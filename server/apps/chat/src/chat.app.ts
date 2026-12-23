@@ -336,18 +336,15 @@ async function pushChatMessage(c: Context<App>, message: ChatMessage): Promise<v
 	try {
 		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 		const members = await getThreadMemberIds(c.env.DB, message.chatThreadId)
-		// Bound every push: a slow/restarting hub DO must never hold a chat send
+		// One batched RPC for the whole thread (was one DO request per member).
+		// Bound the push: a slow/restarting hub DO must never hold a chat send
 		// or make the sender wait before their own message shows up.
-		await Promise.all(
-			members.map((playerId) =>
-				Promise.race([
-					Promise.resolve(
-						hub.notifyPlayer(playerId, NotificationType.ChatMessageReceived, { ...message })
-					).catch(() => null),
-					new Promise((resolve) => setTimeout(() => resolve(null), 900)),
-				])
-			)
-		)
+		await Promise.race([
+			hub
+				.notifyPlayers(members, NotificationType.ChatMessageReceived, { ...message })
+				.catch(() => null),
+			new Promise((resolve) => setTimeout(() => resolve(null), 900)),
+		])
 	} catch (err) {
 		logger.error('failed to push ChatMessageReceived notification', {
 			chatThreadId: message.chatThreadId,
