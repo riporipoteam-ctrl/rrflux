@@ -1,0 +1,10 @@
+== login fluxrec8986
+== scroll down before loop
+== 1 swipe up
+== 2 swipe up
+== 3 blind tap conduct 920 627
+== 4 swipe up
+== 5 blind tap welcome 640 626
+== 6 swipe up
+== 7 swipe up
+== 8 swipe up
