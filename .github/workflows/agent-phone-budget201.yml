@@ -1,0 +1,123 @@
+name: Agent phone budget build
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot85-candidate
+          run-id: 50994484056
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Patch runtime and build hook
+        run: |
+          set -uo pipefail
+          mkdir -p diag/budget201
+          {
+            python3 .github/scripts/gotfix76_patch.py
+            python3 .github/scripts/gotfix77_patch.py
+            python3 .github/scripts/gotfix78_patch.py
+            python3 .github/scripts/gotfix95_patch.py
+            python3 .github/scripts/gotfix131_pack.py
+            python3 .github/scripts/gotfix201_budget.py
+            ndk="${ANDROID_NDK_LATEST_HOME:-}"
+            if [ ! -d "$ndk" ]; then ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -1 || true); fi
+            test -d "$ndk"
+            echo "NDK=$ndk"
+            cmake -S mobile/runtime/android -B build-flux -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26
+            cmake --build build-flux
+            ls -l build-flux/libfluxrec_mobile.so
+            cp mobile/runtime/common/fluxrec_runtime.cpp diag/budget201/fluxrec_runtime.final.cpp
+          } > diag/budget201/build.log 2>&1
+          rc=$?
+          if [ $rc -eq 0 ]; then echo BUILD_OK > diag/budget201/result.txt; else echo BUILD_FAIL > diag/budget201/result.txt; fi
+          tail -120 diag/budget201/build.log
+          exit $rc
+      - name: Repack candidate with new hook and sign
+        if: success()
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p diag/budget201 candidate
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" cand_in.apk
+          python3 - <<'PY' > diag/budget201/repack.txt 2>&1
+          from zipfile import ZipFile, ZipInfo, ZIP_STORED
+          import hashlib
+          zin = ZipFile('cand_in.apk')
+          hook = open('build-flux/libfluxrec_mobile.so', 'rb').read()
+          zout = ZipFile('out.apk', 'w', allowZip64=True)
+          replaced = 0
+          for item in zin.infolist():
+              if item.filename == 'lib/arm64-v8a/libfluxrec_mobile.so':
+                  e = ZipInfo(item.filename)
+                  e.compress_type = ZIP_STORED
+                  e.external_attr = 0o755 << 16
+                  zout.writestr(e, hook)
+                  replaced += 1
+                  continue
+              with zin.open(item) as r, zout.open(item, 'w') as w:
+                  while True:
+                      b = r.read(1048576)
+                      if not b: break
+                      w.write(b)
+          zout.close(); zin.close()
+          print('replaced', replaced, 'hook', hashlib.sha256(hook).hexdigest()[:16])
+          PY
+          cat diag/budget201/repack.txt
+          grep -q 'replaced 1' diag/budget201/repack.txt
+          tools=$ANDROID_HOME/build-tools/35.0.0
+          $tools/zipalign -P 16 -f 4 out.apk aligned.apk
+          rm -f out.apk cand_in.apk
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            $tools/apksigner sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032301-budget201.apk aligned.apk > diag/budget201/sign.log 2>&1
+          else
+            keytool -genkeypair -keystore fluxrec-key.jks -storepass android -keypass android -alias fluxrec-mobile -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Flux Rec Mobile' > diag/budget201/keytool.log 2>&1
+            $tools/apksigner sign --ks fluxrec-key.jks --ks-pass pass:android --key-pass pass:android --out candidate/FluxRec-Android-2026032301-budget201.apk aligned.apk > diag/budget201/sign.log 2>&1
+          fi
+          rm -f fluxrec-key.jks aligned.apk
+          ls -l candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot201-candidate
+          path: candidate/
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot201-buildreport
+          path: diag/budget201/
+      - name: Commit build report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/budget201 || true
+          git commit -m 'Add budget201 build report' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
