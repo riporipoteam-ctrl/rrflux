@@ -1,0 +1,47 @@
+name: Agent reup apk
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  reup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Fetch join verify
+        run: |
+          set -euo pipefail
+          mkdir -p diag/reup
+          base=https://github.com/riporipoteam-ctrl/rrflux/releases/download/fluxrec-android-phone-v3
+          curl -fL -sS -o p0 "$base/FluxRec-Android-2026032301-phone-v3.apk.part-0"
+          curl -fL -sS -o p1 "$base/FluxRec-Android-2026032301-phone-v3.apk.part-1"
+          cat p0 p1 > FluxRec-Android-2026032301-phone-v3.apk
+          rm -f p0 p1
+          sha256sum FluxRec-Android-2026032301-phone-v3.apk | tee diag/reup/sha.txt
+          curl -fL -sS -o sums.txt "$base/SHA256SUMS-v3.txt"
+          cat sums.txt
+          grep -q "$(cut -d' ' -f1 diag/reup/sha.txt)" sums.txt && echo SHA_OK | tee diag/reup/sha-check.txt
+      - name: Upload to hosts
+        run: |
+          set -uo pipefail
+          f=FluxRec-Android-2026032301-phone-v3.apk
+          ( curl -sS -m 1200 -F "file=@$f" https://temp.sh/upload -o diag/reup/temp.out 2>diag/reup/temp.err; echo $? > diag/reup/temp.code ) &
+          ( curl -sS -m 1200 -T "$f" https://bashupload.com -o diag/reup/bash.out 2>diag/reup/bash.err; echo $? > diag/reup/bash.code ) &
+          ( curl -sS -m 1200 -T "$f" https://oshi.at -o diag/reup/oshi.out 2>diag/reup/oshi.err; echo $? > diag/reup/oshi.code ) &
+          ( bin=fluxrec$(date +%s); echo "$bin" > diag/reup/filebin.bin; curl -sS -m 1200 -X POST -H "Content-Type: application/octet-stream" --data-binary @"$f" "https://filebin.net/$bin/FluxRec-Android-2026032301-phone-v3.apk" -o diag/reup/filebin.out 2>diag/reup/filebin.err; echo $? > diag/reup/filebin.code ) &
+          wait
+          for x in temp bash oshi filebin; do echo "== $x code=$(cat diag/reup/$x.code 2>/dev/null)"; head -c 1200 diag/reup/$x.out 2>/dev/null; echo; head -c 300 diag/reup/$x.err 2>/dev/null; echo; done | tee diag/reup/result.txt
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/reup || true
+          git commit -m 'Add reupload result' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git pull --rebase origin agent/android-phone-patch || true; git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
