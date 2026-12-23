@@ -1,0 +1,5 @@
+tapbig d0 continue|next => 778 513
+== tap bottom-right 1050 645 (avatar continue)
+== tap username field center 900 350
+== keyevent 4 close keyboard
+== tap arrow 1125 341
