@@ -1,0 +1,53 @@
+name: Agent direct apk
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxrec-single-apk
+          run-id: 51282561953
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: dl
+      - name: Upload
+        run: |
+          set -uo pipefail
+          mkdir -p diag/direct
+          apk=$(find dl -name 'FluxRec-single.apk' | head -1)
+          ls -l "$apk"
+          cp "$apk" FluxRec-Android-2026032301-phone-v3.apk
+          sha256sum FluxRec-Android-2026032301-phone-v3.apk > diag/direct/sha.txt
+          code=$(curl -sS -m 1000 -o diag/direct/pixeldrain.json -w '%{http_code}' -T FluxRec-Android-2026032301-phone-v3.apk 'https://pixeldrain.com/api/file/fluxrec-2026032301-v3.apk') || code=err
+          echo "pixeldrain http=$code" > diag/direct/result.txt
+          head -c 600 diag/direct/pixeldrain.json >> diag/direct/result.txt || true
+          cat diag/direct/result.txt
+          if [ "$code" != "201" ]; then
+            srv=$(curl -s -m 30 https://api.gofile.io/servers | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['data']['servers'][0]['name'])" 2>/dev/null || true)
+            echo "gofile srv=$srv" >> diag/direct/result.txt
+            if [ -n "$srv" ]; then
+              curl -sS -m 1000 -F "file=@FluxRec-Android-2026032301-phone-v3.apk" "https://$srv.gofile.io/contents/uploadfile" -o diag/direct/gofile.json || true
+              head -c 600 diag/direct/gofile.json >> diag/direct/result.txt || true
+              cat diag/direct/gofile.json || true
+            fi
+          fi
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/direct || true
+          git commit -m 'Add direct apk upload result' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git pull --rebase origin agent/android-phone-patch || true; git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
