@@ -1,0 +1,32 @@
+name: Agent r2 probe
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Probe
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -uo pipefail
+          mkdir -p diag/r2
+          curl -s -H "Authorization: Bearer $CF" https://api.cloudflare.com/client/v4/accounts/bb47472865954858c5044e5521884bf1/r2/buckets > diag/r2/buckets.json
+          curl -s -H "Authorization: Bearer $CF" https://api.cloudflare.com/client/v4/user/tokens/verify > diag/r2/token.json
+          head -c 1500 diag/r2/buckets.json || true
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/r2 || true
+          git commit -m 'Add r2 probe' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git pull --rebase origin agent/android-phone-patch || true; git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
