@@ -1,1 +1,1 @@
-167 diag/server-inspect/peek.txt
+27 diag/server-inspect/peek.txt

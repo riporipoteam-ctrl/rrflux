@@ -1,167 +1,27 @@
-	// Room lookup by `id` (first match wins) or `name`. A staff-managed global
-	// loading screen overrides the room's saved screen only in this response;
-	// clearing it reveals the untouched room value again.
-	.get(
-		'/rooms',
-		describeRoute({
-			tags: ['Rooms'],
-			summary: 'Look up a room by id or name',
-			description: [
-				'A single room by `id` or `name`. `id` may be a comma-separated list — the first',
-				'valid integer wins. An unknown room is `{}`, not a 404: the client reads an empty',
-				'object as “no such room”.',
-			].join(' '),
-			parameters: [
-				stringQuery('id', 'Room id (comma-separated; the first valid one is used)'),
-				stringQuery('name', 'Room name (matched case-insensitively). Ignored when `id` is given'),
-			],
-			responses: {
-				200: json(RoomLookup, 'The room, or `{}` when there’s no match'),
-				400: json(MissingLookupParam, 'Neither `id` nor `name` was supplied'),
-			},
-		}),
-		async (c) => {
-			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			const idParam = c.req.query('id')
-			const nameParam = c.req.query('name')
-			if (!idParam && !nameParam) {
-				return c.json("Either 'id' or 'name' query parameter is required", 400)
-			}
-			// Room + loading screens in one wave (join resolves rooms here).
-			const screensPromise = globalLoadingScreens(c.env.DB)
-			if (idParam) {
-				const id = firstId(idParam)
-				const room = id === undefined ? null : await getRoomById(c.env.DB, id)
-				return c.json(room ? applyGlobalLoadingScreens([room], await screensPromise)[0] : {})
-			}
-			const room = await lookupRoomByName(c.env.DB, nameParam ?? '')
-			return c.json(room ? applyGlobalLoadingScreens([room], await screensPromise)[0] : {})
-		}
-	)
-
-	// Room search: `query` is space/`+`-separated terms — `#tag` matches room tags,
-	// plain terms match the name. Public, non-dorm rooms only. Paginated via
-	// skip/take. Returns `{ Results, TotalResults }`.
-	//
-	// `#community` is the one tag term that isn't a tag lookup: it is the browse chip's
-	// pseudo-tag reaching search, and means rooms a PLAYER made rather than the seeded
-	// first-party ones — the same filter `/rooms/hot?tag=community` applies.
-	.get(
-		'/rooms/search',
-		describeRoute({
-			tags: ['Discovery'],
-			summary: 'Search rooms',
-			description: [
-				'Full room search. `query` is space- or `+`-separated terms: a `#tag` term matches the',
-				'room’s tags, a plain term matches its name. Public, non-dorm rooms only.',
-				'`#community` is a pseudo-tag no room carries — it narrows to rooms a player made',
-				'(anything the system Coach account didn’t create), like `/rooms/hot?tag=community`.',
-			].join(' '),
-			parameters: [
-				stringQuery(
-					'query',
-					'Search terms — `#tag` matches tags, plain terms match the name, `#community` matches player-made rooms'
-				),
-				...pageParams(30),
-			],
-			responses: { 200: json(PagedRooms, 'The matching rooms') },
-		}),
-		async (c) => {
-			const query = c.req.query('query') ?? ''
-			const { skip, take } = pageSkipTake(c, 30)
-			// Public results, identical for everyone — same edge window as /rooms/hot.
-			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			return c.json(await searchRooms(c.env.DB, query, skip, take))
-		}
-	)
-
-	// Type-ahead for the search box (`?query=r&take=4&searchSessionId=…`). A bare array of
-	// plain STRINGS — suggestions, not rooms and not an envelope.
-	//
-	// Every suggestion is something `/rooms/search` will actually find, so submitting one
-	// can't come back empty: they're drawn from room names (what a plain search term
-	// matches) and room tags (what a `#tag` term matches), over the same public, non-dorm
-	// rooms search considers. Tags come back with their `#` for that reason.
-	//
-	// `searchSessionId` is the client's own correlation id for a typing session — it ties
-	// the keystrokes and the eventual search together in the reference's analytics. Nothing
-	// here records searches, so it is accepted and ignored.
-	.get(
-		'/rooms/autocomplete_search',
-		describeRoute({
-			tags: ['Discovery'],
-			summary: 'Search suggestions for the search box',
-			description: [
-				'Type-ahead suggestions as a bare array of strings — not rooms, not an envelope.',
-				'Drawn from room names and room tags over the public, non-dorm rooms `/rooms/search`',
-				'searches, so every suggestion is one that finds something when submitted; a tag',
-				'suggestion carries its `#` so it searches by tag. A `query` starting with `#`',
-				'suggests tags only. Matches that START with the query come first, then ones that',
-				'merely contain it, alphabetically within each — the same query always suggests the',
-				'same things. `take` caps the list (4 is what the client asks for);',
-				'`searchSessionId` is the client’s analytics correlation id and is ignored.',
-			].join(' '),
-			parameters: [
-				stringQuery('query', 'What the player has typed so far. `#` prefix suggests tags only'),
-				intQuery('take', 'How many suggestions to return (default 10)'),
-				stringQuery('searchSessionId', 'The client’s typing-session id. Accepted and ignored'),
-			],
-			responses: { 200: json(SearchSuggestions, 'The suggestions, best match first') },
-		}),
-		async (c) => {
-			const take = Number.parseInt(c.req.query('take') ?? '', 10)
-			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			return c.json(
-				await autocompleteRoomSearch(
-					c.env.DB,
-					c.req.query('query') ?? '',
-					Number.isNaN(take) || take <= 0 ? DEFAULT_SUGGESTION_COUNT : Math.min(take, 50)
-				)
-			)
-		}
-	)
-
-	// "Hot" rooms feed — public, non-dorm rooms ordered by live player count (their
-	// instances' presence), then stored engagement, optionally filtered to a single
-	// `tag` (e.g. `rro`). `tag=new` and `tag=community` are pseudo-tags no room
-	// carries: `new` serves the player-made (non-RRO) rooms newest-first, `community`
-	// keeps the normal ordering but drops the rooms the Coach account created.
-	// Paginated via skip/take (take defaults to 100). Returns
-	// `{ Results, TotalResults }` like search.
-	.get(
-		'/rooms/hot',
-		describeRoute({
-			tags: ['Discovery'],
-			summary: 'The “hot” rooms feed',
-			description: [
-				'Public, non-dorm rooms ordered by how many players are in them right now — live',
-				'presence summed across each room’s instances — falling back to stored engagement',
-				'for rooms nobody is in. Optionally narrowed to a single `tag` (the browse screen’s',
-				'filter chips post one, e.g. `rro`). The `new` and `community` chips are pseudo-tags —',
-				'no room carries either. `new` instead serves the player-made (non-RRO) rooms, newest',
-				'first; `community` keeps the ordering above but serves only rooms the Coach account',
-				'(the system account owning the seeded first-party rooms) did not create.',
-			].join(' '),
-			parameters: [
-				stringQuery(
-					'tag',
-					'Restrict to rooms carrying this tag (or `new`/`community`, pseudo-tags)'
-				),
-				...pageParams(100),
-			],
-			responses: { 200: json(PagedRooms, 'The feed page') },
-		}),
-		async (c) => {
-			const tag = c.req.query('tag') ?? ''
-			const { skip, take } = pageSkipTake(c, 100)
-			// Public feed, identical for everyone: let the edge absorb repeat
-			// watch opens instead of re-ranking 45 rooms per player per open.
-			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			return c.json(slimFeedPage(await getHotRooms(c.env.DB, tag, skip, take)))
-		}
-	)
-
-	// Curated room playlists — the editorially grouped room lists the discovery pages'
-	// `PlaylistById` sections draw from. Nothing curates one yet, so this is an empty array:
-	// the client reads that as "no playlists" and simply draws no playlist rows, where a 404
-	// leaves it retrying a feed that isn't coming.
+430:		"Key": "Door.OrientationExit.Query",
+694:		"Key": "Growth.ForceQuickOrientationCreationCutoff",
+742:		"Key": "Growth.QuickOrientationEnabled",
+838:		"Key": "Lifecycle.MaxTimePostOrientationForFullPlayMenuPrompt",
+844:		"Key": "Lifecycle.NoOrientation.AccountCreationCutoff",
+850:		"Key": "Lifecycle.NoOrientation.DestinationRoomId",
+856:		"Key": "Lifecycle.NoOrientation.Platforms",
+1054:		"Key": "lifecycle.room_feedback.daily_cap",
+1060:		"Key": "lifecycle.room_feedback.hide_skip_button_when_rating_selected",
+1066:		"Key": "lifecycle.room_feedback.hot_rooms_probability",
+1072:		"Key": "lifecycle.room_feedback.negative_canned_options",
+1078:		"Key": "lifecycle.room_feedback.negative_canned_question_text",
+1084:		"Key": "lifecycle.room_feedback.negative_rating_text",
+1090:		"Key": "lifecycle.room_feedback.neutral_canned_options",
+1096:		"Key": "lifecycle.room_feedback.neutral_canned_question_text",
+1102:		"Key": "lifecycle.room_feedback.neutral_rating_text",
+1108:		"Key": "lifecycle.room_feedback.new_rooms_probability",
+1114:		"Key": "lifecycle.room_feedback.number_of_ratings",
+1120:		"Key": "lifecycle.room_feedback.playlists",
+1126:		"Key": "lifecycle.room_feedback.positive_canned_options",
+1132:		"Key": "lifecycle.room_feedback.positive_canned_question_text",
+1138:		"Key": "lifecycle.room_feedback.positive_rating_text",
+1144:		"Key": "lifecycle.room_feedback.prob_coefficient_b",
+1150:		"Key": "lifecycle.room_feedback.reverse_ratings",
+1156:		"Key": "lifecycle.room_feedback.show_skip_button_on_thank_you_page",
+1162:		"Key": "lifecycle.room_feedback.survey_question",
+1168:		"Key": "lifecycle.room_feedback.title_first_line_text",
