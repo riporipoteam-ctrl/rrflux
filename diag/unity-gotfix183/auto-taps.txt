@@ -1,0 +1,19 @@
+== login fluxrec8986
+tapbig d0 continue|next => 778 513
+== scroll down before loop
+tapword t1 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 567 295
+== t1 tapped word
+tapword t2 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 567 295
+== t2 tapped word
+tapword t3 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 567 295
+== t3 tapped word
+tapword t4 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 567 295
+== t4 tapped word
+tapword t5 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 567 295
+== t5 tapped word
+tapword t6 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 567 295
+== t6 tapped word
+tapword t7 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 567 295
+== t7 tapped word
+tapword t8 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 567 295
+== t8 tapped word
