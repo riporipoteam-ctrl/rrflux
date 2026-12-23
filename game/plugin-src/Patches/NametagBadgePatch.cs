@@ -78,7 +78,11 @@ internal static class NametagBadgePatch
     // Resolved nametag IL2CPP type (unobfuscated name: PlayerNameTag).
     private static Type _nametagType;
 
-    private static Il2CppSystem.Type _tmproIl2CppType;
+    // Managed TMPro type, cached. The Il2CppSystem.Type wrapper is resolved
+    // with `var` at each use site: naming Il2CppSystem.Type in a declaration
+    // does not compile against the interop assemblies (CS0234), while the
+    // GetType call itself binds fine (same pattern as the other patches).
+    private static Type _tmproSysType;
 
     // BADGES-01 registry: every hooked PlayerNameTag component, for badge
     // creation to consume.
@@ -487,7 +491,10 @@ internal static class NametagBadgePatch
     {
         try
         {
-            var tmproType = TmproIl2CppType();
+            var tmproSysType = TmproSysType();
+            var tmproType = tmproSysType == null
+                ? null
+                : Il2CppSystem.Type.GetType(tmproSysType.AssemblyQualifiedName);
             if (tmproType == null)
             {
                 Plugin.Log.LogWarning("[NAMETAG] TextMeshProUGUI type not found — DEV badge skipped");
@@ -582,7 +589,10 @@ internal static class NametagBadgePatch
     {
         try
         {
-            var tmproType = TmproIl2CppType();
+            var tmproSysType = TmproSysType();
+            var tmproType = tmproSysType == null
+                ? null
+                : Il2CppSystem.Type.GetType(tmproSysType.AssemblyQualifiedName);
             if (tmproType == null)
             {
                 Plugin.Log.LogWarning("[NAMETAG] TextMeshProUGUI type not found — MOD badge skipped");
@@ -794,7 +804,10 @@ internal static class NametagBadgePatch
             }
 
             // TMPro fallback (no compile-time dependency).
-            var tmproType = TmproIl2CppType();
+            var tmproSysType = TmproSysType();
+            var tmproType = tmproSysType == null
+                ? null
+                : Il2CppSystem.Type.GetType(tmproSysType.AssemblyQualifiedName);
             if (tmproType != null)
             {
                 var comps = canvasGo.GetComponentsInChildren(tmproType, true);
@@ -927,20 +940,19 @@ internal static class NametagBadgePatch
         catch { return null; }
     }
 
-    // TMPro.TextMeshProUGUI as Il2CppSystem.Type, cached. Runtime-resolved so
+    // TMPro.TextMeshProUGUI managed type, cached. Runtime-resolved so
     // there is no compile-time TMPro dependency in this file's logic.
-    private static Il2CppSystem.Type TmproIl2CppType()
+    // Callers wrap it via Il2CppSystem.Type.GetType(...) with `var`.
+    private static Type TmproSysType()
     {
-        if (_tmproIl2CppType != null) return _tmproIl2CppType;
+        if (_tmproSysType != null) return _tmproSysType;
         try
         {
             var asm = AppDomain.CurrentDomain.GetAssemblies()
                 .FirstOrDefault(a => a.GetName().Name == "Unity.TextMeshPro");
-            var sysType = asm?.GetType("TMPro.TextMeshProUGUI");
-            if (sysType != null)
-                _tmproIl2CppType = Il2CppSystem.Type.GetType(sysType.AssemblyQualifiedName);
+            _tmproSysType = asm?.GetType("TMPro.TextMeshProUGUI");
         }
         catch { }
-        return _tmproIl2CppType;
+        return _tmproSysType;
     }
 }

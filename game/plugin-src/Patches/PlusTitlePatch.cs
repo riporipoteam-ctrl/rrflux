@@ -83,7 +83,9 @@ internal static class PlusTitlePatch
     private static readonly object _rootsLock = new();
 
     // Cached reflection (resolved lazily once — avoids per-sweep cost).
-    private static Il2CppSystem.Type _uguiTextType;
+    // (uGUI Text Il2CppSystem.Type is resolved with `var` at the use site:
+    // naming Il2CppSystem.Type in a declaration does not compile against
+    // the interop assemblies, CS0234.)
     private static Type _tmproTextType;
     private static PropertyInfo _tmproTextProp;
     private static bool _tmproResolved;
@@ -289,10 +291,9 @@ internal static class PlusTitlePatch
         // uGUI Text path.
         try
         {
-            if (_uguiTextType == null)
-                _uguiTextType = Il2CppSystem.Type.GetType(typeof(Text).AssemblyQualifiedName);
+            var uguiTextType = Il2CppSystem.Type.GetType(typeof(Text).AssemblyQualifiedName);
 
-            var texts = root.GetComponentsInChildren(_uguiTextType, true);
+            var texts = root.GetComponentsInChildren(uguiTextType, true);
             if (texts != null)
             {
                 foreach (var t in texts)
