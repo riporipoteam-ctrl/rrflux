@@ -1,0 +1,4 @@
+== tap bottom-right 1050 645 (avatar continue)
+== tap username field center 900 350
+== keyevent 66 commit text
+== tap arrow 1125 341
