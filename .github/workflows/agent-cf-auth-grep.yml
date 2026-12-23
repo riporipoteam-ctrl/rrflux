@@ -1,0 +1,40 @@
+name: Agent cf auth grep
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  grep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Extract excerpts
+        run: |
+          set -euo pipefail
+          mkdir -p diag/cf-auth-grep
+          python3 - <<'PY'
+          import re
+          s=open('diag/cf-auth-inspect/script-auth.txt','rb').read().decode('utf-8','replace')
+          out=[]
+          for pat in ['Your old password is incorrect','changepassword','account/me/username','namegen']:
+              idxs=[m.start() for m in re.finditer(re.escape(pat), s)]
+              out.append(f'PATTERN {pat}: {len(idxs)} hits at {idxs[:10]}')
+              for k,i in enumerate(idxs[:3]):
+                  out.append(f'--- {pat} #{k} @{i} ---')
+                  out.append(s[max(0,i-2500):i+1500])
+          open('diag/cf-auth-grep/excerpt.txt','w').write('\n'.join(out))
+          PY
+          wc -c diag/cf-auth-grep/excerpt.txt
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/cf-auth-grep || true
+          git commit -m 'Add cf auth grep report' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
