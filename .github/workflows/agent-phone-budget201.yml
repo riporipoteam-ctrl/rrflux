@@ -1,5 +1,9 @@
 name: Agent phone budget build
 on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-budget201.yml
   workflow_dispatch: {}
 permissions:
   contents: write
