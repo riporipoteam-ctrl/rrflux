@@ -1,0 +1,1 @@
+tapword d1 y continue|next|got.?it|accept|agree|allow|enable|skip|done|ok|close|submit|finish|create|play => 778 513
