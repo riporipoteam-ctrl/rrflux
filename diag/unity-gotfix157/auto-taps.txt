@@ -1,0 +1,2 @@
+r1 CONTINUE => 778 513
+f2 button => 

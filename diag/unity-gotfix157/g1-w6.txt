@@ -1,0 +1,11 @@
+Choose	702	180
+a	840	188
+password	871	180
+iv	297	215
+f	398	223
+Secure	701	222
+your	774	225
+account	823	222
+with	908	221
+a	956	225
+password	973	221
