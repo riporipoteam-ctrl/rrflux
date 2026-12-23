@@ -1,8 +1,14 @@
-total 32
-drwxr-xr-x   2 runner runner 4096 Dec 23 11:37 .
-drwxr-xr-x 172 runner runner 4096 Dec 23 11:37 ..
--rw-r--r--   1 runner runner    0 Dec 23 11:37 ls.txt
--rw-r--r--   1 runner runner 2158 Dec 23 11:37 room.json
--rw-r--r--   1 runner runner  668 Dec 23 11:37 subrooms.json
--rw-r--r--   1 runner runner 9749 Dec 23 11:37 subrooms_all.json
--rw-r--r--   1 runner runner 2985 Dec 23 11:37 tables.json
+total 56
+drwxr-xr-x   2 runner runner 4096 Dec 23 11:47 .
+drwxr-xr-x 172 runner runner 4096 Dec 23 11:47 ..
+-rw-r--r--   1 runner runner  366 Dec 23 11:47 client_commands.json
+-rw-r--r--   1 runner runner  366 Dec 23 11:47 list178.json
+-rw-r--r--   1 runner runner    0 Dec 23 11:47 ls.txt
+-rw-r--r--   1 runner runner 2158 Dec 23 11:47 room.json
+-rw-r--r--   1 runner runner   31 Dec 23 11:47 room_instances.json
+-rw-r--r--   1 runner runner 3371 Dec 23 11:47 rooms_names.json
+-rw-r--r--   1 runner runner 3316 Dec 23 11:47 schemas.json
+-rw-r--r--   1 runner runner  668 Dec 23 11:47 subrooms.json
+-rw-r--r--   1 runner runner 9749 Dec 23 11:47 subrooms_all.json
+-rw-r--r--   1 runner runner 1878 Dec 23 11:47 subrooms_sel.json
+-rw-r--r--   1 runner runner 2985 Dec 23 11:47 tables.json
