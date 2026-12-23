@@ -1,0 +1,51 @@
+name: Agent cf auth inspect
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: List and download workers
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCT: bb47472865954858c5044e5521884bf1
+        run: |
+          set -uo pipefail
+          mkdir -p diag/cf-auth-inspect
+          d=diag/cf-auth-inspect
+          curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACCT/workers/scripts" -o $d/list.json -w '%{http_code}\n' > $d/list.code || true
+          python3 - <<'PY' > $d/names.txt
+          import json
+          try:
+              j=json.load(open('diag/cf-auth-inspect/list.json'))
+              print('#keys', list(j.keys()))
+              for s in (j.get('result') or []):
+                  print(s.get('id',''))
+          except Exception as e:
+              print('ERR',e)
+          PY
+          for n in $(grep -v '^#' $d/names.txt); do
+            code=$(curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACCT/workers/scripts/$n" -o "$d/script-$n.txt" -w '%{http_code}' || true)
+            echo "$n $code $(wc -c < "$d/script-$n.txt")" >> $d/info.txt
+            if [ "$n" = "auth" ] || [ "$n" = "accounts" ]; then
+              curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACCT/workers/scripts/$n/content" -o "$d/content-$n.txt" -w '%{http_code}' > "$d/content-$n.code" || true
+            fi
+          done
+          ls -la $d > $d/ls.txt
+          head -c 300 $d/list.json > $d/list-head.txt || true
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/cf-auth-inspect || true
+          git commit -m 'Add cf auth inspect report' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
