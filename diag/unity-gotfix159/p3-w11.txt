@@ -1,0 +1,6 @@
+Login	478	492
+failed.	544	490
+Please	621	490
+try	700	492
+again:	737	491
+ii	631	535

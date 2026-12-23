@@ -1,0 +1,311 @@
+12-23 04:20:47.657  1184  1741 W ModernMediaScanner: android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+12-23 04:20:47.795  1184  1244 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Download
+12-23 04:20:47.795  1184  1244 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Android
+12-23 04:20:47.795  1184  1244 W MediaProvider: java.io.IOException: Failed to update quota type for /storage/emulated/0/Android/media
+12-23 04:20:49.333   228   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/launchers/com.android.launcher30.xml: Inappropriate ioctl for device
+12-23 04:20:49.423   228   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/launchers/com.android.systemui0.xml: Inappropriate ioctl for device
+12-23 04:20:49.463   228   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.documentsui.xml: Inappropriate ioctl for device
+12-23 04:20:49.533   228   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.contacts.xml: Inappropriate ioctl for device
+12-23 04:20:49.616   228   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-23 04:20:49.742   228   254 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(453): Inappropriate ioctl for device
+12-23 04:20:50.273   228   254 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(453): Inappropriate ioctl for device
+12-23 04:20:51.012   228   275 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(453): Inappropriate ioctl for device
+12-23 04:20:51.402   228   272 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(453): Inappropriate ioctl for device
+12-23 04:20:52.722   228   254 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 04:20:54.782   228   254 E ShortcutService: java.io.IOException: Failed to enable fs-verity on /data/system_ce/0/shortcut_service/packages/com.android.settings.xml: Inappropriate ioctl for device
+12-23 04:21:03.263   228   275 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 04:21:03.266   228   275 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(464): Inappropriate ioctl for device
+12-23 04:21:03.268   228   272 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(464): Inappropriate ioctl for device
+12-23 04:21:03.633   607  1892 E BackupHelper: java.io.FileNotFoundException: /data/user_de/0/com.android.permissioncontroller/files/delayed_restore_permissions.xml: open failed: ENOENT (No such file or directory)
+12-23 04:21:03.633   607  1892 E BackupHelper: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 04:21:04.726   228   254 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 04:21:05.858   228   242 V SplashScreenExceptionList: SplashScreen checking exception for package com.AgainstGravity.RecRoom (target sdk:35) -> false
+12-23 04:21:05.878  1937  1937 W ziparchive: Unable to open '/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityDataAssetPack.dm': No such file or directory
+12-23 04:21:05.878  1937  1937 W ziparchive: Unable to open '/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityDataAssetPack.dm': No such file or directory
+12-23 04:21:05.879  1937  1937 W ziparchive: Unable to open '/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-23 04:21:05.879  1937  1937 W ziparchive: Unable to open '/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityStreamingAssetsPack.dm': No such file or directory
+12-23 04:21:05.880  1937  1937 D nativeloader: Configuring clns-4 for other apk /data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/base.apk:/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityDataAssetPack.apk:/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityStreamingAssetsPack.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/lib/arm64:/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/base.apk!/lib/arm64-v8a:/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityDataAssetPack.apk!/lib/arm64-v8a:/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.AgainstGravity.RecRoom
+12-23 04:21:05.898  1937  1957 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-23 04:21:05.920  1937  1973 I FLUXREC : fluxrec: pack extract begin dir=/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ== apks=3
+12-23 04:21:05.939  1937  1972 I FluxGOT : libunity base not found
+12-23 04:21:05.940  1937  1972 I FluxGOT : il2cpp fixups base=0xe1cc4308c000 mprotect=0 ok=200 bad=0 total=200
+12-23 04:21:05.940  1937  1972 I FluxStub: ExecuteProgram name=aqiCFa7vWcda4X9m a=0xe1cc667e65f0 b=1
+12-23 04:21:05.942  1937  1937 I FluxGOT : unity fixups base=0xe1cc3e63d000 mprotect=0 ok=200 bad=0 total=200
+12-23 04:21:05.942  1937  1937 I FluxGOT : datafix n=19 base=0xe1cc3e63d000 mprotect=0
+12-23 04:21:05.942  1937  1937 I FluxStub: ExecuteProgram name=BxlUIMGHW9mOwfxZ a=0xffffe7d27680 b=1
+12-23 04:21:05.949  1937  1972 I FLUXREC : fluxrec: attempt=0 base=0xe1cc4308c000 domain=0x0 flag=0x0 cur=0x0
+12-23 04:21:05.949  1937  1937 V Unity   : Context Type: ActivityOrService
+12-23 04:21:05.957  1937  1937 W RecRoom : com.google.android.gms.common.api.ApiException: 17: API: DynamicLinks.API is not available on this device. Connection failed with: ConnectionResult{statusCode=SERVICE_INVALID, resolution=null, message=null}
+12-23 04:21:05.957  1937  1937 W RecRoom : 	at com.google.android.gms.common.internal.ApiExceptionUtil.fromStatus(com.google.android.gms:play-services-base@@18.6.0:3)
+12-23 04:21:05.957  1937  1937 W RecRoom : 	at com.google.android.gms.common.api.internal.ApiExceptionMapper.getException(com.google.android.gms:play-services-base@@18.6.0:1)
+12-23 04:21:05.971  1937  1963 D vulkan  : searching for layers in '/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityDataAssetPack.apk!/lib/arm64-v8a'
+12-23 04:21:05.972  1937  1963 D vulkan  : searching for layers in '/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityStreamingAssetsPack.apk!/lib/arm64-v8a'
+12-23 04:21:05.988  1937  1965 E adservices: Failed to bind to measurement service: java.lang.IllegalStateException: Service is not available.
+12-23 04:21:06.004  1937  1960 E FA      : Task exception on worker thread: java.lang.IllegalArgumentException: Given String is empty or null: com.google.android.gms.measurement.internal.zzlw.zzT(com.google.android.gms:play-services-measurement-impl@@22.4.0:1)
+12-23 04:21:06.088  1937  1960 E FA      : Failed to open freshly created database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-23 04:21:06.088  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-23 04:21:06.088  1937  1960 E FA      : Task exception on worker thread: android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): com.google.android.gms.measurement.internal.zzax.zza(com.google.android.gms:play-services-measurement-impl@@22.4.0:18)
+12-23 04:21:06.093  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.093  1937  1960 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.093  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.093  1937  1960 E FA      : Task exception while flushing queue: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.094  1937  1990 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-23 04:21:06.097  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 E FA      : Error querying database.: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 E FA      : Error storing into table. key: consent_settings, app_id, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.097  1937  1960 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.098  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.098  1937  1960 E FA      : Error storing default event parameters. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.098  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.098  1937  1960 E FA      : Error checking backfill conditions: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:06.136  1937  2019 E PlayCore: UID: [10087]  PID: [1937] AssetPackServiceImpl : onError(-11)
+12-23 04:21:06.136  1937  2019 W PlayCore: UID: [10087]  PID: [1937] AssetPackManager : Could not sync active asset packs. com.google.android.play.core.assetpacks.AssetPackException: -11: Asset Pack Download Error(-11): The Play Store app is either not installed or not the official version. (https://developer.android.com/reference/com/google/android/play/core/assetpacks/model/AssetPackErrorCode.html#PLAY_STORE_NOT_FOUND)
+12-23 04:21:06.137  1937  1990 I Unity   : SystemInfo CPU = ARM64, Cores = 4, Memory = 15941mb
+12-23 04:21:06.137  1937  1990 I Unity   : SystemInfo ARM big.LITTLE configuration: 4 big (mask: 0xf), 0 little (mask: 0x0)
+12-23 04:21:06.137  1937  1990 I Unity   : ApplicationInfo 'com.AgainstGravity.RecRoom', Version '2026032301', Min API Level '26', Target API Level '35'
+12-23 04:21:06.137  1937  1990 I Unity   : Built from 'users/dkahler/texture-race-fix-1' branch, Version '6000.0.27f1 (9f66c1164388)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'arm64-v8a', Stripping 'Disabled'
+12-23 04:21:06.137  1937  1990 I Unity   : Device Model 'redroid redroid14_arm64_only', OS 'Android OS 14 (API 34)'
+12-23 04:21:06.949  1937  1972 I FLUXREC : fluxrec: attempt=1 base=0xe1cc4308c000 domain=0xe1cce9210fc0 flag=0x0 cur=0x0
+12-23 04:21:06.949  1937  1972 I FLUXREC : fluxrec: thread_attach(0xe1cce9210fc0) -> 0xe1cce9214ea0
+12-23 04:21:06.949  1937  1972 I FLUXREC : fluxrec: post-attach settle wait
+12-23 04:21:07.453  1937  1973 I FLUXREC : fluxrec: pack extract progress files=2000 bundles=1383 failed=0
+12-23 04:21:07.607  1937  1990 I Gravity.RecRoom: Thread[31,tid=1990,Native,Thread*=0xb400e1ced7e60650,peer=0x12ff8d78,"UnityMain"] recursive attempt to load library "/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/lib/arm64/libAVProVideo2Native.so"
+12-23 04:21:07.649  1937  1990 I AVProVideo: 📜 (UnityPlugin.cpp:211) UnityPluginLoad - AVPro Video version 3.2.8-ultra build 2507211624
+12-23 04:21:07.649  1937  1990 I AVProVideo: 💬️ (UnityPlugin.cpp:145) OnUnityGfxDeviceEventInitialize - Using null renderer
+12-23 04:21:07.650  1937  1973 I FLUXREC : fluxrec: pack extract progress files=4000 bundles=1383 failed=0
+12-23 04:21:07.670  1937  1990 I Unity   : Company Name: Against Gravity
+12-23 04:21:07.670  1937  1990 I Unity   : Product Name: Rec Room
+12-23 04:21:07.741   762   784 E DeviceConfigUtils: android.content.pm.PackageManager$NameNotFoundException: com.android.go.tethering
+12-23 04:21:07.888  1937  1973 I FLUXREC : fluxrec: pack extract progress files=6000 bundles=1383 failed=0
+12-23 04:21:08.104  1937  1973 I FLUXREC : fluxrec: pack extract progress files=8000 bundles=1383 failed=0
+12-23 04:21:08.305  1937  1973 I FLUXREC : fluxrec: pack extract progress files=10000 bundles=1383 failed=0
+12-23 04:21:08.338  1937  1990 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+12-23 04:21:08.534  1937  1973 I FLUXREC : fluxrec: pack extract progress files=12000 bundles=1383 failed=0
+12-23 04:21:08.952  1937  1972 I FLUXREC : fluxrec: attempt=2 base=0xe1cc4308c000 domain=0xe1cce9210fc0 flag=0x0 cur=0xe1cce9214ea0
+12-23 04:21:10.346  1937  1972 I FLUXREC : fluxrec: scan classes=61264 manager=0xe1cbe53a81c0 send=0xe1cb90328870 urifield=0xe1cbea19b428 uriclass=0xe1cbe0260060 tostr=0xe1cb903461e0 ctor=0xe1cb90344ea0 photon=0x0
+12-23 04:21:10.346  1937  1972 I FLUXREC : fluxrec: field 0 0x6000cf90000ffff module=- exec=0
+12-23 04:21:10.346  1937  1972 I FLUXREC : fluxrec: field 1 0x96 module=- exec=0
+12-23 04:21:10.347  1937  1972 I FLUXREC : fluxrec: field 2 0xe1cc5e27ec60 module=/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/lib/arm64/libil2cpp.so exec=0
+12-23 04:21:10.347  1937  1972 I FLUXREC : fluxrec: field 3 0xe1cc07f875f6 module=- exec=0
+12-23 04:21:10.347  1937  1972 I FLUXREC : fluxrec: field 4 0x1 module=- exec=0
+12-23 04:21:10.347  1937  1972 I FLUXREC : fluxrec: field 6 0xe1cbea19b368 module=- exec=0
+12-23 04:21:10.347  1937  1972 I FLUXREC : fluxrec: field 7 0xe1cc5a5b9a58 module=/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/lib/arm64/libil2cpp.so exec=1
+12-23 04:21:10.347  1937  1972 I FLUXREC : hook: using field 7 of BestHTTP.HTTPManager.SendRequest -> 0xe1cc5a5b9a58
+12-23 04:21:10.347  1937  1972 I FLUXREC : hook: target=0xe1cc5a5b9a58 module=/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/lib/arm64/libil2cpp.so words=d100c3ff a90157fe a9024ff4 90020dd3
+12-23 04:21:10.349  1937  1972 I FLUXREC : hook: mapped trampoline at 0xe1cc5e9dd000 near 0xe1cc5a5b9a58 dist=0x44235a8
+12-23 04:21:10.349  1937  1972 I FLUXREC : hook: installed 0xe1cc5a5b9a58 -> 0xe1cc68e62bac tramp=0xe1cc5e9dd000
+12-23 04:21:10.349  1937  1972 I FLUXREC : hooked BestHTTP.HTTPManager.SendRequest at 0xe1cc5a5b9a58 -> 0xe1cc5e9dd000
+12-23 04:21:10.349  1937  1972 I FLUXREC : fluxrec: no Photon AppSettings factory; photon hook skipped
+12-23 04:21:10.352  1937  1972 I FLUXREC : fluxrec: method map start classes=61264 ranges=4
+12-23 04:21:10.614  1937  1972 I FLUXREC : fluxrec: method map classes=61264 entries=389910
+12-23 04:21:10.614  1937  1972 I FLUXREC : fluxrec: target base+0x18e05890 -> System.Uri::get_IsFile(0) at +0x18e05890 delta=0x0
+12-23 04:21:10.614  1937  1972 I FLUXREC : fluxrec: target base+0x1752ee48 -> BestHTTP.HTTPManager::GetKeyForRequest(1) at +0x1752ee48 delta=0x0
+12-23 04:21:10.614  1937  1972 I FLUXREC : fluxrec: target base+0x1752da58 -> BestHTTP.HTTPManager::SendRequest(1) at +0x1752da58 delta=0x0
+12-23 04:21:10.614  1937  1972 I FLUXREC : fluxrec: target base+0x1752eea0 -> BestHTTP.HTTPManager::GetKeyForRequest(1) at +0x1752ee48 delta=0x58
+12-23 04:21:10.614  1937  1972 I FLUXREC : fluxrec: target base+0x17aca7e0 -> <SendAsync>d__51::MoveNext(0) at +0x17aca578 delta=0x268
+12-23 04:21:10.637  1937  1972 I FLUXREC : Flux Rec mobile hooks active
+12-23 04:21:10.683  1937  2062 W Metadata: Failed to find package android.content.pm.PackageManager$NameNotFoundException: com.google.android.gms
+12-23 04:21:10.972  1937  1990 I Unity   : Env=prod, Flavor=Release, Commit=718a9775859d3ba60dfc7fb0a36032a65d809e26
+12-23 04:21:10.972  1937  1990 I Unity   : ObjectModel running with additional DOTS debug information.
+12-23 04:21:11.051  1937  1990 I Unity   : Porting stableID  to new prefs system
+12-23 04:21:11.358  1937  1990 I Unity   : RecRoomNativeInterface initialized
+12-23 04:21:11.434  1937  1990 I Unity   : [20:21:11] [0] [0.0000] [Log] [Unity] ShapeRenderingSys with Legacy Renderer
+12-23 04:21:11.512  1937  1990 W Unity   : [20:21:11] [0] [0.0733] [Warning] [Unity | Warning] Existing instance of App __FIRAPP_DEFAULT found and options do not match the requested options.  Deleting __FIRAPP_DEFAULT to attempt recreation with requested options.
+12-23 04:21:11.512  1937  1990 W Unity   : UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+12-23 04:21:11.512  1937  1990 W Unity   : RecRoom.Debugging.CIXDCYFBBXN:WYIYDRJZZTS(LogType, Object, String, Object[])
+12-23 04:21:11.512  1937  1990 W Unity   : Firebase.AppUtilPINVOKE:PollCallbacks()
+12-23 04:21:11.512  1937  1990 W Unity   : Firebase.AppUtil:PollCallbacks()
+12-23 04:21:11.512  1937  1990 W Unity   : Firebase.Platform.FirebaseHandler:Update()
+12-23 04:21:11.512  1937  1990 W Unity   : 
+12-23 04:21:11.513  1937  1990 I Unity   : [20:21:11] [0] [0.0785] [Log] [Unity] Firebase Analytics API Initializing
+12-23 04:21:11.513  1937  1990 I Unity   : [20:21:11] [0] [0.0786] [Log] [Unity] analytics API Initialized
+12-23 04:21:11.545  1937  1990 I Unity   : [20:21:11] [0] [0.1105] [Log] [Unity] RenderGraph is now disabled.
+12-23 04:21:11.548  1937  1990 I Unity   : [20:21:11] [0] [0.1137] [Log] [Unity] MCluster RenderPipeline Constructor(False)
+12-23 04:21:11.560  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:11.560  1937  1960 E FA      : Error querying app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:11.560  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:11.560  1937  1960 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:11.560  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:11.560  1937  1960 E FA      : Error querying remote config. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:11.560  1937  1960 W FA      : Error opening database: android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:11.560  1937  1960 E FA      : Error storing app. appId: com.AgainstGravity.RecRoom, android.database.sqlite.SQLiteException: Database open failed: com.google.android.gms.measurement.internal.zzav.getWritableDatabase(com.google.android.gms:play-services-measurement@@22.4.0:3)
+12-23 04:21:11.638  1937  1973 I FLUXREC : fluxrec: pack extract progress files=14000 bundles=1387 failed=0
+12-23 04:21:11.957  1937  1973 I FLUXREC : fluxrec: pack extracted apk=/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/base.apk files=15343 bundles=2730 failed=0
+12-23 04:21:11.959  1937  1973 I FLUXREC : fluxrec: pack extract progress files=16000 bundles=2730 failed=0
+12-23 04:21:11.964  1937  1973 I FLUXREC : fluxrec: pack extract progress files=18000 bundles=2730 failed=0
+12-23 04:21:11.968  1937  1973 I FLUXREC : fluxrec: pack extract progress files=20000 bundles=2730 failed=0
+12-23 04:21:11.973  1937  1973 I FLUXREC : fluxrec: pack extract progress files=22000 bundles=2730 failed=0
+12-23 04:21:11.977  1937  1973 I FLUXREC : fluxrec: pack extract progress files=24000 bundles=2730 failed=0
+12-23 04:21:11.982  1937  1973 I FLUXREC : fluxrec: pack extract progress files=26000 bundles=2730 failed=0
+12-23 04:21:11.987  1937  1973 I FLUXREC : fluxrec: pack extracted apk=/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityDataAssetPack.apk files=12540 bundles=0 failed=0
+12-23 04:21:11.988  1937  1973 I FLUXREC : fluxrec: pack extract progress files=28000 bundles=2828 failed=0
+12-23 04:21:12.005  1937  1973 I FLUXREC : fluxrec: pack extracted apk=/data/app/~~8qfaCPyClnxYg0d_SOfDmg==/com.AgainstGravity.RecRoom-wbYQiAFE_lylpto8F5TyoQ==/split_UnityStreamingAssetsPack.apk files=1406 bundles=1383 failed=0
+12-23 04:21:12.005  1937  1973 I FLUXREC : fluxrec: pack extract done files=29289 bundles=4113 failed=0
+12-23 04:21:12.557  1937  1990 I Unity   : [20:21:12] [0] [1.1225] [Log] [Default] Waiting for asset packs to be valid
+12-23 04:21:12.557  1937  1990 I Unity   : [20:21:12] [0] [1.1226] [Log] [Default] Asset pack load successful.
+12-23 04:21:12.570  1937  1990 I Unity   : [20:21:12] [0] [1.1358] [Log] [Default] Loading addressables...
+12-23 04:21:12.744  1937  2056 W Unity   : The referenced script (Unknown) on this Behaviour is missing!
+12-23 04:21:12.816  1937  2056 W Unity   : The referenced script on this Behaviour (Game Object '[DebugConsole]') is missing!
+12-23 04:21:12.829  1937  2056 W Unity   : The referenced script (Unknown) on this Behaviour is missing!
+12-23 04:21:12.904  1937  2056 W Unity   : The referenced script on this Behaviour (Game Object '') is missing!
+12-23 04:21:12.922  1937  1990 W Unity   : The referenced script on this Behaviour (Game Object '<null>') is missing!
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.Object:Internal_CloneSingleWithParent(Object, Transform, Boolean)
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.Object:Instantiate(Object, Transform, Boolean)
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.Object:Instantiate(T, Transform, Boolean)
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider:ProvideInstance(ResourceManager, AsyncOperationHandle`1, InstantiationParameters)
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.ResourceManagement.InstanceOperation:Execute()
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeExecute()
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+12-23 04:21:12.922  1937  1990 W Unity   : DelegateList`1:Invoke(T)
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeCompletionEvent()
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.AsyncOperation:InvokeCompletionEvent()
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.AssetBundleRequest:GetResult()
+12-23 04:21:12.922  1937  1990 W Unity   : UnityEngine.Resourc
+12-23 04:21:12.923  1937  1990 W Unity   : The referenced script (RecRoom.Debugging.DebugCommandListOnFirstLoginInvoker) on this Behaviour is missing!
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.Object:Internal_CloneSingleWithParent(Object, Transform, Boolean)
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.Object:Instantiate(Object, Transform, Boolean)
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.Object:Instantiate(T, Transform, Boolean)
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider:ProvideInstance(ResourceManager, AsyncOperationHandle`1, InstantiationParameters)
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.ResourceManagement.InstanceOperation:Execute()
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeExecute()
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+12-23 04:21:12.923  1937  1990 W Unity   : DelegateList`1:Invoke(T)
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeCompletionEvent()
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.AsyncOperation:InvokeCompletionEvent()
+12-23 04:21:12.923  1937  1990 W Unity   : UnityEngine.AssetBundleReques
+12-23 04:21:12.924  1937  1990 W Unity   : The referenced script on this Behaviour (Game Object '[DebugConsole]') is missing!
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.Object:Internal_CloneSingleWithParent(Object, Transform, Boolean)
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.Object:Instantiate(Object, Transform, Boolean)
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.Object:Instantiate(T, Transform, Boolean)
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider:ProvideInstance(ResourceManager, AsyncOperationHandle`1, InstantiationParameters)
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.ResourceManagement.InstanceOperation:Execute()
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeExecute()
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+12-23 04:21:12.924  1937  1990 W Unity   : DelegateList`1:Invoke(T)
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:InvokeCompletionEvent()
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.AsyncOperation:InvokeCompletionEvent()
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine.AssetBundleRequest:GetResult()
+12-23 04:21:12.924  1937  1990 W Unity   : UnityEngine
+12-23 04:21:12.928  1937  1990 I Unity   : [20:21:12] [0] [1.4940] [Log] [Unity] SingularSDK Awake, InitializeOnAwake=False
+12-23 04:21:12.928  1937  1990 W Unity   : DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+12-23 04:21:12.930  1937  1990 W Unity   : [20:21:12] [0] [1.4961] [Warning] [Unity | Warning] Your project uses a scriptable render pipeline. You can use Camera.stereoTargetEye only with the built-in renderer.
+12-23 04:21:13.307  1937  1990 I FLUXREC : fluxrec: http request url=[https://ns.rec.net/]
+12-23 04:21:13.307  1937  1990 I FLUXREC : fluxrec: redirected to [http://ns.ripo-ripoteam.workers.dev/] newuri=0xe1ccd2eb6690 inv=0x0 back=0xe1ccd2eb6690 match=1
+12-23 04:21:13.310  1937  1990 I FLUXREC : fluxrec: original_http_send returned 0xe1cc1c9f1300
+12-23 04:21:13.314  1937  1990 W Unity   : [20:21:13] [17] [6.2855] [Warning] [Warning] Local Player Controller OnTrackingSpaceLateUpdate: Missing Active Controller  (frame 17).
+12-23 04:21:13.317  1937  1990 W Unity   : [20:21:13] [17] [6.2879] [Warning] [Warning] Local Player Controller SchedulerOnPreRender: Missing Active Controller (frame 17).
+12-23 04:21:13.320  1937  1990 I Unity   : [20:21:13] [17] [6.2917] [Log] [Default] Applied GAMEPAD Control Scheme: DEFAULT, Gamepad: 
+12-23 04:21:13.373  1937  1990 I Unity   : [20:21:13] [17] [6.3445] [Log] [Unity] useNewLightBinning = No
+12-23 04:21:13.474  1937  1990 I Unity   : [20:21:13] [18] [6.4455] [Log] [Unity] SingularSDK InitializeSingularSDK, APIKey=recroom_4d4090f1
+12-23 04:21:13.474  1937  1990 I Unity   : [20:21:13] [18] [6.4456] [Log] [Unity] UNITY_ANDROID - init Is called
+12-23 04:21:13.486  1937  1990 D Singular: Instance [UnityMain] - SDK version: Singular/v12.5.5
+12-23 04:21:13.486  1937  1990 D Singular: Instance [UnityMain] - SDK build info: bd97ee53.master; Wed, 17 Apr 2024 06:23:26 +0000
+12-23 04:21:13.486  1937  1990 D Singular: Instance [UnityMain] - new SingularInstance() with config: apiKey='recroom_4d4090f1', secret='9762649faa69386a21394d4f4a2e3c26', ddlHandler=com.singular.sdk.SingularConfig$DDLHandler, timeoutInSec=60, logging='true', logLevel='3'
+12-23 04:21:13.486  1937  1990 D Singular: ApiManager [UnityMain] - Queue: SQLitePersistentQueue
+12-23 04:21:13.842   228   275 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(162): Inappropriate ioctl for device
+12-23 04:21:13.994  1937  2022 E Unity   : [20:21:13] [18] [6.9656] [Error] [Unity | Error] Unobserved exception throw.
+12-23 04:21:13.994  1937  2022 E Unity   : 
+12-23 04:21:13.994  1937  2022 E Unity   : Original Exception:
+12-23 04:21:13.994  1937  2022 E Unity   : 
+12-23 04:21:13.994  1937  2022 E Unity   : System.AggregateException: A Task's exception(s) were not observed either by Waiting on the Task or accessing its Exception property. As a result, the unobserved exception was rethrown by the finalizer thread. (AndroidJavaException: com.google.android.gms.common.GooglePlayServicesNotAvailableException) ---> RecRoom.Async.PromiseException: AndroidJavaException: com.google.android.gms.common.GooglePlayServicesNotAvailableException ---> UnityEngine.AndroidJavaException: com.google.android.gms.common.GooglePlayServicesNotAvailableException
+12-23 04:21:13.994  1937  2022 E Unity   :   at UnityEngine.AndroidJNISafe.CheckException () [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:21:13.994  1937  2022 E Unity   :   at UnityEngine.AndroidJNISafe.CallStaticObjectMethod (System.IntPtr clazz, System.IntPtr methodID, System.Span`1[T] args) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:21:13.994  1937  2022 E Unity   :   at UnityEngine.AndroidJavaObject._CallStatic[ReturnType] (System.IntPtr methodID, System.Object[] args) 
+12-23 04:21:14.022   228   272 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(162): Inappropriate ioctl for device
+12-23 04:21:14.024  1937  1990 I FLUXREC : fluxrec: http request url=[https://api.ripo-ripoteam.workers.dev/api/gameconfigs/v1/all]
+12-23 04:21:14.024  1937  1990 I FLUXREC : fluxrec: redirected to [http://api.ripo-ripoteam.workers.dev/api/gameconfigs/v1/all] newuri=0xe1ccd2e9e410 inv=0x0 back=0xe1ccd2e9e410 match=1
+12-23 04:21:14.024  1937  1990 I FLUXREC : fluxrec: original_http_send returned 0xe1ccd5f20d80
+12-23 04:21:14.204  1937  2221 D Singular: SQLitePersistentQueue [api] - getHead() _id = 1, value = {"de":"redroid_arm64_only","pr":"redroid_arm64_only","referrer_data":"{}","device_type":"phone","current_device_time":"1797999674106","br":"redroid","install_ref_timeinterval":"0.001","update_time":"1797999663252","ma":"redroid","singular_install_id":"ff3ea6bd-797c-47aa-b4fc-1ca878bd5a7a","__TYPE__":"SESSION_START","asid_scope":"1","asid":"7702646f-8129-4c43-b66c-d583f852f980","install_time":"1797999663252","a":"recroom_4d4090f1","ab":"arm64-v8a","mo":"redroid14_arm64_only","c":"wifi","i":"com.AgainstGravity.RecRoom","ddl_enabled":"true","is":"true","k":"ASID","dnt":"0","device_user_agent":"Dalvik\/2.1.0 (Linux; U; Android 14; redroid14_arm64_only Build\/UD2A.240505.001.W1)","event_index":"0","n":"Rec Room","p":"Android","asid_timeinterval":"0.244","s":"1797999673978","__TIMESTAMP__":"1797999673978","u":"7702646f-8129-4c43-b66c-d583f852f980","av":"2026032301","ddl_to":"60","v":"14","lc":"en_US","sdk":"Singular\/v12.5.5-Unity\/4.4.1"}
+12-23 04:21:14.214  1937  2221 D Singular: SingularRequestHandler [api] - params = {de=redroid_arm64_only, pr=redroid_arm64_only, referrer_data={}, device_type=phone, current_device_time=1797999674106, br=redroid, install_ref_timeinterval=0.001, update_time=1797999663252, ma=redroid, singular_install_id=ff3ea6bd-797c-47aa-b4fc-1ca878bd5a7a, asid_scope=1, asid=7702646f-8129-4c43-b66c-d583f852f980, install_time=1797999663252, a=recroom_4d4090f1, ab=arm64-v8a, mo=redroid14_arm64_only, c=wifi, i=com.AgainstGravity.RecRoom, ddl_enabled=true, is=true, k=ASID, dnt=0, device_user_agent=Dalvik/2.1.0 (Linux; U; Android 14; redroid14_arm64_only Build/UD2A.240505.001.W1), event_index=0, n=Rec Room, p=Android, asid_timeinterval=0.244, s=1797999673978, u=7702646f-8129-4c43-b66c-d583f852f980, av=2026032301, ddl_to=60, v=14, lc=en_US, sdk=Singular/v12.5.5-Unity/4.4.1}
+12-23 04:21:14.215  1937  2221 D Singular: SingularRequestHandler [api] - __API__ POST https://sdk-api-v1.singular.net/api/v1/start?a=recroom_4d4090f1&ab=arm64-v8a&asid=7702646f-8129-4c43-b66c-d583f852f980&asid_scope=1&asid_timeinterval=0.244&av=2026032301&br=redroid&c=wifi&current_device_time=1797999674106&ddl_enabled=true&ddl_to=60&de=redroid_arm64_only&device_type=phone&device_user_agent=Dalvik%2F2.1.0+%28Linux%3B+U%3B+Android+14%3B+redroid14_arm64_only+Build%2FUD2A.240505.001.W1%29&dnt=0&event_index=0&i=com.AgainstGravity.RecRoom&install_ref_timeinterval=0.001&install_time=1797999663252&is=true&k=ASID&lag=0.23600000000000002&lc=en_US&ma=redroid&mo=redroid14_arm64_only&n=Rec+Room&p=Android&pr=redroid_arm64_only&rt=json&s=1797999673978&sdk=Singular%2Fv12.5.5-Unity%2F4.4.1&singular_install_id=ff3ea6bd-797c-47aa-b4fc-1ca878bd5a7a&u=7702646f-8129-4c43-b66c-d583f852f980&update_time=1797999663252&v=14&h=a6dbea6a250131e8b4e4c91ebe0d3baca2948a43
+12-23 04:21:14.257  1937  1990 W Unity   : [20:21:14] [23] [7.2288] [Warning] [Unity | Warning] Your project uses a scriptable render pipeline. You can use Camera.stereoTargetEye only with the built-in renderer.
+12-23 04:21:15.108   228   254 E RuntimePermissionsPersistenceImpl: java.io.IOException: Failed to enable fs-verity on /data/misc_de/0/apexdata/com.android.permission/runtime-permissions.xml: Inappropriate ioctl for device
+12-23 04:21:15.169  1937  1990 I Unity   : [20:21:15] [27] [8.1404] [Log] [Default] Applied GAMEPAD Control Scheme: DEFAULT, Gamepad: 
+12-23 04:21:15.177  1937  1990 I FLUXREC : fluxrec: http request url=[https://api.ripo-ripoteam.workers.dev/api/versioncheck/v4?v=20260323.01&p=6]
+12-23 04:21:15.177  1937  1990 I FLUXREC : fluxrec: redirected to [http://api.ripo-ripoteam.workers.dev/api/versioncheck/v4?v=20260323.14&p=6] newuri=0xe1ccd2f0f500 inv=0x0 back=0xe1ccd2f0f500 match=1
+12-23 04:21:15.177  1937  1990 I FLUXREC : fluxrec: original_http_send returned 0xe1ccd65c4d80
+12-23 04:21:15.177  1937  1990 I FLUXREC : fluxrec: http request url=[https://api.ripo-ripoteam.workers.dev/api/versioncheck/islandedversions]
+12-23 04:21:15.177  1937  1990 I FLUXREC : fluxrec: redirected to [http://api.ripo-ripoteam.workers.dev/api/versioncheck/islandedversions] newuri=0xe1ccd2f0f190 inv=0x0 back=0xe1ccd2f0f190 match=1
+12-23 04:21:15.177  1937  1990 I FLUXREC : fluxrec: original_http_send returned 0xe1ccd65c4c00
+12-23 04:21:15.256  1937  1990 I FLUXREC : fluxrec: http request url=[https://econ.ripo-ripoteam.workers.dev/api/avatar/v1/defaultunlocked]
+12-23 04:21:15.256  1937  1990 I FLUXREC : fluxrec: redirected to [http://econ.ripo-ripoteam.workers.dev/api/avatar/v1/defaultunlocked] newuri=0xe1ccd2f19a50 inv=0x0 back=0xe1ccd2f19a50 match=1
+12-23 04:21:15.256  1937  1990 I FLUXREC : fluxrec: original_http_send returned 0xe1ccd65c4a80
+12-23 04:21:15.263  1937  1990 I FLUXREC : fluxrec: http request url=[https://auth.ripo-ripoteam.workers.dev/cachedlogin/forplatformid/6/fluxrec-dev-android]
+12-23 04:21:15.263  1937  1990 I FLUXREC : fluxrec: redirected to [http://auth.ripo-ripoteam.workers.dev/cachedlogin/forplatformid/6/fluxrec-dev-android] newuri=0xe1ccd2f1a9b0 inv=0x0 back=0xe1ccd2f1a9b0 match=1
+12-23 04:21:15.263  1937  1990 I FLUXREC : fluxrec: original_http_send returned 0xe1ccd65c4480
+12-23 04:21:23.490  1937  2266 D Singular: BatchManager [pool-30-thread-1] - addToBatch api: {"asid":"7702646f-8129-4c43-b66c-d583f852f980","a":"recroom_4d4090f1","e":"{\"responseCode\":\"-1\",\"signedData\":\"Binding failed\",\"signature\":\"\",\"is_revenue_event\":false}","i":"com.AgainstGravity.RecRoom","k":"ASID","n":"__LicensingStatus","p":"Android","s":"1797999673978","__TIMESTAMP__":"1797999683490","t":"9.512","u":"7702646f-8129-4c43-b66c-d583f852f980","av":"2026032301","__TYPE__":"EVENT","sdk":"Singular\/v12.5.5-Unity\/4.4.1","seq":"1"}
+12-23 04:21:23.493  1937  2221 D Singular: SQLitePersistentQueue [api] - getHead() _id = 2, value = {"asid":"7702646f-8129-4c43-b66c-d583f852f980","a":"recroom_4d4090f1","e":"{\"responseCode\":\"-1\",\"signedData\":\"Binding failed\",\"signature\":\"\",\"is_revenue_event\":false}","i":"com.AgainstGravity.RecRoom","k":"ASID","event_index":"1","n":"__LicensingStatus","p":"Android","s":"1797999673978","__TIMESTAMP__":"1797999683490","t":"9.512","u":"7702646f-8129-4c43-b66c-d583f852f980","av":"2026032301","singular_install_id":"ff3ea6bd-797c-47aa-b4fc-1ca878bd5a7a","__TYPE__":"EVENT","sdk":"Singular\/v12.5.5-Unity\/4.4.1","seq":"1"}
+12-23 04:21:23.494  1937  2221 D Singular: SingularRequestHandler [api] - params = {asid=7702646f-8129-4c43-b66c-d583f852f980, a=recroom_4d4090f1, e={"responseCode":"-1","signedData":"Binding failed","signature":"","is_revenue_event":false}, i=com.AgainstGravity.RecRoom, k=ASID, event_index=1, n=__LicensingStatus, p=Android, s=1797999673978, t=9.512, u=7702646f-8129-4c43-b66c-d583f852f980, av=2026032301, singular_install_id=ff3ea6bd-797c-47aa-b4fc-1ca878bd5a7a, sdk=Singular/v12.5.5-Unity/4.4.1, seq=1}
+12-23 04:21:23.496  1937  2221 D Singular: SingularRequestHandler [api] - __API__ POST https://sdk-api-v1.singular.net/api/v1/event?a=recroom_4d4090f1&asid=7702646f-8129-4c43-b66c-d583f852f980&av=2026032301&c=wifi&event_index=1&i=com.AgainstGravity.RecRoom&k=ASID&lag=0.004&n=__LicensingStatus&p=Android&rt=json&s=1797999673978&sdk=Singular%2Fv12.5.5-Unity%2F4.4.1&seq=1&singular_install_id=ff3ea6bd-797c-47aa-b4fc-1ca878bd5a7a&t=9.512&u=7702646f-8129-4c43-b66c-d583f852f980&h=8ac001e9a4046c6fb89cb3265541caccdc61c0fe
+12-23 04:21:25.320   228   272 E ResilientAtomicFile: java.io.IOException: Failed to enable fs-verity on FD(404): Inappropriate ioctl for device
+12-23 04:21:26.348  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:21:29.416   228   528 E NetworkStats: java.lang.IllegalStateException: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-23 04:21:29.416   228   528 E NetworkStats: Caused by: java.io.IOException: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-23 04:21:29.416   228   528 E NetworkStats: Caused by: android.os.ServiceSpecificException: synchronizeKernelRCU failed: Address family not supported by protocol (code 97)
+12-23 04:21:34.541  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:21:43.882  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:21:44.191  1937  1990 I FLUXREC : fluxrec: http request url=[https://auth.ripo-ripoteam.workers.dev/connect/token]
+12-23 04:21:44.191  1937  1990 I FLUXREC : fluxrec: redirected to [http://auth.ripo-ripoteam.workers.dev/connect/token] newuri=0xe1ccd2f776e0 inv=0x0 back=0xe1ccd2f776e0 match=1
+12-23 04:21:44.191  1937  1990 I FLUXREC : fluxrec: original_http_send returned 0xe1cab4164780
+12-23 04:21:44.392  1937  1990 E Unity   : [20:21:44] [464] [37.3638] [Error] [Unity | Error] [RecNet.Core.HTTP] POST Auth connect/token
+12-23 04:21:44.392  1937  1990 E Unity   : HTTP STATUS: 400
+12-23 04:21:44.392  1937  1990 E Unity   : DURATION: 201 ms
+12-23 04:21:44.395  1937  1990 E Unity   : [20:21:44] [464] [37.3665] [Error] [Unity | Error] [RecNet.Features.Login] RecNet login failed. StatusCode: 400, Error: Login failed. Please try again.
+12-23 04:21:44.405  1937  1990 E Unity   : RecNetUserFriendlyException: Login failed. Please try again.
+12-23 04:21:44.405  1937  1990 E Unity   :   at RecNet.Login.EKOKFKGPXYU (RecNet.Login+LoginResponse a, System.Int32 b, System.Boolean c, System.Boolean d, System.Boolean e, System.Int64 f, System.Collections.Generic.Dictionary`2[TKey,TValue] g, System.Threading.CancellationToken h) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:21:44.405  1937  1990 E Unity   :   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:21:44.405  1937  1990 E Unity   :   at RecNet.Login.EKOKFKGPXYU (RecNet.Login+LoginResponse a, System.Int32 b, System.Boolean c, System.Boolean d, System.Boolean e, System.Int64 f, System.Collections.Generic.Dictionary`2[TKey,TValue] g, System.Threading.CancellationToken h) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:21:44.405  1937  1990 E Unity   :   at RecNet.Login.PVXAQKBDPLL (System.Collections.Generic.Dictionary`2[TKey,TValue] a, System.Threading.CancellationToken b, System.Boolean c, System.Boolean d, System.Boolean e) [0x00000] in <000000000000
+12-23 04:21:44.408  1937  1990 E Unity   : [20:21:44] [465] [37.3789] [Error] [Unity | Error] [Platform.BootSequence] Manual Login to fluxrecphone failed
+12-23 04:21:44.408  1937  1990 E Unity   : ErroredPromiseException::Login failed. Please try again.
+12-23 04:21:44.408  1937  1990 E Unity   :   at BootSequence+NGNLARZCANH.LMIKCNUSKJJ (System.String a, System.String b, System.Boolean c, System.String securityCode, System.String loginContext, System.Boolean d, System.Threading.CancellationToken e) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:21:44.408  1937  1990 E Unity   :   at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:21:44.408  1937  1990 E Unity   :   at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:21:44.408  1937  1990 E Unity   :   at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Threading.Tasks.Task& currentTask) [0x00000] in <000000000000000000000000000000
+12-23 04:22:14.283  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:22:15.134  1937  1990 I FLUXREC : fluxrec: http request url=[https://auth.ripo-ripoteam.workers.dev/connect/token]
+12-23 04:22:15.134  1937  1990 I FLUXREC : fluxrec: redirected to [http://auth.ripo-ripoteam.workers.dev/connect/token] newuri=0xe1ccc89cd820 inv=0x0 back=0xe1ccc89cd820 match=1
+12-23 04:22:15.134  1937  1990 I FLUXREC : fluxrec: original_http_send returned 0xe1ccd462d180
+12-23 04:22:15.193  1937  1990 E Unity   : [20:22:15] [926] [68.1648] [Error] [Unity | Error] [RecNet.Core.HTTP] POST Auth connect/token
+12-23 04:22:15.193  1937  1990 E Unity   : HTTP STATUS: 400
+12-23 04:22:15.193  1937  1990 E Unity   : DURATION: 59 ms
+12-23 04:22:15.194  1937  1990 E Unity   : [20:22:15] [926] [68.1649] [Error] [Unity | Error] [RecNet.Features.Login] RecNet login failed. StatusCode: 400, Error: Login failed. Please try again.
+12-23 04:22:15.202  1937  1990 E Unity   : RecNetUserFriendlyException: Login failed. Please try again.
+12-23 04:22:15.202  1937  1990 E Unity   :   at RecNet.Login.EKOKFKGPXYU (RecNet.Login+LoginResponse a, System.Int32 b, System.Boolean c, System.Boolean d, System.Boolean e, System.Int64 f, System.Collections.Generic.Dictionary`2[TKey,TValue] g, System.Threading.CancellationToken h) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:22:15.202  1937  1990 E Unity   :   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:22:15.202  1937  1990 E Unity   :   at RecNet.Login.EKOKFKGPXYU (RecNet.Login+LoginResponse a, System.Int32 b, System.Boolean c, System.Boolean d, System.Boolean e, System.Int64 f, System.Collections.Generic.Dictionary`2[TKey,TValue] g, System.Threading.CancellationToken h) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:22:15.202  1937  1990 E Unity   :   at RecNet.Login.PVXAQKBDPLL (System.Collections.Generic.Dictionary`2[TKey,TValue] a, System.Threading.CancellationToken b, System.Boolean c, System.Boolean d, System.Boolean e) [0x00000] in <000000000000
+12-23 04:22:15.216  1937  1990 E Unity   : [20:22:15] [927] [68.1865] [Error] [Unity | Error] [Platform.BootSequence] RecRoom.Async.ErroredPromiseException: Login failed. Please try again.
+12-23 04:22:15.216  1937  1990 E Unity   :   at BootSequence+NGNLARZCANH.NAPXAZULEOR (System.Nullable`1[T] a, System.Threading.CancellationToken b) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:22:15.216  1937  1990 E Unity   :   at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:22:15.216  1937  1990 E Unity   :   at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:22:15.216  1937  1990 E Unity   :   at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:22:15.216  1937  1990 E Unity   :   at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+12-23 04:22:15.216  1937  1990 E Unity   :   at Syste
+12-23 04:22:15.216  1937  1990 I FLUXREC : fluxrec: http request url=[https://datacollection.ripo-ripoteam.workers.dev/data/events]
+12-23 04:22:15.216  1937  1990 I FLUXREC : fluxrec: redirected to [http://datacollection.ripo-ripoteam.workers.dev/data/events] newuri=0xe1ccd2f630f0 inv=0x0 back=0xe1ccd2f630f0 match=1
+12-23 04:22:15.216  1937  1990 I FLUXREC : fluxrec: original_http_send returned 0xe1ccd4994d80
+12-23 04:22:40.219  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:23:08.600  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:23:11.940  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:23:17.648  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:23:22.008  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:23:37.803  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:23:41.143  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:23:46.854  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:23:51.207  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:24:11.810  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
+12-23 04:24:37.193  1184  1741 W ModernMediaScanner: java.lang.IllegalArgumentException: Requested path /data/local/tmp/x.png doesn't appear under [/system/media, /oem/media, /system/product/media]
