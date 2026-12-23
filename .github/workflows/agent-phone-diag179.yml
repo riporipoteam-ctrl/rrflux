@@ -1,0 +1,212 @@
+name: Agent phone diag179 onboard
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  diag:
+    runs-on: ubuntu-24.04-arm
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot131-candidate
+          run-id: 51204622346
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Prep
+        run: |
+          set -euo pipefail
+          mkdir -p orig sig diag/unity-gotfix179
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -not -path '*__MACOSX*' -exec ls -S {} + | head -1)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          cp "$apk" candidate.apk
+          rm -rf cand
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q -o bt.zip -d bt
+          find bt -name apksigner.jar | head -1 > apksigner.path
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq tesseract-ocr python3-pil || true
+      - name: Sign splits
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          jar=$(cat apksigner.path)
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+          export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+          passargs=(--ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD)
+          for f in UnityDataAssetPack.apk UnityStreamingAssetsPack.apk; do
+            java -Xmx8g -jar "$jar" sign --min-sdk-version 26 --max-sdk-version 35 ${passargs[@]} --in orig/$f --out sig/$f >> diag/unity-gotfix179/sign.txt 2>&1
+          done
+          rm -f fluxrec-key.jks
+      - name: Redroid
+        run: |
+          set -euo pipefail
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 $IMAGE >/dev/null
+          docker run -d --privileged --name control $IMAGE androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest >/dev/null
+          for i in {1..60}; do if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi; sleep 2; done
+          test $(docker exec control getprop sys.boot_completed) = 1
+          docker exec control settings put secure immersive_mode_confirmations confirmed
+      - name: Install login play
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          d=diag/unity-gotfix179
+          docker exec --user 1000 control logcat -c -b all || true
+          splits=(sig/UnityDataAssetPack.apk sig/UnityStreamingAssetsPack.apk)
+          total=$(stat -c %s candidate.apk)
+          for f in "${splits[@]}"; do total=$(( total + $(stat -c %s "$f") )); done
+          session=$(docker exec --user 1000 control cmd package install-create -r -S $total | grep -oE '[0-9]+' | tail -1)
+          docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s candidate.apk) $session base.apk - < candidate.apk >/dev/null
+          for f in "${splits[@]}"; do docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s "$f") $session $(basename "$f") - < "$f" >/dev/null; done
+          docker exec --user 1000 control cmd package install-commit $session > $d/install.log
+          rm -f candidate.apk sig/*.apk
+          docker exec control rm -rf /data/data/$PKG/files/pack || true
+          docker exec control am force-stop $PKG || true
+          sleep 2
+          timeout 8 docker exec control am start -W -n $PKG/com.againstgravity.recroom.GooglePlayNativeActivity > $d/start.log 2>&1 || true
+          shot() { docker exec control screencap -p /data/local/tmp/x.png || true; docker exec control cat /data/local/tmp/x.png > $d/$1.png || true; }
+          ocrimg() { tesseract $d/$1.png $d/$1-x --psm 11 tsv >/dev/null 2>&1 || true; awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\t%d\t%d\n", $12,$7,$8,$9,$10}' $d/$1-x.tsv > $d/$1-x.txt || true; }
+          ocr6() { tesseract $d/$1.png $d/$1-y --psm 6 tsv >/dev/null 2>&1 || true; awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\t%d\t%d\n", $12,$7,$8,$9,$10}' $d/$1-y.tsv > $d/$1-y.txt || true; }
+          ocrbig() { python3 -c "from PIL import Image; im=Image.open('$d/$1.png'); im.resize((im.width*2, im.height*2)).save('$d/$1-2x.png')" >/dev/null 2>&1 || true; tesseract $d/$1-2x.png $d/$1-big --psm 6 tsv >/dev/null 2>&1 || true; awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\t%d\t%d\n", $12,$7/2,$8/2,$9/2,$10/2}' $d/$1-big.tsv > $d/$1-big.txt || true; }
+          tapbig() { local img=$1 rx=$2; awk -F'\t' -v rx="$rx" 'tolower($1) ~ tolower(rx) {printf "%d %d", $2+$4/2, $3+$5/2; exit}' $d/$img-big.txt > $d/coord.txt 2>/dev/null || true; local c; c=$(cat $d/coord.txt 2>/dev/null || true); if [ -n "$c" ]; then echo "tapbig $img $rx => $c" >> $d/auto-taps.txt; read -r x y <<< "$c"; docker exec control input tap $x $y || true; return 0; fi; return 1; }
+          tapword6() { local img=$1 rx=$2; for suf in y x; do awk -F'\t' -v rx="$rx" 'tolower($1) ~ tolower(rx) {printf "%d %d", $2+$4/2, $3+$5/2; exit}' $d/$img-$suf.txt > $d/coord.txt 2>/dev/null || true; local c; c=$(cat $d/coord.txt 2>/dev/null || true); if [ -n "$c" ]; then echo "tapword $img $suf $rx => $c" >> $d/auto-taps.txt; read -r x y <<< "$c"; docker exec control input tap $x $y || true; return 0; fi; done; return 1; }
+          hasword() { local img=$1 rx=$2; for suf in big y x; do awk -F'\t' -v rx="$rx" 'tolower($1) ~ tolower(rx) {f=1} END {exit !f}' $d/$img-$suf.txt && return 0; done; return 1; }
+          REG="continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|accept|agree|allow|got.?it|skip"
+          sleep 25
+          shot a-login
+          ocrimg a-login
+          for k in $(seq 1 10); do
+            if hasword a-login "continue|login|log in|username|sign"; then break; fi
+            sleep 5; shot a-login; ocrimg a-login
+          done
+          shot l0
+          ocrimg l0
+          docker exec control input tap 720 214
+          sleep 3
+          docker exec control input text fluxrec205
+          sleep 2
+          docker exec control input keyevent 66 || true
+          sleep 2
+          shot u1
+          ocrimg u1
+          docker exec control input tap 735 298
+          sleep 3
+          docker exec control input text FluxrecTest123
+          sleep 2
+          docker exec control input keyevent 66 || true
+          sleep 2
+          shot c-pass
+          ocrimg c-pass
+          tapword6 c-pass "play" || docker exec control input tap 882 580 || true
+          sleep 15
+          shot d0
+          ocrbig d0
+          tapbig d0 "continue|next" || docker exec control input tap 776 512 || true
+          sleep 12
+          shot m0
+          ocrbig m0
+          for a in 1 2 3; do
+            echo "== tap bottom-right 1050 645 (avatar continue) try $a" >> $d/auto-taps.txt
+            docker exec control input tap 1050 645 || true
+            sleep 8
+            shot u0
+            ocrbig u0
+            if hasword u0 "username|password"; then break; fi
+            if ! hasword u0 "modify"; then break; fi
+          done
+          UN="fluxrec$((RANDOM % 9000 + 1000))"
+          if hasword u0 "username"; then
+            echo "== username screen: generated username $UN" >> $d/auto-taps.txt
+            for a in 1 2 3 4; do
+              if [ "$a" -gt 1 ]; then UN="fluxrec$((RANDOM % 9000 + 1000))"; echo "== retry $a username $UN" >> $d/auto-taps.txt; fi
+              docker exec control input tap 900 350 || true
+              sleep 3
+              if [ "$a" -gt 1 ]; then
+                docker exec control input keyevent 123 || true
+                for j in $(seq 1 25); do docker exec control input keyevent 67 || true; done
+                sleep 1
+              fi
+              docker exec control input text "$UN" || true
+              sleep 3
+              docker exec control input keyevent 66 || true
+              sleep 3
+              docker exec control input tap 1020 495 || true
+              sleep 10
+              shot p$a
+              ocrbig p$a
+              ocr6 p$a
+              if hasword p$a "password"; then echo "== reached password screen with $UN" >> $d/auto-taps.txt; break; fi
+              if hasword p$a "taken|already"; then echo "== $UN already taken" >> $d/auto-taps.txt; else break; fi
+            done
+            cp $d/p$a.png $d/p0.png || true
+            cp $d/p$a-big.txt $d/p0-big.txt || true
+            cp $d/p$a-y.txt $d/p0-y.txt || true
+            cp $d/p$a-x.txt $d/p0-x.txt || true
+          else
+            cp $d/u0.png $d/p0.png || true
+            cp $d/u0-big.txt $d/p0-big.txt || true
+          fi
+          if hasword p0 "password"; then
+            echo "== clear passwordHash of 199 and 200 via D1" >> $d/auto-taps.txt
+            python3 - "$d" <<'PY' || true
+          import sys,os,json,urllib.request as u
+          q={'sql':"UPDATE account SET data=json_remove(data,'$.passwordHash') WHERE account_id IN (199,200)"}
+          r=u.Request('https://api.cloudflare.com/client/v4/accounts/bb47472865954858c5044e5521884bf1/d1/database/d08b35b7-ec2d-4730-90ea-9d217f84c4b5/query',data=json.dumps(q).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+          open(sys.argv[1]+'/d1-clear.json','w').write(u.urlopen(r).read().decode())
+          PY
+            echo "== password screen: tap 900 350, type, 66, tap 1020 495" >> $d/auto-taps.txt
+            docker exec control input tap 900 350 || true
+            sleep 3
+            docker exec control input text FluxrecTest123 || true
+            sleep 3
+            docker exec control input keyevent 66 || true
+            sleep 3
+            shot p2
+            ocrbig p2
+            docker exec control input tap 1020 495 || true
+            sleep 12
+            shot p3
+            ocrbig p3
+            ocr6 p3
+          fi
+          for k in $(seq 1 8); do
+            shot t$k
+            ocrbig t$k
+            ocr6 t$k
+            if tapword6 t$k "$REG"; then
+              sleep 9
+            elif tapbig t$k "$REG"; then
+              sleep 9
+            else
+              sleep 6
+            fi
+          done
+          shot s1
+          ocrbig s1
+          ocr6 s1
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' > $d/focus.txt || true
+          docker exec control pidof $PKG > $d/pid.txt || true
+          docker exec control logcat -d -b main -b system -b crash | grep -aE 'FLUXREC|FluxGOT|FluxStub|RecNet|Exception|Error|Unity|statsig|outfits|JsonParsing|Avatar|HTTP' | tail -c 120000 > $d/logcat-filtered.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot179-report
+          path: diag/unity-gotfix179/
