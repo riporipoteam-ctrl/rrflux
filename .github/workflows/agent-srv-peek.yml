@@ -1,0 +1,48 @@
+name: Agent srv peek
+on:
+  workflow_dispatch:
+    inputs:
+      path:
+        required: true
+      start:
+        required: true
+        default: '1'
+      end:
+        required: true
+        default: '200'
+      grep:
+        required: false
+        default: ''
+permissions:
+  contents: write
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Peek main file
+        run: |
+          set -uo pipefail
+          d=diag/server-inspect
+          mkdir -p $d
+          git fetch origin main --depth=1 >/dev/null 2>&1 || true
+          if [ -n "${{ inputs.grep }}" ]; then
+            git show FETCH_HEAD:${{ inputs.path }} | grep -nE "${{ inputs.grep }}" | head -60 > $d/peek.txt || echo 'no match' > $d/peek.txt
+          else
+            git show FETCH_HEAD:${{ inputs.path }} | sed -n '${{ inputs.start }},${{ inputs.end }}p' > $d/peek.txt || true
+          fi
+          wc -l $d/peek.txt > $d/peek-meta.txt
+          cat $d/peek-meta.txt
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/server-inspect/peek.txt diag/server-inspect/peek-meta.txt || true
+          git commit -m 'Update server peek' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
