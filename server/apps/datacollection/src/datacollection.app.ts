@@ -53,6 +53,9 @@ const app = new Hono<App>()
 	// at the built-in default rates". Since the events are discarded anyway, the rate it
 	// picks makes no difference here.
 	.get('/sampling', async (c) => {
+		// Static per deploy (asset-first snapshot in production; this is the
+		// fallback): let clients that do cache hold it for an hour.
+		c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
 		return c.json({})
 	})
 

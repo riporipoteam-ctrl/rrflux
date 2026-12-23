@@ -559,11 +559,15 @@ async function bulkAccounts(c: Context<App>) {
 				.filter((n) => !Number.isNaN(n))
 		),
 	]
+	// Bound the fan-out like match's batch /player: a friends list is a few
+	// hundred ids; an unbounded list turns one counted request into
+	// arbitrarily many D1 chunk queries. Truncate, don't 400.
+	const capped = ids.slice(0, 1000)
 	// Resolve stored accounts, synthesizing a default for any id not in the DB
 	// so every requested id is present in the response.
-	const stored = new Map((await getAccountsByIds(c.env.DB, ids)).map((a) => [a.accountId, a]))
+	const stored = new Map((await getAccountsByIds(c.env.DB, capped)).map((a) => [a.accountId, a]))
 	c.header('Cache-Control', NO_STORE)
-	return c.json(ids.map((id) => toAccountDto(stored.get(id) ?? defaultAccount(id))))
+	return c.json(capped.map((id) => toAccountDto(stored.get(id) ?? defaultAccount(id))))
 }
 
 /**

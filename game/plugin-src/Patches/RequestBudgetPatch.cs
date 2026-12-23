@@ -28,6 +28,13 @@ namespace RecNetPlugin.Patches;
 //     lag up to the interval; friends still get live presence pushes from
 //     matchmake/status changes, which are not throttled.
 //
+//  1b. Client-command piggyback. Real heartbeats carry `x-flux-commands: 1`;
+//     the match worker drains the owner-command queue into the response's
+//     clientCommands field, which we hand to TrollClientPatch and strip
+//     before the game (or the replay cache) ever sees it. That replaces the
+//     separate 120s command poll (30 req/player-hour) with zero extra
+//     requests; the poll remains as fallback when heartbeats stop.
+//
 //  2. Static bootstrap cache. Login fires dozens of GETs; the static ones
 //     (nameserver document, /api/config/*, gameconfigs, islanded versions,
 //     voice config) are identical for every player and already carry
@@ -63,6 +70,9 @@ internal static class RequestBudgetPatch
     private static string _lastHeartbeatKey;
     private static byte[] _lastHeartbeatBody;
     private static long _heartbeatsSuppressed;
+    // While the owner is actively sending commands, beats go out every 5s
+    // so piggybacked commands stay snappy (set by TrollClientPatch).
+    internal static long FastHeartbeatUntilUnix;
 
     // ---- image dedupe state --------------------------------------------------
     private sealed class Waiter
@@ -152,7 +162,9 @@ internal static class RequestBudgetPatch
     // ---- 1. heartbeat ---------------------------------------------------------
     private static bool HandleHeartbeat(HTTPRequest request)
     {
-        int interval = HeartbeatIntervalSeconds();
+        int interval = NowUnix() < FastHeartbeatUntilUnix
+            ? 5
+            : HeartbeatIntervalSeconds();
         string key;
         try
         {
@@ -192,24 +204,83 @@ internal static class RequestBudgetPatch
             return true;
         }
 
-        WrapCallback(request, (code, body) =>
+        // Opt in to the command piggyback on every real beat. An older
+        // server ignores the header and answers the plain payload, and
+        // TrollClientPatch keeps polling — fail-open either way.
+        try { request.SetHeader("x-flux-commands", "1"); } catch { }
+        WrapHeartbeatCallback(request);
+        return false;
+    }
+
+    // Like WrapCallback, but for heartbeats: extract any piggybacked
+    // clientCommands for TrollClientPatch and strip the field before the
+    // game's own callback (and the replay cache) sees the body — the game
+    // DTO never asked for it and a replay must not re-deliver commands.
+    private static void WrapHeartbeatCallback(HTTPRequest request)
+    {
+        var original = request.Callback;
+        var wrapper = (Action<HTTPRequest, HTTPResponse>)((req, resp) =>
         {
-            lock (Gate)
+            try
             {
-                if (code == 200 && body != null && body.Length > 0)
+                int code = resp?.StatusCode ?? 0;
+                byte[] body = ResponseBytes(resp);
+                byte[] clean = StripClientCommands(body, code);
+                if (clean != null && resp != null && !ReferenceEquals(clean, body))
+                    resp.Data = new Il2CppStructArray<byte>(clean);
+                lock (Gate)
                 {
-                    _lastHeartbeatBody = body;
-                }
-                else
-                {
-                    // Failed/empty beat (e.g. superseded session): do not
-                    // replay it, and let the next beat go straight out.
-                    _lastHeartbeatBody = null;
-                    _lastHeartbeatSentUnix = 0;
+                    if (code == 200 && clean != null && clean.Length > 0)
+                    {
+                        _lastHeartbeatBody = clean;
+                    }
+                    else
+                    {
+                        // Failed/empty beat (e.g. superseded session): do not
+                        // replay it, and let the next beat go straight out.
+                        _lastHeartbeatBody = null;
+                        _lastHeartbeatSentUnix = 0;
+                    }
                 }
             }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"[BUDGET] heartbeat observe failed: {e.Message}");
+            }
+            original?.Invoke(req, resp);
         });
-        return false;
+        request.Callback = (OnRequestFinishedDelegate)Delegate.CreateDelegate(
+            typeof(OnRequestFinishedDelegate), wrapper.Target, wrapper.Method);
+    }
+
+    // If the body carries "clientCommands":[...], hand the text to
+    // TrollClientPatch (marks the channel live, applies commands) and
+    // return the body with that field removed. Otherwise return it as-is.
+    private static byte[] StripClientCommands(byte[] body, int code)
+    {
+        if (body == null || body.Length == 0 || code != 200) return body;
+        string text = Encoding.UTF8.GetString(body);
+        int keyAt = text.IndexOf("\"clientCommands\"", StringComparison.Ordinal);
+        if (keyAt < 0) return body;
+        TrollClientPatch.NotePiggyback(text);
+        int arrayAt = text.IndexOf('[', keyAt);
+        if (arrayAt < 0) return body;
+        int depth = 0, end = -1;
+        for (int i = arrayAt; i < text.Length; i++)
+        {
+            if (text[i] == '[' || text[i] == '{') depth++;
+            else if (text[i] == ']' || text[i] == '}')
+            {
+                if (--depth == 0) { end = i; break; }
+            }
+        }
+        if (end < 0) return body;
+        int start = keyAt;
+        // Swallow one separating comma, whichever side it is on.
+        if (start > 0 && text[start - 1] == ',') start--;
+        else if (end + 1 < text.Length && text[end + 1] == ',') end++;
+        string clean = text.Remove(start, end - start + 1);
+        return Encoding.UTF8.GetBytes(clean);
     }
 
     // ---- 2. static bootstrap GETs ---------------------------------------------

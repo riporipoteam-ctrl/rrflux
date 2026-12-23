@@ -13,6 +13,8 @@
  * type, not into strings.
  */
 
+import { chunkForBinds } from './d1-binds'
+
 /** Schema DDL (mirror of the `img` worker's migrations, sans any seed rows). */
 export const IMAGE_SCHEMA_DDL: string[] = [
 	`CREATE TABLE IF NOT EXISTS image (
@@ -80,6 +82,30 @@ interface ImageRow {
 /** Build the `?1,?2,…` placeholder list for an `IN (…)` clause. */
 const placeholders = (n: number): string =>
 	Array.from({ length: n }, (_, i) => `?${i + 1}`).join(',')
+
+/**
+ * Run one `… IN (…)` query per bind-safe chunk in parallel and concatenate.
+ * D1 caps a statement at 100 bound parameters; several lists here (a
+ * player's friends, a club gallery's names, a feed page's photographers)
+ * pass 100 exactly when the server gets popular, and the unchunked shape
+ * 500s the whole endpoint instead of degrading.
+ */
+async function selectInChunks<Row>(
+	db: D1Database,
+	values: Array<number | string>,
+	sql: (placeholders: string) => string
+): Promise<Row[]> {
+	const pages = await Promise.all(
+		chunkForBinds(values).map(async (chunk) => {
+			const { results } = await db
+				.prepare(sql(placeholders(chunk.length)))
+				.bind(...chunk)
+				.all<Row>()
+			return results
+		})
+	)
+	return pages.flat()
+}
 
 /** Fields supplied at upload time (from `imgMeta`); everything else defaults. */
 export interface NewImage {
@@ -212,10 +238,11 @@ export async function getSavedImagesByNames(
 	names: string[]
 ): Promise<Map<string, SavedImage>> {
 	if (names.length === 0) return new Map()
-	const { results } = await db
-		.prepare(`SELECT data FROM image WHERE image_name IN (${placeholders(names.length)})`)
-		.bind(...names)
-		.all<ImageRow>()
+	const results = await selectInChunks<ImageRow>(
+		db,
+		names,
+		(ph) => `SELECT data FROM image WHERE image_name IN (${ph})`
+	)
 	return new Map(
 		results.map((r) => {
 			const image = JSON.parse(r.data) as SavedImage
@@ -554,26 +581,26 @@ export interface SlideshowImage {
 /** Map account ids → username, resolved from the shared accounts table. */
 async function getUsernames(db: D1Database, ids: number[]): Promise<Map<number, string>> {
 	if (ids.length === 0) return new Map()
-	const { results } = await db
-		.prepare(
+	const results = await selectInChunks<{ id: number; username: string }>(
+		db,
+		ids,
+		(ph) =>
 			`SELECT account_id AS id, json_extract(data, '$.username') AS username
-			 FROM account WHERE account_id IN (${placeholders(ids.length)})`
-		)
-		.bind(...ids)
-		.all<{ id: number; username: string }>()
+			 FROM account WHERE account_id IN (${ph})`
+	)
 	return new Map(results.map((r) => [r.id, r.username]))
 }
 
 /** Map room ids → room name, resolved from the shared rooms table. */
 async function getRoomNames(db: D1Database, ids: number[]): Promise<Map<number, string>> {
 	if (ids.length === 0) return new Map()
-	const { results } = await db
-		.prepare(
+	const results = await selectInChunks<{ id: number; name: string }>(
+		db,
+		ids,
+		(ph) =>
 			`SELECT room_id AS id, json_extract(data, '$.Name') AS name
-			 FROM room WHERE room_id IN (${placeholders(ids.length)})`
-		)
-		.bind(...ids)
-		.all<{ id: number; name: string }>()
+			 FROM room WHERE room_id IN (${ph})`
+	)
 	return new Map(results.map((r) => [r.id, r.name]))
 }
 
@@ -702,13 +729,13 @@ export async function getPhotosHiddenAccountIds(
 ): Promise<Set<number>> {
 	if (ids.length === 0) return new Set()
 	try {
-		const { results } = await db
-			.prepare(
+		const results = await selectInChunks<{ id: number }>(
+			db,
+			ids,
+			(ph) =>
 				`SELECT account_id AS id FROM flux_social_privacy
-				 WHERE account_id IN (${placeholders(ids.length)}) AND show_photos = 0`
-			)
-			.bind(...ids)
-			.all<{ id: number }>()
+				 WHERE account_id IN (${ph}) AND show_photos = 0`
+		)
 		return new Set(results.map((r) => r.id))
 	} catch {
 		return new Set()
@@ -770,21 +797,45 @@ export async function getSocialFeedImages(
 			.all<ImageRow>()
 		results = r.results
 	} else {
-		const friendsArm =
-			friendIds.length > 0
-				? ` OR (json_extract(data, '$.Accessibility') = 2 AND player_id IN (${placeholders(friendIds.length)}))`
-				: ''
-		const r = await db
-			.prepare(
-				`SELECT data FROM image
-				 WHERE json_extract(data, '$.Type') = ?1
-				   AND (json_extract(data, '$.Accessibility') = 1${friendsArm}
-				        OR player_id = ?${friendIds.length + 2})
-				 ORDER BY id DESC LIMIT ?${friendIds.length + 3}`
-			)
-			.bind(SavedImageType.ShareCamera, ...friendIds, callerId, limit)
-			.all<ImageRow>()
-		results = r.results
+		// Chunk the friend list: D1 caps a statement at 100 binds and this one
+		// also spends type/caller/limit, so a caller with >97 friends used to
+		// 500 the whole feed. (The old single query also numbered the IN list
+		// from ?1 while ?1 was the Type bind — the friend ids were shifted by
+		// one, dropping the last friend and including account 1.) Each chunk
+		// query repeats the public/own arms; merging dedupes by image id,
+		// re-sorts newest-first and re-applies the limit, so pagination is
+		// identical to the single-query shape.
+		const chunks = friendIds.length > 0 ? chunkForBinds(friendIds, 3) : [[] as number[]]
+		const pages = await Promise.all(
+			chunks.map(async (chunk) => {
+				const friendsArm =
+					chunk.length > 0
+						? ` OR (json_extract(data, '$.Accessibility') = 2 AND player_id IN (${chunk
+								.map((_, i) => `?${i + 2}`)
+								.join(',')}))`
+						: ''
+				const r = await db
+					.prepare(
+						`SELECT data FROM image
+						 WHERE json_extract(data, '$.Type') = ?1
+						   AND (json_extract(data, '$.Accessibility') = 1${friendsArm}
+						        OR player_id = ?${chunk.length + 2})
+						 ORDER BY id DESC LIMIT ?${chunk.length + 3}`
+					)
+					.bind(SavedImageType.ShareCamera, ...chunk, callerId, limit)
+					.all<ImageRow>()
+				return r.results
+			})
+		)
+		const byId = new Map<number, ImageRow>()
+		for (const row of pages.flat()) {
+			const img = JSON.parse(row.data) as SavedImage
+			if (!byId.has(img.Id)) byId.set(img.Id, row)
+		}
+		results = [...byId.entries()]
+			.sort((a, b) => b[0] - a[0])
+			.slice(0, limit)
+			.map(([, row]) => row)
 	}
 	const images = results.map((r) => JSON.parse(r.data) as SavedImage)
 	const hidden = await getPhotosHiddenAccountIds(

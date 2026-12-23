@@ -13,6 +13,7 @@ import {
 	createRoomInstance,
 	CURRENT_GAME_VERSION,
 	EMPTY_INSTANCE_GRACE_SECONDS,
+	enqueueClientCommand,
 	GAME_VERSION,
 	getRoomInstance,
 	PRESENCE_SCHEMA_DDL,
@@ -1932,6 +1933,39 @@ describe('auth-gated endpoints', () => {
 	test('POST /player/heartbeat 401s without a token', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/player/heartbeat`, { method: 'POST' })
 		expect(res.status).toBe(401)
+	})
+
+	test('heartbeat piggybacks queued client commands only when opted in', async () => {
+		// 987001: an id no other test touches (9701 is the room-ban test's
+		// player, whose absence of a presence row is asserted there).
+		const headers = await bearer('987001')
+		const commandId = await enqueueClientCommand(env.DB, 987001, { action: 'fly_on' })
+
+		// No opt-in header: exact legacy payload, command stays queued for the poll.
+		const plain = (await (
+			await exports.default.fetch(`${ORIGIN}/player/heartbeat`, { method: 'POST', headers })
+		).json()) as Record<string, unknown>
+		expect(plain).not.toHaveProperty('clientCommands')
+
+		// Opted in: the queue drains into the heartbeat response, once.
+		const opted = { ...headers, 'x-flux-commands': '1' }
+		const first = (await (
+			await exports.default.fetch(`${ORIGIN}/player/heartbeat`, {
+				method: 'POST',
+				headers: opted,
+			})
+		).json()) as { clientCommands: Array<{ id: number; action: string }> }
+		expect(first.clientCommands).toEqual([{ action: 'fly_on', id: commandId }])
+
+		// The field stays present (empty) — that is the client's proof the
+		// channel is live and it can stop polling.
+		const second = (await (
+			await exports.default.fetch(`${ORIGIN}/player/heartbeat`, {
+				method: 'POST',
+				headers: opted,
+			})
+		).json()) as { clientCommands: unknown[] }
+		expect(second.clientCommands).toEqual([])
 	})
 
 	test('POST /player/heartbeat with no live row seeds lobby presence (online, no room)', async () => {

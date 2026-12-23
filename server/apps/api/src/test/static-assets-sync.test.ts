@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'vitest'
 
-import app from '../api.app'
-
+import communityBoardSnapshot from '../../static-assets/api/communityboard/v2/current?raw'
 import amplitudeSnapshot from '../../static-assets/api/config/v1/amplitude?raw'
 import azurespeechSnapshot from '../../static-assets/api/config/v1/azurespeech?raw'
 import backtraceSnapshot from '../../static-assets/api/config/v1/backtrace?raw'
 import configV2Snapshot from '../../static-assets/api/config/v2?raw'
 import globalconfigSnapshot from '../../static-assets/api/keepsakes/globalconfig?raw'
-import communityBoardSnapshot from '../../static-assets/api/communityboard/v2/current?raw'
+import islandedVersionsSnapshot from '../../static-assets/api/versioncheck/islandedversions?raw'
+import voiceConfigSnapshot from '../../static-assets/voice/config?raw'
+import app from '../api.app'
 
 /**
  * The files under static-assets/ answer these paths asset-first in
@@ -26,6 +27,8 @@ const SNAPSHOTS: Array<[string, string]> = [
 	['/api/config/v2', configV2Snapshot],
 	['/api/keepsakes/globalconfig', globalconfigSnapshot],
 	['/api/communityboard/v2/current', communityBoardSnapshot],
+	['/api/versioncheck/islandedversions', islandedVersionsSnapshot],
+	['/voice/config', voiceConfigSnapshot],
 ]
 
 describe('static-assets snapshots match their handlers', () => {

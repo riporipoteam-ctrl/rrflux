@@ -90,6 +90,7 @@ const app = new Hono<App>()
 	// the field the client renders, so the stub is visible in-game instead of looking like
 	// a real (and broken) setting. `Name` is left clean in case the client keys off it.
 	.get('/config/categories', async (c) => {
+		c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
 		return c.json({
 			Results: NOTIFICATION_CATEGORIES,
 			TotalResults: NOTIFICATION_CATEGORIES.length,
@@ -111,6 +112,7 @@ const app = new Hono<App>()
 		const accountId = await authedId(c)
 		if (accountId === null) return unauthorized(c)
 
+		c.header('Cache-Control', 'private, max-age=3600')
 		return c.json({})
 	})
 
@@ -129,6 +131,7 @@ const app = new Hono<App>()
 		const accountId = await authedId(c)
 		if (accountId === null) return unauthorized(c)
 
+		c.header('Cache-Control', 'private, max-age=300')
 		return c.json({ MutedCategories: [] })
 	})
 

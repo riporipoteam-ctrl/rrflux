@@ -1,0 +1,7 @@
+# Asset-first copy of GET /voice/config (see wrangler.jsonc): static empty
+# vendor credentials fetched at voice setup; never invoke the Worker or
+# count against the 100k/day free quota for it. Handler stays as fallback
+# and source of truth (src/test/static-assets-sync.test.ts).
+/voice/config
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

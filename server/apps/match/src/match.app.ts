@@ -38,6 +38,7 @@ import {
 	MatchmakingErrorCode,
 	MessageType,
 	MOST_ACTIVE_CLUBHOUSE_LIMIT,
+	pollClientCommands,
 	recordRoomVisit,
 	recordStat,
 	refreshInstanceFullness,
@@ -556,6 +557,37 @@ const PRESENCE_REFRESH_THRESHOLD = 300
  * used to return without refreshing, so a second device heartbeating happily
  * still let the shared row lapse and the account read offline (0 online).
  */
+/**
+ * Client-command piggyback: a client that sends `x-flux-commands: 1` on its
+ * heartbeat gets its queued owner commands drained into the response's
+ * `clientCommands` field, so it never needs the separate
+ * GET /api/client-commands/poll (30 counted Worker requests/player-hour at
+ * the 120s idle cadence — half the steady-state burn). Opt-in only: a client
+ * that doesn't send the header gets the exact payload it always got, and
+ * its commands stay queued for the poll. The field is present (possibly
+ * empty) on every opted-in beat — that presence is the client's proof the
+ * channel is live, which is what lets it stop polling; a drain failure
+ * answers empty rather than failing the heartbeat, and the next beat
+ * retries (commands are only marked delivered by a successful drain).
+ */
+async function piggybackCommands(
+	c: Context<App>,
+	id: number
+): Promise<
+	{ clientCommands: Awaited<ReturnType<typeof pollClientCommands>> } | Record<string, never>
+> {
+	if (c.req.header('x-flux-commands') !== '1') return {}
+	try {
+		return { clientCommands: await pollClientCommands(c.env.DB, id) }
+	} catch (err) {
+		logger.error('client-command piggyback drain failed', {
+			accountId: id,
+			error: err instanceof Error ? err.message : String(err),
+		})
+		return { clientCommands: [] }
+	}
+}
+
 async function refreshPresenceTtl(
 	db: D1Database,
 	presence: Presence,
@@ -1165,10 +1197,17 @@ async function batchPlayers(c: Context<App>) {
 	]
 	if (ids.length === 0) return c.json(DEFAULT_GET_PLAYER)
 
+	// Bound the fan-out: a friends list is a few hundred ids, so 1000 is
+	// generous headroom, and an unbounded list would turn one counted
+	// request into arbitrarily many D1 chunk queries. Truncate rather than
+	// 400 — a positional answer for the first 1000 beats failing the whole
+	// friends list over its tail.
+	const capped = ids.slice(0, 1000)
+
 	// One query per 99-id chunk (D1 `WHERE account_id IN (…)`), rather than a point read
 	// per id as the KV store required.
-	const presences = await getPresences<RoomInstance>(c.env.DB, ids)
-	return c.json(ids.map((playerId) => playerPayload(playerId, presences.get(playerId))))
+	const presences = await getPresences<RoomInstance>(c.env.DB, capped)
+	return c.json(capped.map((playerId) => playerPayload(playerId, presences.get(playerId))))
 }
 
 /**
@@ -2285,7 +2324,10 @@ const app = new Hono<App>()
 					loginSessions:
 						postedLock !== undefined ? { [postedLock]: { roomInstance: null } } : undefined,
 				})
-				return c.json(playerPayload(id, presence, version))
+				return c.json({
+					...playerPayload(id, presence, version),
+					...(await piggybackCommands(c, id)),
+				})
 			}
 
 			// A heartbeat whose LoginLock disagrees with the primary lock is either a
@@ -2305,7 +2347,10 @@ const app = new Hono<App>()
 				// (roomInstance/appVersion) belong to the primary session.
 				await refreshPresenceTtl(c.env.DB, presence)
 				const forClient = { ...presence, roomInstance: parallel }
-				return c.json(playerPayload(id, forClient, version))
+				return c.json({
+					...playerPayload(id, forClient, version),
+					...(await piggybackCommands(c, id)),
+				})
 			}
 
 			// Adopt the token's build when it differs from what the row holds, so the
@@ -2318,7 +2363,10 @@ const app = new Hono<App>()
 			// once it's within PRESENCE_REFRESH_THRESHOLD (s) of lapsing.
 			await refreshPresenceTtl(c.env.DB, presence, versionChanged)
 
-			return c.json(playerPayload(id, presence, version))
+			return c.json({
+				...playerPayload(id, presence, version),
+				...(await piggybackCommands(c, id)),
+			})
 		}
 	)
 

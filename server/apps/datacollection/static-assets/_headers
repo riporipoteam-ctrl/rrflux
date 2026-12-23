@@ -1,0 +1,10 @@
+# Asset-first copy of GET /sampling (see wrangler.jsonc): the sampling
+# config is a static {} asked for once per session, so it should never
+# invoke the Worker or count against the 100k/day free quota. The handler
+# stays as fallback and source of truth (src/test/static-assets-sync.test.ts
+# fails when they drift). Query strings (?sessionId=) don't affect asset
+# matching. Deliberately NOT here: POST /data/event(s) — assets only
+# answer GET/HEAD, and telemetry posts must reach the Worker ack.
+/sampling
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

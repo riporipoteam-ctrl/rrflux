@@ -293,6 +293,13 @@ const app = new Hono<App>()
 	// shared D1, projected to only the fields the page renders. Same public
 	// exposure as the three endpoints it replaces.
 	.get('/api/profile/:username', async (c) => {
+		// 10s isolate cache: a profile link shared in chat/Discord gets opened
+		// in a burst, and each miss is 3 D1 queries (account + rooms/photos +
+		// room stats). Same staleness the s-maxage=15 header already allowed.
+		// 404s are never stored (storePoll only runs on the 200 path below).
+		const cacheKey = `profile:${c.req.param('username').toLowerCase()}`
+		const hit = cachedPoll(c, cacheKey, 10_000)
+		if (hit) return hit
 		const account = await getAccountByUsername(c.env.DB, c.req.param('username'))
 		if (!account) return c.json({ account: null, rooms: [], photos: [] }, 404)
 		const [roomRows, images] = await Promise.all([
@@ -336,19 +343,23 @@ const app = new Hono<App>()
 			room.Stats.FavoriteCount = counts?.FavoriteCount ?? 0
 		}
 		c.header('Cache-Control', 'public, max-age=5, s-maxage=15, stale-while-revalidate=30')
-		return c.json({
-			account: {
-				accountId: account.accountId,
-				username: account.username,
-				displayName: account.displayName,
-				profileImage: account.profileImage,
-				bannerImage: account.bannerImage ?? '',
-				bio: account.bio ?? '',
-				createdAt: account.createdAt,
-			},
-			rooms,
-			photos: images.map(toImagesPlayer),
-		})
+		return c.body(
+			storePoll(cacheKey, {
+				account: {
+					accountId: account.accountId,
+					username: account.username,
+					displayName: account.displayName,
+					profileImage: account.profileImage,
+					bannerImage: account.bannerImage ?? '',
+					bio: account.bio ?? '',
+					createdAt: account.createdAt,
+				},
+				rooms,
+				photos: images.map(toImagesPlayer),
+			}),
+			200,
+			{ 'Content-Type': 'application/json' }
+		)
 	})
 
 	// ---- Signup -------------------------------------------------------------

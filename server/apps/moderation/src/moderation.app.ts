@@ -32,6 +32,7 @@ const app = new Hono<App>()
 	// must still be present and strings — a missing key or a null trips the client's parser.
 	// Note `AccountId` is a STRING even though it reads as a number.
 	.get('/voice/config', (c) => {
+		c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
 		return c.json({ AccountId: '', ApiKey: '' })
 	})
 

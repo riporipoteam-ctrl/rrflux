@@ -14,6 +14,14 @@
 			"secret_name": "JWT_SECRET"
 		}
 	],
+	// Static-asset snapshot of the one static GET (see static-assets/_headers):
+	// asset-first routing answers it without invoking the Worker, so it does
+	// not count against the 100k/day free quota. No run_worker_first — that
+	// would bill those hits as Worker requests and cancel the saving.
+	"assets": {
+		"directory": "./static-assets",
+		"html_handling": "none"
+	},
 	"upload_source_maps": true,
 	"observability": {
 		"logs": {

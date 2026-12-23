@@ -1,0 +1,9 @@
+# Asset-first copy of GET /config/categories (see wrangler.jsonc): the
+# static category list fetched on startup; never invoke the Worker or
+# count against the 100k/day free quota for it. Handler stays as fallback
+# and source of truth (src/test/static-assets-sync.test.ts). The authed
+# per-player routes (/preferences, /crm/me/config/v3) are deliberately
+# NOT here — asset-first would bypass their auth check.
+/config/categories
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

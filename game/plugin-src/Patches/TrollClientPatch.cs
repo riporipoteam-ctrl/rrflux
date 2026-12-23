@@ -27,12 +27,15 @@
 //    delta. Full input takeover is NOT possible this way (no input
 //    injection into the game's own control scheme); delta movement is.
 //
-// Command channel: this client polls GET {api}/api/client-commands/poll
-// every 120s while signed in (one in flight at a time; 5s for 2 min after a
-// command lands, exponential backoff to 10 min on HTTP failure/429 so a
-// Workers-quota outage is not hammered; the server can retune the idle
-// interval per response via pollAfterSeconds, clamped 30-600s) and applies
-// any commands addressed to it
+// Command channel: commands ride the presence heartbeat. RequestBudgetPatch
+// sends `x-flux-commands: 1` on real heartbeats and the match worker drains
+// the queue into the response's clientCommands field — zero extra counted
+// Worker requests. The old GET {api}/api/client-commands/poll (120s idle,
+// 5s for 2 min after a command lands, backoff to 10 min on failure,
+// server-tunable via pollAfterSeconds) remains as the fallback for when
+// heartbeats aren't flowing or the server predates the piggyback: it only
+// runs while no piggyback response has been seen for 5 minutes. Either way
+// this client applies any commands addressed to it
 // (fly_on/off, makerpen_on/off, freeze/unfreeze, screenshot,
 // move {dx,dy,dz,yaw}). The server side of that channel (queue + owner
 // enqueue + screenshot sink) must exist for remote use; without it the
@@ -156,7 +159,14 @@ internal static class TrollClientPatch
             _nextSlowScan = now + 10f;
             HideReportCardScan();
         }
-        if (now >= _nextPoll) { _nextPoll = now + _pollInterval + UnityEngine.Random.Range(0f, 15f); PollCommands(); }
+        if (now >= _nextPoll)
+        {
+            // Piggyback live (a heartbeat carried clientCommands recently):
+            // polling would only re-ask a queue the heartbeat already drains.
+            // Recheck in 30s; if heartbeats stop, the poll resumes on its own.
+            if (now - _lastPiggybackAt < 300f) { _nextPoll = now + 30f; }
+            else { _nextPoll = now + _pollInterval + UnityEngine.Random.Range(0f, 15f); PollCommands(); }
+        }
         if (Frozen) FreezeTick();
     }
 
@@ -442,6 +452,66 @@ internal static class TrollClientPatch
     private static readonly Regex ActionRx = new Regex("\"action\"\\s*:\\s*\"([a-z_]+)\"");
     private static readonly Regex NumRx = new Regex("\"(dx|dy|dz|yaw)\"\\s*:\\s*(-?[0-9.]+)");
     private static readonly Regex PollAfterRx = new Regex("\"pollAfterSeconds\"\\s*:\\s*([0-9.]+)");
+    private static readonly Regex CommandObjRx = new Regex("\\{[^{}]*\\}");
+    private static readonly Regex CommandIdRx = new Regex("\"id\"\\s*:\\s*([0-9]+)");
+    // Command ids already applied this session. Delivery is at-most-once
+    // server-side, but a replayed heartbeat body or a poll/piggyback race
+    // must never apply one twice (a second `move`/`screenshot` is visible).
+    private static readonly System.Collections.Generic.HashSet<long> _appliedCommandIds =
+        new System.Collections.Generic.HashSet<long>();
+    // realtimeSinceStartup of the last heartbeat that carried the
+    // clientCommands field (empty or not) — proof the piggyback is live.
+    private static float _lastPiggybackAt = -10000f;
+
+    // Called by RequestBudgetPatch for every real heartbeat response that
+    // carries clientCommands. Marks the channel live and applies any
+    // commands in the body.
+    internal static void NotePiggyback(string text)
+    {
+        _lastPiggybackAt = Time.realtimeSinceStartup;
+        if (text.IndexOf("\"action\"", StringComparison.Ordinal) >= 0)
+            ApplyCommands(text);
+    }
+
+    // Apply every command object in a poll/piggyback body, deduped by id.
+    // Shared by both delivery paths so they can never drift.
+    private static void ApplyCommands(string text)
+    {
+        bool any = false;
+        foreach (Match obj in CommandObjRx.Matches(text))
+        {
+            var action = ActionRx.Match(obj.Value);
+            if (!action.Success) continue;
+            var idMatch = CommandIdRx.Match(obj.Value);
+            if (idMatch.Success && long.TryParse(idMatch.Groups[1].Value, out var commandId))
+            {
+                if (_appliedCommandIds.Count > 512) _appliedCommandIds.Clear();
+                if (!_appliedCommandIds.Add(commandId)) continue;
+            }
+            any = true;
+            switch (action.Groups[1].Value)
+            {
+                case "fly_on": FlyGranted = true; break;
+                case "fly_off": FlyGranted = false; break;
+                case "makerpen_on": MakerPenGranted = true; break;
+                case "makerpen_off": MakerPenGranted = false; break;
+                case "freeze": SetFrozen(true); break;
+                case "unfreeze": SetFrozen(false); break;
+                case "screenshot": CaptureAndUpload(); break;
+                case "move": ApplyMove(obj.Value); break;
+            }
+            Plugin.Log.LogInfo($"[TROLL] command applied: {action.Groups[1].Value}");
+        }
+        if (!any) return;
+        // Owner is actively sending commands: keep the channel snappy for
+        // 2 minutes — fast heartbeats (piggyback) and fast polls (fallback)
+        // alike, at the same cost the fast poll always had.
+        _pollFastUntil = Time.realtimeSinceStartup + 120f;
+        _pollInterval = 5f;
+        _nextPoll = Math.Min(_nextPoll, Time.realtimeSinceStartup + 5f);
+        RequestBudgetPatch.FastHeartbeatUntilUnix =
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 120;
+    }
 
     private static void PollCommands()
     {
@@ -467,27 +537,9 @@ internal static class TrollClientPatch
                     System.Globalization.CultureInfo.InvariantCulture, out var hinted))
                 _serverPollSeconds = hinted;
             _pollInterval = Time.realtimeSinceStartup < _pollFastUntil ? 5f : IdlePollSeconds();
-            // Fast path: the common empty poll skips both regex scans.
+            // Fast path: the common empty poll skips the regex scans.
             if (text.IndexOf("\"action\"", StringComparison.Ordinal) < 0) return;
-            // Owner is actively sending commands: poll fast for 2 minutes.
-            _pollFastUntil = Time.realtimeSinceStartup + 120f;
-            _pollInterval = 5f;
-            _nextPoll = Math.Min(_nextPoll, Time.realtimeSinceStartup + 5f);
-            foreach (Match m in ActionRx.Matches(text))
-            {
-                switch (m.Groups[1].Value)
-                {
-                    case "fly_on": FlyGranted = true; break;
-                    case "fly_off": FlyGranted = false; break;
-                    case "makerpen_on": MakerPenGranted = true; break;
-                    case "makerpen_off": MakerPenGranted = false; break;
-                    case "freeze": SetFrozen(true); break;
-                    case "unfreeze": SetFrozen(false); break;
-                    case "screenshot": CaptureAndUpload(); break;
-                    case "move": ApplyMove(text); break;
-                }
-                Plugin.Log.LogInfo($"[TROLL] command applied: {m.Groups[1].Value}");
-            }
+            ApplyCommands(text);
         });
         if (!sent) _pollInFlight = false;
     }
