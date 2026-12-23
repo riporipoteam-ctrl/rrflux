@@ -1,0 +1,9 @@
+r1 tapmatch(^CONTINUE$) => CONTINUE 778 513
+r2 tapmatch(^SKIP) => 
+r2 tapmatch(^SKI) => Skin 933 152
+r3 tapmatch(^SKIP) => 
+r3 tapmatch(^SKI) => 
+r3 tapmatch(^DONE$) => 
+r3 tapmatch(^CONTINUE$) => 
+r3 tapmatch(^NEXT$) => 
+r3 tapmatch(^OK$) => 
