@@ -1,0 +1,30 @@
+apk=cand/FluxRec-Android-2026032301-gotfix131.apk
+il2/assets/bin/Data/Managed/Metadata/global-metadata.dat
+il2/lib/arm64-v8a/libil2cpp.so
+Il2CppDumper.deps.json
+Il2CppDumper.dll
+Il2CppDumper.exe
+Il2CppDumper.runtimeconfig.json
+Mono.Cecil.Mdb.dll
+Mono.Cecil.Pdb.dll
+Mono.Cecil.Rocks.dll
+Mono.Cecil.dll
+config.json
+ghidra.py
+ghidra_wasm.py
+ghidra_with_struct.py
+ida.py
+ida_py3.py
+ida_with_struct.py
+ida_with_struct_py3.py
+il2cpp_header_to_ghidra.py
+dll=dumper/Il2CppDumper.dll
+so=il2/lib/arm64-v8a/libil2cpp.so md=il2/assets/bin/Data/Managed/Metadata/global-metadata.dat
+ERROR: Metadata file not found or encrypted.
+Press any key to exit...
+Unhandled exception. System.InvalidOperationException: Cannot read keys when either application does not have a console or when console input has been redirected. Try Console.Read.
+   at System.ConsolePal.ReadKey(Boolean intercept)
+   at Il2CppDumper.Program.Main(String[] args) in C:\projects\il2cppdumper\Il2CppDumper\Program.cs:line 109
+total 8
+drwxr-xr-x  2 runner runner 4096 Dec 23 13:14 .
+drwxr-xr-x 23 runner runner 4096 Dec 23 13:14 ..
