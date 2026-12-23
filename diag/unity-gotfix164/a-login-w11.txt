@@ -1,0 +1,14 @@
+Login	653	96
+@	683	207
+Username	705	206
+=	680	240
+Password	684	289
+=	680	324
+Remember	724	359
+password	837	359
+Forgot	682	413
+password	751	412
+Create	682	466
+an	752	470
+account	782	468
+PLAY	882	580
