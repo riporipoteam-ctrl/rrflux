@@ -1,0 +1,593 @@
+--b9418909ec18f2a4d295bf4a8284f1b90d061d0d53313f2df3f68ae530e1
+Content-Disposition: form-data; name="index.js"
+
+var __defProp = Object.defineProperty;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+
+// src/ui.js
+function renderUI() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RipoMail</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2b3442;
+  --text:#e6edf3; --muted:#8b949e; --accent:#2f81f7; --accent-h:#1f6feb; --danger:#f85149;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0}
+.brand{display:flex;align-items:baseline;gap:8px;min-width:0}
+.logo{font-size:21px;font-weight:800;letter-spacing:-.5px;white-space:nowrap}
+.logo .r{color:#fff}.logo .m{color:var(--accent)}
+.tag{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actions{display:flex;align-items:center;gap:8px}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+button:hover{background:var(--accent-h)}
+button.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+button.ghost:hover{background:var(--panel2)}
+button:disabled{opacity:.55;cursor:default}
+a.ghostlink{color:var(--muted);font-size:13px;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:7px 13px}
+a.ghostlink:hover{background:var(--panel2);color:var(--text)}
+#unreadBadge{display:none;background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px}
+main{flex:1;display:flex;min-height:0}
+#listPane{width:360px;max-width:44vw;flex-shrink:0;border-right:1px solid var(--border);background:var(--panel);overflow-y:auto}
+.row{padding:11px 14px;border-bottom:1px solid var(--border);cursor:pointer;border-left:3px solid transparent}
+.row:hover{background:var(--panel2)}
+.row.active{background:var(--panel2)}
+.row.unread{border-left-color:var(--accent)}
+.row-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.from{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.unread .from,.row.unread .subj{font-weight:700;color:#fff}
+.date{color:var(--muted);font-size:11px;flex-shrink:0}
+.subj{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+#readPane{flex:1;overflow-y:auto;padding:22px;min-width:0}
+#emptyState{color:var(--muted);text-align:center;margin-top:18vh}
+#emptyState .big{font-size:40px;margin-bottom:10px}
+.msg-head{border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:14px}
+.msg-head h2{font-size:19px;margin-bottom:8px;overflow-wrap:anywhere}
+.meta{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:12.5px}
+.meta b{color:var(--text);font-weight:600}
+.msg-actions{margin-top:10px}
+.msg-body iframe{width:100%;height:62vh;border:1px solid var(--border);border-radius:10px;background:#fff}
+pre.textbody{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px}
+.loading,.empty-list{color:var(--muted);padding:22px;text-align:center}
+#composeModal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;width:640px;max-width:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+.card-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}
+.card-head h3{font-size:15px}
+.card-body{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+input,textarea{background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 11px;font-size:13px;font-family:inherit;width:100%}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea#cBody{min-height:220px;resize:vertical}
+.card-foot{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--border)}
+#sendStatus{font-size:12.5px;color:var(--muted)}
+#signinOverlay{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:60;text-align:center;padding:20px}
+#signinOverlay .box{max-width:380px}
+#signinOverlay .logo{font-size:34px;margin-bottom:10px}
+#signinOverlay p{color:var(--muted);margin-bottom:18px}
+#signinOverlay a.signin{display:inline-block;background:var(--accent);color:#fff;border-radius:10px;padding:12px 26px;font-size:15px;font-weight:700;text-decoration:none}
+#signinOverlay a.signin:hover{background:var(--accent-h)}
+footer{padding:7px 16px;border-top:1px solid var(--border);color:var(--muted);font-size:11px;background:var(--panel);flex-shrink:0}
+@media (max-width:760px){
+  main{flex-direction:column}
+  #listPane{width:100%;max-width:none;max-height:38vh;border-right:0;border-bottom:1px solid var(--border)}
+  #readPane{padding:14px}
+  .tag{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo"><span class="r">Ripo</span><span class="m">Mail</span></span><span class="tag">your Gmail, Ripo-styled</span></div>
+  <div class="actions"><span id="unreadBadge"></span><button class="ghost" id="refreshBtn" type="button">Refresh</button><button id="composeBtn" type="button">Compose</button><a class="ghostlink" href="/auth/logout">Log out</a></div>
+</header>
+<main>
+  <aside id="listPane"><div id="msgList"><div class="loading">Loading inbox\u2026</div></div></aside>
+  <section id="readPane">
+    <div id="emptyState"><div class="big">\u2709\uFE0F</div><div>Select a message to read it.</div></div>
+    <div id="msgView" style="display:none"></div>
+  </section>
+</main>
+<div id="composeModal">
+  <div class="card">
+    <div class="card-head"><h3>New message</h3><button class="ghost" id="closeCompose" type="button">Close</button></div>
+    <div class="card-body">
+      <label>To<input id="cTo" type="text" placeholder="friend@example.com"></label>
+      <label>Cc<input id="cCc" type="text" placeholder="optional"></label>
+      <label>Subject<input id="cSubject" type="text" placeholder="Subject"></label>
+      <label>Message<textarea id="cBody" placeholder="Write something\u2026"></textarea></label>
+    </div>
+    <div class="card-foot"><button id="sendBtn" type="button">Send</button><span id="sendStatus"></span></div>
+  </div>
+</div>
+<div id="signinOverlay">
+  <div class="box">
+    <div class="logo"><span class="r">Ripo</span><span class="m">Mail</span></div>
+    <p>Your RipoMail session expired or Google isn't connected yet.<br>Sign in to keep going.</p>
+    <a class="signin" href="/auth/login">Sign in with Google</a>
+  </div>
+</div>
+<footer>RipoMail \xB7 branded client for your Gmail</footer>
+<script>
+(function(){
+var state={messages:[],selected:null,replyTo:null,loading:false};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function fmtDate(d){try{var t=new Date(d);if(isNaN(t.getTime()))return d||"";return t.toLocaleString();}catch(e){return d||"";}}
+function $(id){return document.getElementById(id);}
+function showSignin(){$("signinOverlay").style.display="flex";}
+function api(path,opts){
+  return fetch(path,opts).then(function(res){
+    if(res.status===401){showSignin();throw new Error("Signed out \u2014 please sign in again.");}
+    return res.json().catch(function(){return {};}).then(function(data){
+      if(!res.ok)throw new Error((data&&data.error)||("HTTP "+res.status));
+      return data;
+    });
+  });
+}
+function loadList(silent){
+  if(state.loading)return;state.loading=true;
+  api("/api/messages?max=30").then(function(data){
+    state.messages=data.messages||[];renderList();
+  }).catch(function(e){if(!silent)$("msgList").innerHTML='<div class="loading">Could not load inbox: '+esc(e.message)+"</div>";})
+  .then(function(){state.loading=false;});
+}
+function renderList(){
+  var unread=0,html="",i,m;
+  for(i=0;i<state.messages.length;i++){m=state.messages[i];if(m.unread)unread++;
+    html+='<div class="row'+(m.unread?" unread":"")+(state.selected===m.id?" active":"")+'" data-id="'+esc(m.id)+'">'+
+      '<div class="row-top"><span class="from">'+esc(m.from||"(unknown)")+'</span><span class="date">'+esc(fmtDate(m.date))+'</span></div>'+
+      '<div class="subj">'+esc(m.subject||"(no subject)")+"</div></div>";}
+  $("msgList").innerHTML=html||'<div class="empty-list">No messages in your inbox.</div>';
+  var badge=$("unreadBadge");badge.textContent=unread?unread+" unread":"";badge.style.display=unread?"inline-block":"none";
+  var rows=$("msgList").querySelectorAll(".row");
+  for(i=0;i<rows.length;i++){rows[i].onclick=function(){openMessage(this.getAttribute("data-id"));;};}
+}
+function openMessage(id){
+  state.selected=id;renderList();
+  $("emptyState").style.display="none";
+  var view=$("msgView");view.style.display="block";view.innerHTML='<div class="loading">Loading\u2026</div>';
+  api("/api/messages/"+encodeURIComponent(id)).then(function(m){
+    for(var i=0;i<state.messages.length;i++)if(state.messages[i].id===id)state.messages[i].unread=false;
+    renderList();
+    var bodyHtml=m.bodyHtml?'<iframe sandbox="" id="bodyFrame" title="message body"></iframe>':'<pre class="textbody">'+esc(m.bodyText||"(empty)")+"</pre>";
+    view.innerHTML='<div class="msg-head"><h2>'+esc(m.subject||"(no subject)")+"</h2>"+
+      '<div class="meta"><span><b>From:</b> '+esc(m.from)+"</span>"+
+      "<span><b>Date:</b> "+esc(fmtDate(m.date))+"</span></div>"+
+      '<div class="msg-actions"><button id="replyBtn" type="button">Reply</button></div></div>'+
+      '<div class="msg-body">'+bodyHtml+"</div>";
+    if(m.bodyHtml){$("bodyFrame").srcdoc=m.bodyHtml;}
+    $("replyBtn").onclick=function(){openCompose(m);};
+  }).catch(function(e){view.innerHTML='<div class="loading">Failed to load: '+esc(e.message)+"</div>";});
+}
+function quoteText(t){return String(t||"").split("\\n").map(function(l){return "> "+l;}).join("\\n");}
+function extractEmail(from){
+  var m=String(from||"").match(/<([^>]+)>/);
+  return m?m[1]:String(from||"").trim();
+}
+function openCompose(replyTo){
+  state.replyTo=replyTo||null;
+  $("cTo").value=replyTo?extractEmail(replyTo.from):"";
+  $("cCc").value="";
+  $("cSubject").value=replyTo?("Re: "+(replyTo.subject||"").replace(/^(Re:\\s*)+/i,"")):"";
+  $("cBody").value=replyTo?("\\n\\n---\\nOn "+fmtDate(replyTo.date)+", "+(replyTo.from||"")+" wrote:\\n"+quoteText(replyTo.bodyText||"")):"";
+  $("sendStatus").textContent="";
+  $("composeModal").style.display="flex";
+  $("cTo").focus();
+}
+function closeCompose(){$("composeModal").style.display="none";state.replyTo=null;}
+function sendMail(){
+  var btn=$("sendBtn"),status=$("sendStatus");
+  btn.disabled=true;status.textContent="Sending\u2026";
+  var payload={to:$("cTo").value,cc:$("cCc").value,subject:$("cSubject").value,text:$("cBody").value};
+  api("/api/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(function(data){
+    status.textContent="Sent";
+    setTimeout(closeCompose,1200);
+  }).catch(function(e){status.textContent="Failed: "+e.message;})
+  .then(function(){btn.disabled=false;});
+}
+$("composeBtn").onclick=function(){openCompose(null);};
+$("closeCompose").onclick=closeCompose;
+$("sendBtn").onclick=sendMail;
+$("refreshBtn").onclick=function(){loadList(false);};
+$("composeModal").addEventListener("click",function(e){if(e.target===$("composeModal"))closeCompose();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeCompose();});
+loadList(false);
+setInterval(function(){loadList(true);},60000);
+})();
+<\/script>
+</body>
+</html>`;
+}
+__name(renderUI, "renderUI");
+
+// src/index.js
+var GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
+var GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
+var GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
+var OAUTH_SCOPE = "https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.send";
+var SESSION_COOKIE = "ripomail_sess";
+var SESSION_MAX_AGE = 30 * 24 * 3600;
+var TOKEN_SKEW = 60;
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" }
+  });
+}
+__name(json, "json");
+function tokenErrorResponse(e) {
+  const msg = e && e.message ? e.message : String(e);
+  if (msg === "not_connected" || msg === "refresh_failed")
+    return json({ error: "not_connected" }, 401);
+  return json({ error: msg }, 502);
+}
+__name(tokenErrorResponse, "tokenErrorResponse");
+async function hmacHex(secret, data) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(data)
+  );
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+__name(hmacHex, "hmacHex");
+function timingSafeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++)
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+__name(timingSafeEqual, "timingSafeEqual");
+function bytesToB64(bytes, urlSafe) {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  let out = btoa(bin);
+  if (urlSafe) out = out.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return out;
+}
+__name(bytesToB64, "bytesToB64");
+function b64Std(str) {
+  return bytesToB64(new TextEncoder().encode(str), false);
+}
+__name(b64Std, "b64Std");
+function b64Url(str) {
+  return bytesToB64(new TextEncoder().encode(str), true);
+}
+__name(b64Url, "b64Url");
+function b64UrlDecodeToString(b64) {
+  const std = b64.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(std);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+__name(b64UrlDecodeToString, "b64UrlDecodeToString");
+async function makeSessionCookie(env) {
+  const expiry = String(Math.floor(Date.now() / 1e3) + SESSION_MAX_AGE);
+  const sig = await hmacHex(env.SESSION_SECRET, expiry);
+  return `${SESSION_COOKIE}=${expiry}.${sig}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_MAX_AGE}`;
+}
+__name(makeSessionCookie, "makeSessionCookie");
+function clearSessionCookie() {
+  return `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+}
+__name(clearSessionCookie, "clearSessionCookie");
+async function validSession(request, env) {
+  if (!env.SESSION_SECRET || env.SESSION_SECRET === "REPLACE_ME") return false;
+  const cookie = request.headers.get("Cookie") || "";
+  const m = cookie.match(/(?:^|;\s*)ripomail_sess=([^;]+)/);
+  if (!m) return false;
+  const parts = m[1].split(".");
+  if (parts.length !== 2) return false;
+  const [expiry, sig] = parts;
+  if (!/^\d+$/.test(expiry)) return false;
+  if (Number(expiry) * 1e3 < Date.now()) return false;
+  const expected = await hmacHex(env.SESSION_SECRET, expiry);
+  return timingSafeEqual(sig, expected);
+}
+__name(validSession, "validSession");
+async function getStoredTokens(env) {
+  return await env.DB.prepare(
+    "SELECT access_token, refresh_token, expiry FROM auth WHERE id = 1"
+  ).first();
+}
+__name(getStoredTokens, "getStoredTokens");
+async function storeTokens(env, { access_token, refresh_token, expiry }) {
+  const cur = await getStoredTokens(env);
+  const rt = refresh_token || cur && cur.refresh_token || null;
+  await env.DB.prepare(
+    `INSERT INTO auth (id, access_token, refresh_token, expiry)
+     VALUES (1, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       access_token = excluded.access_token,
+       refresh_token = excluded.refresh_token,
+       expiry = excluded.expiry`
+  ).bind(access_token, rt, expiry).run();
+}
+__name(storeTokens, "storeTokens");
+async function refreshAccessToken(env) {
+  const cur = await getStoredTokens(env);
+  if (!cur || !cur.refresh_token) throw new Error("not_connected");
+  const res = await fetch(GOOGLE_TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      refresh_token: cur.refresh_token,
+      grant_type: "refresh_token"
+    })
+  });
+  if (!res.ok) throw new Error("refresh_failed");
+  const data = await res.json();
+  const expiry = Math.floor(Date.now() / 1e3) + (data.expires_in || 3600);
+  await storeTokens(env, {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    // usually absent; storeTokens keeps the old one
+    expiry
+  });
+  return data.access_token;
+}
+__name(refreshAccessToken, "refreshAccessToken");
+async function getAccessToken(env) {
+  const cur = await getStoredTokens(env);
+  if (!cur || !cur.access_token) throw new Error("not_connected");
+  if (cur.expiry - TOKEN_SKEW < Math.floor(Date.now() / 1e3)) {
+    return await refreshAccessToken(env);
+  }
+  return cur.access_token;
+}
+__name(getAccessToken, "getAccessToken");
+async function gmailFetch(env, path, options = {}) {
+  let token;
+  try {
+    token = await getAccessToken(env);
+  } catch (e) {
+    throw new Error("not_connected");
+  }
+  const doFetch = /* @__PURE__ */ __name((t) => fetch(GMAIL_API + path, {
+    ...options,
+    headers: { ...options.headers || {}, Authorization: `Bearer ${t}` }
+  }), "doFetch");
+  let res = await doFetch(token);
+  if (res.status === 401) {
+    token = await refreshAccessToken(env);
+    res = await doFetch(token);
+  }
+  return res;
+}
+__name(gmailFetch, "gmailFetch");
+function headersToObj(headers) {
+  const o = {};
+  (headers || []).forEach((h) => {
+    o[h.name.toLowerCase()] = h.value;
+  });
+  return o;
+}
+__name(headersToObj, "headersToObj");
+function extractBody(payload) {
+  let text = "";
+  let html = "";
+  function walk(part) {
+    if (!part) return;
+    const mime = (part.mimeType || "").toLowerCase();
+    if (part.body && part.body.data) {
+      const decoded = b64UrlDecodeToString(part.body.data);
+      if (mime === "text/plain" && !text) text = decoded;
+      else if (mime === "text/html" && !html) html = decoded;
+    }
+    (part.parts || []).forEach(walk);
+  }
+  __name(walk, "walk");
+  walk(payload);
+  return { text, html };
+}
+__name(extractBody, "extractBody");
+var cleanHeader = /* @__PURE__ */ __name((s) => String(s || "").replace(/[\r\n]+/g, " ").trim(), "cleanHeader");
+function encodeHeader(s) {
+  const v = cleanHeader(s);
+  if (/^[\x20-\x7e]*$/.test(v)) return v;
+  return "=?UTF-8?B?" + b64Std(v) + "?=";
+}
+__name(encodeHeader, "encodeHeader");
+var index_default = {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (path === "/auth/login" && request.method === "GET") {
+      const params = new URLSearchParams({
+        client_id: env.GOOGLE_CLIENT_ID,
+        redirect_uri: env.OAUTH_REDIRECT_URI,
+        response_type: "code",
+        scope: OAUTH_SCOPE,
+        access_type: "offline",
+        prompt: "consent"
+      });
+      return Response.redirect(`${GOOGLE_AUTH_URL}?${params.toString()}`, 302);
+    }
+    if (path === "/auth/callback" && request.method === "GET") {
+      const err = url.searchParams.get("error");
+      if (err) return new Response("Google sign-in failed: " + cleanHeader(err), { status: 400 });
+      const code = url.searchParams.get("code");
+      if (!code) return new Response("Missing authorization code.", { status: 400 });
+      const res = await fetch(GOOGLE_TOKEN_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: env.GOOGLE_CLIENT_ID,
+          client_secret: env.GOOGLE_CLIENT_SECRET,
+          redirect_uri: env.OAUTH_REDIRECT_URI,
+          grant_type: "authorization_code"
+        })
+      });
+      if (!res.ok) {
+        const t = await res.text().catch(() => "");
+        return new Response("Token exchange failed: " + t.slice(0, 300), { status: 502 });
+      }
+      const data = await res.json();
+      await storeTokens(env, {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        expiry: Math.floor(Date.now() / 1e3) + (data.expires_in || 3600)
+      });
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: new URL("/", url).toString(),
+          "Set-Cookie": await makeSessionCookie(env)
+        }
+      });
+    }
+    if (path === "/auth/logout") {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: new URL("/auth/login", url).toString(),
+          "Set-Cookie": clearSessionCookie()
+        }
+      });
+    }
+    if (path === "/api/health") return json({ ok: true });
+    if (path === "/" || path.startsWith("/api/")) {
+      if (!await validSession(request, env)) {
+        if (path.startsWith("/api/")) return json({ error: "not_signed_in" }, 401);
+        return Response.redirect(new URL("/auth/login", url).toString(), 302);
+      }
+    }
+    if (path === "/" && request.method === "GET") {
+      return new Response(renderUI(), {
+        headers: { "Content-Type": "text/html; charset=utf-8" }
+      });
+    }
+    if (path === "/api/messages" && request.method === "GET") {
+      const n = parseInt(url.searchParams.get("max") || "30", 10);
+      const max = Math.min(100, Math.max(1, isNaN(n) ? 30 : n));
+      let listRes;
+      try {
+        listRes = await gmailFetch(
+          env,
+          `/messages?q=${encodeURIComponent("in:inbox")}&maxResults=${max}`
+        );
+      } catch (e) {
+        return tokenErrorResponse(e);
+      }
+      if (!listRes.ok) return json({ error: "gmail_list_failed" }, 502);
+      const list = await listRes.json();
+      const ids = (list.messages || []).map((m) => m.id);
+      const results = await Promise.all(
+        ids.map(async (id) => {
+          try {
+            const r = await gmailFetch(
+              env,
+              `/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`
+            );
+            if (!r.ok) return null;
+            const m = await r.json();
+            const h = headersToObj(m.payload && m.payload.headers);
+            return {
+              id: m.id,
+              from: h.from || "",
+              subject: h.subject || "",
+              date: h.date || "",
+              unread: (m.labelIds || []).includes("UNREAD")
+            };
+          } catch (e) {
+            return null;
+          }
+        })
+      );
+      return json({ messages: results.filter(Boolean) });
+    }
+    const detail = path.match(/^\/api\/messages\/([A-Za-z0-9]+)$/);
+    if (detail && request.method === "GET") {
+      const id = detail[1];
+      let r;
+      try {
+        r = await gmailFetch(env, `/messages/${id}?format=full`);
+      } catch (e) {
+        return tokenErrorResponse(e);
+      }
+      if (!r.ok) return json({ error: "gmail_get_failed" }, 502);
+      const m = await r.json();
+      const h = headersToObj(m.payload && m.payload.headers);
+      const { text, html } = extractBody(m.payload);
+      try {
+        await gmailFetch(env, `/messages/${id}/modify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ removeLabelIds: ["UNREAD"] })
+        });
+      } catch (e) {
+      }
+      return json({
+        id: m.id,
+        from: h.from || "",
+        subject: h.subject || "",
+        date: h.date || "",
+        bodyText: text,
+        bodyHtml: html
+      });
+    }
+    if (path === "/api/send" && request.method === "POST") {
+      let body;
+      try {
+        body = await request.json();
+      } catch (e) {
+        return json({ error: "bad_json" }, 400);
+      }
+      const to = cleanHeader(body && body.to);
+      const cc = cleanHeader(body && body.cc);
+      const subject = body && body.subject ? encodeHeader(body.subject) : "";
+      const text = body && body.text ? String(body.text) : "";
+      if (!to || !subject) return json({ error: "to_and_subject_required" }, 400);
+      const lines = [`To: ${to}`];
+      if (cc) lines.push(`Cc: ${cc}`);
+      lines.push(`Subject: ${subject}`);
+      lines.push(`Content-Type: text/plain; charset="utf-8"`);
+      lines.push(`Content-Transfer-Encoding: base64`);
+      lines.push(``);
+      lines.push(b64Std(text));
+      const raw = b64Url(lines.join("\r\n"));
+      let r;
+      try {
+        r = await gmailFetch(env, "/messages/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ raw })
+        });
+      } catch (e) {
+        return tokenErrorResponse(e);
+      }
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const msg = data.error && data.error.message || "gmail_send_failed";
+        return json({ error: msg }, 502);
+      }
+      return json({ ok: true, id: data.id });
+    }
+    return new Response("Not found", { status: 404 });
+  }
+};
+export {
+  index_default as default
+};
+//# sourceMappingURL=index.js.map
+
+--b9418909ec18f2a4d295bf4a8284f1b90d061d0d53313f2df3f68ae530e1--

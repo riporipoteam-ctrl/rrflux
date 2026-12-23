@@ -1,0 +1,34 @@
+--a4b7536ccd87dfa29350ab19cdebd376a0129f950674c679f7f021f5ba28
+Content-Disposition: form-data; name="worker.js"
+
+export default {
+  async fetch(request, env) {
+    if (request.method === 'GET') {
+      return Response.json({ ok: true, service: 'ripo-stt' });
+    }
+    if (request.method !== 'POST') {
+      return Response.json({ error: 'method not allowed' }, { status: 405 });
+    }
+    const secret = request.headers.get('x-ripo-secret');
+    if (!secret || !env.STT_SECRET || secret !== env.STT_SECRET) {
+      return Response.json({ error: 'unauthorized' }, { status: 401 });
+    }
+    const buf = await request.arrayBuffer();
+    if (!buf.byteLength || buf.byteLength > 8 * 1024 * 1024) {
+      return Response.json({ error: 'empty or too large (max 8MB)' }, { status: 400 });
+    }
+    try {
+      if (!env.AI) throw new Error('AI binding missing');
+      const out = await env.AI.run('@cf/openai/whisper', {
+        audio: [...new Uint8Array(buf)],
+      });
+      const text = out && out.text ? String(out.text).trim() : '';
+      return Response.json({ text });
+    } catch (err) {
+      const detail = String((err && err.message) || err);
+      console.error('ripo-stt transcription error: ' + detail);
+      return Response.json({ error: 'transcription failed', detail: detail }, { status: 502 });
+    }
+  },
+};
+--a4b7536ccd87dfa29350ab19cdebd376a0129f950674c679f7f021f5ba28--

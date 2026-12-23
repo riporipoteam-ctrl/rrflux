@@ -1,0 +1,3398 @@
+{
+  "result": [
+    {
+      "created_on": "2026-09-21T19:40:14.923523Z",
+      "modified_on": "2026-12-21T10:58:26.498171Z",
+      "id": "accounts",
+      "tag": "05d27baef5374ff1a01e1b1f9a2c25ab",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "24fad3a7c4b91557e8bfea1a315216ba578222467df0d7eb40a86357b09e9f2c",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T20:59:42.442612Z",
+      "modified_on": "2026-12-22T10:51:22.445479Z",
+      "id": "accounts-dev",
+      "tag": "ee72fd7d460b4886a7086146ba81b097",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "24fad3a7c4b91557e8bfea1a315216ba578222467df0d7eb40a86357b09e9f2c",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:36:56.559286Z",
+      "modified_on": "2026-12-20T18:37:56.971292Z",
+      "id": "ai",
+      "tag": "de1155527d764d559a2c5fb5264851a5",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "ef75c1888e69312fb5e5c51059cea3244e6867ce500b0cd28b88b63db0c4b34c",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "RoomieSfuBridge",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "migration_tag": "roomie-sfu-v1",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T21:00:49.578445Z",
+      "modified_on": "2026-12-22T10:52:08.455953Z",
+      "id": "ai-dev",
+      "tag": "3fd3d44330564a0fae4b70b934e53812",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "ef75c1888e69312fb5e5c51059cea3244e6867ce500b0cd28b88b63db0c4b34c",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "RoomieSfuBridge",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "migration_tag": "roomie-sfu-v1",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:43:10.796321Z",
+      "modified_on": "2026-12-23T02:47:23.167486Z",
+      "id": "api",
+      "tag": "6dc38dc609cc4197ba5d2a71a954b35b",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "ba827b491d8135316284983aaa40136a1ae50a708bbb7142df6c545c5da76d54",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T20:59:46.756457Z",
+      "modified_on": "2026-12-22T10:51:29.019343Z",
+      "id": "api-dev",
+      "tag": "9a7e555dc1c44b778aaeae76782385a7",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "4dc8198155af15cc2f95f35b936bd2ba7ef1a4527d162a4dca49e9981b43f94c",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:41:45.829187Z",
+      "modified_on": "2026-12-20T18:36:37.231709Z",
+      "id": "auth",
+      "tag": "2200c488e7184adc81206d7f8a5f604a",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "a4b78d5f8d314c1fc08dc0555c22656c13d83d20920749099a6cd7c267750b1a",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T20:59:36.9521Z",
+      "modified_on": "2026-12-22T10:51:18.027513Z",
+      "id": "auth-dev",
+      "tag": "69fef1e552424670849c01530b9a874a",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "6ca3886bcbde69026f08702082131d4739fd2d0d5fefbdb35709ca2c19d08267",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-25T18:51:00.696698Z",
+      "modified_on": "2026-09-25T18:51:02.244232Z",
+      "id": "bugreporting",
+      "tag": "0eeeb77ccf174cfba085baeab6fd5894",
+      "tags": null,
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "83c51573ab2705c3edcf75bf3888f9374e8e809f96e25a9ba84a3ce6e3233bd0",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:37:09.104809Z",
+      "modified_on": "2026-12-20T18:38:14.577603Z",
+      "id": "cards",
+      "tag": "d77b8838c78f4097a7c1698d85e76dee",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "08beb8cd2e65a52b9f046a32f29b50782520fb1b97df63cced0fc6b445d42be9",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T21:01:13.157116Z",
+      "modified_on": "2026-12-22T10:52:26.930196Z",
+      "id": "cards-dev",
+      "tag": "81981f009c1640ea876f6beb0068168b",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "08beb8cd2e65a52b9f046a32f29b50782520fb1b97df63cced0fc6b445d42be9",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:43:16.601172Z",
+      "modified_on": "2026-12-20T18:37:37.619892Z",
+      "id": "cdn",
+      "tag": "79baf5e1cb2d481ea68a4681fe91c87e",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "31409a35128131911f4d9dfb0ea8b6be6010bf4b8be063449b51811ee4db7354",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "cache_options": {
+        "enabled": false,
+        "cross_version_cache": false
+      },
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T21:00:09.16654Z",
+      "modified_on": "2026-12-22T10:51:45.974759Z",
+      "id": "cdn-dev",
+      "tag": "abcb57e1f50a47fc8044666eaaa7f26d",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "31409a35128131911f4d9dfb0ea8b6be6010bf4b8be063449b51811ee4db7354",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "cache_options": {
+        "enabled": false,
+        "cross_version_cache": false
+      },
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:40:28.460019Z",
+      "modified_on": "2026-12-20T18:38:01.645368Z",
+      "id": "chat",
+      "tag": "0aa3393b5d3d467dbe721e9db7860b16",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "f6d2a2f41c0f39541f6335594d8121e6956fb1035fd7f198edb956629eef8d7c",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T21:00:57.185642Z",
+      "modified_on": "2026-12-22T10:52:14.420945Z",
+      "id": "chat-dev",
+      "tag": "27a005e8fd0a480fa7d2331a298833b6",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "f6d2a2f41c0f39541f6335594d8121e6956fb1035fd7f198edb956629eef8d7c",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:37:22.299817Z",
+      "modified_on": "2026-12-20T18:37:32.012553Z",
+      "id": "clubs",
+      "tag": "7f2945208b804ff19d70b86460f2dff5",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "18062f263a78dac5c8454b174781d9d01887c9b57bf626e2d213f50dc4ac2d17",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T20:59:59.709185Z",
+      "modified_on": "2026-12-22T10:51:40.305425Z",
+      "id": "clubs-dev",
+      "tag": "5531202dc236494bb0a94d5ff4a5fb44",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "18062f263a78dac5c8454b174781d9d01887c9b57bf626e2d213f50dc4ac2d17",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:37:29.089544Z",
+      "modified_on": "2026-12-20T18:37:52.691796Z",
+      "id": "commerce",
+      "tag": "21a98d7c5c3241eaaf6b555bf02eabd5",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "a61b10dd0448f8b40fc07ba9006497d6b0499d7937552a8092d64e1de7e7b341",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "cache_options": {
+        "enabled": false,
+        "cross_version_cache": false
+      },
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T21:00:40.121755Z",
+      "modified_on": "2026-12-22T10:52:02.568765Z",
+      "id": "commerce-dev",
+      "tag": "da572efdb3a04d0bb2a123ffae7544fc",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "a61b10dd0448f8b40fc07ba9006497d6b0499d7937552a8092d64e1de7e7b341",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "cache_options": {
+        "enabled": false,
+        "cross_version_cache": false
+      },
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:37:37.024931Z",
+      "modified_on": "2026-09-21T19:37:38.31372Z",
+      "id": "datacollection",
+      "tag": "95ed6b642813429b9ea853f705de6b09",
+      "tags": null,
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "3069dfca12b61a943ee6ebb1c443524af9bcacbbd8e8effb5efb7104a0258ba5",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:37:42.661073Z",
+      "modified_on": "2026-12-20T18:37:28.126589Z",
+      "id": "discovery",
+      "tag": "960feea4447d48b9976d72fed8fd3421",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "b1e9e5524c88e4ab888276f5c19d08cd7d2aebd5659032d79ea054d86f8cd635",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "cache_options": {
+        "enabled": false,
+        "cross_version_cache": false
+      },
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T20:59:29.991179Z",
+      "modified_on": "2026-12-22T10:51:12.957441Z",
+      "id": "discovery-dev",
+      "tag": "ae3fdd914f074245b76e4f08b6a0c492",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "b1e9e5524c88e4ab888276f5c19d08cd7d2aebd5659032d79ea054d86f8cd635",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "cache_options": {
+        "enabled": false,
+        "cross_version_cache": false
+      },
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:38:04.93513Z",
+      "modified_on": "2026-12-20T18:36:58.041607Z",
+      "id": "econ",
+      "tag": "93aa4b6bff824f5abb1d8b0ef2aef7b9",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "28876bf28843fdba92b61dcb492999faf043d31900608724457a3d9cf9dbc620",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "caiIdForDrop",
+          "handlers": [
+            "class"
+          ]
+        },
+        {
+          "name": "openGiftBox",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T20:57:54.09922Z",
+      "modified_on": "2026-12-22T10:51:00.750627Z",
+      "id": "econ-dev",
+      "tag": "2d4209b23cd4428c9e4186929f6563f4",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "28876bf28843fdba92b61dcb492999faf043d31900608724457a3d9cf9dbc620",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "caiIdForDrop",
+          "handlers": [
+            "class"
+          ]
+        },
+        {
+          "name": "openGiftBox",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-10-01T20:55:44.140385Z",
+      "modified_on": "2026-10-01T20:55:45.639422Z",
+      "id": "fluxrec-ai",
+      "tag": "29a952bb3bf64869ad0f4b6cd444a70b",
+      "tags": null,
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "29124ab33aea6f0625c7126af7e220558150c4d62b21237a4ed70db717d2f0bf",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-29T19:26:47.876202Z",
+      "modified_on": "2026-12-23T02:47:29.436187Z",
+      "id": "fluxrec-api",
+      "tag": "b5e34b4e5d304367a92c0bee550d7952",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "ba827b491d8135316284983aaa40136a1ae50a708bbb7142df6c545c5da76d54",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-29T19:25:56.710129Z",
+      "modified_on": "2026-12-20T18:36:41.23121Z",
+      "id": "fluxrec-auth",
+      "tag": "cc372edac5fa44549ef9a6f83a945720",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "a4b78d5f8d314c1fc08dc0555c22656c13d83d20920749099a6cd7c267750b1a",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-29T19:26:26.284199Z",
+      "modified_on": "2026-12-20T18:37:04.257586Z",
+      "id": "fluxrec-econ",
+      "tag": "c10918aeb1a64c8f87b2cedca0acb53a",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "28876bf28843fdba92b61dcb492999faf043d31900608724457a3d9cf9dbc620",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "caiIdForDrop",
+          "handlers": [
+            "class"
+          ]
+        },
+        {
+          "name": "openGiftBox",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:43:28.649915Z",
+      "modified_on": "2026-12-20T18:37:43.235783Z",
+      "id": "img",
+      "tag": "216512a82aca47a0a910cb71bdf0c99e",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "bd729e419f1ff556b18f0557816e50fbfadc16b248b892c5bef806efd40d75c3",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "cache_options": {
+        "enabled": true,
+        "cross_version_cache": false
+      },
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T21:00:20.516113Z",
+      "modified_on": "2026-12-22T10:51:51.882194Z",
+      "id": "img-dev",
+      "tag": "3aa4a208b51146588f1e95712dfba61e",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "bd729e419f1ff556b18f0557816e50fbfadc16b248b892c5bef806efd40d75c3",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "cache_options": {
+        "enabled": true,
+        "cross_version_cache": false
+      },
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:38:23.573351Z",
+      "modified_on": "2026-09-21T19:38:24.831099Z",
+      "id": "leaderboard",
+      "tag": "465011b5ea5a4caab46b3745d6589281",
+      "tags": null,
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "e91eeebbaec2646deaa4b8082ecf5dde56edb8ea7db41ada6926ff5f1f88e0db",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:38:30.834743Z",
+      "modified_on": "2026-12-20T18:38:10.780965Z",
+      "id": "link",
+      "tag": "f2985879e0b240b6af731a695dbe4fcb",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "2012a63d6ca31b33ba7f619502ab33faff7d54f0408ac46e2301f6978732cbdb",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T21:01:07.945024Z",
+      "modified_on": "2026-12-22T10:52:22.704444Z",
+      "id": "link-dev",
+      "tag": "aaf3b040c57e4e72a777c8bce9eb9af5",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "2012a63d6ca31b33ba7f619502ab33faff7d54f0408ac46e2301f6978732cbdb",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:38:37.573496Z",
+      "modified_on": "2026-12-20T18:37:23.003409Z",
+      "id": "lists",
+      "tag": "4f8baa6814a64e2a96dcbdd660e7a1b1",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "eb9dc0c8ea947bd77a309ec3a6af8834362ef5f8823e6c7e69aa608bc2985baf",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "buildStoreFeedIds",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T20:59:55.741658Z",
+      "modified_on": "2026-12-22T10:51:35.640503Z",
+      "id": "lists-dev",
+      "tag": "f7ef118bc34843539501a6273593f28e",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "eb9dc0c8ea947bd77a309ec3a6af8834362ef5f8823e6c7e69aa608bc2985baf",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "buildStoreFeedIds",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:40:47.385734Z",
+      "modified_on": "2026-12-20T18:37:47.667871Z",
+      "id": "match",
+      "tag": "2912bb5410464c85883d8550609fbfa3",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "9915d6254c97d7e6405aa258698178e32035426823150abcaf9ff9402d35fffd",
+      "handlers": [
+        "fetch",
+        "scheduled"
+      ],
+      "named_handlers": [
+        {
+          "name": "app",
+          "handlers": [
+            "get",
+            "post",
+            "put",
+            "delete",
+            "options",
+            "patch",
+            "query",
+            "all",
+            "on",
+            "use",
+            "router",
+            "getPath",
+            "_basePath",
+            "routes",
+            "errorHandler",
+            "onError",
+            "notFound",
+            "fetch",
+            "request",
+            "fire",
+            "route",
+            "basePath",
+            "mount"
+          ]
+        },
+        {
+          "name": "scheduled",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T21:00:34.822674Z",
+      "modified_on": "2026-12-22T10:51:56.542601Z",
+      "id": "match-dev",
+      "tag": "d8f9d2d358ad46019e18d76b1b4e2ec3",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "9915d6254c97d7e6405aa258698178e32035426823150abcaf9ff9402d35fffd",
+      "handlers": [
+        "fetch",
+        "scheduled"
+      ],
+      "named_handlers": [
+        {
+          "name": "app",
+          "handlers": [
+            "get",
+            "post",
+            "put",
+            "delete",
+            "options",
+            "patch",
+            "query",
+            "all",
+            "on",
+            "use",
+            "router",
+            "getPath",
+            "_basePath",
+            "routes",
+            "errorHandler",
+            "onError",
+            "notFound",
+            "fetch",
+            "request",
+            "fire",
+            "route",
+            "basePath",
+            "mount"
+          ]
+        },
+        {
+          "name": "scheduled",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:38:49.871179Z",
+      "modified_on": "2026-09-21T19:38:51.278563Z",
+      "id": "moderation",
+      "tag": "8c3417111e2946789fa3efa898419302",
+      "tags": null,
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "2e823cdf465c363113d70f2b3b94e4f0ceaf00e7605b015a4dc7fdc23b29d7eb",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-22T16:29:44.326764Z",
+      "modified_on": "2026-09-22T16:37:39.714164Z",
+      "id": "mono",
+      "tag": "a3523e04f1cd48d39778e8b7b9fcfb08",
+      "tags": null,
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "69729aa729fd294c4e9589265f7e780c2012c3b6bce90128f282582558890a59",
+      "handlers": [
+        "fetch",
+        "scheduled"
+      ],
+      "named_handlers": [
+        {
+          "name": "NotificationsHub",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "migration_tag": "v1",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:38:57.119117Z",
+      "modified_on": "2026-12-20T18:38:23.275316Z",
+      "id": "notify",
+      "tag": "23710a9ecc05492bbfae0d5e8ded4cf1",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "857f85fbe2fe2cda8930da87b6d01eca54d4e9fdc601492de1cc9851340f360d",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "NotificationsHub",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "migration_tag": "v1",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T20:57:50.066157Z",
+      "modified_on": "2026-12-22T10:50:54.178683Z",
+      "id": "notify-dev",
+      "tag": "7dcc26de2f6c46a9bb13d46c762b16e6",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "cb5593c0ff63b135036736dfc7162af1d0bbcad3963117abe2961294fcd49a54",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "NotificationsHub",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "migration_tag": "v1",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:36:23.255786Z",
+      "modified_on": "2026-12-20T18:38:06.231492Z",
+      "id": "ns",
+      "tag": "e4ee6402cb3644d3aaa389981313bf85",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "8e2e97f8458c18f1e0944126ac0b7b8fc39cf9dbde3da67045bbab5ed7b884b8",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T21:01:03.241754Z",
+      "modified_on": "2026-12-22T10:52:18.636651Z",
+      "id": "ns-dev",
+      "tag": "28d06297b9754b3f9895cee4b7d82975",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "8e2e97f8458c18f1e0944126ac0b7b8fc39cf9dbde3da67045bbab5ed7b884b8",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:39:04.232132Z",
+      "modified_on": "2026-09-21T19:39:05.776061Z",
+      "id": "platformnotifications",
+      "tag": "c0658f9977404b018f5ae13eb1dfb4ea",
+      "tags": null,
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "cff9e53bdfafed3e8149840af34887e7f69dcd036610ec8be7bf5367c5d11cf0",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:39:11.709927Z",
+      "modified_on": "2026-12-20T18:38:18.801157Z",
+      "id": "playersettings",
+      "tag": "4dd8694002d744369aa8f8ab46fb962d",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "ded6e29881ca6dcdef43c4ece17fca0972b0003d93bcb71c4cd685024015d28e",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "withHubTimeout",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T21:01:17.861427Z",
+      "modified_on": "2026-12-22T10:52:30.864763Z",
+      "id": "playersettings-dev",
+      "tag": "26640573d4c04e2b9f745b42351b04bf",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "ded6e29881ca6dcdef43c4ece17fca0972b0003d93bcb71c4cd685024015d28e",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "named_handlers": [
+        {
+          "name": "withHubTimeout",
+          "handlers": [
+            "class"
+          ]
+        }
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-28T09:44:44.981271Z",
+      "modified_on": "2026-09-28T10:00:28.921603Z",
+      "id": "ripo-stt",
+      "tag": "ebdaa17a9bf344788ac4f51940a728b5",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "cd0a714d579dc265ceae5f8a4f68abd52fc0149fb6592a06e7f2057a7be28b7b",
+      "handlers": [
+        "fetch"
+      ],
+      "last_deployed_from": "quick_editor",
+      "compatibility_date": "2026-09-28",
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-06-03T18:17:21.531346Z",
+      "modified_on": "2026-06-30T19:53:40.818073Z",
+      "id": "ripoai-nvidia",
+      "tag": "46065ac521c14b3fb55f52fd91d89110",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "3ce4d34fcff8312992e58da26502abb6c8d54fa2e2f706721dc63db4f5c8567b",
+      "handlers": [
+        "scheduled",
+        "fetch"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2024-11-01",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-10-19T14:22:03.668439Z",
+      "modified_on": "2026-10-24T22:42:21.484948Z",
+      "id": "ripobot-api",
+      "tag": "7a7aaea75f044c26a72f665dc4bb2214",
+      "tags": null,
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "70dfa5ae463c9492bf0809bdc25bd3fe2c95ce89f6c143552712b62680a857f0",
+      "handlers": [
+        "fetch"
+      ],
+      "last_deployed_from": "api",
+      "compatibility_date": "2026-10-24",
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-10-09T18:11:22.637911Z",
+      "modified_on": "2026-10-09T18:26:50.159239Z",
+      "id": "ripomail",
+      "tag": "4b41d55130b843069bdb6c687d0a3400",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "3e245313a879d71f4c0395404cb4ed7d4255b6051e32f391f981b3f8a767ef97",
+      "handlers": [
+        "fetch"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-10-09",
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:39:19.165137Z",
+      "modified_on": "2026-09-21T19:39:20.360036Z",
+      "id": "roomcomments",
+      "tag": "60709359cf334f39a01508f7e3cf24db",
+      "tags": null,
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "0f65a3fa6bf71c98279a3335285ec5d9509153d48af693f7a85bc82d70afcca7",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:43:49.060693Z",
+      "modified_on": "2026-12-21T09:32:18.398079Z",
+      "id": "rooms",
+      "tag": "368e41ad3691441da2c5a7bcfb0bad1b",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "61f6d3ed503aa98c888b31ed5ba419c9f9633330f5186f4502d50351940c3058",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-12-21T20:59:25.410869Z",
+      "modified_on": "2026-12-22T10:51:07.568153Z",
+      "id": "rooms-dev",
+      "tag": "3910beba711a4b0184ce2d7fec387014",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "61f6d3ed503aa98c888b31ed5ba419c9f9633330f5186f4502d50351940c3058",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-04-16T11:50:08.027085Z",
+      "modified_on": "2026-04-16T11:50:12.521845Z",
+      "id": "snaplink-data",
+      "tag": "fc4dfed87a864b498738803153512beb",
+      "tags": null,
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "20a2772c2605058cef0ed1e1fcc7d19644332eddb727c9cf71788576325dec93",
+      "handlers": [
+        "fetch"
+      ],
+      "last_deployed_from": "api",
+      "compatibility_date": "2026-04-16",
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:43:56.425286Z",
+      "modified_on": "2026-10-11T21:19:17.835533Z",
+      "id": "storage",
+      "tag": "543c18801dbe46a4b6b32b407b6fa89f",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "has_assets": false,
+      "has_modules": true,
+      "etag": "67ec6a6abdc72dc4470b164bd51583d8f8ed244ffcd718f9b4c4c5a1297f0509",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    },
+    {
+      "created_on": "2026-09-21T19:39:24.374271Z",
+      "modified_on": "2026-09-21T19:42:18.773374Z",
+      "id": "www",
+      "tag": "d20654ba7b604cf994982578f759c970",
+      "tags": [],
+      "deployment_id": "",
+      "tail_consumers": null,
+      "logpush": false,
+      "observability": {
+        "enabled": false,
+        "head_sampling_rate": 1,
+        "redact_query_string": false,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": false,
+          "persist": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "has_assets": true,
+      "has_modules": true,
+      "etag": "c8d936201d465226d7d207b07c7a233075145a68c3ad36066b35bf5f50812e37",
+      "handlers": [
+        "get",
+        "post",
+        "put",
+        "delete",
+        "options",
+        "patch",
+        "query",
+        "all",
+        "on",
+        "use",
+        "router",
+        "getPath",
+        "_basePath",
+        "routes",
+        "errorHandler",
+        "onError",
+        "notFound",
+        "fetch",
+        "request",
+        "fire",
+        "route",
+        "basePath",
+        "mount"
+      ],
+      "last_deployed_from": "wrangler",
+      "compatibility_date": "2026-06-16",
+      "compatibility_flags": [
+        "nodejs_compat"
+      ],
+      "usage_model": "standard",
+      "routes": null
+    }
+  ],
+  "success": true,
+  "errors": [],
+  "messages": []
+}

@@ -1,0 +1,31 @@
+--605ef90f76b6640b4d6916fa18ccd481d5212c83d5f4f935dfcf2a5827a0
+Content-Disposition: form-data; name="worker.js"
+
+const corsHeaders = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
+  'access-control-allow-headers': 'content-type,authorization'
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      'content-type': 'application/json; charset=utf-8'
+    }
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+    const url = new URL(request.url);
+    if (url.pathname === '/health') {
+      const row = await env.SNAPLINK_DB.prepare('SELECT COUNT(*) AS total FROM documents').first();
+      return json({ ok: true, service: 'snaplink-data', totalDocuments: row?.total ?? 0, now: new Date().toISOString() });
+    }
+    return json({ ok: true, service: 'snaplink-data', message: 'Worker deployed and waiting for migration.' });
+  }
+};
+--605ef90f76b6640b4d6916fa18ccd481d5212c83d5f4f935dfcf2a5827a0--

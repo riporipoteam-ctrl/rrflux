@@ -1,0 +1,1403 @@
+--9e736bb3c72d561dbbbc771114e98d9944f2437e27080b95fd6dcbecbd97
+Content-Disposition: form-data; name="index.js"
+
+var __defProp = Object.defineProperty;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+var __publicField = (obj, key, value) => {
+  __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+  return value;
+};
+
+// node_modules/unenv/dist/runtime/_internal/utils.mjs
+function createNotImplementedError(name) {
+  return new Error(`[unenv] ${name} is not implemented yet!`);
+}
+__name(createNotImplementedError, "createNotImplementedError");
+function notImplemented(name) {
+  const fn = /* @__PURE__ */ __name(() => {
+    throw createNotImplementedError(name);
+  }, "fn");
+  return Object.assign(fn, { __unenv__: true });
+}
+__name(notImplemented, "notImplemented");
+function notImplementedClass(name) {
+  return class {
+    __unenv__ = true;
+    constructor() {
+      throw new Error(`[unenv] ${name} is not implemented yet!`);
+    }
+  };
+}
+__name(notImplementedClass, "notImplementedClass");
+
+// node_modules/unenv/dist/runtime/node/internal/perf_hooks/performance.mjs
+var _timeOrigin = globalThis.performance?.timeOrigin ?? Date.now();
+var _performanceNow = globalThis.performance?.now ? globalThis.performance.now.bind(globalThis.performance) : () => Date.now() - _timeOrigin;
+var nodeTiming = {
+  name: "node",
+  entryType: "node",
+  startTime: 0,
+  duration: 0,
+  nodeStart: 0,
+  v8Start: 0,
+  bootstrapComplete: 0,
+  environment: 0,
+  loopStart: 0,
+  loopExit: 0,
+  idleTime: 0,
+  uvMetricsInfo: {
+    loopCount: 0,
+    events: 0,
+    eventsWaiting: 0
+  },
+  detail: void 0,
+  toJSON() {
+    return this;
+  }
+};
+var PerformanceEntry = class {
+  __unenv__ = true;
+  detail;
+  entryType = "event";
+  name;
+  startTime;
+  constructor(name, options) {
+    this.name = name;
+    this.startTime = options?.startTime || _performanceNow();
+    this.detail = options?.detail;
+  }
+  get duration() {
+    return _performanceNow() - this.startTime;
+  }
+  toJSON() {
+    return {
+      name: this.name,
+      entryType: this.entryType,
+      startTime: this.startTime,
+      duration: this.duration,
+      detail: this.detail
+    };
+  }
+};
+__name(PerformanceEntry, "PerformanceEntry");
+var PerformanceMark = /* @__PURE__ */ __name(class PerformanceMark2 extends PerformanceEntry {
+  entryType = "mark";
+  constructor() {
+    super(...arguments);
+  }
+  get duration() {
+    return 0;
+  }
+}, "PerformanceMark");
+var PerformanceMeasure = class extends PerformanceEntry {
+  entryType = "measure";
+};
+__name(PerformanceMeasure, "PerformanceMeasure");
+var PerformanceResourceTiming = class extends PerformanceEntry {
+  entryType = "resource";
+  serverTiming = [];
+  connectEnd = 0;
+  connectStart = 0;
+  decodedBodySize = 0;
+  domainLookupEnd = 0;
+  domainLookupStart = 0;
+  encodedBodySize = 0;
+  fetchStart = 0;
+  initiatorType = "";
+  name = "";
+  nextHopProtocol = "";
+  redirectEnd = 0;
+  redirectStart = 0;
+  requestStart = 0;
+  responseEnd = 0;
+  responseStart = 0;
+  secureConnectionStart = 0;
+  startTime = 0;
+  transferSize = 0;
+  workerStart = 0;
+  responseStatus = 0;
+};
+__name(PerformanceResourceTiming, "PerformanceResourceTiming");
+var PerformanceObserverEntryList = class {
+  __unenv__ = true;
+  getEntries() {
+    return [];
+  }
+  getEntriesByName(_name, _type) {
+    return [];
+  }
+  getEntriesByType(type) {
+    return [];
+  }
+};
+__name(PerformanceObserverEntryList, "PerformanceObserverEntryList");
+var Performance = class {
+  __unenv__ = true;
+  timeOrigin = _timeOrigin;
+  eventCounts = /* @__PURE__ */ new Map();
+  _entries = [];
+  _resourceTimingBufferSize = 0;
+  navigation = void 0;
+  timing = void 0;
+  timerify(_fn, _options) {
+    throw createNotImplementedError("Performance.timerify");
+  }
+  get nodeTiming() {
+    return nodeTiming;
+  }
+  eventLoopUtilization() {
+    return {};
+  }
+  markResourceTiming() {
+    return new PerformanceResourceTiming("");
+  }
+  onresourcetimingbufferfull = null;
+  now() {
+    if (this.timeOrigin === _timeOrigin) {
+      return _performanceNow();
+    }
+    return Date.now() - this.timeOrigin;
+  }
+  clearMarks(markName) {
+    this._entries = markName ? this._entries.filter((e) => e.name !== markName) : this._entries.filter((e) => e.entryType !== "mark");
+  }
+  clearMeasures(measureName) {
+    this._entries = measureName ? this._entries.filter((e) => e.name !== measureName) : this._entries.filter((e) => e.entryType !== "measure");
+  }
+  clearResourceTimings() {
+    this._entries = this._entries.filter((e) => e.entryType !== "resource" || e.entryType !== "navigation");
+  }
+  getEntries() {
+    return this._entries;
+  }
+  getEntriesByName(name, type) {
+    return this._entries.filter((e) => e.name === name && (!type || e.entryType === type));
+  }
+  getEntriesByType(type) {
+    return this._entries.filter((e) => e.entryType === type);
+  }
+  mark(name, options) {
+    const entry = new PerformanceMark(name, options);
+    this._entries.push(entry);
+    return entry;
+  }
+  measure(measureName, startOrMeasureOptions, endMark) {
+    let start;
+    let end;
+    if (typeof startOrMeasureOptions === "string") {
+      start = this.getEntriesByName(startOrMeasureOptions, "mark")[0]?.startTime;
+      end = this.getEntriesByName(endMark, "mark")[0]?.startTime;
+    } else {
+      start = Number.parseFloat(startOrMeasureOptions?.start) || this.now();
+      end = Number.parseFloat(startOrMeasureOptions?.end) || this.now();
+    }
+    const entry = new PerformanceMeasure(measureName, {
+      startTime: start,
+      detail: {
+        start,
+        end
+      }
+    });
+    this._entries.push(entry);
+    return entry;
+  }
+  setResourceTimingBufferSize(maxSize) {
+    this._resourceTimingBufferSize = maxSize;
+  }
+  addEventListener(type, listener, options) {
+    throw createNotImplementedError("Performance.addEventListener");
+  }
+  removeEventListener(type, listener, options) {
+    throw createNotImplementedError("Performance.removeEventListener");
+  }
+  dispatchEvent(event) {
+    throw createNotImplementedError("Performance.dispatchEvent");
+  }
+  toJSON() {
+    return this;
+  }
+};
+__name(Performance, "Performance");
+var PerformanceObserver = class {
+  __unenv__ = true;
+  _callback = null;
+  constructor(callback) {
+    this._callback = callback;
+  }
+  takeRecords() {
+    return [];
+  }
+  disconnect() {
+    throw createNotImplementedError("PerformanceObserver.disconnect");
+  }
+  observe(options) {
+    throw createNotImplementedError("PerformanceObserver.observe");
+  }
+  bind(fn) {
+    return fn;
+  }
+  runInAsyncScope(fn, thisArg, ...args) {
+    return fn.call(thisArg, ...args);
+  }
+  asyncId() {
+    return 0;
+  }
+  triggerAsyncId() {
+    return 0;
+  }
+  emitDestroy() {
+    return this;
+  }
+};
+__name(PerformanceObserver, "PerformanceObserver");
+__publicField(PerformanceObserver, "supportedEntryTypes", []);
+var performance = globalThis.performance && "addEventListener" in globalThis.performance ? globalThis.performance : new Performance();
+
+// node_modules/@cloudflare/unenv-preset/dist/runtime/polyfill/performance.mjs
+globalThis.performance = performance;
+globalThis.Performance = Performance;
+globalThis.PerformanceEntry = PerformanceEntry;
+globalThis.PerformanceMark = PerformanceMark;
+globalThis.PerformanceMeasure = PerformanceMeasure;
+globalThis.PerformanceObserver = PerformanceObserver;
+globalThis.PerformanceObserverEntryList = PerformanceObserverEntryList;
+globalThis.PerformanceResourceTiming = PerformanceResourceTiming;
+
+// node_modules/unenv/dist/runtime/node/console.mjs
+import { Writable } from "node:stream";
+
+// node_modules/unenv/dist/runtime/mock/noop.mjs
+var noop_default = Object.assign(() => {
+}, { __unenv__: true });
+
+// node_modules/unenv/dist/runtime/node/console.mjs
+var _console = globalThis.console;
+var _ignoreErrors = true;
+var _stderr = new Writable();
+var _stdout = new Writable();
+var log = _console?.log ?? noop_default;
+var info = _console?.info ?? log;
+var trace = _console?.trace ?? info;
+var debug = _console?.debug ?? log;
+var table = _console?.table ?? log;
+var error = _console?.error ?? log;
+var warn = _console?.warn ?? error;
+var createTask = _console?.createTask ?? /* @__PURE__ */ notImplemented("console.createTask");
+var clear = _console?.clear ?? noop_default;
+var count = _console?.count ?? noop_default;
+var countReset = _console?.countReset ?? noop_default;
+var dir = _console?.dir ?? noop_default;
+var dirxml = _console?.dirxml ?? noop_default;
+var group = _console?.group ?? noop_default;
+var groupEnd = _console?.groupEnd ?? noop_default;
+var groupCollapsed = _console?.groupCollapsed ?? noop_default;
+var profile = _console?.profile ?? noop_default;
+var profileEnd = _console?.profileEnd ?? noop_default;
+var time = _console?.time ?? noop_default;
+var timeEnd = _console?.timeEnd ?? noop_default;
+var timeLog = _console?.timeLog ?? noop_default;
+var timeStamp = _console?.timeStamp ?? noop_default;
+var Console = _console?.Console ?? /* @__PURE__ */ notImplementedClass("console.Console");
+var _times = /* @__PURE__ */ new Map();
+var _stdoutErrorHandler = noop_default;
+var _stderrErrorHandler = noop_default;
+
+// node_modules/@cloudflare/unenv-preset/dist/runtime/node/console.mjs
+var workerdConsole = globalThis["console"];
+var {
+  assert,
+  clear: clear2,
+  // @ts-expect-error undocumented public API
+  context,
+  count: count2,
+  countReset: countReset2,
+  // @ts-expect-error undocumented public API
+  createTask: createTask2,
+  debug: debug2,
+  dir: dir2,
+  dirxml: dirxml2,
+  error: error2,
+  group: group2,
+  groupCollapsed: groupCollapsed2,
+  groupEnd: groupEnd2,
+  info: info2,
+  log: log2,
+  profile: profile2,
+  profileEnd: profileEnd2,
+  table: table2,
+  time: time2,
+  timeEnd: timeEnd2,
+  timeLog: timeLog2,
+  timeStamp: timeStamp2,
+  trace: trace2,
+  warn: warn2
+} = workerdConsole;
+Object.assign(workerdConsole, {
+  Console,
+  _ignoreErrors,
+  _stderr,
+  _stderrErrorHandler,
+  _stdout,
+  _stdoutErrorHandler,
+  _times
+});
+var console_default = workerdConsole;
+
+// node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-console
+globalThis.console = console_default;
+
+// node_modules/unenv/dist/runtime/node/internal/process/hrtime.mjs
+var hrtime = /* @__PURE__ */ Object.assign(/* @__PURE__ */ __name(function hrtime2(startTime) {
+  const now = Date.now();
+  const seconds = Math.trunc(now / 1e3);
+  const nanos = now % 1e3 * 1e6;
+  if (startTime) {
+    let diffSeconds = seconds - startTime[0];
+    let diffNanos = nanos - startTime[0];
+    if (diffNanos < 0) {
+      diffSeconds = diffSeconds - 1;
+      diffNanos = 1e9 + diffNanos;
+    }
+    return [diffSeconds, diffNanos];
+  }
+  return [seconds, nanos];
+}, "hrtime"), { bigint: /* @__PURE__ */ __name(function bigint() {
+  return BigInt(Date.now() * 1e6);
+}, "bigint") });
+
+// node_modules/unenv/dist/runtime/node/internal/process/process.mjs
+import { EventEmitter } from "node:events";
+
+// node_modules/unenv/dist/runtime/node/internal/tty/read-stream.mjs
+import { Socket } from "node:net";
+var ReadStream = class extends Socket {
+  fd;
+  constructor(fd) {
+    super();
+    this.fd = fd;
+  }
+  isRaw = false;
+  setRawMode(mode) {
+    this.isRaw = mode;
+    return this;
+  }
+  isTTY = false;
+};
+__name(ReadStream, "ReadStream");
+
+// node_modules/unenv/dist/runtime/node/internal/tty/write-stream.mjs
+import { Socket as Socket2 } from "node:net";
+var WriteStream = class extends Socket2 {
+  fd;
+  constructor(fd) {
+    super();
+    this.fd = fd;
+  }
+  clearLine(dir3, callback) {
+    callback && callback();
+    return false;
+  }
+  clearScreenDown(callback) {
+    callback && callback();
+    return false;
+  }
+  cursorTo(x, y, callback) {
+    callback && typeof callback === "function" && callback();
+    return false;
+  }
+  moveCursor(dx, dy, callback) {
+    callback && callback();
+    return false;
+  }
+  getColorDepth(env2) {
+    return 1;
+  }
+  hasColors(count3, env2) {
+    return false;
+  }
+  getWindowSize() {
+    return [this.columns, this.rows];
+  }
+  columns = 80;
+  rows = 24;
+  isTTY = false;
+};
+__name(WriteStream, "WriteStream");
+
+// node_modules/unenv/dist/runtime/node/internal/process/process.mjs
+var Process = class extends EventEmitter {
+  env;
+  hrtime;
+  nextTick;
+  constructor(impl) {
+    super();
+    this.env = impl.env;
+    this.hrtime = impl.hrtime;
+    this.nextTick = impl.nextTick;
+    for (const prop of [...Object.getOwnPropertyNames(Process.prototype), ...Object.getOwnPropertyNames(EventEmitter.prototype)]) {
+      const value = this[prop];
+      if (typeof value === "function") {
+        this[prop] = value.bind(this);
+      }
+    }
+  }
+  emitWarning(warning, type, code) {
+    console.warn(`${code ? `[${code}] ` : ""}${type ? `${type}: ` : ""}${warning}`);
+  }
+  emit(...args) {
+    return super.emit(...args);
+  }
+  listeners(eventName) {
+    return super.listeners(eventName);
+  }
+  #stdin;
+  #stdout;
+  #stderr;
+  get stdin() {
+    return this.#stdin ??= new ReadStream(0);
+  }
+  get stdout() {
+    return this.#stdout ??= new WriteStream(1);
+  }
+  get stderr() {
+    return this.#stderr ??= new WriteStream(2);
+  }
+  #cwd = "/";
+  chdir(cwd2) {
+    this.#cwd = cwd2;
+  }
+  cwd() {
+    return this.#cwd;
+  }
+  arch = "";
+  platform = "";
+  argv = [];
+  argv0 = "";
+  execArgv = [];
+  execPath = "";
+  title = "";
+  pid = 200;
+  ppid = 100;
+  get version() {
+    return "";
+  }
+  get versions() {
+    return {};
+  }
+  get allowedNodeEnvironmentFlags() {
+    return /* @__PURE__ */ new Set();
+  }
+  get sourceMapsEnabled() {
+    return false;
+  }
+  get debugPort() {
+    return 0;
+  }
+  get throwDeprecation() {
+    return false;
+  }
+  get traceDeprecation() {
+    return false;
+  }
+  get features() {
+    return {};
+  }
+  get release() {
+    return {};
+  }
+  get connected() {
+    return false;
+  }
+  get config() {
+    return {};
+  }
+  get moduleLoadList() {
+    return [];
+  }
+  constrainedMemory() {
+    return 0;
+  }
+  availableMemory() {
+    return 0;
+  }
+  uptime() {
+    return 0;
+  }
+  resourceUsage() {
+    return {};
+  }
+  ref() {
+  }
+  unref() {
+  }
+  umask() {
+    throw createNotImplementedError("process.umask");
+  }
+  getBuiltinModule() {
+    return void 0;
+  }
+  getActiveResourcesInfo() {
+    throw createNotImplementedError("process.getActiveResourcesInfo");
+  }
+  exit() {
+    throw createNotImplementedError("process.exit");
+  }
+  reallyExit() {
+    throw createNotImplementedError("process.reallyExit");
+  }
+  kill() {
+    throw createNotImplementedError("process.kill");
+  }
+  abort() {
+    throw createNotImplementedError("process.abort");
+  }
+  dlopen() {
+    throw createNotImplementedError("process.dlopen");
+  }
+  setSourceMapsEnabled() {
+    throw createNotImplementedError("process.setSourceMapsEnabled");
+  }
+  loadEnvFile() {
+    throw createNotImplementedError("process.loadEnvFile");
+  }
+  disconnect() {
+    throw createNotImplementedError("process.disconnect");
+  }
+  cpuUsage() {
+    throw createNotImplementedError("process.cpuUsage");
+  }
+  setUncaughtExceptionCaptureCallback() {
+    throw createNotImplementedError("process.setUncaughtExceptionCaptureCallback");
+  }
+  hasUncaughtExceptionCaptureCallback() {
+    throw createNotImplementedError("process.hasUncaughtExceptionCaptureCallback");
+  }
+  initgroups() {
+    throw createNotImplementedError("process.initgroups");
+  }
+  openStdin() {
+    throw createNotImplementedError("process.openStdin");
+  }
+  assert() {
+    throw createNotImplementedError("process.assert");
+  }
+  binding() {
+    throw createNotImplementedError("process.binding");
+  }
+  permission = { has: /* @__PURE__ */ notImplemented("process.permission.has") };
+  report = {
+    directory: "",
+    filename: "",
+    signal: "SIGUSR2",
+    compact: false,
+    reportOnFatalError: false,
+    reportOnSignal: false,
+    reportOnUncaughtException: false,
+    getReport: /* @__PURE__ */ notImplemented("process.report.getReport"),
+    writeReport: /* @__PURE__ */ notImplemented("process.report.writeReport")
+  };
+  finalization = {
+    register: /* @__PURE__ */ notImplemented("process.finalization.register"),
+    unregister: /* @__PURE__ */ notImplemented("process.finalization.unregister"),
+    registerBeforeExit: /* @__PURE__ */ notImplemented("process.finalization.registerBeforeExit")
+  };
+  memoryUsage = Object.assign(() => ({
+    arrayBuffers: 0,
+    rss: 0,
+    external: 0,
+    heapTotal: 0,
+    heapUsed: 0
+  }), { rss: () => 0 });
+  mainModule = void 0;
+  domain = void 0;
+  send = void 0;
+  exitCode = void 0;
+  channel = void 0;
+  getegid = void 0;
+  geteuid = void 0;
+  getgid = void 0;
+  getgroups = void 0;
+  getuid = void 0;
+  setegid = void 0;
+  seteuid = void 0;
+  setgid = void 0;
+  setgroups = void 0;
+  setuid = void 0;
+  _events = void 0;
+  _eventsCount = void 0;
+  _exiting = void 0;
+  _maxListeners = void 0;
+  _debugEnd = void 0;
+  _debugProcess = void 0;
+  _fatalException = void 0;
+  _getActiveHandles = void 0;
+  _getActiveRequests = void 0;
+  _kill = void 0;
+  _preload_modules = void 0;
+  _rawDebug = void 0;
+  _startProfilerIdleNotifier = void 0;
+  _stopProfilerIdleNotifier = void 0;
+  _tickCallback = void 0;
+  _disconnect = void 0;
+  _handleQueue = void 0;
+  _pendingMessage = void 0;
+  _channel = void 0;
+  _send = void 0;
+  _linkedBinding = void 0;
+};
+__name(Process, "Process");
+
+// node_modules/@cloudflare/unenv-preset/dist/runtime/node/process.mjs
+var globalProcess = globalThis["process"];
+var getBuiltinModule = globalProcess.getBuiltinModule;
+var { exit, platform, nextTick } = getBuiltinModule(
+  "node:process"
+);
+var unenvProcess = new Process({
+  env: globalProcess.env,
+  hrtime,
+  nextTick
+});
+var {
+  abort,
+  addListener,
+  allowedNodeEnvironmentFlags,
+  hasUncaughtExceptionCaptureCallback,
+  setUncaughtExceptionCaptureCallback,
+  loadEnvFile,
+  sourceMapsEnabled,
+  arch,
+  argv,
+  argv0,
+  chdir,
+  config,
+  connected,
+  constrainedMemory,
+  availableMemory,
+  cpuUsage,
+  cwd,
+  debugPort,
+  dlopen,
+  disconnect,
+  emit,
+  emitWarning,
+  env,
+  eventNames,
+  execArgv,
+  execPath,
+  finalization,
+  features,
+  getActiveResourcesInfo,
+  getMaxListeners,
+  hrtime: hrtime3,
+  kill,
+  listeners,
+  listenerCount,
+  memoryUsage,
+  on,
+  off,
+  once,
+  pid,
+  ppid,
+  prependListener,
+  prependOnceListener,
+  rawListeners,
+  release,
+  removeAllListeners,
+  removeListener,
+  report,
+  resourceUsage,
+  setMaxListeners,
+  setSourceMapsEnabled,
+  stderr,
+  stdin,
+  stdout,
+  title,
+  throwDeprecation,
+  traceDeprecation,
+  umask,
+  uptime,
+  version,
+  versions,
+  domain,
+  initgroups,
+  moduleLoadList,
+  reallyExit,
+  openStdin,
+  assert: assert2,
+  binding,
+  send,
+  exitCode,
+  channel,
+  getegid,
+  geteuid,
+  getgid,
+  getgroups,
+  getuid,
+  setegid,
+  seteuid,
+  setgid,
+  setgroups,
+  setuid,
+  permission,
+  mainModule,
+  _events,
+  _eventsCount,
+  _exiting,
+  _maxListeners,
+  _debugEnd,
+  _debugProcess,
+  _fatalException,
+  _getActiveHandles,
+  _getActiveRequests,
+  _kill,
+  _preload_modules,
+  _rawDebug,
+  _startProfilerIdleNotifier,
+  _stopProfilerIdleNotifier,
+  _tickCallback,
+  _disconnect,
+  _handleQueue,
+  _pendingMessage,
+  _channel,
+  _send,
+  _linkedBinding
+} = unenvProcess;
+var _process = {
+  abort,
+  addListener,
+  allowedNodeEnvironmentFlags,
+  hasUncaughtExceptionCaptureCallback,
+  setUncaughtExceptionCaptureCallback,
+  loadEnvFile,
+  sourceMapsEnabled,
+  arch,
+  argv,
+  argv0,
+  chdir,
+  config,
+  connected,
+  constrainedMemory,
+  availableMemory,
+  cpuUsage,
+  cwd,
+  debugPort,
+  dlopen,
+  disconnect,
+  emit,
+  emitWarning,
+  env,
+  eventNames,
+  execArgv,
+  execPath,
+  exit,
+  finalization,
+  features,
+  getBuiltinModule,
+  getActiveResourcesInfo,
+  getMaxListeners,
+  hrtime: hrtime3,
+  kill,
+  listeners,
+  listenerCount,
+  memoryUsage,
+  nextTick,
+  on,
+  off,
+  once,
+  pid,
+  platform,
+  ppid,
+  prependListener,
+  prependOnceListener,
+  rawListeners,
+  release,
+  removeAllListeners,
+  removeListener,
+  report,
+  resourceUsage,
+  setMaxListeners,
+  setSourceMapsEnabled,
+  stderr,
+  stdin,
+  stdout,
+  title,
+  throwDeprecation,
+  traceDeprecation,
+  umask,
+  uptime,
+  version,
+  versions,
+  // @ts-expect-error old API
+  domain,
+  initgroups,
+  moduleLoadList,
+  reallyExit,
+  openStdin,
+  assert: assert2,
+  binding,
+  send,
+  exitCode,
+  channel,
+  getegid,
+  geteuid,
+  getgid,
+  getgroups,
+  getuid,
+  setegid,
+  seteuid,
+  setgid,
+  setgroups,
+  setuid,
+  permission,
+  mainModule,
+  _events,
+  _eventsCount,
+  _exiting,
+  _maxListeners,
+  _debugEnd,
+  _debugProcess,
+  _fatalException,
+  _getActiveHandles,
+  _getActiveRequests,
+  _kill,
+  _preload_modules,
+  _rawDebug,
+  _startProfilerIdleNotifier,
+  _stopProfilerIdleNotifier,
+  _tickCallback,
+  _disconnect,
+  _handleQueue,
+  _pendingMessage,
+  _channel,
+  _send,
+  _linkedBinding
+};
+var process_default = _process;
+
+// node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-process
+globalThis.process = process_default;
+
+// src/index.ts
+var CF_GLM = "@cf/zai-org/glm-5.2";
+var NVIDIA_CHAT = "https://integrate.api.nvidia.com/v1/chat/completions";
+var GENAI = "https://ai.api.nvidia.com/v1/genai";
+var IMAGE_MODEL = "black-forest-labs/flux.2-klein-4b";
+var FALLBACK_IMAGE_MODEL = "black-forest-labs/flux.1-dev";
+var GOOGLE_SCOPES = {
+  gmail: "https://www.googleapis.com/auth/gmail.modify",
+  google_calendar: "https://www.googleapis.com/auth/calendar",
+  google_drive: "https://www.googleapis.com/auth/drive",
+  sheets: "https://www.googleapis.com/auth/spreadsheets"
+};
+function cors(env2) {
+  return {
+    "Access-Control-Allow-Origin": env2.ALLOWED_ORIGIN || "*",
+    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+    "Access-Control-Allow-Headers": "authorization,content-type"
+  };
+}
+__name(cors, "cors");
+function resolveModel(env2, model) {
+  const m = model || env2.AGENT_MODEL || CF_GLM;
+  if (m.startsWith("@cf/"))
+    return { provider: "cf", id: m };
+  if (/^glm/i.test(m))
+    return { provider: "cf", id: CF_GLM };
+  if (m.includes("/"))
+    return { provider: "nvidia", id: m };
+  return { provider: "cf", id: CF_GLM };
+}
+__name(resolveModel, "resolveModel");
+async function workersAIChat(env2, id, body) {
+  const out = await env2.AI.run(id, {
+    messages: body.messages,
+    max_tokens: body.max_tokens || body.max_completion_tokens || 2048,
+    temperature: body.temperature ?? 0.6,
+    ...body.tools ? { tools: body.tools } : {}
+  });
+  if (out?.choices)
+    return out;
+  const tool_calls = (out?.tool_calls || []).map((t, i) => ({
+    id: t.id || `call_${i}_${Date.now()}`,
+    type: "function",
+    function: { name: t.name || t.function?.name, arguments: typeof t.arguments === "string" ? t.arguments : JSON.stringify(t.arguments || t.function?.arguments || {}) }
+  }));
+  return {
+    choices: [{ index: 0, message: { role: "assistant", content: out?.response ?? out?.result ?? "", ...tool_calls.length ? { tool_calls } : {} }, finish_reason: tool_calls.length ? "tool_calls" : "stop" }],
+    usage: out?.usage || {}
+  };
+}
+__name(workersAIChat, "workersAIChat");
+async function chatCompletion(env2, body) {
+  const r = resolveModel(env2, body.model);
+  try {
+    if (r.provider === "cf") {
+      const data = await workersAIChat(env2, r.id, body);
+      return Response.json(data, { headers: cors(env2) });
+    }
+    if (!env2.NVIDIA_API_KEY)
+      return Response.json({ error: "NVIDIA_API_KEY not set" }, { status: 400, headers: cors(env2) });
+    const up = await fetch(NVIDIA_CHAT, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env2.NVIDIA_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...body, model: r.id })
+    });
+    return new Response(up.body, { status: up.status, headers: { ...cors(env2), "Content-Type": "application/json" } });
+  } catch (e) {
+    return Response.json({ error: String(e.message || e) }, { status: 502, headers: cors(env2) });
+  }
+}
+__name(chatCompletion, "chatCompletion");
+function sb(env2) {
+  const base = (env2.SUPABASE_URL || "").replace(/\/+$/, "");
+  const key = env2.SUPABASE_SERVICE_KEY || "";
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  return {
+    ok: !!base && !!key,
+    async get(path) {
+      const r = await fetch(`${base}/rest/v1/${path}`, { headers });
+      return r.ok ? r.json() : [];
+    },
+    async patch(path, b) {
+      await fetch(`${base}/rest/v1/${path}`, { method: "PATCH", headers, body: JSON.stringify(b) });
+    },
+    async insert(table3, b) {
+      const r = await fetch(`${base}/rest/v1/${table3}`, { method: "POST", headers: { ...headers, Prefer: "return=representation" }, body: JSON.stringify(b) });
+      const d = await r.json().catch(() => []);
+      return Array.isArray(d) ? d[0] : d;
+    }
+  };
+}
+__name(sb, "sb");
+async function serverFetch(url) {
+  const target = url.startsWith("http") ? url : `https://${url}`;
+  try {
+    const r = await fetch(`https://r.jina.ai/${target}`, { headers: { "X-Return-Format": "markdown" } });
+    if (r.ok) {
+      const t = await r.text();
+      if (t.length > 80)
+        return t.slice(0, 6e3);
+    }
+  } catch {
+  }
+  try {
+    const r = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", Accept: "text/html" } });
+    let html = await r.text();
+    html = html.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    return html.slice(0, 6e3);
+  } catch (e) {
+    return `Failed to fetch ${url}: ${e.message}`;
+  }
+}
+__name(serverFetch, "serverFetch");
+async function liveBrowse(env2, url) {
+  return serverFetch(url);
+}
+__name(liveBrowse, "liveBrowse");
+var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+function unwrapDdg(url) {
+  const m = url.match(/[?&]uddg=([^&]+)/);
+  if (m) {
+    try {
+      return decodeURIComponent(m[1]);
+    } catch {
+    }
+  }
+  if (url.startsWith("//"))
+    return "https:" + url;
+  return url;
+}
+__name(unwrapDdg, "unwrapDdg");
+function parseDdgLite(text, max = 8) {
+  const out = [];
+  const re = /\[([^\]]+)\]\((https?:\/\/[^)]*uddg=[^)]+)\)/gi;
+  let m;
+  const seen = /* @__PURE__ */ new Set();
+  while ((m = re.exec(text)) && out.length < max) {
+    const title2 = m[1].replace(/\s+/g, " ").trim();
+    const url = unwrapDdg(m[2]);
+    if (!url.startsWith("http") || url.includes("duckduckgo.com"))
+      continue;
+    if (!title2 || title2.length < 2 || seen.has(url))
+      continue;
+    seen.add(url);
+    out.push({ title: title2, url });
+  }
+  return out;
+}
+__name(parseDdgLite, "parseDdgLite");
+async function serverSearch(env2, query) {
+  try {
+    const ddgUrl = `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`;
+    const r = await fetch(`https://r.jina.ai/${ddgUrl}`, {
+      headers: { "X-Return-Format": "markdown", Accept: "text/plain", "User-Agent": UA }
+    });
+    if (r.ok) {
+      const text = await r.text();
+      const results = parseDdgLite(text);
+      if (results.length) {
+        const lines = results.map((x) => `- [${x.title}](${x.url})`);
+        let out = lines.join("\n");
+        const top = results[0].url;
+        const page = await serverFetch(top);
+        if (page && page.length > 200)
+          out += `
+
+--- Top result (${top}) ---
+${page.slice(0, 3500)}`;
+        return out.slice(0, 6e3);
+      }
+    }
+  } catch {
+  }
+  try {
+    const r = await fetch(`https://s.jina.ai/${encodeURIComponent(query)}`, { headers: { "X-Return-Format": "markdown", Accept: "text/plain", "User-Agent": UA } });
+    if (r.ok) {
+      const md = (await r.text()).trim();
+      if (md.length > 120)
+        return md.slice(0, 6e3);
+    }
+  } catch {
+  }
+  return serverFetch(`https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(query)}`);
+}
+__name(serverSearch, "serverSearch");
+var SERVER_TOOLS = [
+  { type: "function", function: { name: "web_search", description: "Search the live web.", parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } } },
+  { type: "function", function: { name: "browse", description: "Open and read a web page.", parameters: { type: "object", properties: { url: { type: "string" } }, required: ["url"] } } }
+];
+async function agentChat(env2, messages, tools) {
+  const body = { model: env2.AGENT_MODEL || "glm-5.2", messages, max_tokens: 2048, temperature: 0.6, stream: false };
+  if (tools) {
+    body.tools = tools;
+    body.tool_choice = "auto";
+  }
+  const res = await chatCompletion(env2, body);
+  if (!res.ok)
+    throw new Error(`chat ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return res.json();
+}
+__name(agentChat, "agentChat");
+function clean(t) {
+  return (t || "").replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, "").replace(/<tool_call>[\s\S]*$/i, "").replace(/<\/?arg_(?:key|value)>/gi, "").replace(/<\/?[A-Z][\w-]{1,30}>/g, "").trim();
+}
+__name(clean, "clean");
+function parseTextToolCall(content) {
+  if (!content)
+    return null;
+  const block = /<tool_call>\s*([\s\S]*?)(?:<\/tool_call>|$)/i.exec(content);
+  if (!block)
+    return null;
+  const inner = block[1].trim();
+  if (!inner)
+    return null;
+  const jm = /\{[\s\S]*\}/.exec(inner);
+  if (jm && /["']?(name|tool|function)["']?\s*:/i.test(inner)) {
+    try {
+      const o = JSON.parse(jm[0]);
+      const name2 = o.name || o.tool || o.function?.name;
+      const args2 = o.arguments || o.args || o.parameters || o.function?.arguments || {};
+      if (name2)
+        return { name: name2, args: typeof args2 === "string" ? { query: args2, url: args2 } : args2 };
+    } catch {
+    }
+  }
+  const name = inner.match(/^([a-z_][a-z0-9_]*)/i)?.[1];
+  if (!name)
+    return null;
+  const args = {};
+  const re = /<arg_key>\s*([\s\S]*?)\s*<\/arg_key>\s*<arg_value>\s*([\s\S]*?)\s*(?:<\/arg_value>|$)/gi;
+  let p;
+  while (p = re.exec(inner))
+    args[p[1].trim()] = p[2].trim();
+  return { name, args };
+}
+__name(parseTextToolCall, "parseTextToolCall");
+async function runToolByName(env2, name, args) {
+  if (name === "web_search")
+    return serverSearch(env2, String(args.query || args.q || ""));
+  return liveBrowse(env2, String(args.url || args.query || ""));
+}
+__name(runToolByName, "runToolByName");
+async function runServerAgent(env2, system, history) {
+  const messages = [{ role: "system", content: system }, ...history];
+  for (let round = 0; round < 3; round++) {
+    const res = await agentChat(env2, messages, round < 2 ? SERVER_TOOLS : void 0);
+    const msg = res.choices?.[0]?.message;
+    if (!msg)
+      break;
+    const calls = msg.tool_calls || [];
+    if (!calls.length) {
+      const leaked = round < 2 ? parseTextToolCall(msg.content || "") : null;
+      if (leaked) {
+        const out = await runToolByName(env2, leaked.name, leaked.args);
+        messages.push({ role: "assistant", content: "" });
+        messages.push({ role: "user", content: `[result of ${leaked.name}]
+${out.slice(0, 6e3)}` });
+        continue;
+      }
+      return clean(msg.content || "") || "Done.";
+    }
+    messages.push({ role: "assistant", content: msg.content || "", tool_calls: calls });
+    for (const c of calls) {
+      let args = {};
+      try {
+        args = JSON.parse(c.function.arguments || "{}");
+      } catch {
+      }
+      const out = await runToolByName(env2, c.function.name, args);
+      messages.push({ role: "tool", tool_call_id: c.id, name: c.function.name, content: out.slice(0, 6e3) });
+    }
+  }
+  const fin = await agentChat(env2, [...messages, { role: "user", content: "Give your final answer now, in plain prose. Do NOT output any tool call syntax." }]);
+  return clean(fin.choices?.[0]?.message?.content || "") || "Done.";
+}
+__name(runServerAgent, "runServerAgent");
+async function processTasks(env2, limit = 5) {
+  const db = sb(env2);
+  if (!db.ok)
+    return 0;
+  const cutoff = new Date(Date.now() - 9e4).toISOString();
+  const tasks = await db.get(`background_tasks?status=eq.pending&created_at=lt.${cutoff}&order=created_at.asc&limit=${limit}`);
+  let done = 0;
+  for (const t of tasks) {
+    if (t.message_id) {
+      const mrow = await db.get(`messages?id=eq.${t.message_id}&select=status`);
+      const st = mrow[0]?.status;
+      if (st === "complete" || st === "error") {
+        await db.patch(`background_tasks?id=eq.${t.id}`, { status: "done", updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+        continue;
+      }
+    }
+    await db.patch(`background_tasks?id=eq.${t.id}`, { status: "running", attempts: (t.attempts || 0) + 1, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+    try {
+      const agentRows = t.agent_id ? await db.get(`agents?id=eq.${t.agent_id}`) : [];
+      const agent = agentRows[0] || { name: "Agent", system_prompt: "You are a helpful AI agent." };
+      const filter = t.thread_id ? `thread_id=eq.${t.thread_id}` : t.channel_id ? `channel_id=eq.${t.channel_id}` : `workspace_id=eq.${t.workspace_id}`;
+      const msgs = await db.get(`messages?${filter}&order=created_at.asc&limit=20&select=sender_type,content`);
+      const history = (msgs || []).filter((m) => m.content).map((m) => ({ role: m.sender_type === "user" ? "user" : "assistant", content: m.content }));
+      history.push({ role: "user", content: t.prompt });
+      const system = `${agent.system_prompt || `You are ${agent.name}.`}
+You are completing a task in the background (the user may be away). Be thorough and finish the job. Answer in clear Markdown. Speak only as yourself.`;
+      const reply = await runServerAgent(env2, system, history);
+      if (t.message_id)
+        await db.patch(`messages?id=eq.${t.message_id}`, { content: reply, status: "complete", activities: [] });
+      else
+        await db.insert("messages", { workspace_id: t.workspace_id, thread_id: t.thread_id, channel_id: t.channel_id, sender_type: "agent", agent_id: t.agent_id, content: reply, status: "complete" });
+      await db.patch(`background_tasks?id=eq.${t.id}`, { status: "done", result: reply.slice(0, 4e3), updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+      done++;
+    } catch (e) {
+      const failed = (t.attempts || 0) + 1 >= 3;
+      if (t.message_id && failed)
+        await db.patch(`messages?id=eq.${t.message_id}`, { content: `\u26A0\uFE0F Background task failed: ${e.message}`, status: "error" });
+      await db.patch(`background_tasks?id=eq.${t.id}`, { status: failed ? "error" : "pending", result: String(e.message).slice(0, 500), updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+    }
+  }
+  return done;
+}
+__name(processTasks, "processTasks");
+function normDim(v, fb) {
+  const allowed = [768, 832, 896, 960, 1024, 1088, 1152];
+  const n = Number(v);
+  return allowed.includes(n) ? n : fb;
+}
+__name(normDim, "normDim");
+function hardenPrompt(p) {
+  return `${String(p || "").replace(/\s+/g, " ").trim()}, well-lit, high contrast, complete visible subject, no black canvas`.slice(0, 1200);
+}
+__name(hardenPrompt, "hardenPrompt");
+function extractB64(d) {
+  const i = d?.artifacts?.[0]?.base64 || d?.data?.[0]?.b64_json || d?.image || d?.b64_json || (Array.isArray(d?.images) ? d.images[0] : "");
+  return typeof i === "string" ? i.replace(/^data:image\/\w+;base64,/, "") : "";
+}
+__name(extractB64, "extractB64");
+function blank(b64, w, h) {
+  return !b64 || b64.length < Math.max(1e4, Math.round(w * h * 0.018));
+}
+__name(blank, "blank");
+async function genImage(env2, input) {
+  const key = env2.NVIDIA_API_KEY;
+  if (!key)
+    return Response.json({ error: "NVIDIA_API_KEY not set" }, { status: 400, headers: cors(env2) });
+  const auth = { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" };
+  const w = normDim(input.width, 1024), h = normDim(input.height, 1024);
+  const seed = Number.isFinite(Number(input.seed)) ? Number(input.seed) : Math.floor(Math.random() * 1e6);
+  const prompt = hardenPrompt(input.prompt);
+  for (const model of [IMAGE_MODEL, FALLBACK_IMAGE_MODEL]) {
+    const payload = model === IMAGE_MODEL ? { prompt, width: w, height: h, seed, steps: 4 } : { prompt, mode: "base", width: w, height: h, steps: 40, cfg_scale: 4.5, samples: 1, seed };
+    try {
+      const r = await fetch(`${GENAI}/${model}`, { method: "POST", headers: auth, body: JSON.stringify(payload) });
+      if (!r.ok)
+        continue;
+      const d = await r.json();
+      const b64 = extractB64(d);
+      if (!blank(b64, w, h))
+        return Response.json({ provider: "nvidia", model, width: w, height: h, seed, image: "data:image/jpeg;base64," + b64, base64: b64 }, { headers: cors(env2) });
+    } catch {
+    }
+  }
+  return Response.json({ error: "Image generation failed." }, { status: 502, headers: cors(env2) });
+}
+__name(genImage, "genImage");
+async function sendGmail(token, to, subject, body) {
+  const raw = btoa(`To: ${to}\r
+Subject: ${subject}\r
+Content-Type: text/plain; charset=UTF-8\r
+\r
+${body}`).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ raw })
+  }).catch(() => {
+  });
+}
+__name(sendGmail, "sendGmail");
+async function processJobs(env2, limit = 5) {
+  const db = sb(env2);
+  if (!db.ok)
+    return 0;
+  const now = Date.now();
+  const jobs = await db.get(`jobs?enabled=eq.true&order=created_at.asc&limit=25`);
+  let done = 0;
+  for (const j of jobs) {
+    if (done >= limit)
+      break;
+    const last = j.last_run_at ? Date.parse(j.last_run_at) : 0;
+    let due = false;
+    if (j.schedule === "hourly")
+      due = now - last >= 36e5;
+    else if (j.schedule === "daily")
+      due = now - last >= 864e5;
+    else if (j.schedule === "weekly")
+      due = now - last >= 7 * 864e5;
+    else if (j.run_at)
+      due = Date.parse(j.run_at) <= now && !j.last_run_at;
+    if (!due)
+      continue;
+    try {
+      if (j.email_on_start) {
+        const integ = await db.get(`integrations?workspace_id=eq.${j.workspace_id}&provider=eq.gmail&status=eq.connected&select=secret`);
+        const tok = integ?.[0]?.secret;
+        if (tok) {
+          const prof = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: `Bearer ${tok}` } }).then((r) => r.json()).catch(() => null);
+          const email = prof?.emailAddress;
+          if (email)
+            await sendGmail(tok, email, `Job started: ${j.name}`, `Your AskAI job "${j.name}" has started.
+
+Task: ${j.prompt || ""}`);
+        }
+      }
+      const agentRows = j.agent_id ? await db.get(`agents?id=eq.${j.agent_id}`) : [];
+      const agent = agentRows[0] || { name: "Agent", system_prompt: "You are a helpful AI agent." };
+      const reply = await runServerAgent(env2, `${agent.system_prompt || `You are ${agent.name}.`}
+You are running a scheduled job. Be thorough and finish the task. Answer in Markdown.`, [{ role: "user", content: j.prompt || j.name }]);
+      await db.insert("messages", { workspace_id: j.workspace_id, channel_id: j.channel_id, sender_type: "agent", agent_id: j.agent_id, content: reply, status: "complete" });
+      await db.patch(`jobs?id=eq.${j.id}`, { last_run_at: (/* @__PURE__ */ new Date()).toISOString(), last_status: "done" });
+      done++;
+    } catch (e) {
+      await db.patch(`jobs?id=eq.${j.id}`, { last_status: `error: ${String(e.message).slice(0, 200)}` });
+    }
+  }
+  return done;
+}
+__name(processJobs, "processJobs");
+var src_default = {
+  async scheduled(_e, env2, ctx) {
+    ctx.waitUntil(Promise.all([processTasks(env2, 5), processJobs(env2, 5)]).then(() => void 0));
+  },
+  async fetch(req, env2, ctx) {
+    const url = new URL(req.url);
+    if (req.method === "OPTIONS")
+      return new Response(null, { headers: cors(env2) });
+    if (url.pathname === "/health") {
+      return Response.json({ ok: true, model: env2.AGENT_MODEL || CF_GLM, workersAI: !!env2.AI, nvidia: !!env2.NVIDIA_API_KEY, google: !!env2.GOOGLE_CLIENT_ID, supabase: !!env2.SUPABASE_SERVICE_KEY, browser: !!env2.BROWSER }, { headers: cors(env2) });
+    }
+    if ((url.pathname === "/v1/chat/completions" || url.pathname === "/chat") && req.method === "POST") {
+      return chatCompletion(env2, await req.json());
+    }
+    if (url.pathname === "/llm" && req.method === "POST") {
+      const body = await req.json();
+      const provider = body.provider;
+      delete body.provider;
+      if (provider === "groq") {
+        if (!env2.GROQ_API_KEY)
+          return Response.json({ error: "groq key not set" }, { status: 400, headers: cors(env2) });
+        const r = await fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { Authorization: `Bearer ${env2.GROQ_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        return new Response(r.body, { status: r.status, headers: { ...cors(env2), "Content-Type": "application/json" } });
+      }
+      return chatCompletion(env2, body);
+    }
+    if ((url.pathname === "/image/generate" || url.pathname === "/image/edit") && req.method === "POST") {
+      return genImage(env2, await req.json());
+    }
+    if (url.pathname === "/tasks/run" && req.method === "POST") {
+      ctx.waitUntil(Promise.all([processTasks(env2, 5), processJobs(env2, 5)]).then(() => void 0));
+      return Response.json({ ok: true }, { headers: cors(env2) });
+    }
+    if (url.pathname === "/browse" && req.method === "POST") {
+      const { url: u, query } = await req.json();
+      const out = query ? await serverSearch(env2, String(query)) : await liveBrowse(env2, String(u || ""));
+      return Response.json({ ok: true, content: out }, { headers: cors(env2) });
+    }
+    if (url.pathname === "/gmail" && req.method === "POST") {
+      const { token, action, id, q } = await req.json();
+      if (!token)
+        return Response.json({ error: "missing token" }, { status: 400, headers: cors(env2) });
+      const a = { Authorization: `Bearer ${token}` };
+      if (action === "read" && id) {
+        const m = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`, { headers: a }).then((r) => r.json());
+        return Response.json({ ok: true, message: m }, { headers: cors(env2) });
+      }
+      const list = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10${q ? `&q=${encodeURIComponent(q)}` : ""}`, { headers: a }).then((r) => r.json());
+      const ids = (list.messages || []).slice(0, 8).map((x) => x.id);
+      const items = await Promise.all(ids.map(async (mid) => {
+        const m = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${mid}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`, { headers: a }).then((r) => r.json());
+        const h = (m.payload?.headers || []).reduce((o, x) => (o[x.name] = x.value, o), {});
+        return { id: mid, subject: h.Subject || "(no subject)", from: h.From || "", date: h.Date || "", snippet: m.snippet || "" };
+      }));
+      return Response.json({ ok: true, items }, { headers: cors(env2) });
+    }
+    const startMatch = url.pathname.match(/^\/oauth\/([\w-]+)\/start$/);
+    if (startMatch) {
+      const provider = startMatch[1];
+      const scope = GOOGLE_SCOPES[provider];
+      if (!scope || !env2.GOOGLE_CLIENT_ID)
+        return Response.json({ error: "provider not configured" }, { status: 400, headers: cors(env2) });
+      const redirectUri = `${url.origin}/oauth/${provider}/callback`;
+      const auth = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+      auth.searchParams.set("client_id", env2.GOOGLE_CLIENT_ID);
+      auth.searchParams.set("redirect_uri", redirectUri);
+      auth.searchParams.set("response_type", "code");
+      auth.searchParams.set("access_type", "offline");
+      auth.searchParams.set("prompt", "consent");
+      auth.searchParams.set("scope", scope);
+      auth.searchParams.set("state", provider);
+      return Response.redirect(auth.toString(), 302);
+    }
+    const cbMatch = url.pathname.match(/^\/oauth\/([\w-]+)\/callback$/);
+    if (cbMatch) {
+      const provider = cbMatch[1];
+      const code = url.searchParams.get("code");
+      const redirectUri = `${url.origin}/oauth/${provider}/callback`;
+      const tok = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ code: code || "", client_id: env2.GOOGLE_CLIENT_ID || "", client_secret: env2.GOOGLE_CLIENT_SECRET || "", redirect_uri: redirectUri, grant_type: "authorization_code" })
+      }).then((r) => r.json());
+      const html = `<!doctype html><script>
+        try { window.opener && window.opener.postMessage({ type: "agentnexus-oauth", provider: ${JSON.stringify(provider)}, token: ${JSON.stringify(tok.access_token || "")}, refresh: ${JSON.stringify(tok.refresh_token || "")} }, "*"); } catch(e){}
+        window.close();<\/script>Connected. You can close this window.`;
+      return new Response(html, { headers: { "Content-Type": "text/html" } });
+    }
+    return new Response("AgentNexus backend", { headers: cors(env2) });
+  }
+};
+export {
+  src_default as default
+};
+//# sourceMappingURL=index.js.map
+
+--9e736bb3c72d561dbbbc771114e98d9944f2437e27080b95fd6dcbecbd97--
