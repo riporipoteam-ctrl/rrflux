@@ -1,0 +1,2 @@
+  mCurrentFocus=Window{40e06cc u0 com.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity}
+  mFocusedApp=ActivityRecord{4c389b3 u0 com.android.permissioncontroller/.permission.ui.GrantPermissionsActivity t8}

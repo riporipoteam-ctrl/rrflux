@@ -1,0 +1,14 @@
+== login fluxrec8986
+tapbig d0 continue|next => 777 513
+== scroll down before loop
+== 1 swipe up
+== 2 swipe up
+== 3 blind tap conduct 920 627
+== 4 swipe up
+== 5 blind tap welcome 640 626
+tapword t6 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 433 233
+== t6 tapped word
+tapword t7 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 433 233
+== t7 tapped word
+tapword t8 y agree|accept|continue|next|done|ok|close|submit|finish|create|play|lets.?go|start|confirm|save|apply|yes|allow|got.?it|skip|later|dismiss => 433 233
+== t8 tapped word
