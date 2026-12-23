@@ -1,0 +1,10 @@
+== login fluxrec8986
+tapbig d0 continue|next => 778 513
+== friends try 1 tap 1050 645
+== friends try 2 tap 640 660
+== friends try 3 tap 1180 90
+== friends try 4 tap 1150 210
+== friends try 5 tap 640 560
+== friends try 6 tap 1100 620
+== friends try 7 tap 640 230
+== friends try 8 tap 300 170
