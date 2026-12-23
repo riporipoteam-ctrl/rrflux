@@ -1,0 +1,44 @@
+name: Agent cf d1 list
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  d1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: List D1 databases and schema
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCT: bb47472865954858c5044e5521884bf1
+        run: |
+          set -uo pipefail
+          mkdir -p diag/cf-d1
+          d=diag/cf-d1
+          curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACCT/d1/database" -o $d/list.json -w '%{http_code}' > $d/list.code || true
+          python3 - <<'PY'
+          import json, subprocess, os
+          j=json.load(open('diag/cf-d1/list.json'))
+          print('success', j.get('success'), 'n', len(j.get('result') or []))
+          for db in (j.get('result') or []):
+              name=db.get('name'); uid=db.get('uuid')
+              print(name, uid)
+              sql={"sql":"SELECT type,name,sql FROM sqlite_master WHERE type='table'"}
+              r=subprocess.run(['curl','-sS','-X','POST','-H','Authorization: Bearer '+os.environ.get('CF_TOKEN',''),'Content-Type: application/json','-d',json.dumps(sql),f'https://api.cloudflare.com/client/v4/accounts/{os.environ["ACCT"]}/d1/database/{uid}/query'],capture_output=True,text=True)
+              open(f'diag/cf-d1/schema-{name}.json','w').write(r.stdout)
+          PY
+          ls -la $d
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/cf-d1 || true
+          git commit -m 'Add cf d1 schema report' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
