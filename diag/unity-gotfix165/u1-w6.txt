@@ -1,0 +1,12 @@
+Login	653	96
+@	683	207
+fluxrec205	705	205
+]	1087	193
+Password	684	289
+Remember	724	359
+password	837	359
+Forgot	682	413
+password	752	412
+Create	682	466
+an	752	470
+account	782	468
