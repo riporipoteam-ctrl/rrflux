@@ -1,0 +1,118 @@
+name: Agent apk single merge
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  merge:
+    runs-on: ubuntu-24.04-arm
+    env:
+      PKG: com.AgainstGravity.RecRoom
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot131-candidate
+          run-id: 51204622346
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Fetch sources
+        run: |
+          set -uo pipefail
+          mkdir -p diag/apk-single xapksrc orig
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -not -path '*__MACOSX*' -exec ls -S {} + | head -1)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          ls -la orig > diag/apk-single/orig-ls.txt || true
+          ls -la cand > diag/apk-single/cand-ls.txt || true
+          unzip -l orig/UnityDataAssetPack.apk | head -20 > diag/apk-single/pack1-list.txt || true
+          unzip -l orig/UnityStreamingAssetsPack.apk | head -20 > diag/apk-single/pack2-list.txt || true
+          curl -fsSL -o APKEditor.jar https://github.com/REAndroid/APKEditor/releases/download/V1.4.9/APKEditor-1.4.9.jar || true
+          ls -la APKEditor.jar > diag/apk-single/apeditor.txt || true
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q -o bt.zip -d bt
+          find bt -name apksigner.jar | head -1 > apksigner.path
+          find bt -name zipalign | head -1 > zipalign.path
+      - name: Merge sign
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -uo pipefail
+          d=diag/apk-single
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          cp "$apk" base-cand.apk
+          mkdir -p mergein
+          cp base-cand.apk mergein/base.apk
+          cp orig/UnityDataAssetPack.apk mergein/split_UnityDataAssetPack.apk
+          cp orig/UnityStreamingAssetsPack.apk mergein/split_UnityStreamingAssetsPack.apk
+          java -Xmx8g -jar APKEditor.jar m -i mergein -o merged-raw.apk -f > $d/merge.log 2>&1 || echo MERGE_FAIL >> $d/merge.log
+          ls -la *.apk > $d/apks.txt || true
+          if [ -s merged-raw.apk ]; then
+            jar=$(cat apksigner.path)
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+            export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+            passargs=(--ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD)
+            java -Xmx8g -jar "$jar" sign --min-sdk-version 26 --max-sdk-version 35 ${passargs[@]} --in merged-raw.apk --out FluxRec-single.apk > $d/sign.log 2>&1 || true
+            java -Xmx8g -jar "$jar" verify --verbose FluxRec-single.apk > $d/verify.log 2>&1 || true
+            rm -f fluxrec-key.jks
+          fi
+          ls -la FluxRec-single.apk > $d/final.txt || true
+      - name: Redroid test
+        run: |
+          set -uo pipefail
+          d=diag/apk-single
+          if [ ! -s FluxRec-single.apk ]; then echo NO_APK > $d/test.txt; exit 0; fi
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder || true; fi
+          docker pull --platform linux/arm64 $IMAGE >/dev/null
+          docker run -d --privileged --name control $IMAGE androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest >/dev/null
+          for i in {1..60}; do if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi; sleep 2; done
+          test $(docker exec control getprop sys.boot_completed) = 1
+          docker exec control settings put secure immersive_mode_confirmations confirmed
+          docker exec --user 1000 control logcat -c -b all || true
+          docker exec -i control sh -c 'cat > /data/local/tmp/single.apk' < FluxRec-single.apk
+          docker exec control pm install -r -g /data/local/tmp/single.apk > $d/test.txt 2>&1 || true
+          timeout 8 docker exec control am start -W -n $PKG/com.againstgravity.recroom.GooglePlayNativeActivity >> $d/test.txt 2>&1 || true
+          sleep 45
+          docker exec control screencap -p /data/local/tmp/s1.png || true
+          docker exec control cat /data/local/tmp/s1.png > $d/screen-45s.png || true
+          sleep 35
+          docker exec control screencap -p /data/local/tmp/s2.png || true
+          docker exec control cat /data/local/tmp/s2.png > $d/screen-80s.png || true
+          docker exec control dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' > $d/focus.txt || true
+          docker exec control pidof $PKG > $d/pid.txt || true
+          docker exec control logcat -d -b main -b system -b crash | grep -aE 'FLUXREC|FluxGOT|FluxStub|RecNet|CRASH|FATAL|pack extract|Exception' | tail -c 60000 > $d/logcat-filtered.txt || true
+          if [ -f $d/screen-45s.png ]; then python3 -c "from PIL import Image; im=Image.open('$d/screen-45s.png'); im.resize((im.width*2,im.height*2)).save('$d/screen-45s-2x.png')" 2>/dev/null || true; fi
+          sudo apt-get install -y -qq tesseract-ocr || true
+          tesseract $d/screen-45s.png $d/screen-45s --psm 6 tsv >/dev/null 2>&1 || true
+          awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\n", $12,$7,$8}' $d/screen-45s.tsv > $d/screen-45s-ocr.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fluxrec-single-apk
+          path: |
+            FluxRec-single.apk
+            diag/apk-single/
+      - name: Commit
+        if: always()
+        run: |
+          set -x
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/apk-single || true
+          git commit -m 'Add single apk merge report' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
