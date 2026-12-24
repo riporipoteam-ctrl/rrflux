@@ -1,4 +1,4 @@
-# winter logo extraction v3: direct known bundle, blue snow Flux logo
+# v1.1.85 winter logo screenshot test: account card
 wait:30
 shot:pick
 click:1618,235
