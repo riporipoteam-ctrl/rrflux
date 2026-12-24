@@ -1,10 +1,4 @@
-# v83 snow test (2026-12-24): WinterWonderland snow UI + RecHolidayMarket room.
-# Login preamble verbatim from proven duo p1 (origin/main take 34).
-# Shots: pick, account_card, load_30, after_tos, snow_watch_home (TAB Watch,
-# snow UI proof), play_menu, search_typed, search_results, room_detail,
-# holiday_join_60, holiday_room, snow_watch_in_room, holiday_room_final.
-# If search/join coords miss, the ctl loop (ci/v83-ctl p1.txt) can drive the
-# same live client from the published shots without a reinstall.
+# v83 snow rerun 2026-12-24: snow UI + RecHolidayMarket via ctl.
 wait:30
 shot:pick
 click:1618,235
@@ -32,36 +26,14 @@ click:960,540
 tap:TAB
 wait:45
 shot:snow_watch_home
-# PLAY via bottom bar (537,1008 proven in take27), then search the room.
+tap:TAB
+wait:10
+tap:TAB
+wait:25
+shot:snow_watch_home2
 click:537,1008
 wait:20
 shot:play_menu
-click:960,120
-wait:3
-type:RecHolidayMarket
-wait:5
-shot:search_typed
-key:{ENTER}
-wait:20
-shot:search_results
-# First result tile (tiles/JOIN need two clicks per take27 note).
-click:700,420
-wait:3
-click:700,420
+click:468,65
 wait:15
-shot:room_detail
-# GO/JOIN button, bottom-centre of the room detail page.
-click:960,920
-wait:60
-shot:holiday_join_60
-wait:60
-shot:holiday_room
-look:300,0
-wait:5
-shot:holiday_room_look
-tap:TAB
-wait:20
-shot:snow_watch_in_room
-tap:TAB
-wait:10
-shot:holiday_room_final
+shot:explore_menu
