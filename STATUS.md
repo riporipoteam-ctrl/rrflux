@@ -18,3 +18,23 @@
 - Local checks: all worker bundles build (esbuild), migration chain
   idempotent, holiday/notify/playersettings tests pass. CI logs need a
   signed-in browser to read; first error lines decide the fix.
+
+## CI fix 2026-12-24 ~21:20 CET — v1.1.88 launcher published
+- Root cause Build Launcher #618: Radio.inc call to
+  MaybePreExtractFirstParts() at line 970, forward declaration was at
+  line 978 (after the call) -> MSVC C3861. Fixed in patch-2026 facdc1c
+  (declaration moved before ScanLocalRadioFiles, line 952; definition
+  unchanged at 1113). rrflux gitlink bumped via PR #239 (cc3e243);
+  gitlink-only merge did not match the launcher workflow paths filter,
+  so 791e801 (installer Cargo.toml comment) retriggered it.
+- Release ripo-team-launcher-v1.1.88 published 2026-12-24 20:20:46Z,
+  FluxRec-Setup.exe 23,252,480 bytes + SHA256SUMS.txt. Build Launcher
+  green (release publishes only on success).
+- Deploy Workers / rooms migration: NOT rerun (D1 free daily row-read
+  limit exceeded; auth+accounts already deployed). Migrations
+  0031/0032 are data-only idempotent UPDATE/INSERTs, no schema change,
+  rooms code does not depend on them. RERUN AFTER 01:00 CET reset:
+  Actions -> Deploy Workers -> Run workflow, workers=rooms (only),
+  target=workers-dev. That runs `pnpm run migrate && deploy` for rooms
+  alone, minimal quota. Verify RecHolidayMarket thumbnail/snow subroom
+  after. Do not rerun full worker set.
