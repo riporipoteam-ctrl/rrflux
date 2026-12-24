@@ -69,7 +69,7 @@ export interface NewChatMessage {
 }
 
 /** The stored row, before it's mapped back to the client's camelCase shape. */
-interface MessageRow {
+export interface MessageRow {
 	chat_message_id: number
 	chat_thread_id: number
 	sender_player_id: number
@@ -78,7 +78,7 @@ interface MessageRow {
 	moderation_state: number
 }
 
-function toMessage(row: MessageRow): ChatMessage {
+export function toMessage(row: MessageRow): ChatMessage {
 	return {
 		chatMessageId: row.chat_message_id,
 		chatThreadId: row.chat_thread_id,
@@ -89,9 +89,9 @@ function toMessage(row: MessageRow): ChatMessage {
 	}
 }
 
-/** Post a message to a thread, returning it with its server-assigned id. */
-export async function insertMessage(db: D1Database, message: NewChatMessage): Promise<ChatMessage> {
-	const row = await db
+/** The INSERT as a prepared statement, so callers can batch it (postMessage). */
+export function insertMessageStatement(db: D1Database, message: NewChatMessage) {
+	return db
 		.prepare(
 			`INSERT INTO message (chat_thread_id, sender_player_id, time_sent, contents, moderation_state)
 			 VALUES (?1, ?2, ?3, ?4, ?5)
@@ -104,7 +104,11 @@ export async function insertMessage(db: D1Database, message: NewChatMessage): Pr
 			message.contents,
 			message.moderationState ?? ChatModerationState.None
 		)
-		.first<MessageRow>()
+}
+
+/** Post a message to a thread, returning it with its server-assigned id. */
+export async function insertMessage(db: D1Database, message: NewChatMessage): Promise<ChatMessage> {
+	const row = await insertMessageStatement(db, message).first<MessageRow>()
 	// RETURNING on an INSERT that ran always yields the row; a null here means the
 	// insert itself failed, which D1 would already have thrown for.
 	if (row === null) throw new Error('failed to insert chat message')

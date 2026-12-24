@@ -57,6 +57,9 @@ app.use(
 // ambient credential for `*` to expose. Do not add cookie auth without narrowing it.
 app.use('*', withDefaultCors())
 
+/** In-flight background SWR refreshes, deduped per cache key per isolate. */
+const apiRefreshInFlight = new Map<string, Promise<void>>()
+
 // v1.1.57: make public Cache-Control responses actually live at the edge.
 // Cloudflare Workers bypass the shared cache unless the worker uses the
 // Cache API, so every Watch page open was rebuilding the same JSON from D1/FS.
@@ -102,18 +105,22 @@ app.use('*', async (c, next) => {
 		if (auth) {
 			const at = Date.parse(hit.headers.get('date') ?? '')
 			if (!Number.isFinite(at) || Date.now() - at > 2000) {
-				try {
-					const headers = new Headers(c.req.raw.headers)
-					headers.set('x-fluxrec-cache-refresh', '1')
-					const refresh = new Request(c.req.url, { method: 'GET', headers })
-					c.executionCtx.waitUntil(
-						app
-							.fetch(refresh, c.env, c.executionCtx)
+				const dedupeKey = c.req.url + authKey
+				if (!apiRefreshInFlight.has(dedupeKey)) {
+					try {
+						const headers = new Headers(c.req.raw.headers)
+						headers.set('x-fluxrec-cache-refresh', '1')
+						const refresh = new Request(c.req.url, { method: 'GET', headers })
+						const task = Promise.resolve(app.fetch(refresh, c.env, c.executionCtx))
 							.then(() => undefined)
 							.catch(() => undefined)
-					)
-				} catch {
+							.finally(() => apiRefreshInFlight.delete(dedupeKey))
+						apiRefreshInFlight.set(dedupeKey, task)
+						c.executionCtx.waitUntil(task)
+					} catch {
+						apiRefreshInFlight.delete(dedupeKey)
 					// No executionCtx (tests): serve the cached entry as-is.
+				}
 				}
 			}
 		}

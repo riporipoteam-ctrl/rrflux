@@ -22,9 +22,9 @@
  * `THREAD_SCHEMA_DDL` mirrors it so tests can build the tables directly.
  */
 
-import { insertMessage } from './message-db'
+import { insertMessageStatement, toMessage } from './message-db'
 
-import type { ChatMessage, NewChatMessage } from './message-db'
+import type { ChatMessage, MessageRow, NewChatMessage } from './message-db'
 
 /** Schema DDL (mirror of migrations/0002_thread.sql). */
 export const THREAD_SCHEMA_DDL: string[] = [
@@ -492,16 +492,29 @@ export async function removeThreadMember(
 
 /**
  * Post a message and advance the thread's denormalized `latest_message_id` — the only
- * way messages should be written, so the thread list never goes stale. Two statements
- * rather than a batch, because the update needs the id the insert assigns.
+ * way messages should be written, so the thread list never goes stale.
+ * v1.1.84: one db.batch round-trip instead of insert-then-update serial trips.
+ * The update recomputes MAX(chat_message_id) for the thread inside the same
+ * batch transaction, so it needs no id from the insert, never regresses under
+ * concurrent posts (ids are monotonic), and is atomic with the insert.
  */
 export async function postMessage(db: D1Database, message: NewChatMessage): Promise<ChatMessage> {
-	const stored = await insertMessage(db, message)
-	await db
-		.prepare('UPDATE message_thread SET latest_message_id = ?2 WHERE chat_thread_id = ?1')
-		.bind(stored.chatThreadId, stored.chatMessageId)
-		.run()
-	return stored
+	const results = await db.batch<MessageRow>([
+		insertMessageStatement(db, message),
+		db
+			.prepare(
+				`UPDATE message_thread
+				 SET latest_message_id = MAX(
+				   COALESCE(latest_message_id, 0),
+				   COALESCE((SELECT MAX(chat_message_id) FROM message WHERE chat_thread_id = ?1), 0)
+				 )
+				 WHERE chat_thread_id = ?1`
+			)
+			.bind(message.chatThreadId),
+	])
+	const row = results[0]?.results?.[0]
+	if (!row) throw new Error('failed to insert chat message')
+	return toMessage(row)
 }
 
 /**

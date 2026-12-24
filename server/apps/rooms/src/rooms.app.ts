@@ -1090,6 +1090,9 @@ function slimFeedPage<T extends { Results: Room[] }>(page: T): T {
 	return { ...page, Results: page.Results.map(slimFeedRoom) }
 }
 
+/** In-flight background SWR refreshes, deduped per cache key per isolate. */
+const roomsRefreshInFlight = new Map<string, Promise<void>>()
+
 const app = new Hono<App>()
 	.use(
 		'*',
@@ -1137,23 +1140,44 @@ const app = new Hono<App>()
 			authKey = `.a${h.toString(36)}`
 		}
 		const key = new Request(c.req.url + authKey, { method: 'GET' })
+		const isRefresh = c.req.header('x-fluxrec-cache-refresh') === '1'
 		let hit: Response | undefined
-		try {
-			hit = await cache.match(key)
-		} catch {
-			// Cache unavailable: fall through to the handler.
-		}
-		if (hit) {
-			// v1.1.72: an authenticated player's cache entry must be near-live. A cached
-			// feed/room/profile used to outlive a like, favorite, setting or edit by up to
-			// minutes, so the UI redrew stale counts/state. Within 2s a burst of opens still
-			// reuses the entry; after that the authenticated request rebuilds it.
-			if (auth) {
-				const at = Date.parse(hit.headers.get('date') ?? '')
-				if (!Number.isFinite(at) || Date.now() - at > 2000) hit = undefined
+		if (!isRefresh) {
+			try {
+				hit = await cache.match(key)
+			} catch {
+				// Cache unavailable: fall through to the handler.
 			}
 		}
-		if (hit) return hit
+		if (hit) {
+			// v1.1.84: align rooms with api serve-stale. An authed entry older than 2s
+			// used to be discarded and rebuilt on the request path (D1 before first
+			// byte on every Watch/Play open). Now serve it instantly and rebuild once
+			// in the background, deduped per key per isolate so a burst of opens
+			// cannot stampede D1. Auth-scoped key above prevents cross-user leaks.
+			if (auth) {
+				const at = Date.parse(hit.headers.get('date') ?? '')
+				if (!Number.isFinite(at) || Date.now() - at > 2000) {
+					const dedupeKey = c.req.url + authKey
+					if (!roomsRefreshInFlight.has(dedupeKey)) {
+						try {
+							const headers = new Headers(c.req.raw.headers)
+							headers.set('x-fluxrec-cache-refresh', '1')
+							const refresh = new Request(c.req.url, { method: 'GET', headers })
+							const task = Promise.resolve(app.fetch(refresh, c.env, c.executionCtx))
+								.then(() => undefined)
+								.catch(() => undefined)
+								.finally(() => roomsRefreshInFlight.delete(dedupeKey))
+							roomsRefreshInFlight.set(dedupeKey, task)
+							c.executionCtx.waitUntil(task)
+						} catch {
+							roomsRefreshInFlight.delete(dedupeKey)
+						}
+					}
+				}
+			}
+			return hit
+		}
 		await next()
 		if (c.res.status !== 200) return
 		const cc = c.res.headers.get('cache-control') ?? ''

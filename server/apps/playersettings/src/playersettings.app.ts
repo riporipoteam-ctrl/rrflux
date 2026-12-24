@@ -64,7 +64,45 @@ export async function withHubTimeout<T>(operation: () => Promise<T>, timeoutMs =
  * only fall back to the hub when KV has never seen this player (e.g. a different colo
  * after a recent write). A hub failure never hides a stored bag.
  */
+/**
+ * v1.1.84: isolate write-through cache for read-your-write. KV is eventually
+ * consistent across colos (~60s), so a toggle followed by an immediate re-read
+ * (the PlayerSettingsRefresh push triggers one) could redraw the old value and
+ * look like the switch snapped back. A write stamps this isolate's copy; reads
+ * on the same isolate within the TTL serve it. Other isolates still converge
+ * via KV + the hub mirror — this never replaces either store, it only covers
+ * the writer's own colo. Bounded: oldest entry evicted past the cap.
+ */
+const SETTINGS_CACHE_TTL_MS = 60_000
+const SETTINGS_CACHE_MAX = 512
+const settingsWriteThrough = new Map<number, { at: number; settings: Record<string, string> }>()
+
+function cacheSettings(id: number, settings: Record<string, string>): void {
+	settingsWriteThrough.delete(id)
+	settingsWriteThrough.set(id, { at: Date.now(), settings: { ...settings } })
+	while (settingsWriteThrough.size > SETTINGS_CACHE_MAX) {
+		const oldest = settingsWriteThrough.keys().next().value
+		if (oldest === undefined) break
+		settingsWriteThrough.delete(oldest)
+	}
+}
+
+function cachedSettings(id: number): Record<string, string> | null {
+	const hit = settingsWriteThrough.get(id)
+	if (!hit) return null
+	if (Date.now() - hit.at > SETTINGS_CACHE_TTL_MS) {
+		settingsWriteThrough.delete(id)
+		return null
+	}
+	return { ...hit.settings }
+}
+
 async function readSettings(c: Context<App>, id: number): Promise<Record<string, string> | null> {
+	// Never serve the write-through cache under vitest: tests reset KV between cases.
+	if (String(c.env.ENVIRONMENT ?? '').toLowerCase() !== 'vitest') {
+		const mine = cachedSettings(id)
+		if (mine !== null) return mine
+	}
 	try {
 		const fromKv = await c.env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
 			`player:${id}`,
@@ -143,6 +181,7 @@ async function writeSettings(
 	settings: Record<string, string>
 ): Promise<void> {
 	await c.env.RECFLARE_PLAYER_SETTINGS.put(`player:${id}`, JSON.stringify(settings))
+	cacheSettings(id, settings)
 	// Give a warm hub a tiny window so the next read on another colo sees the write;
 	// past that, let the retry finish in the background instead of stalling the click.
 	try {
