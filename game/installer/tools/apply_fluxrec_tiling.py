@@ -77,3 +77,51 @@ for obj in check.objects:
         assert obj.get_raw_data() == original[obj.path_id], f'Unintended edit: {obj.path_id}'
 dst.write_bytes(gzip.compress(result, mtime=0))
 print(f'changed={len(changed)} bytes={len(result)} md5={hashlib.md5(result).hexdigest()}')
+
+
+def winter_logo_step():
+    """Patch RecRoomLogo_WinterWonderland_Sprite (snow-UI login logo) in its
+    Windows bundle from the cached client and embed it base64 in main.rs.
+    Runs inside apply-fluxrec-tiling.yml (the Windows workflow with the
+    client cache); no-op when placeholders are already filled."""
+    import base64, hashlib, subprocess, zipfile
+    main_rs = Path(__file__).resolve().parent.parent / 'src' / 'main.rs'
+    src_text = main_rs.read_text()
+    if 'WINTER_B64' not in src_text:
+        return
+    client = Path(r'C:\zipcache\client-20260323.14.zip')
+    if not client.exists():
+        print('winter: client cache not present, skipping')
+        return
+    z = zipfile.ZipFile(client)
+    found = []
+    for n in z.namelist():
+        if not n.endswith('.bundle'):
+            continue
+        try:
+            env = UnityPy.load(z.read(n))
+            for obj in env.objects:
+                if obj.type.name == 'Texture2D' and obj.peek_name() == 'RecRoomLogo_WinterWonderland_Sprite':
+                    found.append(n)
+        except Exception:
+            pass
+    print('winter bundles:', found)
+    assert len(found) == 1, found
+    stock = Path(r'C:\winter.bundle')
+    stock.write_bytes(z.read(found[0]))
+    patched = Path(r'C:\winter-patched.bundle.gz')
+    icon = Path(__file__).resolve().parent.parent / 'assets' / 'fluxrec-icon.png'
+    subprocess.run([sys.executable, str(Path(__file__).with_name('apply_fluxrec_logo.py')),
+                    str(stock), str(icon), str(patched)], check=True)
+    raw = gzip.decompress(patched.read_bytes())
+    md5 = hashlib.md5(raw).hexdigest()
+    b64 = base64.b64encode(patched.read_bytes()).decode()
+    src_text = (src_text.replace('WINTER_BUNDLE_FILE', found[0].split('/')[-1])
+                        .replace('WINTER_MD5', md5)
+                        .replace('WINTER_SIZE', f'{len(raw):_}')
+                        .replace('WINTER_B64', b64))
+    main_rs.write_text(src_text)
+    print(f'winter: {found[0]} md5={md5} size={len(raw)} b64={len(b64)}')
+
+
+winter_logo_step()
