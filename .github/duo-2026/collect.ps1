@@ -77,15 +77,17 @@ import base64, gzip, hashlib, os, pathlib, subprocess, sys
 import UnityPy
 UnityPy.config.FALLBACK_UNITY_VERSION = '6000.0.27f1'
 aa = pathlib.Path(os.environ['GAME_DIR']) / 'RecRoom_Data' / 'StreamingAssets' / 'aa' / 'StandaloneWindows64'
-found = []
-for p in sorted(aa.glob('*.bundle')):
-    try:
-        env = UnityPy.load(str(p))
-        for obj in env.objects:
-            if obj.type.name == 'Texture2D' and obj.peek_name() == 'RecRoomLogo_WinterWonderland_Sprite':
-                found.append(p)
-    except Exception:
-        pass
+known = aa / '6f30dd6f3c79b440aa7d68c3cb041eef.bundle'
+found = [known] if known.exists() else []
+if not found:
+    for p in sorted(aa.glob('*.bundle')):
+        try:
+            env = UnityPy.load(str(p))
+            for obj in env.objects:
+                if obj.type.name == 'Texture2D' and obj.peek_name() == 'RecRoomLogo_WinterWonderland_Sprite':
+                    found.append(p)
+        except Exception:
+            pass
 print('winter bundles:', found, flush=True)
 assert len(found) == 1, found
 ws = pathlib.Path(os.environ['GITHUB_WORKSPACE'])
