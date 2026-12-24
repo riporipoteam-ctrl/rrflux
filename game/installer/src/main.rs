@@ -2001,6 +2001,37 @@ pub(crate) async fn apply_logo_bundle(
         println!("[logo] Applied 2026 Flux Rec tiling background.");
         changed = true;
     }
+    // Winter Wonderland snow UI swaps the login logo for a snow-covered
+    // Rec Room mark (RecRoomLogo_WinterWonderland_Sprite) in its own
+    // bundle, bypassing the Flux Rec logo patch above. Patch that bundle
+    // too so the snow UI keeps the Flux Rec logo. Bundle filename/md5/size
+    // are filled in by apply-fluxrec-winter-logo.yml from the cached client.
+    let winter_logo_2026 = aa_dir.join("WINTER_BUNDLE_FILE");
+    if is_2026
+        && winter_logo_2026.exists()
+        && !file_ok(
+            &winter_logo_2026,
+            Some("WINTER_MD5"),
+            Some(WINTER_SIZE),
+        )
+    {
+        let patch_gzip = dir.join("2026-fluxrec-winter-logo.bundle.gz");
+        std::fs::write(
+            &patch_gzip,
+            include_bytes!("../assets/2026-fluxrec-winter-logo.bundle.gz"),
+        )
+        .map_err(|e| e.to_string())?;
+        let applied = install_logo_bundle(
+            &patch_gzip,
+            &winter_logo_2026,
+            "WINTER_MD5",
+            WINTER_SIZE,
+        );
+        let _ = std::fs::remove_file(&patch_gzip);
+        applied?;
+        println!("[logo] Applied 2026 Flux Rec winter (snow UI) logo.");
+        changed = true;
+    }
     // The 2026 settings page includes an Export tab that is not supported by
     // Flux Rec. Patch the exact Watch settings prefab in its Addressables bundle.
     // Keep the stock bundle alongside it so the installer can restore it safely.

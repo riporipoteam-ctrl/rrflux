@@ -2,7 +2,8 @@
 
 Usage: python apply_fluxrec_logo.py in.bundle(.gz) icon.png out.bundle.gz
 Replaces RecRoomLogo_Sprite (login / loading logo), RecRoomLogo_Sprite_Shadow and
-rr_tiling_logo (Watch background tile) with the single Flux Rec icon. Every other
+rr_tiling_logo (Watch background tile) and RecRoomLogo_WinterWonderland_Sprite
+(the snow-UI login logo, in its own bundle) with the single Flux Rec icon. Every other
 object is verified byte-identical after the save.
 
 The icon keeps its aspect ratio: it is fitted inside a scale*size box and centred,
@@ -65,7 +66,8 @@ def tile(size, height=None):
     return white
 
 
-makers = {'RecRoomLogo_Sprite': logo, 'RecRoomLogo_Sprite_Shadow': shadow, 'rr_tiling_logo': tile}
+makers = {'RecRoomLogo_Sprite': logo, 'RecRoomLogo_Sprite_Shadow': shadow, 'rr_tiling_logo': tile,
+          'RecRoomLogo_WinterWonderland_Sprite': logo}
 changed = set()
 for obj in env.objects:
     if obj.type.name != 'Texture2D':
@@ -76,7 +78,8 @@ for obj in env.objects:
     tex.set_image(makers[tex.m_Name](tex.m_Width, tex.m_Height), mipmap_count=tex.m_MipCount)
     tex.save()
     changed.add(obj.path_id)
-assert len(changed) == 3, f'expected 3 logo textures, got {len(changed)}'
+# Normal logo bundle carries 3, winter bundle carries just the winter logo.
+assert 1 <= len(changed) <= 3, f'expected 1-3 logo textures, got {len(changed)}'
 result = env.file.save(packer='lz4')
 check = UnityPy.load(result)
 assert len(check.objects) == len(original)
