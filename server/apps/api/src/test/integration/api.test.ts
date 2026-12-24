@@ -460,6 +460,34 @@ describe('public endpoints', () => {
 		)
 	})
 
+	// The client fetches gameconfigs BEFORE login (second request of a launch,
+	// ahead of cachedlogin/connect-token), so a fresh login has no token to
+	// select a catalog with. The `rn.ver` header it sends anyway must select
+	// it — token-only selection served the duo client the 2023 catalog and
+	// the v83 Winter Wonderland snow flag never arrived (run 51561254521).
+	test('GET /api/gameconfigs/v1/all selects the 2026 catalog from the rn.ver header alone', async () => {
+		const res = await exports.default.fetch(`${ORIGIN}/api/gameconfigs/v1/all`, {
+			headers: { 'rn.ver': '20260323.14' },
+		})
+		expect(res.status).toBe(200)
+		const entries = (await res.json()) as Array<{ Key: string; Value: string }>
+		const values = new Map(entries.map((entry) => [entry.Key, entry.Value]))
+		expect(values.get('RRUI.WinterWonderlandActive')).toBe('true')
+		expect(values.has(KEY_2025_ONLY)).toBe(true)
+	})
+
+	// Belt and braces for a fetch with neither header nor token: the snow
+	// flag rides every catalog, so even the 2023 fallback carries it (builds
+	// without the theme ignore the unknown key).
+	test('GET /api/gameconfigs/v1/all carries the Winter Wonderland flag in every catalog', async () => {
+		for (const headers of [{}, { 'rn.ver': '20250718.01' }, await bearer('42', undefined, GAME_VERSION)]) {
+			const res = await exports.default.fetch(`${ORIGIN}/api/gameconfigs/v1/all`, { headers })
+			expect(res.status).toBe(200)
+			const entries = (await res.json()) as Array<{ Key: string; Value: string }>
+			expect(entries.find((e) => e.Key === 'RRUI.WinterWonderlandActive')?.Value).toBe('true')
+		}
+	})
+
 	test('GET /api/versioncheck/islandedversions is empty', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/versioncheck/islandedversions`)
 		expect(res.status).toBe(200)
