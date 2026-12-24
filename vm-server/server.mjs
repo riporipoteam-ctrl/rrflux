@@ -11,6 +11,14 @@
 //             GET /fluxsocial/rooms, /rooms/createdby/me,
 //             /rooms/favoritedby/me, /featuredrooms/current,
 //             POST /rooms/:id/interactionby/me/favorite
+//   social    website-session reads over the seeded CMO tables:
+//             GET /fluxsocial/me|status|privacy|rooms|photos (own,
+//             privacy-gated), /fluxsocial/rooms/public,
+//             /fluxsocial/creators/public?ids=,
+//             /fluxsocial/profile/public/:id,
+//             /fluxsocial/photos/public/:id, /fluxsocial/photo/:id,
+//             /fluxsocial/presence (CMO presence only). Blob fields
+//             are whitelisted — hashes/ids/IPs never leave.
 //   chat      REST /thread, /thread/:id, /thread/:id/message +
 //             WebSocket /chat/ws?token= (RFC6455, zero-dep)
 //   presence  POST /player/heartbeat, GET /api/presence/online,
@@ -624,6 +632,172 @@ const pageOf = u => ({ skip: Math.max(0, +u.searchParams.get('skip') || 0),
   take: Math.min(100, Math.max(1, +u.searchParams.get('take') || 100)) });
 const visToAcc = v => v === 'public' ? 1 : v === 'friends' ? 2 : v === 'private' ? 0 : -1;
 
+// ---- Flux social reads (CMO-seeded tables; CF accounts.app.ts shapes) ----
+// Seeded tables (account_blob, image, flux_social_links,
+// flux_social_privacy, flux_photo_visibility) exist only after a sync
+// seed — every read guards on the table existing so a fresh DB answers
+// empty/404/401 instead of 500. account_blob.data carries SENSITIVE
+// fields (password hashes, platform/device ids, IPs): social DTOs are
+// built field-by-field from a whitelist, never by spreading the blob.
+const NO_STORE = 'private, no-store';
+const PUBLIC_CACHE = 'public, max-age=30, stale-while-revalidate=60';
+const PUBLIC_CACHE_SHORT = 'public, max-age=5, stale-while-revalidate=30';
+const hasTable = name => !!db.prepare(
+  "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+// Website session: opaque token, only its SHA-256 hex is stored in
+// flux_social_links (expires_at in SECONDS). Header-only, like CF.
+function websiteSessionId(req) {
+  const m = /^Bearer (.+)$/i.exec(req.headers.authorization || '');
+  const token = m ? m[1].trim() : '';
+  if (!token || !hasTable('flux_social_links')) return null;
+  try {
+    const row = db.prepare(
+      'SELECT account_id, expires_at FROM flux_social_links WHERE session_hash=?')
+      .get(sha256(token));
+    if (!row || !(row.expires_at > Math.floor(Date.now() / 1000))) return null;
+    return row.account_id;
+  } catch { return null; }
+}
+// Either credential: website session first, then VM session / CF JWT.
+const socialAuthedId = (req, url) => websiteSessionId(req) ?? authedId(req, url);
+function hasLiveWebsiteSession(accountId) {
+  if (!hasTable('flux_social_links')) return false;
+  try {
+    const row = db.prepare(
+      'SELECT expires_at FROM flux_social_links WHERE account_id=?').get(accountId);
+    return !!row && row.expires_at > Math.floor(Date.now() / 1000);
+  } catch { return false; }
+}
+const DEFAULT_PRIVACY = { showProfile: true, showRooms: true,
+  showPhotos: true, showInventions: true };
+// Missing table/row/column = all visible (CF default). SELECT * so a
+// pre-show_inventions table still reads (undefined !== 0 = visible).
+function privacyOf(accountId) {
+  if (!hasTable('flux_social_privacy')) return { ...DEFAULT_PRIVACY };
+  try {
+    const row = db.prepare(
+      'SELECT * FROM flux_social_privacy WHERE account_id=?').get(accountId);
+    if (!row) return { ...DEFAULT_PRIVACY };
+    return { showProfile: row.show_profile !== 0, showRooms: row.show_rooms !== 0,
+      showPhotos: row.show_photos !== 0, showInventions: row.show_inventions !== 0 };
+  } catch { return { ...DEFAULT_PRIVACY }; }
+}
+function privacyMap(accountIds) {
+  const map = new Map(accountIds.map(id => [id, { ...DEFAULT_PRIVACY }]));
+  if (!accountIds.length || !hasTable('flux_social_privacy')) return map;
+  try {
+    const rows = db.prepare(`SELECT * FROM flux_social_privacy
+      WHERE account_id IN (${accountIds.map(() => '?').join(',')})`).all(...accountIds);
+    for (const row of rows) map.set(row.account_id, {
+      showProfile: row.show_profile !== 0, showRooms: row.show_rooms !== 0,
+      showPhotos: row.show_photos !== 0, showInventions: row.show_inventions !== 0 });
+  } catch { /* defaults stand */ }
+  return map;
+}
+// Whitelisted social account view: accounts row + named blob fields
+// only. Null when neither row nor blob exists (unknown account).
+function socialAccount(accountId) {
+  const row = getAccount(accountId);
+  let blob = null;
+  if (hasTable('account_blob')) {
+    try {
+      const r = db.prepare(
+        'SELECT data FROM account_blob WHERE account_id=?').get(accountId);
+      if (r) { try { blob = JSON.parse(r.data) || {}; } catch { blob = {}; } }
+    } catch { blob = null; }
+  }
+  if (!row && !blob) return null;
+  const b = blob || {};
+  const str = v => typeof v === 'string' && v !== '' ? v : null;
+  return {
+    accountId,
+    username: str(b.username) ?? row?.username ?? null,
+    displayName: str(b.displayName) ?? row?.display_name ?? null,
+    profileImage: str(b.profileImage),
+    bannerImage: str(b.bannerImage),
+    displayEmoji: str(b.displayEmoji),
+    personalPronouns: str(b.personalPronouns),
+    createdAt: b.createdAt ?? row?.created_at ?? null,
+    isDeveloper: truthy(b.isDeveloper),
+    isModerator: truthy(b.isModerator),
+    isVolunteerModerator: truthy(b.isVolunteerModerator),
+    hasPlus: truthy(b.hasPlus),
+    isJunior: truthy(b.isJunior) || truthy(row?.is_junior),
+    level: typeof b.level === 'number' && Number.isFinite(b.level) ? b.level
+      : typeof b.Level === 'number' && Number.isFinite(b.Level) ? b.Level : 1,
+    xp: typeof b.xp === 'number' && Number.isFinite(b.xp) ? b.xp
+      : typeof b.XP === 'number' && Number.isFinite(b.XP) ? b.XP : 0,
+    // Setup flags only (booleans) — never the birthday value itself.
+    setup: {
+      credentials: typeof b.setup?.credentials === 'boolean'
+        ? b.setup.credentials : Boolean(str(b.username) ?? row?.username),
+      birthday: typeof b.setup?.birthday === 'boolean'
+        ? b.setup.birthday : Boolean(b.birthday),
+      avatar: b.setup?.avatar === true,
+      orientationSeeded: b.setup?.orientationSeeded === true,
+    },
+  };
+}
+const creatorDTO = a => ({ accountId: a.accountId, username: a.username,
+  displayName: a.displayName, profileImage: a.profileImage });
+// In-game photos live in the seeded `image` table (columns + data
+// JSON); bytes stay on the CF img worker. Visibility comes from
+// flux_photo_visibility; no row = private (CF rule).
+function photoVisibilities(accountId) {
+  const map = new Map();
+  if (!hasTable('flux_photo_visibility')) return map;
+  try {
+    for (const r of db.prepare(
+      'SELECT image_id, visibility FROM flux_photo_visibility WHERE account_id=?')
+      .all(accountId))
+      map.set(r.image_id, r.visibility === 'public' ? 'public' : 'private');
+  } catch { /* missing table/columns = all private */ }
+  return map;
+}
+function imageRowsForAccount(accountId, limit = 100) {
+  if (!hasTable('image')) return [];
+  try {
+    return db.prepare('SELECT * FROM image WHERE player_id=? ORDER BY id DESC LIMIT ?')
+      .all(accountId, limit);
+  } catch {
+    try { // seeded image table without player_id column: read the blob
+      return db.prepare(`SELECT * FROM image
+        WHERE json_extract(data, '$.PlayerId')=? ORDER BY rowid DESC LIMIT ?`)
+        .all(accountId, limit);
+    } catch { return []; }
+  }
+}
+function imageRowById(imageId) {
+  if (!hasTable('image')) return null;
+  try {
+    return db.prepare('SELECT * FROM image WHERE id=?').get(imageId) ?? null;
+  } catch {
+    try {
+      return db.prepare("SELECT * FROM image WHERE json_extract(data, '$.Id')=?")
+        .get(imageId) ?? null;
+    } catch { return null; }
+  }
+}
+function imageData(row) {
+  try { return JSON.parse(row?.data || '{}') || {}; } catch { return {}; }
+}
+const imageOwnerId = row => row.player_id ?? imageData(row).PlayerId ?? null;
+function fluxPhotoDTO(row, visibility) {
+  const d = imageData(row);
+  const imageId = row.id ?? d.Id ?? null;
+  const imageName = row.image_name || d.ImageName || '';
+  return { imageId, id: imageId, imageName,
+    imageUrl: imageName ? `${IMG_BASE_URL}/${imageName}` : null,
+    roomId: row.room_id ?? d.RoomId ?? null,
+    takenAt: d.CreatedAt ?? null, visibility };
+}
+function publicPhotoCount(accountId) {
+  const vis = photoVisibilities(accountId);
+  if (![...vis.values()].includes('public')) return 0;
+  return imageRowsForAccount(accountId, 100000)
+    .filter(r => vis.get(r.id ?? imageData(r).Id) === 'public').length;
+}
+
 // ---- watch / videos catalog (apps/videos shapes) ----
 const BUILTIN_VIDEOS = {
   'big-buck-bunny': ['Big Buck Bunny (sample)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'],
@@ -1118,9 +1292,32 @@ const server = http.createServer(async (req, res) => {
       if (mm) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha256(mm[1].trim()));
       return json(res, 200, { success: true });
     }
+    if (p === '/fluxsocial/me' && m === 'GET') {
+      // Website session: exact CF shape (accounts.app.ts), whitelisted
+      // blob fields only. Expired/unknown sessions fall through to the
+      // VM-session/JWT check below, which 401s the same token.
+      const webId = websiteSessionId(req);
+      if (webId !== null) {
+        const a = socialAccount(webId);
+        return json(res, 200, {
+          accountId: webId,
+          username: a?.username ?? null,
+          displayName: a?.displayName ?? null,
+          profileImage: a?.profileImage ?? null,
+          isJunior: a?.isJunior ?? false,
+          setup: a?.setup ?? { credentials: false, birthday: false,
+            avatar: false, orientationSeeded: false },
+          isDeveloper: a?.isDeveloper ?? false,
+          isModerator: a?.isModerator ?? false,
+          isVolunteerModerator: a?.isVolunteerModerator ?? false,
+          privacy: privacyOf(webId),
+        }, { 'cache-control': NO_STORE });
+      }
+    }
     if ((p === '/fluxsocial/me' || p === '/account/me') && m === 'GET') {
       const claims = authedClaims(req, u);
-      if (claims === null) return json(res, 401, { success: false, error: 'auth required' });
+      if (claims === null) return json(res, 401, { success: false, error: 'auth required' },
+        { 'cache-control': NO_STORE });
       const a = getAccount(claims.id);
       // A CF-JWT account may have no VM-local row yet (CF is
       // DB-of-record): answer identity from the token, don't 401 a
@@ -1128,16 +1325,127 @@ const server = http.createServer(async (req, res) => {
       if (!a) return json(res, 200, { success: true, via: claims.via,
         account: { accountId: claims.id, id: claims.id, username: null, displayName: null },
         accountId: claims.id, id: claims.id, username: null,
-        roles: claims.roles, plus: claims.plus, online: onlineIds().includes(claims.id) });
+        roles: claims.roles, plus: claims.plus, online: onlineIds().includes(claims.id) },
+        { 'cache-control': NO_STORE });
       return json(res, 200, { success: true, via: claims.via, account: accountDTO(a), ...accountDTO(a),
-        online: onlineIds().includes(claims.id) });
+        online: onlineIds().includes(claims.id) }, { 'cache-control': NO_STORE });
+    }
+    if (p === '/fluxsocial/status' && m === 'GET') {
+      const id = socialAuthedId(req, u);
+      if (id === null) return json(res, 401, { success: false, error: 'auth required' },
+        { 'cache-control': NO_STORE });
+      return json(res, 200, { linked: hasLiveWebsiteSession(id), privacy: privacyOf(id) },
+        { 'cache-control': NO_STORE });
+    }
+    if (p === '/fluxsocial/privacy' && m === 'GET') {
+      const id = socialAuthedId(req, u);
+      if (id === null) return json(res, 401, { success: false, error: 'auth required' },
+        { 'cache-control': NO_STORE });
+      return json(res, 200, privacyOf(id), { 'cache-control': NO_STORE });
     }
 
     // ---- presence ----
+    let mm2;
     if (p === '/api/presence/online' && m === 'GET')
       return json(res, 200, { playersOnline: onlineIds().length,
         players: onlineIds().map(id => ({ accountId: id, room: presence.get(id)?.room || 'lobby',
           seenAt: presence.get(id)?.seen })) });
+    // CMO presence only — players heartbeating THIS server, never a
+    // merged/invented count from elsewhere.
+    if (p === '/fluxsocial/presence' && m === 'GET') {
+      const players = onlineIds().map(id => ({ accountId: id,
+        room: presence.get(id)?.room || 'lobby' }));
+      return json(res, 200, { playersOnline: players.length, players, source: 'cmo' },
+        { 'cache-control': PUBLIC_CACHE_SHORT });
+    }
+
+    // ---- Flux social public reads (seeded CMO data, privacy-gated) ----
+    if (p === '/fluxsocial/rooms/public' && m === 'GET') {
+      const take = Math.min(100, Math.max(1, +u.searchParams.get('take') || 100));
+      // Over-fetch, then drop creators who hid their rooms, so the
+      // page still fills to `take` when opt-outs sit at the top.
+      const rows = db.prepare(`SELECT * FROM rooms WHERE accessibility=1
+        ORDER BY visits DESC LIMIT ?`).all(take * 4);
+      const privacy = privacyMap([...new Set(rows.map(r => r.creator_id))]);
+      const visible = rows
+        .filter(r => privacy.get(r.creator_id)?.showRooms !== false)
+        .slice(0, take);
+      return json(res, 200, { rooms: roomsDTO(visible), source: 'cmo' },
+        { 'cache-control': PUBLIC_CACHE });
+    }
+    if (p === '/fluxsocial/creators/public' && m === 'GET') {
+      const ids = [...new Set((u.searchParams.get('ids') || '').split(',')
+        .map(s => s.trim()).filter(s => /^\d+$/.test(s)).map(Number)
+        .filter(id => id > 0))].slice(0, 100);
+      const privacy = privacyMap(ids);
+      const creators = [];
+      for (const id of ids) {
+        if (privacy.get(id)?.showProfile === false) continue;
+        const a = socialAccount(id);
+        if (a) creators.push(creatorDTO(a));
+      }
+      return json(res, 200, { creators },
+        { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' });
+    }
+    if ((mm2 = /^\/fluxsocial\/profile\/public\/(\d+)$/.exec(p)) && m === 'GET') {
+      const accountId = +mm2[1];
+      const a = socialAccount(accountId);
+      const privacy = privacyOf(accountId);
+      if (!a || !privacy.showProfile)
+        return json(res, 404, { success: false, error: 'no such player' },
+          { 'cache-control': NO_STORE });
+      return json(res, 200, {
+        account: { accountId: a.accountId, username: a.username,
+          displayName: a.displayName, profileImage: a.profileImage,
+          bannerImage: a.bannerImage, displayEmoji: a.displayEmoji,
+          personalPronouns: a.personalPronouns, createdAt: a.createdAt,
+          isDeveloper: a.isDeveloper, isModerator: a.isModerator,
+          hasPlus: a.hasPlus },
+        level: a.level, xp: a.xp, friendCount: 0,
+        roomCount: db.prepare('SELECT COUNT(*) n FROM rooms WHERE creator_id=?')
+          .get(accountId).n,
+        photoCount: privacy.showPhotos ? publicPhotoCount(accountId) : 0,
+        online: onlineIds().includes(accountId),
+        source: 'cmo',
+      }, { 'cache-control': PUBLIC_CACHE_SHORT });
+    }
+    if ((mm2 = /^\/fluxsocial\/photos\/public\/(\d+)$/.exec(p)) && m === 'GET') {
+      const accountId = +mm2[1];
+      if (!privacyOf(accountId).showPhotos)
+        return json(res, 200, { photos: [] }, { 'cache-control': PUBLIC_CACHE });
+      const vis = photoVisibilities(accountId);
+      const photos = imageRowsForAccount(accountId)
+        .filter(r => vis.get(r.id ?? imageData(r).Id) === 'public')
+        .map(r => fluxPhotoDTO(r, 'public'));
+      return json(res, 200, { photos }, { 'cache-control': PUBLIC_CACHE });
+    }
+    if ((mm2 = /^\/fluxsocial\/photo\/(\d+)$/.exec(p)) && m === 'GET') {
+      const row = imageRowById(+mm2[1]);
+      if (!row) return json(res, 404, { success: false, error: 'photo not found' },
+        { 'cache-control': NO_STORE });
+      const ownerId = imageOwnerId(row);
+      const visibility = ownerId === null ? 'private'
+        : photoVisibilities(ownerId).get(row.id ?? imageData(row).Id) ?? 'private';
+      const isOwner = ownerId !== null && socialAuthedId(req, u) === ownerId;
+      if (visibility !== 'public' && !isOwner)
+        return json(res, 404, { success: false, error: 'photo not found' },
+          { 'cache-control': NO_STORE });
+      const owner = ownerId === null ? null : socialAccount(ownerId);
+      return json(res, 200, { photo: { ...fluxPhotoDTO(row, visibility),
+        owner: owner ? creatorDTO(owner) : null } },
+        { 'cache-control': visibility === 'public' && !isOwner ? PUBLIC_CACHE : NO_STORE });
+    }
+    if (p === '/fluxsocial/photos' && m === 'GET') {
+      const id = socialAuthedId(req, u);
+      if (id === null) return json(res, 401, { success: false, error: 'auth required' },
+        { 'cache-control': NO_STORE });
+      if (!privacyOf(id).showPhotos)
+        return json(res, 200, { photos: [] }, { 'cache-control': NO_STORE });
+      const vis = photoVisibilities(id);
+      const photos = imageRowsForAccount(id)
+        .map(r => fluxPhotoDTO(r, vis.get(r.id ?? imageData(r).Id) ?? 'private'));
+      return json(res, 200, { photos }, { 'cache-control': NO_STORE });
+    }
 
     // ---- rooms ----
     if (p === '/rooms' && m === 'GET') {
@@ -1166,15 +1474,24 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { success: true, room: roomDTO(room) });
     }
     if ((p === '/fluxsocial/rooms' || p === '/rooms/createdby/me') && m === 'GET') {
-      const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
-      return json(res, 200, { rooms: roomsDTO(db.prepare('SELECT * FROM rooms WHERE creator_id=? ORDER BY visits DESC LIMIT 100').all(id)) });
+      // Social form accepts the website session and honors showRooms;
+      // the game form keeps VM-session/JWT auth and always lists own
+      // rooms (privacy toggles govern the website, not My Rooms).
+      const isSocial = p === '/fluxsocial/rooms';
+      const id = isSocial ? socialAuthedId(req, u) : authedId(req, u);
+      if (id === null) return json(res, 401, { success: false, error: 'auth required' },
+        { 'cache-control': NO_STORE });
+      if (isSocial && !privacyOf(id).showRooms)
+        return json(res, 200, { rooms: [] }, { 'cache-control': NO_STORE });
+      return json(res, 200, { rooms: roomsDTO(db.prepare(
+        'SELECT * FROM rooms WHERE creator_id=? ORDER BY visits DESC LIMIT 100').all(id)) },
+        { 'cache-control': NO_STORE });
     }
     if (p === '/rooms/favoritedby/me' && m === 'GET') {
       const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
       return json(res, 200, { rooms: roomsDTO(db.prepare(`SELECT r.* FROM rooms r JOIN room_favorites f ON f.room_id=r.id
         WHERE f.account_id=? ORDER BY r.visits DESC`).all(id)) });
     }
-    let mm2;
     if ((mm2 = /^\/rooms\/(\d+)\/interactionby\/me\/favorite$/.exec(p)) && m === 'POST') {
       const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
       const roomId = +mm2[1];
@@ -1340,6 +1657,19 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === '/replication/status' && m === 'GET')
         return json(res, 200, { success: true, ...repl.status() });
+      // Relay heartbeat after EVERY pass, with detail {ok, errors}:
+      // a successful pass proves the pipe while idle; a failing pass
+      // records poll+error so health reports upstream_error instead
+      // of going stale. No detail (legacy relay) = successful pass.
+      if (p === '/replication/heartbeat' && m === 'POST') {
+        const b = await body(req);
+        const detail = b && typeof b === 'object' && ('ok' in b || 'errors' in b)
+          ? { ok: b.ok !== false,
+              errors: (Array.isArray(b.errors) ? b.errors : [])
+                .map(e => String(e).slice(0, 300)).slice(0, 10) }
+          : null;
+        return json(res, 200, { success: true, ...repl.noteRelayContact(Date.now(), detail) });
+      }
       return json(res, 404, { success: false, error: 'not found' });
     }
 

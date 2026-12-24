@@ -25,6 +25,20 @@ import { pathToFileURL } from 'node:url';
 
 const ACK_STATUSES = new Set(['applied', 'duplicate', 'stale', 'rejected']);
 
+// Peer quota/rate-limit failures (e.g. the CF daily request cap) do
+// not clear in seconds: retrying every interval just burns more of
+// the exhausted budget. Those passes back off a flat 5 minutes.
+export const QUOTA_BACKOFF_MS = 5 * 60_000;
+export const isQuotaError = message =>
+  /\b429\b|quota|rate[\s_-]?limit|limit\s+(exceeded|reached)|exceeded[^\n]*limit/i
+    .test(String(message || ''));
+// Delay before the next pass: quota/limit -> 5min flat; other
+// failures -> exponential from the interval, capped at 60s.
+export function relayBackoffMs(errors, interval, prevBackoff = interval) {
+  if ((errors || []).some(isQuotaError)) return QUOTA_BACKOFF_MS;
+  return Math.min(Math.max(prevBackoff, interval), 60_000);
+}
+
 export function validateBase(name, raw) {
   const url = new URL(raw);
   const local = ['127.0.0.1', 'localhost', '::1'].includes(url.hostname);
@@ -123,9 +137,33 @@ export function createRelay({
   }
 
   async function syncOnce() {
-    const vmToCf = await syncDirection('vm', 'cf');
-    const cfToVm = await syncDirection('cf', 'vm');
-    return { vmToCf, cfToVm };
+    // Each direction is attempted independently: one peer being down
+    // or quota-exhausted must not block the other direction, and must
+    // never block the heartbeat — the VM needs the failure detail to
+    // report upstream_error instead of looking merely stale.
+    const errors = [];
+    const attempt = async (from, to) => {
+      try { return await syncDirection(from, to); }
+      catch (err) {
+        const message = `${from}->${to}: ${err.message}`.slice(0, 300);
+        errors.push(message);
+        log(`relay ${message}`);
+        return { sent: 0, acked: 0, retryable: 0, dead: 0, error: message };
+      }
+    };
+    const vmToCf = await attempt('vm', 'cf');
+    const cfToVm = await attempt('cf', 'vm');
+    const ok = errors.length === 0;
+    // Always heartbeat the VM with the pass detail (VM-only; CF
+    // status has no health gate and this saves CF quota). A failed
+    // heartbeat must not fail the pass — events already settled.
+    let heartbeatOk = true;
+    try {
+      await call(bases.vm, '/replication/heartbeat', {
+        method: 'POST', body: JSON.stringify({ ok, errors }),
+      });
+    } catch (err) { heartbeatOk = false; log(`relay heartbeat failed: ${err.message}`); }
+    return { vmToCf, cfToVm, ok, errors, heartbeatOk };
   }
 
   async function bootstrap() {
@@ -155,22 +193,35 @@ async function main() {
   });
   if (process.argv.includes('--bootstrap')) await relay.bootstrap();
   if (process.argv.includes('--once')) {
-    await relay.syncOnce();
+    const result = await relay.syncOnce();
+    if (!result.ok) {
+      console.error('relay pass failed:', result.errors.join('; '));
+      process.exitCode = 1;
+    }
     return;
   }
   const interval = Math.max(Number(process.env.REPL_RELAY_INTERVAL_MS || 15000), 1000);
   let backoff = interval;
   for (;;) {
+    let errors = [];
     try {
-      await relay.syncOnce();
+      const result = await relay.syncOnce();
+      errors = result.errors;
+    } catch (err) { errors = [err.message]; }
+    if (errors.length === 0) {
       backoff = interval;
-    } catch (err) {
-      console.error(new Date().toISOString(), 'relay pass failed:', err.message, `retry in ${backoff}ms`);
-      await new Promise((r) => setTimeout(r, backoff));
-      backoff = Math.min(backoff * 2, 60000);
+      await new Promise((r) => setTimeout(r, interval));
       continue;
     }
-    await new Promise((r) => setTimeout(r, interval));
+    // Quota/limit errors back off a flat 5 minutes (hammering an
+    // exhausted peer only burns more budget); anything else backs
+    // off exponentially from the interval, capped at 60s.
+    const delay = relayBackoffMs(errors, interval, backoff);
+    console.error(new Date().toISOString(), 'relay pass failed:',
+      errors.join('; '), `retry in ${delay}ms`);
+    await new Promise((r) => setTimeout(r, delay));
+    backoff = isQuotaError(errors.join('; ')) ? interval
+      : Math.min(backoff * 2, 60000);
   }
 }
 

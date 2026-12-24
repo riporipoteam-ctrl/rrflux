@@ -352,11 +352,23 @@ test('unit: health stale/disabled/lagging + pending refs remapped on adoption', 
   repl.ackOutbox(pending.map(e => e.id));
   s = repl.status();
   assert.equal(s.healthy, true); assert.equal(s.outboundProven, true);
-  // same proof, evaluated after the stale window: no longer healthy
+  // same proof, evaluated after the stale window with no relay
+  // contact since: no longer healthy
   s = repl.status({ now: Date.now() + 61_000 });
   assert.equal(s.healthy, false); assert.equal(s.state, 'stale');
-  assert.deepEqual(s.reasons, ['last_apply_stale']);
+  assert.deepEqual(s.reasons, ['no_recent_relay_contact']);
   assert.ok(s.lastEventAgeMs > 60_000);
+  // idle but relay alive: a heartbeat (successful two-way pass with
+  // zero new events) keeps health proven past the event-age window
+  repl.noteRelayContact(Date.now() + 61_000);
+  s = repl.status({ now: Date.now() + 62_000 });
+  assert.equal(s.healthy, true); assert.equal(s.state, 'healthy');
+  assert.deepEqual(s.reasons, []);
+  assert.ok(s.lastEventAgeMs > 60_000, 'event age still exposed');
+  assert.ok(s.lastContactAgeMs < 60_000);
+  // heartbeat proof also expires if the relay then dies
+  s = repl.status({ now: Date.now() + 61_000 + 61_000 });
+  assert.equal(s.healthy, false); assert.equal(s.state, 'stale');
   db.close();
 
   // no token: endpoints disabled, never healthy even with applied events
