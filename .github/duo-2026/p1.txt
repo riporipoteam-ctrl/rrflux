@@ -1,4 +1,4 @@
-# winter logo extraction run: login card shot only, collect.ps1 extracts bundle
+# winter logo extraction run v2: trimmed collect, blue snow Flux logo
 wait:30
 shot:pick
 click:1618,235
