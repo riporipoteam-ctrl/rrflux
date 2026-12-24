@@ -32,7 +32,7 @@ $pl = Join-Path $dst 'FluxRec_Diagnostics_Player.log'
 if (Test-Path $pl) {
   Select-String -Path $pl -Pattern 'Player joined|Player left|playerCount|Initial Room Load|ConnectToRoomInstance|OnClientConnectedCallback|SafeLoadSceneAsync|Disconnect|instance [0-9]' |
     ForEach-Object { $_.Line.Substring(0, [Math]::Min(300, $_.Line.Length)) } | Set-Content (Join-Path $env:OUT 'room-digest.txt')
-  if ($Summary) { Get-Content (Join-Path $env:OUT 'room-digest.txt') | Select-Object -Last 60 | Write-Host }
+  if ($Summary -and (Test-Path (Join-Path $env:OUT 'room-digest.txt'))) { Get-Content (Join-Path $env:OUT 'room-digest.txt') | Select-Object -Last 60 | Write-Host }
 }
 
 # Preserve installed patch identity/configuration without collecting unrelated environment secrets.
@@ -77,8 +77,8 @@ import base64, gzip, hashlib, os, pathlib, subprocess, sys
 import UnityPy
 UnityPy.config.FALLBACK_UNITY_VERSION = '6000.0.27f1'
 aa = pathlib.Path(os.environ['GAME_DIR']) / 'RecRoom_Data' / 'StreamingAssets' / 'aa' / 'StandaloneWindows64'
-known = aa / '6f30dd6f3c79b440aa7d68c3cb041eef.bundle'
-found = [known] if known.exists() else []
+target = aa / '6f30dd6f3c79b440aa7d68c3cb041eef.bundle'
+found = [target] if target.exists() else []
 if not found:
     for p in sorted(aa.glob('*.bundle')):
         try:
