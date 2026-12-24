@@ -5,11 +5,16 @@ Goal: hot-path traffic can move to the vm-server hosted on CMO Studio
 to Cloudflare, a health check before trusting the primary, and **no reset**:
 no account/data reset, no session reset, no forced game re-download.
 
-Status: layer implemented and tested, **inert in production**. No CMO
-hostname is baked in, because none is proven live yet and PUBLIC-ROUTE.md
-requires a deploy test (WebSocket, no-sleep, disk persistence) before
-production clients point at CMO. Setting the config below is the only
-switch, and it needs that proof first.
+Status (launcher v1.1.86): **player-count failover active by default**.
+The live CMO host `https://vm-server.madebycmo.com` (`/health` answering
+`{"ok": true, ...}`) is baked into the launcher as the primary for that
+one read-only hot path, with silent fallback to Cloudflare on any primary
+failure. That is the whole of the activation: **full game discovery,
+auth and matchmaking stay on Cloudflare** — replication between CMO and
+Cloudflare is not yet connected and parity is not proven, so nothing that
+reads or writes accounts/sessions moves yet (see the safety constraint
+below). An operator override still wins over the baked host, and
+`FLUXREC_CMO_API_BASE=off` is the no-update rollback to Cloudflare-only.
 
 ## Where the API base is configured today (survey, origin/main 20e13d6)
 
@@ -48,14 +53,19 @@ DB-of-record"). Therefore:
 - `client/failover/failover.test.mjs` — `node --test`, 11 tests.
 - `game/installer/src/failover.rs` — Rust mirror for the launcher, wired
   into the one safe read-only call that exists today: the library player
-  count (CMO `/fluxsocial/stats` when configured+healthy, else the existing
-  Cloudflare `www/server-status`). Unconfigured = byte-for-byte the old
-  behaviour, no probe sent.
-- Config: `FLUXREC_CMO_API_BASE` (runtime env, or baked at build time like
-  `FLUXREC_NS_HOST`; JS also accepts `FLUXREC_CF_API_BASE` to override the
-  fallback). Validation: HTTPS origin only (http only for localhost), no
-  credentials/path/query, primary ≠ fallback. Invalid/unset ⇒
-  Cloudflare-only, never a guessed hostname.
+  count (CMO `/fluxsocial/stats` when the primary is healthy, else the
+  existing Cloudflare `www/server-status`). Since v1.1.86 the primary
+  defaults to the baked `https://vm-server.madebycmo.com`, so this is
+  active with no configuration; the JS client is unchanged and still
+  inert unless configured.
+- Config: `FLUXREC_CMO_API_BASE` overrides the baked primary (runtime env
+  first, then baked at build time like `FLUXREC_NS_HOST`; JS also accepts
+  `FLUXREC_CF_API_BASE` to override the fallback). Validation: HTTPS
+  origin only (http only for localhost), no credentials/path/query,
+  primary ≠ fallback. Empty/unset ⇒ baked CMO primary. An explicitly set
+  but invalid override fails closed to Cloudflare-only — it never silently
+  falls through to the baked host it was meant to replace — and
+  `off`/`none`/`disabled` disables the primary outright.
 
 Health check: `GET /health`, 2.5s timeout, healthy only on HTTP 200 with
 `{"ok": true}` (vm-server returns `ok:false`/503 when its DB is not
@@ -68,13 +78,16 @@ once per player-count fetch.
 1. CMO deploy test proves `/health`, WebSocket chat, 25s long-poll,
    no-sleep and disk persistence on the public URL (PUBLIC-ROUTE.md), plus
    the 500-player load test against that URL.
-2. Set `FLUXREC_CMO_API_BASE` for a test launcher build; verify player
-   count comes from CMO and killing CMO falls back silently (no UI change,
-   no re-download).
+2. ~~Set `FLUXREC_CMO_API_BASE` for a test launcher build~~ Done in
+   v1.1.86 by baking the live host as the default primary for the player
+   count only, silent Cloudflare fallback included. Still owed on a real
+   launcher build: confirm the count comes from CMO and that killing CMO
+   falls back silently (no UI change, no re-download).
 3. Only then consider widening call sites (website stats via the JS
    client; plugin/native-patch hot paths in their own repos), one
-   allowlisted path at a time. Auth/discovery/commerce stay on Cloudflare
-   until a proven data-sync/migration exists.
-4. Rollback at any point = unset the config. No client update required if
-   it was set via runtime env; a baked value needs a launcher update only,
-   never a game re-download.
+   allowlisted path at a time. Auth/discovery/matchmaking/commerce stay on
+   Cloudflare until replication is connected and parity is proven — that
+   has not happened yet.
+4. Rollback at any point = `FLUXREC_CMO_API_BASE=off` (runtime env, no
+   client update) or a launcher update changing the baked default; never
+   a game re-download.

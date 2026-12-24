@@ -110,7 +110,24 @@ All require `Authorization: Bearer $REPL_TOKEN`; unset token = `503`
 (disabled), wrong token = `401`, constant-time compare. Writes enqueue
 regardless of whether the token is set, so enabling the relay later
 loses nothing. `GET /health` includes `replication.outboxPending` for
-lag alerting.
+lag alerting, plus a proven-only `replication.healthy`: true only when
+the token is configured, at least one inbound event has actually
+applied, the outbox is drained, and inbound contact is within
+`REPL_HEALTH_STALE_MS` (default 15min). A seeded snapshot alone is
+`state:"unproven"`, never healthy; `state`/`reasons` and lag fields
+(`outboxLagMs`, `oldestPendingAt`, `lastAppliedAt`, `lastEventAgeMs`)
+name exactly what is unproven.
+
+Seeded identity adoption: `sync.mjs` seeds the VM DB from CF D1
+preserving CF numeric ids, but those rows are scoped `vm:<id>` while CF
+backfill emits `cf:<id>`. An inbound event adopts the seeded row in
+place when the numeric id matches and corroborating fields agree
+(account: username + email/createdAt; room: creator + name/createdAt;
+thread: two of member-set/createdAt/name; message: thread+author+body)
+— local id, `pass_hash` and visits survive, pending
+outbox/entity-version/settings references are remapped to `cf:<id>`,
+and the result carries `adopted:"cf:<id>"`. Uncorroborated same-id
+rows are never adopted (account `conflict`, others insert distinct).
 
 - `POST /replication/apply` `{events:[…]}` (max 500) →
   `{results:[{idempotencyKey, status, reason?}]}`. Each event applies in
