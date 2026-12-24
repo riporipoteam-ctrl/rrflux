@@ -1,3 +1,3 @@
-# tutorial run: player 2 idle (no login, save quota)
-wait:20
-shot:pick_idle
+# v83 snow test: p2 intentionally idle (no login, minimal API/D1 load).
+wait:10
+shot:p2_idle
