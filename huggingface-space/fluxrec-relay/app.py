@@ -63,6 +63,11 @@ TACHYON_PORT = int(os.environ.get("TACHYON_PORT", "7777"))
 MATCH_BASE = os.environ.get(
     "MATCH_BASE", os.environ.get("TACHYON_PRESENCE_BASE", "https://match.ripo-ripoteam.workers.dev")
 ).rstrip("/")
+# Dual-register: MATCH_BASES is a comma-separated list of match registries
+# (Cloudflare match worker + CMO vm-server) so connection-info on either
+# side hands out the live relay if the other dies. Defaults to MATCH_BASE.
+MATCH_BASES = [b.strip().rstrip("/") for b in
+               os.environ.get("MATCH_BASES", MATCH_BASE).split(",") if b.strip()]
 HEARTBEAT_SECONDS = 60
 
 LOG: deque[str] = deque(maxlen=60)
@@ -173,11 +178,21 @@ def signing_key():
 
 
 def relay_call(method: str, payload: dict | None) -> tuple[int, str]:
+    # Register/withdraw on every configured registry; success if any accepts
+    # (one side being down must not withdraw the address from the other).
+    results = [_relay_call_one(base, method, payload) for base in MATCH_BASES]
+    ok = [r for r in results if r[0] == 200]
+    if ok:
+        return ok[0]
+    return results[0] if results else (0, "no MATCH_BASES configured")
+
+
+def _relay_call_one(base: str, method: str, payload: dict | None) -> tuple[int, str]:
     body = json.dumps(payload, separators=(",", ":")) if payload is not None else ""
     ts = str(int(time.time()))
     sig = signing_key().sign(f"{method}\n/relay/tachyon\n{ts}\n{body}".encode())
     req = urllib.request.Request(
-        f"{MATCH_BASE}/relay/tachyon",
+        f"{base}/relay/tachyon",
         data=body.encode() if body else None,
         method=method,
         headers={

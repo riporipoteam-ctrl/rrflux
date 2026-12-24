@@ -11,9 +11,13 @@
 //!   (it never silently falls through to the baked host the operator was
 //!   trying to replace), and `off`/`none`/`disabled` disables the primary
 //!   outright — the no-update rollback switch.
-//! - Only read-only hot paths use it here (player count). Game discovery
-//!   (`ApiHost` in 2026patch.ini) and auth stay on Cloudflare, which remains
-//!   the DB-of-record — failover can never split or reset accounts, and
+//! - Player count uses the CMO primary first (above). Game discovery is
+//!   the opposite way round (v1.1.87, `choose_game_ns_host`): Cloudflare
+//!   is primary and fail-closed — `ApiHost` in 2026patch.ini only moves
+//!   to CMO when the Cloudflare discovery probe fails AND CMO `/health`
+//!   is ok AND the CMO discovery document validates (every label the
+//!   exact CMO origin, WWW the Flux social site). Any doubt keeps the
+//!   Cloudflare route byte-identical to v1.1.86, and switching hosts
 //!   never forces a game re-download.
 //! - Fallback is silent: any primary failure returns the Cloudflare answer
 //!   (or `None`, exactly as the old fail-soft path did). No UI, no prompt.
@@ -145,6 +149,196 @@ pub(crate) async fn fetch_player_count(
         return None;
     }
     parse_cf_count(&body)
+}
+
+/// Every label in the nameserver discovery document
+/// (`server/apps/ns/src/endpoints.ts` SERVICE_SUBDOMAINS). A document
+/// missing any of these would strand the client on dead defaults, so
+/// both probes below require the full set.
+pub(crate) const DISCOVERY_LABELS: &[&str] = &[
+    "Accounts", "AI", "API", "Auth", "BugReporting", "Cards", "CDN", "Chat",
+    "Clubs", "CMS", "Commerce", "Data", "DataCollection", "Discovery",
+    "Econ", "GameLogs", "Geo", "Images", "Leaderboard", "Link", "Lists",
+    "Matchmaking", "Moderation", "Notifications", "PlatformNotifications",
+    "PlayerSettings", "RoomComments", "RoomieIntegrations", "Rooms",
+    "Storage", "Strings", "StringsCDN", "Studio", "Thorn", "Videos", "WWW",
+];
+/// WWW is the photo share-link base on both routes (see endpoints.ts).
+pub(crate) const DISCOVERY_WWW: &str = "https://flux.sitey.my";
+const DISCOVERY_TIMEOUT: Duration = Duration::from_millis(2500);
+
+/// The three hosts written into 2026patch.ini for one launch. Explicit
+/// (not re-derived from `api_host`) because the CMO host is a single
+/// origin: deriving `madebycmo.com` / `ai.madebycmo.com` from it would
+/// invent hosts that do not exist.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct GameNsRoute {
+    pub(crate) api_host: String,
+    pub(crate) service_domain: String,
+    pub(crate) roomie_host: String,
+    pub(crate) via_cmo: bool,
+}
+
+/// Bare hostname from a host/origin string: scheme, path and port off,
+/// exactly as `render_2026patch_ini` has always stripped `ApiHost`.
+fn bare_host(input: &str) -> String {
+    input
+        .trim()
+        .trim_start_matches("https://")
+        .trim_start_matches("http://")
+        .split('/')
+        .next()
+        .unwrap_or_default()
+        .split(':')
+        .next()
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// Cloudflare route: service domain is the ns host minus its first
+/// label, Roomie on `ai.<domain>` — the v1.1.86 derivation, unchanged.
+pub(crate) fn cf_game_route(cf_ns_host: &str) -> GameNsRoute {
+    let host = bare_host(cf_ns_host);
+    let labels: Vec<&str> = host.split('.').filter(|label| !label.is_empty()).collect();
+    let service_domain = if labels.len() >= 3 {
+        labels[1..].join(".")
+    } else {
+        host.clone()
+    };
+    GameNsRoute {
+        roomie_host: format!("ai.{service_domain}"),
+        api_host: host,
+        service_domain,
+        via_cmo: false,
+    }
+}
+
+/// CMO route: the single vm-server origin is both ApiHost and service
+/// domain (its discovery document names that exact origin for every
+/// label; vm-server routes services by path). Roomie realtime has no
+/// CMO equivalent, so it stays on the Cloudflare `ai.` host.
+fn cmo_game_route(cf_ns_host: &str, cmo_base: &str) -> GameNsRoute {
+    let host = bare_host(cmo_base);
+    GameNsRoute {
+        roomie_host: cf_game_route(cf_ns_host).roomie_host,
+        service_domain: host.clone(),
+        api_host: host,
+        via_cmo: true,
+    }
+}
+
+/// True when `host` is the configured CMO host — the ns.rec.net hosts
+/// entry must be skipped then (it would pin the dead hostname to an
+/// anycast IP the CMO route never uses, and writing hosts is itself
+/// AV-suspicious; see defender.rs).
+pub(crate) fn is_cmo_ns_host(host: &str) -> bool {
+    is_cmo_host(host, resolved_primary().as_deref())
+}
+
+fn is_cmo_host(host: &str, cmo_base: Option<&str>) -> bool {
+    let host = bare_host(host);
+    !host.is_empty()
+        && cmo_base
+            .and_then(normalize_base)
+            .is_some_and(|base| bare_host(&base) == host)
+}
+
+/// Origin to probe for a bare ns host (https; an explicit scheme in
+/// the input — localhost dev/tests — is preserved).
+fn probe_origin(ns_host: &str) -> String {
+    let raw = ns_host.trim().trim_end_matches('/');
+    if raw.starts_with("https://") || raw.starts_with("http://") {
+        raw.to_string()
+    } else {
+        format!("https://{raw}")
+    }
+}
+
+/// One label value is a usable service origin: https (http only as the
+/// exact localhost CMO base, via `normalize_base`), no credentials,
+/// path, query or fragment.
+fn label_origin_ok(value: &str) -> bool {
+    normalize_base(value).as_deref() == Some(value.trim_end_matches('/'))
+        || value == DISCOVERY_WWW
+}
+
+/// Cloudflare discovery document is trustworthy: full label set, every
+/// value a bare https origin. (Fetched over TLS from the baked CF
+/// host; per-service subdomain overrides are legitimate, so no domain
+/// pinning here — a captive-portal/garbage 200 still fails.)
+pub(crate) fn cf_discovery_ok(body: &str) -> bool {
+    let Ok(json) = serde_json::from_str::<serde_json::Value>(body) else {
+        return false;
+    };
+    let Some(doc) = json.as_object() else { return false };
+    DISCOVERY_LABELS.iter().all(|label| {
+        doc.get(*label)
+            .and_then(|v| v.as_str())
+            .is_some_and(|v| v.starts_with("https://") && label_origin_ok(v))
+    })
+}
+
+/// CMO discovery document is trustworthy only fail-closed: full label
+/// set, every label except WWW is EXACTLY the configured CMO origin
+/// (https same-origin — never a host the document itself invents),
+/// WWW is the Flux social site.
+pub(crate) fn cmo_discovery_ok(body: &str, cmo_base: &str) -> bool {
+    let Some(base) = normalize_base(cmo_base) else { return false };
+    let Ok(json) = serde_json::from_str::<serde_json::Value>(body) else {
+        return false;
+    };
+    let Some(doc) = json.as_object() else { return false };
+    DISCOVERY_LABELS.iter().all(|label| {
+        let Some(value) = doc.get(*label).and_then(|v| v.as_str()) else {
+            return false;
+        };
+        if *label == "WWW" {
+            value == DISCOVERY_WWW
+        } else {
+            value.trim_end_matches('/') == base
+        }
+    })
+}
+
+/// Choose the game nameserver route for this launch (v1.1.87).
+/// Cloudflare-primary, fail-closed: probe CF discovery (`GET /`,
+/// 2.5s); a valid document keeps the Cloudflare route untouched.
+/// Only if that fails AND CMO `/health` is ok AND the CMO discovery
+/// document validates does the route move to CMO. No CMO configured,
+/// an invalid override, or CMO == CF host returns Cloudflare without
+/// probing at all — exactly the v1.1.86 behaviour. Callers should
+/// pass a no-redirect client so a probe cannot be bounced elsewhere.
+pub(crate) async fn choose_game_ns_host(
+    client: &reqwest::Client,
+    cf_ns_host: &str,
+    cmo_base: Option<&str>,
+) -> GameNsRoute {
+    let cf = cf_game_route(cf_ns_host);
+    let Some(cmo) = cmo_base.and_then(normalize_base) else {
+        return cf;
+    };
+    if probe_origin(cf_ns_host) == cmo {
+        return cf;
+    }
+    let cf_ok = get_text(client, &format!("{}/", probe_origin(cf_ns_host)), DISCOVERY_TIMEOUT)
+        .await
+        .is_some_and(|(status, body)| status == 200 && cf_discovery_ok(&body));
+    if cf_ok {
+        return cf;
+    }
+    let healthy = get_text(client, &format!("{cmo}/health"), HEALTH_TIMEOUT)
+        .await
+        .is_some_and(|(status, body)| health_ok(status, &body));
+    if !healthy {
+        return cf;
+    }
+    let doc_ok = get_text(client, &format!("{cmo}/"), DISCOVERY_TIMEOUT)
+        .await
+        .is_some_and(|(status, body)| status == 200 && cmo_discovery_ok(&body, &cmo));
+    if !doc_ok {
+        return cf;
+    }
+    cmo_game_route(cf_ns_host, &cmo)
 }
 
 #[cfg(test)]
@@ -298,5 +492,110 @@ mod tests {
             fetch_player_count(&client, Some("http://127.0.0.1:1"), &cf_url).await,
             Some(12)
         );
+    }
+
+    fn discovery_doc(value: &str) -> &'static str {
+        let doc: serde_json::Map<String, serde_json::Value> = DISCOVERY_LABELS
+            .iter()
+            .map(|label| {
+                let v = if *label == "WWW" { DISCOVERY_WWW } else { value };
+                (label.to_string(), serde_json::Value::String(v.to_string()))
+            })
+            .collect();
+        Box::leak(serde_json::Value::Object(doc).to_string().into_boxed_str())
+    }
+
+    #[test]
+    fn game_routes_derive_cf_and_pin_cmo() {
+        let cf = cf_game_route("ns.ripo-ripoteam.workers.dev");
+        assert_eq!(cf.api_host, "ns.ripo-ripoteam.workers.dev");
+        assert_eq!(cf.service_domain, "ripo-ripoteam.workers.dev");
+        assert_eq!(cf.roomie_host, "ai.ripo-ripoteam.workers.dev");
+        assert!(!cf.via_cmo);
+        let cmo = cmo_game_route("ns.ripo-ripoteam.workers.dev", DEFAULT_CMO_API_BASE);
+        assert_eq!(cmo.api_host, "vm-server.madebycmo.com");
+        // Single origin: domain is the host itself, never madebycmo.com,
+        // and Roomie stays on the Cloudflare ai. host.
+        assert_eq!(cmo.service_domain, "vm-server.madebycmo.com");
+        assert_eq!(cmo.roomie_host, "ai.ripo-ripoteam.workers.dev");
+        assert!(cmo.via_cmo);
+        assert!(is_cmo_host("vm-server.madebycmo.com", Some(DEFAULT_CMO_API_BASE)));
+        assert!(!is_cmo_host("ns.ripo-ripoteam.workers.dev", Some(DEFAULT_CMO_API_BASE)));
+        assert!(!is_cmo_host("vm-server.madebycmo.com", None));
+    }
+
+    #[test]
+    fn discovery_docs_validate_fail_closed() {
+        let cf_doc = discovery_doc("https://api.ripo-ripoteam.workers.dev");
+        assert!(cf_discovery_ok(cf_doc));
+        assert!(!cf_discovery_ok("{}"));
+        assert!(!cf_discovery_ok("not json"));
+        assert!(!cf_discovery_ok(discovery_doc("http://api.ripo-ripoteam.workers.dev")));
+        assert!(!cf_discovery_ok(discovery_doc("https://api.ripo-ripoteam.workers.dev/path")));
+        // CMO: exact same-origin only; a CF-shaped doc never validates.
+        assert!(cmo_discovery_ok(discovery_doc(DEFAULT_CMO_API_BASE), DEFAULT_CMO_API_BASE));
+        assert!(!cmo_discovery_ok(cf_doc, DEFAULT_CMO_API_BASE));
+        assert!(!cmo_discovery_ok(
+            discovery_doc("https://evil.example.com"),
+            DEFAULT_CMO_API_BASE
+        ));
+        assert!(!cmo_discovery_ok("{}", DEFAULT_CMO_API_BASE));
+    }
+
+    #[tokio::test]
+    async fn choose_game_ns_host_is_cf_primary_fail_closed() {
+        let client = reqwest::Client::new();
+        // Healthy CMO whose discovery doc names its own origin: bind
+        // first so the document can carry the exact base it serves on.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let cmo = format!("http://{}", listener.local_addr().unwrap());
+        let cmo_doc = discovery_doc(Box::leak(cmo.clone().into_boxed_str()));
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { break };
+                let mut buf = [0u8; 2048];
+                let n = stream.read(&mut buf).unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let body = if req.split_whitespace().nth(1) == Some("/health") {
+                    r#"{"ok":true}"#
+                } else {
+                    cmo_doc
+                };
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+
+        // CF discovery valid: Cloudflare route, CMO never consulted.
+        let cf_doc = discovery_doc("https://api.ripo-ripoteam.workers.dev");
+        let cf = serve(vec![("/", 200, cf_doc)]);
+        let route = choose_game_ns_host(&client, &cf, Some(&cmo)).await;
+        assert!(!route.via_cmo);
+        assert_eq!(route.api_host, "127.0.0.1");
+
+        // CF discovery failing + healthy CMO + valid doc: CMO route.
+        let cf_down = serve(vec![("/", 503, "{}")]);
+        let route = choose_game_ns_host(&client, &cf_down, Some(&cmo)).await;
+        assert!(route.via_cmo);
+        assert_eq!(route.service_domain, route.api_host);
+
+        // CF unreachable + CMO unhealthy: fail closed to Cloudflare.
+        let sick = serve(vec![("/health", 503, r#"{"ok":false}"#), ("/", 200, cmo_doc)]);
+        let route = choose_game_ns_host(&client, "http://127.0.0.1:1", Some(&sick)).await;
+        assert!(!route.via_cmo);
+
+        // CF garbage 200 + CMO doc pointing elsewhere: Cloudflare.
+        let cf_garbage = serve(vec![("/", 200, "{}")]);
+        let bad_doc = discovery_doc("https://evil.example.com");
+        let bad_cmo = serve(vec![("/health", 200, r#"{"ok":true}"#), ("/", 200, bad_doc)]);
+        let route = choose_game_ns_host(&client, &cf_garbage, Some(&bad_cmo)).await;
+        assert!(!route.via_cmo);
+
+        // No/invalid CMO configured: Cloudflare, no probing needed.
+        assert!(!choose_game_ns_host(&client, &cf_down, None).await.via_cmo);
+        assert!(!choose_game_ns_host(&client, &cf_down, Some("off")).await.via_cmo);
     }
 }

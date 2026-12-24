@@ -5,6 +5,19 @@ Goal: hot-path traffic can move to the vm-server hosted on CMO Studio
 to Cloudflare, a health check before trusting the primary, and **no reset**:
 no account/data reset, no session reset, no forced game re-download.
 
+Status (launcher v1.1.87): **full game failover, Cloudflare-primary**.
+Player count as in v1.1.86 (below). Game discovery now also fails over:
+at launch (`sync_plugin_from_mirror` → `failover::choose_game_ns_host`)
+the launcher probes Cloudflare discovery (`GET https://<ns host>/`,
+2.5s); a valid document keeps the Cloudflare route and 2026patch.ini
+byte-identical. Only if that fails AND CMO `/health` is ok AND the CMO
+discovery document (`GET /` on vm-server, all labels the exact CMO
+origin, WWW `https://flux.sitey.my`) validates does `ApiHost`/
+`ServerDomain` move to the CMO origin (Roomie stays on the Cloudflare
+`ai.` host; the ns.rec.net hosts entry is skipped on the CMO route).
+Any doubt fails closed to Cloudflare. `FLUXREC_CMO_API_BASE=off`
+remains the no-update rollback to Cloudflare-only.
+
 Status (launcher v1.1.86): **player-count failover active by default**.
 The live CMO host `https://vm-server.madebycmo.com` (`/health` answering
 `{"ok": true, ...}`) is baked into the launcher as the primary for that

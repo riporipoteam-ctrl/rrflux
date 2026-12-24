@@ -64,6 +64,22 @@ test('health/stats/bootstrap/presence', async () => {
   } finally { rel.kill(); }
 });
 
+test('discovery: GET / nameserver doc, all labels same origin, WWW flux site', async () => {
+  const r = await call('/');
+  assert.equal(r.status, 200);
+  const labels = ['Accounts','AI','API','Auth','BugReporting','Cards','CDN','Chat',
+    'Clubs','CMS','Commerce','Data','DataCollection','Discovery','Econ','GameLogs',
+    'Geo','Images','Leaderboard','Link','Lists','Matchmaking','Moderation',
+    'Notifications','PlatformNotifications','PlayerSettings','RoomComments',
+    'RoomieIntegrations','Rooms','Storage','Strings','StringsCDN','Studio',
+    'Thorn','Videos','WWW'];
+  assert.deepEqual(Object.keys(r.body).sort(), [...labels].sort());
+  for (const label of labels) {
+    if (label === 'WWW') assert.equal(r.body.WWW, 'https://flux.sitey.my');
+    else assert.equal(r.body[label], BASE, label);
+  }
+});
+
 test('auth: signup validation, login, connect/token, me, bad password', async () => {
   const bad = await call('/fluxsocial/signup', { method: 'POST',
     headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'x' }) });
@@ -365,8 +381,15 @@ test('matchmaking: room join stub shapes, private, instance, player, dorm, none'
   assert.ok(list.body.length >= 2);
   assert.equal((await call(`/room/${roomId}/instances`, { headers: auth2 })).status, 403);
   const ci = await call('/player/connection-info', { headers: auth() });
-  assert.equal(ci.body.success, true); assert.equal(ci.body.value.photonAuthToken, null);
-  assert.equal((await call('/relay/tachyon')).status, 503);
+  assert.equal(ci.body.success, true); assert.equal(ci.body.error, null);
+  assert.equal(ci.body.value.photonAuthToken.split('.').length, 3); // minted HS256
+  assert.ok(ci.body.value.photonRealtimeAppId); assert.ok(ci.body.value.photonVoiceAppId);
+  assert.equal(ci.body.value.photonRoomId, dorm.body.roomInstance.photonRoomId);
+  assert.equal(ci.body.value.voiceConnectionInfo, ''); // no relay registered/fresh
+  assert.equal(ci.body.value.experiments.shouldUseGameServerNetworking, false);
+  const relay = await call('/relay/tachyon');
+  assert.equal(relay.status, 200); assert.equal(relay.body.live, false);
+  assert.equal(relay.body.hostPort, ''); // never a stale address
 });
 
 test('store: catalog reads local, balance/purchase fail closed to CF (no dual-spend)', async () => {
@@ -414,4 +437,88 @@ test('store: catalog reads local, balance/purchase fail closed to CF (no dual-sp
     assert.equal(buy2.via, 'cf-stub');
     assert.equal(seen.length, 2);
   } finally { proc2.kill(); stub.close(); }
+});
+
+test('v87 match failover: relay registry, scene, shard, invite, logout', async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const rawPub = publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64');
+  const dbPath = path.join(tmp, 'match.db');
+  const proc3 = spawn(process.execPath, [new URL('./server.mjs', import.meta.url).pathname], {
+    env: { ...process.env, PORT: PORT + 5, DB_PATH: dbPath, JWT_SECRET: 'test-jwt-secret',
+      TACHYON_RELAY_PUBKEY: rawPub, TACHYON_RELAY_TOKEN: '' },
+    stdio: ['ignore', 'pipe', 'pipe'] });
+  const B = `http://127.0.0.1:${PORT + 5}`;
+  const c3 = async (p, opts = {}) => { const r = await fetch(B + p, opts);
+    return { status: r.status, body: await r.json().catch(() => null) }; };
+  try {
+    for (let i = 0; i < 50; i++) { try { if ((await fetch(B + '/health')).ok) break; } catch {}
+      await new Promise(r => setTimeout(r, 100)); }
+    const su = await c3('/fluxsocial/signup', { method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'Match1', displayName: 'M', email: 'm@example.com', password: 'secret1' }) });
+    const a1 = { authorization: `Bearer ${su.body.token}`, 'content-type': 'application/json' };
+    const room = await c3('/rooms', { method: 'POST', headers: a1,
+      body: JSON.stringify({ name: 'SceneRoom', description: '' }) });
+    const rid = room.body.room.RoomId;
+    // Seeded CF room_blob carries the scene matchmaking must hand out.
+    const db = new DatabaseSync(dbPath);
+    db.exec('CREATE TABLE IF NOT EXISTS room_blob(room_id INTEGER PRIMARY KEY, data TEXT NOT NULL)');
+    db.prepare('INSERT OR REPLACE INTO room_blob VALUES(?,?)').run(rid, JSON.stringify({
+      RoomId: rid, SubRooms: [{ SubRoomId: 1, UnitySceneId: 'scene-abc', MaxPlayers: 8,
+        CurrentSave: { DataBlob: 'blob-xyz' } }] }));
+    db.close();
+    // Relay registration: unsigned refused, Ed25519-signed accepted, replay refused.
+    const payload = JSON.stringify({ hostPort: '203.0.113.7:7777', publicHost: 'x', verified: 'udp-ok' });
+    assert.equal((await c3('/relay/tachyon', { method: 'POST',
+      headers: { 'content-type': 'application/json' }, body: payload })).status, 401);
+    const sign = (method, body, ts) => crypto.sign(null,
+      Buffer.from(`${method}\n/relay/tachyon\n${ts}\n${body}`), privateKey).toString('base64');
+    const ts = Math.floor(Date.now() / 1000);
+    const reg = await c3('/relay/tachyon', { method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-relay-timestamp': String(ts),
+        'x-relay-signature': sign('POST', payload, ts) }, body: payload });
+    assert.equal(reg.status, 200); assert.equal(reg.body.hostPort, '203.0.113.7:7777');
+    const replay = await c3('/relay/tachyon', { method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-relay-timestamp': String(ts - 10),
+        'x-relay-signature': sign('POST', payload, ts - 10) }, body: payload });
+    assert.equal(replay.status, 409);
+    assert.equal((await c3('/relay/tachyon')).body.live, true);
+    // Join: scene/capacity from room_blob, UUID photonRoomId, relay in conn-info.
+    const join = await c3(`/matchmake/room/${rid}`, { method: 'POST', headers: a1, body: '{}' });
+    assert.equal(join.body.errorCode, 0);
+    assert.equal(join.body.roomInstance.location, 'scene-abc');
+    assert.equal(join.body.roomInstance.dataBlob, 'blob-xyz');
+    assert.equal(join.body.roomInstance.maxCapacity, 8);
+    assert.match(join.body.roomInstance.photonRoomId, /^[0-9a-f-]{36}$/);
+    const ci = await c3('/player/connection-info', { headers: a1 });
+    assert.equal(ci.body.value.voiceConnectionInfo, '203.0.113.7:7777');
+    assert.equal(ci.body.value.voiceServerId, 'tachyon-1');
+    assert.equal(ci.body.value.photonRoomId, join.body.roomInstance.photonRoomId);
+    const me = su.body.account.accountId;
+    assert.equal((await c3(`/tachyon?id=${me}`)).body, join.body.roomInstance.roomInstanceId);
+    assert.deepEqual((await c3(`/tachyon/shard?id=${me}`)).body,
+      { shard: `i${join.body.roomInstance.roomInstanceId}`,
+        roomInstanceId: join.body.roomInstance.roomInstanceId });
+    // Re-matchmake never returns the current instance (client would hang).
+    const rejoin = await c3(`/matchmake/room/${rid}`, { method: 'POST', headers: a1, body: '{}' });
+    assert.notEqual(rejoin.body.roomInstance.roomInstanceId, join.body.roomInstance.roomInstanceId);
+    // Invite create + join by invite; club/event CF-shaped refusal.
+    const su2 = await c3('/fluxsocial/signup', { method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'Match2', displayName: 'M2', email: 'm2@example.com', password: 'secret2' }) });
+    const a2 = { authorization: `Bearer ${su2.body.token}`, 'content-type': 'application/json' };
+    const inv = await c3('/invite', { method: 'POST', headers: a1,
+      body: JSON.stringify({ playerId: su2.body.account.accountId }) });
+    assert.ok(inv.body.RoomInviteId > 0); assert.equal(inv.body.RoomId, rid);
+    const byInv = await c3(`/matchmake/invite/${inv.body.RoomInviteId}`,
+      { method: 'POST', headers: a2, body: '{}' });
+    assert.equal(byInv.body.ErrorCode, 0);
+    assert.equal(byInv.body.RoomInstance.RoomInstanceId, rejoin.body.roomInstance.roomInstanceId);
+    assert.equal((await c3('/matchmake/club/5', { method: 'POST', headers: a1, body: '{}' })).body.errorCode, 20);
+    // Presence lifecycle: login ack, logout clears instance + presence.
+    assert.equal((await fetch(B + '/player/login', { method: 'POST', headers: a1, body: '{}' })).status, 200);
+    assert.equal((await fetch(B + '/player/logout', { method: 'POST', headers: a1, body: '{}' })).status, 200);
+    assert.equal((await c3(`/tachyon?id=${me}`)).body, 0);
+    assert.equal((await c3('/player/qos')).body.length, 6);
+  } finally { proc3.kill(); }
 });
