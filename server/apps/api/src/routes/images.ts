@@ -416,6 +416,9 @@ export const imageRoutes = new Hono<App>({ strict: false })
 			const filter = Number.parseInt(c.req.query('filter') ?? '0', 10) || 0
 			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
 			const take = Math.min(100, Math.max(1, Number.parseInt(c.req.query('take') ?? '100', 10) || 100))
+			// Public photos only, identical for every caller: edge-cache
+			// instead of re-querying D1 on every room-page open.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(await getImagesByRoom(c.env.DB, roomId, sort, filter, skip, take))
 		}
 	)
@@ -440,6 +443,7 @@ export const imageRoutes = new Hono<App>({ strict: false })
 			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
 			const take = Math.min(100, Math.max(1, Number.parseInt(c.req.query('take') ?? '100', 10) || 100))
 			const images = await getImagesByPlayer(c.env.DB, playerId, 0, skip, take)
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(images.map(toImagesPlayer))
 		}
 	)
@@ -465,6 +469,7 @@ export const imageRoutes = new Hono<App>({ strict: false })
 			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
 			const take = Math.min(100, Math.max(1, Number.parseInt(c.req.query('take') ?? '100', 10) || 100))
 			const images = await getImagesByPlayer(c.env.DB, playerId, sort, skip, take)
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(images.map(toImagesPlayer))
 		}
 	)
@@ -488,6 +493,7 @@ export const imageRoutes = new Hono<App>({ strict: false })
 			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
 			const take = Math.min(100, Math.max(1, Number.parseInt(c.req.query('take') ?? '100', 10) || 100))
 			const images = await getPlayerFeed(c.env.DB, playerId, skip, take)
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(images.map(toImagesPlayer))
 		}
 	)
@@ -528,6 +534,7 @@ export const imageRoutes = new Hono<App>({ strict: false })
 			const take = asked > 0 ? Math.min(asked, SLIDESHOW_MAX_LIMIT) : SLIDESHOW_LIMIT
 			const Images = await getSlideshowImages(c.env.DB, take)
 			const ValidTill = new Date(Date.now() + 2 * 60 * 1000).toISOString()
+			c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
 			return c.json({ Images, ValidTill })
 		}
 	)

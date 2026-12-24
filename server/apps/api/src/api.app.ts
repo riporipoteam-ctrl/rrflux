@@ -2,7 +2,13 @@ import { Hono } from 'hono'
 import { describeRoute, openAPIRouteHandler } from 'hono-openapi'
 import { useWorkersLogger } from 'workers-tagged-logger'
 
-import { withCleanSpec, withDefaultCors, withNotFound, withOnError } from '@repo/hono-helpers'
+import {
+	withCleanSpec,
+	withDefaultCors,
+	withNotFound,
+	withOnError,
+	withPublicEdgeCache,
+} from '@repo/hono-helpers'
 
 import { accountRoutes } from './routes/account'
 import { adminRoutes } from './routes/admin'
@@ -57,86 +63,16 @@ app.use(
 // ambient credential for `*` to expose. Do not add cookie auth without narrowing it.
 app.use('*', withDefaultCors())
 
-/** In-flight background SWR refreshes, deduped per cache key per isolate. */
-const apiRefreshInFlight = new Map<string, Promise<void>>()
-
-// v1.1.57: make public Cache-Control responses actually live at the edge.
-// Cloudflare Workers bypass the shared cache unless the worker uses the
-// Cache API, so every Watch page open was rebuilding the same JSON from D1/FS.
-// Only responses that explicitly say `public` (never `no-store`) are stored,
-// keyed by URL (+ an auth hash), and served straight back on the next Watch page open.
-app.use('*', async (c, next) => {
-	if (c.req.method !== 'GET') return next()
-	// Never cache under the vitest integration suite: tests mutate D1 between
-	// identical GET URLs and expect fresh responses.
-	if (String((c.env as { ENVIRONMENT?: string }).ENVIRONMENT ?? '').toLowerCase() === 'vitest') {
-		return next()
-	}
-	const cache =
-		typeof caches === 'undefined' ? null : (caches as unknown as { default?: Cache }).default
-	if (!cache) return next()
-	// Auth-scoped key: some 'public' catalog responses differ by caller/role;
-	// hashing the Authorization header keeps entries from leaking across users.
-	const auth = c.req.header('authorization') ?? ''
-	let authKey = ''
-	if (auth) {
-		let h = 2166136261
-		for (let i = 0; i < auth.length; i++) {
-			h = Math.imul(h ^ auth.charCodeAt(i), 16777619) >>> 0
-		}
-		authKey = `.a${h.toString(36)}`
-	}
-	const key = new Request(c.req.url + authKey, { method: 'GET' })
-	const isRefresh = c.req.header('x-fluxrec-cache-refresh') === '1'
-	let hit: Response | undefined
-	if (!isRefresh) {
-		try {
-			hit = await cache.match(key)
-		} catch {
-			// Cache unavailable: fall through to the handler.
-		}
-	}
-	if (hit) {
-		// v1.1.80: authenticated Watch pages paint instantly from the edge. A stale
-		// entry used to be discarded and rebuilt on the request path (D1/FS queries
-		// before the first byte), so every page load waited on the origin. Now the
-		// cached body is returned immediately and one background refresh rebuilds
-		// it for the next open (near-live state within a couple of seconds).
-		if (auth) {
-			const at = Date.parse(hit.headers.get('date') ?? '')
-			if (!Number.isFinite(at) || Date.now() - at > 2000) {
-				const dedupeKey = c.req.url + authKey
-				if (!apiRefreshInFlight.has(dedupeKey)) {
-					try {
-						const headers = new Headers(c.req.raw.headers)
-						headers.set('x-fluxrec-cache-refresh', '1')
-						const refresh = new Request(c.req.url, { method: 'GET', headers })
-						const task = Promise.resolve(app.fetch(refresh, c.env, c.executionCtx))
-							.then(() => undefined)
-							.catch(() => undefined)
-							.finally(() => apiRefreshInFlight.delete(dedupeKey))
-						apiRefreshInFlight.set(dedupeKey, task)
-						c.executionCtx.waitUntil(task)
-					} catch {
-						apiRefreshInFlight.delete(dedupeKey)
-					// No executionCtx (tests): serve the cached entry as-is.
-				}
-				}
-			}
-		}
-		return hit
-	}
-	await next()
-	if (c.res.status !== 200) return
-	const cc = c.res.headers.get('cache-control') ?? ''
-	if (!cc.includes('public') || cc.includes('no-store')) return
-	try {
-		const res = c.res.clone()
-		c.executionCtx.waitUntil(cache.put(key, res))
-	} catch {
-		// No executionCtx (tests) or cache write failure: response is already served.
-	}
-})
+// Public Cache-Control responses live at the edge under a SHARED key, served
+// instantly with a background refresh at the response's own freshness
+// lifetime. The previous auth-scoped key + 2s refresh rebuilt identical
+// feeds from D1 on effectively every Watch open (see withPublicEdgeCache).
+app.use(
+	'*',
+	withPublicEdgeCache({
+		fetchSelf: (request, env, ctx) => app.fetch(request, env as never, ctx as never),
+	})
+)
 
 app.onError(withOnError())
 app.notFound(withNotFound())

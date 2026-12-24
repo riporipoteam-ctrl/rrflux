@@ -23,6 +23,7 @@ import {
 	leftChatContents,
 	markThreadRead,
 	postMessage,
+	postMessageIfMember,
 	removeThreadMember,
 	setThreadFavorited,
 	startedChatContents,
@@ -312,6 +313,30 @@ describe('thread storage', () => {
 		const threads = await getThreadsForPlayer(env.DB, viewer)
 		expect(threads.map((t) => t.chatThreadId)).toEqual([newer, older])
 		expect(await getThreadsForPlayer(env.DB, viewer, { limit: 1 })).toHaveLength(1)
+	})
+
+	it('postMessageIfMember stores only for members', async () => {
+		const thread = await createThread(env.DB, [777010, 777011])
+		const stored = await postMessageIfMember(env.DB, {
+			chatThreadId: thread,
+			senderPlayerId: 777010,
+			contents: contents('member send'),
+		})
+		expect(stored?.contents).toBe(contents('member send'))
+		// A non-member stores nothing and gets null (the route's 404), and the
+		// thread's latest pointer still names the member's message.
+		expect(
+			await postMessageIfMember(env.DB, {
+				chatThreadId: thread,
+				senderPlayerId: 777012,
+				contents: contents('outsider send'),
+			})
+		).toBeNull()
+		const messages = await getThreadMessages(env.DB, thread)
+		expect(messages.map((m) => m.contents)).toEqual([contents('member send')])
+		expect((await getThreadForPlayer(env.DB, thread, 777011))?.latestMessage?.chatMessageId).toBe(
+			stored?.chatMessageId
+		)
 	})
 
 	it('gates reads on membership', async () => {

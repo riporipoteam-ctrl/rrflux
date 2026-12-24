@@ -38,7 +38,14 @@ import {
 	setMemberType,
 	updateClub,
 } from '@repo/domain'
-import { intVar, logger, withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
+import {
+	intVar,
+	logger,
+	withCleanSpec,
+	withNotFound,
+	withOnError,
+	withPublicEdgeCache,
+} from '@repo/hono-helpers'
 import { validateAndGetAccountId } from '@repo/jwt'
 
 // The notifications hub is the `notify` worker's DO (see the `accounts` worker's
@@ -136,7 +143,7 @@ async function subscriptionResult(
 ) {
 	const subscriberCount = await countSubscribers(c, accountId)
 	const dto = { AccountId: accountId, ClubId: accountId, SubscriberCount: subscriberCount }
-	await pushSubscriptionUpdate(c, subscriberId, accountId)
+	await pushSubscriptionUpdate(c, subscriberId, accountId, isSubscribed)
 	c.header('Cache-Control', 'no-store')
 	return c.json({
 		success: true,
@@ -211,7 +218,8 @@ function toSelfSubscriptionAccountDto(account: Account) {
 async function pushSubscriptionUpdate(
 	c: Context<App>,
 	subscriberId: number,
-	targetId: number
+	targetId: number,
+	isSubscribed: boolean
 ): Promise<void> {
 	try {
 		const [target, subscriber] = await Promise.all([
@@ -221,7 +229,21 @@ async function pushSubscriptionUpdate(
 		if (target === null) return
 		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 		const publicDto = toSubscriptionAccountDto(target)
+		const membershipType = isSubscribed ? ClubMembershipType.Member : ClubMembershipType.None
 		await Promise.all([
+			// The exact channels the client dispatches subscription state on. AccountUpdate
+			// alone left the viewed profile stale until re-open (2026-12-24 report):
+			// CreatorClubSubscriptionUpdate carries the caller's new membership of the
+			// creator's subscription club, ClubMembershipUpdate the same for club UI.
+			hub.notifyPlayer(subscriberId, NotificationType.CreatorClubSubscriptionUpdate, {
+				CreatorAccountId: targetId,
+				ClubId: targetId,
+				MembershipType: membershipType,
+			}),
+			hub.notifyPlayer(subscriberId, NotificationType.ClubMembershipUpdate, {
+				ClubId: targetId,
+				MembershipType: membershipType,
+			}),
 			hub.notifyPlayer(targetId, NotificationType.SubscriptionUpdateProfile, publicDto),
 			hub.notifyPlayer(subscriberId, NotificationType.SubscriptionUpdateProfile, publicDto),
 			subscriber !== null
@@ -356,7 +378,7 @@ function parseFormBool(value: string | undefined): boolean | undefined {
 	}
 }
 
-const app = new Hono<App>()
+const app: Hono<App> = new Hono<App>()
 	.use(
 		'*',
 		// middleware
@@ -366,6 +388,25 @@ const app = new Hono<App>()
 				release: c.env.SENTRY_RELEASE,
 			})(c, next)
 	)
+
+	// Public club browse/members reads declare Cache-Control: public, but a
+	// Worker response is not shared-cached unless the worker uses the Cache
+	// API — without this every club-page open rebuilt the answer from D1.
+	// Shared key + background refresh at the declared lifetime; private and
+	// no-store responses are never stored.
+	.use(
+		'*',
+		withPublicEdgeCache({
+			fetchSelf: (request, env, ctx) => app.fetch(request, env as never, ctx as never),
+		})
+	)
+	// Subscription state is caller-dependent (am I subscribed, counts after my own
+	// press): never let the client/edge cache it, or the profile button reads stale
+	// until the page is left and re-entered.
+	.use('/subscription/*', async (c, next) => {
+		await next()
+		c.res.headers.set('Cache-Control', 'private, no-store, max-age=0')
+	})
 
 	.onError(withOnError())
 	.notFound(withNotFound())

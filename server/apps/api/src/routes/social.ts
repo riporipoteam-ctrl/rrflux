@@ -109,6 +109,22 @@ async function notifyRelationship(
 	}
 }
 
+/** Push the payload-less `RelationshipsInvalid` refetch signal to one player. */
+async function notifyRelationshipsInvalid(c: Context<App>, playerId: number): Promise<void> {
+	try {
+		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(
+			playerId,
+			NotificationType.RelationshipsInvalid,
+			{}
+		)
+	} catch (err) {
+		logger.error('failed to push RelationshipsInvalid notification', {
+			playerId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
+}
+
 /**
  * Notify both players of a friend-graph change, each with the relationship projected from
  * their own point of view — the target of a request sees `FriendRequestReceived` where the
@@ -124,7 +140,49 @@ async function notifyBoth(
 	await Promise.all([
 		notifyRelationship(c, playerId, change.self),
 		notifyRelationship(c, otherId, change.other),
+		// RelationshipsInvalid (50, no payload) is the client's "refetch relationships
+		// now" channel. RelationshipChanged alone updated the model but profile/watch
+		// pages kept rendering the old button until left and re-entered
+		// (2026-12-24 report) — the invalidation forces the live redraw.
+		notifyRelationshipsInvalid(c, playerId),
+		notifyRelationshipsInvalid(c, otherId),
 	])
+}
+
+/**
+ * Push the subscription-state frames after a subscribe/unsubscribe on this worker's
+ * `/api/players/v1/:id/subscribe` route (the clubs worker's route already pushes its
+ * own). Without these the profile button only changed after leaving and re-entering
+ * the page. MembershipType mirrors ClubMembershipType (Member=10, None=0); the
+ * creator's club is keyed by their account id.
+ */
+async function notifySubscription(
+	c: Context<App>,
+	subscriberId: number,
+	targetId: number,
+	isSubscribed: boolean
+): Promise<void> {
+	const membershipType = isSubscribed ? 10 : 0
+	try {
+		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+		await Promise.all([
+			hub.notifyPlayer(subscriberId, NotificationType.CreatorClubSubscriptionUpdate, {
+				CreatorAccountId: targetId,
+				ClubId: targetId,
+				MembershipType: membershipType,
+			}),
+			hub.notifyPlayer(subscriberId, NotificationType.ClubMembershipUpdate, {
+				ClubId: targetId,
+				MembershipType: membershipType,
+			}),
+		])
+	} catch (err) {
+		logger.error('failed to push subscription update notifications', {
+			subscriberId,
+			targetId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
 }
 
 /**
@@ -169,7 +227,7 @@ async function applyFlag(
 	value: boolean
 ): Promise<Response> {
 	const rel = await setRelationshipFlag(c.env.DB, playerId, otherId, flag, value)
-	await notifyRelationship(c, playerId, rel)
+	await Promise.all([notifyRelationship(c, playerId, rel), notifyRelationshipsInvalid(c, playerId)])
 	return c.json({ Success: true, Message: '' })
 }
 
@@ -252,6 +310,14 @@ function flagToggle(summary: string, description: string) {
 
 // ---- Social ----------------------------------------------------------------
 export const socialRoutes = new Hono<App>({ strict: false })
+	// Every social response is caller-dependent state (relationships, inbox,
+	// subscription status) or a mutation of it — several mutations are GETs the
+	// client sends. No-store everywhere here so no layer (client HTTP cache, edge)
+	// can serve the pre-press state back and leave the UI stale until re-entry.
+	.use('*', async (c, next) => {
+		await next()
+		c.res.headers.set('Cache-Control', 'private, no-store, max-age=0')
+	})
 	// The authed player's relationships, projected from their point of view — a bare
 	// array of RelationshipResponse. Auth-gated.
 	.get(
@@ -840,6 +906,7 @@ export const socialRoutes = new Hono<App>({ strict: false })
 					'INSERT INTO reputation (account_id, subscribed_count) VALUES (?1, 1) ON CONFLICT(account_id) DO UPDATE SET subscribed_count = subscribed_count + 1'
 				).bind(id).run()
 			}
+			await notifySubscription(c, id, targetId, true)
 			return c.json({ Success: true, Subscribed: true })
 		}
 	)
@@ -873,6 +940,9 @@ export const socialRoutes = new Hono<App>({ strict: false })
 						'UPDATE reputation SET subscribed_count = MAX(subscribed_count - 1, 0) WHERE account_id = ?1'
 					).bind(id).run()
 				}
+			}
+			if (Number.isInteger(targetId) && targetId > 0) {
+				await notifySubscription(c, id, targetId, false)
 			}
 			return c.json({ Success: true, Subscribed: false })
 		}

@@ -1,0 +1,114 @@
+# Patches RecRoomLogo_WinterWonderland_Sprite (snow-UI login logo) in its own
+# bundle from the cached 2026 client with the blue snow Flux Rec logo, writes
+# game/installer/assets/2026-fluxrec-winter-logo.bundle.gz, fills the
+# WINTER_LOGO_* placeholders in game/installer/src/main.rs, cargo-checks the
+# result, and commits both files back to the branch. Run on a feature branch,
+# never on main; merge the branch (with the CI commit) to ship it.
+# Push trigger exists because workflow_dispatch cannot target a branch whose
+# workflow file is not on main yet (same bootstrap as scan-2026-textures.yml).
+name: Apply Flux Rec winter logo
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Scan + patch in memory only; report bundle/sizes, commit nothing"
+        type: boolean
+        default: false
+      scale:
+        description: "Logo fit multiplier on the original sprite alpha bbox"
+        default: "1.0"
+  push:
+    branches-ignore: [main]
+    paths:
+      - ".github/workflows/apply-fluxrec-winter-logo.yml"
+      - "game/installer/tools/apply_fluxrec_winter_logo.py"
+      - "game/installer/assets/fluxrec-winter-logo.png.b64"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: winter-logo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref != 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true, ref: "${{ github.ref }}" }
+      - name: Restore cached client
+        id: zipcache
+        uses: actions/cache/restore@v4
+        with:
+          path: C:\zipcache
+          key: client-zip-20260323.14
+          lookup-only: true
+      # Cache scope is per-branch/default-branch; if this branch cannot see
+      # the cache, fetch the same pinned client archive game-duo-2026.yml
+      # uses (same URL and exact size) and save it for the next run.
+      - name: Download client archive (cache miss fallback)
+        if: steps.zipcache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory C:\zipcache -Force | Out-Null
+          $out = 'C:\zipcache\client-20260323.14.zip'
+          $url = 'https://archive.recagain.site/download/manifest/8867414017562658247'
+          for ($i = 1; $i -le 4; $i++) {
+            & curl.exe -sS -L --retry 3 --retry-delay 20 -C - -o $out $url
+            $len = (Get-Item $out -ErrorAction SilentlyContinue).Length
+            Write-Host "attempt ${i}: $len bytes"
+            if ($len -eq 4543084133) { break }
+            Start-Sleep -Seconds 30
+          }
+          if ((Get-Item $out).Length -ne 4543084133) { throw "client archive size mismatch" }
+      - name: Save client cache
+        if: steps.zipcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: C:\zipcache
+          key: client-zip-20260323.14
+      - name: Restore client from cache
+        if: steps.zipcache.outputs.cache-hit == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: C:\zipcache
+          key: client-zip-20260323.14
+          fail-on-cache-miss: true
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "UnityPy==1.25.4" etcpak pillow
+      - name: Patch winter logo bundle and fill main.rs
+        shell: bash
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          SCALE: ${{ inputs.scale || '1.0' }}
+        run: |
+          set -euo pipefail
+          mkdir -p /c/preview
+          args=(--preview-dir 'C:\preview' --scale "$SCALE")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python game/installer/tools/apply_fluxrec_winter_logo.py "${args[@]}"
+          grep -n "WINTER_LOGO_" game/installer/src/main.rs | head -n 6
+          ls -la game/installer/assets/2026-fluxrec-winter-logo.bundle.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: winter-logo-preview, path: C:\preview }
+      - uses: dtolnay/rust-toolchain@stable
+        if: inputs.dry_run != true
+      - name: Cargo check filled installer
+        if: inputs.dry_run != true
+        working-directory: game/installer
+        run: cargo check
+      - name: Commit
+        if: inputs.dry_run != true
+        shell: bash
+        run: |
+          git config user.name riporipoteam-ctrl
+          git config user.email 252334652+riporipoteam-ctrl@users.noreply.github.com
+          git add game/installer/src/main.rs game/installer/assets/2026-fluxrec-winter-logo.bundle.gz
+          git commit -m "Flux Rec winter (snow UI) logo bundle and installer checksums"
+          git push
