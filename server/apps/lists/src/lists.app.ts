@@ -879,8 +879,28 @@ const app = new Hono<App>()
 	// v1.1.60: Watch feed lists are mostly public/canned. Cache successful
 	// unauthenticated GETs at the edge so opening Watch pages/feeds is instant
 	// instead of rebuilding the same list response each time.
+	// v83: the game client sends Authorization on Watch opens, so the
+	// unauthenticated-only rule meant this cache NEVER hit for real players —
+	// every row rebuilt its ranking/catalog draw from D1 on the request path.
+	// Algorithmic rows are caller-independent EXCEPT the personal feeds
+	// (recentlyvisited reads the token); those, and every other route
+	// (curatedlists can carry the caller's private lists), stay uncached when
+	// authenticated. Shared key is safe precisely because the answer does not
+	// vary by caller.
 	.use('*', async (c, next) => {
-		if (c.req.method !== 'GET' || c.req.header('authorization')) return next()
+		if (c.req.method !== 'GET') return next()
+		if (c.req.header('authorization')) {
+			const rawSlug = new URL(c.req.url).pathname.match(/^\/algorithmiclists\/([^/]+)$/)?.[1]
+			let slug: string | undefined
+			try {
+				slug = rawSlug === undefined ? undefined : decodeURIComponent(rawSlug).toLowerCase()
+			} catch {
+				slug = undefined
+			}
+			if (slug === undefined || PERSONAL_ROW_FEEDS[slug]) {
+				return next()
+			}
+		}
 		if (String((c.env as { ENVIRONMENT?: string }).ENVIRONMENT ?? '').toLowerCase() === 'vitest') return next()
 		const cache = typeof caches === 'undefined' ? null : (caches as unknown as { default?: Cache }).default
 		if (!cache) return next()

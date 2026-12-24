@@ -284,6 +284,38 @@ describe('notification delivery', () => {
 		ws.close()
 	})
 
+	test('queues (not drops) for a connected socket that has not handshaken yet', async () => {
+		// Regression: deliverToPlayer used to send invocation frames to a socket
+		// still awaiting its SignalR handshake and count it delivered, so the
+		// frame was neither readable by the client nor queued — chat surfaced
+		// only on the next refetch. It must queue and flush on handshake.
+		const playerId = 9010
+		const res = await exports.default.fetch(`${ORIGIN}/hub/v1?id=conn-pre-handshake`, {
+			headers: { Upgrade: 'websocket', ...(await bearer(String(playerId), ['gameClient'])) },
+		})
+		expect(res.status).toBe(101)
+		const ws = res.webSocket!
+		ws.accept()
+		const received: string[] = []
+		ws.addEventListener('message', (e: MessageEvent) => received.push(String(e.data)))
+
+		const queued = await post('/internal/notify', {
+			playerId,
+			notificationType: 2,
+			data: { messageId: 'pre-handshake' },
+		})
+		expect(await queued.json()).toMatchObject({ queued: true, delivered: 0 })
+		expect(received.join('')).not.toContain('pre-handshake')
+
+		ws.send(`{"protocol":"json","version":1}${RS}`)
+		const deadline = Date.now() + 2000
+		while (!received.join('').includes('pre-handshake') && Date.now() < deadline) {
+			await new Promise((r) => setTimeout(r, 10))
+		}
+		expect(received.join('')).toContain('pre-handshake')
+		ws.close()
+	})
+
 	test('delivers live to a subscribed player', async () => {
 		const playerId = 9002
 		const { ws, waitFor } = await connect('conn-live')

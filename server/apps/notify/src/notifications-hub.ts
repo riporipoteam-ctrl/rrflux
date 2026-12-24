@@ -761,6 +761,14 @@ export class NotificationsHub extends DurableObject<Env> {
 				continue
 			}
 			for (const ws of sockets) {
+				// A socket that has not finished the SignalR handshake cannot read
+				// invocation frames yet — the client drops anything before the
+				// handshake reply. Counting it as delivered would also suppress
+				// queueing, losing the frame until the next poll/refetch (the
+				// minutes-late chat symptom). Skip it: delivered stays 0, the
+				// caller queues, and completeHandshake flushes pending.
+				const state = ws.deserializeAttachment() as SocketState | null
+				if (!state?.handshakeDone) continue
 				ws.send(this.invocation('Notification', [payload]))
 				delivered++
 			}

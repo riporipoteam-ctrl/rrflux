@@ -74,7 +74,7 @@
 //!   launcher's stdout is invisible after the fact on Windows, and
 //!   that file is the artifact support can ask for.
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -288,9 +288,17 @@ fn listener_warrants_replace(
     running_is_stale(spawned_hash, disk_hash, mirror_hash)
 }
 
-/// Every play launch syncs first; when that succeeds, always bounce our own
-/// listener so the process matches the post-sync exe on disk (not an older
-/// image left running from a prior session).
+/// Every play launch syncs first. Bounce our own listener only when the
+/// running image is not provably the post-sync exe: a fresh download
+/// (Updated/UpdatePending), a stale or unrecorded spawned hash, or a
+/// disk/mirror disagreement. The warm fast path — sync Unchanged and
+/// spawned == disk == mirror (mirror unknown is fine: the listener
+/// provably runs the exe on disk, and a mirror update is picked up on
+/// the next launch whose sidecar fetch succeeds) — keeps the listener,
+/// skipping the kill + respawn + listen-poll on every launch. Trust
+/// level is unchanged: a busy port already meant "server ready" whenever
+/// the ownership proofs declined, and the spawned-hash record is only
+/// written by a gate spawn that also wrote the pidfile.
 fn play_launch_should_bounce_listener(
     outcome: SyncOutcome,
     port_taken: bool,
@@ -302,8 +310,19 @@ fn play_launch_should_bounce_listener(
         return false;
     }
     match outcome {
-        SyncOutcome::Failed => listener_warrants_replace(outcome, spawned_hash, disk_hash, mirror_hash),
-        _ => true,
+        SyncOutcome::Updated | SyncOutcome::UpdatePending => true,
+        SyncOutcome::Unchanged => {
+            let provably_current = match (spawned_hash, disk_hash) {
+                (Some(spawned), Some(disk)) => {
+                    spawned == disk && mirror_hash.map_or(true, |mirror| mirror == disk)
+                }
+                _ => false,
+            };
+            !provably_current
+        }
+        SyncOutcome::Failed => {
+            listener_warrants_replace(outcome, spawned_hash, disk_hash, mirror_hash)
+        }
     }
 }
 
@@ -409,16 +428,20 @@ pub(crate) enum SyncOutcome {
 /// fails (offline, mirror hiccup) and a local exe exists, it is kept
 /// as-is — the same fail-soft contract as the plugin sync.
 ///
-/// Returns the outcome AND the mirror hash the sync fetched
-/// (`None` when the sidecar could not be fetched): the readiness
-/// gate threads that hash into `running_is_stale`, so a running
-/// server can be judged against what the mirror serves NOW, not
-/// only against what this launch happened to download (v1.0.83).
-pub(crate) async fn ensure_server(game_dir: &Path) -> (SyncOutcome, Option<String>) {
+/// Returns the outcome, the mirror hash the sync fetched (`None`
+/// when the sidecar could not be fetched), AND the post-sync disk
+/// hash: the readiness gate threads the mirror hash into
+/// `running_is_stale`, so a running server can be judged against
+/// what the mirror serves NOW, not only against what this launch
+/// happened to download (v1.0.83), and reuses the disk hash instead
+/// of re-hashing the 67 MB exe in the gate and again at spawn.
+pub(crate) async fn ensure_server(
+    game_dir: &Path,
+) -> (SyncOutcome, Option<String>, Option<String>) {
     let dir = server_dir(game_dir);
     if let Err(error) = std::fs::create_dir_all(&dir) {
         eprintln!("[tachyon] cannot create {}: {error}", dir.display());
-        return (SyncOutcome::Failed, None);
+        return (SyncOutcome::Failed, None, None);
     }
     let exe = dir.join(SERVER_EXE_NAME);
 
@@ -428,7 +451,8 @@ pub(crate) async fn ensure_server(game_dir: &Path) -> (SyncOutcome, Option<Strin
     // is already installed — the gate still hashes it for staleness checks.
     if is_provisioned_host(game_dir) && exe.is_file() {
         println!("[tachyon] provisioned host — keeping installed server (no mirror overwrite).");
-        return (SyncOutcome::Unchanged, sha256_file(&exe));
+        let disk = sha256_file(&exe);
+        return (SyncOutcome::Unchanged, disk.clone(), disk);
     }
 
     let client = match reqwest::Client::builder()
@@ -439,7 +463,7 @@ pub(crate) async fn ensure_server(game_dir: &Path) -> (SyncOutcome, Option<Strin
         Ok(client) => client,
         Err(error) => {
             eprintln!("[tachyon] http client failed: {error}");
-            return (SyncOutcome::Failed, None);
+            return (SyncOutcome::Failed, None, None);
         }
     };
 
@@ -451,7 +475,7 @@ pub(crate) async fn ensure_server(game_dir: &Path) -> (SyncOutcome, Option<Strin
         None
     };
     let expected = match sync_decision(local.as_deref(), fetched.as_deref()) {
-        SyncDecision::UpToDate => return (SyncOutcome::Unchanged, fetched), // already in sync
+        SyncDecision::UpToDate => return (SyncOutcome::Unchanged, fetched, local), // already in sync
         SyncDecision::KeepInstalledNoMirror => {
             if exe.is_file() {
                 println!("[tachyon] mirror unreachable — keeping installed server.");
@@ -460,13 +484,13 @@ pub(crate) async fn ensure_server(game_dir: &Path) -> (SyncOutcome, Option<Strin
             }
             // `fetched` is None in this branch by construction (the
             // decision only lands here when no hash was fetched).
-            return (SyncOutcome::Unchanged, fetched);
+            return (SyncOutcome::Unchanged, fetched, local);
         }
         SyncDecision::Download => match fetched {
             Some(hash) => hash,
             // sync_decision only picks Download when a hash was
             // fetched; this arm is unreachable in practice.
-            None => return (SyncOutcome::Failed, None),
+            None => return (SyncOutcome::Failed, None, local),
         },
     };
 
@@ -478,7 +502,7 @@ pub(crate) async fn ensure_server(game_dir: &Path) -> (SyncOutcome, Option<Strin
     if let Err(error) = download_verified(&client, &url, &temp, &expected).await {
         eprintln!("[tachyon] server download failed: {error}");
         let _ = std::fs::remove_file(&temp);
-        return (SyncOutcome::Failed, Some(expected));
+        return (SyncOutcome::Failed, Some(expected), local);
     }
     if exe.is_file() {
         // Windows cannot replace a running exe: if the old server is
@@ -492,10 +516,10 @@ pub(crate) async fn ensure_server(game_dir: &Path) -> (SyncOutcome, Option<Strin
         // it via `install_pending_server`. Any other cause simply
         // defers the update to a later launch, as before.
         eprintln!("[tachyon] downloaded server not installed yet (exe busy?): {error}");
-        return (SyncOutcome::UpdatePending, Some(expected));
+        return (SyncOutcome::UpdatePending, Some(expected), local);
     }
     println!("[tachyon] Tachyon server synced from mirror.");
-    (SyncOutcome::Updated, Some(expected))
+    (SyncOutcome::Updated, Some(expected.clone()), Some(expected))
 }
 
 /// Install a download that an earlier sync pass (this same gate
@@ -1066,7 +1090,7 @@ pub(crate) fn ensure_server_ready(game_dir: &Path, presence_base: &str) -> bool 
         }
     };
     let sync_budget = budget_remaining(READY_BUDGET, started.elapsed());
-    let (outcome, mirror_hash) = match runtime
+    let (outcome, mirror_hash, synced_disk_hash) = match runtime
         .block_on(async { tokio::time::timeout(sync_budget, ensure_server(game_dir)).await })
     {
         Ok(pair) => pair,
@@ -1118,9 +1142,12 @@ pub(crate) fn ensure_server_ready(game_dir: &Path, presence_base: &str) -> bool 
     // earlier), the port's owner running an image whose path is
     // exactly our exe's path. Anything else keeps the pre-takeover
     // behavior: a busy port means a server is ready.
+    let mut disk_hash = synced_disk_hash;
     if !udp_port_free(SERVER_PORT) {
         let spawned_hash = read_spawned_hash(game_dir);
-        let disk_hash = sha256_file(&server_exe(game_dir));
+        if disk_hash.is_none() {
+            disk_hash = sha256_file(&server_exe(game_dir));
+        }
         let must_replace = play_launch_should_bounce_listener(
             outcome,
             true,
@@ -1192,6 +1219,9 @@ pub(crate) fn ensure_server_ready(game_dir: &Path, presence_base: &str) -> bool 
                         clear_spawned_hash_record(game_dir);
                         if outcome == SyncOutcome::UpdatePending && install_pending_server(game_dir)
                         {
+                            // The verified download is now on disk; its
+                            // hash is the mirror hash, no re-hash needed.
+                            disk_hash = mirror_hash.clone();
                             gate_log(
                                 game_dir,
                                 "[tachyon] takeover: updated server binary installed",
@@ -1244,7 +1274,7 @@ pub(crate) fn ensure_server_ready(game_dir: &Path, presence_base: &str) -> bool 
     }
 
     // (b) Spawn hidden/detached if the port is (still) free.
-    ensure_running(game_dir, presence_base);
+    ensure_running(game_dir, presence_base, disk_hash.as_deref());
     gate_log(
         game_dir,
         &format!(
@@ -1362,8 +1392,13 @@ fn looks_like_pe(path: &Path) -> bool {
 /// Fetch and parse the mirror's sha256 sidecar. `None` on any failure —
 /// callers treat that as "keep what is installed".
 async fn fetch_expected_hash(client: &reqwest::Client, url: &str) -> Option<String> {
+    // The sidecar is a few dozen bytes on the launch path: cap the whole
+    // request so a hung mirror cannot hold the gate (the 180s budget is
+    // for the 67 MB download, which keeps no request timeout). A timeout
+    // reads as "mirror unknown" and the installed exe is kept.
     let text = client
         .get(url)
+        .timeout(Duration::from_secs(4))
         .send()
         .await
         .ok()?
@@ -1427,9 +1462,17 @@ async fn download_verified(
 fn sha256_file(path: &Path) -> Option<String> {
     use sha2::{Digest, Sha256};
 
-    let bytes = std::fs::read(path).ok()?;
+    // Streamed: the exe is ~67 MB and this runs on the launch path.
+    let mut file = std::fs::File::open(path).ok()?;
     let mut digest = Sha256::new();
-    digest.update(&bytes);
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buf).ok()?;
+        if read == 0 {
+            break;
+        }
+        digest.update(&buf[..read]);
+    }
     Some(hex::encode(digest.finalize()))
 }
 
@@ -1443,7 +1486,11 @@ fn sha256_file(path: &Path) -> Option<String> {
 /// counts — the missing record just makes the listener look stale
 /// to the next launch, where the ownership proofs still gate any
 /// replacement.
-pub(crate) fn ensure_running(game_dir: &Path, presence_base: &str) -> Option<u32> {
+pub(crate) fn ensure_running(
+    game_dir: &Path,
+    presence_base: &str,
+    known_disk_hash: Option<&str>,
+) -> Option<u32> {
     let exe = server_exe(game_dir);
     if !exe.is_file() {
         return None;
@@ -1453,7 +1500,13 @@ pub(crate) fn ensure_running(game_dir: &Path, presence_base: &str) -> Option<u32
     }
     let pid = spawn_server(&exe, presence_base)?;
     write_server_pid(game_dir, pid);
-    if let Some(hash) = sha256_file(&exe) {
+    // Reuse the sync's disk hash when the gate threaded one through;
+    // only hash here when it could not (rare sync-failure paths).
+    let hash = match known_disk_hash {
+        Some(hash) => Some(hash.to_string()),
+        None => sha256_file(&exe),
+    };
+    if let Some(hash) = hash {
         write_spawned_hash(game_dir, &hash);
     }
     Some(pid)
@@ -2229,10 +2282,58 @@ mod tests {
     }
 
     #[test]
-    fn play_launch_bounces_listener_after_successful_sync() {
+    fn play_launch_keeps_provably_current_listener() {
         let current = "9947d9ffd222d4eb10d180f947277dd3a3af3e46be31c8a29cf96823251cbde0";
+        let older = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        // Warm fast path: unchanged sync, spawned == disk == mirror.
+        assert!(!play_launch_should_bounce_listener(
+            SyncOutcome::Unchanged,
+            true,
+            Some(current),
+            Some(current),
+            Some(current),
+        ));
+        // Mirror unknown (sidecar timeout/offline) but listener provably
+        // runs the exe on disk: keep it.
+        assert!(!play_launch_should_bounce_listener(
+            SyncOutcome::Unchanged,
+            true,
+            Some(current),
+            Some(current),
+            None,
+        ));
+        // Stale spawned image, missing record, or mirror ahead: bounce.
         assert!(play_launch_should_bounce_listener(
             SyncOutcome::Unchanged,
+            true,
+            Some(older),
+            Some(current),
+            Some(current),
+        ));
+        assert!(play_launch_should_bounce_listener(
+            SyncOutcome::Unchanged,
+            true,
+            None,
+            Some(current),
+            Some(current),
+        ));
+        assert!(play_launch_should_bounce_listener(
+            SyncOutcome::Unchanged,
+            true,
+            Some(current),
+            Some(current),
+            Some(older),
+        ));
+        // Fresh download always bounces; no listener never does.
+        assert!(play_launch_should_bounce_listener(
+            SyncOutcome::Updated,
+            true,
+            Some(current),
+            Some(current),
+            Some(current),
+        ));
+        assert!(play_launch_should_bounce_listener(
+            SyncOutcome::UpdatePending,
             true,
             Some(current),
             Some(current),

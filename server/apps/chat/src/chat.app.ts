@@ -487,14 +487,28 @@ async function sendToThread(c: Context<App>) {
 					senderPlayerId: id,
 					contents: censorContents(contents),
 				})
+	// Sending is reading: the reference answers with `lastReadMessageId` already at the
+	// message just posted, so the sender's own thread doesn't come back unread. The mark
+	// and the thread re-read are independent round-trips — run them together (the mark
+	// still completes before the response) and pin the answered read pointer, since the
+	// concurrent read may snapshot it before the mark lands.
+	let thread: Awaited<ReturnType<typeof threadWithMessages>>
 	if (posted !== null) {
 		scheduleChatPush(c, posted)
-		// Sending is reading: the reference answers with `lastReadMessageId` already at the
-		// message just posted, so the sender's own thread doesn't come back unread.
-		await markThreadRead(c.env.DB, chatThreadId, id, posted.chatMessageId)
+		const [, fetched] = await Promise.all([
+			markThreadRead(c.env.DB, chatThreadId, id, posted.chatMessageId),
+			threadWithMessages(c, chatThreadId, id, DEFAULT_THREAD_MESSAGE_COUNT),
+		])
+		thread =
+			fetched === null
+				? fetched
+				: {
+						...fetched,
+						lastReadMessageId: Math.max(fetched.lastReadMessageId, posted.chatMessageId),
+					}
+	} else {
+		thread = await threadWithMessages(c, chatThreadId, id, DEFAULT_THREAD_MESSAGE_COUNT)
 	}
-
-	const thread = await threadWithMessages(c, chatThreadId, id, DEFAULT_THREAD_MESSAGE_COUNT)
 	const chatResult = posted === null ? CHAT_INVALID_ARGUMENTS : CHAT_SUCCESS
 	// Both spellings, because the client reads this response in two places. Its SendMessage
 	// handler dereferences `ChatMessage` the moment `ChatResult` is 0, so a success answered
@@ -540,10 +554,15 @@ async function threadWithMessages(
 	playerId: number,
 	limit: number
 ) {
-	const thread = await getThreadForPlayer(c.env.DB, chatThreadId, playerId)
+	// Independent reads: run together instead of two serial D1 round-trips on
+	// every conversation open. A non-member pays one discarded messages query;
+	// membership still gates what is RETURNED (null below).
+	const [thread, messages] = await Promise.all([
+		getThreadForPlayer(c.env.DB, chatThreadId, playerId),
+		getThreadMessages(c.env.DB, chatThreadId, { limit }),
+	])
 	if (thread === null) return null
 
-	const messages = await getThreadMessages(c.env.DB, chatThreadId, { limit })
 	const { latestMessage: _latest, ...rest } = thread
 	return { ...rest, messages }
 }
