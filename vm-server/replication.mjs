@@ -63,8 +63,10 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
   // Presence only, never the value: health must not claim replication is
   // proven while the apply/outbox endpoints are disabled (503).
   tokenConfigured = !!process.env.REPL_TOKEN,
-  // A relay pass is ~15s; 15min without any inbound event means the relay
-  // is stopped/stuck or the peer is silent — either way not proven live.
+  // A relay pass is ~60s; 15min without relay contact (a successful
+  // two-way pass heartbeat, or an applied event) means the relay is
+  // stopped/stuck or the peer is unreachable — not proven live. Idle
+  // with no new events is NOT stale: the heartbeat proves the pipe.
   healthyStaleMs = Math.max(1000, +process.env.REPL_HEALTH_STALE_MS || 15 * 60_000),
 } = {}) {
   if (!/^[A-Za-z0-9_-]{1,32}$/.test(origin)) throw new Error(`bad REPL_ORIGIN: ${origin}`);
@@ -559,13 +561,44 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
   // Only delivered rows are pruned; undelivered events are never dropped.
   const pruneDelivered = beforeMs => db.prepare(
     'DELETE FROM outbox WHERE delivered_at IS NOT NULL AND delivered_at<?').run(beforeMs).changes;
+  // Relay contact heartbeat: the relay POSTs /replication/heartbeat
+  // after EVERY pass, successful or not, with detail {ok, errors}.
+  // Poll contact alone must never prove health — a relay hammering a
+  // quota-exhausted peer is contacting us constantly while nothing
+  // syncs — so poll/success/error are persisted separately:
+  // last_relay_poll_at always, last_relay_success_at only when the
+  // two-way pass actually succeeded, last_relay_error while failing.
+  // No detail (legacy relay) = a successful pass, as before.
+  // Persisted so a restart doesn't reset the proof.
+  function noteRelayContact(at = Date.now(), detail = null) {
+    const when = Math.trunc(at);
+    const ok = !detail || detail.ok !== false;
+    const errors = (Array.isArray(detail?.errors) ? detail.errors : [])
+      .map(e => String(e).slice(0, 300)).slice(0, 10);
+    setState('last_relay_poll_at', when);
+    setState('last_relay_contact_at', when); // backward-compat field
+    if (ok) {
+      setState('last_relay_success_at', when);
+      setState('last_relay_error', '');
+    } else {
+      setState('last_relay_error',
+        (errors.join('; ') || 'relay pass failed').slice(0, 1000));
+    }
+    return status();
+  }
+
   // Health is proven, never assumed: a seeded snapshot (rows present,
   // nothing ever applied) is NOT healthy. `healthy` requires the relay
   // endpoints enabled (token configured), at least one inbound event
-  // actually applied, an empty outbox, and inbound contact within
-  // healthyStaleMs. Lag fields stay exposed so a momentarily-pending
-  // outbox or a quiet-but-drained peer is distinguishable from a stuck
-  // relay; `state`/`reasons` name exactly what is unproven.
+  // actually applied, an empty outbox, and SUCCESS contact (a
+  // successful two-way relay pass, or an applied event) within
+  // healthyStaleMs — poll contact alone never counts. A relay that
+  // polls fresh but keeps failing upstream (peer quota/limit/down)
+  // reports state 'upstream_error' / reason 'relay_upstream_error',
+  // distinct from a dead relay ('stale' / 'no_recent_relay_contact').
+  // Lag fields stay exposed so a momentarily-pending outbox or a
+  // quiet-but-drained peer is distinguishable from a stuck relay;
+  // `state`/`reasons` name exactly what is unproven.
   function status({ now = Date.now() } = {}) {
     const pending = db.prepare(`SELECT COUNT(*) n, MIN(created_at) oldest
       FROM outbox WHERE delivered_at IS NULL`).get();
@@ -577,17 +610,42 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
       FROM applied_events`).get();
     const lastEventAt = applied.last_event ?? null;
     const lastEventAgeMs = lastEventAt === null ? null : Math.max(0, now - lastEventAt);
+    // Legacy DBs only have last_relay_contact_at, written by the old
+    // success-only heartbeat: it counts as both poll and success —
+    // but only until the first new-style heartbeat writes a poll time
+    // (after that, contact_at tracks polls and must not imply success).
+    const legacyContactAt = +(getState('last_relay_contact_at') || 0) || null;
+    const storedPollAt = +(getState('last_relay_poll_at') || 0) || null;
+    const lastRelayPollAt = storedPollAt || legacyContactAt;
+    const lastRelaySuccessAt = +(getState('last_relay_success_at') || 0) ||
+      (storedPollAt ? null : legacyContactAt);
+    const lastRelayError = getState('last_relay_error') || null;
+    const lastRelayContactAt = lastRelayPollAt;
+    const lastContactAt = Math.max(lastEventAt ?? 0, lastRelayPollAt ?? 0) || null;
+    const lastContactAgeMs = lastContactAt === null ? null : Math.max(0, now - lastContactAt);
+    // Success contact: a successful relay pass or an applied inbound
+    // event, whichever is newer. This — not poll contact — gates health.
+    const lastSuccessContactAt =
+      Math.max(lastEventAt ?? 0, lastRelaySuccessAt ?? 0) || null;
+    const lastSuccessContactAgeMs = lastSuccessContactAt === null
+      ? null : Math.max(0, now - lastSuccessContactAt);
+    const pollFresh = lastRelayPollAt !== null &&
+      Math.max(0, now - lastRelayPollAt) <= healthyStaleMs;
+    const successStale = lastSuccessContactAgeMs === null ||
+      lastSuccessContactAgeMs > healthyStaleMs;
+    const upstreamError = pollFresh && successStale && !!lastRelayError;
     const reasons = [];
     if (!tokenConfigured) reasons.push('replication_disabled_no_token');
     if (!applied.ok) reasons.push('no_applied_events');
     if (pending.n > 0) reasons.push('outbox_pending');
-    if (lastEventAgeMs === null || lastEventAgeMs > healthyStaleMs)
-      reasons.push('last_apply_stale');
+    if (upstreamError) reasons.push('relay_upstream_error');
+    else if (successStale) reasons.push('no_recent_relay_contact');
     const healthy = reasons.length === 0;
     return { origin, lamport: lamport(),
       enabled: !!tokenConfigured, tokenConfigured: !!tokenConfigured,
       healthy, state: healthy ? 'healthy'
         : !tokenConfigured ? 'disabled'
+        : upstreamError ? 'upstream_error'
         : !applied.ok ? 'unproven'
         : pending.n > 0 ? 'lagging' : 'stale',
       reasons,
@@ -599,6 +657,9 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
       outboundProven: delivered.n > 0,
       lastAppliedAt: applied.last_applied ?? null,
       lastEventAt, lastEventAgeMs,
+      lastRelayContactAt, lastContactAt, lastContactAgeMs,
+      lastRelayPollAt, lastRelaySuccessAt, lastRelayError,
+      lastSuccessContactAt, lastSuccessContactAgeMs,
       lastDeliveredAt: delivered.last ?? null,
       oldestPendingAt: pending.oldest ?? null,
       outboxLagMs: pending.n > 0 ? Math.max(0, now - pending.oldest) : 0,
@@ -606,7 +667,7 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
   }
 
   return { origin, tx, enqueue, applyEvent, applyEvents, pendingOutbox, ackOutbox,
-    pruneDelivered, status, backfillIds, backfillSnapshot, replId, replOf,
+    pruneDelivered, status, noteRelayContact, backfillIds, backfillSnapshot, replId, replOf,
     payloads: { accountPayload, roomPayload, threadPayload, messagePayload, announcementPayload },
     newIdempotencyKey: () => crypto.randomUUID() };
 }
