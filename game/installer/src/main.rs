@@ -1788,6 +1788,51 @@ fn create_shortcuts(dir: &Path) -> Result<(), String> {
 /// file, verify the uncompressed bytes, back up the stock bundle once (never
 /// overwriting an existing backup), then atomically replace the target.
 /// The stock/current bundle is preserved on every failure path.
+// Patched winter-logo bundle (gzip), base64-embedded because the bundle is
+// generated in CI from the cached client and binary assets cannot be pushed
+// through the connector. Blue snow logo: assets/fluxrec-winter-logo.png.b64 (bd869a2b). Bundle
+// values pending CI extraction from the cached client; until then the
+// winter step below is inert (pending bundle name never exists).
+const WINTER_LOGO_GZ_B64: &str = "";
+
+fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+    fn val(c: u8) -> Result<u32, String> {
+        match c {
+            b'A'..=b'Z' => Ok((c - b'A') as u32),
+            b'a'..=b'z' => Ok((c - b'a' + 26) as u32),
+            b'0'..=b'9' => Ok((c - b'0' + 52) as u32),
+            b'+' => Ok(62),
+            b'/' => Ok(63),
+            _ => Err("invalid base64 in embedded winter logo bundle".to_string()),
+        }
+    }
+    let bytes: Vec<u8> = input.bytes().filter(|c| !c.is_ascii_whitespace()).collect();
+    let mut out = Vec::with_capacity(bytes.len() * 3 / 4);
+    for chunk in bytes.chunks(4) {
+        if chunk.len() < 2 {
+            return Err("truncated base64 in embedded winter logo bundle".to_string());
+        }
+        let mut acc = 0u32;
+        let mut n = 0;
+        for &c in chunk {
+            if c == b'=' {
+                break;
+            }
+            acc = (acc << 6) | val(c)?;
+            n += 1;
+        }
+        acc <<= 6 * (4 - n);
+        out.push((acc >> 16) as u8);
+        if n > 2 {
+            out.push((acc >> 8) as u8);
+        }
+        if n > 3 {
+            out.push(acc as u8);
+        }
+    }
+    Ok(out)
+}
+
 fn install_logo_bundle(
     gz_path: &Path,
     target: &Path,
@@ -1999,6 +2044,34 @@ pub(crate) async fn apply_logo_bundle(
         }
         result?;
         println!("[logo] Applied 2026 Flux Rec tiling background.");
+        changed = true;
+    }
+    // Winter Wonderland snow UI swaps the login logo for a snow-covered
+    // Rec Room mark (RecRoomLogo_WinterWonderland_Sprite) in its own
+    // bundle, bypassing the Flux Rec logo patch above. Patch that bundle
+    // too so the snow UI keeps the Flux Rec logo. Bundle filename/md5/size
+    // are filled in by apply-fluxrec-winter-logo.yml from the cached client.
+    let winter_logo_2026 = aa_dir.join("fluxrec-winter-logo-pending.bundle");
+    if is_2026
+        && winter_logo_2026.exists()
+        && !file_ok(
+            &winter_logo_2026,
+            Some("00000000000000000000000000000000"),
+            Some(0),
+        )
+    {
+        let patch_gzip = dir.join("2026-fluxrec-winter-logo.bundle.gz");
+        std::fs::write(&patch_gzip, decode_base64(WINTER_LOGO_GZ_B64)?)
+            .map_err(|e| e.to_string())?;
+        let applied = install_logo_bundle(
+            &patch_gzip,
+            &winter_logo_2026,
+            "00000000000000000000000000000000",
+            0,
+        );
+        let _ = std::fs::remove_file(&patch_gzip);
+        applied?;
+        println!("[logo] Applied 2026 Flux Rec winter (snow UI) logo.");
         changed = true;
     }
     // The 2026 settings page includes an Export tab that is not supported by
