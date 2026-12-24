@@ -1,1 +1,4 @@
-# v83 rerun baseline 2026-12-24 noop p1
+front
+click:1492,62
+wait:8
+shot:search_open
