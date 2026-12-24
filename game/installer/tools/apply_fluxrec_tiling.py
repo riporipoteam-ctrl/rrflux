@@ -110,7 +110,15 @@ def winter_logo_step():
     stock = Path(r'C:\winter.bundle')
     stock.write_bytes(z.read(found[0]))
     patched = Path(r'C:\winter-patched.bundle.gz')
-    icon = Path(__file__).resolve().parent.parent / 'assets' / 'fluxrec-icon.png'
+    # Blue Flux Rec logo with snow on top (owner-supplied bd869a2b), stored
+    # base64 because binary assets cannot be pushed through the connector.
+    assets = Path(__file__).resolve().parent.parent / 'assets'
+    snow_b64 = assets / 'fluxrec-winter-logo.png.b64'
+    if snow_b64.exists():
+        icon = Path(r'C:\fluxrec-winter-logo.png')
+        icon.write_bytes(base64.b64decode(snow_b64.read_text()))
+    else:
+        icon = assets / 'fluxrec-icon.png'
     subprocess.run([sys.executable, str(Path(__file__).with_name('apply_fluxrec_logo.py')),
                     str(stock), str(icon), str(patched)], check=True)
     raw = gzip.decompress(patched.read_bytes())
