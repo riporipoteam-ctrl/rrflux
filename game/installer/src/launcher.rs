@@ -176,7 +176,7 @@ pub fn run_launcher(
     // v0.2.6: BepInEx self-heal (FluxLoader removed). Verify the loader is
     // intact; if it is broken, repair it by re-running the BepInEx install
     // step.
-    let (loader_state, bypass_state, vcredist_ok, av_problems) =
+    let (loader_state, bypass_state, vcredist_ok, mut av_problems) =
             checks_thread.join().unwrap_or_else(|_| {
                 (
                     crate::bepinex::verify_for_launcher(dir),
@@ -225,8 +225,20 @@ pub fn run_launcher(
 
     // 1c. Plugin auto-update: keep RecNetPlugin.dll in sync with the HF
     // mirror on every launch (fail-soft — offline keeps the installed one).
+    // v1.1.87: this also chooses the game route (Cloudflare primary,
+    // CMO only on proven CF discovery failure) and writes it into
+    // 2026patch.ini; the route is kept so the AV self-heal below does
+    // not undo it or demand the ns.rec.net hosts entry on CMO.
+    let mut game_route = crate::failover::cf_game_route(ns_host);
     if let Ok(r) = &rt {
-        r.block_on(crate::bepinex::sync_plugin_from_mirror(dir, &progress));
+        game_route = r.block_on(crate::bepinex::sync_plugin_from_mirror(
+            dir, ns_host, &progress,
+        ));
+    }
+    if game_route.via_cmo {
+        av_problems.retain(|p| {
+            !matches!(p, crate::defender::QuarantineProblem::HostsEntryMissing)
+        });
     }
 
     // Continue to the client only after repairing this state; never let the
@@ -278,6 +290,14 @@ pub fn run_launcher(
                             eprintln!(
                                 "[launcher] AV repair incomplete: {}",
                                 crate::defender::describe_problems(&left)
+                            );
+                        }
+                        // AV repair rewrites 2026patch.ini with the
+                        // Cloudflare host; restore the chosen CMO
+                        // route so failover survives the repair.
+                        if game_route.via_cmo {
+                            let _ = crate::bepinex::install_patch2026_embedded_routed(
+                                dir, &game_route,
                             );
                         }
                         ok &= left.is_empty();

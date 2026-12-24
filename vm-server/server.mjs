@@ -2,8 +2,11 @@
 // Purpose: bypass Cloudflare Workers 100k/day meter. Hot paths (presence
 // heartbeat, client-command long-poll, bundled bootstrap, health/stats)
 // plus full-parity surface mirrored from server/apps worker code:
-//   auth      POST /fluxsocial/signup|login|logout, POST /connect/token,
-//             GET /fluxsocial/me, GET /account/me
+//   auth      POST /fluxsocial/signup|login|logout, GET /fluxsocial/me,
+//             GET /account/me, POST /connect/token grant dispatch
+//             (password by account_id|username|email, create_account
+//             with per-IP signup cap, rotating single-use refresh_token;
+//             cached_login refused — no platform proof/link table here)
 //   rooms     GET /rooms, GET /rooms/:id, POST /rooms (auth),
 //             GET /fluxsocial/rooms, /rooms/createdby/me,
 //             /rooms/favoritedby/me, /featuredrooms/current,
@@ -24,6 +27,13 @@
 //             CF/R2 — uploadsaved registers an ImageName/URL only,
 //             multipart byte uploads fail closed to CF (415)
 //   watch     GET /api/videos[/lookup|/:id|/:id/stream] (apps/videos)
+//   discovery GET / — nameserver document (same labels as
+//             server/apps/ns endpoints.ts); every label is this
+//             origin (services route by path: /connect/token,
+//             /api/*, /rooms, /matchmake/*) except WWW =
+//             https://flux.sitey.my. Launcher v1.1.87 only points
+//             the game here when Cloudflare discovery has failed
+//             and this document validates same-origin.
 //   match     POST /matchmake/room|v2/room|instance|player|dorm|none
 //             room-instance join stub, CF envelope/DTO shapes; the
 //             realtime relay/Photon session itself is NOT on the VM
@@ -51,7 +61,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
-import { verifyPassword, hashScrypt } from './password-compat.mjs';
+import { verifyPassword, hashScrypt, LOCKED } from './password-compat.mjs';
 import { createReplication } from './replication.mjs';
 
 const PORT = process.env.PORT || 8787;
@@ -79,6 +89,20 @@ const IMG_BASE_URL = (process.env.IMG_BASE_URL || 'https://img.ripo-ripoteam.wor
 // CF. Unset/unreachable = 503 fail-closed; VM never mutates balances.
 const CF_ECON_BASE = (process.env.CF_ECON_BASE || '').replace(/\/$/, '');
 const PHOTON_REGION = process.env.PHOTON_REGION || 'us';
+// Photon app ids + relay Ed25519 PUBLIC key: same public vars as the CF
+// match worker (server/apps/match/wrangler.jsonc) — handed to every client
+// in the clear, not secrets. Env overrides; set empty to disable.
+const PHOTON_REALTIME_APP_ID = process.env.PHOTON_REALTIME_APP_ID ?? 'ec2eaafc-0c8d-4e68-8f5f-fe4b1d3fb02f';
+const PHOTON_VOICE_APP_ID = process.env.PHOTON_VOICE_APP_ID ?? 'cfd2741f-4fab-46b3-a925-54d8bf922f0d';
+const PHOTON_CHAT_APP_ID = process.env.PHOTON_CHAT_APP_ID ?? '';
+const TACHYON_RELAY_PUBKEY = (process.env.TACHYON_RELAY_PUBKEY ??
+  'REEkNBukZTcg2uG1dD3u0rkseJS82ZR1s8zWrBbKKdc=').trim();
+const TACHYON_RELAY_TOKEN = (process.env.TACHYON_RELAY_TOKEN || '').trim();
+const TACHYON_HOST_PORT = process.env.TACHYON_HOST_PORT || '';
+const TACHYON_STATIC_FALLBACK = (process.env.TACHYON_STATIC_FALLBACK || '').trim().toLowerCase() === 'on';
+const RELAY_TTL_MS = Math.max(1000, (+process.env.TACHYON_RELAY_TTL_SECONDS || 180) * 1000);
+// Instance membership lapses like CF presence (15m) unless heartbeated.
+const MEMBER_TTL_MS = Math.max(1000, +process.env.MEMBER_TTL_MS || 15 * 60_000);
 const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
 // Only trust X-Forwarded-For when a known proxy fronts us (deploy configs
 // set TRUST_PROXY=1); otherwise clients could spoof it to dodge throttling.
@@ -108,6 +132,10 @@ CREATE INDEX IF NOT EXISTS idx_cmd_acct ON commands(account_id, delivered);
 CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL COLLATE NOCASE UNIQUE,
   display_name TEXT NOT NULL, email TEXT NOT NULL COLLATE NOCASE, pass_hash TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, account_id INTEGER NOT NULL, expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS refresh_tokens(token_hash TEXT PRIMARY KEY, account_id INTEGER NOT NULL,
+  created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_account ON refresh_tokens(account_id);
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_expires ON refresh_tokens(expires_at);
 CREATE TABLE IF NOT EXISTS rooms(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT DEFAULT '',
   creator_id INTEGER NOT NULL, accessibility INTEGER DEFAULT 1, visits INTEGER DEFAULT 0, image_name TEXT DEFAULT '',
   created_at INTEGER NOT NULL);
@@ -141,10 +169,32 @@ CREATE TABLE IF NOT EXISTS room_instances(id INTEGER PRIMARY KEY AUTOINCREMENT, 
   join_disabled INTEGER DEFAULT 0, room_instance_type INTEGER DEFAULT 0, photon_room_id TEXT DEFAULT '',
   created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS instance_members(instance_id INTEGER NOT NULL, account_id INTEGER NOT NULL,
-  joined_at INTEGER NOT NULL, PRIMARY KEY(instance_id, account_id));`);
+  joined_at INTEGER NOT NULL, PRIMARY KEY(instance_id, account_id));
+CREATE TABLE IF NOT EXISTS tachyon_relay(slot INTEGER PRIMARY KEY CHECK (slot = 1),
+  host_port TEXT NOT NULL, public_host TEXT NOT NULL DEFAULT '', verified TEXT NOT NULL,
+  registered_at INTEGER NOT NULL, heartbeat_at INTEGER NOT NULL, signed_at INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS room_blob(room_id INTEGER PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS room_invite(id INTEGER PRIMARY KEY AUTOINCREMENT, from_player_id INTEGER NOT NULL,
+  to_player_id INTEGER NOT NULL, room_id INTEGER NOT NULL DEFAULT 0, room_instance_id INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL);`);
+// Additive columns for pre-existing DBs (CF-seeded rooms carry no scene yet).
+for (const [t, c, ddl] of [['rooms','scene_location',"TEXT DEFAULT ''"],['rooms','data_blob',"TEXT DEFAULT ''"],
+    ['rooms','max_capacity','INTEGER DEFAULT 4'],['room_instances','data_blob',"TEXT DEFAULT ''"],
+    ['instance_members','last_seen','INTEGER DEFAULT 0']]) {
+  const cols = db.prepare(`PRAGMA table_info(${t})`).all().map(r => r.name);
+  if (!cols.includes(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${ddl}`);
+}
 // Instance ids start above 1,000,000 like CF room-instance-db (dorm=1
 // sentinel must never collide with a real instance).
 db.exec(`INSERT OR IGNORE INTO sqlite_sequence(name, seq) VALUES('room_instances', 1000000)`);
+// create_account bookkeeping on pre-existing DBs: signup_ip feeds the
+// per-IP signup cap (CF MAX_ACCOUNTS_PER_IP), is_junior persists the
+// under-13 flag so refreshed tokens keep junior role/privilege claims.
+{
+  const cols = db.prepare('PRAGMA table_info(accounts)').all().map(r => r.name);
+  if (!cols.includes('signup_ip')) db.exec('ALTER TABLE accounts ADD COLUMN signup_ip TEXT');
+  if (!cols.includes('is_junior')) db.exec('ALTER TABLE accounts ADD COLUMN is_junior INTEGER');
+}
 
 const repl = createReplication(db, { tokenConfigured: !!REPL_TOKEN }); // outbox/applied/entity_versions + replication_id cols
 
@@ -218,6 +268,39 @@ setInterval(() => {
 const json = (res, code, obj, extra = {}) => { const b = JSON.stringify(obj);
   res.writeHead(code, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(b),
     'access-control-allow-origin': '*', ...extra }); res.end(b); };
+
+// ---- nameserver discovery document (GET /) ----
+// Same label set as server/apps/ns/src/endpoints.ts. Every label is
+// this server's own origin: vm-server is a single host and routes
+// services by path (/connect/token, /api/*, /rooms, /matchmake/*,
+// /thread, ...), so Auth/API/Matchmaking/... all resolve here.
+// WWW stays the Flux social site (photo share-link base), matching
+// the Cloudflare document. Origin: PUBLIC_ORIGIN env when set to a
+// bare https origin, else derived from the Host header (https, http
+// for localhost); a spoofed Host only makes the launcher's
+// same-origin validation fail closed to Cloudflare.
+const DISCOVERY_LABELS = ['Accounts','AI','API','Auth','BugReporting','Cards',
+  'CDN','Chat','Clubs','CMS','Commerce','Data','DataCollection','Discovery',
+  'Econ','GameLogs','Geo','Images','Leaderboard','Link','Lists','Matchmaking',
+  'Moderation','Notifications','PlatformNotifications','PlayerSettings',
+  'RoomComments','RoomieIntegrations','Rooms','Storage','Strings',
+  'StringsCDN','Studio','Thorn','Videos','WWW'];
+const PUBLIC_ORIGIN = /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(process.env.PUBLIC_ORIGIN || '')
+  ? process.env.PUBLIC_ORIGIN.replace(/\/$/, '') : '';
+function discoveryDoc(req) {
+  let origin = PUBLIC_ORIGIN;
+  if (!origin) {
+    const host = String(req.headers.host || '').trim();
+    if (/^[a-z0-9.-]+(:\d+)?$/i.test(host)) {
+      const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
+      origin = `${local ? 'http' : 'https'}://${host}`;
+    } else origin = 'https://vm-server.madebycmo.com';
+  }
+  const doc = {};
+  for (const label of DISCOVERY_LABELS) doc[label] = origin;
+  doc.WWW = 'https://flux.sitey.my';
+  return doc;
+}
 const readBody = req => new Promise(r => { let d = ''; let over = false;
   req.on('data', c => { d += c; if (d.length > 1_000_000) { over = true; req.destroy(); } });
   req.on('end', () => r(over ? '' : d)); req.on('error', () => r('')); });
@@ -269,14 +352,57 @@ function verifyCfJwt(token) {
     version: typeof payload['rn.ver'] === 'string' ? payload['rn.ver'] : null,
     plus: payload['rn.plus'] === true };
 }
-function mintCfJwt(accountId, version) {
+// CF token response constants (auth.app.ts TOKEN_SCOPE + key kludge;
+// scope CLAIM array order is packages/jwt TOKEN_SCOPES, kept below).
+const TOKEN_SCOPE = 'offline_access profile rn rn.accounts rn.accounts.gc rn.api rn.chat rn.clubs rn.commerce rn.match.read rn.match.write rn.notify rn.rooms rn.storage';
+const TOKEN_KEY = '8oQ+e+WQaOBPbEcakhqs3dwZZdOmmyDUmJSD9u4AHMY=';
+const REFRESH_TTL_SEC = 30 * 24 * 3600; // refresh-db.ts REFRESH_TTL_SECONDS
+const GAME_VERSION = process.env.GAME_VERSION || '20230414'; // @repo/domain fallback
+const truthy = v => v === true || v === 1 || v === '1' || v === 'true';
+// Staff/plus/junior/platform claims for a VM account row. The base VM
+// schema has no such columns: synced CF accounts carry them in the
+// account_blob JSON (sync.mjs preservation table), and a migrated DB
+// may carry real columns — read both, row column wins when present.
+// Absent everywhere = plain gameClient, no rn.plus (CF omits it too).
+function accountClaims(a) {
+  let blob = {};
+  try {
+    if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_blob'").get()) {
+      const row = db.prepare('SELECT data FROM account_blob WHERE account_id=?').get(a.id);
+      if (row) blob = JSON.parse(row.data) || {};
+    }
+  } catch { blob = {}; }
+  const pick = (...keys) => { for (const k of keys) {
+      if (a[k] !== undefined && a[k] !== null) return a[k];
+      if (blob[k] !== undefined && blob[k] !== null) return blob[k]; } return undefined; };
+  const developer = truthy(pick('is_developer', 'isDeveloper'));
+  const moderator = truthy(pick('is_moderator', 'isModerator'));
+  const junior = truthy(pick('is_junior', 'isJunior'));
+  const roles = ['gameClient'];
+  if (developer) roles.push('developer');
+  if (moderator) roles.push('moderator');
+  if (truthy(pick('can_screenshare', 'canScreenshare')) || developer || moderator) roles.push('screenshare');
+  if (junior) roles.push('junior');
+  const platform = Number.parseInt(pick('platform'), 10);
+  const platformId = pick('platform_id', 'platformId');
+  return { roles, junior, plus: truthy(pick('has_plus', 'hasPlus')),
+    platform: Number.isNaN(platform) ? undefined : platform,
+    platformId: platformId === undefined ? undefined : String(platformId) };
+}
+function mintCfJwt(account, { version, platform, platformId } = {}) {
   const now = Math.floor(Date.now() / 1000);
+  const claims = accountClaims(account);
+  const plat = platform !== undefined ? platform : (claims.platform ?? 0);
+  const platId = platformId !== undefined ? platformId : (claims.platformId ?? '');
   const head = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const bodyPart = b64url(JSON.stringify({
     iss: 'https://auth.recflare.net', aud: 'https://auth.recflare.net',
     nbf: now, iat: now, exp: now + 86400, auth_time: now, amr: 'cached_login',
-    client_id: 'recroom', sub: String(accountId), idp: 'local', platform: 0,
-    platform_id: '', 'rn.ver': version || '', 'rn.plat': 0, role: ['gameClient'],
+    client_id: 'recroom', sub: String(account.id), idp: 'local', platform: plat,
+    platform_id: platId, 'rn.ver': version || GAME_VERSION, 'rn.plat': plat,
+    role: claims.roles,
+    ...(claims.junior ? { 'rn.privilege': ['BanVChat', 'BanRmChat'] } : {}),
+    ...(claims.plus ? { 'rn.plus': true } : {}),
     scope: ['profile', 'rn', 'rn.accounts', 'rn.accounts.gc', 'rn.api', 'rn.chat',
       'rn.clubs', 'rn.commerce', 'rn.match.read', 'rn.match.write', 'rn.notify',
       'rn.rooms', 'rn.storage', 'offline_access'],
@@ -284,6 +410,24 @@ function mintCfJwt(accountId, version) {
   const sig = crypto.createHmac('sha256', JWT_SECRET)
     .update(`${head}.${bodyPart}`).digest('base64url');
   return `${head}.${bodyPart}.${sig}`;
+}
+// Refresh tokens mirror CF refresh-db.ts: UUID, only SHA-256 hash stored,
+// 30-day expiry, single-use — redeeming deletes the row (atomic
+// DELETE..RETURNING) and the grant issues a fresh one (rotation), so a
+// replayed token finds nothing.
+function issueRefreshToken(accountId) {
+  const token = crypto.randomUUID();
+  const now = Math.floor(Date.now() / 1000);
+  db.prepare('INSERT INTO refresh_tokens VALUES(?,?,?,?)')
+    .run(sha256(token), accountId, now, now + REFRESH_TTL_SEC);
+  return token;
+}
+function consumeRefreshToken(token) {
+  if (!token) return null;
+  const row = db.prepare('DELETE FROM refresh_tokens WHERE token_hash=? RETURNING account_id, expires_at')
+    .get(sha256(token));
+  if (!row || row.expires_at < Math.floor(Date.now() / 1000)) return null;
+  return row.account_id;
 }
 function authedClaims(req, url) {
   const m = /^Bearer (.+)$/i.exec(req.headers.authorization || '');
@@ -319,17 +463,46 @@ function throttled(req) { const ip = clientIp(req); const now = Date.now();
     for (const [k, v] of throttle) if (!v.some(t => now - t < 60_000)) throttle.delete(k);
   return hits.length > 30; }
 
-function login(usernameOrEmail, password) {
-  const a = db.prepare('SELECT * FROM accounts WHERE username=? OR email=?')
-    .get(String(usernameOrEmail || ''), String(usernameOrEmail || ''));
+function verifyAccountPassword(a, password) {
   const pw = String(password || '');
   const { ok, needsRehash } = a ? verifyPassword(pw, a.pass_hash) : { ok: false };
-  if (!a || !ok) return null;
+  if (!a || !ok) return false;
   if (needsRehash) { // PBKDF2 (imported) -> scrypt, once, on first good login
     try { db.prepare('UPDATE accounts SET pass_hash=? WHERE id=?').run(hashPass(pw), a.id); }
     catch (e) { console.error('pass rehash failed (login still ok):', e.message); }
   }
-  return { account: a, token: newSession(a.id) };
+  return true;
+}
+function login(usernameOrEmail, password) {
+  const a = db.prepare('SELECT * FROM accounts WHERE username=? OR email=?')
+    .get(String(usernameOrEmail || ''), String(usernameOrEmail || ''));
+  return verifyAccountPassword(a, password) ? { account: a, token: newSession(a.id) } : null;
+}
+// Full CF /connect/token success body (auth.app.ts): access + rotating
+// refresh token, scope string and the key kludge, on every grant.
+// accountId/username are VM extras kept for existing failover clients.
+// Without JWT_SECRET the access token is the opaque VM session (CF
+// refuses 500 instead; VM stays usable locally — see report caveat).
+function tokenResponse(res, account, opts = {}) {
+  const access = JWT_SECRET ? mintCfJwt(account, opts) : newSession(account.id);
+  return json(res, 200, { access_token: access,
+    expires_in: JWT_SECRET ? 86400 : SESSION_TTL_MS / 1000, token_type: 'Bearer',
+    refresh_token: issueRefreshToken(account.id), scope: TOKEN_SCOPE, key: TOKEN_KEY,
+    accountId: account.id, username: account.username });
+}
+const oauthError = (res, error, description) =>
+  json(res, 400, { error, error_description: description });
+// CF parseBirthday/isJuniorBirthday (domain accounts-db.ts).
+function parseBirthday(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+  if (!m) return null;
+  const date = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  if (date.getUTCFullYear() !== +m[1] || date.getUTCMonth() !== +m[2] - 1 ||
+      date.getUTCDate() !== +m[3] || date.getTime() > Date.now()) return null;
+  const now = new Date();
+  let age = now.getUTCFullYear() - +m[1];
+  if (now.getUTCMonth() + 1 < +m[2] || (now.getUTCMonth() + 1 === +m[2] && now.getUTCDate() < +m[3])) age--;
+  return age > 120 ? null : { birthday: m[0], junior: age < 13 };
 }
 
 // ---- DTOs mirrored from worker shapes ----
@@ -496,7 +669,7 @@ function extractYouTubeId(input) {
 // instance for a relay/Photon layer that still lives outside the VM.
 const instanceDTO = r => ({ roomInstanceId: r.id, roomId: r.room_id,
   subRoomId: r.sub_room_id, roomInstanceType: r.room_instance_type,
-  location: r.location || '', dataBlob: '', eventId: 0, clubId: 0, roomCode: '',
+  location: r.location || '', dataBlob: r.data_blob || '', eventId: 0, clubId: 0, roomCode: '',
   photonRegion: PHOTON_REGION, photonRegionId: PHOTON_REGION,
   photonRoomId: r.photon_room_id, name: r.name, maxCapacity: r.max_capacity,
   isFull: instanceMembers(r.id).length >= r.max_capacity,
@@ -509,28 +682,122 @@ const instanceV2DTO = r => { const d = instanceDTO(r); return {
   IsInProgress: d.isInProgress, EncryptVoiceChat: false,
   RoomInstanceType: d.roomInstanceType, MatchmakingPolicy: 0 }; };
 const instanceMembers = id => db.prepare(
-  'SELECT account_id FROM instance_members WHERE instance_id=? ORDER BY joined_at').all(id)
+  `SELECT account_id FROM instance_members WHERE instance_id=?
+   AND (last_seen=0 OR last_seen>=?) ORDER BY joined_at`).all(id, Date.now() - MEMBER_TTL_MS)
   .map(r => r.account_id);
 const getInstance = id => db.prepare('SELECT * FROM room_instances WHERE id=?').get(id);
-function createInstance({ roomId, subRoomId = 1, ownerId, name, isPrivate = 0, type = 0, maxCapacity = 4 }) {
-  const info = db.prepare(`INSERT INTO room_instances(room_id,sub_room_id,owner_id,name,
-    max_capacity,is_private,room_instance_type,created_at) VALUES(?,?,?,?,?,?,?,?)`)
-    .run(roomId, subRoomId, ownerId, name, maxCapacity, isPrivate, type, new Date().toISOString());
-  const id = Number(info.lastInsertRowid);
-  db.prepare('UPDATE room_instances SET photon_room_id=? WHERE id=?').run(`flux-vm-${id}`, id);
-  return getInstance(id);
+function createInstance({ roomId, subRoomId = 1, ownerId, name, isPrivate = 0, type = 0,
+    maxCapacity = 4, location = '', dataBlob = '' }) {
+  // photonRoomId is a UUID like CF (crypto.randomUUID), shared by joiners.
+  const info = db.prepare(`INSERT INTO room_instances(room_id,sub_room_id,owner_id,name,location,
+    data_blob,max_capacity,is_private,room_instance_type,photon_room_id,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(roomId, subRoomId, ownerId, name, location, dataBlob, maxCapacity, isPrivate, type,
+      crypto.randomUUID(), new Date().toISOString());
+  return getInstance(Number(info.lastInsertRowid));
 }
 function joinInstance(instance, accountId) {
   db.prepare('DELETE FROM instance_members WHERE account_id=?').run(accountId);
-  db.prepare('INSERT OR REPLACE INTO instance_members VALUES(?,?,?)')
-    .run(instance.id, accountId, Date.now());
+  db.prepare('INSERT OR REPLACE INTO instance_members VALUES(?,?,?,?)')
+    .run(instance.id, accountId, Date.now(), Date.now());
   touchPresence(accountId, instance.name.replace(/^\^/, '') || 'lobby');
   return instance;
 }
 const currentInstanceOf = accountId => {
-  const row = db.prepare('SELECT instance_id FROM instance_members WHERE account_id=?').get(accountId);
+  const row = db.prepare(`SELECT instance_id FROM instance_members WHERE account_id=?
+    AND (last_seen=0 OR last_seen>=?)`).get(accountId, Date.now() - MEMBER_TTL_MS);
   return row ? getInstance(row.instance_id) : null;
 };
+// ---- Tachyon relay registry (mirror of match/src/tachyon-relay.ts) ----
+// The HF relay Space POSTs its live public host:port (Ed25519-signed, or
+// TACHYON_RELAY_TOKEN bearer) and heartbeats every minute; connection-info
+// hands it out only while fresh (TTL 180s), never stale.
+function parseRelayHostPort(v) {
+  if (typeof v !== 'string') return null;
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{1,5})$/.exec(v.trim());
+  if (!m) return null;
+  const o = m.slice(1, 5).map(Number), port = Number(m[5]);
+  if (o.some(x => x > 255) || port < 1 || port > 65535) return null;
+  const [a, b] = o;
+  if (a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224) return null;
+  return `${o.join('.')}:${port}`;
+}
+const readRelay = () => db.prepare('SELECT * FROM tachyon_relay WHERE slot=1').get() || null;
+function liveRelay(now = Date.now()) {
+  const r = readRelay(); if (!r) return null;
+  if (now - r.heartbeat_at > RELAY_TTL_MS || r.heartbeat_at > now + 300_000) return null;
+  return r;
+}
+const configuredPool = () => TACHYON_HOST_PORT.split(',').map(x => x.trim()).filter(Boolean)
+  .map((hostPort, i) => ({ hostPort, serverId: `tachyon-${i + 1}` }));
+const staticPoolServed = () =>
+  !(TACHYON_RELAY_PUBKEY || TACHYON_RELAY_TOKEN) || TACHYON_STATIC_FALLBACK;
+function tachyonServerFor(roomInstanceId) {
+  if (!(roomInstanceId > 0)) return { hostPort: '', serverId: '' };
+  const live = liveRelay();
+  if (live) return { hostPort: live.host_port, serverId: 'tachyon-1' };
+  const pool = staticPoolServed() ? configuredPool() : [];
+  return pool.length ? pool[roomInstanceId % pool.length] : { hostPort: '', serverId: '' };
+}
+function verifyRelayRequest(req, rawBody) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const auth = req.headers.authorization || '';
+  if (TACHYON_RELAY_TOKEN && auth.startsWith('Bearer ')) {
+    const given = auth.slice(7).trim();
+    if (given.length !== TACHYON_RELAY_TOKEN.length ||
+        !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(TACHYON_RELAY_TOKEN)))
+      return { ok: false, error: 'bad token' };
+    const ts = Number.parseInt(req.headers['x-relay-timestamp'] || '', 10);
+    return { ok: true, signedAt: Number.isInteger(ts) ? ts : nowSec };
+  }
+  const sig = req.headers['x-relay-signature'] || '';
+  const tsRaw = req.headers['x-relay-timestamp'] || '';
+  if (!TACHYON_RELAY_PUBKEY) return { ok: false, error: 'relay auth not configured' };
+  if (!sig || !tsRaw) return { ok: false, error: 'missing signature' };
+  const ts = Number.parseInt(tsRaw, 10);
+  if (!Number.isInteger(ts) || String(ts) !== tsRaw.trim()) return { ok: false, error: 'bad timestamp' };
+  if (Math.abs(nowSec - ts) > 300) return { ok: false, error: 'stale timestamp' };
+  try {
+    // Raw 32-byte Ed25519 public key -> SPKI DER (fixed 12-byte prefix).
+    const key = crypto.createPublicKey({ key: Buffer.concat([
+      Buffer.from('302a300506032b6570032100', 'hex'),
+      Buffer.from(TACHYON_RELAY_PUBKEY, 'base64')]), format: 'der', type: 'spki' });
+    const valid = crypto.verify(null,
+      Buffer.from(`${req.method}\n/relay/tachyon\n${tsRaw.trim()}\n${rawBody}`),
+      key, Buffer.from(sig, 'base64'));
+    return valid ? { ok: true, signedAt: ts } : { ok: false, error: 'bad signature' };
+  } catch (e) { return { ok: false, error: `signature check failed: ${e.message}` }; }
+}
+function mintPhotonToken(accountId) {
+  if (!JWT_SECRET) return '';
+  const head = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const bodyPart = b64url(JSON.stringify({ sub: String(accountId), 'rn.platid': '',
+    'rn.plat': '0', 'rn.deviceclass': '0', 'rn.env': 'prod',
+    exp: Math.floor(Date.now() / 1000) + 86400, aud: PHOTON_REALTIME_APP_ID }));
+  return `${head}.${bodyPart}.${crypto.createHmac('sha256', JWT_SECRET)
+    .update(`${head}.${bodyPart}`).digest('base64url')}`;
+}
+// Scene fields for an instance: CF room_blob (seeded/synced full room JSON,
+// SubRooms[].UnitySceneId/DataBlob/MaxPlayers) wins, room columns fallback.
+// Empty location = client rejects session ("unknown scene location ID").
+function roomScene(room, subRoomId) {
+  let location = room.scene_location || '', dataBlob = room.data_blob || '',
+    maxCapacity = room.max_capacity > 0 ? room.max_capacity : 4;
+  try {
+    const row = db.prepare('SELECT data FROM room_blob WHERE room_id=?').get(room.id);
+    const subs = row ? JSON.parse(row.data)?.SubRooms : null;
+    const sub = Array.isArray(subs)
+      ? (subs.find(x => x?.SubRoomId === subRoomId) ?? subs[0]) : null;
+    if (sub) {
+      if (typeof sub.UnitySceneId === 'string' && sub.UnitySceneId) location = sub.UnitySceneId;
+      const blob = sub.CurrentSave?.DataBlob || sub.DataBlob;
+      if (typeof blob === 'string' && blob) dataBlob = blob;
+      if (typeof sub.MaxPlayers === 'number' && sub.MaxPlayers > 0) maxCapacity = sub.MaxPlayers;
+    }
+  } catch { /* malformed blob: column fallback */ }
+  return { location, dataBlob, maxCapacity };
+}
 const EMPTY_CORRELATION_ID = '00000000-0000-0000-0000-000000000000';
 function matchmakeReply(res, p, b, u, errorCode, instance) {
   const correlationId = String(b?.CorrelationId || b?.correlationId ||
@@ -622,11 +889,19 @@ function handleUpgrade(req, sock, url) {
 
 const server = http.createServer(async (req, res) => {
   reqs++;
-  const u = new URL(req.url, 'http://x'); const p = u.pathname; const m = req.method;
+  const u = new URL(req.url, 'http://x'); const m = req.method;
+  // The client fetches orientation rooms as //rooms on the ns host
+  // (see server/apps/ns ns.app.ts); collapse that one double-slash.
+  const p = u.pathname.replace(/^\/{2,}(rooms(?:\/|$))/, '/$1');
   try {
     if (m === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*',
       'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
       'access-control-allow-headers': 'Content-Type, Authorization' }); return res.end(); }
+
+    // ---- nameserver discovery (game client fetches GET / first) ----
+    if (p === '/' && m === 'GET')
+      return json(res, 200, discoveryDoc(req),
+        { 'cache-control': 'public, max-age=300, stale-while-revalidate=3600' });
 
     // ---- existing hot paths (unchanged shapes) ----
     if (p === '/health') {
@@ -651,6 +926,7 @@ const server = http.createServer(async (req, res) => {
       if (b.accountId != null && +b.accountId !== id)
         return json(res, 403, { success: false, error: 'accountId does not match token' });
       touchPresence(id, b.room || undefined);
+      db.prepare('UPDATE instance_members SET last_seen=? WHERE account_id=?').run(Date.now(), id);
       const inst = currentInstanceOf(id);
       // VM fields + CF match playerPayload shape in one body.
       return json(res, 200, { ok: true, online: onlineCount(), nextHeartbeatSec: 60,
@@ -730,19 +1006,112 @@ const server = http.createServer(async (req, res) => {
       if (!r) return json(res, 401, { success: false, error: 'Invalid username or password.' });
       return json(res, 200, { success: true, token: r.token, account: accountDTO(r.account) });
     }
-    if (p === '/connect/token' && m === 'POST') { // game-client OAuth shape
+    if (p === '/connect/token' && m === 'POST') { // game-client OAuth grants
       if (throttled(req)) return json(res, 429, { error: 'too_many_requests' });
       const b = await body(req);
-      const r = login(b.username || b.email, b.password);
-      if (!r) return json(res, 401, { error: 'invalid_grant', error_description: 'Invalid username or password.' });
-      // With the shared secret, mint the CF-shaped HS256 JWT the game
-      // client (and every CF worker) already understands; without it,
-      // fall back to the opaque VM session token.
-      if (JWT_SECRET) return json(res, 200, {
-        access_token: mintCfJwt(r.account.id, b.ver || b.version), token_type: 'Bearer',
-        expires_in: 86400, accountId: r.account.id, username: r.account.username });
-      return json(res, 200, { access_token: r.token, token_type: 'Bearer',
-        expires_in: SESSION_TTL_MS / 1000, accountId: r.account.id, username: r.account.username });
+      const str = v => typeof v === 'string' ? v : (typeof v === 'number' ? String(v) : '');
+      const grantType = str(b.grant_type);
+      const version = (str(b.ver) || str(b.version)).slice(0, 64) || undefined;
+      // Fresh grants echo the posted platform like CF (unverified, claim
+      // only — never a credential here); refresh takes it from the row.
+      const postedPlatform = Number.parseInt(str(b.platform), 10);
+      const freshOpts = { version,
+        platform: Number.isNaN(postedPlatform) ? 0 : postedPlatform,
+        platformId: str(b.platform_id).slice(0, 128) };
+
+      if (grantType === 'create_account') {
+        // Per-IP signup cap, CF default 3 (MAX_ACCOUNTS_PER_IP, 0 = off),
+        // checked before minting so a refused signup leaves no row.
+        const maxPerIpRaw = Number.parseInt(process.env.MAX_ACCOUNTS_PER_IP ?? '', 10);
+        const maxPerIp = Number.isNaN(maxPerIpRaw) ? 3 : maxPerIpRaw;
+        const ip = clientIp(req);
+        if (maxPerIp > 0 && db.prepare('SELECT COUNT(*) n FROM accounts WHERE signup_ip=?')
+            .get(ip).n >= maxPerIp)
+          return oauthError(res, 'invalid_grant', 'too many accounts created from this network');
+        // CF validation/shape: username optional (client prompts later),
+        // display name/email/password/birthday validated when posted.
+        const postedUsername = str(b.username).trim();
+        if (postedUsername !== '') {
+          if (!/^[A-Za-z0-9_]{3,20}$/.test(postedUsername))
+            return oauthError(res, 'invalid_grant',
+              'username must be 3-20 characters of letters, numbers, or underscore');
+          if (db.prepare('SELECT 1 FROM accounts WHERE username=?').get(postedUsername))
+            return oauthError(res, 'invalid_grant', 'username is already taken');
+        }
+        const displayName = (str(b.display_name) || str(b.displayName)).trim();
+        if (displayName.length > 32 || /[\u0000-\u001f\u007f]/.test(displayName))
+          return oauthError(res, 'invalid_grant', 'invalid display name');
+        const email = str(b.email).trim();
+        if (email !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+          return oauthError(res, 'invalid_grant', 'invalid email');
+        const password = str(b.password);
+        if (password !== '' && password.length < 6)
+          return oauthError(res, 'invalid_grant', 'password must be at least 6 characters');
+        const postedBirthday = str(b.birthday) || str(b.date_of_birth) || str(b.dateOfBirth);
+        let junior = false;
+        if (postedBirthday.trim() !== '') {
+          const parsed = parseBirthday(postedBirthday);
+          if (!parsed) return oauthError(res, 'invalid_grant', 'invalid birthday');
+          junior = parsed.junior;
+        }
+        // VM accounts.username is NOT NULL UNIQUE and replication rejects
+        // a nameless account, so a username-less CF signup gets a unique
+        // placeholder here instead of CF's empty username (deviation:
+        // the client's choose-username step has no VM endpoint yet).
+        const username = postedUsername ||
+          'player' + crypto.randomBytes(6).toString('hex');
+        const passHash = password !== '' ? hashPass(password) : LOCKED;
+        let account;
+        try {
+          account = repl.tx(() => {
+            const info = db.prepare(`INSERT INTO accounts
+              (username,display_name,email,pass_hash,created_at,signup_ip,is_junior)
+              VALUES(?,?,?,?,?,?,?)`).run(username, displayName || username, email,
+              passHash, Date.now(), ip, junior ? 1 : 0);
+            const rid = repl.replId(Number(info.lastInsertRowid));
+            db.prepare('UPDATE accounts SET replication_id=? WHERE id=?').run(rid, info.lastInsertRowid);
+            const a = getAccount(info.lastInsertRowid);
+            repl.enqueue('account', rid, 'upsert', repl.payloads.accountPayload(a));
+            return a; });
+        } catch (e) { // placeholder/username race on the UNIQUE index
+          if (String(e.message).includes('UNIQUE'))
+            return oauthError(res, 'invalid_grant', 'username is already taken');
+          throw e;
+        }
+        return tokenResponse(res, account, freshOpts);
+      }
+
+      if (grantType === 'refresh_token') {
+        const accountId = consumeRefreshToken(str(b.refresh_token));
+        const account = accountId === null ? null : getAccount(accountId);
+        if (!account)
+          return oauthError(res, 'invalid_grant', 'refresh_token is invalid or expired');
+        return tokenResponse(res, account, { version }); // platform from row/blob
+      }
+
+      if (grantType === 'cached_login')
+        // No platform proof verification or link table on the VM: refuse
+        // like CF does for an unverifiable platform_auth, never trust a
+        // posted platform_id/account_id as a credential.
+        return oauthError(res, 'invalid_grant', 'invalid or missing platform_auth');
+
+      // password grant (CF fallback for absent/unrecognised grant_type):
+      // account_id numeric, else username, else email (VM extra).
+      const postedId = str(b.account_id).trim();
+      const postedUsername = str(b.username).trim();
+      const postedEmail = str(b.email).trim();
+      let account = null;
+      if (/^\d+$/.test(postedId)) account = getAccount(Number(postedId));
+      else if (postedUsername !== '')
+        account = db.prepare('SELECT * FROM accounts WHERE username=?').get(postedUsername);
+      else if (postedEmail !== '')
+        account = db.prepare('SELECT * FROM accounts WHERE email=?').get(postedEmail);
+      else return oauthError(res, 'invalid_request', 'account_id or username is required');
+      // Same error for unknown account / locked hash / wrong password:
+      // no existence probing (CF wording).
+      if (!verifyAccountPassword(account, b.password))
+        return oauthError(res, 'invalid_grant', 'invalid account_id or password');
+      return tokenResponse(res, account, freshOpts);
     }
     if (p === '/fluxsocial/logout' && m === 'POST') {
       const mm = /^Bearer (.+)$/.exec(req.headers.authorization || '');
@@ -1214,6 +1583,64 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, entry);
     }
 
+    // ---- presence lifecycle (match worker /player/*) ----
+    if (p === '/player/login' && m === 'POST') {
+      const id = authedId(req, u); await body(req);
+      if (id !== null) touchPresence(id);
+      res.writeHead(200, { 'access-control-allow-origin': '*' }); return res.end();
+    }
+    if (p === '/player/exclusivelogin' && m === 'POST') { await body(req);
+      return json(res, 200, { errorCode: 0 }); }
+    if (p === '/player/logout' && m === 'POST') {
+      const id = authedId(req, u); await body(req);
+      if (id !== null) { presence.delete(id);
+        db.prepare('DELETE FROM presence WHERE account_id=?').run(id);
+        db.prepare('DELETE FROM instance_members WHERE account_id=?').run(id); }
+      res.writeHead(200, { 'access-control-allow-origin': '*' }); return res.end();
+    }
+    if (p === '/player/notifydisconnect' && m === 'POST') { await body(req);
+      res.writeHead(200, { 'access-control-allow-origin': '*' }); return res.end(); }
+    if (p === '/player/qos' && m === 'GET') return json(res, 200, [
+      { id: 'us-west1', address: '34.169.254.144:50000' },
+      { id: 'europe-west1', address: '35.205.141.119:50000' },
+      { id: 'asia-northeast1', address: '35.200.67.228:50000' },
+      { id: 'us-east1', address: '34.73.244.122:50000' },
+      { id: 'us-central1', address: '34.69.179.51:50000' },
+      { id: 'northamerica-northeast1', address: '34.152.4.100:50000' }]);
+    if ((p === '/player/photonregionpings' || p === '/player/gameserverregionpings') && m === 'PUT') {
+      await body(req); res.writeHead(200, { 'access-control-allow-origin': '*' }); return res.end(); }
+    if (p === '/tachyon' && m === 'GET') {
+      const pid = Number.parseInt(u.searchParams.get('id') || '', 10);
+      const inst = Number.isInteger(pid) && pid > 0 ? currentInstanceOf(pid) : null;
+      return json(res, 200, inst ? inst.id : 0);
+    }
+    if (p === '/tachyon/shard' && m === 'GET') {
+      const pid = Number.parseInt(u.searchParams.get('id') || '', 10);
+      if (!Number.isInteger(pid) || pid <= 0)
+        return json(res, 200, { shard: 'acc-invalid', roomInstanceId: 0 });
+      const inst = currentInstanceOf(pid);
+      return json(res, 200, inst ? { shard: `i${inst.id}`, roomInstanceId: inst.id }
+        : { shard: `acc-${pid}`, roomInstanceId: 0 });
+    }
+    if (p === '/invite' && m === 'POST') {
+      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
+      const b = await body(req);
+      const to = +(b.playerId ?? b.PlayerId);
+      if (!Number.isInteger(to) || to <= 0) return json(res, 400, { error: 'bad playerId' });
+      const instId = +(b.roomInstanceId ?? b.RoomInstanceId) || currentInstanceOf(id)?.id || 0;
+      const inst = instId ? getInstance(instId) : null;
+      const info = db.prepare(`INSERT INTO room_invite(from_player_id,to_player_id,room_id,
+        room_instance_id,created_at) VALUES(?,?,?,?,?)`)
+        .run(id, to, inst?.room_id || 0, instId, Date.now());
+      // No notify hub on VM: queue a client-command for the invitee instead.
+      db.prepare('INSERT INTO commands(account_id,body,created_at) VALUES(?,?,?)').run(to,
+        JSON.stringify({ type: 'roomInvite', roomInviteId: Number(info.lastInsertRowid),
+          fromPlayerId: id, roomId: inst?.room_id || 0, roomInstanceId: instId }), Date.now());
+      (waiters.get(to) || []).forEach(r => r());
+      return json(res, 200, { RoomInviteId: Number(info.lastInsertRowid), FromPlayerId: id,
+        ToPlayerId: to, RoomId: inst?.room_id || 0 });
+    }
+
     // ---- matchmaking room-instance join stub ----
     if (p.startsWith('/matchmake/') && m === 'POST') {
       const id = authedId(req, u);
@@ -1243,13 +1670,18 @@ const server = http.createServer(async (req, res) => {
         const subRoomId = +(mm3[2] || 1);
         let instance = null;
         if (joinMode !== 2) {
+          // CF getJoinableInstance: public, not full/disabled/in-progress,
+          // and never the caller's current instance (same id hangs client).
+          const curId = currentInstanceOf(id)?.id;
           const candidates = db.prepare(`SELECT * FROM room_instances WHERE room_id=? AND sub_room_id=?
-            AND is_private=0 AND join_disabled=0 ORDER BY id`).all(room.id, subRoomId);
-          instance = candidates.find(c => instanceMembers(c.id).length < c.max_capacity) || null;
+            AND is_private=0 AND join_disabled=0 AND is_in_progress=0 ORDER BY id`).all(room.id, subRoomId);
+          instance = candidates.find(c => c.id !== curId &&
+            instanceMembers(c.id).length < c.max_capacity) || null;
         }
         if (!instance) instance = createInstance({ roomId: room.id, subRoomId, ownerId: id,
           name: room.name.startsWith('^') || room.name.startsWith('@') ? room.name : `^${room.name}`,
-          isPrivate: joinMode === 2 ? 1 : 0, type: joinMode === 2 ? 1 : 0 });
+          isPrivate: joinMode === 2 ? 1 : 0, type: joinMode === 2 ? 1 : 0,
+          ...roomScene(room, subRoomId) });
         joinInstance(instance, id);
         return matchmakeReply(res, p, b, u, 0, instance);
       }
@@ -1273,6 +1705,20 @@ const server = http.createServer(async (req, res) => {
         joinInstance(target, id);
         return matchmakeReply(res, p, b, u, 0, target);
       }
+      if ((mm3 = /^\/matchmake\/invite\/(\d+)$/.exec(p))) {
+        const inv = db.prepare('SELECT * FROM room_invite WHERE id=?').get(+mm3[1]);
+        if (!inv || inv.to_player_id !== id) return matchmakeReply(res, p, b, u, 20, null);
+        const instance = getInstance(inv.room_instance_id);
+        if (!instance) return matchmakeReply(res, p, b, u, 20, null);
+        if (instanceMembers(instance.id).length >= instance.max_capacity &&
+            !instanceMembers(instance.id).includes(id))
+          return matchmakeReply(res, p, b, u, 3, null);
+        joinInstance(instance, id);
+        return matchmakeReply(res, p, b, u, 0, instance);
+      }
+      // No club/event data replicated to VM yet: CF-shaped refusal, not 404.
+      if (/^\/matchmake\/(club|event)\/\d+$/.test(p))
+        return matchmakeReply(res, p, b, u, 20, null);
       return json(res, 404, { error: 'not found' });
     }
     if ((mm2 = /^\/room\/(\d+)\/instances$/.exec(p)) && m === 'GET') {
@@ -1307,17 +1753,61 @@ const server = http.createServer(async (req, res) => {
       if (claims === null) return json(res, 401, { error: 'auth required' });
       const inst = currentInstanceOf(claims.id) ||
         (+u.searchParams.get('roomInstanceId') ? getInstance(+u.searchParams.get('roomInstanceId')) : null);
-      // Relay/Photon credentials are not issued by the VM yet: nulls
-      // in the CF envelope rather than fake app ids/tokens.
-      return json(res, 200, { success: true, error: '', value: {
-        photonAuthToken: null, photonRealtimeAppId: null, photonVoiceAppId: null,
-        photonChatAppId: null, photonRegion: PHOTON_REGION,
+      const tachyon = tachyonServerFor(inst?.id || 0);
+      // Same envelope/fields as CF match: empty strings (not nulls) when
+      // no relay is fresh, experiments verbatim (client networking flags).
+      return json(res, 200, { success: true, error: null, value: {
+        photonAuthToken: mintPhotonToken(claims.id),
+        photonRealtimeAppId: PHOTON_REALTIME_APP_ID, photonVoiceAppId: PHOTON_VOICE_APP_ID,
+        photonChatAppId: PHOTON_CHAT_APP_ID, photonRegion: PHOTON_REGION,
         photonRoomId: inst ? inst.photon_room_id : '',
-        voiceConnectionInfo: null, voiceServerId: null, experiments: null } });
+        voiceConnectionInfo: tachyon.hostPort, voiceServerId: tachyon.serverId,
+        experiments: { networkTransformSyncInterval: 10.0, shouldUseUnreliableOnChange: false,
+          shouldAvoidDiscontinuityRPCs: true, shouldAvoidRedundantDiscontinuity: false,
+          r2RuntimeStaticBaking: true, r2AutoEmbodiment: true,
+          r2RuntimeStaticBakingMinShapeThreshold: 1, r2UseCheapReplicas: true,
+          shouldUseGameServerNetworking: false } } });
     }
-    if (p === '/relay/tachyon' || p === '/tachyon' || p === '/tachyon/shard')
-      return json(res, 503, { success: false, error: 'relay_not_on_vm',
-        message: 'Tachyon relay stays on its CF/hosted route; VM matchmaking only allocates instances.' });
+    if (p === '/relay/tachyon' && (m === 'POST' || m === 'DELETE')) {
+      const raw = await readBody(req);
+      const auth = verifyRelayRequest(req, raw);
+      if (!auth.ok) return json(res, 401, { success: false, error: auth.error });
+      if (m === 'DELETE') {
+        const r = db.prepare('DELETE FROM tachyon_relay WHERE slot=1 AND signed_at<=?')
+          .run(auth.signedAt);
+        return json(res, 200, { success: true, removed: r.changes > 0 });
+      }
+      let payload; try { payload = JSON.parse(raw); }
+      catch { return json(res, 400, { success: false, error: 'body must be JSON' }); }
+      const hostPort = parseRelayHostPort(payload.hostPort);
+      if (!hostPort) return json(res, 400, { success: false,
+        error: 'hostPort must be a public IPv4 a.b.c.d:port' });
+      const verified = typeof payload.verified === 'string' ? payload.verified.slice(0, 64) : '';
+      if (!verified) return json(res, 400, { success: false, error: 'verified is required' });
+      const cur = readRelay();
+      if (cur && auth.signedAt < cur.signed_at)
+        return json(res, 409, { success: false, error: 'out-of-order heartbeat' });
+      const changed = !cur || cur.host_port !== hostPort, now = Date.now();
+      db.prepare(`INSERT INTO tachyon_relay VALUES(1,?,?,?,?,?,?)
+        ON CONFLICT(slot) DO UPDATE SET host_port=excluded.host_port,
+        public_host=excluded.public_host, verified=excluded.verified,
+        registered_at=excluded.registered_at, heartbeat_at=excluded.heartbeat_at,
+        signed_at=excluded.signed_at`).run(hostPort,
+        typeof payload.publicHost === 'string' ? payload.publicHost.slice(0, 255) : '',
+        verified, changed ? now : cur.registered_at, now, auth.signedAt);
+      return json(res, 200, { success: true, hostPort, changed, ttlSeconds: RELAY_TTL_MS / 1000 });
+    }
+    if (p === '/relay/tachyon' && m === 'GET') {
+      const now = Date.now(), live = liveRelay(now), stored = live || readRelay();
+      return json(res, 200, { live: !!live, hostPort: live?.host_port || '',
+        publicHost: live?.public_host || '', verified: live?.verified || '',
+        heartbeatAgeSeconds: stored ? Math.round((now - stored.heartbeat_at) / 1000) : null,
+        registeredAgeSeconds: stored ? Math.round((now - stored.registered_at) / 1000) : null,
+        ttlSeconds: RELAY_TTL_MS / 1000,
+        fallbackPool: (staticPoolServed() ? configuredPool() : []).map(t => t.hostPort),
+        staticFallback: staticPoolServed() ? 'on' : 'off',
+        staticPoolIgnored: staticPoolServed() ? 0 : configuredPool().length });
+    }
 
     // ---- store: catalog reads local, money fail-closed to CF ----
     if ((mm2 = /^\/api\/storefronts\/v3\/(?:giftdropstore\/)?([^/]+)$/.exec(p)) && m === 'GET') {

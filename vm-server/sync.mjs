@@ -48,7 +48,7 @@ export const TARGET = {
   flux_social_links:{ pk: ['account_id'], cols: ['account_id','session_hash','created_at','last_used_at','expires_at'] },
   flux_social_privacy:{ pk: ['account_id'], cols: ['account_id','show_profile','show_rooms','show_photos','show_inventions','updated_at'] },
   flux_photo_visibility:{ pk: ['image_id'], cols: ['image_id','account_id','visibility','updated_at'] },
-  rooms:           { pk: ['id'], cols: ['id','name','description','creator_id','accessibility','visits','image_name','created_at'] },
+  rooms:           { pk: ['id'], cols: ['id','name','description','creator_id','accessibility','visits','image_name','created_at','scene_location','data_blob','max_capacity'] },
   room_blob:       { pk: ['room_id'], cols: ['room_id','data'] },
   interaction:     { pk: ['player_id','room_id'], cols: ['player_id','room_id','cheered','favorited','last_visited_at'] },
   room_favorites:  { pk: ['account_id','room_id'], cols: ['account_id','room_id'] },
@@ -153,10 +153,15 @@ export function transform(bundle) {
   for (const row of T.rooms ?? []) {
     const r = parseJson(row.data, null);
     if (!r || !Number.isInteger(r.RoomId)) { conflicts.push('room row without RoomId'); continue; }
+    const sub = Array.isArray(r.SubRooms) ? r.SubRooms[0] : null;
     out.rooms.push({ id: r.RoomId, name: String(r.Name || 'Room'), description: String(r.Description || ''),
       creator_id: r.CreatorAccountId ?? 0, accessibility: r.Accessibility ?? 1,
       visits: r.Stats?.VisitCount ?? r.Stats?.VisitorCount ?? 0,
-      image_name: String(r.ImageName || ''), created_at: ms(r.CreatedAt) });
+      image_name: String(r.ImageName || ''), created_at: ms(r.CreatedAt),
+      // Scene fields matchmaking needs (empty location = client rejects join).
+      scene_location: String(sub?.UnitySceneId || ''),
+      data_blob: String(sub?.CurrentSave?.DataBlob || sub?.DataBlob || ''),
+      max_capacity: typeof sub?.MaxPlayers === 'number' && sub.MaxPlayers > 0 ? sub.MaxPlayers : 4 });
     out.room_blob.push({ room_id: r.RoomId, data: row.data });
   }
   for (const r of T.interaction ?? []) {
@@ -226,7 +231,8 @@ CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, userna
   display_name TEXT NOT NULL, email TEXT NOT NULL COLLATE NOCASE, pass_hash TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS rooms(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT DEFAULT '',
   creator_id INTEGER NOT NULL, accessibility INTEGER DEFAULT 1, visits INTEGER DEFAULT 0, image_name TEXT DEFAULT '',
-  created_at INTEGER NOT NULL);
+  created_at INTEGER NOT NULL, scene_location TEXT DEFAULT '', data_blob TEXT DEFAULT '',
+  max_capacity INTEGER DEFAULT 4);
 CREATE TABLE IF NOT EXISTS room_favorites(account_id INTEGER NOT NULL, room_id INTEGER NOT NULL, PRIMARY KEY(account_id, room_id));
 CREATE TABLE IF NOT EXISTS chat_threads(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT DEFAULT '', created_by INTEGER NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS chat_members(thread_id INTEGER NOT NULL, account_id INTEGER NOT NULL, PRIMARY KEY(thread_id, account_id));
@@ -278,6 +284,11 @@ export function importSqlite(bundle, dbPath, { dryRun = false, prune = false } =
   const db = new DatabaseSync(dbPath);
   try {
     db.exec(SQLITE_DDL);
+    // Additive scene columns for targets created before matchmaking parity.
+    { const cols = db.prepare('PRAGMA table_info(rooms)').all().map(r => r.name);
+      for (const [c, ddl] of [['scene_location',"TEXT DEFAULT ''"],['data_blob',"TEXT DEFAULT ''"],
+          ['max_capacity','INTEGER DEFAULT 4']])
+        if (!cols.includes(c)) db.exec(`ALTER TABLE rooms ADD COLUMN ${c} ${ddl}`); }
     // Identity guard vs existing target: same username, different id = abort.
     const existing = db.prepare('SELECT id, username, pass_hash FROM accounts').all();
     const byName = new Map(existing.map(a => [a.username.toLowerCase(), a]));
@@ -377,7 +388,7 @@ export function postgresSql(bundle) {
     '-- Contains password hashes/emails: handle as a DB backup. Do not commit.',
     'BEGIN;'];
   for (const [table, spec] of Object.entries(TARGET)) {
-    const types = spec.cols.map(c => c === 'id' || c.endsWith('_id') || ['platform','accessibility','visits','price_tokens','cheered','favorited','is_favorited','show_profile','show_rooms','show_photos','show_inventions','moderation_state','announcement_id','created_by','rarity','platform_mask','avatar_item_type','avatar_item_id','is_base_avatar_item','unlocked_level','catalog_id'].includes(c)
+    const types = spec.cols.map(c => c === 'id' || c.endsWith('_id') || ['platform','accessibility','visits','price_tokens','cheered','favorited','is_favorited','show_profile','show_rooms','show_photos','show_inventions','moderation_state','announcement_id','created_by','rarity','platform_mask','avatar_item_type','avatar_item_id','is_base_avatar_item','unlocked_level','catalog_id','max_capacity'].includes(c)
       ? 'BIGINT' : c.endsWith('_at') && !['announcement','item_wishlist','platform_account','catalog','image_interaction'].includes(table) ? 'BIGINT' : 'TEXT');
     lines.push(`CREATE TABLE IF NOT EXISTS ${table} (${spec.cols.map((c, i) => `${c} ${types[i]}`).join(', ')}, PRIMARY KEY (${spec.pk.join(', ')}));`);
     if (table === 'accounts') lines.push('CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_username_lower ON accounts (lower(username));');

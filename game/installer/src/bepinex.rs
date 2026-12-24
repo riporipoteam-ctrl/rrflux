@@ -55,27 +55,31 @@ pub(crate) const DEFAULT_VOICE_KEY_XML: &str = "<RSAKeyValue><Modulus>w++ntqEUJP
 /// both discovery and the common service domain; Flux Rec's discovery hostname
 /// is a subdomain of the Worker service domain. Roomie's realtime signaling
 /// endpoint lives on the AI worker, so derive that host from the same domain.
-pub(crate) fn render_2026patch_ini(ns_host: &str, _existing_ini: Option<&str>) -> String {
+pub(crate) fn render_2026patch_ini(ns_host: &str, existing_ini: Option<&str>) -> String {
+    let route = crate::failover::cf_game_route(ns_host);
+    render_2026patch_ini_routed(
+        &route.api_host,
+        &route.service_domain,
+        &route.roomie_host,
+        existing_ini,
+    )
+}
+
+/// Render with explicit service domain / Roomie host (v1.1.87 CMO
+/// failover): the CMO ApiHost is a single origin, so deriving the
+/// domain from it would invent `madebycmo.com` / `ai.madebycmo.com`.
+/// The Cloudflare route passes its derived values through here, so
+/// its output is byte-identical to the pre-routed renderer.
+pub(crate) fn render_2026patch_ini_routed(
+    api_host: &str,
+    service_domain: &str,
+    roomie_host: &str,
+    _existing_ini: Option<&str>,
+) -> String {
     // Flux Rec has one Tachyon server key. Refreshing an old 2026 config must
     // replace stale but well-formed keys too, or the client encrypts its voice
     // handshake for a server key that the live endpoint does not own.
     let voice_key_xml = DEFAULT_VOICE_KEY_XML;
-    let host = ns_host
-        .trim()
-        .trim_start_matches("https://")
-        .trim_start_matches("http://")
-        .split('/')
-        .next()
-        .unwrap_or_default()
-        .split(':')
-        .next()
-        .unwrap_or_default();
-    let labels: Vec<&str> = host.split('.').filter(|label| !label.is_empty()).collect();
-    let service_domain = if labels.len() >= 3 {
-        labels[1..].join(".")
-    } else {
-        host.to_string()
-    };
 
     format!(
         "; Flux Rec 2026 patch configuration\n\
@@ -85,13 +89,13 @@ pub(crate) fn render_2026patch_ini(ns_host: &str, _existing_ini: Option<&str>) -
          ApiHost={}\n\
          ServerDomain={}\n\
          CachedServerDomain=recflare.net\n\
-         RoomieRealtimeHost=ai.{}\n\
+         RoomieRealtimeHost={}\n\
          DisableCertificatePinning=true\n\
          AllowUnsignedImages=true\n\
          FramesPerSecond=0\n\
          EnableTracing=false\n\
          VoiceKeyXml={}\n",
-        host, service_domain, service_domain, voice_key_xml
+        api_host, service_domain, roomie_host, voice_key_xml
     )
 }
 
@@ -177,16 +181,37 @@ pub async fn repair_for_launcher(
 /// that exact DLL here so launcher updates deliver the current game hooks.
 pub async fn sync_plugin_from_mirror(
     game_dir: &Path,
+    ns_host: &str,
     _progress: &crate::progress::Progress,
-) {
+) -> crate::failover::GameNsRoute {
     if crate::is_2026_install(game_dir) {
-        if let Err(error) = install_patch2026_embedded(
-            game_dir,
-            option_env!("FLUXREC_NS_HOST").unwrap_or("fluxrec-api.ripo-ripoteam.workers.dev"),
-        ) {
+        // v1.1.87 full failover: Cloudflare discovery probed first;
+        // ApiHost moves to CMO only on CF failure + healthy CMO +
+        // valid same-origin CMO discovery doc (failover.rs). The
+        // no-redirect client stops a probe being bounced elsewhere.
+        let route = match reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+        {
+            Ok(client) => {
+                crate::failover::choose_game_ns_host(
+                    &client,
+                    ns_host,
+                    crate::failover::resolved_primary().as_deref(),
+                )
+                .await
+            }
+            Err(_) => crate::failover::cf_game_route(ns_host),
+        };
+        println!(
+            "[2026Patch] game route: ApiHost={} via {}",
+            route.api_host,
+            if route.via_cmo { "CMO failover" } else { "Cloudflare" }
+        );
+        if let Err(error) = install_patch2026_embedded_routed(game_dir, &route) {
             eprintln!("[2026Patch] sync failed: {error}");
         }
-        return;
+        return route;
     }
     const EMBEDDED_PATCH_DLL: &[u8] = include_bytes!("../assets/2025Patch.dll");
 
@@ -215,8 +240,6 @@ pub async fn sync_plugin_from_mirror(
     // 3. Ensure 2025patch.ini exists with correct ApiHost
     let ini = game_dir.join("2025patch.ini");
     if !ini.exists() {
-        // ApiHost is baked in at compile time via env var, fallback to fluxrec-api.
-        let ns_host = option_env!("FLUXREC_NS_HOST").unwrap_or("fluxrec-api.ripo-ripoteam.workers.dev");
         let ini_content = render_2025patch_ini(ns_host, None);
         if let Err(e) = std::fs::write(&ini, ini_content) {
             eprintln!("[2025Patch] failed to write 2025patch.ini: {}", e);
@@ -224,12 +247,22 @@ pub async fn sync_plugin_from_mirror(
             println!("[2025Patch] created 2025patch.ini (ApiHost={})", ns_host);
         }
     }
+    crate::failover::cf_game_route(ns_host)
 }
 
 /// Install the complete, version-locked 2026 patch beside an existing
 /// `20260323.14` client. The launcher never overlays these files on a 2025
 /// install: the patch's own fingerprint guard remains authoritative.
 pub(crate) fn install_patch2026_embedded(game_dir: &Path, ns_host: &str) -> Result<(), String> {
+    install_patch2026_embedded_routed(game_dir, &crate::failover::cf_game_route(ns_host))
+}
+
+/// As above, with the launch route chosen by `choose_game_ns_host`
+/// (Cloudflare or CMO failover) written into 2026patch.ini.
+pub(crate) fn install_patch2026_embedded_routed(
+    game_dir: &Path,
+    route: &crate::failover::GameNsRoute,
+) -> Result<(), String> {
     const PATCH_DLL: &[u8] = include_bytes!("../assets/2026patch.dll");
     const INJECTOR: &[u8] = include_bytes!("../assets/2026-Injector.exe");
     const SCREEN_BATCH: &[u8] = include_bytes!("../assets/2026-RecRoomScreen.bat");
@@ -261,7 +294,12 @@ pub(crate) fn install_patch2026_embedded(game_dir: &Path, ns_host: &str) -> Resu
             .map_err(|error| format!("write {name}: {error}"))?;
     }
     let existing = std::fs::read_to_string(game_dir.join("2026patch.ini")).ok();
-    let rendered = render_2026patch_ini(ns_host, existing.as_deref());
+    let rendered = render_2026patch_ini_routed(
+        &route.api_host,
+        &route.service_domain,
+        &route.roomie_host,
+        existing.as_deref(),
+    );
     if existing.as_deref() != Some(rendered.as_str()) {
         std::fs::write(game_dir.join("2026patch.ini"), rendered)
             .map_err(|error| format!("write 2026patch.ini: {error}"))?;
@@ -278,7 +316,7 @@ pub(crate) fn install_patch2026_embedded(game_dir: &Path, ns_host: &str) -> Resu
 mod tests {
     use super::{
         extract_public_voice_key, render_2025patch_ini, render_2026patch_ini,
-        DEFAULT_VOICE_KEY_XML,
+        render_2026patch_ini_routed, DEFAULT_VOICE_KEY_XML,
     };
 
     const PUBLIC_KEY: &str =
@@ -359,5 +397,38 @@ mod tests {
         let rendered = render_2026patch_ini("ns.ripo-ripoteam.workers.dev", Some(&existing));
         assert!(rendered.contains(&format!("VoiceKeyXml={DEFAULT_VOICE_KEY_XML}\n")));
         assert!(!rendered.contains(&format!("VoiceKeyXml={PUBLIC_KEY}\n")));
+    }
+
+    #[test]
+    fn routed_cf_output_is_byte_identical_and_cmo_hosts_explicit() {
+        // Cloudflare route through the routed renderer must equal the
+        // legacy renderer byte for byte (v1.1.86 ini, unchanged).
+        let legacy = render_2026patch_ini("ns.ripo-ripoteam.workers.dev", None);
+        let routed = render_2026patch_ini_routed(
+            "ns.ripo-ripoteam.workers.dev",
+            "ripo-ripoteam.workers.dev",
+            "ai.ripo-ripoteam.workers.dev",
+            None,
+        );
+        assert_eq!(legacy, routed);
+        assert_eq!(
+            legacy,
+            format!(
+                "; Flux Rec 2026 patch configuration\n; Auto-generated by Ripo Team Launcher for Rec Room 20260323.14\n\n[config]\nApiHost=ns.ripo-ripoteam.workers.dev\nServerDomain=ripo-ripoteam.workers.dev\nCachedServerDomain=recflare.net\nRoomieRealtimeHost=ai.ripo-ripoteam.workers.dev\nDisableCertificatePinning=true\nAllowUnsignedImages=true\nFramesPerSecond=0\nEnableTracing=false\nVoiceKeyXml={DEFAULT_VOICE_KEY_XML}\n"
+            )
+        );
+        // CMO route: single origin as ApiHost+ServerDomain, Roomie
+        // stays on Cloudflare; no invented madebycmo.com subdomains.
+        let cmo = render_2026patch_ini_routed(
+            "vm-server.madebycmo.com",
+            "vm-server.madebycmo.com",
+            "ai.ripo-ripoteam.workers.dev",
+            None,
+        );
+        assert!(cmo.contains("ApiHost=vm-server.madebycmo.com\n"));
+        assert!(cmo.contains("ServerDomain=vm-server.madebycmo.com\n"));
+        assert!(cmo.contains("RoomieRealtimeHost=ai.ripo-ripoteam.workers.dev\n"));
+        assert!(!cmo.contains("ai.madebycmo.com"));
+        assert!(!cmo.contains("ServerDomain=madebycmo.com"));
     }
 }

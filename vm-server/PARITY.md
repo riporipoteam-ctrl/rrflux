@@ -42,21 +42,38 @@ Watch: `GET /api/videos`, `GET /api/videos/lookup?url=`,
 `GET /api/videos/:id`, `GET /api/videos/:id/stream` (302).
 Catalog = CF builtins + `seed.json` videos + `VIDEOS_MAP`.
 
-Matchmaking (join stub, CF envelopes incl. CorrelationId echo,
+Matchmaking (v87 lane B, CF envelopes incl. CorrelationId echo,
 v1 lowercase / v2+invite PascalCase, error codes 0/2/3/20/22/25/26):
 `POST /matchmake/room/:roomId[/:subRoomId]`, `POST /matchmake/v2/room/...`
-(room by id or name; JoinMode 2 = private; public instance reuse),
-`POST /matchmake/instance/:id`, `POST /matchmake/player/:id`,
-`POST /matchmake/v2/player/:id`, `POST /matchmake/dorm`,
-`POST /matchmake/none`, `GET /room/:roomId/instances` (owner summary),
-`POST /roominstance/:id/reportjoinresult`,
-`PUT /roominstance/:id/inprogress`, `POST /roominstance/:id/markprivate`,
-`GET /player/connection-info` (CF envelope, Photon fields null —
-VM issues no relay credentials), `GET|POST|DELETE /relay/tachyon`,
-`/tachyon[/shard]` → 503 `relay_not_on_vm`.
-Instance ids start >1,000,000 like CF. `photonRoomId=flux-vm-<id>`
-names the instance for a relay layer that is NOT on the VM yet —
-join allocation is real, the realtime session is not playable via VM.
+(room by id or name; JoinMode 2 = private; public instance reuse excluding
+caller's current + in-progress/full/disabled), `POST /matchmake/instance/:id`,
+`POST /matchmake/player/:id`, `POST /matchmake/v2/player/:id`,
+`POST /matchmake/dorm`, `POST /matchmake/none`,
+`POST /matchmake/invite/:id` (+ `POST /invite` create, queued as a
+client-command — no notify hub on VM), `POST /matchmake/club|event/:id`
+(CF-shaped errorCode 20; no club/event data replicated yet),
+`GET /room/:roomId/instances` (owner summary),
+`POST /roominstance/:id/reportjoinresult`, `PUT /roominstance/:id/inprogress`,
+`POST /roominstance/:id/markprivate`.
+Instance scene fields (`location`=SubRoom UnitySceneId, `dataBlob`,
+`maxCapacity`) come from seeded `room_blob` SubRooms, else room columns
+(`scene_location/data_blob/max_capacity`, carried by sync.mjs + replication
+room payload). `photonRoomId` is a UUID like CF. Membership lapses after
+15m without heartbeat (`MEMBER_TTL_MS`); heartbeat refreshes it.
+Presence lifecycle: `POST /player/login|exclusivelogin|logout|notifydisconnect`,
+`POST /player/heartbeat`, `GET /player/qos`, `PUT /player/photonregionpings`,
+`PUT /player/gameserverregionpings`, `GET /tachyon?id=` (bare instance id),
+`GET /tachyon/shard?id=` (`i<instanceId>` / `acc-<id>`).
+Tachyon relay registry (mirror of match/src/tachyon-relay.ts):
+`POST|DELETE /relay/tachyon` Ed25519-signed (`TACHYON_RELAY_PUBKEY`, default
+= CF worker's public var) or `TACHYON_RELAY_TOKEN` bearer, replay-guarded,
+public-IPv4 hostPort only; `GET /relay/tachyon` status. Relay Space
+dual-registers via `MATCH_BASES` (CF + CMO). `GET /player/connection-info`
+mints the Photon HS256 token (needs `JWT_SECRET`), returns Photon app ids
+(env, defaults = CF public vars), `photonRoomId`, live relay address as
+`voiceConnectionInfo`/`voiceServerId` (fresh ≤180s only, else static
+`TACHYON_HOST_PORT` pool by instance-id modulo when served, else empty
+strings), experiments verbatim. Instance ids start >1,000,000 like CF.
 
 Store: `GET /api/storefronts/v3/:id`,
 `GET /api/storefronts/v3/giftdropstore/:id` (`{StoreItems}` from seed),
@@ -81,8 +98,13 @@ Heartbeat response adds CF playerPayload fields (`playerId`, `isOnline`,
 - Photo byte upload/serving/resize (img worker + R2) — by design on CF;
   metadata migration CF D1 `image` → VM `photos` not built.
 - Friend graph → friends-visibility, social feed friend photos.
-- Realtime relay/Photon/Tachyon session, voice, `/player/login|logout`,
-  invites/club/event matchmake, ban/version gates on matchmake.
+- Club/event matchmake data, ban/version/room-redirect gates on matchmake
+  (no ban/redirect data replicated), friend-presence notify push on
+  enterRoom (VM queues invite commands only), LoginLock parallel sessions.
+- Deploy wiring still required: relay Space `MATCH_BASES` incl. CMO origin
+  + Space redeploy; Tachyon server `TACHYON_PRESENCE_BASE` still points at
+  CF match for shard lookups; game client must be routed to CMO match
+  paths (failover allowlist currently excludes matchmaking).
 - Econ everything else: inventory, grants, room currencies, objectives,
   storefront rotation/catalog sync (seed only), balance read without CF.
 - CF account/profile data sync (CF-JWT `me` returns identity stub until

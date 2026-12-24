@@ -34,7 +34,7 @@ mod defender; // AV hardening (2026-09-24): Defender exclusions, quarantine self
 // v0.3.0: this module now manages 2025Patch (native DLL injection) instead
 // of BepInEx. Same public interface (verify/repair/sync) for launcher+defender.
 pub(crate) mod bepinex;
-pub(crate) mod failover; // CMO-primary / Cloudflare-fallback player count (v1.1.86)
+pub(crate) mod failover; // player-count CMO primary (v1.1.86) + game discovery CF-primary/CMO failover (v1.1.87)
 mod transaction; // v0.2.0: transactional staging, atomic swap, rollback
 mod guide; // one-time guided Windows Security exclusion setup (2026-09-25)
 pub(crate) mod gui;
@@ -1027,6 +1027,12 @@ fn clear_client_segment_cache(path: &Path) {
 /// Idempotent, fail-soft (a hosts write failure never breaks the install).
 #[cfg(windows)]
 pub(crate) fn ensure_ns_hosts_entry(ns_host: &str) {
+    // v1.1.87 CMO failover: the game talks to the CMO origin directly,
+    // so pinning ns.rec.net in hosts is pointless and AV-suspicious.
+    if crate::failover::is_cmo_ns_host(ns_host) {
+        println!("[hosts] CMO route; skipping ns.rec.net hosts entry.");
+        return;
+    }
     // Resolve ns_host to an IP (shared helper: IP literals pass through,
     // schemes/paths are stripped). None when offline/unresolvable.
     let ip = match crate::defender::resolve_backend_ip(ns_host) {

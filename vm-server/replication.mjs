@@ -235,7 +235,10 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
     email: a.email, createdAt: a.created_at }); // never pass_hash
   const roomPayload = r => ({ name: r.name, description: r.description,
     creatorReplicationId: r.creator_id ? replOf('accounts', r.creator_id) : null,
-    accessibility: r.accessibility, imageName: r.image_name || '', createdAt: r.created_at });
+    accessibility: r.accessibility, imageName: r.image_name || '', createdAt: r.created_at,
+    // Scene fields so a peer can allocate joinable instances (matchmaking).
+    sceneLocation: r.scene_location || '', dataBlob: r.data_blob || '',
+    maxCapacity: r.max_capacity > 0 ? r.max_capacity : 4 });
     // visits deliberately excluded: a counter must not LWW-clobber the peer
   const threadPayload = t => ({ name: t.name,
     createdByReplicationId: replOf('accounts', t.created_by),
@@ -404,10 +407,16 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
               adopted = ev.entityId;
             }
           }
-          if (existing) db.prepare(`UPDATE rooms SET name=?, description=?, accessibility=?, image_name=? WHERE id=?`)
+          if (existing) { db.prepare(`UPDATE rooms SET name=?, description=?, accessibility=?, image_name=? WHERE id=?`)
             .run(str(p.name, 64) || existing.name, str(p.description, 2000),
                  [0, 1, 2].includes(+p.accessibility) ? +p.accessibility : existing.accessibility,
                  str(p.imageName, 256), existing.id); // visits + local id preserved
+            // Scene fields: never let an empty payload erase a known scene.
+            try { db.prepare(`UPDATE rooms SET scene_location=COALESCE(NULLIF(?,''),scene_location),
+              data_blob=COALESCE(NULLIF(?,''),data_blob),
+              max_capacity=CASE WHEN ?>0 THEN ? ELSE max_capacity END WHERE id=?`)
+              .run(str(p.sceneLocation, 256), str(p.dataBlob, 1_000_000),
+                +p.maxCapacity || 0, +p.maxCapacity || 0, existing.id); } catch { /* pre-scene DB */ } }
           else db.prepare(`INSERT INTO rooms(name,description,creator_id,accessibility,image_name,created_at,replication_id)
             VALUES(?,?,?,?,?,?,?)`).run(str(p.name, 64) || 'Room', str(p.description, 2000), creatorId,
             [0, 1, 2].includes(+p.accessibility) ? +p.accessibility : 1,

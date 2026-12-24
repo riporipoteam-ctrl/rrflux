@@ -332,7 +332,7 @@ pub fn describe_problems(problems: &[QuarantineProblem]) -> String {
 /// Inspect the install dir for the files Windows Security likes to
 /// quarantine. Pure filesystem checks plus one DNS resolution — safe to run
 /// on every `--play`. Never deletes or quarantines anything itself.
-pub fn verify_quarantine_targets(dir: &Path, _ns_host: &str) -> Vec<QuarantineProblem> {
+pub fn verify_quarantine_targets(dir: &Path, ns_host: &str) -> Vec<QuarantineProblem> {
     let mut problems = Vec::new();
 
     // 1. 2025Patch DLL — the #1 quarantine target (unsigned native DLL).
@@ -359,9 +359,12 @@ pub fn verify_quarantine_targets(dir: &Path, _ns_host: &str) -> Vec<QuarantinePr
     // anycast, so comparing against a freshly-resolved IP false-positives
     // whenever the anycast answer rotates between lookups. An unreadable
     // hosts file is treated as OK (can't verify — don't cry wolf).
-    let hosts_ok = read_hosts_file()
-        .map(|c| ns_hosts_entry_present(&c))
-        .unwrap_or(true);
+    // v1.1.87: on the CMO failover route the hosts entry is skipped
+    // by design, so its absence is not a problem to repair.
+    let hosts_ok = crate::failover::is_cmo_ns_host(ns_host)
+        || read_hosts_file()
+            .map(|c| ns_hosts_entry_present(&c))
+            .unwrap_or(true);
     if !hosts_ok {
         problems.push(QuarantineProblem::HostsEntryMissing);
     }
