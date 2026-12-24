@@ -4,10 +4,13 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import app from '../api.app'
 import { resetAnnouncementTableCache } from '../announcements-db'
 import {
+	backfillReplicationSnapshot,
+	ENQUEUE_TRIGGERS,
 	enqueueReplicationEvent,
 	ensureReplicationTables,
 	resetReplicationTableCache,
 } from '../replication-db'
+import enqueueMigration from '../../migrations/0032_replication_enqueue_triggers.sql?raw'
 
 /**
  * CF side of VM ⇄ CF replication (vm-server/CF-REPLICATION.md), ported from
@@ -439,5 +442,221 @@ describe('replication endpoints', () => {
 		)
 		expect((await post('/replication/apply', { events: huge })).status).toBe(400)
 		expect((await post('/replication/outbox/ack', {})).status).toBe(400)
+	})
+})
+
+describe('CF write enqueue triggers + backfill', () => {
+	async function createSourceTables(): Promise<void> {
+		const ddl = [
+			`CREATE TABLE IF NOT EXISTS rooms (
+				data TEXT NOT NULL,
+				room_id INTEGER GENERATED ALWAYS AS (json_extract(data, '$.RoomId')) VIRTUAL)`,
+			`CREATE TABLE IF NOT EXISTS interaction (
+				player_id INTEGER NOT NULL, room_id INTEGER NOT NULL,
+				cheered INTEGER NOT NULL DEFAULT 0, favorited INTEGER NOT NULL DEFAULT 0,
+				last_visited_at TEXT, PRIMARY KEY (player_id, room_id))`,
+			`CREATE TABLE IF NOT EXISTS message_thread (
+				chat_thread_id INTEGER PRIMARY KEY AUTOINCREMENT,
+				chat_thread_name TEXT, latest_message_id INTEGER, created_at TEXT NOT NULL)`,
+			`CREATE TABLE IF NOT EXISTS thread_member (
+				chat_thread_id INTEGER NOT NULL, player_id INTEGER NOT NULL,
+				last_read_message_id INTEGER, snoozed_until TEXT,
+				is_favorited INTEGER NOT NULL DEFAULT 0,
+				PRIMARY KEY (chat_thread_id, player_id))`,
+			`CREATE TABLE IF NOT EXISTS message (
+				chat_message_id INTEGER PRIMARY KEY AUTOINCREMENT,
+				chat_thread_id INTEGER NOT NULL, sender_player_id INTEGER NOT NULL,
+				time_sent TEXT NOT NULL, contents TEXT NOT NULL,
+				moderation_state INTEGER NOT NULL DEFAULT 0)`,
+			`CREATE TABLE IF NOT EXISTS item_wishlist (
+				account_id INTEGER NOT NULL, item_key TEXT NOT NULL,
+				payload TEXT NOT NULL, created_at TEXT NOT NULL,
+				PRIMARY KEY (account_id, item_key))`,
+		]
+		for (const sql of ddl) await env.DB.prepare(sql).run()
+		for (const table of [
+			'rooms', 'interaction', 'thread_member', 'message', 'message_thread', 'item_wishlist',
+		])
+			await env.DB.prepare(`DELETE FROM ${table}`).run()
+		await env.DB.prepare(`DELETE FROM accounts WHERE account_id > 1`).run()
+		await env.DB.prepare(
+			`DELETE FROM announcement WHERE announcement_id IN (515001, 515002)`
+		).run()
+		// Triggers install for source tables that exist at ensure time.
+		resetReplicationTableCache()
+		await ensureReplicationTables(env.DB, 'cf')
+		// Seeding above may itself have enqueued; start from a clean outbox.
+		await env.DB.prepare(`DELETE FROM outbox`).run()
+		await env.DB.prepare(`DELETE FROM entity_versions`).run()
+	}
+
+	async function outboxEvents(): Promise<
+		Array<{ entity: string; entityId: string; op: string; version: number; payload: Record<string, unknown> }>
+	> {
+		const res = await call('/replication/outbox?after=0&limit=500', { headers: auth })
+		return ((await res.json()) as { events: never[] }).events
+	}
+
+	test('migration 0032 carries every trigger the code installs', () => {
+		for (const ddl of Object.values(ENQUEUE_TRIGGERS).flat()) {
+			const name = /CREATE TRIGGER IF NOT EXISTS (\w+)/.exec(ddl)?.[1]
+			expect(name).toBeTruthy()
+			expect(enqueueMigration).toContain(name)
+		}
+	})
+
+	test('local writes enqueue once, replicated-field changes only', async () => {
+		await createSourceTables()
+		const account = (displayName: string, xp: number) =>
+			JSON.stringify({
+				accountId: 42, username: 'TriggerUser', displayName,
+				email: 't@example.com', xp, createdAt: '2026-12-20T00:00:00Z',
+			})
+		await env.DB.prepare(`INSERT INTO accounts (data) VALUES (?1)`).bind(account('Trig', 1)).run()
+		// Unrelated blob churn (XP) must not enqueue.
+		await env.DB.prepare(`UPDATE accounts SET data = ?1 WHERE account_id = 42`)
+			.bind(account('Trig', 999)).run()
+		await env.DB.prepare(`UPDATE accounts SET data = ?1 WHERE account_id = 42`)
+			.bind(account('Triggy', 999)).run()
+
+		const room = (name: string, visits: number) =>
+			JSON.stringify({
+				RoomId: 77, Name: name, Description: 'd', CreatorAccountId: 42,
+				Accessibility: 1, ImageName: 'r.png', CreatedAt: '2026-12-20T00:00:00Z',
+				Stats: { VisitCount: visits },
+			})
+		await env.DB.prepare(`INSERT INTO rooms (data) VALUES (?1)`).bind(room('Arena', 1)).run()
+		await env.DB.prepare(`UPDATE rooms SET data = ?1 WHERE room_id = 77`)
+			.bind(room('Arena', 5000)).run() // visit counter only: no event
+		await env.DB.prepare(`UPDATE rooms SET data = ?1 WHERE room_id = 77`)
+			.bind(room('Arena 2', 5000)).run()
+
+		await env.DB.prepare(
+			`INSERT INTO interaction (player_id, room_id, favorited) VALUES (42, 77, 0)`
+		).run()
+		await env.DB.prepare(
+			`UPDATE interaction SET last_visited_at = 'now' WHERE player_id = 42 AND room_id = 77`
+		).run()
+		await env.DB.prepare(
+			`UPDATE interaction SET favorited = 1 WHERE player_id = 42 AND room_id = 77`
+		).run()
+
+		await env.DB.prepare(
+			`INSERT INTO message_thread (chat_thread_name, created_at) VALUES ('crew', '2026-12-20T00:00:00Z')`
+		).run()
+		const thread = await env.DB.prepare(`SELECT MAX(chat_thread_id) AS id FROM message_thread`)
+			.first<{ id: number }>()
+		await env.DB.prepare(
+			`INSERT INTO thread_member (chat_thread_id, player_id) VALUES (?1, 42)`
+		).bind(thread!.id).run()
+		await env.DB.prepare(
+			`INSERT INTO message (chat_thread_id, sender_player_id, time_sent, contents)
+			 VALUES (?1, 42, '2026-12-20T01:00:00Z', '{"Type":0,"Version":1,"Data":"hello vm"}')`
+		).bind(thread!.id).run()
+
+		await env.DB.prepare(
+			`INSERT INTO item_wishlist VALUES (42, 'AvatarItemId:9', '{"AvatarItemId":9}', '2026-12-20')`
+		).run()
+		await env.DB.prepare(`DELETE FROM item_wishlist WHERE account_id = 42`).run()
+
+		await env.DB.prepare(
+			`INSERT INTO announcement (announcement_id, title, body, created_by, created_at, target_account_ids)
+			 VALUES (515001, 'Hi', 'Body', 42, '2026-12-20 00:00:00', '[42]')`
+		).run()
+		await env.DB.prepare(`DELETE FROM announcement WHERE announcement_id = 515001`).run()
+
+		const events = await outboxEvents()
+		expect(events.map((e) => `${e.entity}/${e.op}`)).toEqual([
+			'account/upsert', 'account/upsert',
+			'room/upsert', 'room/upsert',
+			'room_favorite/set',
+			'chat_thread/upsert', 'chat_thread/upsert',
+			'chat_message/append',
+			'wishlist_item/set', 'wishlist_item/set',
+			'announcement/upsert', 'announcement/delete',
+		])
+		expect(events[1]?.payload.displayName).toBe('Triggy')
+		expect(events[1]?.entityId).toBe('cf:42')
+		expect(events[3]?.payload.name).toBe('Arena 2')
+		expect(events[3]?.payload.creatorReplicationId).toBe('cf:42')
+		expect(events[4]?.payload).toMatchObject({
+			accountReplicationId: 'cf:42', roomReplicationId: 'cf:77', present: true,
+		})
+		expect(events[6]?.payload.memberReplicationIds).toEqual(['cf:42'])
+		expect(events[7]?.payload.body).toBe('hello vm')
+		expect(events[8]?.payload.present).toBe(true)
+		expect(events[9]?.payload.present).toBe(false)
+		expect(events[10]?.payload.targetReplicationIds).toEqual(['cf:42'])
+		const versions = events.map((e) => e.version)
+		expect(versions).toEqual([...versions].sort((a, b) => a - b))
+		expect(new Set(versions).size).toBe(versions.length)
+	})
+
+	test('applied announcement does not echo into the outbox', async () => {
+		await createSourceTables()
+		expect(
+			await statuses([
+				ev('announcement', '515002', 'upsert', 5000, {
+					announcementId: 515002, title: 'From VM', body: 'b',
+				}),
+			])
+		).toEqual(['applied'])
+		expect(await outboxEvents()).toEqual([])
+		const flag = await env.DB.prepare(
+			`SELECT value FROM replication_state WHERE key = 'applying'`
+		).first<{ value: string }>()
+		expect(flag?.value).toBe('0')
+	})
+
+	test('backfill snapshots once, includes KV settings, force re-emits', async () => {
+		await createSourceTables()
+		await env.DB.prepare(`INSERT INTO accounts (data) VALUES (?1)`)
+			.bind(JSON.stringify({
+				accountId: 43, username: 'BackfillUser', displayName: 'BF',
+				createdAt: '2026-12-20T00:00:00Z',
+			})).run()
+		await env.DB.prepare(
+			`INSERT INTO announcement (announcement_id, title, body, created_by, created_at)
+			 VALUES (515001, 'Old', 'News', 43, '2026-12-20 00:00:00')`
+		).run()
+		// Simulate pre-replication rows: wipe what the triggers just wrote.
+		await env.DB.prepare(`DELETE FROM outbox`).run()
+		await env.DB.prepare(`DELETE FROM entity_versions`).run()
+		await env.DB.prepare(`DELETE FROM replication_state`).run()
+
+		const fakeKv = {
+			list: async () => ({
+				keys: [{ name: 'player:43' }, { name: 'player:1' }],
+				list_complete: true,
+			}),
+			get: async () => ({ theme: 'dark', volume: '5' }),
+		} as never
+		const first = await backfillReplicationSnapshot(env.DB, 'cf', { settingsKv: fakeKv })
+		expect(first.alreadyDone).toBe(false)
+		expect(first.enqueued.account).toBe(1)
+		expect(first.enqueued.announcement).toBe(1)
+		expect(first.enqueued.settings).toBe(2)
+		const events = await outboxEvents()
+		expect(events.map((e) => e.entity)).toEqual([
+			'account', 'announcement', 'settings', 'settings',
+		])
+		expect(events[0]?.payload.username).toBe('BackfillUser')
+
+		const second = await backfillReplicationSnapshot(env.DB, 'cf', { settingsKv: fakeKv })
+		expect(second).toMatchObject({ alreadyDone: true, total: 0 })
+		const forced = await backfillReplicationSnapshot(env.DB, 'cf', { force: true })
+		expect(forced.alreadyDone).toBe(false)
+		expect(forced.enqueued.account).toBe(1)
+
+		// Endpoint is token-gated and reports alreadyDone without force.
+		const res = await post('/replication/backfill', {})
+		expect(res.status).toBe(200)
+		expect(((await res.json()) as { alreadyDone: boolean }).alreadyDone).toBe(true)
+		const status = (await (await call('/replication/status', { headers: auth })).json()) as {
+			backfillDone: boolean
+			enqueueTriggers: number
+		}
+		expect(status.backfillDone).toBe(true)
+		expect(status.enqueueTriggers).toBeGreaterThanOrEqual(17)
 	})
 })

@@ -10,10 +10,32 @@ Announcement events land in the real `announcement` table; every other
 entity lands in `replicated_*` shadow tables keyed by replication id
 (accounts/rooms/chat tables are JSON-blob stores owned by other workers —
 see the header of `replication-db.ts` for the mapping and the
-`cf_account_id` profile-shadow link). **Not yet done:** CF write routes do
-not enqueue (the audit job below), no backfill snapshot, no relay, nothing
-deployed — nothing here is live until `REPL_TOKEN` is set on the Worker, a
-relay runs, and enqueue wiring lands.
+`cf_account_id` profile-shadow link).
+**CF write enqueue implemented**: D1 triggers (`repl_enqueue_*`, migration
+`0032_replication_enqueue_triggers.sql`, also installed lazily by the api
+worker for source tables that exist) enqueue local writes to
+accounts/rooms/interaction/message_thread/thread_member/message/
+item_wishlist/announcement in the same transaction, firing only when a
+replicated field changes (visit/XP/stat blob churn enqueues nothing;
+system rows — accounts 0/1, dorm room 1 — never replicate). Inbound apply
+sets `replication_state.applying=1` inside its commit batch so real-table
+writes (announcement) never echo. Triggers install only once a
+`/replication/*` endpoint is called with `REPL_TOKEN` set, so nothing
+enqueues while replication is disabled.
+**Backfill implemented both sides**: VM `REPL_BACKFILL=1` at startup; CF
+`POST /replication/backfill` (token-gated, one-time `backfill_done`
+guard, `{force:true}` re-emits) snapshots accounts → rooms → threads →
+messages → favorites → wishlist → announcements → KV settings in
+dependency order, skipping rows whose last writer was the peer.
+**Relay implemented**: `vm-server/replication-relay.mjs` (+ tests) syncs
+both directions, acks only settled statuses, retries deferred/conflict,
+dead-letters after `REPL_RELAY_MAX_ATTEMPTS` without acking/dropping.
+**Still not live / gaps**: nothing deployed and `REPL_TOKEN` unset in
+prod (endpoints answer 503, no triggers installed) until the env plan
+below is executed; live `settings` writes do not enqueue (KV-only
+writers: playersettings/chat/api — backfill snapshots current settings,
+live changes after that do not replicate until those workers get a D1
+binding + enqueue); credential sync remains undecided (below).
 
 ## Why
 
@@ -163,42 +185,76 @@ dependency-free and the SQL is standard).
 - `GET /replication/outbox`, `POST /replication/outbox/ack`,
   `GET /replication/status` — same contract, for the reverse relay.
 - Every CF write route for a replicated entity must enqueue in the same
-  D1 batch/transaction as the write. **This is the big CF-side job**: the
-  Worker surface is ~500 routes, but only routes that mutate the eight
-  entities above enqueue — audit by entity, not by route count. Toggle
-  routes (favorite, wishlist, like/follow equivalents) must enqueue the
-  resulting set-state, not the toggle. Econ routes enqueue nothing.
+  D1 transaction as the write. **Done via D1 triggers** (migration 0032 /
+  lazy install) instead of per-route wiring: whichever worker writes the
+  row, the trigger enqueues the resulting set-state (favorite/wishlist
+  toggles included) atomically. Econ tables have no triggers and enqueue
+  nothing. Exception: `settings` (KV, no D1) — see Status.
 
-### Relay
+### Relay (implemented: `vm-server/replication-relay.mjs`)
 
-One small relay process (cron-triggered Worker, or a loop on the VM —
-VM-side loop is simpler: it can reach both, and keeps CF request burn
-to one batch per interval):
+Run it on the VM host (it can reach both sides; CF burn is one batch per
+interval per direction):
 
-1. `GET vm/replication/outbox?after=0&limit=200`
+1. `GET vm/replication/outbox?after=<cursor>&limit=<batch>` in id order
 2. `POST cf/replication/apply` with those events
 3. Ack on the VM exactly the ids whose status is
    applied/duplicate/stale/rejected; leave deferred/conflict pending.
 4. Reverse direction identically (pull CF outbox → VM apply → ack CF).
-5. Backoff on transport failure; alert when `outboxPending` grows or the
-   oldest pending event ages past a threshold (e.g. 15 min). Bound
-   retries per event (track `attempts`); dead-letter conflicts after N
-   attempts for manual merge — never silently drop.
+5. Transport failure: exponential backoff (interval → 60s cap) in loop
+   mode. deferred/conflict attempts are tracked in the relay state file
+   (`REPL_RELAY_STATE`); after `REPL_RELAY_MAX_ATTEMPTS` (default 20)
+   passes the event is dead-lettered — logged every pass, no longer
+   sent, never acked or dropped — until a human merges it and acks the
+   id manually on the source. Losing the state file only resets attempt
+   counts; the outboxes remain the source of truth.
+6. Alerting: watch `outboxPending` on both `/replication/status`
+   endpoints (and `GET /health` on the VM) plus DEAD-LETTER log lines.
 
 Ordering: the relay sends in outbox id order, which is causal per origin,
 so `deferred` should be rare (only cross-origin references, e.g. a CF
 chat message in a VM-created thread whose thread event is still in
 flight the other way). The apply side tolerates any order regardless.
 
-### Bootstrap / backfill
+### Bootstrap / backfill (implemented both sides)
 
-Existing rows have no events. VM side: `REPL_BACKFILL=1` once at startup
-emits a one-time snapshot (guarded by a state flag; only locally-originated
-rows, so peer rows are never echoed back under our origin). CF side needs
-the equivalent one-time snapshot job before the relay starts, or the two
-databases start from different baselines and only converge for new
-writes. Run backfills on both sides, then start the relay, then verify
-counts (accounts/rooms/threads/messages) match within in-flight lag.
+Existing rows have no events. VM: `REPL_BACKFILL=1` once at startup
+(guarded by `backfill_done`). CF: `POST /replication/backfill`
+(token-gated, same guard, `{force:true}` to re-emit). Both emit ordinary
+upserts/appends in dependency order (accounts first, messages after
+threads), skip rows whose last writer was the peer, and never echo.
+Sequence to enable replication:
+
+1. Deploy the api worker with this code; set `REPL_TOKEN` (below).
+2. Start the VM server once with `REPL_BACKFILL=1` and `REPL_TOKEN` set.
+3. `node replication-relay.mjs --bootstrap --once` — checks both
+   statuses (installs CF triggers), runs the CF backfill, then one sync
+   pass both ways.
+4. Verify counts on both `/replication/status` endpoints converge and
+   `outboxPending` drains to 0 (minus any dead-letters).
+5. Run the relay loop under the host's process supervisor.
+
+### Secure env plan (no secret values in repo/chat/files)
+
+One shared secret, three homes, set through each platform's secret store:
+
+| Where | Name | How |
+|---|---|---|
+| CF `api` worker | `REPL_TOKEN` | `wrangler secret put REPL_TOKEN` (or dashboard → worker → Settings → Variables and Secrets, type Secret). Optional `REPL_ORIGIN=cf` var — set once, never change. |
+| VM server (CMO app settings) | `REPL_TOKEN`, `REPL_ORIGIN=vm`, `REPL_BACKFILL=1` (first boot only) | Host app-settings/environment UI, marked secret where supported. Remove `REPL_BACKFILL` after the first boot (the guard makes it harmless, but keep intent clear). |
+| Relay process (same VM host) | `REPL_TOKEN`, `REPL_CF_BASE=https://<api-worker-host>`, `REPL_VM_BASE=http://127.0.0.1:<vm-port>` | Supervisor env/secret store. Relay refuses non-https bases except localhost and never logs the token. |
+
+Generate the token once in a password manager / secure-entry flow
+(32+ random bytes, e.g. `openssl rand -hex 32` run by the operator in a
+private terminal — the value must not pass through chat, commits, or
+plain files). Rotation: set the new value on CF, VM, and relay, then
+restart VM + relay; endpoints 401 in between, outboxes keep accumulating
+safely (nothing is lost, delivery just pauses). The token gates only
+`/replication/*`; it is not a user/session/admin credential and must not
+be reused as one. Migration 0032 is optional if the lazy trigger install
+runs (first authenticated `/replication/*` call); applying it manually
+needs the source tables + `announcement.target_account_ids` to exist
+(deploy the api worker once first — see the migration header).
 
 ## Known limitations / decisions still needed
 
