@@ -1713,6 +1713,11 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			const accountId = Number.parseInt(c.req.param('accountId'), 10)
 			const viewer = await authedId(c)
+			// Viewer-dependent (the creator also sees unpublished items), so
+			// this must never enter a shared cache — the blanket
+			// customAvatarItems public header above would otherwise label the
+			// creator's unpublished shelf as shareable.
+			c.header('Cache-Control', 'private, no-store, max-age=0')
 			return c.json(await listCustomAvatarItemsByCreator(c.env.DB, accountId, viewer === accountId))
 		}
 	)
@@ -2484,6 +2489,9 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
 			const take = Number.parseInt(c.req.query('take') ?? '50', 10) || 50
+			// Public feed, identical for every caller: edge-cache it instead
+			// of re-scanning the invention table on every browse open.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(await getTopInventions(c.env.DB, skip, take))
 		}
 	)
@@ -2505,6 +2513,9 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 		async (c) => {
 			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
 			const take = Number.parseInt(c.req.query('take') ?? '50', 10) || 50
+			// Public feed, identical for every caller: edge-cache it instead
+			// of re-scanning the invention table on every browse open.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(await getFeaturedInventions(c.env.DB, skip, take))
 		}
 	)
@@ -2576,6 +2587,9 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 			const value = c.req.query('value') ?? ''
 			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
 			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
+			// Public feed, identical for every caller: edge-cache it instead
+			// of re-scanning the invention table on every browse open.
+			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
 			return c.json(await searchInventions(c.env.DB, value, skip, take))
 		}
 	)

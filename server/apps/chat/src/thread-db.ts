@@ -498,23 +498,65 @@ export async function removeThreadMember(
  * batch transaction, so it needs no id from the insert, never regresses under
  * concurrent posts (ids are monotonic), and is atomic with the insert.
  */
+function latestPointerStatement(db: D1Database, chatThreadId: number) {
+	return db
+		.prepare(
+			`UPDATE message_thread
+			 SET latest_message_id = MAX(
+			   COALESCE(latest_message_id, 0),
+			   COALESCE((SELECT MAX(chat_message_id) FROM message WHERE chat_thread_id = ?1), 0)
+			 )
+			 WHERE chat_thread_id = ?1`
+		)
+		.bind(chatThreadId)
+}
+
 export async function postMessage(db: D1Database, message: NewChatMessage): Promise<ChatMessage> {
 	const results = await db.batch<MessageRow>([
 		insertMessageStatement(db, message),
-		db
-			.prepare(
-				`UPDATE message_thread
-				 SET latest_message_id = MAX(
-				   COALESCE(latest_message_id, 0),
-				   COALESCE((SELECT MAX(chat_message_id) FROM message WHERE chat_thread_id = ?1), 0)
-				 )
-				 WHERE chat_thread_id = ?1`
-			)
-			.bind(message.chatThreadId),
+		latestPointerStatement(db, message.chatThreadId),
 	])
 	const row = results[0]?.results?.[0]
 	if (!row) throw new Error('failed to insert chat message')
 	return toMessage(row)
+}
+
+/**
+ * {@link postMessage} with the membership gate folded into the insert, for
+ * the send route: the sender must hold a `thread_member` row or nothing is
+ * stored and null comes back (the route answers 404, indistinguishable from
+ * a thread that does not exist). The gate used to be its own serial D1
+ * round-trip in front of the insert on every send; as an EXISTS arm of the
+ * INSERT…SELECT it costs no extra trip and cannot race a concurrent
+ * removal. The latest-pointer arm still runs on a refused send, where it
+ * recomputes the same MAX it already held — a no-op write on a path that
+ * only a non-member probing thread ids ever takes.
+ */
+export async function postMessageIfMember(
+	db: D1Database,
+	message: NewChatMessage
+): Promise<ChatMessage | null> {
+	const results = await db.batch<MessageRow>([
+		db
+			.prepare(
+				`INSERT INTO message (chat_thread_id, sender_player_id, time_sent, contents, moderation_state)
+				 SELECT ?1, ?2, ?3, ?4, ?5
+				 WHERE EXISTS (
+				   SELECT 1 FROM thread_member WHERE chat_thread_id = ?1 AND player_id = ?2
+				 )
+				 RETURNING *`
+			)
+			.bind(
+				message.chatThreadId,
+				message.senderPlayerId,
+				message.timeSent ?? new Date().toISOString(),
+				message.contents,
+				message.moderationState ?? 0
+			),
+		latestPointerStatement(db, message.chatThreadId),
+	])
+	const row = results[0]?.results?.[0]
+	return row ? toMessage(row) : null
 }
 
 /**

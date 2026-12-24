@@ -7639,16 +7639,14 @@ describe('relationships', () => {
 	test('a flag change pushes a RelationshipChanged notification with the relationship', async () => {
 		// The relationship detail now rides a hub notification instead of the response.
 		// The notify DO is stubbed to record its last notifyPlayer call (see vitest.config).
+		await resetNotifications()
 		await ackFlag('/api/relationships/v1/favorite', '750', 751)
-		const res = await env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').fetch('http://do/last')
-		const last = (await res.json()) as {
-			playerId: number
-			notificationType: number
-			data: { PlayerID: number; Favorited: number; RelationshipType: number }
-		}
-		expect(last.playerId).toBe(750) // sent to the caller
-		expect(last.notificationType).toBe(1) // NotificationType.RelationshipChanged
-		expect(last.data).toMatchObject({ PlayerID: 751, Favorited: 1, RelationshipType: 0 })
+		const sent = await sentNotifications()
+		const changed = sent.find((n) => n.notificationType === 1)
+		expect(changed?.playerId).toBe(750) // sent to the caller
+		expect(changed?.data).toMatchObject({ PlayerID: 751, Favorited: 1, RelationshipType: 0 })
+		// Plus RelationshipsInvalid (50) so the open page redraws in place.
+		expect(sent).toContainEqual(expect.objectContaining({ playerId: 750, notificationType: 50 }))
 	})
 
 	test('sendfriendrequest notifies both players with their own projection', async () => {
@@ -7659,7 +7657,7 @@ describe('relationships', () => {
 		// type: the sender Sent (1), the recipient Received (2). The target ALSO gets the
 		// request itself as a FriendInvite (4) message — that is what the client shows.
 		const sent = await sentNotifications()
-		expect(sent).toHaveLength(3)
+		expect(sent).toHaveLength(5)
 		expect(sent.slice(0, 2)).toEqual([
 			{
 				playerId: 770,
@@ -7672,12 +7670,12 @@ describe('relationships', () => {
 				data: { PlayerID: 770, RelationshipType: 2, Favorited: 0, Ignored: 0, Muted: 0 },
 			},
 		])
-		expect(sent[2]?.playerId).toBe(771)
-		expect(sent[2]?.notificationType).toBe(2) // NotificationType.MessageReceived
-		expect(sent[2]?.data).toMatchObject({ FromPlayerId: 770, ToPlayerId: 771, Type: 4, Data: null })
+		expect(sent[4]?.playerId).toBe(771)
+		expect(sent[4]?.notificationType).toBe(2) // NotificationType.MessageReceived
+		expect(sent[4]?.data).toMatchObject({ FromPlayerId: 770, ToPlayerId: 771, Type: 4, Data: null })
 
 		// The message is stored under the same id, so an offline target finds it on login.
-		const frameId = (sent[2]?.data as unknown as { Id: number }).Id
+		const frameId = (sent[4]?.data as unknown as { Id: number }).Id
 		expect(frameId).toBeGreaterThan(0)
 		const inbox = (await (
 			await exports.default.fetch(`${ORIGIN}/api/messages/v2/get`, { headers: await bearer('771') })
@@ -7695,11 +7693,11 @@ describe('relationships', () => {
 		// (772) is told their request was accepted rather than asked anything.
 		await mutate('/api/relationships/v2/sendfriendrequest', '773', 772)
 		const sent = await sentNotifications()
-		expect(sent).toHaveLength(3)
+		expect(sent).toHaveLength(5)
 		expect(sent.slice(0, 2).every((n) => n.notificationType === 1)).toBe(true)
-		expect(sent[2]?.playerId).toBe(772)
-		expect(sent[2]?.notificationType).toBe(2) // NotificationType.MessageReceived
-		expect(sent[2]?.data).toMatchObject({ FromPlayerId: 773, ToPlayerId: 772, Type: 40 })
+		expect(sent[4]?.playerId).toBe(772)
+		expect(sent[4]?.notificationType).toBe(2) // NotificationType.MessageReceived
+		expect(sent[4]?.data).toMatchObject({ FromPlayerId: 773, ToPlayerId: 772, Type: 40 })
 	})
 
 	test('accepting notifies both players as Friend', async () => {
@@ -7708,11 +7706,11 @@ describe('relationships', () => {
 		await mutate('/api/relationships/v2/acceptfriendrequest', '781', 780)
 
 		const all = await sentNotifications()
-		expect(all).toHaveLength(3)
+		expect(all).toHaveLength(5)
 		// The requester also gets the acceptance as a FriendRequestAccepted (40) message.
-		expect(all[2]?.playerId).toBe(780)
-		expect(all[2]?.notificationType).toBe(2) // NotificationType.MessageReceived
-		expect(all[2]?.data).toMatchObject({ FromPlayerId: 781, ToPlayerId: 780, Type: 40, Data: null })
+		expect(all[4]?.playerId).toBe(780)
+		expect(all[4]?.notificationType).toBe(2) // NotificationType.MessageReceived
+		expect(all[4]?.data).toMatchObject({ FromPlayerId: 781, ToPlayerId: 780, Type: 40, Data: null })
 		const sent = all.slice(0, 2)
 		// Friend (3) is symmetric, so both sides see the same type, each pointing at the other.
 		expect(sent).toEqual(
@@ -7735,9 +7733,11 @@ describe('relationships', () => {
 		await mutate('/api/relationships/v2/removefriend', '790', 791)
 
 		const sent = await sentNotifications()
-		expect(sent).toHaveLength(2)
-		expect(sent.map((n) => n.playerId).sort((a, b) => a - b)).toEqual([790, 791])
-		for (const n of sent) expect(n.data.RelationshipType).toBe(0)
+		expect(sent).toHaveLength(4)
+		const changed = sent.filter((n) => n.notificationType === 1)
+		expect(changed.map((n) => n.playerId).sort((a, b) => a - b)).toEqual([790, 791])
+		for (const n of changed) expect(n.data.RelationshipType).toBe(0)
+		expect(sent.filter((n) => n.notificationType === 50)).toHaveLength(2)
 	})
 
 	test('a no-op friend request notifies nobody', async () => {
@@ -7760,10 +7760,10 @@ describe('relationships', () => {
 		await mutate('/api/relationships/v2/sendfriendrequest', '821', 820)
 
 		const sent = await sentNotifications()
-		expect(sent).toHaveLength(3)
+		expect(sent).toHaveLength(5)
 		for (const n of sent.slice(0, 2)) expect(n.data.RelationshipType).toBe(3)
 		// ...and 820, whose request this crossed, is told it was accepted.
-		expect(sent[2]).toMatchObject({ playerId: 820, notificationType: 2, data: { Type: 40 } })
+		expect(sent[4]).toMatchObject({ playerId: 820, notificationType: 2, data: { Type: 40 } })
 	})
 })
 

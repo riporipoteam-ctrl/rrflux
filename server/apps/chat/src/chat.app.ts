@@ -50,6 +50,7 @@ import {
 	leftChatContents,
 	markThreadRead,
 	postMessage,
+	postMessageIfMember,
 	removeThreadMember,
 	setThreadFavorited,
 	setThreadName,
@@ -472,21 +473,28 @@ async function sendToThread(c: Context<App>) {
 	if (id === null) return c.body(null, 401)
 
 	const chatThreadId = Number.parseInt(c.req.param('id') ?? '', 10)
-	if (!(await isThreadMember(c.env.DB, chatThreadId, id))) return c.notFound()
 
 	// Stored as sent but for the profanity mask: the envelope carries its own Type/Version
 	// and may hold fields we know nothing about (the client sends Version 2 with a `<=>`
 	// prefix in Data, and a `Blocks` array alongside it), so `censorContents` rewrites the
 	// player's `Data` and nothing else.
 	const contents = (await formField(c, 'messageContents'))?.trim()
-	const posted =
-		contents === undefined || contents === ''
-			? null
-			: await postMessage(c.env.DB, {
-					chatThreadId,
-					senderPlayerId: id,
-					contents: censorContents(contents),
-				})
+	// The membership gate rides inside the insert (postMessageIfMember): a
+	// non-member stores nothing and gets the same 404 as a missing thread,
+	// without a serial membership round-trip in front of every send. A blank
+	// send stores nothing either way, so it still checks membership plainly
+	// before answering with the thread.
+	let posted: ChatMessage | null = null
+	if (contents === undefined || contents === '') {
+		if (!(await isThreadMember(c.env.DB, chatThreadId, id))) return c.notFound()
+	} else {
+		posted = await postMessageIfMember(c.env.DB, {
+			chatThreadId,
+			senderPlayerId: id,
+			contents: censorContents(contents),
+		})
+		if (posted === null) return c.notFound()
+	}
 	// Sending is reading: the reference answers with `lastReadMessageId` already at the
 	// message just posted, so the sender's own thread doesn't come back unread. The mark
 	// and the thread re-read are independent round-trips — run them together (the mark

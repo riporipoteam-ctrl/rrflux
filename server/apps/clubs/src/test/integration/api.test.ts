@@ -112,7 +112,20 @@ describe('clubs endpoints', () => {
 	test('GET /subscription/details/:accountId returns simulated details', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/subscription/details/2`)
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ accountId: 2, clubId: 2, subscriberCount: 0, isSubscribed: false })
+		expect(res.headers.get('Cache-Control')).toContain('no-store')
+		expect(await res.json()).toEqual({
+			accountId: 2,
+			clubId: 2,
+			subscriberCount: 0,
+			isSubscribed: false,
+			AccountId: 2,
+			ClubId: 2,
+			SubscriberCount: 0,
+			IsSubscribed: false,
+			MembershipType: 0,
+			MyMembershipType: 0,
+			IsCreator: false,
+		})
 	})
 
 	test('GET /subscription/subscriberCount/:id returns 0', async () => {
@@ -155,6 +168,20 @@ describe('clubs endpoints', () => {
 		expect(selfUpdates.length).toBeGreaterThan(0)
 		expect(selfUpdates.map((n) => n.playerId)).toContain(42)
 		expect(selfUpdates.map((n) => (n.data as { username?: string }).username)).toContain('Player42')
+
+		// And the exact subscription-state channels the client dispatches on, so the
+		// button flips in place instead of after leaving/re-entering the profile.
+		const creatorUpdates = sent.filter((n) => n.notificationType === 'CreatorClubSubscriptionUpdate')
+		expect(creatorUpdates).toContainEqual(
+			expect.objectContaining({
+				playerId: 42,
+				data: { CreatorAccountId: 9100, ClubId: 9100, MembershipType: 10 },
+			})
+		)
+		const membershipUpdates = sent.filter((n) => n.notificationType === 'ClubMembershipUpdate')
+		expect(membershipUpdates).toContainEqual(
+			expect.objectContaining({ playerId: 42, data: { ClubId: 9100, MembershipType: 10 } })
+		)
 	})
 
 	test('DELETE /subscription/:id unsubscribes, drops the count, and pushes an AccountUpdate', async () => {

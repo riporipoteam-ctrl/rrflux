@@ -29,6 +29,7 @@ import {
 	withDefaultCors,
 	withNotFound,
 	withOnError,
+	withPublicEdgeCache,
 } from '@repo/hono-helpers'
 import { mintServiceToken, validateAndGetAccountId } from '@repo/jwt'
 
@@ -721,7 +722,7 @@ async function publicProfile(c: Context<App>, accountId: number, stored?: Accoun
 	})
 }
 
-const app = new Hono<App>()
+const app: Hono<App> = new Hono<App>()
 	.use(
 		'*',
 		// middleware
@@ -739,6 +740,18 @@ const app = new Hono<App>()
 	// cookie: a hostile page can't read another origin's stored token, so there is no
 	// ambient credential for `*` to expose. Do not add cookie auth without narrowing it.
 	.use('*', withDefaultCors())
+
+	// Public profile/search/stats reads declare Cache-Control: public, but a
+	// Worker response is not shared-cached unless the worker uses the Cache
+	// API — without this every profile open rebuilt the answer from D1.
+	// Shared key + background refresh at the declared lifetime; private and
+	// no-store responses (self/bulk/session routes) are never stored.
+	.use(
+		'*',
+		withPublicEdgeCache({
+			fetchSelf: (request, env, ctx) => app.fetch(request, env as never, ctx as never),
+		})
+	)
 
 	.onError(withOnError())
 	.notFound(withNotFound())
