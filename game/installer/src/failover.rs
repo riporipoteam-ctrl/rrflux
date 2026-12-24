@@ -2,12 +2,15 @@
 //!
 //! Mirror of `client/failover/failover.mjs`; see
 //! `docs/cmo-failover-client.md` for the full contract. In short:
-//! - Inert by default: no CMO base configured => Cloudflare only, no health
-//!   probe, behaviour identical to before this module existed.
-//! - The primary is operator-configured only (`FLUXREC_CMO_API_BASE`, runtime
-//!   env or baked at build time like `FLUXREC_NS_HOST`), never taken from a
-//!   server response or user input. There is deliberately no baked-in CMO
-//!   hostname: none is proven live yet (vm-server/PUBLIC-ROUTE.md).
+//! - Active by default since launcher v1.1.86: the proven-live CMO host
+//!   below is the baked-in primary for the player count. An operator
+//!   override (`FLUXREC_CMO_API_BASE`, runtime env first, then baked at
+//!   build time like `FLUXREC_NS_HOST`) still wins; the primary is never
+//!   taken from a server response or user input.
+//! - An explicitly set but invalid override fails closed to Cloudflare-only
+//!   (it never silently falls through to the baked host the operator was
+//!   trying to replace), and `off`/`none`/`disabled` disables the primary
+//!   outright — the no-update rollback switch.
 //! - Only read-only hot paths use it here (player count). Game discovery
 //!   (`ApiHost` in 2026patch.ini) and auth stay on Cloudflare, which remains
 //!   the DB-of-record — failover can never split or reset accounts, and
@@ -19,16 +22,38 @@ use std::time::Duration;
 
 pub(crate) const CF_PLAYER_COUNT_URL: &str =
     "https://www.ripo-ripoteam.workers.dev/server-status";
+/// Baked-in CMO primary (v1.1.86). Live vm-server on CMO Studio; used for
+/// the read-only player count only until replication/parity is proven.
+pub(crate) const DEFAULT_CMO_API_BASE: &str = "https://vm-server.madebycmo.com";
 const HEALTH_TIMEOUT: Duration = Duration::from_millis(2500);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(8);
 
-/// Operator-configured CMO base, if any and if valid.
-pub(crate) fn configured_primary() -> Option<String> {
-    let raw = std::env::var("FLUXREC_CMO_API_BASE")
-        .ok()
-        .filter(|v| !v.trim().is_empty())
-        .or_else(|| option_env!("FLUXREC_CMO_API_BASE").map(str::to_string))?;
-    normalize_base(&raw)
+/// Resolved CMO primary: runtime override, then build-time override, then
+/// the baked default. `None` means Cloudflare-only (explicitly disabled or
+/// an invalid override — see `resolve_primary`).
+pub(crate) fn resolved_primary() -> Option<String> {
+    resolve_primary(
+        std::env::var("FLUXREC_CMO_API_BASE").ok().as_deref(),
+        option_env!("FLUXREC_CMO_API_BASE"),
+    )
+}
+
+/// Pure resolution, split out for tests. Empty/whitespace counts as unset
+/// and falls through; the first non-empty override decides on its own:
+/// `off`/`none`/`disabled` (any case) disables the primary, a valid origin
+/// wins, and an invalid value fails closed to `None` instead of silently
+/// using the next host in the chain.
+fn resolve_primary(runtime: Option<&str>, build: Option<&str>) -> Option<String> {
+    for candidate in [runtime, build] {
+        let Some(raw) = candidate.map(str::trim).filter(|v| !v.is_empty()) else {
+            continue;
+        };
+        if matches!(raw.to_ascii_lowercase().as_str(), "off" | "none" | "disabled") {
+            return None;
+        }
+        return normalize_base(raw);
+    }
+    Some(DEFAULT_CMO_API_BASE.to_string())
 }
 
 /// Normalise an operator-configured base to an origin, or `None` if unsafe.
@@ -153,6 +178,46 @@ mod tests {
             "https://www.ripo-ripoteam.workers.dev",
         ] {
             assert_eq!(normalize_base(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn resolve_primary_defaults_to_baked_cmo_and_override_wins() {
+        // Nothing configured: baked CMO primary is active (v1.1.86).
+        assert_eq!(resolve_primary(None, None).as_deref(), Some(DEFAULT_CMO_API_BASE));
+        assert_eq!(
+            resolve_primary(Some("  "), Some("")).as_deref(),
+            Some(DEFAULT_CMO_API_BASE)
+        );
+        assert_eq!(normalize_base(DEFAULT_CMO_API_BASE).as_deref(), Some(DEFAULT_CMO_API_BASE));
+        // Runtime override beats build-time, which beats the default.
+        assert_eq!(
+            resolve_primary(
+                Some("https://runtime.example.com/"),
+                Some("https://build.example.com")
+            )
+            .as_deref(),
+            Some("https://runtime.example.com")
+        );
+        assert_eq!(
+            resolve_primary(None, Some("https://build.example.com")).as_deref(),
+            Some("https://build.example.com")
+        );
+    }
+
+    #[test]
+    fn resolve_primary_invalid_or_disabled_override_fails_closed() {
+        // Invalid override: Cloudflare-only, never the baked/next host.
+        assert_eq!(resolve_primary(Some("http://evil.example.com"), None), None);
+        assert_eq!(
+            resolve_primary(Some("not a url"), Some("https://build.example.com")),
+            None
+        );
+        assert_eq!(resolve_primary(None, Some("https://host.example.com/path")), None);
+        // Explicit disable is the rollback switch, at either level.
+        for off in ["off", "OFF", "none", "disabled"] {
+            assert_eq!(resolve_primary(Some(off), None), None, "{off}");
+            assert_eq!(resolve_primary(None, Some(off)), None, "{off}");
         }
     }
 

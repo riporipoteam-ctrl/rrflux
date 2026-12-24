@@ -360,8 +360,8 @@ fn persist_install_dir(dir: &Path) -> Result<(), String> {
 }
 
 /// Fetch the live player count (fail-soft: None on any error).
-/// CMO primary when configured and healthy, silent Cloudflare fallback
-/// otherwise; with no CMO base configured this is the old CF-only call.
+/// CMO primary (baked default, operator-overridable) when healthy, silent
+/// Cloudflare fallback otherwise.
 /// See `failover.rs` / `docs/cmo-failover-client.md`.
 fn fetch_player_count() -> Option<u32> {
     let rt = tokio::runtime::Builder::new_current_thread()
@@ -373,7 +373,7 @@ fn fetch_player_count() -> Option<u32> {
             .timeout(Duration::from_secs(8))
             .build()
             .ok()?;
-        let primary = crate::failover::configured_primary();
+        let primary = crate::failover::resolved_primary();
         crate::failover::fetch_player_count(
             &client,
             primary.as_deref(),

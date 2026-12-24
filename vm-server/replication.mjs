@@ -30,6 +30,20 @@
 // replicated row carries replication_id = "<origin>:<localId>" and all
 // cross-references in payloads use replication ids. REPL_ORIGIN must be
 // set once per deployment and never changed.
+//
+// Seeded identity adoption: sync.mjs seeds this DB from a CF D1 export
+// preserving CF numeric ids verbatim, but backfillIds() then scopes those
+// rows as "<localOrigin>:<id>" (e.g. vm:5) while CF backfill emits
+// "cf:5" for the same account/room/thread/message. Without adoption the
+// account event conflicts on username forever (deferring every room/chat
+// event that references it) and rooms/threads/messages duplicate. So an
+// inbound event may ADOPT a seeded row: same numeric id plus corroborating
+// fields (see canAdopt* below) rewrites replication_id to the remote id in
+// place — local id, pass_hash, visits and all local references survive,
+// pending outbox/entity-version/settings references are remapped, and no
+// duplicate row is created. A same-id row WITHOUT corroboration (a native
+// row that merely collided with a post-seed peer id) is never adopted:
+// accounts stay `conflict`, other entities insert as distinct rows.
 import crypto from 'node:crypto';
 
 export const REPLICATED_ENTITIES = {
@@ -45,7 +59,14 @@ export const REPLICATED_ENTITIES = {
 const APPEND_ONLY = new Set(['chat_message']);
 export const NO_LOGIN_HASH = '!replicated-no-login';
 
-export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm' } = {}) {
+export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm',
+  // Presence only, never the value: health must not claim replication is
+  // proven while the apply/outbox endpoints are disabled (503).
+  tokenConfigured = !!process.env.REPL_TOKEN,
+  // A relay pass is ~15s; 15min without any inbound event means the relay
+  // is stopped/stuck or the peer is silent — either way not proven live.
+  healthyStaleMs = Math.max(1000, +process.env.REPL_HEALTH_STALE_MS || 15 * 60_000),
+} = {}) {
   if (!/^[A-Za-z0-9_-]{1,32}$/.test(origin)) throw new Error(`bad REPL_ORIGIN: ${origin}`);
 
   // ---- schema (idempotent; safe on existing DBs) ----
@@ -105,6 +126,84 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
   function backfillIds() {
     tx(() => { for (const t of ['accounts', 'rooms', 'chat_threads', 'chat_messages'])
       db.prepare(`UPDATE ${t} SET replication_id=? || ':' || id WHERE replication_id IS NULL`).run(origin); });
+  }
+
+  // ---- seeded identity adoption (see header) ----
+  // "<origin>:<numericId>" -> numericId, else null. Only ids scoped to the
+  // event's own origin can adopt: the numeric part is the peer's local id,
+  // which sync.mjs preserved verbatim when seeding.
+  const remoteNumericId = (rid, evOrigin) => {
+    if (typeof rid !== 'string') return null;
+    const m = /^([A-Za-z0-9_-]{1,32}):(\d{1,15})$/.exec(rid);
+    return m && m[1] === evOrigin ? Number(m[2]) : null;
+  };
+  // Any-origin "<x>:<numericId>" -> numericId (payload cross-references).
+  const numericIdOf = rid => {
+    const m = typeof rid === 'string' && /^[A-Za-z0-9_-]{1,32}:(\d{1,15})$/.exec(rid);
+    return m ? Number(m[1]) : null;
+  };
+  // Adoptable rows are seeded/pre-replication rows: no id yet, or scoped to
+  // OUR origin at their own local id. Never steal a row already claimed by
+  // a peer origin.
+  const isLocalRid = row => !row.replication_id || row.replication_id === `${origin}:${row.id}`;
+  const seededRow = (table, numericId) => {
+    if (!Number.isInteger(numericId)) return null;
+    const row = db.prepare(`SELECT * FROM ${table} WHERE id=?`).get(numericId);
+    return row && isLocalRid(row) ? row : null;
+  };
+  // CF payload createdAt is epoch-ms truncated to whole seconds
+  // (strftime('%s', ...) * 1000); seeded created_at keeps full ms.
+  const sameSecond = (a, b) => +a > 0 && +b > 0 &&
+    Math.floor(+a / 1000) === Math.floor(+b / 1000);
+  const lowerEq = (a, b) => typeof a === 'string' && typeof b === 'string' &&
+    a.toLowerCase() === b.toLowerCase();
+
+  // Rewrite every bookkeeping reference oldRid -> newRid so future local
+  // writes, pending (undelivered) outbox events and LWW state all speak
+  // the adopted identity. Delivered outbox rows are history: untouched.
+  // Idempotency keys are opaque and stay as issued.
+  function remapIdentity(oldRid, newRid) {
+    if (!oldRid || oldRid === newRid) return;
+    const swapSegs = id => id.split('|').map(s => s === oldRid ? newRid : s).join('|');
+    const segMatch = col => `(${col}=? OR substr(${col},1,length(?)+1)=?||'|' ` +
+      `OR substr(${col},-length(?)-1)='|'||?)`;
+    const segArgs = [oldRid, oldRid, oldRid, oldRid, oldRid];
+    for (const r of db.prepare(
+      `SELECT * FROM entity_versions WHERE ${segMatch('entity_id')}`).all(...segArgs)) {
+      const nid = swapSegs(r.entity_id);
+      const target = db.prepare(
+        'SELECT version, origin FROM entity_versions WHERE entity=? AND entity_id=?')
+        .get(r.entity, nid);
+      db.prepare('DELETE FROM entity_versions WHERE entity=? AND entity_id=?')
+        .run(r.entity, r.entity_id);
+      if (!target || cmpVersion(r.version, r.origin, target.version, target.origin) > 0)
+        setEntityVersion(r.entity, nid, r.version, r.origin, r.deleted);
+    }
+    for (const r of db.prepare(
+      'SELECT * FROM replicated_settings WHERE account_replication_id=?').all(oldRid)) {
+      const target = db.prepare(`SELECT version, origin FROM replicated_settings
+        WHERE account_replication_id=? AND key=?`).get(newRid, r.key);
+      db.prepare('DELETE FROM replicated_settings WHERE account_replication_id=? AND key=?')
+        .run(oldRid, r.key);
+      if (!target || cmpVersion(r.version, r.origin, target.version, target.origin) > 0)
+        db.prepare(`INSERT INTO replicated_settings VALUES(?,?,?,?,?)
+          ON CONFLICT(account_replication_id,key) DO UPDATE SET value=excluded.value,
+          version=excluded.version, origin=excluded.origin`)
+          .run(newRid, r.key, r.value, r.version, r.origin);
+    }
+    for (const r of db.prepare(
+      `SELECT id, entity_id FROM outbox WHERE delivered_at IS NULL AND ${segMatch('entity_id')}`)
+      .all(...segArgs))
+      db.prepare('UPDATE outbox SET entity_id=? WHERE id=?').run(swapSegs(r.entity_id), r.id);
+    // Payload cross-references are exact JSON string values.
+    db.prepare(`UPDATE outbox SET payload=replace(payload,?,?)
+      WHERE delivered_at IS NULL AND instr(payload,?)>0`)
+      .run(JSON.stringify(oldRid), JSON.stringify(newRid), JSON.stringify(oldRid));
+  }
+  function adoptRow(table, row, newRid) {
+    db.prepare(`UPDATE ${table} SET replication_id=? WHERE id=?`).run(newRid, row.id);
+    remapIdentity(row.replication_id, newRid);
+    return { ...row, replication_id: newRid };
   }
 
   function setEntityVersion(entity, entityId, version, evOrigin, deleted = 0) {
@@ -217,7 +316,9 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
         return { idempotencyKey: key, status: 'duplicate' };
       const record = result => db.prepare('INSERT INTO applied_events VALUES(?,?,?,?,?,?,?)')
         .run(key, ev.entity, ev.entityId, ev.version, ev.origin, result, Date.now());
-      const done = status => { record(status); return { idempotencyKey: key, status }; };
+      let adopted = null; // set when this event adopted a seeded row
+      const done = status => { record(status);
+        return { idempotencyKey: key, status, ...(adopted ? { adopted } : {}) }; };
       const retry = (status, reason) => ({ idempotencyKey: key, status, reason });
 
       if (!APPEND_ONLY.has(ev.entity)) {
@@ -231,20 +332,40 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
       let result;
       switch (ev.entity) {
         case 'account': {
-          const existing = rowByRepl('accounts', ev.entityId);
-          if (existing) { // profile LWW; username + credentials immutable here
-            db.prepare('UPDATE accounts SET display_name=?, email=? WHERE id=?')
-              .run(str(p.displayName, 32) || existing.display_name,
-                   str(p.email, 254) || existing.email, existing.id);
-          } else {
+          let existing = rowByRepl('accounts', ev.entityId);
+          if (!existing) {
             const username = str(p.username, 20);
             if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return bad('bad_username');
-            if (db.prepare('SELECT 1 FROM accounts WHERE username=?').get(username))
-              return retry('conflict', 'username_taken_by_other_account');
-            db.prepare(`INSERT INTO accounts(username,display_name,email,pass_hash,created_at,replication_id)
-              VALUES(?,?,?,?,?,?)`).run(username, str(p.displayName, 32) || username,
-              str(p.email, 254), NO_LOGIN_HASH, +p.createdAt || Date.now(), ev.entityId);
+            const clash = db.prepare('SELECT * FROM accounts WHERE username=?').get(username);
+            if (clash) {
+              // Seeded-row adoption: same username held by a local-scoped
+              // row, corroborated by the preserved numeric id and/or
+              // email+createdAt. Anything weaker is a genuine two-person
+              // username clash and stays a retryable conflict.
+              const email = str(p.email, 254);
+              const emailMatch = !!email && lowerEq(clash.email, email);
+              const createdMatch = sameSecond(clash.created_at, p.createdAt);
+              const idMatch = remoteNumericId(ev.entityId, ev.origin) === clash.id;
+              const adoptable = isLocalRid(clash) && lowerEq(clash.username, username) &&
+                ((idMatch && (emailMatch || createdMatch || (!clash.email && !email))) ||
+                 (emailMatch && createdMatch));
+              if (!adoptable)
+                return retry('conflict', 'username_taken_by_other_account');
+              existing = adoptRow('accounts', clash, ev.entityId);
+              adopted = ev.entityId;
+            } else {
+              db.prepare(`INSERT INTO accounts(username,display_name,email,pass_hash,created_at,replication_id)
+                VALUES(?,?,?,?,?,?)`).run(username, str(p.displayName, 32) || username,
+                str(p.email, 254), NO_LOGIN_HASH, +p.createdAt || Date.now(), ev.entityId);
+              break;
+            }
           }
+          // Profile LWW (incl. just-adopted seeded row); username, local
+          // id and pass_hash are immutable here — adoption never resets
+          // credentials or duplicates the account.
+          db.prepare('UPDATE accounts SET display_name=?, email=? WHERE id=?')
+            .run(str(p.displayName, 32) || existing.display_name,
+                 str(p.email, 254) || existing.email, existing.id);
           break; }
         case 'settings': {
           if (!rowByRepl('accounts', p.accountReplicationId)) return retry('deferred', 'account_missing');
@@ -255,16 +376,38 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
                  ev.version, ev.origin);
           break; }
         case 'room': {
+          // Resolve the creator before mutating anything: a deferred
+          // event must leave no state behind (adoption included).
           let creatorId = 0;
           if (p.creatorReplicationId) {
             const c = rowByRepl('accounts', p.creatorReplicationId);
             if (!c) return retry('deferred', 'creator_missing');
             creatorId = c.id; }
-          const existing = rowByRepl('rooms', ev.entityId);
+          let existing = rowByRepl('rooms', ev.entityId);
+          if (!existing) {
+            // Seeded-row adoption: preserved numeric id + same creator
+            // (immutable) + name or createdAt corroboration. A native
+            // room that merely collided on id fails this and inserts as
+            // a distinct row below.
+            const cand = seededRow('rooms', remoteNumericId(ev.entityId, ev.origin));
+            const creatorNumeric = p.creatorReplicationId
+              ? numericIdOf(p.creatorReplicationId) : null;
+            const creatorMatch = cand && (p.creatorReplicationId
+              ? creatorNumeric !== null && cand.creator_id === creatorNumeric
+              : cand.creator_id <= 1);
+            if (cand && creatorMatch &&
+                (cand.name === str(p.name, 64) || sameSecond(cand.created_at, p.createdAt)) &&
+                // System-creator rooms need both signals: creator is weak.
+                (p.creatorReplicationId || (cand.name === str(p.name, 64) &&
+                  sameSecond(cand.created_at, p.createdAt)))) {
+              existing = adoptRow('rooms', cand, ev.entityId);
+              adopted = ev.entityId;
+            }
+          }
           if (existing) db.prepare(`UPDATE rooms SET name=?, description=?, accessibility=?, image_name=? WHERE id=?`)
             .run(str(p.name, 64) || existing.name, str(p.description, 2000),
                  [0, 1, 2].includes(+p.accessibility) ? +p.accessibility : existing.accessibility,
-                 str(p.imageName, 256), existing.id); // visits preserved
+                 str(p.imageName, 256), existing.id); // visits + local id preserved
           else db.prepare(`INSERT INTO rooms(name,description,creator_id,accessibility,image_name,created_at,replication_id)
             VALUES(?,?,?,?,?,?,?)`).run(str(p.name, 64) || 'Room', str(p.description, 2000), creatorId,
             [0, 1, 2].includes(+p.accessibility) ? +p.accessibility : 1,
@@ -279,14 +422,46 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
           else return bad('present_must_be_boolean');
           break; }
         case 'chat_thread': {
-          const memberIds = [];
-          for (const rid of Array.isArray(p.memberReplicationIds) ? p.memberReplicationIds.slice(0, 100) : []) {
-            const a = rowByRepl('accounts', rid);
-            if (!a) return retry('deferred', 'member_missing');
-            memberIds.push(a.id); }
-          const creator = p.createdByReplicationId ? rowByRepl('accounts', p.createdByReplicationId) : null;
-          if (p.createdByReplicationId && !creator) return retry('deferred', 'creator_missing');
           let thread = rowByRepl('chat_threads', ev.entityId);
+          // Seeded-row candidate (preserved numeric id, local-scoped).
+          // Its current members are local ids = the peer's numeric ids,
+          // so member references resolve against them even before those
+          // accounts' own adoption events land.
+          const cand = !thread && seededRow('chat_threads',
+            remoteNumericId(ev.entityId, ev.origin));
+          const candMembers = cand ? db.prepare(
+            'SELECT account_id FROM chat_members WHERE thread_id=?').all(cand.id)
+            .map(r => r.account_id) : [];
+          const memberRids = Array.isArray(p.memberReplicationIds)
+            ? p.memberReplicationIds.slice(0, 100) : [];
+          const memberIds = [];
+          for (const rid of memberRids) {
+            const a = rowByRepl('accounts', rid);
+            if (a) { memberIds.push(a.id); continue; }
+            const n = numericIdOf(rid);
+            if (cand && n !== null && candMembers.includes(n)) { memberIds.push(n); continue; }
+            return retry('deferred', 'member_missing'); }
+          let creator = p.createdByReplicationId ? rowByRepl('accounts', p.createdByReplicationId) : null;
+          if (p.createdByReplicationId && !creator) {
+            const n = numericIdOf(p.createdByReplicationId);
+            if (cand && n !== null && cand.created_by === n) creator = { id: n };
+            else return retry('deferred', 'creator_missing'); }
+          if (cand) {
+            // Corroborate before merging: at least two of member-set /
+            // createdAt / non-empty name must agree with the seeded row.
+            // A native thread that merely collided on id scores <2 and
+            // inserts as a distinct row below.
+            const memberNumerics = memberRids.map(numericIdOf);
+            const membersEqual = memberNumerics.length > 0 &&
+              memberNumerics.every(n => n !== null) &&
+              new Set(memberNumerics).size === new Set(candMembers).size &&
+              memberNumerics.every(n => candMembers.includes(n));
+            const score = (membersEqual ? 1 : 0) +
+              (sameSecond(cand.created_at, p.createdAt) ? 1 : 0) +
+              (str(p.name, 64) && cand.name === str(p.name, 64) ? 1 : 0);
+            if (score >= 2) { thread = adoptRow('chat_threads', cand, ev.entityId);
+              adopted = ev.entityId; }
+          }
           if (thread) db.prepare('UPDATE chat_threads SET name=? WHERE id=?').run(str(p.name, 64), thread.id);
           else { const info = db.prepare('INSERT INTO chat_threads(name,created_by,created_at,replication_id) VALUES(?,?,?,?)')
               .run(str(p.name, 64), creator?.id || memberIds[0] || 0, +p.createdAt || Date.now(), ev.entityId);
@@ -297,10 +472,23 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
           break; }
         case 'chat_message': {
           if (rowByRepl('chat_messages', ev.entityId)) return done('duplicate');
+          if (typeof p.body !== 'string' || !p.body) return bad('bad_body');
+          // Seeded-row adoption: preserved numeric id + same thread,
+          // author and body (messages are immutable). The seeded row
+          // already sits in the right thread under the right author, so
+          // this lands even before thread/account adoption events.
+          const cand = seededRow('chat_messages',
+            remoteNumericId(ev.entityId, ev.origin));
+          if (cand && cand.thread_id === numericIdOf(p.threadReplicationId) &&
+              cand.account_id === numericIdOf(p.accountReplicationId) &&
+              (cand.body === p.body || cand.body === p.body.slice(0, 4000))) {
+            adoptRow('chat_messages', cand, ev.entityId);
+            adopted = ev.entityId;
+            break;
+          }
           const t = rowByRepl('chat_threads', p.threadReplicationId);
           const a = rowByRepl('accounts', p.accountReplicationId);
           if (!t || !a) return retry('deferred', 'thread_or_account_missing');
-          if (typeof p.body !== 'string' || !p.body) return bad('bad_body');
           db.prepare('INSERT INTO chat_messages(thread_id,account_id,body,created_at,replication_id) VALUES(?,?,?,?,?)')
             .run(t.id, a.id, p.body.slice(0, 4000), +p.createdAt || Date.now(), ev.entityId);
           break; }
@@ -362,10 +550,51 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
   // Only delivered rows are pruned; undelivered events are never dropped.
   const pruneDelivered = beforeMs => db.prepare(
     'DELETE FROM outbox WHERE delivered_at IS NOT NULL AND delivered_at<?').run(beforeMs).changes;
-  const status = () => ({ origin, lamport: lamport(),
-    outboxPending: db.prepare('SELECT COUNT(*) n FROM outbox WHERE delivered_at IS NULL').get().n,
-    outboxDelivered: db.prepare('SELECT COUNT(*) n FROM outbox WHERE delivered_at IS NOT NULL').get().n,
-    appliedEvents: db.prepare('SELECT COUNT(*) n FROM applied_events').get().n });
+  // Health is proven, never assumed: a seeded snapshot (rows present,
+  // nothing ever applied) is NOT healthy. `healthy` requires the relay
+  // endpoints enabled (token configured), at least one inbound event
+  // actually applied, an empty outbox, and inbound contact within
+  // healthyStaleMs. Lag fields stay exposed so a momentarily-pending
+  // outbox or a quiet-but-drained peer is distinguishable from a stuck
+  // relay; `state`/`reasons` name exactly what is unproven.
+  function status({ now = Date.now() } = {}) {
+    const pending = db.prepare(`SELECT COUNT(*) n, MIN(created_at) oldest
+      FROM outbox WHERE delivered_at IS NULL`).get();
+    const delivered = db.prepare(`SELECT COUNT(*) n, MAX(delivered_at) last
+      FROM outbox WHERE delivered_at IS NOT NULL`).get();
+    const applied = db.prepare(`SELECT COUNT(*) n,
+      SUM(result='applied') ok, MAX(applied_at) last_event,
+      MAX(CASE WHEN result='applied' THEN applied_at END) last_applied
+      FROM applied_events`).get();
+    const lastEventAt = applied.last_event ?? null;
+    const lastEventAgeMs = lastEventAt === null ? null : Math.max(0, now - lastEventAt);
+    const reasons = [];
+    if (!tokenConfigured) reasons.push('replication_disabled_no_token');
+    if (!applied.ok) reasons.push('no_applied_events');
+    if (pending.n > 0) reasons.push('outbox_pending');
+    if (lastEventAgeMs === null || lastEventAgeMs > healthyStaleMs)
+      reasons.push('last_apply_stale');
+    const healthy = reasons.length === 0;
+    return { origin, lamport: lamport(),
+      enabled: !!tokenConfigured, tokenConfigured: !!tokenConfigured,
+      healthy, state: healthy ? 'healthy'
+        : !tokenConfigured ? 'disabled'
+        : !applied.ok ? 'unproven'
+        : pending.n > 0 ? 'lagging' : 'stale',
+      reasons,
+      outboxPending: pending.n,
+      outboxDelivered: delivered.n,
+      appliedEvents: applied.n,
+      appliedOk: applied.ok || 0,
+      inboundProven: !!applied.ok,
+      outboundProven: delivered.n > 0,
+      lastAppliedAt: applied.last_applied ?? null,
+      lastEventAt, lastEventAgeMs,
+      lastDeliveredAt: delivered.last ?? null,
+      oldestPendingAt: pending.oldest ?? null,
+      outboxLagMs: pending.n > 0 ? Math.max(0, now - pending.oldest) : 0,
+      healthyStaleMs };
+  }
 
   return { origin, tx, enqueue, applyEvent, applyEvents, pendingOutbox, ackOutbox,
     pruneDelivered, status, backfillIds, backfillSnapshot, replId, replOf,

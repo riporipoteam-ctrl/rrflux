@@ -6,6 +6,8 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { createReplication } from './replication.mjs';
 
 const PORT = 18798, BASE = `http://127.0.0.1:${PORT}`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'flux-repl-test-'));
@@ -42,6 +44,16 @@ test('replication endpoints require the env token', async () => {
     { headers: { authorization: 'Bearer wrong' } })).status, 401);
   const ok = await call('/replication/status', { headers: replAuth });
   assert.equal(ok.body.origin, 'vm');
+  // Token configured but nothing ever applied: NOT healthy (a seeded
+  // snapshot alone must never read as proven replication).
+  assert.equal(ok.body.tokenConfigured, true);
+  assert.equal(ok.body.healthy, false);
+  assert.equal(ok.body.state, 'unproven');
+  assert.ok(ok.body.reasons.includes('no_applied_events'));
+  assert.equal(ok.body.lastAppliedAt, null);
+  const h = await call('/health');
+  assert.equal(h.body.replication.healthy, false);
+  assert.equal(h.body.replication.state, 'unproven');
 });
 
 test('every durable write route enqueues; ephemeral/econ writes do not', async () => {
@@ -199,6 +211,165 @@ test('econ and unknown entities are rejected; batch continues; self-origin dropp
     ['rejected', 'rejected', 'rejected', 'rejected', 'duplicate', 'applied']);
   const wl = await call('/api/itemWishlists/v1/wishlist/me', { headers: auth() });
   assert.ok(wl.body.some(i => i.ItemId === 'gem'));
+});
+
+test('seeded identity adoption: cf:<id> adopts vm:<id> rows, no duplicates/resets', async () => {
+  // Simulate sync.mjs seeding from CF D1: CF numeric ids preserved,
+  // backfillIds scoped them vm:<id>, real pass_hash carried over.
+  const created = 1766000000123; // payload createdAt truncates to seconds
+  const seed = new DatabaseSync(DB);
+  seed.prepare(`INSERT INTO accounts(id,username,display_name,email,pass_hash,created_at,replication_id)
+    VALUES(5001,'SeededUser','Seeded','seeded@example.com','seeded-pass-hash',?,'vm:5001')`).run(created);
+  seed.prepare(`INSERT INTO rooms(id,name,description,creator_id,accessibility,visits,image_name,created_at,replication_id)
+    VALUES(5002,'SeededRoom','from cf',5001,1,777,'',?,'vm:5002')`).run(created);
+  seed.prepare(`INSERT INTO chat_threads(id,name,created_by,created_at,replication_id)
+    VALUES(5003,'seeded-thread',5001,?,'vm:5003')`).run(created);
+  seed.prepare('INSERT INTO chat_members VALUES(5003,5001)').run();
+  seed.prepare('INSERT INTO chat_members VALUES(5003,?)').run(accountId);
+  seed.prepare(`INSERT INTO chat_messages(id,thread_id,account_id,body,created_at,replication_id)
+    VALUES(5004,5003,5001,'seeded hello',?,'vm:5004')`).run(created);
+  seed.prepare('INSERT INTO room_favorites VALUES(5001,5002)').run();
+  // Uncorroborated same-id native row: must NOT be adopted.
+  seed.prepare(`INSERT INTO accounts(id,username,display_name,email,pass_hash,created_at,replication_id)
+    VALUES(5005,'NativeClash','Native','native@example.com','native-hash',?,'vm:5005')`).run(created);
+  seed.close();
+
+  const sec = Math.floor(created / 1000) * 1000;
+  const results = await apply([
+    ev('account', 'cf:5001', 'upsert', 800,
+      { username: 'SeededUser', displayName: 'Seeded CF', email: 'seeded@example.com', createdAt: sec }),
+    ev('room', 'cf:5002', 'upsert', 801,
+      { name: 'SeededRoom', description: 'from cf', creatorReplicationId: 'cf:5001',
+        accessibility: 1, imageName: '', createdAt: sec }),
+    ev('chat_thread', 'cf:5003', 'upsert', 802,
+      { name: 'seeded-thread', createdByReplicationId: 'cf:5001',
+        memberReplicationIds: ['cf:5001', `vm:${accountId}`], createdAt: sec }),
+    ev('chat_message', 'cf:5004', 'append', 803,
+      { threadReplicationId: 'cf:5003', accountReplicationId: 'cf:5001',
+        body: 'seeded hello', createdAt: sec }),
+    ev('room_favorite', 'cf:5001|cf:5002', 'set', 804,
+      { accountReplicationId: 'cf:5001', roomReplicationId: 'cf:5002', present: true }),
+    ev('settings', 'cf:5001|theme', 'set', 805,
+      { accountReplicationId: 'cf:5001', key: 'theme', value: 'dark' }),
+    ev('wishlist_item', 'cf:5001|ItemId:seedgem', 'set', 806,
+      { accountReplicationId: 'cf:5001', itemKey: 'ItemId:seedgem', present: true,
+        item: { ItemId: 'seedgem' } }),
+    // same numeric id + username, but email AND createdAt differ: conflict
+    ev('account', 'cf:5005', 'upsert', 807,
+      { username: 'NativeClash', displayName: 'Other', email: 'other@example.com',
+        createdAt: sec + 86_400_000 }),
+  ]);
+  assert.deepEqual(results.map(r => r.status),
+    ['applied', 'applied', 'applied', 'applied', 'applied', 'applied', 'applied', 'conflict']);
+  assert.deepEqual(results.slice(0, 4).map(r => r.adopted),
+    ['cf:5001', 'cf:5002', 'cf:5003', 'cf:5004']);
+
+  const check = new DatabaseSync(DB, { readOnly: true });
+  const acct = check.prepare('SELECT * FROM accounts WHERE username=?').all('SeededUser');
+  assert.equal(acct.length, 1, 'no duplicate account');
+  assert.equal(acct[0].id, 5001, 'local id preserved');
+  assert.equal(acct[0].replication_id, 'cf:5001');
+  assert.equal(acct[0].pass_hash, 'seeded-pass-hash', 'credentials never reset');
+  assert.equal(acct[0].display_name, 'Seeded CF');
+  const room = check.prepare('SELECT * FROM rooms WHERE id=5002').get();
+  assert.equal(room.replication_id, 'cf:5002');
+  assert.equal(room.visits, 777, 'visits preserved');
+  assert.equal(check.prepare("SELECT COUNT(*) n FROM rooms WHERE name='SeededRoom'").get().n, 1);
+  assert.equal(check.prepare('SELECT replication_id FROM chat_threads WHERE id=5003').get()
+    .replication_id, 'cf:5003');
+  assert.equal(check.prepare("SELECT COUNT(*) n FROM chat_messages WHERE body='seeded hello'").get().n, 1);
+  assert.equal(check.prepare('SELECT replication_id FROM chat_messages WHERE id=5004').get()
+    .replication_id, 'cf:5004');
+  const clash = check.prepare('SELECT * FROM accounts WHERE id=5005').get();
+  assert.equal(clash.replication_id, 'vm:5005', 'uncorroborated row not adopted');
+  assert.equal(clash.pass_hash, 'native-hash');
+  check.close();
+  // redelivery is duplicate, still one row
+  const [again] = await apply([ev('account', 'cf:5001', 'upsert', 800,
+    { username: 'SeededUser', displayName: 'Seeded CF', email: 'seeded@example.com', createdAt: sec })]);
+  assert.equal(again.status, 'duplicate');
+});
+
+test('health: healthy only after applied + outbox drained + recent contact', async () => {
+  const pending = await outbox();
+  if (pending.length) await post('/replication/outbox/ack', replAuth,
+    { ids: pending.map(e => e.id) });
+  // fresh inbound event = recent contact proof
+  const [r] = await apply([ev('account', 'cf:5001', 'upsert', 900,
+    { username: 'SeededUser', displayName: 'Seeded CF', email: 'seeded@example.com' })]);
+  assert.equal(r.status, 'applied');
+  const h = await call('/health');
+  assert.equal(h.body.replication.healthy, true);
+  assert.equal(h.body.replication.state, 'healthy');
+  assert.deepEqual(h.body.replication.reasons, []);
+  assert.equal(h.body.replication.outboxPending, 0);
+  assert.equal(h.body.replication.outboxLagMs, 0);
+  assert.ok(h.body.replication.appliedOk > 0);
+  assert.ok(h.body.replication.lastAppliedAt > Date.now() - 60_000);
+  assert.ok(h.body.replication.lastEventAgeMs < 60_000);
+});
+
+test('unit: health stale/disabled/lagging + pending refs remapped on adoption', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+      display_name TEXT NOT NULL, email TEXT NOT NULL COLLATE NOCASE, pass_hash TEXT NOT NULL, created_at INTEGER NOT NULL);
+    CREATE TABLE rooms(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT DEFAULT '',
+      creator_id INTEGER NOT NULL, accessibility INTEGER DEFAULT 1, visits INTEGER DEFAULT 0,
+      image_name TEXT DEFAULT '', created_at INTEGER NOT NULL);
+    CREATE TABLE room_favorites(account_id INTEGER NOT NULL, room_id INTEGER NOT NULL, PRIMARY KEY(account_id, room_id));
+    CREATE TABLE chat_threads(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT DEFAULT '', created_by INTEGER NOT NULL, created_at INTEGER NOT NULL);
+    CREATE TABLE chat_members(thread_id INTEGER NOT NULL, account_id INTEGER NOT NULL, PRIMARY KEY(thread_id, account_id));
+    CREATE TABLE chat_messages(id INTEGER PRIMARY KEY AUTOINCREMENT, thread_id INTEGER NOT NULL,
+      account_id INTEGER NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL);
+    CREATE TABLE item_wishlist(account_id INTEGER NOT NULL, item_key TEXT NOT NULL, payload TEXT NOT NULL,
+      created_at TEXT NOT NULL, PRIMARY KEY(account_id, item_key));
+    CREATE TABLE announcement(id INTEGER PRIMARY KEY AUTOINCREMENT, announcement_id INTEGER NOT NULL UNIQUE,
+      title TEXT NOT NULL, body TEXT NOT NULL, image_name TEXT, link_uri TEXT, link_label TEXT,
+      created_by INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      expires_at TEXT, target_account_ids TEXT);`);
+  const repl = createReplication(db, { origin: 'vm', tokenConfigured: true, healthyStaleMs: 60_000 });
+  db.prepare(`INSERT INTO accounts(id,username,display_name,email,pass_hash,created_at)
+    VALUES(42,'UnitSeed','Unit','unit@example.com','unit-hash',1766000000000)`).run();
+  repl.backfillIds();
+  // pending local event referencing the seeded identity (pre-adoption)
+  repl.tx(() => repl.enqueue('room_favorite', 'vm:42|vm:7', 'set',
+    { accountReplicationId: 'vm:42', roomReplicationId: 'vm:7', present: true }));
+  let s = repl.status();
+  assert.equal(s.healthy, false); assert.equal(s.state, 'unproven');
+  assert.ok(s.reasons.includes('outbox_pending'));
+  assert.ok(s.outboxLagMs >= 0 && s.oldestPendingAt !== null);
+
+  const [res] = repl.applyEvents([ev('account', 'cf:42', 'upsert', 10,
+    { username: 'UnitSeed', displayName: 'Unit', email: 'unit@example.com', createdAt: 1766000000000 })]);
+  assert.equal(res.status, 'applied'); assert.equal(res.adopted, 'cf:42');
+  const pending = repl.pendingOutbox().events;
+  assert.equal(pending[0].entityId, 'cf:42|vm:7', 'pending entityId remapped');
+  assert.equal(pending[0].payload.accountReplicationId, 'cf:42', 'pending payload remapped');
+  assert.equal(db.prepare('SELECT pass_hash FROM accounts WHERE id=42').get().pass_hash, 'unit-hash');
+
+  s = repl.status();
+  assert.equal(s.state, 'lagging', 'applied but outbox not drained');
+  repl.ackOutbox(pending.map(e => e.id));
+  s = repl.status();
+  assert.equal(s.healthy, true); assert.equal(s.outboundProven, true);
+  // same proof, evaluated after the stale window: no longer healthy
+  s = repl.status({ now: Date.now() + 61_000 });
+  assert.equal(s.healthy, false); assert.equal(s.state, 'stale');
+  assert.deepEqual(s.reasons, ['last_apply_stale']);
+  assert.ok(s.lastEventAgeMs > 60_000);
+  db.close();
+
+  // no token: endpoints disabled, never healthy even with applied events
+  const db2 = new DatabaseSync(':memory:');
+  db2.exec(`CREATE TABLE accounts(id INTEGER PRIMARY KEY, username TEXT, display_name TEXT, email TEXT, pass_hash TEXT, created_at INTEGER);
+    CREATE TABLE rooms(id INTEGER PRIMARY KEY, name TEXT, description TEXT, creator_id INTEGER, accessibility INTEGER, visits INTEGER, image_name TEXT, created_at INTEGER);
+    CREATE TABLE chat_threads(id INTEGER PRIMARY KEY, name TEXT, created_by INTEGER, created_at INTEGER);
+    CREATE TABLE chat_messages(id INTEGER PRIMARY KEY, thread_id INTEGER, account_id INTEGER, body TEXT, created_at INTEGER);`);
+  const off = createReplication(db2, { origin: 'vm', tokenConfigured: false });
+  const s2 = off.status();
+  assert.equal(s2.healthy, false); assert.equal(s2.state, 'disabled');
+  assert.ok(s2.reasons.includes('replication_disabled_no_token'));
+  db2.close();
 });
 
 test('backfill snapshot emits once across restarts', async () => {

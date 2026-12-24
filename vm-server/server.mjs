@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS instance_members(instance_id INTEGER NOT NULL, accoun
 // sentinel must never collide with a real instance).
 db.exec(`INSERT OR IGNORE INTO sqlite_sequence(name, seq) VALUES('room_instances', 1000000)`);
 
-const repl = createReplication(db); // outbox/applied/entity_versions + replication_id cols
+const repl = createReplication(db, { tokenConfigured: !!REPL_TOKEN }); // outbox/applied/entity_versions + replication_id cols
 
 // ---- optional deploy-time seed (catalogue/announcements/rooms) ----
 try {
