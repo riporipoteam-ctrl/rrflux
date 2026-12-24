@@ -5,6 +5,7 @@ import type { App } from '../context'
 import {
 	ackOutbox,
 	applyReplicationEvents,
+	backfillReplicationSnapshot,
 	pendingOutbox,
 	replicationStatus,
 	resolveOrigin,
@@ -18,6 +19,7 @@ import {
  *   GET  /replication/outbox?after=<id>&limit=<n>          → {events, nextCursor}
  *   POST /replication/outbox/ack   {ids:[…]}               → {acked}
  *   GET  /replication/status                               → origin/lamport/counts
+ *   POST /replication/backfill   {force?}                  → one-time snapshot counts
  *
  * Auth is the shared relay secret ONLY: `Authorization: Bearer <REPL_TOKEN>`
  * (Worker secret). User session/JWT tokens are never accepted here. Unset
@@ -97,4 +99,15 @@ export const replicationRoutes = new Hono<App>()
 		const auth = await authorize(c)
 		if ('response' in auth) return auth.response
 		return c.json(await replicationStatus(c.env.DB, auth.origin))
+	})
+	.post('/replication/backfill', async (c) => {
+		const auth = await authorize(c)
+		if ('response' in auth) return auth.response
+		const body = (await c.req.json().catch(() => ({}))) as { force?: unknown }
+		return c.json(
+			await backfillReplicationSnapshot(c.env.DB, auth.origin, {
+				force: body?.force === true,
+				settingsKv: c.env.RECFLARE_PLAYER_SETTINGS,
+			})
+		)
 	})

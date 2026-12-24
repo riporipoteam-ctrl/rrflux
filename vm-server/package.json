@@ -7,8 +7,9 @@
   "engines": { "node": ">=22.5" },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test.mjs sync.test.mjs replication.test.mjs",
+    "test": "node --test test.mjs sync.test.mjs replication.test.mjs replication-relay.test.mjs",
     "load": "node load-test.mjs",
-    "sync": "node sync.mjs"
+    "sync": "node sync.mjs",
+    "relay": "node replication-relay.mjs"
   }
 }

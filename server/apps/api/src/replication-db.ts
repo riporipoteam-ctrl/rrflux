@@ -37,11 +37,20 @@ import { ensureAnnouncementTable } from './announcements-db'
  * client-commands. Payloads carrying credential-shaped keys are rejected
  * even under an allowed entity.
  *
- * Enqueue side: `enqueueReplicationEvent` is the CF outbox writer for write
- * routes to call in the same D1 batch as their write. No CF write route
- * calls it yet — wiring the routes that mutate the eight entities is the
- * separate audit job named in CF-REPLICATION.md, so the CF outbox stays
- * empty (and the reverse relay inert) until that lands.
+ * Enqueue side: D1 triggers (`repl_enqueue_*`, migration 0032, also
+ * installed lazily by `ensureReplicationTables` for source tables that
+ * exist) enqueue every local write to the replicated entities in the SAME
+ * transaction as the write, whichever worker/route made it — accounts and
+ * rooms are JSON blobs, so the triggers fire only when a replicated field
+ * actually changes (visit/XP/stat blob churn enqueues nothing). Apply
+ * suppresses echo by setting `replication_state.applying=1` inside its
+ * commit batch; triggers check it. `settings` is the one entity with no
+ * trigger: it lives in KV (playersettings/chat/api writers, no D1), so
+ * live settings changes do not enqueue yet — the backfill snapshot does
+ * include current KV settings. System rows (accounts 0/1, dorm room 1)
+ * never replicate. Triggers are only installed once a replication
+ * endpoint is called with REPL_TOKEN set, so nothing enqueues while
+ * replication is disabled; run the backfill before starting the relay.
  */
 
 export const REPLICATED_ENTITIES: Record<string, readonly string[]> = {
@@ -150,15 +159,339 @@ const SCHEMA_DDL = [
 		PRIMARY KEY(account_replication_id, item_key))`,
 ]
 
+/**
+ * Enqueue triggers + backfill share payload/id SQL expressions, built from
+ * a row prefix (`NEW`/`OLD` in triggers, a table alias in backfill SELECTs)
+ * so the two can never drift. Origin is read from replication_state (set
+ * once, default `cf`) so trigger SQL needs no per-deployment templating.
+ * Migration 0032 carries the same trigger DDL for operator-applied setup;
+ * a test asserts every trigger name below appears in that file.
+ */
+const ORIGIN_SQL = `COALESCE((SELECT value FROM replication_state WHERE key = 'origin'), 'cf')`
+const NOT_APPLYING_SQL = `COALESCE((SELECT value FROM replication_state WHERE key = 'applying'), '0') <> '1'`
+const NOW_MS_SQL = `CAST(strftime('%s', 'now') AS INTEGER) * 1000`
+const LAMPORT_SQL = `CAST((SELECT value FROM replication_state WHERE key = 'lamport') AS INTEGER)`
+const epochMs = (expr: string): string =>
+	`COALESCE(CAST(strftime('%s', ${expr}) AS INTEGER) * 1000, ${NOW_MS_SQL})`
+
+const accountIdSql = (r: string): string =>
+	`${ORIGIN_SQL} || ':' || json_extract(${r}.data, '$.accountId')`
+const accountPayloadSql = (r: string): string =>
+	`json_object('username', json_extract(${r}.data, '$.username'),
+		'displayName', COALESCE(json_extract(${r}.data, '$.displayName'), json_extract(${r}.data, '$.username')),
+		'email', COALESCE(json_extract(${r}.data, '$.email'), ''),
+		'createdAt', ${epochMs(`json_extract(${r}.data, '$.createdAt')`)})`
+const roomIdSql = (r: string): string =>
+	`${ORIGIN_SQL} || ':' || json_extract(${r}.data, '$.RoomId')`
+const roomPayloadSql = (r: string): string =>
+	`json_object('name', json_extract(${r}.data, '$.Name'),
+		'description', COALESCE(json_extract(${r}.data, '$.Description'), ''),
+		'creatorReplicationId', CASE WHEN json_extract(${r}.data, '$.CreatorAccountId') > 1
+			THEN ${ORIGIN_SQL} || ':' || json_extract(${r}.data, '$.CreatorAccountId') END,
+		'accessibility', COALESCE(json_extract(${r}.data, '$.Accessibility'), 1),
+		'imageName', COALESCE(json_extract(${r}.data, '$.ImageName'), ''),
+		'createdAt', ${epochMs(`json_extract(${r}.data, '$.CreatedAt')`)})`
+const threadIdSql = (r: string): string => `${ORIGIN_SQL} || ':' || ${r}.chat_thread_id`
+const threadPayloadSql = (r: string): string =>
+	`json_object('name', COALESCE(${r}.chat_thread_name, ''),
+		'createdByReplicationId', NULL,
+		'memberReplicationIds', (SELECT COALESCE(json_group_array(${ORIGIN_SQL} || ':' || player_id), '[]')
+			FROM thread_member WHERE chat_thread_id = ${r}.chat_thread_id),
+		'createdAt', ${epochMs(`${r}.created_at`)})`
+const threadPayloadByIdSql = (idExpr: string): string =>
+	`json_object('name', COALESCE((SELECT chat_thread_name FROM message_thread WHERE chat_thread_id = ${idExpr}), ''),
+		'createdByReplicationId', NULL,
+		'memberReplicationIds', (SELECT COALESCE(json_group_array(${ORIGIN_SQL} || ':' || player_id), '[]')
+			FROM thread_member WHERE chat_thread_id = ${idExpr}),
+		'createdAt', ${epochMs(`(SELECT created_at FROM message_thread WHERE chat_thread_id = ${idExpr})`)})`
+const messageIdSql = (r: string): string => `${ORIGIN_SQL} || ':' || ${r}.chat_message_id`
+const messagePayloadSql = (r: string): string =>
+	`json_object('threadReplicationId', ${ORIGIN_SQL} || ':' || ${r}.chat_thread_id,
+		'accountReplicationId', ${ORIGIN_SQL} || ':' || ${r}.sender_player_id,
+		'body', CASE WHEN json_valid(${r}.contents)
+			THEN COALESCE(CAST(json_extract(${r}.contents, '$.Data') AS TEXT), ${r}.contents)
+			ELSE ${r}.contents END,
+		'createdAt', ${epochMs(`${r}.time_sent`)})`
+const favoriteIdSql = (r: string): string =>
+	`${ORIGIN_SQL} || ':' || ${r}.player_id || '|' || ${ORIGIN_SQL} || ':' || ${r}.room_id`
+const favoritePayloadSql = (r: string): string =>
+	`json_object('accountReplicationId', ${ORIGIN_SQL} || ':' || ${r}.player_id,
+		'roomReplicationId', ${ORIGIN_SQL} || ':' || ${r}.room_id,
+		'present', CASE WHEN ${r}.favorited THEN json('true') ELSE json('false') END)`
+const wishlistIdSql = (r: string): string =>
+	`${ORIGIN_SQL} || ':' || ${r}.account_id || '|' || ${r}.item_key`
+const wishlistPayloadSql = (r: string, present: boolean): string =>
+	`json_object('accountReplicationId', ${ORIGIN_SQL} || ':' || ${r}.account_id,
+		'itemKey', ${r}.item_key,
+		'present', json('${present ? 'true' : 'false'}'),
+		'item', CASE WHEN json_valid(${r}.payload) THEN json(${r}.payload) ELSE json('{}') END)`
+const announcementPayloadSql = (r: string): string =>
+	`json_object('announcementId', ${r}.announcement_id,
+		'title', ${r}.title, 'body', ${r}.body,
+		'imageName', COALESCE(${r}.image_name, ''),
+		'linkUri', COALESCE(${r}.link_uri, ''), 'linkLabel', COALESCE(${r}.link_label, ''),
+		'createdByReplicationId', CASE WHEN ${r}.created_by > 1
+			THEN ${ORIGIN_SQL} || ':' || ${r}.created_by END,
+		'targetReplicationIds', CASE
+			WHEN json_valid(${r}.target_account_ids) AND json_type(${r}.target_account_ids) = 'array'
+			THEN (SELECT COALESCE(json_group_array(${ORIGIN_SQL} || ':' || CAST(value AS INTEGER)), '[]')
+				FROM json_each(${r}.target_account_ids))
+			ELSE json('[]') END,
+		'createdAt', ${epochMs(`${r}.created_at`)})`
+
+function enqueueTrigger(
+	name: string,
+	event: string,
+	table: string,
+	when: string,
+	entity: string,
+	entityId: string,
+	op: string,
+	payload: string
+): string {
+	return `CREATE TRIGGER IF NOT EXISTS ${name} AFTER ${event} ON ${table}
+		WHEN ${NOT_APPLYING_SQL} AND (${when})
+		BEGIN
+			INSERT INTO replication_state VALUES ('lamport', '1')
+				ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);
+			INSERT INTO outbox(entity, entity_id, op, payload, version, origin, idempotency_key, created_at)
+				SELECT '${entity}', ${entityId}, '${op}', ${payload}, ${LAMPORT_SQL}, ${ORIGIN_SQL},
+					${ORIGIN_SQL} || ':${entity}:' || (${entityId}) || ':' || (SELECT value FROM replication_state WHERE key = 'lamport'),
+					${NOW_MS_SQL};
+			INSERT INTO entity_versions(entity, entity_id, version, origin, deleted, updated_at)
+				SELECT '${entity}', ${entityId}, ${LAMPORT_SQL}, ${ORIGIN_SQL}, ${op === 'delete' ? 1 : 0}, ${NOW_MS_SQL}
+				ON CONFLICT(entity, entity_id) DO UPDATE SET version = excluded.version,
+					origin = excluded.origin, deleted = excluded.deleted, updated_at = excluded.updated_at;
+		END`
+}
+
+const blobFieldChanged = (field: string): string =>
+	`json_extract(NEW.data, '$.${field}') IS NOT json_extract(OLD.data, '$.${field}')`
+
+/** Source table → its enqueue triggers. Installed only for tables that
+ *  exist (a fresh/test DB may lack another worker's tables). */
+export const ENQUEUE_TRIGGERS: Record<string, string[]> = {
+	accounts: [
+		enqueueTrigger(
+			'repl_enqueue_account_insert',
+			'INSERT',
+			'accounts',
+			`json_extract(NEW.data, '$.accountId') > 1 AND json_extract(NEW.data, '$.username') IS NOT NULL`,
+			'account',
+			accountIdSql('NEW'),
+			'upsert',
+			accountPayloadSql('NEW')
+		),
+		enqueueTrigger(
+			'repl_enqueue_account_update',
+			'UPDATE OF data',
+			'accounts',
+			`json_extract(NEW.data, '$.accountId') > 1 AND (${blobFieldChanged('username')} OR ${blobFieldChanged('displayName')} OR ${blobFieldChanged('email')})`,
+			'account',
+			accountIdSql('NEW'),
+			'upsert',
+			accountPayloadSql('NEW')
+		),
+	],
+	rooms: [
+		enqueueTrigger(
+			'repl_enqueue_room_insert',
+			'INSERT',
+			'rooms',
+			`json_extract(NEW.data, '$.RoomId') > 1`,
+			'room',
+			roomIdSql('NEW'),
+			'upsert',
+			roomPayloadSql('NEW')
+		),
+		enqueueTrigger(
+			'repl_enqueue_room_update',
+			'UPDATE OF data',
+			'rooms',
+			`json_extract(NEW.data, '$.RoomId') > 1 AND (${['Name', 'Description', 'CreatorAccountId', 'Accessibility', 'ImageName'].map(blobFieldChanged).join(' OR ')})`,
+			'room',
+			roomIdSql('NEW'),
+			'upsert',
+			roomPayloadSql('NEW')
+		),
+	],
+	interaction: [
+		enqueueTrigger(
+			'repl_enqueue_favorite_insert',
+			'INSERT',
+			'interaction',
+			`NEW.favorited <> 0`,
+			'room_favorite',
+			favoriteIdSql('NEW'),
+			'set',
+			favoritePayloadSql('NEW')
+		),
+		enqueueTrigger(
+			'repl_enqueue_favorite_update',
+			'UPDATE OF favorited',
+			'interaction',
+			`NEW.favorited IS NOT OLD.favorited`,
+			'room_favorite',
+			favoriteIdSql('NEW'),
+			'set',
+			favoritePayloadSql('NEW')
+		),
+	],
+	message_thread: [
+		enqueueTrigger(
+			'repl_enqueue_thread_insert',
+			'INSERT',
+			'message_thread',
+			`1`,
+			'chat_thread',
+			threadIdSql('NEW'),
+			'upsert',
+			threadPayloadSql('NEW')
+		),
+		enqueueTrigger(
+			'repl_enqueue_thread_update',
+			'UPDATE OF chat_thread_name',
+			'message_thread',
+			`NEW.chat_thread_name IS NOT OLD.chat_thread_name`,
+			'chat_thread',
+			threadIdSql('NEW'),
+			'upsert',
+			threadPayloadSql('NEW')
+		),
+	],
+	thread_member: [
+		// Membership is set-state: re-emit the whole thread on join/leave.
+		// The payload reads thread_member after the change, so it is exact.
+		enqueueTrigger(
+			'repl_enqueue_thread_member_insert',
+			'INSERT',
+			'thread_member',
+			`EXISTS (SELECT 1 FROM message_thread WHERE chat_thread_id = NEW.chat_thread_id)`,
+			'chat_thread',
+			`${ORIGIN_SQL} || ':' || NEW.chat_thread_id`,
+			'upsert',
+			threadPayloadByIdSql('NEW.chat_thread_id')
+		),
+		enqueueTrigger(
+			'repl_enqueue_thread_member_delete',
+			'DELETE',
+			'thread_member',
+			`EXISTS (SELECT 1 FROM message_thread WHERE chat_thread_id = OLD.chat_thread_id)`,
+			'chat_thread',
+			`${ORIGIN_SQL} || ':' || OLD.chat_thread_id`,
+			'upsert',
+			threadPayloadByIdSql('OLD.chat_thread_id')
+		),
+	],
+	message: [
+		enqueueTrigger(
+			'repl_enqueue_message_insert',
+			'INSERT',
+			'message',
+			`NEW.sender_player_id > 1`,
+			'chat_message',
+			messageIdSql('NEW'),
+			'append',
+			messagePayloadSql('NEW')
+		),
+	],
+	item_wishlist: [
+		enqueueTrigger(
+			'repl_enqueue_wishlist_insert',
+			'INSERT',
+			'item_wishlist',
+			`1`,
+			'wishlist_item',
+			wishlistIdSql('NEW'),
+			'set',
+			wishlistPayloadSql('NEW', true)
+		),
+		enqueueTrigger(
+			'repl_enqueue_wishlist_update',
+			'UPDATE OF payload',
+			'item_wishlist',
+			`NEW.payload IS NOT OLD.payload`,
+			'wishlist_item',
+			wishlistIdSql('NEW'),
+			'set',
+			wishlistPayloadSql('NEW', true)
+		),
+		enqueueTrigger(
+			'repl_enqueue_wishlist_delete',
+			'DELETE',
+			'item_wishlist',
+			`1`,
+			'wishlist_item',
+			wishlistIdSql('OLD'),
+			'set',
+			wishlistPayloadSql('OLD', false)
+		),
+	],
+	announcement: [
+		enqueueTrigger(
+			'repl_enqueue_announcement_insert',
+			'INSERT',
+			'announcement',
+			`1`,
+			'announcement',
+			`CAST(NEW.announcement_id AS TEXT)`,
+			'upsert',
+			announcementPayloadSql('NEW')
+		),
+		enqueueTrigger(
+			'repl_enqueue_announcement_update',
+			'UPDATE',
+			'announcement',
+			`NEW.title IS NOT OLD.title OR NEW.body IS NOT OLD.body OR NEW.image_name IS NOT OLD.image_name OR NEW.link_uri IS NOT OLD.link_uri OR NEW.link_label IS NOT OLD.link_label OR NEW.target_account_ids IS NOT OLD.target_account_ids`,
+			'announcement',
+			`CAST(NEW.announcement_id AS TEXT)`,
+			'upsert',
+			announcementPayloadSql('NEW')
+		),
+		enqueueTrigger(
+			'repl_enqueue_announcement_delete',
+			'DELETE',
+			'announcement',
+			`1`,
+			'announcement',
+			`CAST(OLD.announcement_id AS TEXT)`,
+			'delete',
+			`json_object('announcementId', OLD.announcement_id)`
+		),
+	],
+}
+
 // Once per isolate, memoized like ensureAnnouncementTable; a failure clears
 // the memo so the next request retries. Idempotent DDL — safe whether or
-// not migration 0031 has run.
+// not migrations 0031/0032 have run.
 let tablesReady: Promise<void> | null = null
-export function ensureReplicationTables(db: D1Database): Promise<void> {
+export function ensureReplicationTables(db: D1Database, origin?: string): Promise<void> {
 	if (tablesReady === null) {
 		tablesReady = (async () => {
 			const primary = primaryDb(db)
 			await primary.batch(SCHEMA_DDL.map((sql) => primary.prepare(sql)))
+			if (origin) {
+				// First writer wins: origin is set once and never changed.
+				await primary
+					.prepare(`INSERT OR IGNORE INTO replication_state VALUES ('origin', ?1)`)
+					.bind(origin)
+					.run()
+			}
+			// Announcement triggers reference target_account_ids; make sure
+			// the lazy column exists before creating them.
+			await ensureAnnouncementTable(db)
+			const existing = await primary
+				.prepare(
+					`SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${Object.keys(ENQUEUE_TRIGGERS)
+						.map((t) => `'${t}'`)
+						.join(', ')})`
+				)
+				.all<{ name: string }>()
+			const triggerDdl = (existing.results ?? []).flatMap(
+				(r) => ENQUEUE_TRIGGERS[r.name] ?? []
+			)
+			if (triggerDdl.length > 0)
+				await primary.batch(triggerDdl.map((sql) => primary.prepare(sql)))
 		})().catch((err: unknown) => {
 			tablesReady = null
 			throw err
@@ -337,10 +670,22 @@ async function applyEvent(
 	// redelivery re-evaluates instead of returning duplicate.
 	const commit = async (writes: D1PreparedStatement[]): Promise<ApplyResult> => {
 		try {
+			// applying=1 inside the same batch suppresses the enqueue
+			// triggers for real-table writes (announcement) — no echo. The
+			// flag rolls back with the batch on failure, and D1 serializes
+			// writers, so no local write can slip under it.
 			await db.batch([
+				db.prepare(
+					`INSERT INTO replication_state VALUES ('applying', '1')
+					 ON CONFLICT(key) DO UPDATE SET value = '1'`
+				),
 				...writes,
 				entityVersionStmt(db, event, event.op === 'delete', now),
 				appliedStmt(db, event, 'applied', now),
+				db.prepare(
+					`INSERT INTO replication_state VALUES ('applying', '0')
+					 ON CONFLICT(key) DO UPDATE SET value = '0'`
+				),
 			])
 			return { idempotencyKey: key, status: 'applied' }
 		} catch (err) {
@@ -696,7 +1041,7 @@ export async function applyReplicationEvents(
 	origin: string,
 	events: unknown[]
 ): Promise<ApplyResult[]> {
-	await ensureReplicationTables(db)
+	await ensureReplicationTables(db, origin)
 	const primary = primaryDb(db)
 	const results: ApplyResult[] = []
 	let maxObserved = 0
@@ -728,10 +1073,10 @@ export async function applyReplicationEvents(
 }
 
 /**
- * Enqueue a local CF write for the relay. Write routes must call this in
- * the same D1 batch as the write it describes; until they do (separate
- * audit job), this is exercised only by tests. Refuses non-allowlisted
- * entities/ops and credential-shaped payloads, exactly like apply.
+ * Enqueue a local CF write for the relay. D1 triggers cover table
+ * writes; this helper covers non-table sources (KV settings backfill)
+ * and tests. Refuses non-allowlisted entities/ops and
+ * credential-shaped payloads, exactly like apply.
  */
 export async function enqueueReplicationEvent(
 	db: D1Database,
@@ -745,7 +1090,7 @@ export async function enqueueReplicationEvent(
 		throw new Error(`refusing to enqueue non-replicated ${entity}/${op}`)
 	if (hasCredentialKey(payload))
 		throw new Error('refusing to enqueue credential-shaped payload')
-	await ensureReplicationTables(db)
+	await ensureReplicationTables(db, origin)
 	const primary = primaryDb(db)
 	const row = await primary
 		.prepare(
@@ -848,7 +1193,7 @@ export async function replicationStatus(
 	db: D1Database,
 	origin: string
 ): Promise<Record<string, unknown>> {
-	await ensureReplicationTables(db)
+	await ensureReplicationTables(db, origin)
 	const primary = primaryDb(db)
 	const count = async (sql: string): Promise<number> => {
 		const row = await primary.prepare(sql).first<{ n: number }>()
@@ -857,9 +1202,16 @@ export async function replicationStatus(
 	const lamportRow = await primary
 		.prepare(`SELECT value FROM replication_state WHERE key = 'lamport'`)
 		.first<{ value: string }>()
+	const backfillRow = await primary
+		.prepare(`SELECT value FROM replication_state WHERE key = 'backfill_done'`)
+		.first<{ value: string }>()
 	return {
 		origin,
 		lamport: Number(lamportRow?.value ?? 0) || 0,
+		backfillDone: backfillRow?.value === '1',
+		enqueueTriggers: await count(
+			`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'repl_enqueue_%'`
+		),
 		outboxPending: await count('SELECT COUNT(*) AS n FROM outbox WHERE delivered_at IS NULL'),
 		outboxDelivered: await count(
 			'SELECT COUNT(*) AS n FROM outbox WHERE delivered_at IS NOT NULL'
@@ -872,4 +1224,157 @@ export async function replicationStatus(
 			chatMessages: await count('SELECT COUNT(*) AS n FROM replicated_chat_messages'),
 		},
 	}
+}
+
+/**
+ * One-time snapshot of pre-replication CF rows into the outbox (mirror of
+ * the VM's REPL_BACKFILL). Guarded by `backfill_done`; `force` re-emits
+ * (peer dedupes/LWWs, but versions advance — operator action only).
+ * Dependency order: accounts → rooms → threads → messages → favorites →
+ * wishlist → announcements → KV settings, so a relay draining in outbox
+ * order rarely defers. Rows whose last writer was the peer (announcements
+ * applied from VM into the real table) are skipped — re-emitting them
+ * under our origin would echo. Versions for each entity are reserved by
+ * advancing the lamport clock first, so a concurrent trigger enqueue can
+ * never collide with a snapshot idempotency key; snapshot versions are
+ * therefore older than any live write racing the backfill, which is the
+ * correct LWW outcome. Missing source tables are skipped (fresh envs).
+ */
+export async function backfillReplicationSnapshot(
+	db: D1Database,
+	origin: string,
+	options: { force?: boolean; settingsKv?: KVNamespace } = {}
+): Promise<{ alreadyDone: boolean; enqueued: Record<string, number>; total: number }> {
+	await ensureReplicationTables(db, origin)
+	const primary = primaryDb(db)
+	const doneRow = await primary
+		.prepare(`SELECT value FROM replication_state WHERE key = 'backfill_done'`)
+		.first<{ value: string }>()
+	if (doneRow?.value === '1' && !options.force)
+		return { alreadyDone: true, enqueued: {}, total: 0 }
+
+	const existing = new Set(
+		(
+			await primary
+				.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'`)
+				.all<{ name: string }>()
+		).results?.map((r) => r.name) ?? []
+	)
+	const notRemote = (entity: string, idExpr: string): string =>
+		`NOT EXISTS (SELECT 1 FROM entity_versions ev WHERE ev.entity = '${entity}'
+			AND ev.entity_id = ${idExpr} AND ev.origin <> ${ORIGIN_SQL})`
+	// [entity, op, sourceTable, fromClause, where, entityIdSql, payloadSql, orderBy]
+	const jobs: Array<[string, string, string, string, string, string, string, string]> = [
+		[
+			'account', 'upsert', 'accounts', 'accounts a',
+			`json_extract(a.data, '$.accountId') > 1 AND json_extract(a.data, '$.username') IS NOT NULL`,
+			accountIdSql('a'), accountPayloadSql('a'), `json_extract(a.data, '$.accountId')`,
+		],
+		[
+			'room', 'upsert', 'rooms', 'rooms r',
+			`json_extract(r.data, '$.RoomId') > 1`,
+			roomIdSql('r'), roomPayloadSql('r'), `json_extract(r.data, '$.RoomId')`,
+		],
+		[
+			'chat_thread', 'upsert', 'message_thread', 'message_thread t', '1',
+			threadIdSql('t'), threadPayloadSql('t'), 't.chat_thread_id',
+		],
+		[
+			'chat_message', 'append', 'message', 'message m', 'm.sender_player_id > 1',
+			messageIdSql('m'), messagePayloadSql('m'), 'm.chat_message_id',
+		],
+		[
+			'room_favorite', 'set', 'interaction', 'interaction i',
+			`i.favorited <> 0 AND ${notRemote('room_favorite', favoriteIdSql('i'))}`,
+			favoriteIdSql('i'), favoritePayloadSql('i'), 'i.player_id, i.room_id',
+		],
+		[
+			'wishlist_item', 'set', 'item_wishlist', 'item_wishlist w',
+			notRemote('wishlist_item', wishlistIdSql('w')),
+			wishlistIdSql('w'), wishlistPayloadSql('w', true), 'w.account_id, w.item_key',
+		],
+		[
+			'announcement', 'upsert', 'announcement', 'announcement a',
+			notRemote('announcement', 'CAST(a.announcement_id AS TEXT)'),
+			'CAST(a.announcement_id AS TEXT)', announcementPayloadSql('a'), 'a.announcement_id',
+		],
+	]
+
+	const enqueued: Record<string, number> = {}
+	for (const [entity, op, table, from, where, idSql, payloadSql, orderBy] of jobs) {
+		if (!existing.has(table)) continue
+		if (entity === 'chat_thread' && !existing.has('thread_member')) continue
+		const countRow = await primary
+			.prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE ${where}`)
+			.first<{ n: number }>()
+		const count = countRow?.n ?? 0
+		enqueued[entity] = count
+		if (count === 0) continue
+		// Reserve [base+1, base+count] before inserting (see header).
+		const reserved = await primary
+			.prepare(
+				`INSERT INTO replication_state VALUES ('lamport', ?1)
+				 ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + ?1 AS TEXT)
+				 RETURNING CAST(value AS INTEGER) AS v`
+			)
+			.bind(count)
+			.first<{ v: number }>()
+		const base = reserved!.v - count
+		const versionSql = `${base} + ROW_NUMBER() OVER (ORDER BY ${orderBy})`
+		await primary.batch([
+			primary.prepare(
+				`INSERT INTO outbox(entity, entity_id, op, payload, version, origin, idempotency_key, created_at)
+				 SELECT '${entity}', ${idSql}, '${op}', ${payloadSql}, ${versionSql}, ${ORIGIN_SQL},
+					${ORIGIN_SQL} || ':${entity}:' || (${idSql}) || ':' || (${versionSql}), ${NOW_MS_SQL}
+				 FROM ${from} WHERE ${where}`
+			),
+			primary.prepare(
+				`INSERT INTO entity_versions(entity, entity_id, version, origin, deleted, updated_at)
+				 SELECT '${entity}', ${idSql}, ${versionSql}, ${ORIGIN_SQL}, 0, ${NOW_MS_SQL}
+				 FROM ${from} WHERE ${where}
+				 ON CONFLICT(entity, entity_id) DO UPDATE SET version = excluded.version,
+					origin = excluded.origin, deleted = 0, updated_at = excluded.updated_at
+				 WHERE excluded.version > entity_versions.version`
+			),
+		])
+	}
+
+	// Settings live in KV (`player:<id>` → {key: value}); snapshot them too.
+	// Live settings writes still do not enqueue (no D1 in those workers).
+	if (options.settingsKv) {
+		let settingsCount = 0
+		let cursor: string | undefined
+		do {
+			const page = await options.settingsKv.list({ prefix: 'player:', cursor })
+			for (const key of page.keys) {
+				const accountId = Number(key.name.slice('player:'.length))
+				if (!Number.isInteger(accountId) || accountId <= 1) continue
+				const bag = await options.settingsKv.get<Record<string, unknown>>(key.name, 'json')
+				if (!bag || typeof bag !== 'object') continue
+				for (const [settingKey, value] of Object.entries(bag)) {
+					if (!settingKey || settingKey.length > 128) continue
+					await enqueueReplicationEvent(
+						db,
+						origin,
+						'settings',
+						`${origin}:${accountId}|${settingKey}`,
+						'set',
+						{ accountReplicationId: `${origin}:${accountId}`, key: settingKey, value }
+					)
+					settingsCount++
+				}
+			}
+			cursor = page.list_complete ? undefined : page.cursor
+		} while (cursor)
+		enqueued.settings = settingsCount
+	}
+
+	await primary
+		.prepare(
+			`INSERT INTO replication_state VALUES ('backfill_done', '1')
+			 ON CONFLICT(key) DO UPDATE SET value = '1'`
+		)
+		.run()
+	const total = Object.values(enqueued).reduce((sum, n) => sum + n, 0)
+	return { alreadyDone: false, enqueued, total }
 }
