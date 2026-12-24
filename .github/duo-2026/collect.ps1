@@ -224,3 +224,44 @@ finally:
     "tutorial filmed run $env:GITHUB_RUN_ID $(Get-Date -Format o)" | Set-Content "$env:OUT\tutorial\RUN.txt"
   }
 } catch { Write-Host "tutorial filming failed: $_"; "FAILED: $_`n$($_.ScriptStackTrace)" | Set-Content "$env:OUT\tutorial\error.txt" -ErrorAction SilentlyContinue }
+
+# --- Winter logo bundle extraction (2026-12-24, player 1 only, once) ---
+# Scan installed Addressables bundles for RecRoomLogo_WinterWonderland_Sprite,
+# patch it with the Flux Rec icon, publish filename/md5/size + base64 gzip.
+try {
+  $wmarker = 'D:\winter-logo-done.txt'
+  if ($env:PLAYER -eq '1' -and -not (Test-Path $wmarker)) {
+    Set-Content $wmarker '1'
+    $pyExe = (Get-Command python -ErrorAction SilentlyContinue).Source
+    if (-not $pyExe) { $pyExe = (Get-Command py -ErrorAction SilentlyContinue).Source }
+    & $pyExe -m pip install --quiet "UnityPy==1.25.4" etcpak pillow 2>&1 | Select-Object -Last 2 | Write-Host
+    $wpy = @'
+import base64, gzip, hashlib, os, pathlib, subprocess, sys
+import UnityPy
+UnityPy.config.FALLBACK_UNITY_VERSION = '6000.0.27f1'
+aa = pathlib.Path(os.environ['GAME_DIR']) / 'RecRoom_Data' / 'StreamingAssets' / 'aa' / 'StandaloneWindows64'
+found = []
+for p in sorted(aa.glob('*.bundle')):
+    try:
+        env = UnityPy.load(str(p))
+        for obj in env.objects:
+            if obj.type.name == 'Texture2D' and obj.peek_name() == 'RecRoomLogo_WinterWonderland_Sprite':
+                found.append(p)
+    except Exception:
+        pass
+print('winter bundles:', found)
+assert len(found) == 1, found
+ws = pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+patched = pathlib.Path(r'D:\winter-patched.bundle.gz')
+subprocess.run([sys.executable, str(ws/'game/installer/tools/apply_fluxrec_logo.py'),
+                str(found[0]), str(ws/'game/installer/assets/fluxrec-icon.png'), str(patched)], check=True)
+raw = gzip.decompress(patched.read_bytes())
+out = pathlib.Path(os.environ['OUT'])
+(out/'winter-logo.txt').write_text(f"file={found[0].name}\nmd5={hashlib.md5(raw).hexdigest()}\nsize={len(raw)}\n")
+(out/'winter-logo.b64').write_text(base64.b64encode(patched.read_bytes()).decode())
+print('winter done', found[0].name, len(raw))
+'@
+    Set-Content D:\winter_extract.py $wpy -Encoding utf8
+    & $pyExe D:\winter_extract.py 2>&1 | Tee-Object "$env:OUT\winter-logo-log.txt" | Write-Host
+  }
+} catch { Write-Host "winter extraction failed: $_"; "FAILED: $_" | Set-Content "$env:OUT\winter-logo-error.txt" -ErrorAction SilentlyContinue }
