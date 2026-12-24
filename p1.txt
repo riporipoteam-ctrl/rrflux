@@ -1,8 +1,1 @@
-front
-click:960,928
-wait:5
-shot:n7_5s
-wait:25
-shot:n7_30s
-wait:40
-shot:n7_70s
+# v83 rerun baseline 2026-12-24 noop p1
