@@ -51,6 +51,19 @@ const gameConfigsV1All2026 = gameConfigsV1All2025.map((entry) => {
 	return { ...entry, Value: override }
 })
 
+// Winter Wonderland snow UI (v83): the 2026 build ships the theme
+// (WinterWonderlandBG/Home) gated on RRUI.WinterWonderlandActive, a key no
+// catalog carries yet, so append it for the 2026 build only.
+if (!gameConfigsV1All2026.some((e) => e.Key === 'RRUI.WinterWonderlandActive')) {
+	gameConfigsV1All2026.push({
+		Key: 'RRUI.WinterWonderlandActive',
+		Value: 'true',
+		ActiveExperiments: null,
+		StartTime: null,
+		EndTime: null,
+	} as (typeof gameConfigsV1All2026)[number])
+}
+
 // ---- Config / version ------------------------------------------------------
 export const configRoutes = new Hono<App>({ strict: false })
 	// Default: static config, cacheable. Routes below override where the
