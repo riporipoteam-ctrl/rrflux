@@ -1799,9 +1799,9 @@ fn create_shortcuts(dir: &Path) -> Result<(), String> {
 // declarations with the real bundle filename and patched-bundle md5/size.
 // Until then the winter step in apply_logo_bundle() skips itself (the md5
 // placeholder is not 32 hex chars), so a pre-CI build stays inert and safe.
-const WINTER_LOGO_BUNDLE_FILE: &str = "WINTER_BUNDLE_FILE";
-const WINTER_LOGO_MD5: &str = "WINTER_MD5";
-const WINTER_LOGO_SIZE: u64 = 0;
+const WINTER_LOGO_BUNDLE_FILE: &str = "6f30dd6f3c79b440aa7d68c3cb041eef.bundle";
+const WINTER_LOGO_MD5: &str = "9db7645072b25b6ef53a8ec0d85b1fd5";
+const WINTER_LOGO_SIZE: u64 = 1_237_493;
 
 fn install_logo_bundle(
     gz_path: &Path,
