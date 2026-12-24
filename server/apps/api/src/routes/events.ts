@@ -2,8 +2,8 @@ import { Hono } from 'hono'
 import { describeRoute } from 'hono-openapi'
 
 import { Accessibility, GAME_VERSION } from '@repo/domain'
-import { logger } from '@repo/hono-helpers'
-import { validateAndGetVersion } from '@repo/jwt'
+import { logger, serveCachedBulkJson } from '@repo/hono-helpers'
+import { validateAndGetVersion, cachedSecret } from '@repo/jwt'
 
 // The notification-type ids the hub carries (owned by the `notify` worker). Imported
 // as a value — the enum has no runtime dependencies.
@@ -215,7 +215,7 @@ async function notifyInvited(
  * build only empties its own tag chips.
  */
 async function eventResult(c: Context<App>, event: PlayerEvent, tags: EventTag[]) {
-	const version = await validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get())
+	const version = await validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 	const isModernBuild = version !== null && version > GAME_VERSION
 	return toEventResult(event, tags, !isModernBuild)
 }
@@ -573,8 +573,15 @@ export const eventRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
-			const events = await getEventsByIds(c.env.DB, await parseFormIds(c))
-			return c.json(events.map(toEventBase))
+			// Public base events; the POST form bypasses the HTTP cache, so
+			// share the bulk cache like the other id-list resolutions.
+			const ids = await parseFormIds(c)
+			return serveCachedBulkJson(
+				c,
+				`events-bulk:${ids.join(',')}`,
+				{ freshSeconds: 30 },
+				async () => (await getEventsByIds(c.env.DB, ids)).map(toEventBase)
+			)
 		}
 	)
 
@@ -595,6 +602,7 @@ export const eventRoutes = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) => {
+			c.header('Cache-Control', EVENT_FEED_CACHE)
 			const events = await getEventsByIds(c.env.DB, queryIds(c))
 			return c.json(events.map(toEventBase))
 		}

@@ -63,6 +63,7 @@ public class Plugin : BasePlugin
     public static ConfigEntry<int> CommandPollIntervalSeconds { get; private set; }
     public static ConfigEntry<bool> ImageDiskCache { get; private set; }
     public static ConfigEntry<bool> StaticConfigCache { get; private set; }
+    public static ConfigEntry<bool> UiResponseCache { get; private set; }
 
     private static bool _corruptDone;
 
@@ -122,6 +123,7 @@ public class Plugin : BasePlugin
         HeartbeatMinIntervalSeconds = Config.Bind("Network", "Heartbeat Min Interval Seconds", 120, "Minimum seconds between real presence heartbeats sent to the server (ON at 120 by default). The client heartbeats every ~15-30s; beats inside this window are answered locally by replaying the last real response, which is what the server would return anyway (presence TTL is 900s server-side). Lower = fresher presence echo, more requests. Clamped to 30-300.");
         CommandPollIntervalSeconds = Config.Bind("Network", "Command Poll Interval Seconds", 120, "Seconds between client-command polls while idle (default 120; polls stay at 5s for 2 minutes after a command lands, and back off to 600s on failure). Commands normally ride the presence heartbeat at no extra request cost; this poll is only the fallback when heartbeats are not flowing. The server may override this per-poll with pollAfterSeconds. Clamped to 30-600.");
         ImageDiskCache = Config.Bind("Network", "Image Disk Cache", true, "Cache img/cdn images on disk (BepInEx/cache/flux-img, 7 days, 512MB cap) and dedupe concurrent loads of the same image, so reopening store/profile/room grids does not refetch every thumbnail (ON by default). Set false to always load images from the network.");
+        UiResponseCache = Config.Bind("Network", "UI Response Cache", true, "Cache safe UI GETs and read-only bulk lookups in memory for 15 seconds, so reopening Watch/Play/profile/room pages is instant instead of refetching every list (ON by default). Any write clears the cache, and chat/messages/notifications/presence/balances are never cached. Set false to always fetch fresh.");
         StaticConfigCache = Config.Bind("Network", "Static Config Cache", true, "Cache the static login GETs (nameserver document, /api/config/*, gameconfigs, islanded versions, voice config) on disk within the server's own Cache-Control TTLs, so relaunches skip them (ON by default). Version-check and per-account requests are never cached. Set false to always fetch fresh.");
 
         EnablePlayButton = Config.Bind("Home", "Enable Play Button", true, "Add a \"Play\" tab to the home screen tab row (Rooms/Clubs/Items/Inventions/Creators). The tab is a same-style clone of the Rooms tab, relabeled \"Play\", with its click handler replaced by the game's own Play navigation (WatchUI.ShowScreenAndGoToPlay). Set false to skip it.");

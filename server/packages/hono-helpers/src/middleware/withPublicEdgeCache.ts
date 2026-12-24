@@ -28,6 +28,20 @@ import type { Context, Next } from 'hono'
  *     refreshed once in the background when it is older than
  *     {@link refreshAfterMs} — derived from the response's own max-age
  *     instead of a flat 2s, deduped per key per isolate.
+ *   - The STORED copy outlives the wire max-age (v88): the Cache API evicts
+ *     an entry at its stored s-maxage/max-age, so storing the handler's
+ *     5-120s lifetime meant the entry was already gone before the
+ *     background refresh could ever trigger — at this game's traffic the
+ *     first opener after every expiry (in practice: most opens) paid the
+ *     full D1 rebuild on the request path, which is the blank/slow page.
+ *     The stored copy therefore carries an extended s-maxage covering the
+ *     refresh point plus the declared stale-while-revalidate window, the
+ *     handler's original Cache-Control rides along in a bookkeeping header
+ *     and is restored verbatim on a hit, and staleness stays bounded by
+ *     refreshAfterMs + one background rebuild — never by eviction.
+ *   - Concurrent cold misses for one key coalesce in-isolate: one leader
+ *     rebuilds, followers serve the leader's stored entry instead of
+ *     stampeding D1 with identical queries.
  *   - A request carrying `Cache-Control: no-cache` bypasses the hit, so a
  *     caller that explicitly needs the live answer still gets it (and its
  *     fresh response replaces the entry).
@@ -43,9 +57,14 @@ import type { Context, Next } from 'hono'
 const REFRESH_HEADER = 'x-fluxrec-cache-refresh'
 /** Store-time stamp on the cached copy (stripped before serving a hit). */
 const CACHED_AT_HEADER = 'x-fluxrec-cached-at'
+/** The handler's original Cache-Control (restored on a hit, then stripped). */
+const ORIGINAL_CC_HEADER = 'x-fluxrec-cc'
 
 /** In-flight background refreshes, deduped per cache key per isolate. */
 const refreshInFlight = new Map<string, Promise<void>>()
+
+/** In-flight cold-miss leaders, so concurrent opens share one rebuild. */
+const missInFlight = new Map<string, Promise<void>>()
 
 /** True when a Cache-Control value permits shared-cache storage. */
 export function isPublicCacheable(cacheControl: string): boolean {
@@ -76,6 +95,27 @@ export function refreshAfterMs(cacheControl: string): number {
 	return 900_000
 }
 
+function directiveSeconds(cacheControl: string, name: string): number | null {
+	const match = new RegExp(`(?:^|,)\\s*${name}=(\\d+)`).exec(cacheControl.toLowerCase())
+	return match === null ? null : Number.parseInt(match[1]!, 10)
+}
+
+/**
+ * How long the STORED copy lives in the Cache API. Must cover the
+ * background-refresh point plus a stale window, or eviction beats the
+ * refresh and the next opener rebuilds synchronously (see header). The
+ * wire Cache-Control is unchanged; this only governs the stored copy.
+ * Capped at an hour so a deploy's changed shape cannot linger all day —
+ * the refresh keeps replacing the entry long before that in practice.
+ */
+export function storeTtlSeconds(cacheControl: string): number {
+	const declared =
+		directiveSeconds(cacheControl, 's-maxage') ?? directiveSeconds(cacheControl, 'max-age') ?? 30
+	const staleWindow = directiveSeconds(cacheControl, 'stale-while-revalidate') ?? 600
+	const refreshSec = refreshAfterMs(cacheControl) / 1000
+	return Math.min(3600, Math.max(declared, refreshSec) + Math.min(staleWindow, 1800))
+}
+
 export interface PublicEdgeCacheOptions {
 	/** Re-dispatch a request through the owning app (its `fetch`). */
 	fetchSelf: (
@@ -83,11 +123,24 @@ export interface PublicEdgeCacheOptions {
 		env: unknown,
 		ctx: Pick<ExecutionContext, 'waitUntil'>
 	) => Response | Promise<Response>
+	/**
+	 * Route guard for workers mixing public feeds with caller-dependent
+	 * reads under one app (lists): return false to bypass entirely. The
+	 * public-declaration check still applies on top of this.
+	 */
+	shouldCache?: (c: Context) => boolean
+	/**
+	 * Cache-Control to stamp on a 200 GET that declared none (and passes
+	 * shouldCache), making it storable. Only for routes audited as
+	 * caller-independent.
+	 */
+	defaultCacheControl?: string
 }
 
 export function withPublicEdgeCache(options: PublicEdgeCacheOptions) {
 	return async (c: Context, next: Next): Promise<Response | void> => {
 		if (c.req.method !== 'GET') return next()
+		if (options.shouldCache && !options.shouldCache(c)) return next()
 		// Cookies are ambient credentials: a response to a cookie-bearing
 		// request may be personalized even when labelled public. Bypass.
 		if (c.req.header('cookie')) return next()
@@ -116,7 +169,9 @@ export function withPublicEdgeCache(options: PublicEdgeCacheOptions) {
 				hit.headers.get(CACHED_AT_HEADER) ?? hit.headers.get('date') ?? ''
 			)
 			const ageMs = Number.isFinite(storedAt) ? Date.now() - storedAt : Number.POSITIVE_INFINITY
-			if (ageMs > refreshAfterMs(hit.headers.get('cache-control') ?? '')) {
+			const originalCc =
+				hit.headers.get(ORIGINAL_CC_HEADER) ?? hit.headers.get('cache-control') ?? ''
+			if (ageMs > refreshAfterMs(originalCc)) {
 				const dedupeKey = c.req.url
 				if (!refreshInFlight.has(dedupeKey)) {
 					try {
@@ -135,22 +190,95 @@ export function withPublicEdgeCache(options: PublicEdgeCacheOptions) {
 					}
 				}
 			}
-			// Strip the store-time stamp: it is bookkeeping, not wire contract.
+			// Strip bookkeeping, restore the handler's own Cache-Control:
+			// the extended stored s-maxage is not wire contract.
 			const served = new Response(hit.body, hit)
 			served.headers.delete(CACHED_AT_HEADER)
+			served.headers.delete(ORIGINAL_CC_HEADER)
+			if (originalCc) served.headers.set('cache-control', originalCc)
 			return served
 		}
 
-		await next()
-		if (c.res.status !== 200) return
-		if (!isPublicCacheable(c.res.headers.get('cache-control') ?? '')) return
-		if (c.res.headers.has('set-cookie')) return
+		// Cold-miss coalescing: a concurrent identical open is already
+		// rebuilding this key — wait for it (bounded) and serve its entry
+		// instead of running the same D1 queries in parallel.
+		if (!isRefresh && !wantsLive) {
+			const leader = missInFlight.get(c.req.url)
+			if (leader) {
+				await Promise.race([
+					leader.catch(() => undefined),
+					new Promise((resolve) => setTimeout(resolve, 10_000)),
+				])
+				try {
+					const filled = await cache.match(key)
+					if (filled) {
+						const originalCc =
+							filled.headers.get(ORIGINAL_CC_HEADER) ?? filled.headers.get('cache-control') ?? ''
+						const served = new Response(filled.body, filled)
+						served.headers.delete(CACHED_AT_HEADER)
+						served.headers.delete(ORIGINAL_CC_HEADER)
+						if (originalCc) served.headers.set('cache-control', originalCc)
+						return served
+					}
+				} catch {
+					// Fall through and rebuild ourselves.
+				}
+			}
+		}
+
+		let releaseLeader: (() => void) | undefined
+		if (!isRefresh && !wantsLive && !missInFlight.has(c.req.url)) {
+			missInFlight.set(
+				c.req.url,
+				new Promise<void>((resolve) => {
+					releaseLeader = resolve
+				})
+			)
+		}
 		try {
-			const stored = c.res.clone()
-			stored.headers.set(CACHED_AT_HEADER, new Date().toISOString())
-			c.executionCtx.waitUntil(cache.put(key, stored))
-		} catch {
-			// No executionCtx (tests) or cache write failure: response already served.
+			await next()
+			if (c.res.status !== 200) return
+			if (!c.res.headers.has('cache-control') && options.defaultCacheControl) {
+				c.res.headers.set('cache-control', options.defaultCacheControl)
+			}
+			const wireCc = c.res.headers.get('cache-control') ?? ''
+			if (!isPublicCacheable(wireCc)) return
+			if (c.res.headers.has('set-cookie')) return
+			try {
+				const stored = c.res.clone()
+				stored.headers.set(CACHED_AT_HEADER, new Date().toISOString())
+				stored.headers.set(ORIGINAL_CC_HEADER, wireCc)
+				// Extended stored lifetime (see header): eviction must not
+				// beat the background refresh.
+				stored.headers.set(
+					'cache-control',
+					`public, max-age=0, s-maxage=${storeTtlSeconds(wireCc)}`
+				)
+				// Followers are released only once the entry is actually
+				// stored, but the leader's own response is not delayed by
+				// the put: it rides waitUntil.
+				const put = cache.put(key, stored).catch(() => undefined)
+				if (releaseLeader) {
+					const release = releaseLeader
+					releaseLeader = undefined
+					const done = put.then(() => {
+						missInFlight.delete(c.req.url)
+						release()
+					})
+					try {
+						c.executionCtx.waitUntil(done)
+					} catch {
+						// No executionCtx: done still runs as a microtask chain.
+					}
+				}
+			} catch {
+				// Cache write failure: response already served.
+			}
+		} finally {
+			if (releaseLeader) {
+				missInFlight.delete(c.req.url)
+				releaseLeader()
+			}
 		}
 	}
 }

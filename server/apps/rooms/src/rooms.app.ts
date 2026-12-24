@@ -80,9 +80,10 @@ import {
 	withDefaultCors,
 	withNotFound,
 	withOnError,
+	serveCachedBulkJson,
 	withPublicEdgeCache,
 } from '@repo/hono-helpers'
-import { validateAndGetAccountId, validateAndGetRoles, validateAndGetVersion } from '@repo/jwt'
+import { validateAndGetAccountId, validateAndGetRoles, validateAndGetVersion, cachedSecret } from '@repo/jwt'
 
 // The notification-type ids the hub carries (owned by the `notify` worker). Imported
 // as a value — the enum has no runtime dependencies.
@@ -337,7 +338,7 @@ async function handlePhotonAccessToken(c: Context<App>) {
 	// the roles verify rather than after it.
 	const accountPromise = authedAccountId(c)
 	const rolesPromise = (async () =>
-		(await validateAndGetRoles(c.req.raw, await c.env.JWT_SECRET.get())) ?? [])()
+		(await validateAndGetRoles(c.req.raw, await cachedSecret(c.env.JWT_SECRET))) ?? [])()
 	const accountId = await accountPromise
 	if (accountId === null) return unauthorized(c)
 	const [roles, presence] = await Promise.all([
@@ -403,7 +404,7 @@ function savesPageParams(c: Context<App>): { skip: number; take?: number } {
 
 /** The Bearer token's account id (`sub`), or null when there's no valid token. */
 async function authedAccountId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 }
 
 /**
@@ -416,7 +417,7 @@ async function authedAccountId(c: Context<App>): Promise<number | null> {
  * opt IN to a broken room list only breaks your own client.
  */
 async function authedGameVersion(c: Context<App>): Promise<string | null> {
-	return validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get())
+	return validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 }
 
 /**
@@ -446,7 +447,7 @@ const STAFF_ROLES: ReadonlySet<string> = new Set(['developer', 'moderator'])
  * check for actions staff may take in a room they don't own.
  */
 async function isStaff(c: Context<App>): Promise<boolean> {
-	const roles = await validateAndGetRoles(c.req.raw, await c.env.JWT_SECRET.get())
+	const roles = await validateAndGetRoles(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 	return roles?.some((role) => STAFF_ROLES.has(role)) ?? false
 }
 
@@ -1639,14 +1640,27 @@ const app: Hono<App> = new Hono<App>()
 			// accepted here too so one body shape doesn't have to be guessed at.
 			const ids = field('id').flatMap(allIds)
 			if (ids.length > MAX_BULK_ROOM_IDS) return tooManyIds(c)
-			const [rooms, screens] = await Promise.all([
-				getRoomsByIds(c.env.DB, ids),
-				globalLoadingScreens(c.env.DB),
-			])
-
 			const excludePrivate = excludePrivateRooms(field('excludePrivateRooms')[0])
-			const visible = excludePrivate ? rooms.filter((r) => r.Accessibility === 1) : rooms
-			return c.json(applyGlobalLoadingScreens(visible, screens))
+			// The client's room-list resolution form. Same public answer as
+			// the GET (which edge-caches for 120s), but a POST never enters
+			// the HTTP cache — every Play/home/list open re-hydrated up to
+			// 100 rooms (subrooms+tags+stats) from D1. Shared bulk cache,
+			// 30s fresh + SWR, keyed on the exact id list + filter.
+			return serveCachedBulkJson(
+				c,
+				`rooms-bulk:${excludePrivate ? 'pub' : 'all'}:${ids.join(',')}`,
+				{ freshSeconds: 30 },
+				async () => {
+					const [rooms, screens] = await Promise.all([
+						getRoomsByIds(c.env.DB, ids),
+						globalLoadingScreens(c.env.DB),
+					])
+					const visible = excludePrivate
+						? rooms.filter((r) => r.Accessibility === 1)
+						: rooms
+					return applyGlobalLoadingScreens(visible, screens)
+				}
+			)
 		}
 	)
 

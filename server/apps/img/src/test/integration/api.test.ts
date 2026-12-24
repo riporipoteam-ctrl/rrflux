@@ -693,6 +693,17 @@ describe('img endpoints', () => {
 		expect(resized.height).toBeCloseTo(Math.round((original.height / original.width) * 512), -0.5)
 	})
 
+	it('serves the bundled RecHolidayMarket holiday thumbnail as a real JPEG', async () => {
+		// v88 Lane 2: RoomId 47's ImageName is RecHolidayMarket.jpg; it must
+		// resolve from the bundled room-image map, not the 1x1 fallback.
+		const res = await SELF.fetch(`${ORIGIN}/RecHolidayMarket.jpg?width=512`)
+		expect(res.status).toBe(200)
+		expect(res.headers.get('content-type')).toBe('image/jpeg')
+		const size = jpegSize(new Uint8Array(await res.arrayBuffer()))
+		expect(size.width).toBe(512)
+		expect(size.height).toBe(256)
+	})
+
 	it('center-crops to a square and resizes with ?cropSquare=1&width', async () => {
 		const res = await SELF.fetch(`${ORIGIN}/RecCenter.jpg?width=256&cropSquare=1`)
 		expect(res.status).toBe(200)

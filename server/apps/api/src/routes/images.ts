@@ -30,6 +30,7 @@ import {
 
 import { BlobStoreNotConfiguredError, deleteBlobs, putBlob } from '@repo/blob-store'
 
+import { NotificationType } from '../../../notify/src/notification-types'
 import { authedId, unauthorized } from '../http'
 import {
 	AUTHED,
@@ -98,11 +99,40 @@ const PHOTO_TAGGING_KEY = 'playerPhotoTaggingSetting'
  */
 const PHOTO_TAGGING_DEFAULT = 0
 
-/** The player's settings map, or null when they have none / KV is unreachable. */
+/** Bound a hub RPC so a slow DO degrades to KV instead of hanging the toggle. */
+async function withHubTimeout<T>(operation: () => Promise<T>, timeoutMs = 1000): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined
+	try {
+		return await Promise.race([
+			Promise.resolve().then(operation),
+			new Promise<never>((_, reject) => {
+				timer = setTimeout(() => reject(new Error('Settings hub timeout')), timeoutMs)
+			}),
+		])
+	} finally {
+		clearTimeout(timer)
+	}
+}
+
+/**
+ * The player's settings map, or null when they have none. Hub DO copy first
+ * (strongly consistent, written before any PlayerSettings.Refresh push), KV
+ * fallback: KV-only reads served the pre-toggle value on another colo for up
+ * to ~60s, so this toggle flipped back until re-entry — the same race the
+ * playersettings worker's readSettings had.
+ */
 async function getPlayerSettings(
 	env: App['Bindings'],
 	accountId: number
 ): Promise<Record<string, string> | null> {
+	try {
+		const fromHub = await withHubTimeout(() =>
+			env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').getPlayerSettings(accountId)
+		)
+		if (fromHub !== null) return fromHub
+	} catch {
+		// Hub unavailable; KV below is eventually consistent, not a strong read.
+	}
 	return env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
 		`player:${accountId}`,
 		'json'
@@ -131,10 +161,25 @@ async function writePhotoTaggingSetting(
 	setting: number
 ): Promise<void> {
 	const stored = (await getPlayerSettings(env, accountId)) ?? {}
-	await env.RECFLARE_PLAYER_SETTINGS.put(
-		`player:${accountId}`,
-		JSON.stringify({ ...stored, [PHOTO_TAGGING_KEY]: String(setting) })
-	)
+	const merged = { ...stored, [PHOTO_TAGGING_KEY]: String(setting) }
+	await env.RECFLARE_PLAYER_SETTINGS.put(`player:${accountId}`, JSON.stringify(merged))
+	// Mirror into the hub's strong copy and push the refresh, like the
+	// playersettings worker: without this, a later settings-bag write merging
+	// from the hub copy silently reverted this toggle, and no open settings
+	// page ever heard it change. Best-effort — KV already committed.
+	try {
+		await withHubTimeout(() =>
+			env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').setPlayerSettings(accountId, merged)
+		)
+		await withHubTimeout(() =>
+			env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').notifyPlayer(
+				accountId,
+				NotificationType.PlayerSettingsRefresh
+			)
+		)
+	} catch {
+		// KV copy stands; the next bag write re-mirrors.
+	}
 }
 
 /**
@@ -573,6 +618,9 @@ export const imageRoutes = new Hono<App>({ strict: false })
 					?.flatMap((raw) => raw.split(','))
 					.map((raw) => Number.parseInt(raw.trim(), 10))
 					.filter((imageId) => !Number.isNaN(imageId)) ?? []
+			// Public-only metadata, identical for every caller: edge-cache
+			// like the other image feeds instead of re-querying per grid.
+			c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
 			return c.json(await getImagesByIds(c.env.DB, ids))
 		}
 	)

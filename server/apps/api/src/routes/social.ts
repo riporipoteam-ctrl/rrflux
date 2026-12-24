@@ -137,13 +137,16 @@ async function notifyBoth(
 	change: RelationshipChange
 ): Promise<void> {
 	if (!change.changed) return
+	// Ordered, not one Promise.all: RelationshipChanged first, then the
+	// RelationshipsInvalid (50, no payload) refetch signal. Fired concurrently
+	// as separate DO RPCs their arrival order was not guaranteed, so the
+	// refetch could land (and redraw) before the model update it was meant to
+	// reflect — the button kept the pre-press state until leave/re-enter.
 	await Promise.all([
 		notifyRelationship(c, playerId, change.self),
 		notifyRelationship(c, otherId, change.other),
-		// RelationshipsInvalid (50, no payload) is the client's "refetch relationships
-		// now" channel. RelationshipChanged alone updated the model but profile/watch
-		// pages kept rendering the old button until left and re-entered
-		// (2026-12-24 report) — the invalidation forces the live redraw.
+	])
+	await Promise.all([
 		notifyRelationshipsInvalid(c, playerId),
 		notifyRelationshipsInvalid(c, otherId),
 	])
@@ -161,8 +164,19 @@ async function notifySubscription(
 	subscriberId: number,
 	targetId: number,
 	isSubscribed: boolean
-): Promise<void> {
+): Promise<number> {
 	const membershipType = isSubscribed ? 10 : 0
+	let subscriberCount = 0
+	try {
+		const row = await c.env.DB.prepare(
+			'SELECT COUNT(*) AS n FROM player_subscription WHERE subscribed_to_id = ?1'
+		)
+			.bind(targetId)
+			.first<{ n: number }>()
+		subscriberCount = row?.n ?? 0
+	} catch {
+		// Count is additive frame/response state; never block the push on it.
+	}
 	try {
 		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 		await Promise.all([
@@ -170,10 +184,14 @@ async function notifySubscription(
 				CreatorAccountId: targetId,
 				ClubId: targetId,
 				MembershipType: membershipType,
+				IsSubscribed: isSubscribed,
+				SubscriberCount: subscriberCount,
 			}),
 			hub.notifyPlayer(subscriberId, NotificationType.ClubMembershipUpdate, {
 				ClubId: targetId,
 				MembershipType: membershipType,
+				IsSubscribed: isSubscribed,
+				SubscriberCount: subscriberCount,
 			}),
 		])
 	} catch (err) {
@@ -183,6 +201,7 @@ async function notifySubscription(
 			error: err instanceof Error ? err.message : String(err),
 		})
 	}
+	return subscriberCount
 }
 
 /**
@@ -227,8 +246,12 @@ async function applyFlag(
 	value: boolean
 ): Promise<Response> {
 	const rel = await setRelationshipFlag(c.env.DB, playerId, otherId, flag, value)
-	await Promise.all([notifyRelationship(c, playerId, rel), notifyRelationshipsInvalid(c, playerId)])
-	return c.json({ Success: true, Message: '' })
+	// Ordered like notifyBoth, and the ack carries the resulting relationship:
+	// a response-driven toggle previously got only {Success} and kept rendering
+	// the old flag until the page was re-entered.
+	await notifyRelationship(c, playerId, rel)
+	await notifyRelationshipsInvalid(c, playerId)
+	return c.json({ Success: true, Message: '', ...rel })
 }
 
 /**
@@ -906,8 +929,18 @@ export const socialRoutes = new Hono<App>({ strict: false })
 					'INSERT INTO reputation (account_id, subscribed_count) VALUES (?1, 1) ON CONFLICT(account_id) DO UPDATE SET subscribed_count = subscribed_count + 1'
 				).bind(id).run()
 			}
-			await notifySubscription(c, id, targetId, true)
-			return c.json({ Success: true, Subscribed: true })
+			const subscriberCount = await notifySubscription(c, id, targetId, true)
+			return c.json({
+				Success: true,
+				Subscribed: true,
+				IsSubscribed: true,
+				AccountId: targetId,
+				CreatorAccountId: targetId,
+				ClubId: targetId,
+				SubscriberCount: subscriberCount,
+				MembershipType: 10,
+				MyMembershipType: 10,
+			})
 		}
 	)
 	.post(
@@ -941,10 +974,21 @@ export const socialRoutes = new Hono<App>({ strict: false })
 					).bind(id).run()
 				}
 			}
+			let subscriberCount = 0
 			if (Number.isInteger(targetId) && targetId > 0) {
-				await notifySubscription(c, id, targetId, false)
+				subscriberCount = await notifySubscription(c, id, targetId, false)
 			}
-			return c.json({ Success: true, Subscribed: false })
+			return c.json({
+				Success: true,
+				Subscribed: false,
+				IsSubscribed: false,
+				AccountId: targetId,
+				CreatorAccountId: targetId,
+				ClubId: targetId,
+				SubscriberCount: subscriberCount,
+				MembershipType: 0,
+				MyMembershipType: 0,
+			})
 		}
 	)
 	.get(
@@ -971,6 +1015,15 @@ export const socialRoutes = new Hono<App>({ strict: false })
 			)
 				.bind(id, targetId)
 				.first()
-			return c.json({ Subscribed: row !== null })
+			const isSubscribed = row !== null
+			return c.json({
+				Subscribed: isSubscribed,
+				IsSubscribed: isSubscribed,
+				AccountId: targetId,
+				CreatorAccountId: targetId,
+				ClubId: targetId,
+				MembershipType: isSubscribed ? 10 : 0,
+				MyMembershipType: isSubscribed ? 10 : 0,
+			})
 		}
 	)

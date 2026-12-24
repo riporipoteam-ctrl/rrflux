@@ -73,6 +73,8 @@ export default defineConfig({
 									return { delivered: 0, queued: playerIds.length }
 								}
 								async broadcast() { return { delivered: 0 } }
+							async getPlayerSettings(id) { const r = await this.ctx.storage.get('settings:' + id); return r ?? null }
+							async setPlayerSettings(id, settings) { await this.ctx.storage.put('settings:' + id, settings) }
 								async fetch(request) {
 									if (request.method === 'DELETE') {
 										this.sent = []

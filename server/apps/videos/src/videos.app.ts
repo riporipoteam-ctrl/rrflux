@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { describeRoute, openAPIRouteHandler } from 'hono-openapi'
 import { useWorkersLogger } from 'workers-tagged-logger'
 
-import { withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
+import { withCleanSpec, withNotFound, withOnError, withPublicEdgeCache } from '@repo/hono-helpers'
 
 import { json, ServiceStatus, VideoCatalog, VideoEntry, VideoLookup } from './openapi'
 
@@ -142,7 +142,7 @@ function extractYouTubeId(input: string): string | null {
 // App
 // ---------------------------------------------------------------------------
 
-const app = new Hono<App>()
+const app: Hono<App> = new Hono<App>()
 	.use(
 		'*',
 		// middleware
@@ -151,6 +151,16 @@ const app = new Hono<App>()
 				environment: c.env.ENVIRONMENT,
 				release: c.env.SENTRY_RELEASE,
 			})(c, next)
+	)
+
+	// Catalog reads already declare public max-age=300, but a Worker
+	// response is not shared-cached without the Cache API — every Watch
+	// open paid a Worker request. Store them at the edge (v88).
+	.use(
+		'*',
+		withPublicEdgeCache({
+			fetchSelf: (request, env, ctx) => app.fetch(request, env as never, ctx as never),
+		})
 	)
 
 	.onError(withOnError())

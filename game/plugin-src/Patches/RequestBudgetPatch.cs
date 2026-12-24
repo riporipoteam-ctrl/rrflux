@@ -59,6 +59,17 @@ namespace RecNetPlugin.Patches;
 //     in-flight image share one network request, and UnityWebRequest
 //     image loads are rewritten to the cached file when present.
 //
+//  5. Short-TTL UI response cache (v88 slow-UI audit). BestHTTP has no
+//     HTTP cache, so reopening Watch/Play/a profile/a room page seconds
+//     later refetched every list and detail serially — the blank page.
+//     Safe GETs and the read-only bulk-lookup POSTs (account/rooms/
+//     reputation/progression/events bulk) are replayed from memory for
+//     15s, keyed by URL + auth (+ body for bulk). Any write (non-GET that
+//     is not a bulk read, or a buy/claim-style GET) clears the whole
+//     cache first, so read-your-write is never served stale. Chat,
+//     messages, notifications, presence, balances and every dedupe-
+//     excluded path are never cached.
+//
 // Everything fails open: any error in here lets the original request go to
 // the network untouched. Knobs: [Network] in the plugin .cfg.
 internal static class RequestBudgetPatch
@@ -87,6 +98,20 @@ internal static class RequestBudgetPatch
         new ConditionalWeakTable<HTTPRequest, object>();
     private static long _imagesServedFromCache;
     private static long _imagesDeduped;
+
+    // ---- UI response cache state ---------------------------------------------
+    private sealed class CachedUi
+    {
+        public byte[] Body;
+        public long AtUnix;
+    }
+
+    private static readonly Dictionary<string, CachedUi> _uiCache =
+        new Dictionary<string, CachedUi>();
+    private const int UiCacheTtlSeconds = 15;
+    private const int UiCacheMaxEntries = 256;
+    private const int UiCacheMaxBodyBytes = 2 * 1024 * 1024;
+    private static long _uiServedFromCache;
 
     // ---- UnityWebRequest image loads awaiting completion (cache fill) ------
     private sealed class PendingUwr
@@ -142,10 +167,19 @@ internal static class RequestBudgetPatch
         if (path.EndsWith("/player/heartbeat", StringComparison.OrdinalIgnoreCase))
             return HandleHeartbeat(request);
 
-        if (!isGet)
-            return false;
-
         string url = uri.AbsoluteUri;
+
+        if (!isGet)
+        {
+            // Read-only bulk lookups ride POST because the id list does not
+            // fit a URL; they are page-open reads, cacheable like a GET.
+            if (Plugin.UiResponseCache.Value && IsBulkReadPost(path))
+                return HandleUiCached(request, url, isBulk: true);
+            // Any real write invalidates every cached UI read, so the next
+            // page open always sees the player's own change.
+            ClearUiCache();
+            return false;
+        }
 
         if (Plugin.StaticConfigCache.Value && StaticTtlSeconds(host, path) is int ttl)
             return HandleStaticGet(request, url, ttl);
@@ -153,10 +187,28 @@ internal static class RequestBudgetPatch
         if (Plugin.ImageDiskCache.Value && IsImageHost(host))
             return HandleImageGet(request, url);
 
-        if (!IsDedupeExcluded(path))
-            return HandleDedupedGet(request, url);
+        if (IsDedupeExcluded(path))
+        {
+            // Buy/claim-style GETs are writes dressed as reads.
+            string p = path.ToLowerInvariant();
+            if (p.Contains("buy") || p.Contains("purchase") || p.Contains("trial")
+                || p.Contains("claim") || p.Contains("redeem"))
+                ClearUiCache();
+            return false;
+        }
 
-        return false;
+        if (Plugin.UiResponseCache.Value && IsUiCacheableGet(path))
+        {
+            // Fill the UI cache from the primary's response, then let the
+            // dedupe layer share that same network request with twins.
+            string key = UiCacheKey(request, url, isBulk: false);
+            if (key != null && TryServeUiCached(request, key))
+                return true;
+            if (key != null)
+                WrapCallback(request, (code, body) => StoreUiCached(key, code, body));
+        }
+
+        return HandleDedupedGet(request, url);
     }
 
     // ---- 1. heartbeat ---------------------------------------------------------
@@ -456,6 +508,112 @@ internal static class RequestBudgetPatch
         {
             Plugin.Log.LogWarning($"[BUDGET] waiter release failed: {e.Message}");
         }
+    }
+
+
+    // ---- 5. short-TTL UI response cache ----------------------------------------
+    // Read-only bulk lookups the client POSTs on page opens. Exact suffixes:
+    // a new bulk path is added here deliberately, never by pattern.
+    private static bool IsBulkReadPost(string path)
+    {
+        string p = path.ToLowerInvariant();
+        return p.EndsWith("/account/bulk")
+            || p.EndsWith("/rooms/bulk")
+            || p.EndsWith("/playerreputation/v2/bulk")
+            || p.EndsWith("/players/v1/progression/bulk")
+            || p.EndsWith("/players/v2/progression/bulk")
+            || p.EndsWith("/v1/progression/bulk")
+            || p.EndsWith("/playerevents/v1/bulk");
+    }
+
+    // GETs that must always be live: conversation/notification surfaces
+    // (hub pushes announce changes the player then opens), presence and
+    // anything the dedupe layer already refuses to share.
+    private static bool IsUiCacheableGet(string path)
+    {
+        string p = path.ToLowerInvariant();
+        return !p.Contains("/thread")
+            && !p.Contains("message")
+            && !p.Contains("notification")
+            && !p.Contains("presence")
+            && !p.Contains("heartbeat")
+            && !p.Contains("/hub")
+            && !p.Contains("negotiate");
+    }
+
+    private static string UiCacheKey(HTTPRequest request, string url, bool isBulk)
+    {
+        try
+        {
+            string auth = request.GetFirstHeaderValue("Authorization") ?? "";
+            string key = url + "|" + Sha256Hex(Encoding.UTF8.GetBytes(auth));
+            if (isBulk)
+            {
+                byte[] entity = request.GetEntityBody() ?? Array.Empty<byte>();
+                key += "|" + Sha256Hex(entity);
+            }
+            return key;
+        }
+        catch
+        {
+            return null; // cannot identify the caller: never cache
+        }
+    }
+
+    private static bool TryServeUiCached(HTTPRequest request, string key)
+    {
+        byte[] body = null;
+        lock (Gate)
+        {
+            if (_uiCache.TryGetValue(key, out var hit)
+                && NowUnix() - hit.AtUnix < UiCacheTtlSeconds)
+            {
+                _uiServedFromCache++;
+                if (_uiServedFromCache == 1 || _uiServedFromCache % 100 == 0)
+                    Plugin.Log.LogInfo(
+                        $"[BUDGET] UI cache served {_uiServedFromCache} page reads locally this session");
+                body = hit.Body;
+            }
+        }
+        if (body == null)
+            return false;
+        // Outside the lock: the game callback may fire its next request
+        // synchronously from inside CompleteSynthetic.
+        CompleteSynthetic(request, 200, body);
+        return true;
+    }
+
+    private static void StoreUiCached(string key, int code, byte[] body)
+    {
+        if (code != 200 || body == null || body.Length == 0
+            || body.Length > UiCacheMaxBodyBytes)
+            return;
+        lock (Gate)
+        {
+            if (_uiCache.Count >= UiCacheMaxEntries && !_uiCache.ContainsKey(key))
+                _uiCache.Clear(); // bounded: a full reset beats an LRU here
+            _uiCache[key] = new CachedUi { Body = body, AtUnix = NowUnix() };
+        }
+    }
+
+    private static void ClearUiCache()
+    {
+        lock (Gate)
+        {
+            if (_uiCache.Count > 0)
+                _uiCache.Clear();
+        }
+    }
+
+    private static bool HandleUiCached(HTTPRequest request, string url, bool isBulk)
+    {
+        string key = UiCacheKey(request, url, isBulk);
+        if (key == null)
+            return false;
+        if (TryServeUiCached(request, key))
+            return true;
+        WrapCallback(request, (code, body) => StoreUiCached(key, code, body));
+        return false;
     }
 
     // ---- UnityWebRequest images (Store grid path) -------------------------------

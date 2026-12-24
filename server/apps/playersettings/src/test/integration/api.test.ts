@@ -104,6 +104,26 @@ describe('playersettings endpoints', () => {
 		expect(settings).toEqual([{ PlayerId: 101, Key: 'PlayerSessionCount', Value: '99' }])
 	})
 
+	it('GET reads the strong hub copy over a stale KV copy (refresh refetch race)', async () => {
+		// Regression (v88 lane 5): readSettings read KV first and only consulted
+		// the hub when KV was empty. KV is eventually consistent across colos, so
+		// the refetch PlayerSettings.Refresh triggers could read the pre-toggle
+		// map and flip the switch back until re-entry. Seed KV stale, hub fresh.
+		const id = 4242
+		await env.RECFLARE_PLAYER_SETTINGS.put(
+			`player:${id}`,
+			JSON.stringify({ Toggle: 'off' })
+		)
+		await env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').setPlayerSettings(id, {
+			Toggle: 'on',
+		})
+		const res = await SELF.fetch(`${ORIGIN}/playersettings`, {
+			headers: await bearer(String(id)),
+		})
+		expect(res.status).toBe(200)
+		expect(await res.json()).toEqual([{ PlayerId: id, Key: 'Toggle', Value: 'on' }])
+	})
+
 	it('PUT /playersettings 401s without a token', async () => {
 		const res = await SELF.fetch(`${ORIGIN}/playersettings`, putForm({ key: 'X', value: '1' }))
 		expect(res.status).toBe(401)

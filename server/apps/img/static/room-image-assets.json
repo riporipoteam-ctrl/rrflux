@@ -214,5 +214,11 @@
     "contentType": "image/png",
     "size": 2535846,
     "sha256": "eHiznqnFITZ8bwvjk3AqZYayRm63Nj3XKFFgbbgi9P8="
+  },
+  "RecHolidayMarket.jpg": {
+    "path": "room-images/RecHolidayMarket.jpg.jpg",
+    "contentType": "image/jpeg",
+    "size": 84343,
+    "sha256": "sOKn7+QWdBMABMBm3HFRSAL9YY/JqzArEX3HrZfG/Go="
   }
 }

@@ -3,7 +3,7 @@ import { describeRoute, openAPIRouteHandler } from 'hono-openapi'
 import { useWorkersLogger } from 'workers-tagged-logger'
 
 import { logger, withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
-import { validateAndGetAccountId } from '@repo/jwt'
+import { validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 import {
 	checkAndSetStat,
@@ -287,7 +287,7 @@ const app = new Hono<App>()
 			},
 		}),
 		async (c) => {
-			const accountId = await validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+			const accountId = await validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 			if (accountId === null) return c.body(null, 401)
 
 			const body = await readBody<{

@@ -13,8 +13,8 @@ import {
 	getRecentlyUpdatedRooms,
 	getVisitedRooms,
 } from '@repo/domain'
-import { withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
-import { validateAndGetAccountId } from '@repo/jwt'
+import { withCleanSpec, withNotFound, withOnError, withPublicEdgeCache } from '@repo/hono-helpers'
+import { validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 import { COACH_ACCOUNT_ID } from '../../api/src/custom-avatar-items-load'
 import { CatalogKind, catalogWearableStoreItems, UNSELLABLE_RARITIES } from '../../econ/src/catalog-load'
@@ -60,7 +60,7 @@ import type { App } from './context'
  * the token is invalid, or the `sub` claim isn't an integer.
  */
 async function authedId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 }
 
 /** Results.Unauthorized() equivalent — 401 with empty body. */
@@ -865,7 +865,7 @@ function intField(
 	return Number.isInteger(parsed) ? parsed : fallback
 }
 
-const app = new Hono<App>()
+const app: Hono<App> = new Hono<App>()
 	.use(
 		'*',
 		// middleware
@@ -887,35 +887,29 @@ const app = new Hono<App>()
 	// (curatedlists can carry the caller's private lists), stay uncached when
 	// authenticated. Shared key is safe precisely because the answer does not
 	// vary by caller.
-	.use('*', async (c, next) => {
-		if (c.req.method !== 'GET') return next()
-		if (c.req.header('authorization')) {
-			const rawSlug = new URL(c.req.url).pathname.match(/^\/algorithmiclists\/([^/]+)$/)?.[1]
-			let slug: string | undefined
-			try {
-				slug = rawSlug === undefined ? undefined : decodeURIComponent(rawSlug).toLowerCase()
-			} catch {
-				slug = undefined
-			}
-			if (slug === undefined || PERSONAL_ROW_FEEDS[slug]) {
-				return next()
-			}
-		}
-		if (String((c.env as { ENVIRONMENT?: string }).ENVIRONMENT ?? '').toLowerCase() === 'vitest') return next()
-		const cache = typeof caches === 'undefined' ? null : (caches as unknown as { default?: Cache }).default
-		if (!cache) return next()
-		const key = new Request(c.req.url + '.lists', { method: 'GET' })
-		let hit: Response | undefined
-		try { hit = await cache.match(key) } catch {}
-		if (hit) return hit
-		await next()
-		if (c.res.status !== 200) return
-		if (!c.res.headers.has('cache-control')) {
-			c.res.headers.set('cache-control', 'public, max-age=120, stale-while-revalidate=600')
-		}
-		try { c.executionCtx.waitUntil(cache.put(key, c.res.clone())) } catch {}
-	})
-
+	// v88: on the shared withPublicEdgeCache — the hand-rolled version stored
+	// a bare 120s entry with no background refresh, so the first opener
+	// after every expiry rebuilt the row synchronously (the slow Watch
+	// open). Now: stale served instantly, one background rebuild, cold
+	// misses coalesced.
+	.use(
+		'*',
+		withPublicEdgeCache({
+			fetchSelf: (request, env, ctx) => app.fetch(request, env as never, ctx as never),
+			defaultCacheControl: 'public, max-age=120, stale-while-revalidate=600',
+			shouldCache: (c) => {
+				if (!c.req.header('authorization')) return true
+				const rawSlug = new URL(c.req.url).pathname.match(/^\/algorithmiclists\/([^/]+)$/)?.[1]
+				let slug: string | undefined
+				try {
+					slug = rawSlug === undefined ? undefined : decodeURIComponent(rawSlug).toLowerCase()
+				} catch {
+					slug = undefined
+				}
+				return slug !== undefined && !PERSONAL_ROW_FEEDS[slug]
+			},
+		})
+	)
 	.onError(withOnError())
 	.notFound(withNotFound())
 

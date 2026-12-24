@@ -806,7 +806,9 @@ app.get(
 			const bytes = Uint8Array.from(atob(embeddedPreview), (ch) => ch.charCodeAt(0))
 			return serveStaticAsset(
 				c.env,
-				new Response(bytes, { headers: { 'content-type': 'image/png' } }),
+				new Response(bytes, {
+					headers: { 'content-type': /\.jpe?g$/i.test(key) ? 'image/jpeg' : 'image/png' },
+				}),
 				effectiveTransform,
 				signing,
 				forceJpeg

@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception'
 import { useWorkersLogger } from 'workers-tagged-logger'
 
 import { withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
-import { validateAndGetAccountId } from '@repo/jwt'
+import { validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 import { NotificationType } from '../../notify/src/notification-types'
 import { DEFAULT_SETTINGS } from './default-settings'
@@ -39,7 +39,7 @@ import type { App } from './context'
  * claim isn't an integer.
  */
 async function authedId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 }
 
 /** Bound optional hub RPCs: an undeployed/overloaded notify worker must not hang reads. */
@@ -58,11 +58,10 @@ export async function withHubTimeout<T>(operation: () => Promise<T>, timeoutMs =
 }
 
 /**
- * v1.1.72: the settings bag lives in KV (fast, per-colo consistent for the writer)
- * and is mirrored into the single global hub DO for cross-colo strong reads. The hub
- * is a shared DO all players contend on, so reads must not wait on it: prefer KV, and
- * only fall back to the hub when KV has never seen this player (e.g. a different colo
- * after a recent write). A hub failure never hides a stored bag.
+ * v1.1.72: the settings bag lives in KV and is mirrored into the single global
+ * hub DO for cross-colo strong reads. Reads take the hub copy first (bounded,
+ * KV fallback): KV-first served the pre-toggle map to the refresh refetch on
+ * another colo and flipped switches back (see readSettings).
  */
 /**
  * v1.1.84: isolate write-through cache for read-your-write. KV is eventually
@@ -103,6 +102,27 @@ async function readSettings(c: Context<App>, id: number): Promise<Record<string,
 		const mine = cachedSettings(id)
 		if (mine !== null) return mine
 	}
+	// The hub DO copy FIRST, KV only as fallback. This used to read KV first and
+	// consult the hub only when KV had never seen the player — but KV is
+	// eventually consistent across colos (~60s), so the refetch that
+	// PlayerSettings.Refresh triggers could land on another colo, read the
+	// pre-toggle map out of KV, and flip the switch back until KV converged or
+	// the page was re-entered. The hub mirror is written before the refresh
+	// push goes out (see writeSettings/syncHubAndRefresh), so a hub-first read
+	// is read-your-write for exactly the refetch the push causes. Bounded: a
+	// slow hub degrades to the KV copy rather than hanging the read.
+	try {
+		const fromHub = await withHubTimeout(
+			() => c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').getPlayerSettings(id),
+			400
+		)
+		if (fromHub !== null) {
+			cacheSettings(id, fromHub)
+			return fromHub
+		}
+	} catch {
+		// Hub unavailable; KV below is eventually consistent, not a strong read.
+	}
 	try {
 		const fromKv = await c.env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
 			`player:${id}`,
@@ -110,20 +130,7 @@ async function readSettings(c: Context<App>, id: number): Promise<Record<string,
 		)
 		if (fromKv !== null) return fromKv
 	} catch {
-		// KV unavailable; try the hub below.
-	}
-	try {
-		const fromHub = await withHubTimeout(
-			() => c.env.RECFLARE_NOTIFICATIONS_HUB.getByName('global').getPlayerSettings(id),
-			400
-		)
-		if (fromHub !== null) {
-			// best-effort backfill
-			await c.env.RECFLARE_PLAYER_SETTINGS.put(`player:${id}`, JSON.stringify(fromHub))
-			return fromHub
-		}
-	} catch {
-		// KV fallback remains eventually consistent; do not treat it as a strong read.
+		// KV unavailable too; caller seeds defaults / treats as no stored map.
 	}
 	return null
 }

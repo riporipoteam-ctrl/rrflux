@@ -593,3 +593,43 @@ Ripo Team, no location/timezone mentions in anything user-visible.
 - Companion updates must not force game re-download.
 - No location/timezone mentions user-visible. Flux Rec public, Ripo Team.
 - Secrets never in chat/commits; secure entry only.
+
+## v88 (launcher 1.1.88) — integration, 2026-12-24
+
+Lanes integrated onto main (base a8b68c2, v1.1.87) in one batched push:
+1. UI instant (cd0c892): edge-cache SWR eviction fix, cached bulk POSTs,
+   cachedSecret, roomcomments/videos/lists cache, econ 300s, plugin 15s UI
+   response cache (plugin-src; RecNetPlugin.dll rebuild is build-plugin CI,
+   workflow_dispatch — not part of the installer build).
+2. HolidayMarket detail (098246f): bundled holiday thumbnail
+   (img static RecHolidayMarket.jpg + room-images), ImportRooms ImageName,
+   migration 0031_holiday_market_thumbnail.sql. Blank detail root cause was
+   slow detail load + quota, seed shape was correct.
+3. Snow (e06577b): proven no snow Rec Center scene exists in the 2026 build
+   (91 scenes, catalogs zero). Closest real route shipped: migration
+   RENUMBERED 0031 -> 0032_holiday_snow_market.sql (lane 2 kept 0031);
+   RecHolidayMarket entry subroom 5200 = MakerRoom sandbox + SkiLodgeTemplate
+   snow save, subroom 5201 = RecCenter next door. ImportRooms merged keeping
+   BOTH lane-2 thumbnail ImageName AND lane-3 snow subrooms/tags/description.
+   Migration chain 0031+0032 verified idempotent x2 locally (sqlite sim).
+4. Radio instant (f6e17e1 transform): patch-2026 Radio.inc 15s parts, local
+   cache extract, speculative prefetch, keep-playing. Applied to patch-2026
+   main 836f0f5 and gitlink bumped via bump-patch-2026 workflow, so the
+   1.1.88 installer CI builds it into 2026patch.dll. In-game switch proof
+   still owed (see below) — not claimed fixed in game until then.
+5. Realtime sync (e37abd4): settings hub-first, photo-tagging mirror/push,
+   PascalCase fresh-state responses, club membership DTO + join/leave
+   pushes, sequential relationship frames, hub safeSend.
+6. Android: NOT finished, cross-play NOT proven, nothing merged, no Android
+   download published. Other-AI APK/HANDOFF update is not in the workspace.
+   Quest APK on phone = black (VrApi/entitlement), phone build = PairIP,
+   ns.rec.net TLS pinning. Next inputs needed: the actual APK file + build
+   method (base + what changed), phone model/Android version + logcat from
+   launch to black screen. Full report: workspace v88-lane6-android/REPORT.md.
+
+Still needs owner in-game proof (merged code != done):
+- Duo join screenshot in RecHolidayMarket (snow entry + RecCenter subroom).
+- Realtime client pass (settings/club/photo buttons flip in place).
+- Radio in-game station switch (no freeze, keep-playing, switch_ms log).
+- UI second-open instant check.
+- Android inputs above before any Android claim.

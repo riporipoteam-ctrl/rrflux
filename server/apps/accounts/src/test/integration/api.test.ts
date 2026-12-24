@@ -285,7 +285,12 @@ describe('auth-gated endpoints', () => {
 			headers,
 		})
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ success: true })
+		// Ack carries the fresh self DTO so a response-driven profile UI flips
+		// in place (v88 lane 5), not only {success}.
+		expect(await res.json()).toMatchObject({
+			success: true,
+			displayName: 'laskdjfasdlfkj',
+		})
 
 		const me = await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('895') })
 		expect(((await me.json()) as { displayName: string }).displayName).toBe('laskdjfasdlfkj')
@@ -437,7 +442,7 @@ describe('auth-gated endpoints', () => {
 			headers: { ...(await bearer('777')), 'Content-Type': 'application/x-www-form-urlencoded' },
 		})
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ success: true })
+		expect(await res.json()).toMatchObject({ success: true })
 
 		// The stored value is returned by the self account (no hardcoded override).
 		const me = await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('777') })
@@ -455,7 +460,7 @@ describe('auth-gated endpoints', () => {
 			headers: { ...(await bearer('778')), 'Content-Type': 'application/x-www-form-urlencoded' },
 		})
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ success: true })
+		expect(await res.json()).toMatchObject({ success: true })
 
 		// Stored on the account, and served back by both the self and public reads.
 		const me = await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('778') })
@@ -483,7 +488,7 @@ describe('auth-gated endpoints', () => {
 			body: 'displayEmoji=%F0%9F%A4%AA',
 		})
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ success: true })
+		expect(await res.json()).toMatchObject({ success: true })
 
 		// Served back by both the self and public reads — displayEmoji is in the public DTO.
 		const me = await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('779') })
@@ -590,7 +595,7 @@ describe('auth-gated endpoints', () => {
 			headers: { ...(await bearer('889')), 'Content-Type': 'application/x-www-form-urlencoded' },
 		})
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ success: true })
+		expect(await res.json()).toMatchObject({ success: true })
 
 		const me = await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('889') })
 		expect(((await me.json()) as { identityFlags: number }).identityFlags).toBe(384)
@@ -625,7 +630,7 @@ describe('auth-gated endpoints', () => {
 			body: 'phone=%2B14444444444',
 		})
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ success: true })
+		expect(await res.json()).toMatchObject({ success: true })
 	})
 
 	test('PUT /account/me/personalpronouns persists the value, surfaced by /account/me', async () => {
@@ -634,7 +639,7 @@ describe('auth-gated endpoints', () => {
 			headers: { ...(await bearer('894')), 'Content-Type': 'application/x-www-form-urlencoded' },
 		})
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ success: true })
+		expect(await res.json()).toMatchObject({ success: true })
 
 		const me = await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('894') })
 		expect(((await me.json()) as { personalPronouns: number }).personalPronouns).toBe(2)
@@ -651,7 +656,7 @@ describe('auth-gated endpoints', () => {
 			headers: { ...(await bearer('890')), 'Content-Type': 'application/x-www-form-urlencoded' },
 		})
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ success: true })
+		expect(await res.json()).toMatchObject({ success: true })
 
 		const bio = await exports.default.fetch(`${ORIGIN}/account/890/bio`)
 		expect(await bio.json()).toEqual({ accountId: 890, bio: 'Devin!' })
@@ -681,7 +686,7 @@ describe('auth-gated endpoints', () => {
 			headers: { ...(await bearer('888')), 'Content-Type': 'application/x-www-form-urlencoded' },
 		})
 		expect(res.status).toBe(200)
-		expect(await res.json()).toEqual({ success: true })
+		expect(await res.json()).toMatchObject({ success: true })
 
 		// The stored email is now returned by the self account (was a null stub).
 		const me = await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('888') })
@@ -924,7 +929,7 @@ test('POST /account/me/phone stores an E.164 number exactly as the client sends 
 		headers: { ...(await bearer('8805')), 'Content-Type': 'application/x-www-form-urlencoded' },
 	})
 	expect(res.status).toBe(200)
-	expect(await res.json()).toEqual({ success: true })
+	expect(await res.json()).toMatchObject({ success: true })
 
 	// Read from the row: phone is stored but not surfaced by any DTO, so there's no
 	// endpoint to check it through.

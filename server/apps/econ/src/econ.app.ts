@@ -22,7 +22,7 @@ import {
 	setOutfit,
 } from '@repo/domain'
 import { intVar, logger, withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
-import { validateAndGetAccountId, validateAndGetPlus, validateAndGetVersion, validateServiceScope } from '@repo/jwt'
+import { validateAndGetAccountId, validateAndGetPlus, validateAndGetVersion, validateServiceScope, cachedSecret } from '@repo/jwt'
 
 import {
 	getCustomAvatarItems,
@@ -436,7 +436,7 @@ const adCarouselItems = [
 async function authedId(c: Context<App>): Promise<number | null> {
 	let memo = c.get('authedIdMemo')
 	if (!memo) {
-		memo = (async () => validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get()))()
+		memo = (async () => validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))()
 		c.set('authedIdMemo', memo)
 	}
 	return memo
@@ -497,7 +497,7 @@ async function storefrontBuild(c: Context<App>): Promise<number | null> {
 		memo = (async () => {
 			const fromHeader = storefrontBuildNumber(c.req.header('rn.ver') ?? null)
 			if (fromHeader !== null) return fromHeader
-			const version = await validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get())
+			const version = await validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 			return storefrontBuildNumber(version)
 		})()
 		c.set('storefrontBuildMemo', memo)
@@ -934,7 +934,7 @@ const NOT_AN_INFLUENCER = 0
  * Never read from the body. No token, or an invalid one, is "not subscribed".
  */
 async function isSubscriber(c: Context<App>): Promise<boolean> {
-	return validateAndGetPlus(c.req.raw, await c.env.JWT_SECRET.get())
+	return validateAndGetPlus(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 }
 
 /** `SubscriptionLevel.Gold`. 1 is Platinum. */
@@ -1916,7 +1916,7 @@ async function loadCachedStorefrontResponse(
 	// serving a cached pre-fix catalog under the same SENTRY_RELEASE value.
 	const cacheKey = new Request(
 		new URL(
-			`/__storefront-cache/v6/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(path)}`,
+			`/__storefront-cache/v7/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(path)}`,
 			c.req.url
 		),
 		{ method: 'GET' }
@@ -1967,7 +1967,12 @@ async function loadCachedStorefrontResponse(
 			// be storable — `private` + `Vary: Authorization` here could
 			// make cache.put/match silently never hit, re-running ASSETS
 			// + enrichment (incl. D1) on every store open.
-			'Cache-Control': 'public, max-age=0, s-maxage=60',
+			// v88: 300s, not 60 — at 60s the entry expired between store
+			// opens and the next opener paid ASSETS fetch + multi-MB parse
+			// + enrichment (incl. D1) synchronously. The key already encodes
+			// release/build-class/weekend, so only RRO shop-item edits lag,
+			// by at most five minutes.
+			'Cache-Control': 'public, max-age=0, s-maxage=300',
 			'Content-Type': 'application/json; charset=utf-8',
 		},
 	})
@@ -4006,7 +4011,7 @@ async function callerOwnsEquipment(c: Context<App>, accountId: number, values: s
     } catch { return false }
 }
 async function ownershipBulk(c: Context<App>, kind: 'avatar' | 'equipment'): Promise<Response> {
-    const caller = await validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+    const caller = await validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
     const raw = await c.req.text().catch(() => '')
     const strings: string[] = []
     let ids: number[] = []
@@ -4034,7 +4039,7 @@ async function ownershipBulk(c: Context<App>, kind: 'avatar' | 'equipment'): Pro
     return c.json(ids.map((id) => id === caller && owned))
 }
 async function ownershipSingle(c: Context<App>, kind: 'avatar' | 'equipment'): Promise<Response> {
-    const caller = await validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+    const caller = await validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
     if (caller === null) return c.json(false)
     const values = [c.req.param('a'), c.req.param('b')].filter((value): value is string => typeof value === 'string' && value.length > 0)
     const possible = values.map((value) => { try { return decodeURIComponent(value) } catch { return value } })
@@ -8153,7 +8158,7 @@ app
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			if (!(await validateServiceScope(c.req.raw, await c.env.JWT_SECRET.get(), 'fluxsocial:credit-tokens'))) return unauthorized(c)
+			if (!(await validateServiceScope(c.req.raw, await cachedSecret(c.env.JWT_SECRET), 'fluxsocial:credit-tokens'))) return unauthorized(c)
 			const body = (await c.req.json().catch(() => null)) as {
 				amount?: unknown
 				idempotencyKey?: unknown

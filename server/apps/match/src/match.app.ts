@@ -49,7 +49,7 @@ import {
 	subRoomDataBlob,
 } from '@repo/domain'
 import { logger, withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
-import { generatePhotonAuthToken, validateAndGetIdAndVersion } from '@repo/jwt'
+import { generatePhotonAuthToken, validateAndGetIdAndVersion, cachedSecret } from '@repo/jwt'
 
 // The account-wide ban lives on a `report` row, whose table the api worker owns; its
 // db module is plain D1 queries with no runtime deps, so it imports cleanly here (the
@@ -366,7 +366,7 @@ function authedClaims(c: Context<App>) {
 	// memos meant two Secrets Store reads + two HS256 verifies per join.
 	let memo = c.get('authedClaimsMemo')
 	if (!memo) {
-		memo = (async () => validateAndGetIdAndVersion(c.req.raw, await c.env.JWT_SECRET.get()))()
+		memo = (async () => validateAndGetIdAndVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))()
 		c.set('authedClaimsMemo', memo)
 	}
 	return memo
@@ -3414,7 +3414,7 @@ const app = new Hono<App>()
 					deviceClass: presence?.deviceClass ?? 0,
 					audience: apps.photonRealtimeAppId,
 				},
-				await c.env.JWT_SECRET.get()
+				await cachedSecret(c.env.JWT_SECRET)
 			)
 
 			return c.json({
