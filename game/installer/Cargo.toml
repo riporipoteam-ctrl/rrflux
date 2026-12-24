@@ -80,3 +80,5 @@ codegen-units = 1
 # v1.1.81: request-budget/heartbeat cuts + Cloudflare burn server cuts + vm-server; launcher/plugin update only, no forced full game redownload
 # v1.1.86: launcher player-count CMO failover active by default (vm-server.madebycmo.com), silent Cloudflare fallback; game discovery/auth unchanged
 # v1.1.87: full game failover — CF discovery probed first (2.5s); only on CF failure + healthy CMO + valid same-origin CMO discovery doc does 2026patch.ini ApiHost move to CMO, else Cloudflare byte-identical
+
+# v1.1.88 rebuild: patch-2026 facdc1c Radio C3861 forward-decl fix
