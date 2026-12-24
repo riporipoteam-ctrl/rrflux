@@ -10,7 +10,7 @@ import {
 	withNotFound,
 	withOnError,
 } from '@repo/hono-helpers'
-import { validateAndGetAccountId } from '@repo/jwt'
+import { validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 import {
 	AUTHED,
@@ -165,7 +165,7 @@ const app = new Hono<App>()
 			},
 		}),
 		async (c) => {
-			const id = await validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+			const id = await validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 			if (id === null) return c.body(null, 401)
 
 			const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>)

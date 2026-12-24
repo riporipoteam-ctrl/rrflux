@@ -18,6 +18,39 @@ import { GAME_VERSION } from '@repo/domain'
 // last a day so the client doesn't have to refresh it.
 export const TOKEN_TTL_SECONDS = 86400
 
+/** A Secrets Store binding (or any async string source) for the signing key. */
+export interface SecretBinding {
+	get(): Promise<string>
+}
+
+/**
+ * Isolate-memoized signing-key read (v88 slow-UI audit).
+ *
+ * Every auth check used to `await env.JWT_SECRET.get()` — a Secrets Store
+ * round trip on the request path, paid once per helper and 2-3x on handlers
+ * that ask for id + roles + version separately. That is pure added latency
+ * on every authed UI open (and a binding call that can queue behind quota
+ * pressure) for a value that changes only on rotation. Memoize per binding
+ * object for {@link SECRET_CACHE_TTL_MS}: rotation still lands within five
+ * minutes per isolate, concurrent first reads share one fetch, and a failed
+ * read is never cached so the next request retries the store.
+ */
+const SECRET_CACHE_TTL_MS = 300_000
+const secretMemo = new WeakMap<SecretBinding, { at: number; value: Promise<string> }>()
+
+export function cachedSecret(binding: SecretBinding): Promise<string> {
+	const now = Date.now()
+	const hit = secretMemo.get(binding)
+	if (hit && now - hit.at < SECRET_CACHE_TTL_MS) return hit.value
+	const value = binding.get()
+	secretMemo.set(binding, { at: now, value })
+	// A rejected read must not poison the isolate for the whole TTL.
+	value.catch(() => {
+		if (secretMemo.get(binding)?.value === value) secretMemo.delete(binding)
+	})
+	return value
+}
+
 /**
  * Validate an HS256 token and return its `sub` (account id) claim, or `null` when
  * the token is malformed, has a bad signature, or is expired/not-yet-valid.

@@ -6916,6 +6916,23 @@ describe('images', () => {
 		// The setting is per-player.
 		expect(await (await read('710')).text()).toBe('2')
 
+		// v88 lane 5: the write mirrors into the hub strong copy and pushes
+		// PlayerSettings.Refresh, so an open settings page flips live and a
+		// later bag write cannot silently revert this toggle.
+		const hubStub = env.RECFLARE_NOTIFICATIONS_HUB.getByName('global')
+		await hubStub.fetch('http://do/all', { method: 'DELETE' })
+		expect(await (await write('712', { Setting: 1 })).text()).toBe('1')
+		const pushed = (await (await hubStub.fetch('http://do/all')).json()) as Array<{
+			playerId: number
+			notificationType: string
+		}>
+		expect(pushed).toContainEqual(
+			expect.objectContaining({ playerId: 712, notificationType: 'PlayerSettings.Refresh' })
+		)
+		expect(
+			await hubStub.getPlayerSettings(712)
+		).toMatchObject({ playerPhotoTaggingSetting: '1' })
+
 		// A body with no readable Setting leaves the stored value alone rather than writing 0
 		// — and answers what the player still has.
 		expect(await (await write('710', { Nothing: true })).text()).toBe('2')
@@ -7416,14 +7433,15 @@ describe('relationships', () => {
 		return (await res.json()) as Rel[]
 	}
 
-	// Standard ack the flag endpoints (favorite/ignore/mute + inverses) now return —
-	// the relationship detail rides a RelationshipChanged hub notification instead.
+	// Flag-endpoint ack (favorite/ignore/mute + inverses): Success/Message plus
+	// the resulting relationship fields (v88 lane 5), so a response-driven
+	// toggle flips without leave/re-enter.
 	const ACK = { Success: true, Message: '' }
 
 	// The notify DO is stubbed to record every notifyPlayer call (see vitest.config).
 	type Notification = {
 		playerId: number
-		notificationType: number
+		notificationType: number | string
 		data: { PlayerID: number; RelationshipType: number; Favorited: number; Ignored: number }
 	}
 	const hub = () => env.RECFLARE_NOTIFICATIONS_HUB.getByName('global')
@@ -7569,16 +7587,16 @@ describe('relationships', () => {
 
 		// 700 ignores 701 with no prior relationship → a bare None row, the caller's side
 		// flagged. The response is now just the ack; the flag is verified on the row.
-		expect(await ackFlag('/api/relationships/v1/ignore', '700', 701)).toEqual(ACK)
+		expect(await ackFlag('/api/relationships/v1/ignore', '700', 701)).toMatchObject(ACK)
 		expect(await ownFlags(700, 701)).toMatchObject({ Ignored: 1, Muted: 0 })
 		// 700 then mutes 701 → same row, mute added, the earlier ignore preserved.
-		expect(await ackFlag('/api/relationships/v1/mute', '700', 701)).toEqual(ACK)
+		expect(await ackFlag('/api/relationships/v1/mute', '700', 701)).toMatchObject(ACK)
 		expect(await ownFlags(700, 701)).toMatchObject({ Ignored: 1, Muted: 1 })
 
 		// The tricky case: the caller is the row's TARGET. 710 sends 711 a request
 		// (710 = requester); 711 ignoring 710 must flag the target side, not the requester's.
 		await mutate('/api/relationships/v2/sendfriendrequest', '710', 711)
-		expect(await ackFlag('/api/relationships/v1/ignore', '711', 710)).toEqual(ACK)
+		expect(await ackFlag('/api/relationships/v1/ignore', '711', 710)).toMatchObject(ACK)
 		// 711 sees 710's request as Received (2) with their own Ignored set.
 		expect((await relationships('711')) as unknown as FullRel[]).toEqual([
 			expect.objectContaining({ PlayerID: 710, RelationshipType: 2, Ignored: 1 }),
@@ -7595,17 +7613,17 @@ describe('relationships', () => {
 		await ackFlag('/api/relationships/v1/mute', '800', 801)
 		expect(await ownFlags(800, 801)).toMatchObject({ Ignored: 1, Muted: 1 })
 		// unignore clears only Ignored; the mute is left in place.
-		expect(await ackFlag('/api/relationships/v1/unignore', '800', 801)).toEqual(ACK)
+		expect(await ackFlag('/api/relationships/v1/unignore', '800', 801)).toMatchObject(ACK)
 		expect(await ownFlags(800, 801)).toMatchObject({ Ignored: 0, Muted: 1 })
 		// unmute then clears Muted too.
-		expect(await ackFlag('/api/relationships/v1/unmute', '800', 801)).toEqual(ACK)
+		expect(await ackFlag('/api/relationships/v1/unmute', '800', 801)).toMatchObject(ACK)
 		expect(await ownFlags(800, 801)).toMatchObject({ Ignored: 0, Muted: 0 })
 	})
 
 	test('v1 favorite/unfavorite toggle the caller’s own side, leaving the friendship intact', async () => {
 		// 720 and 721 are friends; 720 favorites 721 — the real client shape, a GET with `?id=`.
 		await mutate('/api/relationships/v2/addfriend', '720', 721)
-		expect(await (await mutate('/api/relationships/v1/favorite', '720', 721)).json()).toEqual(ACK)
+		expect(await (await mutate('/api/relationships/v1/favorite', '720', 721)).json()).toMatchObject(ACK)
 		// 720's own side is favorited; the friendship is intact.
 		expect(await relationships('720')).toEqual([
 			{ PlayerID: 721, RelationshipType: 3, Favorited: 1, Ignored: 0, Muted: 0 },
@@ -7616,7 +7634,7 @@ describe('relationships', () => {
 		])
 
 		// Unfavorite clears the flag but keeps the friendship.
-		expect(await (await mutate('/api/relationships/v1/unfavorite', '720', 721)).json()).toEqual(ACK)
+		expect(await (await mutate('/api/relationships/v1/unfavorite', '720', 721)).json()).toMatchObject(ACK)
 		expect(await relationships('720')).toEqual([
 			{ PlayerID: 721, RelationshipType: 3, Favorited: 0, Ignored: 0, Muted: 0 },
 		])
@@ -7624,7 +7642,7 @@ describe('relationships', () => {
 
 	test('favoriting a player you have no relationship with is allowed', async () => {
 		// Mirrors ignore/mute: a bare None row is created with the caller's side flagged.
-		expect(await (await mutate('/api/relationships/v1/favorite', '730', 731)).json()).toEqual(ACK)
+		expect(await (await mutate('/api/relationships/v1/favorite', '730', 731)).json()).toMatchObject(ACK)
 		expect(await ownFlags(730, 731)).toMatchObject({ Favorited: 1 })
 		// The bare None row is reported by v2/get — it carries the flag.
 		expect(await relationships('730')).toEqual([
@@ -7647,6 +7665,73 @@ describe('relationships', () => {
 		expect(changed?.data).toMatchObject({ PlayerID: 751, Favorited: 1, RelationshipType: 0 })
 		// Plus RelationshipsInvalid (50) so the open page redraws in place.
 		expect(sent).toContainEqual(expect.objectContaining({ playerId: 750, notificationType: 50 }))
+	})
+
+	test('subscribe/unsubscribe push club frames and answer full PascalCase state', async () => {
+		// v88 lane 5 frame assertions for the api-worker subscribe path (the
+		// clubs-worker path is asserted in clubs' suite).
+		// player_subscription (migration 0028) is not in this suite's DDL set.
+		await env.DB.prepare(
+			`CREATE TABLE IF NOT EXISTS player_subscription (
+				subscriber_id INTEGER NOT NULL,
+				subscribed_to_id INTEGER NOT NULL,
+				created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+				PRIMARY KEY (subscriber_id, subscribed_to_id)
+			)`
+		).run()
+		await resetNotifications()
+		const sub = await exports.default.fetch(`${ORIGIN}/api/players/v1/961/subscribe`, {
+			method: 'POST',
+			headers: await bearer('960'),
+		})
+		expect(sub.status).toBe(200)
+		expect(await sub.json()).toMatchObject({
+			Success: true,
+			IsSubscribed: true,
+			ClubId: 961,
+			MembershipType: 10,
+			MyMembershipType: 10,
+			SubscriberCount: 1,
+		})
+		let sent = (await sentNotifications()) as unknown as Array<{
+			playerId: number
+			notificationType: string
+			data: Record<string, unknown>
+		}>
+		expect(sent).toContainEqual({
+			playerId: 960,
+			notificationType: 'CreatorClubSubscriptionUpdate',
+			data: {
+				CreatorAccountId: 961,
+				ClubId: 961,
+				MembershipType: 10,
+				IsSubscribed: true,
+				SubscriberCount: 1,
+			},
+		})
+		expect(sent).toContainEqual({
+			playerId: 960,
+			notificationType: 'ClubMembershipUpdate',
+			data: { ClubId: 961, MembershipType: 10, IsSubscribed: true, SubscriberCount: 1 },
+		})
+
+		await resetNotifications()
+		const unsub = await exports.default.fetch(`${ORIGIN}/api/players/v1/961/unsubscribe`, {
+			method: 'POST',
+			headers: await bearer('960'),
+		})
+		expect(await unsub.json()).toMatchObject({
+			IsSubscribed: false,
+			MembershipType: 0,
+			SubscriberCount: 0,
+		})
+		sent = (await sentNotifications()) as unknown as typeof sent
+		expect(sent).toContainEqual(
+			expect.objectContaining({
+				notificationType: 'CreatorClubSubscriptionUpdate',
+				data: expect.objectContaining({ MembershipType: 0, IsSubscribed: false }),
+			})
+		)
 	})
 
 	test('sendfriendrequest notifies both players with their own projection', async () => {

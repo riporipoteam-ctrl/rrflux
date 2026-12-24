@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { describeRoute } from 'hono-openapi'
 
 import { GAME_VERSION, isSupportedGameVersion } from '@repo/domain'
-import { validateAndGetVersion } from '@repo/jwt'
+import { validateAndGetVersion, cachedSecret } from '@repo/jwt'
 
 import apiConfigV2 from '../../static/api-config-v2.json'
 import gameConfigsV1All2025 from '../../static/gameconfigs-v1-all-2025.json'
@@ -270,7 +270,7 @@ export const configRoutes = new Hono<App>({ strict: false })
 			// also skips a Secrets Store read on every launch's config fetch.
 			const version =
 				headerBuildVersion(c.req.header('rn.ver')) ??
-				(await validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get()))
+				(await validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))
 			const newerThanTarget = version !== null && version > GAME_VERSION
 			return c.json(
 				version?.startsWith('20260323.')
@@ -300,7 +300,7 @@ export const configRoutes = new Hono<App>({ strict: false })
 			responses: { 200: json(StatsigUserProperties, 'The fixed `StatsigEnabled` flag') },
 		}),
 		async (c) => {
-			const version = await validateAndGetVersion(c.req.raw, await c.env.JWT_SECRET.get())
+			const version = await validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 			return c.json([])
 			return c.json({ success: true })
 		}

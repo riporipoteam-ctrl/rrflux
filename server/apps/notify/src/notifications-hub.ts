@@ -302,18 +302,29 @@ export class NotificationsHub extends DurableObject<Env> {
 			// fall through to the json default
 		}
 		if (protocol !== 'json') {
-			ws.send(JSON.stringify({ error: `Unsupported protocol '${protocol}'` }) + RS)
-			ws.close(1002, 'unsupported protocol')
+			this.safeSend(
+				ws,
+				JSON.stringify({ error: `Unsupported protocol '${protocol}'` }) + RS,
+				state.connectionId
+			)
+			try {
+				ws.close(1002, 'unsupported protocol')
+			} catch {
+				// already gone
+			}
 			return
 		}
 
-		// Empty object = handshake success.
-		ws.send('{}' + RS)
+		// Empty object = handshake success. A socket that cannot take the reply is
+		// already dead: evict it rather than marking it handshaken, or every later
+		// frame counts as delivered to a ghost and is never queued (the button that
+		// only flips on leave/re-enter).
+		if (!this.safeSend(ws, '{}' + RS, state.connectionId)) return
 		state.handshakeDone = true
 		ws.serializeAttachment(state)
 
 		// Send "OnConnect" to the caller after connecting.
-		ws.send(this.invocation('OnConnect', []))
+		this.safeSend(ws, this.invocation('OnConnect', []), state.connectionId)
 
 		// Deliver whatever piled up while this player was away. Done here rather than at
 		// accept because SignalR won't read invocation frames sent before the handshake
@@ -326,13 +337,22 @@ export class NotificationsHub extends DurableObject<Env> {
 	private flushPending(ws: WebSocket, playerId: number): void {
 		const pending = this.ctx.storage.sql
 			.exec<{
+				id: number
 				payload: string
-			}>('SELECT payload FROM pending WHERE playerId = ? ORDER BY id', playerId)
+			}>('SELECT id, payload FROM pending WHERE playerId = ? ORDER BY id', playerId)
 			.toArray()
 		if (pending.length === 0) return
 
-		for (const row of pending) ws.send(this.invocation('Notification', [row.payload]))
-		this.ctx.storage.sql.exec('DELETE FROM pending WHERE playerId = ?', playerId)
+		// Delete only what actually went out. Clearing the whole queue after a send
+		// threw (or half-sent) lost frames the player never saw, with nothing left
+		// to flush on the next connect.
+		const state = ws.deserializeAttachment() as SocketState | null
+		for (const row of pending) {
+			if (!this.safeSend(ws, this.invocation('Notification', [row.payload]), state?.connectionId)) {
+				return
+			}
+			this.ctx.storage.sql.exec('DELETE FROM pending WHERE id = ?', row.id)
+		}
 	}
 
 	private handleMessage(ws: WebSocket, connectionId: string, msg: HubMessage): void {
@@ -341,7 +361,7 @@ export class NotificationsHub extends DurableObject<Env> {
 				this.handleInvocation(ws, connectionId, msg)
 				break
 			case 6: // Ping — echo to keep the connection alive.
-				ws.send(JSON.stringify({ type: 6 }) + RS)
+				this.safeSend(ws, JSON.stringify({ type: 6 }) + RS, connectionId)
 				break
 			case 7: // Close
 				ws.close()
@@ -366,12 +386,12 @@ export class NotificationsHub extends DurableObject<Env> {
 				} else {
 					this.subscribeToPlayers(ws, connectionId, playerIds)
 				}
-				if (msg.invocationId) ws.send(this.completion(msg.invocationId, null))
+				if (msg.invocationId) this.safeSend(ws, this.completion(msg.invocationId, null), connectionId)
 				break
 			}
 			case 'GetSubscriptions': {
 				const players = this.getSubscribedPlayers(connectionId)
-				if (msg.invocationId) ws.send(this.completion(msg.invocationId, players))
+				if (msg.invocationId) this.safeSend(ws, this.completion(msg.invocationId, players), connectionId)
 				break
 			}
 			default:
@@ -384,7 +404,11 @@ export class NotificationsHub extends DurableObject<Env> {
 					arguments: JSON.stringify(msg.arguments),
 				})
 				if (msg.invocationId) {
-					ws.send(this.completionError(msg.invocationId, `Unknown method '${msg.target}'`))
+					this.safeSend(
+						ws,
+						this.completionError(msg.invocationId, `Unknown method '${msg.target}'`),
+						connectionId
+					)
 				}
 				break
 		}
@@ -769,8 +793,15 @@ export class NotificationsHub extends DurableObject<Env> {
 				// caller queues, and completeHandshake flushes pending.
 				const state = ws.deserializeAttachment() as SocketState | null
 				if (!state?.handshakeDone) continue
-				ws.send(this.invocation('Notification', [payload]))
-				delivered++
+				// safeSend, never a bare ws.send: one ghost socket (half-open after a
+				// reconnect/reset, still handshaken on paper) throwing here used to
+				// abort the loop before the player's live socket, propagate out of
+				// notifyPlayer, and bypass queueing entirely — every subscribe /
+				// friend / settings frame for that player vanished while the HTTP
+				// mutation succeeded, so buttons only flipped on leave/re-enter.
+				if (this.safeSend(ws, this.invocation('Notification', [payload]), connectionId)) {
+					delivered++
+				}
 			}
 		}
 		return delivered
@@ -786,10 +817,40 @@ export class NotificationsHub extends DurableObject<Env> {
 		for (const ws of this.ctx.getWebSockets()) {
 			const state = ws.deserializeAttachment() as SocketState | null
 			if (!state?.handshakeDone) continue
-			ws.send(this.invocation('Notification', [payload]))
-			delivered++
+			// One dead socket must not stop the broadcast reaching everyone after it.
+			if (this.safeSend(ws, this.invocation('Notification', [payload]), state.connectionId)) {
+				delivered++
+			}
 		}
 		return delivered
+	}
+
+	/**
+	 * Send one frame, returning whether it went out. A socket that is not OPEN or
+	 * whose send throws is evicted (ownership + subscriptions forgotten, close
+	 * attempted) so it cannot poison the next delivery too. Callers count only
+	 * true results as delivered, which is what keeps queue-on-undelivered honest.
+	 */
+	private safeSend(ws: WebSocket, frame: string, connectionId?: string): boolean {
+		try {
+			if (ws.readyState !== undefined && ws.readyState !== 1) {
+				throw new Error(`socket not open (readyState ${ws.readyState})`)
+			}
+			ws.send(frame)
+			return true
+		} catch (err) {
+			console.warn('hub: evicting socket that cannot take a frame', {
+				connectionId,
+				error: err instanceof Error ? err.message : String(err),
+			})
+			if (connectionId) this.forgetConnection(connectionId)
+			try {
+				ws.close(1011, 'send failed')
+			} catch {
+				// already closed
+			}
+			return false
+		}
 	}
 
 	/**

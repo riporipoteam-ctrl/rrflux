@@ -29,9 +29,10 @@ import {
 	withDefaultCors,
 	withNotFound,
 	withOnError,
+	serveCachedBulkJson,
 	withPublicEdgeCache,
 } from '@repo/hono-helpers'
-import { mintServiceToken, validateAndGetAccountId } from '@repo/jwt'
+import { mintServiceToken, validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 // The notification-type ids the hub carries (owned by the `notify` worker). Imported as a
 // value — the enum has no runtime dependencies.
@@ -119,7 +120,7 @@ import type { App } from './context'
  * the token is invalid, or the `sub` claim isn't an integer.
  */
 async function authedId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 }
 
 /** Results.Unauthorized() equivalent — 401 with empty body. */
@@ -358,7 +359,7 @@ async function econFetch(
 	path: string,
 	init?: RequestInit
 ): Promise<Response> {
-	const secret = await c.env.JWT_SECRET.get()
+	const secret = await cachedSecret(c.env.JWT_SECRET)
 	if (secret === '') throw new Error('JWT_SECRET is empty')
 	const token = await mintServiceToken(accountId, secret, 60, path.includes('credit-tokens') ? 'fluxsocial:credit-tokens' : 'service')
 	const headers = new Headers(init?.headers)
@@ -564,11 +565,25 @@ async function bulkAccounts(c: Context<App>) {
 	// hundred ids; an unbounded list turns one counted request into
 	// arbitrarily many D1 chunk queries. Truncate, don't 400.
 	const capped = ids.slice(0, 1000)
-	// Resolve stored accounts, synthesizing a default for any id not in the DB
-	// so every requested id is present in the response.
-	const stored = new Map((await getAccountsByIds(c.env.DB, capped)).map((a) => [a.accountId, a]))
-	c.header('Cache-Control', NO_STORE)
-	return c.json(capped.map((id) => toAccountDto(stored.get(id) ?? defaultAccount(id))))
+	// Public DTOs, identical for every caller — but the POST form never
+	// enters the HTTP cache, so every People/home open rebuilt a friends
+	// list from D1 chunk queries. Shared bulk cache (30s fresh + SWR);
+	// key keeps request order because the answer is in request order.
+	// Profile edits still reach connected clients instantly via the hub
+	// AccountUpdate push; this only bounds lookup staleness.
+	return serveCachedBulkJson(
+		c,
+		`accounts-bulk:${capped.join(',')}`,
+		{ freshSeconds: 30 },
+		async () => {
+			// Resolve stored accounts, synthesizing a default for any id not
+			// in the DB so every requested id is present in the response.
+			const stored = new Map(
+				(await getAccountsByIds(c.env.DB, capped)).map((a) => [a.accountId, a])
+			)
+			return capped.map((id) => toAccountDto(stored.get(id) ?? defaultAccount(id)))
+		}
+	)
 }
 
 /**
@@ -1042,7 +1057,9 @@ const app: Hono<App> = new Hono<App>()
 			const { displayName } = c.req.valid('form')
 			const account = await updateAccount(c.env.DB, id, { displayName })
 			await pushAccountUpdate(c, account)
-			return c.json({ success: true })
+			// Ack carries the fresh self DTO: a response-driven profile toggle
+			// previously got only {success} and kept the old value until re-entry.
+			return c.json({ success: true, ...toSelfAccountDto(account) })
 		}
 	)
 
@@ -1128,7 +1145,9 @@ const app: Hono<App> = new Hono<App>()
 			const { email } = c.req.valid('form')
 			const account = await updateAccount(c.env.DB, id, { email })
 			await pushAccountUpdate(c, account)
-			return c.json({ success: true })
+			// Ack carries the fresh self DTO: a response-driven profile toggle
+			// previously got only {success} and kept the old value until re-entry.
+			return c.json({ success: true, ...toSelfAccountDto(account) })
 		}
 	)
 
@@ -1153,7 +1172,9 @@ const app: Hono<App> = new Hono<App>()
 			const { phone } = c.req.valid('form')
 			const account = await updateAccount(c.env.DB, id, { phone })
 			await pushAccountUpdate(c, account)
-			return c.json({ success: true })
+			// Ack carries the fresh self DTO: a response-driven profile toggle
+			// previously got only {success} and kept the old value until re-entry.
+			return c.json({ success: true, ...toSelfAccountDto(account) })
 		}
 	)
 
@@ -1184,7 +1205,9 @@ const app: Hono<App> = new Hono<App>()
 			if (Number.isNaN(identityFlags)) return c.body(null, 400)
 			const account = await updateAccount(c.env.DB, id, { identityFlags })
 			await pushAccountUpdate(c, account)
-			return c.json({ success: true })
+			// Ack carries the fresh self DTO: a response-driven profile toggle
+			// previously got only {success} and kept the old value until re-entry.
+			return c.json({ success: true, ...toSelfAccountDto(account) })
 		}
 	)
 
@@ -1217,7 +1240,9 @@ const app: Hono<App> = new Hono<App>()
 			if (Number.isNaN(personalPronouns)) return c.body(null, 400)
 			const account = await updateAccount(c.env.DB, id, { personalPronouns })
 			await pushAccountUpdate(c, account)
-			return c.json({ success: true })
+			// Ack carries the fresh self DTO: a response-driven profile toggle
+			// previously got only {success} and kept the old value until re-entry.
+			return c.json({ success: true, ...toSelfAccountDto(account) })
 		}
 	)
 
@@ -1242,7 +1267,9 @@ const app: Hono<App> = new Hono<App>()
 			const { bio } = c.req.valid('form')
 			const account = await updateAccount(c.env.DB, id, { bio })
 			await pushAccountUpdate(c, account)
-			return c.json({ success: true })
+			// Ack carries the fresh self DTO: a response-driven profile toggle
+			// previously got only {success} and kept the old value until re-entry.
+			return c.json({ success: true, ...toSelfAccountDto(account) })
 		}
 	)
 
@@ -1282,7 +1309,9 @@ const app: Hono<App> = new Hono<App>()
 			if (displayEmoji === null) return c.body(null, 400)
 			const account = await updateAccount(c.env.DB, id, { displayEmoji })
 			await pushAccountUpdate(c, account)
-			return c.json({ success: true })
+			// Ack carries the fresh self DTO: a response-driven profile toggle
+			// previously got only {success} and kept the old value until re-entry.
+			return c.json({ success: true, ...toSelfAccountDto(account) })
 		}
 	)
 
@@ -1317,7 +1346,9 @@ const app: Hono<App> = new Hono<App>()
 			if (!imageName) return c.body(null, 400)
 			const account = await updateAccount(c.env.DB, id, { bannerImage: imageName })
 			await pushAccountUpdate(c, account)
-			return c.json({ success: true })
+			// Ack carries the fresh self DTO: a response-driven profile toggle
+			// previously got only {success} and kept the old value until re-entry.
+			return c.json({ success: true, ...toSelfAccountDto(account) })
 		}
 	)
 
@@ -1348,7 +1379,9 @@ const app: Hono<App> = new Hono<App>()
 				setup: { ...accountSetup(current), avatar: true },
 			})
 			await pushAccountUpdate(c, account)
-			return c.json({ success: true })
+			// Ack carries the fresh self DTO: a response-driven profile toggle
+			// previously got only {success} and kept the old value until re-entry.
+			return c.json({ success: true, ...toSelfAccountDto(account) })
 		}
 	)
 

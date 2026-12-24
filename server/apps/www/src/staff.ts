@@ -1,6 +1,6 @@
 import { getPresences, movePlayerToDorm } from '@repo/domain'
 import { logger } from '@repo/hono-helpers'
-import { validateAndGetAccountId, validateAndGetRoles } from '@repo/jwt'
+import { validateAndGetAccountId, validateAndGetRoles, cachedSecret } from '@repo/jwt'
 
 // The report table and the ban policy over it, owned (and migrated) by the `api` worker.
 // Imported rather than reimplemented: the SQL belongs with the table, and `banFromReport`
@@ -73,7 +73,7 @@ const MAX_TAKE = 200
  * them through a sign-in that would change nothing.
  */
 export const requireStaff: MiddlewareHandler<App> = async (c, next) => {
-	const secret = await c.env.JWT_SECRET.get()
+	const secret = await cachedSecret(c.env.JWT_SECRET)
 	const roles = await validateAndGetRoles(c.req.raw, secret)
 	if (roles === null) return c.json({ error: 'Unauthorized' }, 401)
 	if (!roles.some((role) => STAFF_ROLES.has(role))) return c.json({ error: 'Forbidden' }, 403)

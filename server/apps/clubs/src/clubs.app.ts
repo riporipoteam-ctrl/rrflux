@@ -46,7 +46,7 @@ import {
 	withOnError,
 	withPublicEdgeCache,
 } from '@repo/hono-helpers'
-import { validateAndGetAccountId } from '@repo/jwt'
+import { validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 // The notifications hub is the `notify` worker's DO (see the `accounts` worker's
 // `pushAccountUpdate`, mirrored here). Imported rather than copied so the wire
@@ -142,8 +142,21 @@ async function subscriptionResult(
 	isSubscribed: boolean
 ) {
 	const subscriberCount = await countSubscribers(c, accountId)
-	const dto = { AccountId: accountId, ClubId: accountId, SubscriberCount: subscriberCount }
-	await pushSubscriptionUpdate(c, subscriberId, accountId, isSubscribed)
+	const membershipType = isSubscribed ? ClubMembershipType.Member : ClubMembershipType.None
+	// The full caller state in the client's own PascalCase spellings, not just
+	// camelCase: a response-driven button reads IsSubscribed/MembershipType and
+	// previously found neither, so it kept the pre-press label until re-entry
+	// even though the write (and the push below) had landed.
+	const dto = {
+		AccountId: accountId,
+		CreatorAccountId: accountId,
+		ClubId: accountId,
+		SubscriberCount: subscriberCount,
+		IsSubscribed: isSubscribed,
+		MembershipType: membershipType,
+		MyMembershipType: membershipType,
+	}
+	await pushSubscriptionUpdate(c, subscriberId, accountId, isSubscribed, subscriberCount)
 	c.header('Cache-Control', 'no-store')
 	return c.json({
 		success: true,
@@ -219,7 +232,8 @@ async function pushSubscriptionUpdate(
 	c: Context<App>,
 	subscriberId: number,
 	targetId: number,
-	isSubscribed: boolean
+	isSubscribed: boolean,
+	subscriberCount?: number
 ): Promise<void> {
 	try {
 		const [target, subscriber] = await Promise.all([
@@ -228,21 +242,35 @@ async function pushSubscriptionUpdate(
 		])
 		if (target === null) return
 		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
-		const publicDto = toSubscriptionAccountDto(target)
+		const count = subscriberCount ?? (await countSubscribers(c, targetId))
+		// SubscriberCount rides the account frames too: the viewed profile's count
+		// has nowhere else to update from — AccountUpdate's DTO has no count field,
+		// so a handler redrawing from the frame alone kept the old number.
+		const publicDto = {
+			...toSubscriptionAccountDto(target),
+			subscriberCount: count,
+			SubscriberCount: count,
+		}
 		const membershipType = isSubscribed ? ClubMembershipType.Member : ClubMembershipType.None
 		await Promise.all([
 			// The exact channels the client dispatches subscription state on. AccountUpdate
 			// alone left the viewed profile stale until re-open (2026-12-24 report):
 			// CreatorClubSubscriptionUpdate carries the caller's new membership of the
 			// creator's subscription club, ClubMembershipUpdate the same for club UI.
+			// IsSubscribed/SubscriberCount are additive (unknown Msg fields are
+			// dropped by the client decoder) for handlers that read them by name.
 			hub.notifyPlayer(subscriberId, NotificationType.CreatorClubSubscriptionUpdate, {
 				CreatorAccountId: targetId,
 				ClubId: targetId,
 				MembershipType: membershipType,
+				IsSubscribed: isSubscribed,
+				SubscriberCount: count,
 			}),
 			hub.notifyPlayer(subscriberId, NotificationType.ClubMembershipUpdate, {
 				ClubId: targetId,
 				MembershipType: membershipType,
+				IsSubscribed: isSubscribed,
+				SubscriberCount: count,
 			}),
 			hub.notifyPlayer(targetId, NotificationType.SubscriptionUpdateProfile, publicDto),
 			hub.notifyPlayer(subscriberId, NotificationType.SubscriptionUpdateProfile, publicDto),
@@ -259,6 +287,34 @@ async function pushSubscriptionUpdate(
 		logger.error('failed to push subscription update notifications', {
 			subscriberId,
 			targetId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
+}
+
+/**
+ * Push ClubMembershipUpdate after a club membership write (join/leave/invite/
+ * request). These routes answered with the details envelope but pushed nothing,
+ * so any other open view of the club — and the acting player's own club page
+ * when it renders from the membership cache — kept the old Join/Leave button
+ * until re-entry. Best-effort like the subscription push.
+ */
+async function pushClubMembership(
+	c: Context<App>,
+	accountId: number,
+	clubId: number,
+	membershipType: number
+): Promise<void> {
+	try {
+		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(
+			accountId,
+			NotificationType.ClubMembershipUpdate,
+			{ ClubId: clubId, MembershipType: membershipType }
+		)
+	} catch (err) {
+		logger.error('failed to push club membership update', {
+			accountId,
+			clubId,
 			error: err instanceof Error ? err.message : String(err),
 		})
 	}
@@ -281,7 +337,7 @@ async function countSubscribers(c: Context<App>, accountId: number): Promise<num
 async function authedId(c: Context<App>): Promise<number | null> {
 	let memo = c.get('authedIdMemo')
 	if (!memo) {
-		memo = (async () => validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get()))()
+		memo = (async () => validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))()
 		c.set('authedIdMemo', memo)
 	}
 	return memo
@@ -808,11 +864,38 @@ const app: Hono<App> = new Hono<App>()
 	.get('/club/:clubId{[0-9]+}', async (c) => {
 		const clubId = Number.parseInt(c.req.param('clubId'), 10)
 		const club = await getClub(c.env.DB, clubId)
+		const id = await authedId(c).catch(() => null)
 		if (club !== null) {
-			const id = await authedId(c).catch(() => null)
-			const details = (await getClubDetails(c.env.DB, club, id)) as { Club?: unknown }
-			return c.json(details.Club ?? club)
+			const details = await getClubDetails(c.env.DB, club, id)
+			// MyMembershipType on the bare club too: this is the shape the profile
+			// Subscribe/Join button loads, and without the caller's membership on
+			// it the button rendered from a default (None) no matter what the
+			// push had just told the membership cache.
+			return c.json({
+				...(details.Club ?? club),
+				MembershipType: details.MyMembershipType,
+				MyMembershipType: details.MyMembershipType,
+			})
 		}
+		// Subscription club (keyed by the creator's account id, no club row): the
+		// caller's membership is their player_subscription row. Omitting it left
+		// every refetch of this DTO reading None, so even a correct push was
+		// overwritten by the next profile load until leave/re-enter.
+		const isSubscribed =
+			id !== null &&
+			id !== clubId &&
+			(await c.env.DB.prepare(
+				'SELECT 1 AS v FROM player_subscription WHERE subscriber_id = ?1 AND subscribed_to_id = ?2'
+			)
+				.bind(id, clubId)
+				.first<{ v: number }>()) !== null
+		const membershipType =
+			id === clubId
+				? ClubMembershipType.Creator
+				: isSubscribed
+					? ClubMembershipType.Member
+					: ClubMembershipType.None
+		const subscriberCount = await countSubscribers(c, clubId)
 		return c.json({
 			ClubId: clubId,
 			Name: 'Subscription',
@@ -828,7 +911,11 @@ const app: Hono<App> = new Hono<App>()
 			IsRRO: false,
 			MinLevel: 0,
 			State: 0,
-			MemberCount: await countSubscribers(c, clubId),
+			MemberCount: subscriberCount,
+			SubscriberCount: subscriberCount,
+			IsSubscribed: isSubscribed,
+			MembershipType: membershipType,
+			MyMembershipType: membershipType,
 		})
 	})
 	// Subscribe aliases (2026-12-06): the 2026 profile button may use another path or verb.
@@ -1934,11 +2021,9 @@ const app: Hono<App> = new Hono<App>()
 				return c.json({ error: 'You are banned from this club.', success: false, value: null }, 403)
 			}
 
-			return c.json({
-				error: '',
-				success: true,
-				value: await getClubDetails(c.env.DB, outcome.club, id),
-			})
+			const details = await getClubDetails(c.env.DB, outcome.club, id)
+			await pushClubMembership(c, id, clubId, details.MyMembershipType)
+			return c.json({ error: '', success: true, value: details })
 		}
 	)
 
@@ -2014,6 +2099,8 @@ const app: Hono<App> = new Hono<App>()
 
 			const updated = await setMemberType(c.env.DB, clubId, accountId, membershipType)
 			if (updated === null) return c.notFound()
+			// The invited/promoted player hears their new tier live.
+			await pushClubMembership(c, accountId, clubId, membershipType)
 			return c.json({
 				error: '',
 				success: true,
@@ -2067,11 +2154,9 @@ const app: Hono<App> = new Hono<App>()
 				)
 			}
 
-			return c.json({
-				error: '',
-				success: true,
-				value: await getClubDetails(c.env.DB, outcome.club, id),
-			})
+			const details = await getClubDetails(c.env.DB, outcome.club, id)
+			await pushClubMembership(c, id, clubId, details.MyMembershipType)
+			return c.json({ error: '', success: true, value: details })
 		}
 	)
 
@@ -2099,8 +2184,12 @@ const app: Hono<App> = new Hono<App>()
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return c.body(null, 401)
-			const club = await joinClub(c.env.DB, Number.parseInt(c.req.param('clubId'), 10), id)
-			return club ? c.json(club) : c.notFound()
+			const clubId = Number.parseInt(c.req.param('clubId'), 10)
+			const club = await joinClub(c.env.DB, clubId, id)
+			if (club === null) return c.notFound()
+			const membershipType = await getMembership(c.env.DB, clubId, id)
+			await pushClubMembership(c, id, clubId, membershipType)
+			return c.json({ ...club, MembershipType: membershipType, MyMembershipType: membershipType })
 		}
 	)
 	// Leaving is refused for the creator here too (see /members/leave), so the two
@@ -2139,7 +2228,14 @@ const app: Hono<App> = new Hono<App>()
 					403
 				)
 			}
-			return c.json(outcome.club)
+			const clubId = Number.parseInt(c.req.param('clubId'), 10)
+			const membershipType = await getMembership(c.env.DB, clubId, id)
+			await pushClubMembership(c, id, clubId, membershipType)
+			return c.json({
+				...outcome.club,
+				MembershipType: membershipType,
+				MyMembershipType: membershipType,
+			})
 		}
 	)
 

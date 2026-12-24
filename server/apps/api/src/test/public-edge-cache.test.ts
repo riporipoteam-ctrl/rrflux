@@ -2,7 +2,13 @@ import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test'
 import { Hono } from 'hono'
 import { describe, expect, it } from 'vitest'
 
-import { isPublicCacheable, refreshAfterMs, withPublicEdgeCache } from '@repo/hono-helpers'
+import {
+	isPublicCacheable,
+	refreshAfterMs,
+	serveCachedBulkJson,
+	storeTtlSeconds,
+	withPublicEdgeCache,
+} from '@repo/hono-helpers'
 
 /**
  * The shared public edge cache (withPublicEdgeCache): one entry per URL for
@@ -15,6 +21,19 @@ describe('public edge cache policy', () => {
 		expect(isPublicCacheable('private, no-store, max-age=0')).toBe(false)
 		expect(isPublicCacheable('private, max-age=300')).toBe(false)
 		expect(isPublicCacheable('')).toBe(false)
+	})
+
+	it('stores past the refresh point so eviction cannot beat SWR (v88)', () => {
+		// Accounts profile: refresh at 15s, declared SWR 30s. Storing the
+		// wire lifetime (s-maxage=15) evicted the entry before any hit
+		// could trigger the background refresh.
+		expect(storeTtlSeconds('public, max-age=5, s-maxage=15, stale-while-revalidate=30')).toBe(45)
+		// Rooms feed: refresh at 60s, SWR 600s.
+		expect(storeTtlSeconds('public, max-age=120, stale-while-revalidate=600')).toBe(720)
+		// No declared SWR: default stale window applies.
+		expect(storeTtlSeconds('public, max-age=30')).toBe(630)
+		// Hour-scale config is capped at an hour stored.
+		expect(storeTtlSeconds('public, max-age=3600, stale-while-revalidate=86400')).toBe(3600)
 	})
 
 	it('refreshes at the declared lifetime, capped for minute/hour feeds', () => {
@@ -87,6 +106,25 @@ describe('public edge cache middleware', () => {
 		expect(calls()).toBe(4)
 	})
 
+	it('serves the handler Cache-Control on a hit, not the stored lifetime', async () => {
+		const { request } = harness()
+		await request('/feed?case=wire-cc')
+		const hit = await request('/feed?case=wire-cc')
+		expect(hit.headers.get('cache-control')).toBe('public, max-age=120, stale-while-revalidate=600')
+		expect(hit.headers.get('x-fluxrec-cc')).toBeNull()
+	})
+
+	it('coalesces concurrent cold misses into one handler run', async () => {
+		const { request, calls } = harness()
+		const [a, b] = await Promise.all([
+			request('/feed?case=coalesce'),
+			request('/feed?case=coalesce'),
+		])
+		expect(await a.json()).toEqual({ calls: 1 })
+		expect(await b.json()).toEqual({ calls: 1 })
+		expect(calls()).toBe(1)
+	})
+
 	it('honours an explicit no-cache request and replaces the entry', async () => {
 		const { request, calls } = harness()
 		await request('/feed?case=live')
@@ -97,5 +135,65 @@ describe('public edge cache middleware', () => {
 		const after = await request('/feed?case=live')
 		expect(await after.json()).toEqual({ calls: 2 })
 		expect(calls()).toBe(2)
+	})
+})
+
+describe('bulk lookup cache (serveCachedBulkJson)', () => {
+	function bulkHarness() {
+		let calls = 0
+		const app = new Hono<{ Bindings: { ENVIRONMENT: string } }>()
+		app.post('/bulk', async (c) => {
+			const ids = (await c.req.text()).split(',').filter(Boolean)
+			return serveCachedBulkJson(
+				c,
+				`test-bulk:${ids.join(',')}`,
+				{ freshSeconds: 30 },
+				async () => {
+					calls++
+					return ids.map((id) => ({ id, calls }))
+				}
+			)
+		})
+		const request = async (body: string, init?: RequestInit) => {
+			const ctx = createExecutionContext()
+			const res = await app.fetch(
+				new Request('https://bulk-cache-test.example/bulk', {
+					method: 'POST',
+					body,
+					...init,
+				}),
+				{ ENVIRONMENT: 'production' },
+				ctx
+			)
+			await waitOnExecutionContext(ctx)
+			return res
+		}
+		return { request, calls: () => calls }
+	}
+
+	it('shares one entry for the same id list, rebuilds for a different one', async () => {
+		const { request, calls } = bulkHarness()
+		const first = await request('1,2,3')
+		expect(await first.json()).toEqual([
+			{ id: '1', calls: 1 },
+			{ id: '2', calls: 1 },
+			{ id: '3', calls: 1 },
+		])
+		expect(first.headers.get('cache-control')).toContain('public, max-age=30')
+		const second = await request('1,2,3')
+		expect(((await second.json()) as { id: string; calls: number }[])[0]).toEqual({ id: '1', calls: 1 })
+		expect(calls()).toBe(1)
+		await request('1,2')
+		expect(calls()).toBe(2)
+	})
+
+	it('honours no-cache and never stores cookie requests', async () => {
+		const { request, calls } = bulkHarness()
+		await request('7,8')
+		const live = await request('7,8', { headers: { 'Cache-Control': 'no-cache' } })
+		expect(((await live.json()) as { id: string; calls: number }[])[0]).toEqual({ id: '7', calls: 2 })
+		await request('9', { headers: { Cookie: 'session=abc' } })
+		await request('9', { headers: { Cookie: 'session=abc' } })
+		expect(calls()).toBe(4)
 	})
 })

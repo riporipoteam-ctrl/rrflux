@@ -5,7 +5,7 @@ import { describeRoute, openAPIRouteHandler } from 'hono-openapi'
 import { useWorkersLogger } from 'workers-tagged-logger'
 
 import { withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
-import { validateAndGetAccountId } from '@repo/jwt'
+import { validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 import {
 	AUTHED,
@@ -101,7 +101,7 @@ const GAME_AI_UNSUPPORTED = {
  * isn't an integer.
  */
 async function authedId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 }
 
 /**
@@ -698,7 +698,7 @@ const app = new Hono<App>()
 				return c.json({ Success: false, Error: 'Roomie service endpoints are invalid', error_id: 'AI.RoomieUnavailable', Value: null }, 503)
 			}
 			const sessionId = crypto.randomUUID()
-			const clientSecret = await createRoomieClientSecret(await c.env.JWT_SECRET.get(), id, sessionId, {
+			const clientSecret = await createRoomieClientSecret(await cachedSecret(c.env.JWT_SECRET), id, sessionId, {
 				model: options.Model,
 				instructions: options.Instructions,
 				voice: 'af_heart',
@@ -725,7 +725,7 @@ const roomieRealtimeSessionCreate = async (c: Context<App>) => {
 		return c.json({ Success: false, Error: 'Roomie service is not configured', error_id: 'AI.RoomieUnavailable', Value: null }, 503)
 	}
 	const sessionId = crypto.randomUUID()
-	const secret = await createRoomieClientSecret(await c.env.JWT_SECRET.get(), id, sessionId, {
+	const secret = await createRoomieClientSecret(await cachedSecret(c.env.JWT_SECRET), id, sessionId, {
 		model: options.Model,
 		instructions: options.Instructions,
 		voice: 'af_heart',
@@ -749,7 +749,7 @@ app.post('/v1/realtime/client_secrets', roomieRealtimeSessionCreate)
 // Signed, short-lived Roomie credentials gate the SFU bridge in every environment.
 app.get('/roomieai/sfu/audio', async (c) => {
 	const token = c.req.query('token') || ''
-	const claims = await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), token)
+	const claims = await verifyRoomieClientSecret(await cachedSecret(c.env.JWT_SECRET), token)
 	if (!claims) return c.body(null, 401)
 	if (!c.env.ROOMIE_SFU_BRIDGE) return c.body(null, 503)
 	const direction = c.req.query('direction')
@@ -822,7 +822,7 @@ async function roomieSfuOffer(c: Context<App>, rawAnswer: boolean) {
 	} else {
 		sdp = await c.req.text()
 	}
-    const jwt = await c.env.JWT_SECRET.get()
+    const jwt = await cachedSecret(c.env.JWT_SECRET)
     let token = ''
     let claims = null as Awaited<ReturnType<typeof verifyRoomieClientSecret>>
     const candidates = [bodyToken, authorization, c.req.query('client_secret'), c.req.query('ClientSecret'), c.req.query('api_key'), c.req.query('key')].filter((value): value is string => Boolean(value))
@@ -882,7 +882,7 @@ app.post('/v1/realtime', c => roomieSfuOffer(c, true))
 // Called after the player has applied the initial SDP answer and connected.
 app.post('/roomieai/sfu/:step{ready|answer}', async (c) => {
 	const match = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')
-	const claims = match ? await verifyRoomieClientSecret(await c.env.JWT_SECRET.get(), match[1]) : null
+	const claims = match ? await verifyRoomieClientSecret(await cachedSecret(c.env.JWT_SECRET), match[1]) : null
 	if (!match || !claims) return c.body(null, 401)
 	if (!c.env.ROOMIE_SFU_BRIDGE) return c.body(null, 503)
 	const step = c.req.param('step')
@@ -903,7 +903,7 @@ app.get('/v1/realtime', async (c) => {
     const protocolSecret = protocols.find(v => v.startsWith('openai-insecure-api-key.'))?.slice('openai-insecure-api-key.'.length)
     const bearer = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') || '')?.[1]
     const candidateSecrets = [protocolSecret, bearer, c.req.query('client_secret'), c.req.query('api_key'), c.req.query('key')].filter((value): value is string => Boolean(value))
-    const jwt = await c.env.JWT_SECRET.get()
+    const jwt = await cachedSecret(c.env.JWT_SECRET)
     let secret = ''
     let claims = null as Awaited<ReturnType<typeof verifyRoomieClientSecret>>
     for (const candidate of candidateSecrets) {

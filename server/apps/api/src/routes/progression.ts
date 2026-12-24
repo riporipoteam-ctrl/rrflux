@@ -9,7 +9,7 @@ import {
 	getXpEarnedToday,
 	MessageType,
 } from '@repo/domain'
-import { logger } from '@repo/hono-helpers'
+import { logger, serveCachedBulkJson } from '@repo/hono-helpers'
 
 // The notification-type ids the hub carries (owned by the `notify` worker). Imported as a
 // value — the enum has no runtime dependencies.
@@ -270,6 +270,23 @@ function progressionEventById(id: number): { id: number; name: string; start: Da
 }
 
 // ---- Reputation / progression ----------------------------------------------
+// Bulk reputation/progression: public per-player counters, identical for
+// every caller, resolved for whole friends/profile lists on page opens.
+// The POST forms never enter the HTTP cache and the GET form declared
+// no-store, so each open re-queried D1. Shared bulk cache, 15s fresh:
+// a cheer/level-up still pushes live over the hub, this only bounds
+// lookup staleness. Key keeps request order (answers are in it).
+function bulkReputations(c: Context<App>, ids: number[]) {
+	return serveCachedBulkJson(c, `reputation-bulk:${ids.join(',')}`, { freshSeconds: 15 }, () =>
+		getReputations(c.env.DB, ids)
+	)
+}
+function bulkProgressions(c: Context<App>, ids: number[]) {
+	return serveCachedBulkJson(c, `progression-bulk:${ids.join(',')}`, { freshSeconds: 15 }, () =>
+		getProgressions(c.env.DB, ids)
+	)
+}
+
 export const progressionRoutes = new Hono<App>({ strict: false })
 	.get(
 		'/api/playerReputation/v1/:id',
@@ -370,7 +387,7 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 			requestBody: BULK_ID_BODY,
 			responses: { 200: json(ReputationDto.array(), 'One reputation per requested id') },
 		}),
-		async (c) => c.json(await getReputations(c.env.DB, await parseFormIds(c)))
+		async (c) => bulkReputations(c, await parseFormIds(c))
 	)
 	// The 2023 client calls this as a GET with repeated `id` query params.
 	.get(
@@ -384,7 +401,7 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 			parameters: BULK_ID_QUERY,
 			responses: { 200: json(ReputationDto.array(), 'One reputation per requested id') },
 		}),
-		async (c) => c.json(await getReputations(c.env.DB, queryIds(c)))
+		async (c) => bulkReputations(c, queryIds(c))
 	)
 	// Cheering another player: spend one of the caller's daily credits, count it against the
 	// target's category counter, and play it in front of the room.
@@ -546,7 +563,7 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 			requestBody: BULK_ID_BODY,
 			responses: { 200: json(ProgressionDto.array(), 'One progression per requested id') },
 		}),
-		async (c) => c.json(await getProgressions(c.env.DB, await parseFormIds(c)))
+		async (c) => bulkProgressions(c, await parseFormIds(c))
 	)
 	// v2 is identical to v1 — same form-id parse + stored progression query.
 	.post(
@@ -558,7 +575,7 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 			requestBody: BULK_ID_BODY,
 			responses: { 200: json(ProgressionDto.array(), 'One progression per requested id') },
 		}),
-		async (c) => c.json(await getProgressions(c.env.DB, await parseFormIds(c)))
+		async (c) => bulkProgressions(c, await parseFormIds(c))
 	)
 	// The 2023 client calls this as a GET with repeated `id` query params.
 	// Return a default progression per requested id.
@@ -574,10 +591,7 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 			parameters: BULK_ID_QUERY,
 			responses: { 200: json(ProgressionDto.array(), 'One progression per requested id') },
 		}),
-		async (c) => {
-			c.header('Cache-Control', 'private, no-store, max-age=0')
-			return c.json(await getProgressions(c.env.DB, queryIds(c)))
-		}
+		async (c) => bulkProgressions(c, queryIds(c))
 	)
 	.post(
 		'/api/v1/progression/bulk',
@@ -590,7 +604,7 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 			requestBody: BULK_ID_BODY,
 			responses: { 200: json(ProgressionDto.array(), 'One progression per requested id') },
 		}),
-		async (c) => c.json(await getProgressions(c.env.DB, await parseFormIds(c)))
+		async (c) => bulkProgressions(c, await parseFormIds(c))
 	)
 
 	// Limited-time progression event: REMOVED (owner mandate). /active answers

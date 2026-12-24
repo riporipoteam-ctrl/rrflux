@@ -144,9 +144,21 @@ describe('clubs endpoints', () => {
 			headers: await bearer('42'),
 		})
 		expect(res.status).toBe(200)
-		const body = (await res.json()) as { isSubscribed: boolean; subscriberCount: number }
+		const body = (await res.json()) as {
+			isSubscribed: boolean
+			subscriberCount: number
+			IsSubscribed: boolean
+			MembershipType: number
+			MyMembershipType: number
+			SubscriberCount: number
+		}
 		expect(body.isSubscribed).toBe(true)
 		expect(body.subscriberCount).toBe(1)
+		// PascalCase caller state for a response-driven button (v88 lane 5).
+		expect(body.IsSubscribed).toBe(true)
+		expect(body.MembershipType).toBe(10)
+		expect(body.MyMembershipType).toBe(10)
+		expect(body.SubscriberCount).toBe(1)
 
 		// The count the profile reads is now 1.
 		const count = await exports.default.fetch(`${ORIGIN}/subscription/subscriberCount/9100`)
@@ -175,13 +187,43 @@ describe('clubs endpoints', () => {
 		expect(creatorUpdates).toContainEqual(
 			expect.objectContaining({
 				playerId: 42,
-				data: { CreatorAccountId: 9100, ClubId: 9100, MembershipType: 10 },
+				data: {
+					CreatorAccountId: 9100,
+					ClubId: 9100,
+					MembershipType: 10,
+					IsSubscribed: true,
+					SubscriberCount: 1,
+				},
 			})
 		)
 		const membershipUpdates = sent.filter((n) => n.notificationType === 'ClubMembershipUpdate')
 		expect(membershipUpdates).toContainEqual(
-			expect.objectContaining({ playerId: 42, data: { ClubId: 9100, MembershipType: 10 } })
+			expect.objectContaining({
+				playerId: 42,
+				data: { ClubId: 9100, MembershipType: 10, IsSubscribed: true, SubscriberCount: 1 },
+			})
 		)
+	})
+
+	test('GET /club/:creatorId carries the caller membership so a refetch cannot overwrite the push', async () => {
+		// 42 subscribed to 9100 in the test above; the subscription-club DTO the
+		// profile button loads must say Member, not omit MyMembershipType (None).
+		const res = await exports.default.fetch(`${ORIGIN}/club/9100`, {
+			headers: await bearer('42'),
+		})
+		expect(res.status).toBe(200)
+		expect(await res.json()).toMatchObject({
+			ClubId: 9100,
+			IsSubscribed: true,
+			MembershipType: 10,
+			MyMembershipType: 10,
+			SubscriberCount: 1,
+		})
+		// A non-subscriber still reads None.
+		const other = await exports.default.fetch(`${ORIGIN}/club/9100`, {
+			headers: await bearer('9101'),
+		})
+		expect(await other.json()).toMatchObject({ IsSubscribed: false, MyMembershipType: 0 })
 	})
 
 	test('DELETE /subscription/:id unsubscribes, drops the count, and pushes an AccountUpdate', async () => {

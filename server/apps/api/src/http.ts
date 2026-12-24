@@ -1,4 +1,4 @@
-import { validateAndGetAccountId, validateAndGetRoles } from '@repo/jwt'
+import { validateAndGetAccountId, validateAndGetRoles, cachedSecret } from '@repo/jwt'
 
 import type { Context } from 'hono'
 import type { App } from './context'
@@ -11,7 +11,7 @@ import type { App } from './context'
 export async function authedId(c: Context<App>): Promise<number | null> {
 	let memo = c.get('authedIdMemo')
 	if (!memo) {
-		memo = (async () => validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get()))()
+		memo = (async () => validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))()
 		c.set('authedIdMemo', memo)
 	}
 	return memo
@@ -26,7 +26,7 @@ export async function authedId(c: Context<App>): Promise<number | null> {
 export async function authedRoles(c: Context<App>): Promise<string[] | null> {
 	let memo = c.get('authedRolesMemo')
 	if (!memo) {
-		memo = (async () => validateAndGetRoles(c.req.raw, await c.env.JWT_SECRET.get()))()
+		memo = (async () => validateAndGetRoles(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))()
 		c.set('authedRolesMemo', memo)
 	}
 	return memo

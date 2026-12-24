@@ -35,7 +35,7 @@ import {
 	withNotFound,
 	withOnError,
 } from '@repo/hono-helpers'
-import { generateToken, TOKEN_TTL_SECONDS, validateAndGetAccountId } from '@repo/jwt'
+import { generateToken, TOKEN_TTL_SECONDS, validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 // The account-wide ban lives on a `report` row, whose table the api worker owns; its db
 // module is plain D1 queries with no runtime deps, so it imports cleanly here.
@@ -206,7 +206,7 @@ async function placeNewPlayerInOrientation(
 
 /** The Bearer token's account id (`sub`), or null when there's no valid token. */
 async function authedId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 }
 
 /** Whether one account row holds a role. Absent/false both mean no role. */
@@ -1337,7 +1337,7 @@ const app = new Hono<App>()
 			// binding) would still yield a well-formed token — but one signed with an empty
 			// key, which every worker validates against, so anyone could forge it. Refuse to
 			// issue a token at all rather than complete the login with a forgeable credential.
-			const jwtSecret = await c.env.JWT_SECRET.get()
+			const jwtSecret = await cachedSecret(c.env.JWT_SECRET)
 			if (jwtSecret === '') {
 				logger.error('refusing to issue token: JWT_SECRET is empty')
 				return c.json(

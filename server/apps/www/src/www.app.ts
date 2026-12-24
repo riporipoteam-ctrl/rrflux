@@ -8,7 +8,7 @@ import { PlatformType } from '@repo/domain/src/enums'
 import { countOnlinePlayers } from '@repo/domain/src/presence-db'
 import { getStatSeries } from '@repo/domain/src/stats-db'
 import { logger, withDefaultCors, withOnError } from '@repo/hono-helpers'
-import { validateAndGetAccountId } from '@repo/jwt'
+import { validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 // The `platform_account` link table, owned (and migrated) by the `auth` worker. A claimed
 // Discord identity is stored there as a PlatformType.Discord link — it is an account ↔
@@ -94,7 +94,7 @@ import type { App } from './context'
  * runs.
  */
 const claimant = async (c: Context<App>): Promise<number | null> =>
-	validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 
 /**
  * The Discord consent URL the SPA sends the player to, fully assembled here rather than

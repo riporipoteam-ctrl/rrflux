@@ -3,8 +3,8 @@ import { describeRoute, openAPIRouteHandler } from 'hono-openapi'
 import { useWorkersLogger } from 'workers-tagged-logger'
 
 import { createRoomComment, DEFAULT_COMMENT_COUNT, getRoomComments } from '@repo/domain'
-import { withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
-import { validateAndGetAccountId } from '@repo/jwt'
+import { withCleanSpec, withNotFound, withOnError, withPublicEdgeCache } from '@repo/hono-helpers'
+import { validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 import {
 	AUTHED,
@@ -34,7 +34,7 @@ import type { App } from './context'
  * the token is invalid, or the `sub` claim isn't an integer.
  */
 async function authedId(c: Context<App>): Promise<number | null> {
-	return validateAndGetAccountId(c.req.raw, await c.env.JWT_SECRET.get())
+	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 }
 
 /** Results.Unauthorized() equivalent — 401 with empty body. */
@@ -62,7 +62,7 @@ function floatOrZero(value: unknown): number {
  */
 const MAX_COMMENT_LENGTH = 1000
 
-const app = new Hono<App>()
+const app: Hono<App> = new Hono<App>()
 	.use(
 		'*',
 		// middleware
@@ -71,6 +71,16 @@ const app = new Hono<App>()
 				environment: c.env.ENVIRONMENT,
 				release: c.env.SENTRY_RELEASE,
 			})(c, next)
+	)
+
+	// Public comment lists: shared edge cache so every player entering a
+	// room does not re-query D1 for the same wall (v88 slow-UI audit).
+	// Only the public-declared GET is stored; creates are POSTs.
+	.use(
+		'*',
+		withPublicEdgeCache({
+			fetchSelf: (request, env, ctx) => app.fetch(request, env as never, ctx as never),
+		})
 	)
 
 	.onError(withOnError())
@@ -140,7 +150,9 @@ const app = new Hono<App>()
 		async (c) => {
 			const roomId = intOrNull(c.req.param('roomId'))
 			if (roomId === null) return c.json([])
-
+			// 5s fresh + SWR: identical wall reads share one entry; a new
+			// comment lands on the next background refresh, seconds later.
+			c.header('Cache-Control', 'public, max-age=5, stale-while-revalidate=120')
 			return c.json(
 				await getRoomComments(c.env.DB, roomId, {
 					count: intOrNull(c.req.query('count')) ?? undefined,

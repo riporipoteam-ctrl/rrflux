@@ -3,7 +3,7 @@ import { useWorkersLogger } from 'workers-tagged-logger'
 
 import { createNotification, writeAuditLog } from '@repo/domain'
 import { logger, withDefaultCors, withNotFound, withOnError } from '@repo/hono-helpers'
-import { validateAndGetAccountId, validateAndGetRoles } from '@repo/jwt'
+import { validateAndGetAccountId, validateAndGetRoles, cachedSecret } from '@repo/jwt'
 
 import {
 	COACH_MESSAGE_TYPE,
@@ -107,7 +107,7 @@ const ADMIN_ROLES = new Set(['developer', 'moderator'])
  * param instead — so both are accepted, header first.
  */
 async function connectionOwner(c: Context<App>): Promise<number | null> {
-	const secret = await c.env.JWT_SECRET.get()
+	const secret = await cachedSecret(c.env.JWT_SECRET)
 	const id = await validateAndGetAccountId(c.req.raw, secret)
 	if (id !== null) return id
 
@@ -187,7 +187,7 @@ async function recordInternalCall(c: Context<App>, playerId: number, status: num
  * it should not be something a new endpoint can forget to add.
  */
 const requireAdmin: MiddlewareHandler<App> = async (c, next) => {
-	const secret = await c.env.JWT_SECRET.get()
+	const secret = await cachedSecret(c.env.JWT_SECRET)
 	const roles = await validateAndGetRoles(c.req.raw, secret)
 	if (roles === null) return c.json({ error: 'Unauthorized' }, 401)
 

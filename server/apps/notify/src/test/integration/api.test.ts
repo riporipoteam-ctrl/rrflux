@@ -316,6 +316,45 @@ describe('notification delivery', () => {
 		ws.close()
 	})
 
+	test('a dead ghost socket does not poison delivery to the live socket or suppress queueing', async () => {
+		// Regression (v88 lane 5): deliverToPlayer did a bare ws.send per socket.
+		// A half-open ghost from a previous session (still handshaken on paper)
+		// throwing aborted delivery before the player's live socket, propagated
+		// out of notifyPlayer, and bypassed queueing — subscribe/friend/settings
+		// frames vanished while the HTTP mutation succeeded, so buttons only
+		// flipped on leave/re-enter.
+		const playerId = 9011
+		const auth = { headers: await bearer(String(playerId), ['gameClient']) }
+		const ghost = await connect('conn-ghost', auth)
+		const live = await connect('conn-live-ghost-pair', auth)
+
+		// Kill the ghost server-side without a clean client close handshake, the
+		// way a reset/half-open connection presents.
+		const stub = env.RECFLARE_NOTIFICATIONS_HUB.getByName('global')
+		await runInDurableObject(stub, async (_instance, state) => {
+			for (const ws of state.getWebSockets('conn-ghost')) ws.close(1011, 'ghost')
+		})
+
+		const res = await post('/internal/notify', {
+			playerId,
+			notificationType: 'CreatorClubSubscriptionUpdate',
+			data: { CreatorAccountId: 42, ClubId: 42, MembershipType: 10, IsSubscribed: true },
+		})
+		expect(res.status).toBe(200)
+		const body = (await res.json()) as { delivered: number; queued: boolean }
+		expect(body.delivered).toBeGreaterThanOrEqual(1)
+		expect(body.queued).toBe(false)
+
+		// Exact wire frame the client dispatch table keys on.
+		const note = await live.waitFor((r) => r.type === 1 && r.target === 'Notification')
+		expect(JSON.parse((note.arguments as string[])[0])).toEqual({
+			Id: 'CreatorClubSubscriptionUpdate',
+			Msg: { CreatorAccountId: 42, ClubId: 42, MembershipType: 10, IsSubscribed: true },
+		})
+		ghost.ws.close()
+		live.ws.close()
+	})
+
 	test('delivers live to a subscribed player', async () => {
 		const playerId = 9002
 		const { ws, waitFor } = await connect('conn-live')
