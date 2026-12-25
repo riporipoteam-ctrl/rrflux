@@ -131,7 +131,8 @@ const SCHEMA_DDL = [
 		username_lower TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL,
 		email TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
 		cf_account_id INTEGER, version INTEGER NOT NULL, origin TEXT NOT NULL,
-		updated_at INTEGER NOT NULL)`,
+		updated_at INTEGER NOT NULL, profile_image TEXT, banner_image TEXT,
+		is_developer INTEGER, is_moderator INTEGER, has_plus INTEGER)`,
 	`CREATE TABLE IF NOT EXISTS replicated_settings(
 		account_replication_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
 		version INTEGER NOT NULL, origin TEXT NOT NULL,
@@ -193,11 +194,32 @@ const epochMs = (expr: string): string =>
 
 const accountIdSql = (r: string): string =>
 	`${ORIGIN_SQL} || ':' || json_extract(${r}.data, '$.accountId')`
+// Profile whitelist on the account upsert (2026-12-25): before this
+// the payload was username/displayName/email only, so profileImage
+// (avatar thumbnail `profile/...` or a camera photo `sharecamera/...`
+// chosen as the picture), banner, staff flags and setup never reached
+// CMO — post-seed accounts had no picture there and admin New
+// Accounts showed initials for everyone new. Never passwordHash,
+// birthday value, device/platform ids or IPs.
 const accountPayloadSql = (r: string): string =>
 	`json_object('username', json_extract(${r}.data, '$.username'),
 		'displayName', COALESCE(json_extract(${r}.data, '$.displayName'), json_extract(${r}.data, '$.username')),
 		'email', COALESCE(json_extract(${r}.data, '$.email'), ''),
-		'createdAt', ${epochMs(`json_extract(${r}.data, '$.createdAt')`)})`
+		'createdAt', ${epochMs(`json_extract(${r}.data, '$.createdAt')`)},
+		'profileImage', json_extract(${r}.data, '$.profileImage'),
+		'bannerImage', json_extract(${r}.data, '$.bannerImage'),
+		'bio', json_extract(${r}.data, '$.bio'),
+		'displayEmoji', json_extract(${r}.data, '$.displayEmoji'),
+		'personalPronouns', json_extract(${r}.data, '$.personalPronouns'),
+		'isDeveloper', json_extract(${r}.data, '$.isDeveloper'),
+		'isModerator', json_extract(${r}.data, '$.isModerator'),
+		'isVolunteerModerator', json_extract(${r}.data, '$.isVolunteerModerator'),
+		'hasPlus', json_extract(${r}.data, '$.hasPlus'),
+		'isJunior', json_extract(${r}.data, '$.isJunior'),
+		'lastLoginTime', json_extract(${r}.data, '$.lastLoginTime'),
+		'voiceBanUntil', json_extract(${r}.data, '$.voiceBanUntil'),
+		'canScreenshare', json_extract(${r}.data, '$.canScreenshare'),
+		'setup', json_extract(${r}.data, '$.setup'))`
 const roomIdSql = (r: string): string =>
 	`${ORIGIN_SQL} || ':' || json_extract(${r}.data, '$.RoomId')`
 // Scene fields come from the `subroom` table (UnitySceneId + save blob
@@ -346,7 +368,7 @@ export function buildEnqueueTriggers(withScene = true): Record<string, string[]>
 			'repl_enqueue_account_update',
 			'UPDATE OF data',
 			'account',
-			`json_extract(NEW.data, '$.accountId') > 1 AND (${blobFieldChanged('username')} OR ${blobFieldChanged('displayName')} OR ${blobFieldChanged('email')})`,
+			`json_extract(NEW.data, '$.accountId') > 1 AND (${['username','displayName','email','profileImage','bannerImage','bio','displayEmoji','personalPronouns','isDeveloper','isModerator','isVolunteerModerator','hasPlus','isJunior','lastLoginTime','voiceBanUntil','canScreenshare','setup'].map(blobFieldChanged).join(' OR ')})`,
 			'account',
 			accountIdSql('NEW'),
 			'upsert',
@@ -599,6 +621,20 @@ export function ensureReplicationTables(db: D1Database, origin?: string): Promis
 					.prepare(`ALTER TABLE replicated_rooms ADD COLUMN ${col}`)
 					.run()
 					.catch(() => {}) // column already present
+			for (const col of ['profile_image TEXT', 'banner_image TEXT',
+				'is_developer INTEGER', 'is_moderator INTEGER', 'has_plus INTEGER'])
+				await primary
+					.prepare(`ALTER TABLE replicated_accounts ADD COLUMN ${col}`)
+					.run()
+					.catch(() => {}) // column already present
+			// Account triggers are CREATE IF NOT EXISTS, so a payload/
+			// field-list change never installs over the old trigger:
+			// drop the two account triggers; the batch below recreates
+			// them with the current definition.
+			await primary.batch([
+				primary.prepare('DROP TRIGGER IF EXISTS repl_enqueue_account_insert'),
+				primary.prepare('DROP TRIGGER IF EXISTS repl_enqueue_account_update'),
+			]).catch(() => {})
 			if (origin) {
 				// First writer wins: origin is set once and never changed.
 				await primary
@@ -871,7 +907,13 @@ async function applyEvent(
 					db
 						.prepare(
 							`UPDATE replicated_accounts SET display_name = ?1, email = ?2,
-							 version = ?3, origin = ?4, updated_at = ?5 WHERE replication_id = ?6`
+							 version = ?3, origin = ?4, updated_at = ?5,
+							 profile_image = COALESCE(?7, profile_image),
+							 banner_image = COALESCE(?8, banner_image),
+							 is_developer = COALESCE(?9, is_developer),
+							 is_moderator = COALESCE(?10, is_moderator),
+							 has_plus = COALESCE(?11, has_plus)
+							 WHERE replication_id = ?6`
 						)
 						.bind(
 							str(p.displayName, 32) || existing.display_name,
@@ -879,7 +921,12 @@ async function applyEvent(
 							event.version,
 							event.origin,
 							now,
-							event.entityId
+							event.entityId,
+							typeof p.profileImage === 'string' ? p.profileImage.slice(0, 512) : null,
+							typeof p.bannerImage === 'string' ? p.bannerImage.slice(0, 512) : null,
+							typeof p.isDeveloper === 'boolean' ? (p.isDeveloper ? 1 : 0) : null,
+							typeof p.isModerator === 'boolean' ? (p.isModerator ? 1 : 0) : null,
+							typeof p.hasPlus === 'boolean' ? (p.hasPlus ? 1 : 0) : null
 						),
 				])
 			}
@@ -902,8 +949,9 @@ async function applyEvent(
 				db
 					.prepare(
 						`INSERT INTO replicated_accounts(replication_id, username, username_lower,
-						 display_name, email, created_at, cf_account_id, version, origin, updated_at)
-						 VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, ?7, ?8, ?9)`
+						 display_name, email, created_at, cf_account_id, version, origin, updated_at,
+						 profile_image, banner_image, is_developer, is_moderator, has_plus)
+						 VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`
 					)
 					.bind(
 						event.entityId,
@@ -914,7 +962,12 @@ async function applyEvent(
 						Number(p.createdAt) || now,
 						event.version,
 						event.origin,
-						now
+						now,
+						typeof p.profileImage === 'string' ? p.profileImage.slice(0, 512) : null,
+						typeof p.bannerImage === 'string' ? p.bannerImage.slice(0, 512) : null,
+						typeof p.isDeveloper === 'boolean' ? (p.isDeveloper ? 1 : 0) : null,
+						typeof p.isModerator === 'boolean' ? (p.isModerator ? 1 : 0) : null,
+						typeof p.hasPlus === 'boolean' ? (p.hasPlus ? 1 : 0) : null
 					),
 			])
 		}

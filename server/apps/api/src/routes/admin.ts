@@ -200,6 +200,20 @@ async function createBanProposalsTable(db: D1Database) {
 /** Accounts allowed to use the admin tools from inside the game. */
 const OWNER_USERNAMES = new Set(['ripo6000', 'fluxrec'])
 
+/**
+ * CMO image URL for a stored object key. CMO /img/<key> serves cached
+ * bytes when Cloudflare is down and fills from the CF img worker when
+ * it is up, so admin pictures keep working in both states; the raw
+ * profileImage key is still returned alongside for exactness.
+ * Default/blank pictures return null (site renders its initial tile).
+ */
+export function cmoImageUrl(key: string | null | undefined): string | null {
+	const k = (key ?? '').trim()
+	if (!k || k === 'DefaultProfileImage.jpg' || /^rec[a-z]+$/i.test(k)) return null
+	if (/^https?:\/\//i.test(k)) return k
+	return `https://vm-server.madebycmo.com/img/${k.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/')}`
+}
+
 // ---------------------------------------------------------------------------
 // Shared shapes
 // ---------------------------------------------------------------------------
@@ -783,7 +797,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				const expiry = s.expiresAt ? Date.parse(s.expiresAt) : NaN
 				return {
 					...s,
-					imageUrl: `https://img.ripo-ripoteam.workers.dev/${s.imageName}`,
+					imageUrl: cmoImageUrl(s.imageName) ?? '',
 					expired: Number.isFinite(expiry) && expiry <= now,
 					remainingMs: Number.isFinite(expiry) ? Math.max(0, expiry - now) : null,
 				}
@@ -1406,6 +1420,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				username: typeof a.username === 'string' ? a.username : `Player${r.account_id}`,
 				displayName: typeof a.displayName === 'string' ? a.displayName : '',
 				profileImage: typeof a.profileImage === 'string' ? a.profileImage : '',
+				profileImageUrl: cmoImageUrl(typeof a.profileImage === 'string' ? a.profileImage : ''),
 				createdAt: typeof a.createdAt === 'string' ? a.createdAt : null,
 				lastLoginTime: typeof a.lastLoginTime === 'string' ? a.lastLoginTime : null,
 				online: onlineIds.has(r.account_id),
@@ -1471,12 +1486,12 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		const photos = (photosRes.results ?? []).flatMap((r) => {
 			try {
 				const img = JSON.parse(r.data) as { Id?: number; ImageName?: string; RoomId?: number | null; CreatedAt?: string }
-				return img.ImageName ? [{ id: img.Id ?? null, imageUrl: `https://img.ripo-ripoteam.workers.dev/${img.ImageName}`, roomId: img.RoomId ?? null, createdAt: img.CreatedAt ?? null }] : []
+				return img.ImageName ? [{ id: img.Id ?? null, imageUrl: cmoImageUrl(img.ImageName) ?? '', roomId: img.RoomId ?? null, createdAt: img.CreatedAt ?? null }] : []
 			} catch { return [] }
 		})
 		const friendIds = (friendsRes.results ?? []).map((r) => r.fid)
 		const friendAccounts = friendIds.length ? await getAccountsByIds(c.env.DB, friendIds).catch(() => []) : []
-		const friends = friendAccounts.map((f) => ({ accountId: f.accountId, username: f.username, displayName: f.displayName, profileImage: f.profileImage }))
+		const friends = friendAccounts.map((f) => ({ accountId: f.accountId, username: f.username, displayName: f.displayName, profileImage: f.profileImage, profileImageUrl: cmoImageUrl(f.profileImage) }))
 		const currentRoomId = presence ? presenceRoomId((presence as { roomInstance?: unknown }).roomInstance) : null
 		const currentRoom = currentRoomId !== null ? await getRoomById(c.env.DB, currentRoomId).catch(() => null) : null
 		const lastLoginTime = str(a.lastLoginTime)
@@ -1506,6 +1521,8 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				username: str(a.username) ?? `Player${accountId}`,
 				displayName: str(a.displayName) ?? '',
 				profileImage: str(a.profileImage) ?? '',
+				profileImageUrl: cmoImageUrl(str(a.profileImage)),
+				bannerImageUrl: cmoImageUrl(str(a.bannerImage)),
 				bannerImage: str(a.bannerImage) ?? '',
 				bio: str(a.bio),
 				createdAt: str(a.createdAt),
@@ -1914,6 +1931,9 @@ export const adminRoutes = new Hono<App>({ strict: false })
 							z.object({
 								username: z.string(),
 								accountId: z.number(),
+								displayName: z.string(),
+								profileImage: z.string(),
+								profileImageUrl: z.string().nullable(),
 								hasPlus: z.boolean(),
 								isModerator: z.boolean(),
 								isDeveloper: z.boolean(),
@@ -1939,6 +1959,9 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				players: matches.map((a) => ({
 					username: a.username,
 					accountId: a.accountId,
+					displayName: a.displayName ?? '',
+					profileImage: a.profileImage ?? '',
+					profileImageUrl: cmoImageUrl(a.profileImage),
 					hasPlus: a.hasPlus === true,
 					isModerator: a.isModerator === true,
 					isDeveloper: a.isDeveloper === true,
@@ -2263,7 +2286,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			announcements: announcements.map((a) => ({
 				...a,
 				imageUrl: a.imageName
-					? `https://img.ripo-ripoteam.workers.dev/${a.imageName}`
+					? cmoImageUrl(a.imageName) ?? ''
 					: '',
 			})),
 		})
@@ -2459,7 +2482,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			try {
 				const img = JSON.parse(r.data) as { Id?: number; ImageName?: string; RoomId?: number | null; CreatedAt?: string }
 				return img.ImageName
-					? [{ id: img.Id ?? null, imageUrl: `https://img.ripo-ripoteam.workers.dev/${img.ImageName}`, roomId: img.RoomId ?? null, createdAt: img.CreatedAt ?? null }]
+					? [{ id: img.Id ?? null, imageUrl: cmoImageUrl(img.ImageName) ?? '', roomId: img.RoomId ?? null, createdAt: img.CreatedAt ?? null }]
 					: []
 			} catch {
 				return []

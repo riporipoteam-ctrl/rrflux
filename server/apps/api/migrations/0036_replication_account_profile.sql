@@ -1,0 +1,30 @@
+-- Account profile replication (2026-12-25, admin New Accounts pictures).
+--
+-- Root cause: the account upsert payload was username/displayName/email
+-- only and the update trigger fired only on those three fields, so
+-- profileImage (avatar thumbnail `profile/...` or a camera photo
+-- `sharecamera/...` chosen as the picture), bannerImage, staff flags
+-- and setup never reached CMO. Post-seed accounts had no picture on
+-- CMO at all; seeded accounts kept the Dec 24 picture forever.
+--
+-- replication-db.ts now carries the profile whitelist in
+-- accountPayloadSql and fires repl_enqueue_account_update on those
+-- fields. Triggers are CREATE IF NOT EXISTS, so drop the two account
+-- triggers here (and ensureReplicationTables drops them on every
+-- isolate start) — the next authenticated /replication/* call (relay
+-- poll) reinstalls them with the current definition. Queued outbox
+-- rows are untouched.
+--
+-- replicated_accounts gains profile_image/banner_image/is_developer/
+-- is_moderator/has_plus via the worker's additive column install
+-- (SQLite has no ADD COLUMN IF NOT EXISTS, so they are not added
+-- here; ensureReplicationTables adds them before any apply).
+--
+-- After deploying the api worker + this migration, refresh every
+-- existing account's picture on CMO with a forced backfill snapshot
+-- (POST /replication/backfill {"force":true} with the relay token):
+-- account payloads now include profileImage, and CMO merges them
+-- into account_blob. Without the backfill, only accounts whose
+-- profile changes after deploy refresh.
+DROP TRIGGER IF EXISTS repl_enqueue_account_insert;
+DROP TRIGGER IF EXISTS repl_enqueue_account_update;
