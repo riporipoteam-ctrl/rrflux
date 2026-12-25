@@ -1,0 +1,33 @@
+2026-12-25T18:12:33.4275299Z unknown_verb subscribe write under 13-host CF block is the test. game_alive=True
+2026-12-25T18:12:33.8828555Z unknown_verb every nav click is clickifwatch (skipped + game_alive=True
+2026-12-25T18:12:33.8942169Z unknown_verb on timeout it shots gate_fail_profile, game_alive=True
+2026-12-25T18:12:33.8968631Z unknown_verb else logged skip. game_alive=True
+2026-12-25T18:12:33.9694617Z unknown_verb re-verify, do not assume). Shot07 must show game_alive=True
+2026-12-25T18:16:08.9145188Z openwatch found elapsed_s=11 game_alive=True
+2026-12-25T18:16:10.2171518Z gatewatch found elapsed_s=0 game_alive=True
+2026-12-25T18:16:13.8547662Z drillmark watch_verified_before_nav game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=recflare.net]
+2026-12-25T18:16:14.9761346Z clickifwatch fired x=1105 y=1008 game_alive=True
+2026-12-25T18:16:35.2148513Z gatepeople found elapsed_s=15 game_alive=True
+2026-12-25T18:17:10.1371732Z opentileprofile tile_loaded attempt=1 clicking_420_365 game_alive=True
+2026-12-25T18:17:21.0961093Z opentileprofile tile_loaded attempt=2 clicking_420_365 game_alive=True
+2026-12-25T18:17:30.2904888Z opentileprofile found attempts=2 elapsed_s=51 game_alive=True
+2026-12-25T18:17:34.5303856Z drillmark profile_gate_passed_before_block game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=recflare.net]
+2026-12-25T18:17:34.5320007Z drillmark before_block game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=recflare.net]
+2026-12-25T18:17:35.0042442Z blockcf hosts_added=13 game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=recflare.net]
+2026-12-25T18:18:11.3848638Z drillmark during_block_30 game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=recflare.net]
+2026-12-25T18:18:13.4329513Z clickifprofile fired x=1545 y=920 game_alive=True
+2026-12-25T18:18:41.5753417Z drillmark write_during_block_done game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=recflare.net]
+2026-12-25T18:19:01.3629621Z clickifwatch fired x=381 y=1008 game_alive=True
+2026-12-25T18:19:21.1648435Z clickifwatch fired x=1105 y=1008 game_alive=True
+2026-12-25T18:19:55.5495819Z opentileprofile tile_loaded attempt=1 clicking_420_365 game_alive=True
+2026-12-25T18:20:07.3553970Z opentileprofile found attempts=1 elapsed_s=13 game_alive=True
+2026-12-25T18:20:17.3122857Z drillmark cold_read_done game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=recflare.net]
+2026-12-25T18:20:17.8988712Z unblockcf game_alive=True
+2026-12-25T18:20:43.5378881Z retryclick found_summer elapsed_s=11 clicking_retry_960_865 game_alive=True
+2026-12-25T18:21:36.3316589Z drillmark retry_recovery_done game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=recflare.net]
+2026-12-25T18:21:37.7616581Z retryclick found_summer elapsed_s=0 clicking_retry_960_865 game_alive=True
+2026-12-25T18:22:03.7435847Z drillmark second_retry_check_done game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=recflare.net]
+2026-12-25T18:22:03.7451637Z unknown_verb blind TAB could toggle an open watch shut). --- game_alive=True
+2026-12-25T18:22:37.2166429Z openwatch retab game_alive=True
+2026-12-25T18:23:07.4952126Z openwatch timeout_s=60 game_alive=True
+2026-12-25T18:23:10.3925208Z gate_abort watch sequence_ended_remaining_actions_skipped game_alive=True

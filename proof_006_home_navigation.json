@@ -1,0 +1,68 @@
+{
+  "text": "Launch validation failed. Is Rec Room installed correctly? RETRY",
+  "words": [
+    {
+      "y": 736,
+      "w": 117,
+      "h": 28,
+      "text": "Launch",
+      "x": 574
+    },
+    {
+      "y": 736,
+      "w": 159,
+      "h": 28,
+      "text": "validation",
+      "x": 704
+    },
+    {
+      "y": 736,
+      "w": 99,
+      "h": 28,
+      "text": "failed.",
+      "x": 876
+    },
+    {
+      "y": 737,
+      "w": 25,
+      "h": 27,
+      "text": "Is",
+      "x": 991
+    },
+    {
+      "y": 737,
+      "w": 58,
+      "h": 27,
+      "text": "Rec",
+      "x": 1030
+    },
+    {
+      "y": 737,
+      "w": 93,
+      "h": 27,
+      "text": "Room",
+      "x": 1102
+    },
+    {
+      "y": 736,
+      "w": 137,
+      "h": 28,
+      "text": "installed",
+      "x": 1209
+    },
+    {
+      "y": 778,
+      "w": 160,
+      "h": 36,
+      "text": "correctly?",
+      "x": 880
+    },
+    {
+      "y": 894,
+      "w": 124,
+      "h": 30,
+      "text": "RETRY",
+      "x": 899
+    }
+  ]
+}

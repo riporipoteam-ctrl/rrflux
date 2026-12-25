@@ -1,0 +1,8 @@
+winter bundles: [WindowsPath('D:/FluxRec/RecRoom_Data/StreamingAssets/aa/StandaloneWindows64/6f30dd6f3c79b440aa7d68c3cb041eef.bundle')]
+snow icon bytes 498833 sha256 06c0e9454eaf5e222fe362e78e14ff4817f66c1615025a92331cef7fb152abac
+C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\UnityPy\files\BundleFile.py:538: UnityVersionFallbackWarning: No valid Unity version found, defaulting to UnityPy.config.FALLBACK_UNITY_VERSION (6000.0.27f1)
+  version_str = config.get_fallback_version()
+C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\UnityPy\files\SerializedFile.py:379: UnityVersionFallbackWarning: No valid Unity version found, defaulting to UnityPy.config.FALLBACK_UNITY_VERSION (6000.0.27f1)
+  string_version = config.get_fallback_version()
+changed=1 bytes=1203547 md5=c863520c499b286fd5b038f62abfd625
+winter done 6f30dd6f3c79b440aa7d68c3cb041eef.bundle c863520c499b286fd5b038f62abfd625 1203547

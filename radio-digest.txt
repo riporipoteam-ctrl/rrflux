@@ -1,0 +1,59 @@
+[Radio] background pump timer installed on game window
+[Radio] enabled by default (vol=0.50); NATIVE Radio prop tracks 42-50, probe+extension in pump, audio resolves on first station
+[Radio] probe Radio class=Radio ns=RecRoom
+[Radio] probe Radio method get_Tool/0
+[Radio] probe Radio method LWBBZITIJKQ/0
+[Radio] probe Radio method KZVLURHSAZK/1
+[Radio] probe Radio method VMISOKQGIRH/0
+[Radio] probe Radio method get_Looping/0
+[Radio] probe Radio method set_Looping/1
+[Radio] probe Radio method get_Shuffle/0
+[Radio] probe Radio method set_Shuffle/1
+[Radio] probe Radio method RUBQSLGIYJA/0
+[Radio] probe Radio method Awake/0
+[Radio] probe Radio method GPZGBAQQLSP/1
+[Radio] probe Radio method OnDestroy/0
+[Radio] probe Radio method Start/0
+[Radio] probe Radio method PlayNextTrack/0
+[Radio] probe Radio method PlayPreviousTrack/0
+[Radio] probe Radio method GetNowPlayingString/0
+[Radio] probe Radio method OnCircuitInput/0
+[Radio] probe Radio method WXOVYOMCABH/4
+[Radio] probe Radio method STZEJNHSEKL/0
+[Radio] probe Radio method TogglePause/0
+[Radio] probe Radio method SetPause/1
+[Radio] probe Radio method TEKGLMDLXMF/0
+[Radio] probe Radio method HYIMNUJXZAJ/1
+[Radio] probe Radio method JOPYZEXCFCI/1
+[Radio] probe Radio method OnPhotonPlayerConnected/1
+[Radio] probe Radio method RpcRadioSyncState/5
+[Radio] probe Radio method GREFBMNCNCT/0
+[Radio] probe Radio method WWMLOBYVBDC/1
+[Radio] probe Radio method EOQLQLZUMTB/0
+[Radio] probe Radio method get_BlockObjectPersistance/0
+[Radio] probe Radio method get_RunDeserializationFor/0
+[Radio] probe Radio method DeserializeFrom/1
+[Radio] probe Radio method SerializeTo/3
+[Radio] probe Radio method .ctor/0
+[Radio] probe Radio methods total=34
+[Radio] probe RadioScreen class=RadioScreen ns=RecRoom
+[Radio] probe RadioScreen method Initialize/1
+[Radio] probe RadioScreen method OnDestroy/0
+[Radio] probe RadioScreen method StackedUIOpened/0
+[Radio] probe RadioScreen method Button_NextTrack/0
+[Radio] probe RadioScreen method Button_PrevTrack/0
+[Radio] probe RadioScreen method Button_PlayPause/0
+[Radio] probe RadioScreen method SetShuffle/1
+[Radio] probe RadioScreen method SetLooping/1
+[Radio] probe RadioScreen method PMULXZACNIO/0
+[Radio] probe RadioScreen method .ctor/0
+[Radio] probe RadioScreen methods total=10
+[Radio] probe SFXTrack class=null
+[Radio] probe fields tracks=80 audioSource=72 trackText=104 sfxClass=0 friendly=-1 clip=-1 guid=-1 nowPlaying=1 find=1 clone=1 arrayNew=1
+[Radio] native helpers resolved; scanning Radio props (sfx class deferred to instance)
+[Radio] native scan instances=0
+[Radio] native scan instances=1
+[Radio] track class from instance: SFXTrack ns=RecRoom friendly=24 clip=48 guid=40
+[Radio] probe instance 0 tracks=8 first='Sport Funk' last='Electar' guidOff=40
+[Radio] native EXTENDED tracks 8->17 firstStation='FLUX FM' lastStation='NORTH POLE FM' inst=0000023C36289460
+[Radio] native scan instances=0
