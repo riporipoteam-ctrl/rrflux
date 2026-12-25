@@ -110,3 +110,16 @@ print('winter done', found[0].name, hashlib.md5(raw).hexdigest(), len(raw), flus
     if (Test-Path (Join-Path $env:OUT 'winter-logo.b64')) { Set-Content 'D:\winter-logo-done.txt' '1' }
   }
 } catch { Write-Host "winter extraction failed: $_"; "FAILED: $_" | Set-Content "$env:OUT\winter-logo-error.txt" -ErrorAction SilentlyContinue }
+
+
+# --- Lane B outage-drill convergence evidence (2026-12-25) ---
+try {
+  $stamp = (Get-Date).ToUniversalTime().ToString('o')
+  $hostsBlocked = [bool](Select-String -Path "$env:WINDIR\System32\drivers\etc\hosts" -Pattern 'FLUX-LANE-B-DRILL' -ErrorAction SilentlyContinue)
+  $iniLine = ''
+  try { $iniLine = (Select-String -Path "$env:GAME_DIR\2026patch.ini" -Pattern 'ApiHost|ServerDomain' | ForEach-Object { $_.Line }) -join ' ' } catch {}
+  $cmo = ''; try { $cmo = (Invoke-WebRequest 'https://vm-server.madebycmo.com/health' -TimeoutSec 15 -UseBasicParsing).Content } catch { $cmo = "ERR $($_.Exception.Message)" }
+  $cfSub = ''; try { $cfSub = (Invoke-WebRequest 'https://clubs.ripo-ripoteam.workers.dev/subscription/subscriberCount/23' -TimeoutSec 15 -UseBasicParsing).Content } catch { $cfSub = "ERR $($_.Exception.Message)" }
+  $cmoSub = ''; try { $cmoSub = (Invoke-WebRequest 'https://vm-server.madebycmo.com/subscription/subscriberCount/23' -TimeoutSec 15 -UseBasicParsing).Content } catch { $cmoSub = "ERR $($_.Exception.Message)" }
+  "$stamp collect hosts_blocked=$hostsBlocked ini=[$iniLine] cmo_health=$cmo cf_subscriberCount23=$cfSub cmo_subscriberCount23=$cmoSub" | Add-Content (Join-Path $env:OUT 'drill-convergence.txt')
+} catch { Write-Host "drill convergence collect failed: $_" }
