@@ -51,12 +51,18 @@ export const REPLICATED_ENTITIES = {
   settings: ['set'],
   room: ['upsert'],
   room_favorite: ['set'],
+  subscription: ['set'],
   chat_thread: ['upsert'],
   chat_message: ['append'],
   wishlist_item: ['set'],
   announcement: ['upsert', 'delete'],
 };
 const APPEND_ONLY = new Set(['chat_message']);
+// Terminally rejected even though unknown: these must never replicate
+// (econ authority stays CF; sessions/presence are ephemeral). Any OTHER
+// unknown entity is a newer peer and defers instead (see applyEvent).
+const NEVER_REPLICATED = new Set(['econ','balance','wallet','currency','purchase','session','presence']);
+
 export const NO_LOGIN_HASH = '!replicated-no-login';
 
 export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm',
@@ -89,6 +95,12 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
     origin TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL, PRIMARY KEY(entity, entity_id));
   CREATE TABLE IF NOT EXISTS replication_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS player_subscription(
+    subscriber_id INTEGER NOT NULL, subscribed_to_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    PRIMARY KEY(subscriber_id, subscribed_to_id));
+  CREATE INDEX IF NOT EXISTS idx_player_subscription_to
+    ON player_subscription(subscribed_to_id);
   CREATE TABLE IF NOT EXISTS replicated_settings(
     account_replication_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
     version INTEGER NOT NULL, origin TEXT NOT NULL,
@@ -303,6 +315,10 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
         const a = replOf('accounts', f.account_id), r = replOf('rooms', f.room_id);
         if (a && r && !lastWriterRemote('room_favorite', `${a}|${r}`)) { enqueue('room_favorite', `${a}|${r}`, 'set',
           { accountReplicationId: a, roomReplicationId: r, present: true }); n++; } }
+      for (const s of db.prepare('SELECT * FROM player_subscription').all()) {
+        const a = replOf('accounts', s.subscriber_id), b = replOf('accounts', s.subscribed_to_id);
+        if (a && b && !lastWriterRemote('subscription', `${a}|${b}`)) { enqueue('subscription', `${a}|${b}`, 'set',
+          { subscriberReplicationId: a, subscribedToReplicationId: b, present: true }); n++; } }
       for (const w of db.prepare('SELECT * FROM item_wishlist').all()) {
         const a = replOf('accounts', w.account_id);
         if (a && !lastWriterRemote('wishlist_item', `${a}|${w.item_key}`)) { enqueue('wishlist_item', `${a}|${w.item_key}`, 'set',
@@ -325,7 +341,13 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
     const key = ev?.idempotencyKey;
     const bad = reason => ({ idempotencyKey: key || null, status: 'rejected', reason });
     if (!ev || typeof ev !== 'object') return bad('not_an_object');
-    if (!REPLICATED_ENTITIES[ev.entity]) return bad('entity_not_replicated');
+    // Unknown entity = peer is NEWER than us (version skew during a
+    // rolling deploy): defer, never reject — rejected is acked by the
+    // relay and the event is lost. Deferred dead-letters visibly after
+    // the relay attempt cap if it truly is bogus.
+    if (!REPLICATED_ENTITIES[ev.entity])
+      return NEVER_REPLICATED.has(ev.entity) ? bad('entity_never_replicated')
+        : { idempotencyKey: key || null, status: 'deferred', reason: 'entity_not_replicated_yet' };
     if (!REPLICATED_ENTITIES[ev.entity].includes(ev.op)) return bad('op_not_allowed');
     if (typeof ev.entityId !== 'string' || !ev.entityId || ev.entityId.length > 300) return bad('bad_entity_id');
     if (typeof key !== 'string' || !key || key.length > 400) return bad('bad_idempotency_key');
@@ -497,6 +519,17 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
           if (!a || !r) return retry('deferred', 'account_or_room_missing');
           if (p.present === true) db.prepare('INSERT OR IGNORE INTO room_favorites VALUES(?,?)').run(a.id, r.id);
           else if (p.present === false) db.prepare('DELETE FROM room_favorites WHERE account_id=? AND room_id=?').run(a.id, r.id);
+          else return bad('present_must_be_boolean');
+          break; }
+        case 'subscription': {
+          const a = rowByRepl('accounts', p.subscriberReplicationId);
+          const b = rowByRepl('accounts', p.subscribedToReplicationId);
+          if (!a || !b) return retry('deferred', 'account_missing');
+          if (a.id === b.id) return bad('self_subscription');
+          if (p.present === true)
+            db.prepare('INSERT OR IGNORE INTO player_subscription(subscriber_id,subscribed_to_id) VALUES(?,?)').run(a.id, b.id);
+          else if (p.present === false)
+            db.prepare('DELETE FROM player_subscription WHERE subscriber_id=? AND subscribed_to_id=?').run(a.id, b.id);
           else return bad('present_must_be_boolean');
           break; }
         case 'chat_thread': {
@@ -754,7 +787,7 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
   // exists yet (probe would defer forever on the peer).
   function enqueueProbe() {
     const row = db.prepare(
-      `SELECT replication_id FROM accounts WHERE replication_id LIKE 'cf:%'
+      `SELECT replication_id FROM accounts WHERE replication_id LIKE 'cf:%' AND id > 1
        ORDER BY id LIMIT 1`).get();
     if (!row) return null;
     return tx(() => enqueue('settings', `${row.replication_id}|__repl_probe`, 'set',

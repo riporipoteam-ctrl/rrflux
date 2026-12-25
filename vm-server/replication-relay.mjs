@@ -139,18 +139,35 @@ export function createRelay({
   // Outbound proof: if the VM has never delivered an event, enqueue
   // one harmless probe (settings __repl_probe on a cf-origin account)
   // so outboundProven becomes true on evidence, not assumption.
-  // Once per relay process; a 409 (no cf-origin account yet) retries
-  // next process start, never in a loop.
-  let probeAttempted = false;
+  // Retry EVERY pass until the probe is enqueued or outbound is
+  // proven: the first pass commonly races VM startup (fetch fails),
+  // runs before any cf-origin account is adopted (probe 409s — seeded
+  // rows are vm:<id> until a CF account event adopts them), or sees a
+  // non-empty outbox. The old once-per-process latch burned the only
+  // attempt on that first pass and a long-lived relay then never
+  // probed again (live 2026-12-25: 42m uptime, heartbeat ok every
+  // pass, delivered=0). No spam risk: status/probe are VM-local, the
+  // pending>0 guard keeps at most one probe in flight, and once one
+  // is enqueued this process never enqueues another (delivery flips
+  // outboundProven by definition; if it somehow does not, that is a
+  // bug to surface in health, not a loop to feed).
+  let probeEnqueued = false;
+  let probeSkipLogged = '';
   async function maybeProbe() {
-    if (probeAttempted) return;
-    probeAttempted = true;
+    if (probeEnqueued) return;
     try {
       const vm = await call(bases.vm, '/replication/status');
-      if (vm.outboundProven || vm.outboxPending > 0) return;
+      if (vm.outboundProven) { probeEnqueued = true; return; }
+      if (vm.outboxPending > 0) return; // retry when drained
       const r = await call(bases.vm, '/replication/probe', { method: 'POST', body: '{}' });
+      probeEnqueued = true;
       log(`relay outbound probe enqueued ${r.enqueued ?? ''}`);
-    } catch (err) { log(`relay outbound probe skipped: ${err.message}`); }
+    } catch (err) {
+      if (err.message !== probeSkipLogged) {
+        probeSkipLogged = err.message;
+        log(`relay outbound probe skipped (will retry next pass): ${err.message}`);
+      }
+    }
   }
 
   async function syncOnce() {

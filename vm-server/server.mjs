@@ -194,6 +194,11 @@ CREATE TABLE IF NOT EXISTS room_blob(room_id INTEGER PRIMARY KEY, data TEXT NOT 
 CREATE TABLE IF NOT EXISTS econ_queue(id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER,
   method TEXT NOT NULL, path TEXT NOT NULL, body TEXT NOT NULL DEFAULT '',
   reason TEXT NOT NULL, created_at INTEGER NOT NULL, resolved_at INTEGER);
+CREATE TABLE IF NOT EXISTS player_subscription(subscriber_id INTEGER NOT NULL,
+  subscribed_to_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY(subscriber_id, subscribed_to_id));
+CREATE INDEX IF NOT EXISTS idx_player_subscription_to ON player_subscription(subscribed_to_id);
 CREATE TABLE IF NOT EXISTS room_invite(id INTEGER PRIMARY KEY AUTOINCREMENT, from_player_id INTEGER NOT NULL,
   to_player_id INTEGER NOT NULL, room_id INTEGER NOT NULL DEFAULT 0, room_instance_id INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL);`);
@@ -1163,6 +1168,7 @@ const server = http.createServer(async (req, res) => {
         takeover = { econProxyConfigured: !!CF_ECON_BASE,
           authProxyConfigured: !!CF_AUTH_BASE, jwtParityConfigured: !!JWT_SECRET,
           sentinelHashAccounts: sentinel, econQueuedIntents: econQueued, room47Present: room47,
+          playerSubscriptions: db.prepare('SELECT COUNT(*) n FROM player_subscription').get().n,
           outboundProven: replication?.outboundProven ?? false,
           inboundProven: replication?.inboundProven ?? false };
       } catch { /* health stays dbWritable-driven */ }
@@ -1600,6 +1606,119 @@ const server = http.createServer(async (req, res) => {
       const dto = roomDTO(r);
       return json(res, 200, { room: dto, ...dto,
         playersOnline: onlineIds().filter(id => presence.get(id)?.room === r.name).length });
+    }
+
+    // ---- subscriptions (clubs worker parity; was entirely missing, so
+    // GET /subscription/subscriberCount/:id 404'd on CMO while CF
+    // answered) ---- player_subscription mirrors CF migration 0028;
+    // writes enqueue a 'subscription' set-state event in the same tx.
+    // MembershipType: None=0 Member=10 Creator=100 (domain enum).
+    {
+      const subCount = id => db.prepare(
+        'SELECT COUNT(*) n FROM player_subscription WHERE subscribed_to_id=?').get(id).n;
+      const isSub = (me, target) => me !== null && me !== target && !!db.prepare(
+        'SELECT 1 FROM player_subscription WHERE subscriber_id=? AND subscribed_to_id=?')
+        .get(me, target);
+      const memberType = (me, target) => me === target ? 100 : isSub(me, target) ? 10 : 0;
+      const subResult = (res2, me, target, subscribed) => {
+        const n = subCount(target);
+        const mt = subscribed ? 10 : 0;
+        const dto = { AccountId: target, CreatorAccountId: target, ClubId: target,
+          SubscriberCount: n, IsSubscribed: subscribed,
+          MembershipType: mt, MyMembershipType: mt };
+        return json(res2, 200, { success: true, error: '', value: dto, ...dto,
+          accountId: target, clubId: target, subscriberCount: n,
+          isSubscribed: subscribed }, { 'cache-control': 'no-store' });
+      };
+      const setSub = (me, target, present) => repl.tx(() => {
+        if (present) db.prepare(
+          'INSERT OR IGNORE INTO player_subscription(subscriber_id,subscribed_to_id) VALUES(?,?)')
+          .run(me, target);
+        else db.prepare(
+          'DELETE FROM player_subscription WHERE subscriber_id=? AND subscribed_to_id=?')
+          .run(me, target);
+        const a = repl.replOf('accounts', me), b = repl.replOf('accounts', target);
+        if (a && b) repl.enqueue('subscription', `${a}|${b}`, 'set',
+          { subscriberReplicationId: a, subscribedToReplicationId: b, present });
+      });
+      if ((mm2 = /^\/subscription\/subscriberCount\/(\d+)$/.exec(p)) && m === 'GET')
+        return json(res, 200, subCount(+mm2[1])); // bare JSON integer, like CF
+      if (p === '/subscription/mine/member' && m === 'GET') {
+        const me = authedId(req, u); if (me === null) return json(res, 200, []);
+        const mine = db.prepare(`SELECT s.subscribed_to_id a,
+          (SELECT COUNT(*) FROM player_subscription x WHERE x.subscribed_to_id=s.subscribed_to_id) n
+          FROM player_subscription s WHERE s.subscriber_id=?`).all(me)
+          .map(r => ({ AccountId: r.a, ClubId: r.a, SubscriberCount: r.n,
+            MembershipType: 10, MyMembershipType: 10 }));
+        if (!mine.some(r => r.AccountId === me)) mine.push({ AccountId: me, ClubId: me,
+          SubscriberCount: subCount(me), MembershipType: 100, MyMembershipType: 100 });
+        return json(res, 200, mine);
+      }
+      if ((mm2 = /^\/subscription\/details\/(\d+)$/.exec(p)) && m === 'GET') {
+        const target = +mm2[1], me = authedId(req, u), n = subCount(target);
+        const subscribed = isSub(me, target), mt = memberType(me, target);
+        return json(res, 200, { accountId: target, clubId: target, subscriberCount: n,
+          isSubscribed: subscribed, AccountId: target, ClubId: target,
+          SubscriberCount: n, IsSubscribed: subscribed, MembershipType: mt,
+          MyMembershipType: mt, IsCreator: me === target });
+      }
+      if (/^\/subscription\/details\/[^/]+$/.test(p) && m === 'GET')
+        return json(res, 200, {}); // named subscription (rrplus): CF returns {}
+      if (p === '/subscription/my/subscriptions' && m === 'GET') {
+        const me = authedId(req, u); if (me === null) return json(res, 200, []);
+        return json(res, 200, db.prepare(
+          'SELECT subscribed_to_id v FROM player_subscription WHERE subscriber_id=?')
+          .all(me).map(r => r.v));
+      }
+      if (p === '/subscription/my/subscribers' && m === 'GET') {
+        const me = authedId(req, u); if (me === null) return json(res, 200, []);
+        return json(res, 200, db.prepare(
+          'SELECT subscriber_id v FROM player_subscription WHERE subscribed_to_id=?')
+          .all(me).map(r => r.v));
+      }
+      if (p === '/subscription/top/creators' && m === 'GET')
+        return json(res, 200, db.prepare(`SELECT subscribed_to_id v FROM player_subscription
+          GROUP BY subscribed_to_id ORDER BY COUNT(*) DESC LIMIT 50`).all().map(r => r.v));
+      if (p === '/subscription/top/creators/count' && m === 'GET')
+        return json(res, 200, db.prepare(
+          'SELECT COUNT(DISTINCT subscribed_to_id) n FROM player_subscription').get().n);
+      if ((mm2 = /^\/subscription\/(\d+)\/subscribers$/.exec(p)) && m === 'GET')
+        return json(res, 200, db.prepare(
+          'SELECT subscriber_id v FROM player_subscription WHERE subscribed_to_id=?')
+          .all(+mm2[1]).map(r => r.v));
+      if ((mm2 = /^\/subscription\/(\d+)\/subscriptions$/.exec(p)) && m === 'GET')
+        return json(res, 200, db.prepare(
+          'SELECT subscribed_to_id v FROM player_subscription WHERE subscriber_id=?')
+          .all(+mm2[1]).map(r => r.v));
+      if ((mm2 = /^\/(?:subscription\/(?:subscribe\/|player\/)?(\d+)(?:\/subscribe)?|subscriptions\/v1\/(\d+))$/.exec(p))
+          && (m === 'POST' || m === 'PUT')) {
+        const me = authedId(req, u);
+        if (me === null) return json(res, 401, { success: false, error: 'Unauthorized', value: null });
+        const target = +(mm2[1] ?? mm2[2]);
+        if (target > 0 && target !== me) setSub(me, target, true);
+        return subResult(res, me, target, true);
+      }
+      if ((mm2 = /^\/(?:subscription\/(?:unsubscribe\/(\d+)|(\d+)\/unsubscribe)|subscriptions\/v1\/(\d+)\/unsubscribe|subscription\/(\d+))$/.exec(p))
+          && (m === 'DELETE' || m === 'POST')) {
+        const me = authedId(req, u);
+        if (me === null) return json(res, 401, { success: false, error: 'Unauthorized', value: null });
+        const target = +(mm2[1] ?? mm2[2] ?? mm2[3] ?? mm2[4]);
+        setSub(me, target, false);
+        return subResult(res, me, target, false);
+      }
+      // Subscription-club DTO the profile Subscribe button loads.
+      // VM has no real clubs table, so this is always the CF fallback
+      // shape keyed by the creator's account id.
+      if ((mm2 = /^\/club\/(\d+)$/.exec(p)) && m === 'GET') {
+        const clubId = +mm2[1], me = authedId(req, u), n = subCount(clubId);
+        const mt = memberType(me, clubId);
+        return json(res, 200, { ClubId: clubId, Name: 'Subscription', Description: '',
+          Category: 'Social', Visibility: 1, Joinability: 0, AllowJuniors: true,
+          MainImageName: 'DefaultImgPurple', ClubType: 1, ClubhouseRoomId: null,
+          CreatorAccountId: clubId, IsRRO: false, MinLevel: 0, State: 0,
+          MemberCount: n, SubscriberCount: n, IsSubscribed: isSub(me, clubId),
+          MembershipType: mt, MyMembershipType: mt });
+      }
     }
 
     // ---- chat (REST; live fan-out over /chat/ws) ----

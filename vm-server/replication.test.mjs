@@ -454,3 +454,41 @@ test('backfill snapshot emits once across restarts', async () => {
   await start({ REPL_BACKFILL: '1' });
   assert.equal((await outbox()).length, 0, 'second backfill is a no-op');
 });
+
+test('takeover lane A: subscription routes + replication + unknown entity defers', async () => {
+  // Was 404 on CMO (no route/table); CF returns a bare JSON integer.
+  const zero = await call('/subscription/subscriberCount/23');
+  assert.equal(zero.status, 200); assert.equal(zero.body, 0);
+  // Subscribe (authed) -> count/details/mine/club DTO + outbox event.
+  const sub = await post('/subscription/7', auth(), {});
+  assert.equal(sub.status, 200);
+  assert.equal(sub.body.SubscriberCount, 1); assert.equal(sub.body.IsSubscribed, true);
+  assert.equal(sub.body.MembershipType, 10);
+  assert.equal((await call('/subscription/subscriberCount/7')).body, 1);
+  const det = await call('/subscription/details/7', { headers: auth() });
+  assert.equal(det.body.SubscriberCount, 1); assert.equal(det.body.IsSubscribed, true);
+  const mine = await call('/subscription/mine/member', { headers: auth() });
+  assert.ok(mine.body.some(r => r.AccountId === 7 && r.MembershipType === 10));
+  assert.ok(mine.body.some(r => r.AccountId === accountId && r.MembershipType === 100));
+  assert.deepEqual((await call('/subscription/my/subscriptions', { headers: auth() })).body, [7]);
+  const club = await call('/club/7', { headers: auth() });
+  assert.equal(club.body.ClubType, 1); assert.equal(club.body.SubscriberCount, 1);
+  let events = await outbox();
+  assert.ok(events.some(e => e.entity === 'subscription' && e.payload.present === true &&
+    e.payload.subscribedToReplicationId === 'cf:7'));
+  // Unsubscribe -> count back to 0, set-state false enqueued.
+  const un = await call('/subscription/7', { method: 'DELETE', headers: auth() });
+  assert.equal(un.body.SubscriberCount, 0); assert.equal(un.body.IsSubscribed, false);
+  assert.equal((await call('/subscription/subscriberCount/7')).body, 0);
+  events = await outbox();
+  assert.ok(events.some(e => e.entity === 'subscription' && e.payload.present === false));
+  // Inbound subscription event lands in the serving table.
+  const [r] = await apply([ev('subscription', `cf:7|vm:${accountId}`, 'set', 2000,
+    { subscriberReplicationId: 'cf:7', subscribedToReplicationId: `vm:${accountId}`, present: true })]);
+  assert.equal(r.status, 'applied');
+  assert.equal((await call(`/subscription/subscriberCount/${accountId}`)).body, 1);
+  assert.deepEqual((await call(`/subscription/${accountId}/subscribers`)).body, [7]);
+  // Unknown entity (newer peer) defers — rejected would be acked+lost.
+  const [u] = await apply([ev('future_entity', 'cf:1', 'set', 2001, { present: true })]);
+  assert.equal(u.status, 'deferred');
+});

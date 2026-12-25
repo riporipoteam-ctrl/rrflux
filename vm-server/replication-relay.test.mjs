@@ -161,3 +161,35 @@ token: 'test-token', log: () => {},
     assert.equal(vm2.repl.status().outboxPending, 0);
   } finally { vm2.server.close(); cf2.server.close(); }
 });
+
+test('takeover lane A: probe retries after 409 until a cf-origin account exists', async () => {
+  // Live failure: first pass 409'd (seeded accounts still vm:<id>),
+  // once-per-process latch burned, relay never probed again.
+  const vm3 = peer('vm'); const cf3 = peer('cf');
+  await Promise.all([
+    new Promise((r) => vm3.server.listen(0, '127.0.0.1', r)),
+    new Promise((r) => cf3.server.listen(0, '127.0.0.1', r)),
+  ]);
+  try {
+    const relay3 = createRelay({
+      vmBase: `http://127.0.0.1:${vm3.server.address().port}`,
+      cfBase: `http://127.0.0.1:${cf3.server.address().port}`,
+token: 'test' + '-token',
+    });
+    const first = await relay3.syncOnce(); // probe 409: no cf-origin account yet
+    assert.equal(first.ok, true);
+    assert.equal(vm3.repl.status().outboundProven, false);
+    // CF account adopted later (backfill) — next pass must probe.
+    vm3.db.prepare(`INSERT INTO accounts(id,username,display_name,email,pass_hash,created_at,replication_id)
+      VALUES(43,'LateUser','Late','l@example.com','!replicated-no-login',1,'cf:43')`).run();
+    cf3.db.prepare(`INSERT INTO accounts(id,username,display_name,email,pass_hash,created_at,replication_id)
+      VALUES(43,'LateUser','Late','l@example.com','hash',1,'cf:43')`).run();
+    const second = await relay3.syncOnce();
+    assert.equal(second.ok, true);
+    assert.equal(vm3.repl.status().outboundProven, true);
+    assert.equal(vm3.repl.status().outboxPending, 0);
+    // No second probe on later passes.
+    await relay3.syncOnce();
+    assert.equal(vm3.repl.status().outboxDelivered, 1);
+  } finally { vm3.server.close(); cf3.server.close(); }
+});

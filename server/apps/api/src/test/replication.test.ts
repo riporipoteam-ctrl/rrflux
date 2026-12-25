@@ -10,7 +10,9 @@ import {
 	ensureReplicationTables,
 	resetReplicationTableCache,
 } from '../replication-db'
-import enqueueMigration from '../../migrations/0033_replication_trigger_table_names.sql?raw'
+import enqueueMigration0033 from '../../migrations/0033_replication_trigger_table_names.sql?raw'
+import enqueueMigration0034 from '../../migrations/0034_replication_subscription.sql?raw'
+const enqueueMigration = enqueueMigration0033 + enqueueMigration0034
 
 /**
  * CF side of VM ⇄ CF replication (vm-server/CF-REPLICATION.md), ported from
@@ -74,6 +76,8 @@ const REPLICATION_TABLES = [
 	'replicated_chat_threads',
 	'replicated_chat_messages',
 	'replicated_wishlist_items',
+	'replicated_subscriptions',
+	'player_subscription',
 ]
 
 beforeEach(async () => {
@@ -640,6 +644,32 @@ describe('CF write enqueue triggers + backfill', () => {
 			`SELECT value FROM replication_state WHERE key = 'applying'`
 		).first<{ value: string }>()
 		expect(flag?.value).toBe('0')
+	})
+
+
+	test('subscription set-state applies, projects to player_subscription, unknown entity defers', async () => {
+		await env.DB.prepare('INSERT INTO account (data) VALUES (?1), (?2)')
+			.bind(
+				JSON.stringify({ accountId: 23, username: 'Creator23' }),
+				JSON.stringify({ accountId: 24, username: 'Fan24' })
+			)
+			.run()
+		const sub = ev('subscription', 'cf:24|cf:23', 'set', 800, {
+			subscriberReplicationId: 'cf:24',
+			subscribedToReplicationId: 'cf:23',
+			present: true,
+		})
+		expect(await statuses([sub])).toEqual(['applied'])
+		expect(await statuses([sub])).toEqual(['duplicate'])
+		const row = await env.DB.prepare(
+			'SELECT COUNT(*) AS n FROM player_subscription WHERE subscribed_to_id = 23'
+		).first<{ n: number }>()
+		expect(row?.n).toBe(1)
+		// Newer-peer entity defers (never ack-dropped); econ stays rejected.
+		expect(await statuses([ev('future_entity', 'vm:1', 'set', 801, { present: true })])).toEqual([
+			'deferred',
+		])
+		await env.DB.prepare('DELETE FROM account WHERE account_id IN (23, 24)').run()
 	})
 
 	test('backfill snapshots once, includes KV settings, force re-emits', async () => {

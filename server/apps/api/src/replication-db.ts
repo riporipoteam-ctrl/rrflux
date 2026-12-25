@@ -58,12 +58,17 @@ export const REPLICATED_ENTITIES: Record<string, readonly string[]> = {
 	settings: ['set'],
 	room: ['upsert'],
 	room_favorite: ['set'],
+	subscription: ['set'],
 	chat_thread: ['upsert'],
 	chat_message: ['append'],
 	wishlist_item: ['set'],
 	announcement: ['upsert', 'delete'],
 }
 const APPEND_ONLY = new Set(['chat_message'])
+// Terminally rejected even though unknown: never replicate (econ stays
+// CF-authoritative; sessions/presence ephemeral). Other unknown
+// entities are a newer peer and defer instead (see applyEvent).
+const NEVER_REPLICATED = new Set(['econ', 'balance', 'wallet', 'currency', 'purchase', 'session', 'presence'])
 const MAX_PAYLOAD_BYTES = 65_536
 const CREDENTIAL_KEY = /pass(word|_?hash)?|secret|token|credential/i
 
@@ -143,6 +148,16 @@ const SCHEMA_DDL = [
 		account_replication_id TEXT NOT NULL, room_replication_id TEXT NOT NULL,
 		present INTEGER NOT NULL, version INTEGER NOT NULL, origin TEXT NOT NULL,
 		PRIMARY KEY(account_replication_id, room_replication_id))`,
+	`CREATE TABLE IF NOT EXISTS replicated_subscriptions(
+		subscriber_replication_id TEXT NOT NULL, subscribed_to_replication_id TEXT NOT NULL,
+		present INTEGER NOT NULL, version INTEGER NOT NULL, origin TEXT NOT NULL,
+		PRIMARY KEY(subscriber_replication_id, subscribed_to_replication_id))`,
+	`CREATE TABLE IF NOT EXISTS player_subscription(
+		subscriber_id INTEGER NOT NULL, subscribed_to_id INTEGER NOT NULL,
+		created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+		PRIMARY KEY (subscriber_id, subscribed_to_id))`,
+	`CREATE INDEX IF NOT EXISTS idx_player_subscription_to
+		ON player_subscription (subscribed_to_id)`,
 	`CREATE TABLE IF NOT EXISTS replicated_chat_threads(
 		replication_id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '',
 		created_by_replication_id TEXT, member_replication_ids TEXT NOT NULL DEFAULT '[]',
@@ -249,6 +264,12 @@ const favoritePayloadSql = (r: string): string =>
 	`json_object('accountReplicationId', ${ORIGIN_SQL} || ':' || ${r}.player_id,
 		'roomReplicationId', ${ORIGIN_SQL} || ':' || ${r}.room_id,
 		'present', CASE WHEN ${r}.favorited THEN json('true') ELSE json('false') END)`
+const subscriptionIdSql = (r: string): string =>
+	`${ORIGIN_SQL} || ':' || ${r}.subscriber_id || '|' || ${ORIGIN_SQL} || ':' || ${r}.subscribed_to_id`
+const subscriptionPayloadSql = (r: string, present: boolean): string =>
+	`json_object('subscriberReplicationId', ${ORIGIN_SQL} || ':' || ${r}.subscriber_id,
+		'subscribedToReplicationId', ${ORIGIN_SQL} || ':' || ${r}.subscribed_to_id,
+		'present', json('${present ? 'true' : 'false'}'))`
 const wishlistIdSql = (r: string): string =>
 	`${ORIGIN_SQL} || ':' || ${r}.account_id || '|' || ${r}.item_key`
 const wishlistPayloadSql = (r: string, present: boolean): string =>
@@ -464,6 +485,28 @@ export function buildEnqueueTriggers(withScene = true): Record<string, string[]>
 			wishlistIdSql('OLD'),
 			'set',
 			wishlistPayloadSql('OLD', false)
+		),
+	],
+	player_subscription: [
+		enqueueTrigger(
+			'repl_enqueue_subscription_insert',
+			'INSERT',
+			'player_subscription',
+			`NEW.subscriber_id > 1 AND NEW.subscribed_to_id > 1 AND NEW.subscriber_id <> NEW.subscribed_to_id`,
+			'subscription',
+			subscriptionIdSql('NEW'),
+			'set',
+			subscriptionPayloadSql('NEW', true)
+		),
+		enqueueTrigger(
+			'repl_enqueue_subscription_delete',
+			'DELETE',
+			'player_subscription',
+			`OLD.subscriber_id > 1 AND OLD.subscribed_to_id > 1 AND OLD.subscriber_id <> OLD.subscribed_to_id`,
+			'subscription',
+			subscriptionIdSql('OLD'),
+			'set',
+			subscriptionPayloadSql('OLD', false)
 		),
 	],
 	announcement: [
@@ -710,7 +753,12 @@ async function applyEvent(
 	const key = typeof ev?.idempotencyKey === 'string' ? ev.idempotencyKey : null
 	const bad = (reason: string): ApplyResult => ({ idempotencyKey: key, status: 'rejected', reason })
 	if (!ev || typeof ev !== 'object') return bad('not_an_object')
-	if (!ev.entity || !REPLICATED_ENTITIES[ev.entity]) return bad('entity_not_replicated')
+	// Unknown entity = peer newer than us (rolling deploy): defer, never
+	// reject — rejected is acked by the relay and the event is lost.
+	if (!ev.entity || !REPLICATED_ENTITIES[ev.entity])
+		return NEVER_REPLICATED.has(ev.entity as string)
+			? bad('entity_never_replicated')
+			: { idempotencyKey: key, status: 'deferred', reason: 'entity_not_replicated_yet' }
 	if (!ev.op || !REPLICATED_ENTITIES[ev.entity]!.includes(ev.op)) return bad('op_not_allowed')
 	if (typeof ev.entityId !== 'string' || !ev.entityId || ev.entityId.length > 300)
 		return bad('bad_entity_id')
@@ -944,6 +992,55 @@ async function applyEvent(
 						event.origin
 					),
 			])
+		}
+		case 'subscription': {
+			if (
+				!(await accountExists(db, p.subscriberReplicationId, origin)) ||
+				!(await accountExists(db, p.subscribedToReplicationId, origin))
+			)
+				return retry('deferred', 'account_missing')
+			if (typeof p.present !== 'boolean') return bad('present_must_be_boolean')
+			if (p.subscriberReplicationId === p.subscribedToReplicationId)
+				return bad('self_subscription')
+			const writes = [
+				db
+					.prepare(
+						`INSERT INTO replicated_subscriptions VALUES (?1, ?2, ?3, ?4, ?5)
+						 ON CONFLICT(subscriber_replication_id, subscribed_to_replication_id) DO UPDATE SET
+						 present = excluded.present, version = excluded.version,
+						 origin = excluded.origin`
+					)
+					.bind(
+						p.subscriberReplicationId,
+						p.subscribedToReplicationId,
+						p.present ? 1 : 0,
+						event.version,
+						event.origin
+					),
+			]
+			// Project into the serving table when both ids are CF-local
+			// (cf:<id>); VM-origin accounts live in replicated_accounts
+			// only, so their rows stay in replicated_subscriptions until
+			// those accounts exist locally. applying=1 in the commit
+			// batch suppresses the enqueue trigger — no echo.
+			const subId = localIdOf(p.subscriberReplicationId, origin)
+			const toId = localIdOf(p.subscribedToReplicationId, origin)
+			if (subId !== null && toId !== null) {
+				writes.push(
+					p.present
+						? db
+								.prepare(
+									'INSERT OR IGNORE INTO player_subscription(subscriber_id, subscribed_to_id) VALUES (?1, ?2)'
+								)
+								.bind(subId, toId)
+						: db
+								.prepare(
+									'DELETE FROM player_subscription WHERE subscriber_id = ?1 AND subscribed_to_id = ?2'
+								)
+								.bind(subId, toId)
+				)
+			}
+			return commit(writes)
 		}
 		case 'chat_thread': {
 			const members = Array.isArray(p.memberReplicationIds)
@@ -1364,6 +1461,11 @@ export async function backfillReplicationSnapshot(
 			'room_favorite', 'set', 'interaction', 'interaction i',
 			`i.favorited <> 0 AND ${notRemote('room_favorite', favoriteIdSql('i'))}`,
 			favoriteIdSql('i'), favoritePayloadSql('i'), 'i.player_id, i.room_id',
+		],
+		[
+			'subscription', 'set', 'player_subscription', 'player_subscription s',
+			`s.subscriber_id > 1 AND s.subscribed_to_id > 1 AND s.subscriber_id <> s.subscribed_to_id AND ${notRemote('subscription', subscriptionIdSql('s'))}`,
+			subscriptionIdSql('s'), subscriptionPayloadSql('s', true), 's.subscriber_id, s.subscribed_to_id',
 		],
 		[
 			'wishlist_item', 'set', 'item_wishlist', 'item_wishlist w',
