@@ -11,6 +11,16 @@ param([int]$ProcId, [string]$Script, [string]$ShotDir = 'D:\out\shots')
 #   shot:NAME   save client + screen screenshots
 #   front       focus game window
 #   tap:K       press+release one key from the hold table
+#   waitjoin:N  poll 5s up to N for loaded room detail (orange header +
+#               orange JOIN PUBLIC ROOM button at 497,714, pixel-checked
+#               vs v2 shots 16 blank / 19 loaded); click JOIN only then.
+#               Logs waitjoin found/timeout to drill-log.txt; on timeout
+#               NO click (blind JOIN click was the v2 failure).
+#   retryclick:N poll 5s up to N for RecNet summer RETRY screen (light-
+#               blue bg at 200,200 + orange button at 800,865, pixel-
+#               checked vs v2 shot 35; profile/detail orange bars fail
+#               the bg check); click RETRY 960,865 only then, else log
+#               retryclick not_found and click nothing.
 New-Item -ItemType Directory $ShotDir -Force | Out-Null
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
@@ -38,6 +48,14 @@ function Client-Origin { $h=Hwnd; $pt=New-Object WX+POINT; if ($h -ne [IntPtr]::
 function Mouse-Click($sx,$sy,[switch]$Right) { Focus-Game; [System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point([int]$sx,[int]$sy); Start-Sleep -Milliseconds 300; if($Right){$d=8;$u=16}else{$d=2;$u=4}; [WX]::mouse_event($d,0,0,0,[UIntPtr]::Zero); if($Right){Start-Sleep -Milliseconds 700}else{Start-Sleep -Milliseconds 120}; [WX]::mouse_event($u,0,0,0,[UIntPtr]::Zero) }
 function Hold-Key($keyName,$seconds) { $vk=$VK[$keyName.ToUpper()]; if(-not $vk){Write-Host "unknown hold key: $keyName";return}; Focus-Game; [WX]::keybd_event([byte]$vk,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds ([int]([double]$seconds*1000)); [WX]::keybd_event([byte]$vk,0,2,[UIntPtr]::Zero) }
 function Shot($name) { Focus-Game; Start-Sleep -Milliseconds 700; $vs=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap($vs.Width,$vs.Height); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.X,$vs.Y,0,0,$bmp.Size); $bmp.Save("$ShotDir\${name}_screen.png",[System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose();$bmp.Dispose(); $h=Hwnd; if($h -ne [IntPtr]::Zero){$r=New-Object WX+RECT;[WX]::GetClientRect($h,[ref]$r)|Out-Null;$o=Client-Origin;$w=$r.R-$r.L;$hh=$r.B-$r.T;if($w -gt 0 -and $hh -gt 0){$b=New-Object System.Drawing.Bitmap($w,$hh);$g2=[System.Drawing.Graphics]::FromImage($b);$g2.CopyFromScreen($o.X,$o.Y,0,0,$b.Size);$b.Save("$ShotDir\${name}_client.png",[System.Drawing.Imaging.ImageFormat]::Png);$g2.Dispose();$b.Dispose()}} }
+
+function Client-Pixel($x,$y) { $o=Client-Origin; $bmp=New-Object System.Drawing.Bitmap(1,1); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($o.X+[int]$x,$o.Y+[int]$y,0,0,(New-Object System.Drawing.Size(1,1))); $c=$bmp.GetPixel(0,0); $g.Dispose(); $bmp.Dispose(); return $c }
+function Is-OrangeBtn($c) { return ($c.R -gt 200 -and $c.G -ge 40 -and $c.G -le 150 -and $c.B -lt 90) }
+function Is-HeaderOrange($c) { return ($c.R -gt 200 -and $c.G -ge 120 -and $c.G -le 190 -and $c.B -ge 40 -and $c.B -le 110) }
+function Is-RetryBlue($c) { return ($c.R -ge 140 -and $c.R -le 200 -and $c.G -ge 175 -and $c.G -le 220 -and $c.B -ge 190 -and $c.B -le 230) }
+function Drill-Log($msg) { "$((Get-Date).ToUniversalTime().ToString('o')) $msg game_alive=$([bool](GameProc))" | Tee-Object -FilePath "$env:OUT\drill-log.txt" -Append | Write-Host }
+function Wait-Join($timeout) { Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($sw.Elapsed.TotalSeconds -lt [int]$timeout){ if((Is-HeaderOrange (Client-Pixel 1000 60)) -and (Is-OrangeBtn (Client-Pixel 497 714))){ Drill-Log "waitjoin found elapsed_s=$([int]$sw.Elapsed.TotalSeconds) clicking_join_497_714"; $o=Client-Origin; Mouse-Click ($o.X+497) ($o.Y+714); Start-Sleep -Seconds 2; return }; Start-Sleep -Seconds 5 }; Drill-Log "waitjoin timeout_s=$timeout join_not_visible_no_click" }
+function Retry-Click($timeout) { Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($sw.Elapsed.TotalSeconds -lt [int]$timeout){ if((Is-RetryBlue (Client-Pixel 200 200)) -and (Is-OrangeBtn (Client-Pixel 800 865))){ Drill-Log "retryclick found elapsed_s=$([int]$sw.Elapsed.TotalSeconds) clicking_retry_960_865"; $o=Client-Origin; Mouse-Click ($o.X+960) ($o.Y+865); Start-Sleep -Seconds 2; return }; Start-Sleep -Seconds 5 }; Drill-Log "retryclick not_found_timeout_s=$timeout no_click" }
 foreach($action in ($Script -split "[;`n]")){ $action=$action.Trim();if(-not $action -or $action.StartsWith('#')){continue};$parts=$action -split ':',2;$verb=$parts[0].Trim();$arg=if($parts.Count -gt 1){$parts[1]}else{''};$arg=$arg.Replace('{USER}',[string]$env:DUO_USER).Replace('{PASS}',[string]$env:DUO_PASS);if ($verb -eq 'type' -or $verb -eq 'key') { Write-Host ">> $verb : [redacted]" } else { Write-Host ">> $verb : $arg" };switch($verb){
 'click'{$xy=$arg -split ',';$o=Client-Origin;Mouse-Click ($o.X+[int]$xy[0]) ($o.Y+[int]$xy[1]);Start-Sleep -Seconds 2}
 'rclick'{$xy=$arg -split ',';$o=Client-Origin;Mouse-Click ($o.X+[int]$xy[0]) ($o.Y+[int]$xy[1]) -Right;Start-Sleep -Seconds 2}
@@ -51,6 +69,8 @@ foreach($action in ($Script -split "[;`n]")){ $action=$action.Trim();if(-not $ac
 'resize'{$rp=$arg -split ',';$h=Hwnd;if($h -ne [IntPtr]::Zero){[WX]::ShowWindow($h,9)|Out-Null;[WX]::SetWindowPos($h,[IntPtr]::Zero,0,0,[int]$rp[0],[int]$rp[1],0x0040)|Out-Null};Start-Sleep -Seconds 3}
 'minimize'{$h=Hwnd;$before=[bool](GameProc);$t=(Get-Date).ToUniversalTime().ToString('o');[WX]::ShowWindow($h,6)|Out-Null;Start-Sleep -Seconds ([int]$arg);$alive=[bool](GameProc);"$t minimize pid=$ProcId seconds=$arg alive_before=$before alive_after=$alive" | Tee-Object -FilePath "$env:OUT\minimize-evidence.txt" -Append | Write-Host;Focus-Game;if(-not $alive){throw 'Game exited while minimized during loading'}}
 'wait'{Start-Sleep -Seconds ([int]$arg)}
+'waitjoin'{Wait-Join $arg}
+'retryclick'{Retry-Click $arg}
 'shot'{Shot $arg.Trim()}
 'front'{Focus-Game}
 'blockcf'{$hosts="$env:WINDIR\System32\drivers\etc\hosts"; $names=@('ns','api','auth','rooms','match','econ','clubs','cards','www','fluxrec-api','ai','api-dev','img') | ForEach-Object { "$_.ripo-ripoteam.workers.dev" }; $lines=$names | ForEach-Object { "127.0.0.1 $_ #FLUX-LANE-B-DRILL" }; Add-Content -Path $hosts -Value $lines; ipconfig /flushdns | Out-Null; $ini=''; try{$ini=(Select-String -Path "$env:GAME_DIR\2026patch.ini" -Pattern 'ApiHost|ServerDomain' | ForEach-Object {$_.Line}) -join ' '}catch{}; "$((Get-Date).ToUniversalTime().ToString('o')) blockcf hosts_added=$($lines.Count) game_alive=$([bool](GameProc)) ini=[$ini]" | Tee-Object -FilePath "$env:OUT\drill-log.txt" -Append | Write-Host; Start-Sleep -Seconds 2}

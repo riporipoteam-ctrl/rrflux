@@ -1,13 +1,35 @@
-# Lane B duo v2 FINAL PREPARED 2026-12-25 - NOT PUSHED (parity missing).
-# Order: login/logo -> people control write -> Holiday -> chat -> radio ->
-# dorm-return attempt -> mid-session blockcf (13 hosts) LAST -> single
-# subscribe write during block -> cold read (navigate away/back, still
-# blocked) -> >=60s post-write settle -> unblockcf -> 60s settle ->
-# convergence profile. NO restore click: subscribed state left in place so
-# collect.ps1 CF-vs-CMO subscriberCount/23 + outbox can prove convergence;
-# restore via API/next run only after convergence inspected.
-# Baseline gate before push: record CF subscriberCount/23; write must flip
-# it (0->1 expected) and cold read must match, else proof is void.
+# Lane B duo v3 PREPARED 2026-12-25 - DO NOT PUSH (coordinator pushes
+# after client RecNet-session fix; see PUSH-INSTRUCTIONS-v3.md).
+# v2 run 51789653252 fixes baked in:
+# 1. JOIN: v2 clicked 497,714 blind at ~65s after tile while detail was
+#    blank (shots 16-18); JOIN only visible by shot 19 (~110-140s).
+#    v3 waits 45+45s with detail shots, then waitjoin:120 polls pixels
+#    every 5s and clicks JOIN ONLY when header+JOIN button are orange
+#    (loaded detail). Timeout = no click, drill-log waitjoin timeout.
+# 2. Subscribe baseline: v2 baseline was already 1/Unsubscribe and the
+#    control flip-flop left stale UI (shot 10 toast vs 1/Unsubscribe).
+#    v3 has NO control toggle. Coordinator resets baseline via API
+#    before push (CF+CMO subscriberCount/23=0, playerSubscriptions=0);
+#    in-sequence shots 26+28 cold-verify 0/Subscribe before block.
+#    If shot 26/28 shows 1/Unsubscribe the 0->1 proof is VOID.
+# 3. Write under block: v2 watch was closed, clicks landed in dorm, no
+#    write. v3 keeps watch OPEN on FluxTester43 profile (shot 28),
+#    blockcf, then single subscribe click 1545,920 with no navigation.
+# 4. Cold read still blocked: HOME -> People -> profile (shots 32-34),
+#    expect 1/Unsubscribe. No RETRY click during block.
+# 5. Recovery: unblockcf, shot 36, retryclick:60 pixel-polls for the
+#    RecNet summer RETRY screen and clicks 960,865 only if present
+#    (v2 never clicked RETRY, session stayed dead shots 37/40).
+#    Second retryclick:30 check after settle; no click if recovered.
+# 6. Holiday proof: shot 10 filtered tile, 11/12 detail loading,
+#    13 right after waitjoin JOIN click (waitjoin drill-log line is
+#    the JOIN-visible timestamp), 14/15 join/in-room, 16 TAB watch
+#    in room, 17 THIS ROOM tab. Join claimed only if 14-17 show
+#    in-room + room-digest has Holiday scene load (not dormroom2 only).
+# Order: login/logo -> Holiday join/chat/radio -> baseline reset verify
+# (watch stays open on profile) -> blockcf LAST -> single subscribe
+# write -> cold read blocked -> unblock -> RETRY recovery ->
+# convergence profile, state LEFT subscribed for collect.ps1 counts.
 wait:25
 shot:01_pick_accounts
 click:1618,235
@@ -28,157 +50,166 @@ wait:8
 click:1360,748
 wait:15
 shot:04_after_tos_dorm
-wait:40
+wait:35
 front
 click:960,540
 tap:TAB
-wait:20
+wait:15
 shot:05_snow_watch_home
-# People control: slow load proven run2; refresh once, 75s total
-click:1105,1008
-wait:40
-shot:06_people_40
-click:1725,255
-wait:35
-shot:07_people_refreshed
-click:420,365
-wait:3
-click:420,365
-wait:20
-shot:08_profile_before_write
-click:1545,920
-wait:12
-shot:09_subscribe_flip_before
-click:1545,920
-wait:12
-shot:10_subscribe_restored_before
-drillmark:write_before_done
-# Holiday search/join BEFORE drill (game died after unblock run2;
-# search unfiltered run1: 408,408 may be wrong tile - shots decide,
-# never claim join from click alone)
+# Holiday search/join BEFORE drill. Search filtered by shot 15 in v2
+# (single RecHolidayMarket tile, tree thumbnail); 408,408 = that tile.
 click:537,1008
 wait:10
-shot:11_play_menu
+shot:06_play_menu
 click:468,65
 wait:10
-shot:12_explore_menu
+shot:07_explore_menu
 click:1492,62
 wait:8
 click:700,155
 wait:3
 type:RecHolidayMarket
 wait:8
-shot:13_search_typed
+shot:08_search_typed
 key:{ENTER}
 wait:45
-shot:14_search_results
+shot:09_search_results
 wait:20
-shot:15_search_results_filtered
+shot:10_search_results_filtered
 click:408,408
 wait:5
 click:408,408
-wait:35
-shot:16_room_detail
-wait:30
-shot:17_room_detail_loaded
-click:497,714
 wait:45
-shot:18_holiday_join_45
-wait:30
-shot:19_holiday_in_room
+shot:11_room_detail_loading_45
+wait:45
+shot:12_room_detail_loading_90
+# JOIN click ONLY when detail loaded/JOIN visible (pixel poll, 5s).
+# v2: blank at 35/65/110s, loaded by ~140s after tile. waitjoin starts
+# ~95s after tile, timeout 120s => JOIN window 95-215s after tile.
+waitjoin:120
+shot:13_holiday_detail_join_clicked
+drillmark:holiday_join_clicked
+wait:45
+shot:14_holiday_join_45
+wait:45
+shot:15_holiday_in_room
 tap:TAB
 wait:15
-shot:20_tab_watch_in_room
-click:381,1008
-wait:5
+shot:16_tab_watch_in_room
+click:1245,1008
+wait:10
+shot:17_this_room_tab
 tap:TAB
 wait:10
-# Chat + radio before drill
+# Chat + radio in-room attempt (v2 shots 21-26 were still detail page
+# because JOIN never happened; now after proven join window)
 front
 key:y
 wait:5
-shot:21_chat_open_y
-type:LaneB v2 chat before drill Dec25
+shot:18_chat_open_y
+type:LaneB v3 chat in holiday Dec25
 wait:3
-shot:22_chat_typed
+shot:19_chat_typed
 key:{ENTER}
 wait:10
-shot:23_chat_sent
+shot:20_chat_sent
 front
 click:960,540
 wait:5
-shot:24_radio_attempt_center
+shot:21_radio_attempt_center
 hold:E,1
 wait:5
-shot:25_radio_menu_attempt
+shot:22_radio_menu_attempt
 click:960,540
 wait:12
-shot:26_radio_after_switch_attempt
+shot:23_radio_after_switch_attempt
 drillmark:holiday_chat_radio_done
-# Dorm-return attempt (no proven leave/dorm coordinate exists;
-# shot 27/28 decide where avatar is - do not claim dorm if still in room)
+# Baseline reset verify: People -> FluxTester43 profile, NO toggle
+# click. Expect 0 Subscribers / Subscribe (API reset before push).
 tap:TAB
 wait:15
-click:381,1008
-wait:10
-shot:27_watch_home_return_attempt
-tap:TAB
-wait:10
-shot:28_before_block_location
-drillmark:before_block
-# Mid-session CF disable LAST: 13 hosts -> 127.0.0.1, flushdns.
-# Silent-switch evidence: drillmark game_alive + shot at each stage.
-blockcf
-wait:30
-shot:29_during_block_30_no_crash
-drillmark:during_block_30
-tap:TAB
-wait:15
-shot:30_watch_during_block
 click:1105,1008
 wait:35
-shot:31_people_during_block
+shot:24_people_35
+click:1725,255
+wait:30
+shot:25_people_refreshed
 click:420,365
 wait:3
 click:420,365
 wait:20
-shot:32_profile_during_block
-# SINGLE subscribe write during block (no retry click, no restore)
-click:1545,920
-wait:20
-shot:33_write_during_block_flip
-drillmark:write_during_block_done
-# Cold read while STILL blocked: leave profile, re-enter from People
+shot:26_profile_baseline_reset
+# Cold baseline re-read (away/back) so stale UI cannot fake baseline
 click:381,1008
 wait:10
 click:1105,1008
-wait:30
-shot:34_people_cold_read
+wait:25
+shot:27_people_baseline_cold
 click:420,365
 wait:3
 click:420,365
 wait:20
-shot:35_profile_cold_read_during_block
+shot:28_profile_baseline_cold_read
+drillmark:baseline_reset_verified_shot28_watch_open_on_profile
+# Mid-session CF disable LAST, watch OPEN on profile: 13 hosts ->
+# 127.0.0.1, flushdns. No TAB/People navigation needed for the write.
+drillmark:before_block
+blockcf
+wait:30
+shot:29_during_block_30_no_crash_profile_open
+drillmark:during_block_30
+# SINGLE subscribe write during block (0->1 expected, no retry click)
+click:1545,920
+wait:20
+shot:30_write_during_block_flip
+drillmark:write_during_block_done
+wait:20
+shot:31_write_during_block_settled
+# Cold read while STILL blocked: leave profile, re-enter from People.
+# If RecNet summer screen appears here, shot it, do NOT click RETRY
+# until after unblock (retryclick below).
+click:381,1008
+wait:10
+shot:32_home_cold_read_during_block
+click:1105,1008
+wait:30
+shot:33_people_cold_read_during_block
+click:420,365
+wait:3
+click:420,365
+wait:20
+shot:34_profile_cold_read_during_block
 drillmark:cold_read_done
 click:1395,1008
 wait:12
-shot:36_chat_tab_during_block
-# Post-write settle already >=60s (20+cold-read ~65+12); unblock now
+shot:35_chat_tab_during_block
+# Post-write settle >=60s already (20+20+10+30+20+12 + overhead)
 unblockcf
-wait:60
-shot:37_after_cf_back_60_settle
-drillmark:after_cf_back
+wait:10
+shot:36_after_unblock_retry_screen_check
+# Session recovery: click RETRY only if summer screen actually present
+retryclick:60
+wait:45
+shot:37_after_retry_recovery
+drillmark:retry_recovery_done
+wait:30
+shot:38_recovery_settle
+retryclick:30
+wait:30
+shot:39_after_second_retry_check
+drillmark:second_retry_check_done
+# Convergence: watch -> People -> profile, LEFT subscribed
 tap:TAB
 wait:20
-shot:38_watch_after_cf_back
+shot:40_watch_after_recovery
 click:1105,1008
-wait:35
-shot:39_people_convergence
+wait:30
+shot:41_people_convergence
 click:420,365
 wait:3
 click:420,365
 wait:20
-shot:40_profile_convergence
+shot:42_profile_convergence
 drillmark:convergence_profile_seen_state_left_subscribed
-shot:41_final_p1
+shot:43_final_p1
 drillmark:final
