@@ -1,5 +1,23 @@
 # Flux Rec — STATUS
 
+## v1.1.89 (2026-12-25) — winter logo + accounts failover regression
+- Root cause logo: v1.1.86 snapshot (915a165) reverted WINTER_LOGO_* to
+  placeholders; published v1.1.88 still shipped them, so the winter step
+  silently skipped and the Rec Room snow logo showed. Asset was correct
+  all along (bundle 6f30dd6f..., md5 9db7645..., 1,237,493 bytes).
+  Consts restored + regression test matching the embedded asset.
+- Branding marker `.fluxrec_branding_ok` is now revision-stamped
+  (winter md5); the legacy unversioned "1" written by v86-v88 no longer
+  suppresses branding, so existing installs reapply once on next PLAY.
+- Root cause accounts: failover probed only ns discovery GET /, which is
+  static/memoized/no-D1 and stayed 200 while the D1 cap 5xxed accounts.
+  CF probe now also does one live accounts read
+  (GET /account/bulk?id=1, Cache-Control: no-cache, 1 D1 row/launch);
+  5xx/unreachable -> CMO health+discovery as before. Library PLAY and
+  --updated now also choose the route (previously Cloudflare-only ini).
+- Proof owed: in-client screenshot of blue snow Flux logo + accounts
+  loading on v1.1.89; CMO route under a real CF/D1 outage unproven.
+
 ## v1.1.88 (2026-12-24) — v88 integration
 - Launcher version bumped 1.1.87 -> 1.1.88 (game/installer Cargo.toml/lock).
 - Integrated: lane1 UI instant cache, lane2 HolidayMarket thumbnail

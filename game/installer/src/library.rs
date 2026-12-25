@@ -1127,8 +1127,7 @@ fn do_play(
     // Apply Flux Rec logo bundles (overwrites wrong logos in place).
     // Fail-soft: the game launches even if this fails. Cache the success so
     // repeat launches skip this network pass (faster starts).
-    let branding_marker = dir.join(".fluxrec_branding_ok");
-    if !branding_marker.is_file() {
+    if !crate::branding_marker_current(dir) {
     send(80, "Applying Flux Rec branding…");
     {
         let rt = tokio::runtime::Builder::new_current_thread()
@@ -1143,7 +1142,7 @@ fn do_play(
                 if let Err(e) = r.block_on(crate::apply_logo_bundle(&c, dir, &p)) {
                     eprintln!("[library] logo bundle failed ({}); continuing.", e);
                 } else {
-                    let _ = std::fs::write(&branding_marker, "1");
+                    crate::write_branding_marker(dir);
                 }
             }
         }
@@ -1273,6 +1272,23 @@ fn do_play(
     if let Some(server) = server {
         send(92, "Waiting for local room server…");
         let _ = server.join();
+    }
+    // Choose the game route (Cloudflare primary, CMO on proven CF/accounts
+    // failure) and rewrite 2026patch.ini, exactly like --launch-game.
+    // Library PLAY previously launched with whatever ini install/repair
+    // last wrote (always Cloudflare), so failover never engaged here.
+    if !dev {
+        send(93, "Checking Flux Rec servers…");
+        if let Ok(r) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            r.block_on(crate::bepinex::sync_plugin_from_mirror(
+                dir,
+                ns_host,
+                &splash_progress,
+            ));
+        }
     }
     if dev {
         // Flux Rec Dev: same installed files, dev patch + dev ns host from the

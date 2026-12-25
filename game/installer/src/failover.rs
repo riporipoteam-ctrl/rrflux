@@ -14,9 +14,14 @@
 //! - Player count uses the CMO primary first (above). Game discovery is
 //!   the opposite way round (v1.1.87, `choose_game_ns_host`): Cloudflare
 //!   is primary and fail-closed — `ApiHost` in 2026patch.ini only moves
-//!   to CMO when the Cloudflare discovery probe fails AND CMO `/health`
-//!   is ok AND the CMO discovery document validates (every label the
-//!   exact CMO origin, WWW the Flux social site). Any doubt keeps the
+//!   to CMO when the Cloudflare probe fails AND CMO `/health` is ok AND
+//!   the CMO discovery document validates (every label the exact CMO
+//!   origin, WWW the Flux social site). The Cloudflare probe is not
+//!   discovery alone (v1.1.89): the ns document is static/memoized with
+//!   no D1 behind it, so it stayed 200 while the D1 daily cap made the
+//!   accounts worker 5xx ("failed to load Rec Room accounts") and
+//!   failover never engaged. A valid document must therefore also pass
+//!   one live accounts read (see `cf_accounts_ok`). Any doubt keeps the
 //!   Cloudflare route byte-identical to v1.1.86, and switching hosts
 //!   never forces a game re-download.
 //! - Fallback is silent: any primary failure returns the Cloudflare answer
@@ -120,6 +125,23 @@ async fn get_text(client: &reqwest::Client, url: &str, timeout: Duration) -> Opt
     let status = response.status().as_u16();
     let text = response.text().await.ok()?;
     Some((status, text))
+}
+
+/// Status-only GET with `Cache-Control: no-cache`, which both the bulk
+/// cache and the public edge cache honour as a live-read bypass.
+async fn get_status_no_cache(
+    client: &reqwest::Client,
+    url: &str,
+    timeout: Duration,
+) -> Option<u16> {
+    let response = client
+        .get(url)
+        .header(reqwest::header::CACHE_CONTROL, "no-cache")
+        .timeout(timeout)
+        .send()
+        .await
+        .ok()?;
+    Some(response.status().as_u16())
 }
 
 /// Player count with silent failover: healthy CMO primary first, Cloudflare
@@ -274,7 +296,9 @@ pub(crate) fn cf_discovery_ok(body: &str) -> bool {
     DISCOVERY_LABELS.iter().all(|label| {
         doc.get(*label)
             .and_then(|v| v.as_str())
-            .is_some_and(|v| v.starts_with("https://") && label_origin_ok(v))
+            // https anywhere; http only for an exact localhost origin
+            // (label_origin_ok/normalize_base enforce that), for tests/dev.
+            .is_some_and(label_origin_ok)
     })
 }
 
@@ -300,6 +324,31 @@ pub(crate) fn cmo_discovery_ok(body: &str, cmo_base: &str) -> bool {
     })
 }
 
+/// The Accounts origin named by a validated Cloudflare discovery doc.
+fn cf_accounts_origin(body: &str) -> Option<String> {
+    let json: serde_json::Value = serde_json::from_str(body).ok()?;
+    let value = json.get("Accounts")?.as_str()?;
+    label_origin_ok(value).then(|| value.trim_end_matches('/').to_string())
+}
+
+/// One live, D1-backed accounts read: `GET /account/bulk?id=1` with
+/// `Cache-Control: no-cache` (bypasses bulk + edge caches, one row).
+/// The worker is up unless it 5xxes or is unreachable — a 4xx still
+/// proves it answered. This is what makes a D1-cap outage visible to
+/// failover; discovery alone cannot see it.
+async fn cf_accounts_ok(client: &reqwest::Client, discovery_body: &str) -> bool {
+    let Some(accounts) = cf_accounts_origin(discovery_body) else {
+        return false;
+    };
+    get_status_no_cache(
+        client,
+        &format!("{accounts}/account/bulk?id=1"),
+        DISCOVERY_TIMEOUT,
+    )
+    .await
+    .is_some_and(|status| status < 500)
+}
+
 /// Choose the game nameserver route for this launch (v1.1.87).
 /// Cloudflare-primary, fail-closed: probe CF discovery (`GET /`,
 /// 2.5s); a valid document keeps the Cloudflare route untouched.
@@ -320,11 +369,14 @@ pub(crate) async fn choose_game_ns_host(
     if probe_origin(cf_ns_host) == cmo {
         return cf;
     }
-    let cf_ok = get_text(client, &format!("{}/", probe_origin(cf_ns_host)), DISCOVERY_TIMEOUT)
+    let cf_doc = get_text(client, &format!("{}/", probe_origin(cf_ns_host)), DISCOVERY_TIMEOUT)
         .await
-        .is_some_and(|(status, body)| status == 200 && cf_discovery_ok(&body));
-    if cf_ok {
-        return cf;
+        .filter(|(status, body)| *status == 200 && cf_discovery_ok(body))
+        .map(|(_, body)| body);
+    if let Some(body) = &cf_doc {
+        if cf_accounts_ok(client, body).await {
+            return cf;
+        }
     }
     let healthy = get_text(client, &format!("{cmo}/health"), HEALTH_TIMEOUT)
         .await
@@ -569,12 +621,61 @@ mod tests {
             }
         });
 
-        // CF discovery valid: Cloudflare route, CMO never consulted.
-        let cf_doc = discovery_doc("https://api.ripo-ripoteam.workers.dev");
-        let cf = serve(vec![("/", 200, cf_doc)]);
-        let route = choose_game_ns_host(&client, &cf, Some(&cmo)).await;
+        // CF discovery valid + accounts answering: Cloudflare route.
+        // The doc names the local server as every origin so the accounts
+        // probe stays on loopback.
+        let cf_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let cf_origin = format!("http://{}", cf_listener.local_addr().unwrap());
+        let cf_doc = discovery_doc(Box::leak(cf_origin.clone().into_boxed_str()));
+        std::thread::spawn(move || {
+            for stream in cf_listener.incoming() {
+                let Ok(mut stream) = stream else { break };
+                let mut buf = [0u8; 2048];
+                let n = stream.read(&mut buf).unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let body = if req.split_whitespace().nth(1) == Some("/account/bulk?id=1") {
+                    "[]"
+                } else {
+                    cf_doc
+                };
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        let route = choose_game_ns_host(&client, &cf_origin, Some(&cmo)).await;
         assert!(!route.via_cmo);
         assert_eq!(route.api_host, "127.0.0.1");
+
+        // Discovery valid but accounts 5xx (D1 cap): CMO route. This is
+        // the v87 "failed to load Rec Room accounts" case discovery-only
+        // probing missed.
+        let capped_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let capped_origin = format!("http://{}", capped_listener.local_addr().unwrap());
+        let capped_doc = discovery_doc(Box::leak(capped_origin.clone().into_boxed_str()));
+        std::thread::spawn(move || {
+            for stream in capped_listener.incoming() {
+                let Ok(mut stream) = stream else { break };
+                let mut buf = [0u8; 2048];
+                let n = stream.read(&mut buf).unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let (status, body) =
+                    if req.split_whitespace().nth(1) == Some("/account/bulk?id=1") {
+                        (503, "{}")
+                    } else {
+                        (200, capped_doc)
+                    };
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        let route = choose_game_ns_host(&client, &capped_origin, Some(&cmo)).await;
+        assert!(route.via_cmo);
 
         // CF discovery failing + healthy CMO + valid doc: CMO route.
         let cf_down = serve(vec![("/", 503, "{}")]);

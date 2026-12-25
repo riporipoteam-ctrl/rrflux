@@ -1805,9 +1805,32 @@ fn create_shortcuts(dir: &Path) -> Result<(), String> {
 // declarations with the real bundle filename and patched-bundle md5/size.
 // Until then the winter step in apply_logo_bundle() skips itself (the md5
 // placeholder is not 32 hex chars), so a pre-CI build stays inert and safe.
-const WINTER_LOGO_BUNDLE_FILE: &str = "WINTER_BUNDLE_FILE";
-const WINTER_LOGO_MD5: &str = "WINTER_MD5";
-const WINTER_LOGO_SIZE: u64 = 0;
+// Filled by apply-fluxrec-winter-logo.yml (0af4faa, v1.1.85). The v1.1.86
+// snapshot (915a165) accidentally reverted these to placeholders, silently
+// disabling the winter step in v86/v87/v88 — the Rec Room snow logo came
+// back, even though the patched bundle asset itself stayed in the repo.
+// Do not revert: winter_logo_consts_are_filled_and_match_asset guards this.
+const WINTER_LOGO_BUNDLE_FILE: &str = "6f30dd6f3c79b440aa7d68c3cb041eef.bundle";
+const WINTER_LOGO_MD5: &str = "9db7645072b25b6ef53a8ec0d85b1fd5";
+const WINTER_LOGO_SIZE: u64 = 1_237_493;
+
+/// Branding revision stamped into `.fluxrec_branding_ok`. The marker used
+/// to be an unversioned "1": v86-v88 wrote it while the winter step above
+/// silently skipped itself, and every later PLAY launch then skipped
+/// `apply_logo_bundle` forever, so even a fixed launcher never reapplied
+/// the snow logo on existing installs. Bump this whenever a branding
+/// bundle changes; a stale/absent marker reapplies branding once.
+pub(crate) const BRANDING_REVISION: &str =
+    "winter-9db7645072b25b6ef53a8ec0d85b1fd5";
+
+pub(crate) fn branding_marker_current(dir: &Path) -> bool {
+    std::fs::read_to_string(dir.join(".fluxrec_branding_ok"))
+        .is_ok_and(|v| v.trim() == BRANDING_REVISION)
+}
+
+pub(crate) fn write_branding_marker(dir: &Path) {
+    let _ = std::fs::write(dir.join(".fluxrec_branding_ok"), BRANDING_REVISION);
+}
 
 fn install_logo_bundle(
     gz_path: &Path,
@@ -3422,6 +3445,9 @@ fn main() {
             progress.set_status("Waiting for local room server…", 96);
             let _ = server.join();
         }
+        // run_install wrote the Cloudflare route; re-choose it here so an
+        // update launched into a Cloudflare/D1 outage still fails over.
+        rt.block_on(bepinex::sync_plugin_from_mirror(&dir, &ns_host, &progress));
         launcher::launch_game(&dir, &progress);
     } else {
         progress.set_status("Install complete!", 100);
@@ -3463,6 +3489,32 @@ mod tests {
         enc.write_all(payload).unwrap();
         enc.finish().unwrap();
         p
+    }
+
+    #[test]
+    fn winter_logo_consts_are_filled_and_match_asset() {
+        // Regression: v86 snapshot reverted these to placeholders and the
+        // snow UI showed the Rec Room logo again in v86/v87/v88.
+        assert_eq!(WINTER_LOGO_BUNDLE_FILE, "6f30dd6f3c79b440aa7d68c3cb041eef.bundle");
+        assert_eq!(WINTER_LOGO_MD5.len(), 32);
+        assert!(WINTER_LOGO_MD5.bytes().all(|c| c.is_ascii_hexdigit()));
+        let compressed = include_bytes!("../assets/2026-fluxrec-winter-logo.bundle.gz");
+        let mut decoder = flate2::read::GzDecoder::new(&compressed[..]);
+        let mut bundle = Vec::new();
+        std::io::Read::read_to_end(&mut decoder, &mut bundle).unwrap();
+        assert_eq!(bundle.len() as u64, WINTER_LOGO_SIZE);
+        assert_eq!(format!("{:x}", md5::compute(&bundle)), WINTER_LOGO_MD5);
+    }
+
+    #[test]
+    fn branding_marker_must_match_current_revision() {
+        let dir = tmp_dir("branding-marker");
+        assert!(!branding_marker_current(&dir));
+        // Legacy unversioned marker from v86-v88 must not suppress branding.
+        std::fs::write(dir.join(".fluxrec_branding_ok"), "1").unwrap();
+        assert!(!branding_marker_current(&dir));
+        write_branding_marker(&dir);
+        assert!(branding_marker_current(&dir));
     }
 
     #[test]

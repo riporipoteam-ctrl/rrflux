@@ -329,8 +329,7 @@ pub fn run_launcher(
     // etc.) on every launch so existing installs pick it up once the
     // bundles are uploaded. FAIL-SOFT: 404s are warnings, not errors —
     // the game launches regardless.
-    let branding_marker = dir.join(".fluxrec_branding_ok");
-    if !branding_marker.is_file() {
+    if !crate::branding_marker_current(dir) {
         if let Ok(r) = &rt {
             let client = reqwest::Client::builder()
                 .user_agent("FluxRec-Setup/0.6.13")
@@ -339,9 +338,7 @@ pub fn run_launcher(
                 .build();
             if let Ok(c) = client {
                 match r.block_on(crate::apply_logo_bundle(&c, dir, &progress)) {
-                    Ok(_) => {
-                        let _ = std::fs::write(&branding_marker, "1");
-                    }
+                    Ok(_) => crate::write_branding_marker(dir),
                     Err(e) => {
                         eprintln!("[launcher] logo bundle failed ({e}); continuing.");
                     }
