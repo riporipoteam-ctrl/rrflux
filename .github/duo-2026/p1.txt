@@ -1,4 +1,4 @@
-# Lane B duo v4 PREPARED 2026-12-25 - DO NOT PUSH (coordinator pushes
+# Lane B duo v5 PREPARED 2026-12-25 - DO NOT PUSH (coordinator pushes
 # only when every gate in PUSH-INSTRUCTIONS-v4.md passes, incl. the
 # v4 runscript patch: openwatch/gatewatch/gatepeople/gateprofile/
 # clickifwatch/clickifprofile + orange-screen retryclick. Without
@@ -78,11 +78,8 @@ gatepeople:60
 shot:06_people_verified
 # --- FluxTester43 profile: double tile click (v2/v3 pattern),
 # second click is on the profile banner if already open ---
-clickifwatch:420,365
-wait:3
-clickifwatch:420,365
-# PROFILE-OPEN GATE: abort here (before block) if not on profile
-gateprofile:60
+# v5 tile pixel wait plus retry click, abort before block on timeout
+opentileprofile:90
 shot:07_profile_baseline_0_subscribe
 drillmark:profile_gate_passed_before_block
 # --- CF block LAST, watch OPEN on profile, no navigation needed ---
@@ -107,10 +104,8 @@ shot:11_home_cold_read_during_block
 clickifwatch:1105,1008
 wait:25
 shot:12_people_cold_read_during_block
-clickifwatch:420,365
-wait:3
-clickifwatch:420,365
-wait:20
+opentileprofile:60,soft
+wait:5
 shot:13_profile_cold_read_during_block
 drillmark:cold_read_done
 # --- Unblock, then RETRY recovery (orange v3 / summer v2) ---
@@ -133,10 +128,7 @@ shot:17_watch_convergence
 clickifwatch:1105,1008
 gatepeople:60
 shot:18_people_convergence
-clickifwatch:420,365
-wait:3
-clickifwatch:420,365
-gateprofile:60
+opentileprofile:90
 shot:19_profile_convergence_1_unsubscribe
 drillmark:convergence_profile_seen_state_left_subscribed
 shot:20_final_p1
