@@ -1,0 +1,412 @@
+name: Agent phone diag195 budget202 dorm chat radio soak failover
+# Diag195: budget202 candidate (run 51427347975) on redroid.
+# Per-stage verdict in diag/unity-gotfix195/verdict.txt (+ verdict.json).
+# Overall job exits nonzero if any stage is FAIL, UNPROVEN or SKIPPED:
+# a green run therefore means every stage below produced its evidence.
+# Screenshots still require human verification from the artifact PNGs;
+# OCR/logcat gating alone is not the proof (see DIAG195-RERUN-PREP.md).
+# Test-account credentials come from repo secrets only:
+#   FLUXREC_TEST_USERNAME / FLUXREC_TEST_PASSWORD / FLUXREC_TEST_EMAIL
+# If those secrets are unset the credentials stage FAILs closed; no
+# credential is hardcoded in this workflow.
+# Emulator scope: radio audibility and real-device proof are NOT claimed.
+on:
+  workflow_dispatch:
+    inputs:
+      public_room:
+        description: 'Public room name to join (PC tester already inside), e.g. RecCenter'
+        required: false
+        default: ''
+        type: string
+      pc_username:
+        description: 'PC tester username expected visible in-world'
+        required: false
+        default: ''
+        type: string
+      expected_instance_id:
+        description: 'Expected room instance id (logcat/presence match)'
+        required: false
+        default: ''
+        type: string
+      chat_nonce:
+        description: 'Unique chat nonce to send Android->PC (alnum, dash, underscore)'
+        required: false
+        default: ''
+        type: string
+      run_failover_drill:
+        description: 'Block Cloudflare hosts mid-session after soak, check CMO takeover'
+        required: false
+        default: true
+        type: boolean
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: agent-phone-diag195
+  cancel-in-progress: false
+jobs:
+  diag:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    env:
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+      PKG: com.AgainstGravity.RecRoom
+      PUBLIC_ROOM: ${{ inputs.public_room }}
+      PC_USERNAME: ${{ inputs.pc_username }}
+      EXPECTED_INSTANCE_ID: ${{ inputs.expected_instance_id }}
+      CHAT_NONCE: ${{ inputs.chat_nonce }}
+      RUN_FAILOVER_DRILL: ${{ inputs.run_failover_drill }}
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot202-candidate
+          run-id: 51427347975
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ github.token }}
+          path: cand
+      - name: Prep
+        run: |
+          set -euo pipefail
+          mkdir -p orig sig diag/unity-gotfix195
+          d=diag/unity-gotfix195
+          : > $d/verdict.txt
+          echo "diag195 candidate=unitygot202-candidate run=51427347975" >> $d/verdict.txt
+          echo "human_verification_required=screenshots in artifact" >> $d/verdict.txt
+          echo "emulator_scope=radio audibility NOT claimed; real-device gate separate" >> $d/verdict.txt
+          find cand -type f -printf '%p %s bytes\n' > $d/candidate-files.txt || true
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -not -path '*__MACOSX*' -exec ls -S {} + | head -1)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          apk=$(find cand -type f -name 'FluxRec-Android-2026032302-budget202.apk' | head -1)
+          if [ -n "$apk" ]; then echo "stage=candidate status=PASS detail=unitygot202-candidate run 51427347975 exact apk name" >> $d/verdict.txt; else apk=$(find cand -type f -name '*.apk' | head -1); echo "stage=candidate status=UNPROVEN detail=exact budget202 apk name not in artifact; using first apk" >> $d/verdict.txt; fi
+          test -n "$apk"
+          echo "candidate_apk=$apk" >> $d/verdict.txt
+          sha256sum "$apk" > $d/candidate-apk.sha256
+          cp "$apk" candidate.apk
+          rm -rf cand
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q -o bt.zip -d bt
+          find bt -name apksigner.jar | head -1 > apksigner.path
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq tesseract-ocr python3-pil || true
+      - name: Server probes (runner-side, not client evidence)
+        run: |
+          set -uo pipefail
+          d=diag/unity-gotfix195
+          probe() {
+            name=$1; url=$2
+            code=$(curl -sS -m 20 -o $d/probe-$name.body -w '%{http_code}' "$url" 2>$d/probe-$name.err || echo 000)
+            len=$(stat -c %s $d/probe-$name.body 2>/dev/null || echo 0)
+            echo "probe $name url=$url status=$code bytes=$len" >> $d/server-probes.txt
+          }
+          : > $d/server-probes.txt
+          probe ns-discovery https://ns.ripo-ripoteam.workers.dev/
+          probe cmo-health https://vm-server.madebycmo.com/health
+          probe gameconfigs-2026 https://api.ripo-ripoteam.workers.dev/api/gameconfigs/v1/all
+          probe gameconfigs-2026-alt https://api.ripo-ripoteam.workers.dev/gameconfigs/v1/all
+          grep -aoiE '.{0,60}WinterWonderlandActive.{0,60}' $d/probe-gameconfigs-2026.body $d/probe-gameconfigs-2026-alt.body > $d/probe-snow-flag.txt || true
+          grep -aoiE '[a-z0-9.-]+\.(workers\.dev|madebycmo\.com|sitey\.my)' $d/probe-ns-discovery.body | sort -u > $d/probe-ns-hosts.txt || true
+          cat $d/server-probes.txt
+      - name: Sign splits
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          jar=$(cat apksigner.path)
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+          export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+          passargs=(--ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD)
+          for f in UnityDataAssetPack.apk UnityStreamingAssetsPack.apk; do
+            java -Xmx8g -jar "$jar" sign --min-sdk-version 26 --max-sdk-version 35 ${passargs[@]} --in orig/$f --out sig/$f >> diag/unity-gotfix195/sign.txt 2>&1
+          done
+          rm -f fluxrec-key.jks
+      - name: Redroid
+        run: |
+          set -euo pipefail
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder; fi
+          docker pull --platform linux/arm64 $IMAGE >/dev/null
+          docker run -d --privileged --name control $IMAGE androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest >/dev/null
+          for i in {1..60}; do if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi; sleep 2; done
+          test $(docker exec control getprop sys.boot_completed) = 1
+          docker exec control settings put secure immersive_mode_confirmations confirmed
+      - name: Install login dorm radio room chat soak failover
+        env:
+          TEST_USERNAME: ${{ secrets.FLUXREC_TEST_USERNAME }}
+          TEST_PASSWORD: ${{ secrets.FLUXREC_TEST_PASSWORD }}
+          TEST_EMAIL: ${{ secrets.FLUXREC_TEST_EMAIL }}
+        run: |
+          set -uo pipefail
+          d=diag/unity-gotfix195
+          FAILS=$(grep -cE '^stage=[^ ]+ status=(FAIL|UNPROVEN|SKIPPED)' $d/verdict.txt || true)
+          verdict() { echo "stage=$1 status=$2 detail=$3" >> $d/verdict.txt; echo "stage=$1 status=$2 detail=$3"; if [ "$2" != PASS ]; then FAILS=$((FAILS+1)); fi; }
+          shot() { docker exec control screencap -p /data/local/tmp/x.png 2>/dev/null || true; docker exec control cat /data/local/tmp/x.png > $d/$1.png 2>/dev/null || true; }
+          ocr6() { tesseract $d/$1.png $d/$1-y --psm 6 tsv >/dev/null 2>&1 || true; awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\t%d\t%d\n", $12,$7,$8,$9,$10}' $d/$1-y.tsv > $d/$1-y.txt 2>/dev/null || true; }
+          ocrbig() { python3 -c "from PIL import Image; im=Image.open('$d/$1.png'); im.resize((im.width*2, im.height*2)).save('$d/$1-2x.png')" >/dev/null 2>&1 || true; tesseract $d/$1-2x.png $d/$1-big --psm 6 tsv >/dev/null 2>&1 || true; awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\t%d\t%d\n", $12,$7/2,$8/2,$9/2,$10/2}' $d/$1-big.tsv > $d/$1-big.txt 2>/dev/null || true; }
+          ocr3x() { python3 -c "from PIL import Image,ImageOps; im=Image.open('$d/$1.png').convert('L'); im=ImageOps.autocontrast(im); im=im.resize((im.width*3,im.height*3)); im.save('$d/$1-3x.png')" >/dev/null 2>&1 || true; tesseract $d/$1-3x.png $d/$1-3x --psm 11 tsv >/dev/null 2>&1 || true; awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\t%d\t%d\n", $12,$7/3,$8/3,$9/3,$10/3}' $d/$1-3x.tsv > $d/$1-3x.txt 2>/dev/null || true; }
+          ocrall() { ocr6 $1; ocrbig $1; ocr3x $1; }
+          tapfrom() { local img=$1 suf=$2 rx=$3; awk -F'\t' -v rx="$rx" 'tolower($1) ~ ("^(" tolower(rx) ")$") && ($3+$5/2)>120 {printf "%d %d", $2+$4/2, $3+$5/2; exit}' $d/$img-$suf.txt > $d/coord.txt 2>/dev/null || true; local c; c=$(cat $d/coord.txt 2>/dev/null || true); if [ -n "$c" ]; then echo "tap $img $suf $rx => $c" >> $d/auto-taps.txt; read -r x y <<< "$c"; docker exec control input tap $x $y || true; return 0; fi; return 1; }
+          tapword() { local img=$1 rx=$2; for suf in y big 3x; do tapfrom $img $suf "$rx" && return 0; done; return 1; }
+          hasword() { local img=$1 rx=$2; for suf in 3x big y; do awk -F'\t' -v rx="$rx" 'tolower($1) ~ tolower(rx) {f=1} END {exit !f}' $d/$img-$suf.txt 2>/dev/null && return 0; done; return 1; }
+          hastext() { grep -qi -- "$2" $d/$1-y.txt $d/$1-big.txt $d/$1-3x.txt 2>/dev/null; }
+          : > $d/auto-taps.txt
+          # --- credentials (secrets only, fail closed) ---
+          CREDS_OK=1
+          if [ -z "${TEST_USERNAME:-}" ] || [ -z "${TEST_PASSWORD:-}" ] || [ -z "${TEST_EMAIL:-}" ]; then CREDS_OK=0; fi
+          if [ $CREDS_OK = 1 ]; then verdict credentials PASS "secrets present (values not logged)"; else verdict credentials FAIL "FLUXREC_TEST_USERNAME/PASSWORD/EMAIL secret unset; create repo secrets, no hardcoded fallback"; fi
+          # --- input validation for Android input text ---
+          INPUT_OK=1
+          for v in "$PUBLIC_ROOM" "$PC_USERNAME" "$CHAT_NONCE" "$EXPECTED_INSTANCE_ID"; do
+            if [ -n "$v" ] && ! printf '%s' "$v" | grep -Eq '^[A-Za-z0-9_.-]+$'; then INPUT_OK=0; fi
+          done
+          if [ $INPUT_OK = 1 ]; then verdict inputs PASS "room=${PUBLIC_ROOM:-unset} pc=${PC_USERNAME:-unset} nonce_set=$([ -n "$CHAT_NONCE" ] && echo yes || echo no) instance=${EXPECTED_INSTANCE_ID:-unset}"; else verdict inputs FAIL "inputs must be alnum/dash/underscore/dot only"; fi
+          # --- install ---
+          docker exec --user 1000 control logcat -c -b all || true
+          splits=(sig/UnityDataAssetPack.apk sig/UnityStreamingAssetsPack.apk)
+          total=$(stat -c %s candidate.apk)
+          for f in "${splits[@]}"; do total=$(( total + $(stat -c %s "$f") )); done
+          session=$(docker exec --user 1000 control cmd package install-create -r -S $total | grep -oE '[0-9]+' | tail -1)
+          docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s candidate.apk) $session base.apk - < candidate.apk >/dev/null
+          for f in "${splits[@]}"; do docker exec -i --user 1000 control cmd package install-write -S $(stat -c %s "$f") $session $(basename "$f") - < "$f" >/dev/null; done
+          docker exec --user 1000 control cmd package install-commit $session > $d/install.log 2>&1 || true
+          cat $d/install.log
+          if grep -qi success $d/install.log; then verdict install PASS "session install committed"; else verdict install FAIL "see install.log"; fi
+          rm -f candidate.apk sig/*.apk
+          docker exec control rm -rf /data/data/$PKG/files/pack || true
+          docker exec control pm grant $PKG android.permission.READ_CONTACTS || true
+          docker exec control pm grant $PKG android.permission.GET_ACCOUNTS || true
+          docker exec control am force-stop $PKG || true
+          sleep 2
+          date -u +%FT%TZ > $d/launch-time.txt
+          timeout 8 docker exec control am start -W -n $PKG/com.againstgravity.recroom.GooglePlayNativeActivity > $d/start.log 2>&1 || true
+          REG="agree|accept|continue|next|done|ok|close|submit|finish|create|play|start|confirm|save|apply|yes|allow|skip|later|dismiss"
+          INWORLD=0; LOGIN_OK=0
+          if [ $CREDS_OK = 1 ]; then
+            sleep 25
+            shot a-login; ocr6 a-login
+            for k in 1 2 3 4 5 6; do hasword a-login "login|username" && break; sleep 5; shot a-login; ocr6 a-login; done
+            echo "== login (username from secret, not logged)" >> $d/auto-taps.txt
+            docker exec control input tap 720 214; sleep 3
+            docker exec control input text "$TEST_USERNAME"; sleep 2
+            docker exec control input keyevent 66 || true; sleep 2
+            docker exec control input tap 735 298; sleep 3
+            docker exec control input text "$TEST_PASSWORD"; sleep 2
+            docker exec control input keyevent 66 || true; sleep 2
+            shot c-pass; ocrall c-pass
+            tapword c-pass "play" || docker exec control input tap 882 580 || true
+            sleep 15
+            shot d0; ocrall d0
+            if hasword d0 "continue"; then tapword d0 "continue|next" || true; sleep 12; shot d0; ocrall d0; fi
+            docker exec control input swipe 640 600 640 180 300 || true; sleep 3
+            docker exec control input swipe 640 600 640 180 300 || true; sleep 3
+            for k in $(seq 1 14); do
+              shot q$k; ocrall q$k
+              if hasword q$k "notifications"; then echo "== q$k notifications allow 639 415" >> $d/auto-taps.txt; docker exec control input tap 639 415 || true; sleep 9
+              elif hasword q$k "conduct"; then echo "== q$k conduct agree 920 627" >> $d/auto-taps.txt; docker exec control input tap 920 627 || true; sleep 9
+              elif hasword q$k "welcome"; then echo "== q$k welcome continue 640 626" >> $d/auto-taps.txt; docker exec control input tap 640 626 || true; sleep 9
+              elif hasword q$k "email"; then echo "== q$k email screen (address from secret)" >> $d/auto-taps.txt; docker exec control input tap 800 262 || true; sleep 2; docker exec control input text "$TEST_EMAIL" || true; sleep 2; docker exec control input keyevent 66 || true; sleep 2; docker exec control input tap 873 437 || true; sleep 10
+              elif hasword q$k "preparing|loading"; then echo "== q$k preparing, wait" >> $d/auto-taps.txt; sleep 12
+              elif tapword q$k "$REG"; then echo "== q$k tapped word" >> $d/auto-taps.txt; sleep 8
+              else echo "== q$k wait or swipe" >> $d/auto-taps.txt; sleep 12; docker exec control input swipe 640 600 640 180 300 || true; sleep 4; fi
+            done
+            # --- bounded PREPARING poll (<=180s) ---
+            for k in $(seq 1 12); do
+              shot poll$k; ocrall poll$k
+              if hasword poll$k "preparing|loading|going"; then echo "poll$k still preparing" >> $d/auto-taps.txt; sleep 15; continue; fi
+              if hasword poll$k "notifications|conduct|welcome|email"; then tapword poll$k "$REG" || true; sleep 9; continue; fi
+              INWORLD=1; break
+            done
+            shot s1-dorm; ocrall s1-dorm
+            if hasword s1-dorm "invalid|incorrect|failed|error"; then LOGIN_OK=0; else LOGIN_OK=$INWORLD; fi
+          else
+            sleep 25; shot a-login; ocrall a-login; shot s1-dorm; ocrall s1-dorm
+          fi
+          if [ $LOGIN_OK = 1 ]; then verdict login PASS "preparing cleared, no login error OCR; human-verify s1-dorm.png"; else verdict login FAIL "inworld=$INWORLD see a-login/c-pass/s1-dorm.png"; fi
+          # --- dorm navigation attempt (exploratory OCR taps) ---
+          if [ $INWORLD = 1 ]; then
+            shot dorm-before; ocrall dorm-before
+            if hasword dorm-before "orientation|tutorial"; then tapword dorm-before "dorm|home|continue|skip|finish" || true; sleep 12; fi
+            shot dorm; ocrall dorm
+            if hasword dorm "preparing|loading"; then verdict dorm FAIL "still preparing in dorm.png"; else verdict dorm PASS "in-world screenshot dorm.png (human-verify avatar+dorm UI)"; fi
+          else
+            verdict dorm FAIL "never reached in-world"
+          fi
+          PID0=$(docker exec control pidof $PKG 2>/dev/null || true); echo "$PID0" > $d/pid-start.txt
+          # --- radio (dorm prop, emulator scope: menu+play state+stream log) ---
+          RADIO_MENU=0
+          if [ $INWORLD = 1 ]; then
+            shot radio-before; ocrall radio-before
+            tapword radio-before "radio|music|stations" || true; sleep 6
+            shot radio-menu; ocrall radio-menu
+            if hastext radio-menu "FLUX" || hastext radio-menu "NORTH" || hasword radio-menu "radio|station|fm"; then RADIO_MENU=1; fi
+            if [ $RADIO_MENU = 1 ]; then tapword radio-menu "flux|play" || true; sleep 8; shot radio-playing; ocrall radio-playing; fi
+          fi
+          # radio verdict finalized after logcat capture below
+          # --- public room join (PC tester must already be inside) ---
+          ROOM_OK=0
+          if [ -z "$PUBLIC_ROOM" ]; then
+            verdict public_room SKIPPED "public_room input empty; dispatch with PC tester in-instance"
+          elif [ $INWORLD = 1 ]; then
+            shot room-before; ocrall room-before
+            tapword room-before "watch|rooms|play" || true; sleep 8
+            shot room-list; ocrall room-list
+            tapword room-list "search" || true; sleep 4
+            docker exec control input text "$PUBLIC_ROOM" || true; sleep 2
+            docker exec control input keyevent 66 || true; sleep 8
+            shot room-search; ocrall room-search
+            tapword room-search "join|play|go" || tapword room-search "$PUBLIC_ROOM" || true; sleep 20
+            for k in 1 2 3 4 5 6; do shot room-join$k; ocrall room-join$k; hasword room-join$k "preparing|loading" || break; sleep 15; done
+            shot room-joined; ocrall room-joined
+            if [ -n "$PC_USERNAME" ] && hastext room-joined "$PC_USERNAME"; then ROOM_OK=1; fi
+            if [ $ROOM_OK = 1 ]; then verdict public_room PASS "PC username OCR-visible in room-joined.png; PC-side screenshot still required"; else verdict public_room UNPROVEN "no PC username OCR in room-joined.png (instance match checked in logcat stage)"; fi
+          else
+            verdict public_room FAIL "not in-world, cannot join $PUBLIC_ROOM"
+          fi
+          # --- chat nonce Android->PC ---
+          if [ -z "$CHAT_NONCE" ]; then
+            verdict chat SKIPPED "chat_nonce input empty"
+          elif [ $INWORLD = 1 ]; then
+            shot chat-before; ocrall chat-before
+            tapword chat-before "chat|message" || true; sleep 5
+            shot chat-open; ocrall chat-open
+            docker exec control input text "$CHAT_NONCE" || true; sleep 2
+            docker exec control input keyevent 66 || true; sleep 5
+            shot chat-sent; ocrall chat-sent
+            date -u +%FT%TZ > $d/chat-sent-time.txt
+            if hastext chat-sent "$CHAT_NONCE"; then verdict chat PASS "nonce OCR-visible on Android chat-sent.png; PC visibility human/external"; else verdict chat UNPROVEN "nonce not OCR-visible; see chat-open/chat-sent.png"; fi
+          else
+            verdict chat FAIL "not in-world"
+          fi
+          # --- 5 minute soak ---
+          if [ $INWORLD = 1 ]; then
+            date -u +%FT%TZ > $d/soak-start.txt
+            shot soak-t0; ocrall soak-t0
+            SOAK_OK=1
+            for m in 1 2 3 4 5; do
+              for s in 1 2 3 4; do docker exec control input swipe 300 500 420 500 250 || true; sleep 12; docker exec control input keyevent 51 || true; sleep 3; done
+              shot soak-m$m; ocrall soak-m$m
+              pidnow=$(docker exec control pidof $PKG 2>/dev/null || true)
+              echo "soak minute=$m pid=$pidnow time=$(date -u +%FT%TZ)" >> $d/soak.txt
+              if [ -z "$pidnow" ] || [ "$pidnow" != "$PID0" ]; then SOAK_OK=0; fi
+              if hasword soak-m$m "stopped|crash|anr|disconnected|reconnect"; then SOAK_OK=0; fi
+            done
+            date -u +%FT%TZ > $d/soak-end.txt
+            if [ $SOAK_OK = 1 ] && [ $ROOM_OK = 1 ]; then verdict soak_5min PASS "5min in public room, same pid $PID0, soak-t0..soak-m5.png"
+            elif [ $SOAK_OK = 1 ]; then verdict soak_5min UNPROVEN "5min stable in-world same pid, but public-room join unproven"
+            else verdict soak_5min FAIL "pid changed/crash/disconnect OCR; see soak.txt"; fi
+          else
+            verdict soak_5min FAIL "not in-world"
+          fi
+          # --- failover drill: block Cloudflare hosts, look for CMO takeover ---
+          if [ "$RUN_FAILOVER_DRILL" != "true" ]; then
+            verdict failover_cmo SKIPPED "run_failover_drill=false"
+          elif [ $INWORLD = 1 ]; then
+            date -u +%FT%TZ > $d/failover-block-time.txt
+            docker exec control logcat -d -b main -b system -b crash > $d/pre-failover.log 2>/dev/null || true
+            docker exec control logcat -c -b main || true
+            BLOCK_OK=0
+            HOSTS="ns.ripo-ripoteam.workers.dev api.ripo-ripoteam.workers.dev accounts.ripo-ripoteam.workers.dev auth.ripo-ripoteam.workers.dev rooms.ripo-ripoteam.workers.dev match.ripo-ripoteam.workers.dev img.ripo-ripoteam.workers.dev cdn.ripo-ripoteam.workers.dev ai.ripo-ripoteam.workers.dev www.ripo-ripoteam.workers.dev fluxrec-api.ripo-ripoteam.workers.dev ns.rec.net"
+            # Try /etc/hosts sinkhole first; fall back to iptables DROP on resolved CF IPs.
+            if docker exec control sh -c "cp /etc/hosts /data/local/tmp/hosts.bak 2>/dev/null; for h in $HOSTS; do echo 127.0.0.1 \$h >> /etc/hosts; done; grep -c workers.dev /etc/hosts" > $d/failover-block.log 2>&1; then BLOCK_OK=1; echo "method=etc-hosts" >> $d/failover-block.log; fi
+            if [ $BLOCK_OK = 0 ]; then
+              for h in $HOSTS; do getent ahostsv4 $h 2>/dev/null | awk '{print $1}' | sort -u; done | sort -u > $d/failover-cf-ips.txt
+              while read -r ip; do docker exec control iptables -A OUTPUT -d $ip -j DROP >> $d/failover-block.log 2>&1 && BLOCK_OK=1; done < $d/failover-cf-ips.txt
+              echo "method=iptables" >> $d/failover-block.log
+            fi
+            echo "block_ok=$BLOCK_OK" >> $d/failover-block.log
+            sleep 45
+            docker exec control input swipe 300 500 420 500 250 || true; sleep 15
+            shot failover-after-block; ocrall failover-after-block
+            docker exec control logcat -d -b main > $d/failover-logcat.log 2>/dev/null || true
+            pidnow=$(docker exec control pidof $PKG 2>/dev/null || true)
+            CMO_HIT=0; grep -aq "madebycmo.com" $d/failover-logcat.log && CMO_HIT=1
+            echo "cmo_log_hit=$CMO_HIT pid_after=$pidnow pid_before=$PID0" >> $d/failover-block.log
+            # restore connectivity either way
+            docker exec control sh -c "cp /data/local/tmp/hosts.bak /etc/hosts 2>/dev/null || true" || true
+            docker exec control iptables -F OUTPUT 2>/dev/null || true
+            sleep 10; shot failover-restored; ocrall failover-restored
+            if [ $BLOCK_OK = 0 ]; then verdict failover_cmo UNPROVEN "could not apply CF block in redroid; see failover-block.log"
+            elif [ $CMO_HIT = 1 ] && [ "$pidnow" = "$PID0" ] && ! hasword failover-after-block "disconnected|stopped|crash"; then verdict failover_cmo PASS "CF blocked, CMO host in post-block logcat, same pid, no disconnect OCR"
+            elif [ "$pidnow" = "$PID0" ]; then verdict failover_cmo UNPROVEN "CF blocked and pid survived but no madebycmo.com evidence in post-block logcat (idle/cache cannot be excluded)"
+            else verdict failover_cmo FAIL "pid changed/lost after CF block"; fi
+          else
+            verdict failover_cmo FAIL "not in-world"
+          fi
+          # --- logcat capture + evidence stages ---
+          docker exec control dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' > $d/focus.txt || true
+          docker exec control pidof $PKG > $d/pid.txt 2>/dev/null || true
+          docker exec control logcat -d -b main -b system -b crash > $d/full-main.log 2>/dev/null || true
+          # failover drill cleared main buffer; merge pre/post captures for evidence greps
+          cat $d/pre-failover.log $d/failover-logcat.log >> $d/full-main.log 2>/dev/null || true
+          grep -aE 'FLUXREC|FluxGOT|FluxStub|RecNet|Exception|Error|Unity|statsig|outfits|JsonParsing|Avatar|HTTP|gameconfigs|WinterWonderland|workers\.dev|madebycmo|budget replay|radio|stream' $d/full-main.log | tail -c 200000 > $d/logcat-filtered.txt || true
+          grep -a -B2 -A80 "Sequence contains no matching" $d/full-main.log > $d/exc-stack.txt || true
+          grep -a -B2 -A40 "No such list" $d/full-main.log > $d/nolist-stack.txt || true
+          N_SEQ=$(grep -ac "Sequence contains no matching" $d/full-main.log || true)
+          N_LIST=$(grep -ac "No such list" $d/full-main.log || true)
+          N_EMPTY=$(grep -ac "RecNetMalformedResponseException" $d/full-main.log || true)
+          echo "exceptions sequence=$N_SEQ nolist=$N_LIST malformed=$N_EMPTY" >> $d/verdict.txt
+          if [ "$N_SEQ" = 0 ] && [ "$N_LIST" = 0 ] && [ "$N_EMPTY" = 0 ] && [ $INWORLD = 1 ]; then verdict room_exceptions PASS "zero Sequence/No-such-list/RecNetMalformed in logcat"; else verdict room_exceptions FAIL "sequence=$N_SEQ nolist=$N_LIST malformed=$N_EMPTY inworld=$INWORLD"; fi
+          # endpoints actually hit by the client (logcat evidence only)
+          grep -aoiE '[a-z0-9.-]+\.(workers\.dev|madebycmo\.com|sitey\.my)|ns\.rec\.net' $d/full-main.log | tr 'A-Z' 'a-z' | sort | uniq -c | sort -rn > $d/endpoints-hit.txt || true
+          cat $d/endpoints-hit.txt
+          if grep -qi "workers.dev" $d/endpoints-hit.txt; then verdict endpoints_cf PASS "client logcat shows Cloudflare workers.dev hosts; see endpoints-hit.txt (CMO line there = CMO also hit)"; else verdict endpoints_cf UNPROVEN "no workers.dev host in client logcat; server probes do not count as client evidence"; fi
+          if grep -qi "madebycmo.com" $d/endpoints-hit.txt; then echo "cmo_endpoint_hit=yes" >> $d/verdict.txt; else echo "cmo_endpoint_hit=no" >> $d/verdict.txt; fi
+          # 2026 catalog + snow flag fetched by client
+          N_GC=$(grep -aci "gameconfigs" $d/full-main.log || true)
+          N_SNOW=$(grep -aciE "WinterWonderlandActive|winterwonderland" $d/full-main.log || true)
+          echo "catalog gameconfigs_log_lines=$N_GC snow_flag_log_lines=$N_SNOW" >> $d/verdict.txt
+          if [ "$N_GC" != 0 ] && [ "$N_SNOW" != 0 ]; then verdict catalog2026_snow PASS "client logcat gameconfigs + WinterWonderland evidence"
+          elif [ -s $d/probe-snow-flag.txt ]; then verdict catalog2026_snow UNPROVEN "server serves snow flag (probe-snow-flag.txt) but client logcat lacks gameconfigs/snow fetch evidence (gc=$N_GC snow=$N_SNOW)"
+          else verdict catalog2026_snow UNPROVEN "no snow flag in server probe and no client fetch evidence (gc=$N_GC snow=$N_SNOW)"; fi
+          # instance match
+          if [ -n "$EXPECTED_INSTANCE_ID" ]; then
+            if grep -aq -- "$EXPECTED_INSTANCE_ID" $d/full-main.log; then verdict instance_match PASS "expected instance id in logcat"; else verdict instance_match UNPROVEN "expected instance id not in logcat"; fi
+          else
+            verdict instance_match SKIPPED "expected_instance_id input empty"
+          fi
+          # radio final
+          N_STREAM=$(grep -aciE "radio|north.?pole|flux.?fm" $d/full-main.log || true)
+          echo "radio_log_lines=$N_STREAM menu_ocr=$RADIO_MENU" >> $d/verdict.txt
+          if [ $RADIO_MENU = 1 ] && [ "$N_STREAM" != 0 ]; then verdict radio PASS "station menu OCR + radio/stream log lines; audibility not claimed (emulator)"
+          elif [ $RADIO_MENU = 1 ]; then verdict radio UNPROVEN "station menu OCR but no radio/stream log evidence"
+          else verdict radio FAIL "radio menu not reached by OCR navigation; see radio-before/radio-menu.png"; fi
+          # budget202 replay
+          N_BUDGET=$(grep -ac "fluxrec: budget replay" $d/full-main.log || true)
+          grep -a "fluxrec: budget replay" $d/full-main.log | head -20 > $d/budget-replay.txt || true
+          if [ "$N_BUDGET" != 0 ]; then verdict budget202 PASS "budget replay lines=$N_BUDGET"; else verdict budget202 UNPROVEN "no 'fluxrec: budget replay' lines in logcat"; fi
+          # --- overall ---
+          ls -la $d > $d/artifact-listing.txt || true
+          if [ $FAILS = 0 ]; then echo "overall=PASS" >> $d/verdict.txt; else echo "overall=FAIL failed_or_unproven_or_skipped_stages=$FAILS" >> $d/verdict.txt; fi
+          python3 - <<'PYEOF'
+          import json
+          stages=[]
+          for line in open('diag/unity-gotfix195/verdict.txt'):
+              if line.startswith('stage='):
+                  parts=dict(p.split('=',1) for p in line.strip().split(' ',2) if '=' in p)
+                  # detail may contain spaces; re-split safely
+                  seg=line.strip().split(' ',2)
+                  stages.append({'stage':seg[0][6:],'status':seg[1][7:] if len(seg)>1 else '','detail':seg[2][7:] if len(seg)>2 else ''})
+          overall='PASS' if stages and all(s['status']=='PASS' for s in stages) else 'FAIL'
+          json.dump({'candidate':'unitygot202-candidate','run_id':51427347975,'overall':overall,'stages':stages,'human_verification_required':'screenshots','emulator_scope':'radio audibility not claimed; real-device gate separate'},open('diag/unity-gotfix195/verdict.json','w'),indent=2)
+          print(overall, stages)
+          PYEOF
+          cat $d/verdict.txt
+          test $FAILS = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot195-report
+          path: diag/unity-gotfix195/
+          if-no-files-found: warn
+      - name: Verdict summary
+        if: always()
+        run: |
+          cat diag/unity-gotfix195/verdict.txt || echo "no verdict file"
+          cat diag/unity-gotfix195/verdict.json || true
