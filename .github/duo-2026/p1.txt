@@ -1,5 +1,14 @@
-# Lane B 2026-12-25 v1.1.89: logo/accounts + mid-session CF-block drill in dorm + Holiday join after CF back.
-wait:30
+# Lane B duo v2 FINAL PREPARED 2026-12-25 - NOT PUSHED (parity missing).
+# Order: login/logo -> people control write -> Holiday -> chat -> radio ->
+# dorm-return attempt -> mid-session blockcf (13 hosts) LAST -> single
+# subscribe write during block -> cold read (navigate away/back, still
+# blocked) -> >=60s post-write settle -> unblockcf -> 60s settle ->
+# convergence profile. NO restore click: subscribed state left in place so
+# collect.ps1 CF-vs-CMO subscriberCount/23 + outbox can prove convergence;
+# restore via API/next run only after convergence inspected.
+# Baseline gate before push: record CF subscriberCount/23; write must flip
+# it (0->1 expected) and cold read must match, else proof is void.
+wait:25
 shot:01_pick_accounts
 click:1618,235
 wait:6
@@ -10,7 +19,7 @@ type:{PASS}
 wait:1
 click:1371,885
 wait:20
-shot:02_account_card
+shot:02_account_card_blue_snow_logo
 click:1308,621
 wait:30
 shot:03_load_30
@@ -19,135 +28,157 @@ wait:8
 click:1360,748
 wait:15
 shot:04_after_tos_dorm
-wait:60
-wait:60
+wait:40
 front
 click:960,540
 tap:TAB
-wait:45
-shot:05_snow_watch_home_logo
-drillmark:before_switch_in_dorm
-# write BEFORE switch: subscribe flip on FluxTester43 profile
-click:1105,1008
 wait:20
-shot:06_people_before
+shot:05_snow_watch_home
+# People control: slow load proven run2; refresh once, 75s total
+click:1105,1008
+wait:40
+shot:06_people_40
+click:1725,255
+wait:35
+shot:07_people_refreshed
 click:420,365
 wait:3
 click:420,365
 wait:20
-shot:07_profile_before_write
+shot:08_profile_before_write
 click:1545,920
 wait:12
-shot:08_write_before_switch_flip
+shot:09_subscribe_flip_before
+click:1545,920
+wait:12
+shot:10_subscribe_restored_before
 drillmark:write_before_done
-click:381,1008
-wait:5
-tap:TAB
-wait:10
-shot:09_dorm_before_block
-# mid-session Cloudflare block (limits-hit simulation)
-blockcf
-wait:30
-shot:10_dorm_during_block_30
-drillmark:during_block_30
-tap:TAB
-wait:20
-shot:11_watch_during_block
-click:1105,1008
-wait:20
-shot:12_people_during_block
-click:420,365
-wait:3
-click:420,365
-wait:20
-shot:13_profile_during_block
-click:1545,920
-wait:12
-shot:14_write_after_switch_flip
-click:1545,920
-wait:12
-shot:14b_write_after_switch_retry
-drillmark:write_after_switch_done
-click:1395,1008
-wait:15
-shot:15_chat_tab_during_block
-click:381,1008
-wait:5
-tap:TAB
-wait:10
-front
-key:y
-wait:5
-shot:16a_chat_open_y
-type:LaneB drill during block Dec25
-wait:3
-shot:16_chat_typed_during_block
-key:{ENTER}
-wait:10
-shot:17_chat_sent_during_block
-# Cloudflare back
-unblockcf
-wait:30
-shot:18_dorm_after_cf_back
-drillmark:after_cf_back
-tap:TAB
-wait:20
-shot:19_watch_after_cf_back_logo
-click:1105,1008
-wait:20
-click:420,365
-wait:3
-click:420,365
-wait:20
-shot:20_profile_convergence_check
-drillmark:convergence_profile_seen
-# Holiday join on restored route
+# Holiday search/join BEFORE drill (game died after unblock run2;
+# search unfiltered run1: 408,408 may be wrong tile - shots decide,
+# never claim join from click alone)
 click:537,1008
-wait:20
-shot:21_play_menu
-click:468,65
-wait:20
-shot:22_explore_menu
-click:1492,62
 wait:10
+shot:11_play_menu
+click:468,65
+wait:10
+shot:12_explore_menu
+click:1492,62
+wait:8
 click:700,155
 wait:3
 type:RecHolidayMarket
-wait:10
-shot:23_search_typed
+wait:8
+shot:13_search_typed
 key:{ENTER}
-wait:60
-shot:24_search_results
-wait:30
-shot:24b_search_results_filtered
+wait:45
+shot:14_search_results
+wait:20
+shot:15_search_results_filtered
 click:408,408
 wait:5
 click:408,408
-wait:60
-shot:25_room_detail
-wait:60
-shot:26_room_detail_loaded
+wait:35
+shot:16_room_detail
+wait:30
+shot:17_room_detail_loaded
 click:497,714
-wait:60
-shot:27_holiday_join_60
 wait:45
-shot:28_holiday_in_room
+shot:18_holiday_join_45
+wait:30
+shot:19_holiday_in_room
 tap:TAB
-wait:20
-shot:29_tab_watch_in_room_logo
+wait:15
+shot:20_tab_watch_in_room
 click:381,1008
 wait:5
 tap:TAB
 wait:10
+# Chat + radio before drill
+front
+key:y
+wait:5
+shot:21_chat_open_y
+type:LaneB v2 chat before drill Dec25
+wait:3
+shot:22_chat_typed
+key:{ENTER}
+wait:10
+shot:23_chat_sent
 front
 click:960,540
 wait:5
-shot:30_radio_attempt_center
+shot:24_radio_attempt_center
 hold:E,1
 wait:5
-shot:31_radio_menu_attempt
+shot:25_radio_menu_attempt
 click:960,540
+wait:12
+shot:26_radio_after_switch_attempt
+drillmark:holiday_chat_radio_done
+# Dorm-return attempt (no proven leave/dorm coordinate exists;
+# shot 27/28 decide where avatar is - do not claim dorm if still in room)
+tap:TAB
 wait:15
-shot:32_radio_after_switch_attempt
+click:381,1008
+wait:10
+shot:27_watch_home_return_attempt
+tap:TAB
+wait:10
+shot:28_before_block_location
+drillmark:before_block
+# Mid-session CF disable LAST: 13 hosts -> 127.0.0.1, flushdns.
+# Silent-switch evidence: drillmark game_alive + shot at each stage.
+blockcf
+wait:30
+shot:29_during_block_30_no_crash
+drillmark:during_block_30
+tap:TAB
+wait:15
+shot:30_watch_during_block
+click:1105,1008
+wait:35
+shot:31_people_during_block
+click:420,365
+wait:3
+click:420,365
+wait:20
+shot:32_profile_during_block
+# SINGLE subscribe write during block (no retry click, no restore)
+click:1545,920
+wait:20
+shot:33_write_during_block_flip
+drillmark:write_during_block_done
+# Cold read while STILL blocked: leave profile, re-enter from People
+click:381,1008
+wait:10
+click:1105,1008
+wait:30
+shot:34_people_cold_read
+click:420,365
+wait:3
+click:420,365
+wait:20
+shot:35_profile_cold_read_during_block
+drillmark:cold_read_done
+click:1395,1008
+wait:12
+shot:36_chat_tab_during_block
+# Post-write settle already >=60s (20+cold-read ~65+12); unblock now
+unblockcf
+wait:60
+shot:37_after_cf_back_60_settle
+drillmark:after_cf_back
+tap:TAB
+wait:20
+shot:38_watch_after_cf_back
+click:1105,1008
+wait:35
+shot:39_people_convergence
+click:420,365
+wait:3
+click:420,365
+wait:20
+shot:40_profile_convergence
+drillmark:convergence_profile_seen_state_left_subscribed
+shot:41_final_p1
 drillmark:final
-shot:33_final_p1
