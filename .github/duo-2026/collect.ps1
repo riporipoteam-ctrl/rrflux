@@ -123,3 +123,18 @@ try {
   $cmoSub = ''; try { $cmoSub = (Invoke-WebRequest 'https://vm-server.madebycmo.com/subscription/subscriberCount/23' -TimeoutSec 15 -UseBasicParsing).Content } catch { $cmoSub = "ERR $($_.Exception.Message)" }
   "$stamp collect hosts_blocked=$hostsBlocked ini=[$iniLine] cmo_health=$cmo cf_subscriberCount23=$cfSub cmo_subscriberCount23=$cmoSub" | Add-Content (Join-Path $env:OUT 'drill-convergence.txt')
 } catch { Write-Host "drill convergence collect failed: $_" }
+
+# --- Lane B failover/plugin digest (2026-12-25 retry) ---
+try {
+  $fo = Get-ChildItem $dst -File -ErrorAction SilentlyContinue | ForEach-Object {
+    Select-String -Path $_.FullName -Pattern '\[FAILOVER\]|Mid-Session|Failover Host|RecNetPlugin|switch_ms' -ErrorAction SilentlyContinue
+  } | ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) }
+  $bep = @("$env:GAME_DIR\BepInEx\LogOutput.log","$env:GAME_DIR\BepInEx\LogOutput.1.log")
+  foreach ($b in $bep) { if (Test-Path $b) { Copy-Item $b (Join-Path $dst ("bepinex_" + (Split-Path $b -Leaf))) -Force -ErrorAction SilentlyContinue } }
+  $fo2 = Get-ChildItem $dst -Filter 'bepinex_*' -File -ErrorAction SilentlyContinue | ForEach-Object {
+    Select-String -Path $_.FullName -Pattern '\[FAILOVER\]|Mid-Session|Failover|plugin|Plugin' -ErrorAction SilentlyContinue
+  } | ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) }
+  $all = @($fo) + @($fo2)
+  if ($all) { $all | Set-Content (Join-Path $env:OUT 'failover-digest.txt') }
+  else { 'no [FAILOVER] lines in collected logs (plugin failover not proven / not in build)' | Set-Content (Join-Path $env:OUT 'failover-digest.txt') }
+} catch { "failover digest failed: $_" | Set-Content (Join-Path $env:OUT 'failover-digest.txt') }
