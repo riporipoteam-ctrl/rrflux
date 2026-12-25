@@ -12,7 +12,8 @@ import {
 } from '../replication-db'
 import enqueueMigration0033 from '../../migrations/0033_replication_trigger_table_names.sql?raw'
 import enqueueMigration0034 from '../../migrations/0034_replication_subscription.sql?raw'
-const enqueueMigration = enqueueMigration0033 + enqueueMigration0034
+import enqueueMigration0035 from '../../migrations/0035_replication_room_delete_tombstone.sql?raw'
+const enqueueMigration = enqueueMigration0033 + enqueueMigration0034 + enqueueMigration0035
 
 /**
  * CF side of VM ⇄ CF replication (vm-server/CF-REPLICATION.md), ported from
@@ -327,6 +328,49 @@ describe('replication endpoints', () => {
 		expect(row?.present).toBe(1)
 	})
 
+	test('room delete tombstones the shadow and its favorites; stale upsert cannot resurrect', async () => {
+		await apply([
+			ev('account', 'vm:1', 'upsert', 10, { username: 'FavUser' }),
+			ev('room', 'vm:47', 'upsert', 11, {
+				name: 'RecHolidayMarket',
+				creatorReplicationId: 'vm:1',
+				accessibility: 1,
+			}),
+			ev('room_favorite', 'vm:1|vm:47', 'set', 12, {
+				accountReplicationId: 'vm:1',
+				roomReplicationId: 'vm:47',
+				present: true,
+			}),
+		])
+		expect(
+			await statuses([ev('room', 'vm:47', 'delete', 20, { roomId: 47, name: 'RecHolidayMarket' })])
+		).toEqual(['applied'])
+		const shadow = await env.DB.prepare(
+			'SELECT COUNT(*) AS n FROM replicated_rooms WHERE replication_id = ?1'
+		)
+			.bind('vm:47')
+			.first<{ n: number }>()
+		expect(shadow?.n).toBe(0)
+		const fav = await env.DB.prepare(
+			'SELECT COUNT(*) AS n FROM replicated_room_favorites WHERE room_replication_id = ?1'
+		)
+			.bind('vm:47')
+			.first<{ n: number }>()
+		expect(fav?.n).toBe(0)
+		const tombstone = await env.DB.prepare(
+			"SELECT deleted FROM entity_versions WHERE entity = 'room' AND entity_id = ?1"
+		)
+			.bind('vm:47')
+			.first<{ deleted: number }>()
+		expect(tombstone?.deleted).toBe(1)
+		// Older upsert redelivered after the delete must not resurrect it.
+		expect(
+			await statuses([
+				ev('room', 'vm:47', 'upsert', 15, { name: 'RecHolidayMarket', accessibility: 1 }),
+			])
+		).toEqual(['stale'])
+	})
+
 	test('econ, session, password payloads rejected; batch continues; self-origin dropped', async () => {
 		const results = await apply([
 			ev('balance', 'vm:1', 'set', 700, { tokens: 999999 }),
@@ -507,7 +551,7 @@ describe('CF write enqueue triggers + backfill', () => {
 		return ((await res.json()) as { events: never[] }).events
 	}
 
-	test('migration 0033 drops every trigger the code installs (singular-table fix)', () => {
+	test('migrations 0033-0035 drop every trigger the code installs', () => {
 		for (const ddl of Object.values(ENQUEUE_TRIGGERS).flat()) {
 			const name = /CREATE TRIGGER IF NOT EXISTS (\w+)/.exec(ddl)?.[1]
 			expect(name).toBeTruthy()
@@ -670,6 +714,84 @@ describe('CF write enqueue triggers + backfill', () => {
 			'deferred',
 		])
 		await env.DB.prepare('DELETE FROM account WHERE account_id IN (23, 24)').run()
+	})
+
+	test('deleting a local room enqueues one room/delete tombstone (cf:47)', async () => {
+		await createSourceTables()
+		const room47 = JSON.stringify({
+			RoomId: 47, Name: 'RecHolidayMarket', Description: 'd', CreatorAccountId: 1,
+			Accessibility: 1, ImageName: 'RecHolidayMarket.jpg', MaxPlayers: 12,
+			CreatedAt: '2026-12-20T00:00:00Z',
+		})
+		await env.DB.prepare('INSERT INTO room (data) VALUES (?1)').bind(room47).run()
+		await env.DB.prepare(
+			'INSERT INTO subroom (sub_room_id, room_id, data) VALUES (5200, 47, ?1)'
+		)
+			.bind(JSON.stringify({ SubRoomId: 5200, RoomId: 47, Name: 'HolidayMarket' }))
+			.run()
+		// Rooms migration 0034 order: room first, then its subrooms. The
+		// subroom delete must not re-emit a room/upsert after the tombstone.
+		await env.DB.prepare('DELETE FROM room WHERE room_id = 47').run()
+		await env.DB.prepare('DELETE FROM subroom WHERE room_id = 47').run()
+		const events = await outboxEvents()
+		expect(events.map((e) => `${e.entity}/${e.op}`)).toEqual([
+			'room/upsert', 'room/upsert', 'room/delete',
+		])
+		expect(events[2]?.entityId).toBe('cf:47')
+		expect(events[2]?.payload).toEqual({ roomId: 47, name: 'RecHolidayMarket' })
+		const tombstone = await env.DB.prepare(
+			"SELECT deleted, version FROM entity_versions WHERE entity = 'room' AND entity_id = 'cf:47'"
+		).first<{ deleted: number; version: number }>()
+		expect(tombstone?.deleted).toBe(1)
+		expect(tombstone?.version).toBe(events[2]?.version)
+	})
+
+	test('migration 0035 enqueues the cf:47 tombstone exactly once and clears shadows', async () => {
+		// Pre-existing queued upsert + shadow/favorite, lamport at 10.
+		await env.DB.prepare(
+			`INSERT INTO outbox(entity, entity_id, op, payload, version, origin, idempotency_key, created_at)
+			 VALUES ('room', 'cf:47', 'upsert', '{"name":"RecHolidayMarket"}', 10, 'cf', 'cf:room:cf:47:10', 1)`
+		).run()
+		await env.DB.prepare("INSERT INTO replication_state VALUES ('lamport', '10')").run()
+		await env.DB.prepare(
+			`INSERT INTO replicated_rooms(replication_id, name, created_at, version, origin, updated_at)
+			 VALUES ('cf:47', 'RecHolidayMarket', 1, 10, 'cf', 1)`
+		).run()
+		await env.DB.prepare(
+			`INSERT INTO replicated_room_favorites VALUES ('cf:42', 'cf:47', 1, 10, 'cf')`
+		).run()
+		const statements = enqueueMigration0035
+			.replace(/^\s*--.*$/gm, '')
+			.split(/;\s*\n/)
+			.map((s) => s.trim())
+			.filter(Boolean)
+		const applyMigration = () =>
+			env.DB.batch(statements.map((s) => env.DB.prepare(s)))
+		await applyMigration()
+		await applyMigration() // idempotent re-run
+		const deletes = await env.DB.prepare(
+			"SELECT entity_id, version, payload FROM outbox WHERE entity = 'room' AND op = 'delete'"
+		).all<{ entity_id: string; version: number; payload: string }>()
+		expect(deletes.results).toHaveLength(1)
+		expect(deletes.results?.[0]?.entity_id).toBe('cf:47')
+		expect(deletes.results?.[0]?.version).toBe(11)
+		expect(JSON.parse(deletes.results![0]!.payload)).toEqual({
+			roomId: 47,
+			name: 'RecHolidayMarket',
+		})
+		const tombstone = await env.DB.prepare(
+			"SELECT deleted, version FROM entity_versions WHERE entity = 'room' AND entity_id = 'cf:47'"
+		).first<{ deleted: number; version: number }>()
+		expect(tombstone).toEqual({ deleted: 1, version: 11 })
+		const lamport = await env.DB.prepare(
+			"SELECT value FROM replication_state WHERE key = 'lamport'"
+		).first<{ value: string }>()
+		expect(lamport?.value).toBe('11')
+		const shadows = await env.DB.prepare(
+			`SELECT (SELECT COUNT(*) FROM replicated_rooms WHERE replication_id = 'cf:47')
+			 + (SELECT COUNT(*) FROM replicated_room_favorites WHERE room_replication_id = 'cf:47') AS n`
+		).first<{ n: number }>()
+		expect(shadows?.n).toBe(0)
 	})
 
 	test('backfill snapshots once, includes KV settings, force re-emits', async () => {

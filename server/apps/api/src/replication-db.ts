@@ -56,7 +56,7 @@ import { ensureAnnouncementTable } from './announcements-db'
 export const REPLICATED_ENTITIES: Record<string, readonly string[]> = {
 	account: ['upsert'],
 	settings: ['set'],
-	room: ['upsert'],
+	room: ['upsert', 'delete'],
 	room_favorite: ['set'],
 	subscription: ['set'],
 	chat_thread: ['upsert'],
@@ -373,6 +373,22 @@ export function buildEnqueueTriggers(withScene = true): Record<string, string[]>
 			roomIdSql('NEW'),
 			'upsert',
 			roomPayloadSql('NEW', withScene)
+		),
+		// Tombstone: without this a deleted room (e.g. RecHolidayMarket
+		// 47, rooms migration 0034) lived on on the VM forever. Payload
+		// is identity only, like the announcement delete. The subroom
+		// delete triggers below cannot resurrect it: they re-emit the
+		// parent only while the room row exists.
+		enqueueTrigger(
+			'repl_enqueue_room_delete',
+			'DELETE',
+			'room',
+			`json_extract(OLD.data, '$.RoomId') > 1`,
+			'room',
+			roomIdSql('OLD'),
+			'delete',
+			`json_object('roomId', json_extract(OLD.data, '$.RoomId'),
+				'name', COALESCE(json_extract(OLD.data, '$.Name'), ''))`
 		),
 	],
 	interaction: [
@@ -924,6 +940,23 @@ async function applyEvent(
 			])
 		}
 		case 'room': {
+			if (event.op === 'delete') {
+				// Tombstone lands in entity_versions via commit(), so a
+				// stale upsert redelivered later cannot resurrect the
+				// shadow. Favorites pointing at it go too. The real
+				// `room` table is the rooms worker's -- an inbound delete
+				// never touches it (same shadow-only rule as upsert).
+				return commit([
+					db
+						.prepare('DELETE FROM replicated_rooms WHERE replication_id = ?1')
+						.bind(event.entityId),
+					db
+						.prepare(
+							'DELETE FROM replicated_room_favorites WHERE room_replication_id = ?1'
+						)
+						.bind(event.entityId),
+				])
+			}
 			if (
 				p.creatorReplicationId &&
 				!(await accountExists(db, p.creatorReplicationId, origin))

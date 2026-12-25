@@ -18,6 +18,7 @@ import {
 import { NotificationType } from '../../../../notify/src/notification-types'
 import { CONSUMABLE_SCHEMA_DDL } from '../../../../econ/src/consumables-db'
 import loadingScreenSql from '../../../migrations/0024_global_loading_screen.sql?raw'
+import deleteHolidayMarketSql from '../../../migrations/0034_delete_recholidaymarket.sql?raw'
 import importRooms from '../../../static/ImportRooms.json'
 import app from '../../rooms.app'
 
@@ -241,58 +242,17 @@ describe('rooms endpoints', () => {
 		expect(await res.json()).toMatchObject({ Name: 'RecCenter' })
 	})
 
-	it('GET /rooms/47 RecHolidayMarket detail matches the RecCenter shape with its own thumbnail', async () => {
-		// v88 Lane 2: the holiday room must render a full detail page (title,
-		// description, JOIN) -- same DTO keys as a known-good room, a joinable
-		// public subroom, and the holiday thumbnail instead of RecCenter.jpg.
-		const holiday = (await (await SELF.fetch(`${ORIGIN}/rooms/47`)).json()) as Record<
-			string,
-			unknown
-		>
-		const recCenter = (await (await SELF.fetch(`${ORIGIN}/rooms/2`)).json()) as Record<
-			string,
-			unknown
-		>
-		expect(Object.keys(holiday).sort()).toEqual(Object.keys(recCenter).sort())
-		expect(holiday).toMatchObject({
-			RoomId: 47,
-			Name: 'RecHolidayMarket',
-			ImageName: 'RecHolidayMarket.jpg',
-			Accessibility: 1,
-			PublishState: 0,
-			IsRRO: true,
-			ExcludeFromLists: false,
-			ExcludeFromSearch: false,
-			SupportsScreens: true,
-			MaxPlayers: 12,
-		})
-		expect(typeof holiday.Description).toBe('string')
-		expect((holiday.Description as string).length).toBeGreaterThan(0)
-		// v88 integration: lane 3 snow market is the entry subroom, with the
-		// Rec Center next door as second subroom (lane 2 thumbnail above).
-		const subRooms = holiday.SubRooms as Array<Record<string, unknown>>
-		expect(subRooms).toHaveLength(2)
-		expect(subRooms[0]).toMatchObject({
-			SubRoomId: 5200,
-			RoomId: 47,
-			Name: 'HolidayMarket',
-			Accessibility: 1,
-			MaxPlayers: 12,
-			UnitySceneId: 'a75f7547-79eb-47c6-8986-6767abcb4f92',
-		})
-		expect(subRooms[1]).toMatchObject({
-			SubRoomId: 5201,
-			RoomId: 47,
-			Name: 'RecCenter',
-			UnitySceneId: 'cbad71af-0831-44d8-b8ef-69edafa841f6',
-		})
-		expect(holiday.Tags).toEqual(
-			expect.arrayContaining([
-				{ Tag: 'rro', Type: 2 },
-				{ Tag: 'winter', Type: 0 },
-				{ Tag: 'holiday', Type: 0 },
-			])
-		)
+	it('GET /rooms/47 RecHolidayMarket is deleted (migration 0034)', async () => {
+		// Deleted 2026-12-25 on Ripoyt's go-ahead: no seed entry, no detail,
+		// no name lookup. (The migration itself is exercised below.)
+		expect((await SELF.fetch(`${ORIGIN}/rooms/47`)).status).toBe(404)
+		const byName = await SELF.fetch(`${ORIGIN}/rooms?name=RecHolidayMarket`)
+		expect(await byName.json()).toEqual({})
+		expect(
+			(importRooms as Array<Record<string, unknown>>).some(
+				(r) => r.RoomId === 47 || r.Name === 'RecHolidayMarket'
+			)
+		).toBe(false)
 	})
 
 	it('GET /rooms?name= returns {} when nothing matches', async () => {
@@ -3661,47 +3621,92 @@ describe('rooms endpoints', () => {
 		}
 	})
 
-	it('RecHolidayMarket enters the authored snow save, Rec Center next door (v88 lane 3)', async () => {
-		// No holiday Rec Center scene exists in the 2026 build (91 .unity scenes,
-		// one reccenter.unity; zero holiday entries in the Addressables catalogs),
-		// so the market is the original WinterWonderland mechanism: an authored
-		// room save on the MakerRoom sandbox scene, RecCenter as second subroom.
-		const room = (await (await SELF.fetch(`${ORIGIN}/rooms/47`)).json()) as {
-			Name: string
-			Description: string
-			Tags: Array<{ Tag: string }>
-			SubRooms: Array<{
-				SubRoomId: number
-				Name: string
-				UnitySceneId: string
-				IsSandbox: boolean
-				CurrentSave: { DataBlob: string; DataBlobHash: string } | null
-			}>
-		}
-		expect(room.Name).toBe('RecHolidayMarket')
-		expect(room.Description).toContain('snow-covered ski lodge')
-		expect(room.Tags.map((t) => t.Tag)).toEqual(
-			expect.arrayContaining(['rro', 'winter', 'holiday', 'hangout'])
-		)
-		expect(room.SubRooms).toHaveLength(2)
-		const [market, recCenter] = room.SubRooms
-		expect(market).toMatchObject({
-			SubRoomId: 5200,
-			Name: 'HolidayMarket',
-			UnitySceneId: 'a75f7547-79eb-47c6-8986-6767abcb4f92',
-			IsSandbox: true,
+	it('migration 0034 deletes RecHolidayMarket and all its rows, idempotently', async () => {
+		// Seed room 47 the way migrations 0029-0033 left it, plus one row in
+		// every related table, then apply 0034 (twice) and check the sweep.
+		const room47 = JSON.stringify({
+			RoomId: 47,
+			Name: 'RecHolidayMarket',
+			CreatorAccountId: 1,
+			Accessibility: 1,
+			Roles: [{ AccountId: 21, Role: 30, LastChangedByAccountId: 1, InvitedRole: 0 }],
 		})
-		expect(market!.CurrentSave).toMatchObject({
-			DataBlob: '2026-09-20/d0ac68ad-6c4a-4783-a3b3-0965a84a03ca',
-			DataBlobHash: 'aU/uJ4Fod+qxOJH794lhCG/w6Gm3qTLdhY6sF2xYKBE=',
-		})
-		expect(recCenter).toMatchObject({
-			SubRoomId: 5201,
-			Name: 'RecCenter',
-			UnitySceneId: 'cbad71af-0831-44d8-b8ef-69edafa841f6',
-			IsSandbox: false,
-			CurrentSave: null,
-		})
+		await env.DB.batch([
+			env.DB.prepare('INSERT INTO room (data) VALUES (?1)').bind(room47),
+			env.DB.prepare(
+				"INSERT INTO subroom (sub_room_id, room_id, data) VALUES (5200, 47, '{\"SubRoomId\":5200,\"RoomId\":47}'), (5201, 47, '{\"SubRoomId\":5201,\"RoomId\":47}')"
+			),
+			env.DB.prepare("INSERT INTO subroom_save (sub_room_id, data) VALUES (5200, '{}')"),
+			env.DB.prepare(
+				"INSERT INTO subroom_permission (sub_room_id, permission, role, value) VALUES (5200, 'CAN_USE_MAKER_PEN', 30, 'True')"
+			),
+			env.DB.prepare(
+				"INSERT INTO room_tag (room_id, tag, type, is_primary_genre) VALUES (47, 'holiday', 0, 0)"
+			),
+			env.DB.prepare(
+				'INSERT INTO interaction (player_id, room_id, cheered, favorited) VALUES (42, 47, 1, 1)'
+			),
+			env.DB.prepare(
+				"INSERT INTO room_ban (room_id, banned_player_id, banned_by_account_id, created_at) VALUES (47, 42, 1, '2026-12-25')"
+			),
+			env.DB.prepare(
+				"INSERT INTO room_ban_history (room_id, banned_player_id, banned_by_account_id, created_at, status, ended_at) VALUES (47, 43, 1, '2026-12-24', 2, '2026-12-25')"
+			),
+			env.DB.prepare(
+				"INSERT INTO room_leaderboard (room_id, leaderboard_id, leaderboard_title) VALUES (47, 1, 'Holiday')"
+			),
+			env.DB.prepare('INSERT INTO room_instance (data) VALUES (?1)').bind(
+				JSON.stringify({ roomInstanceId: 470001, roomId: 47, subRoomId: 5200 })
+			),
+			env.DB.prepare('INSERT INTO presence (data) VALUES (?1)').bind(
+				JSON.stringify({
+					accountId: 42,
+					roomInstance: { roomInstanceId: 470001, roomId: 47, subRoomId: 5200 },
+					expiresAt: Math.floor(Date.now() / 1000) + 900,
+				})
+			),
+		])
+		const statements = deleteHolidayMarketSql
+			.replace(/^\s*--.*$/gm, '')
+			.split(/;\s*\n/)
+			.map((s) => s.trim())
+			.filter(Boolean)
+		const applyMigration = () =>
+			env.DB.batch(statements.map((s) => env.DB.prepare(s)))
+		await applyMigration()
+		await applyMigration() // idempotent re-run
+		const counts = await env.DB.prepare(
+			`SELECT
+				(SELECT COUNT(*) FROM room WHERE room_id = 47)
+				+ (SELECT COUNT(*) FROM subroom WHERE room_id = 47)
+				+ (SELECT COUNT(*) FROM subroom_save WHERE sub_room_id IN (5200, 5201))
+				+ (SELECT COUNT(*) FROM subroom_permission WHERE sub_room_id IN (5200, 5201))
+				+ (SELECT COUNT(*) FROM room_tag WHERE room_id = 47)
+				+ (SELECT COUNT(*) FROM interaction WHERE room_id = 47)
+				+ (SELECT COUNT(*) FROM room_ban WHERE room_id = 47)
+				+ (SELECT COUNT(*) FROM room_ban_history WHERE room_id = 47)
+				+ (SELECT COUNT(*) FROM room_leaderboard WHERE room_id = 47)
+				+ (SELECT COUNT(*) FROM room_instance WHERE room_id = 47)
+				+ (SELECT COUNT(*) FROM presence WHERE room_id = 47) AS n`
+		).first<{ n: number }>()
+		expect(counts?.n).toBe(0)
+		expect((await SELF.fetch(`${ORIGIN}/rooms/47`)).status).toBe(404)
+
+		// A different live room reusing id 47 must survive a re-run untouched.
+		await env.DB.batch([
+			env.DB.prepare('INSERT INTO room (data) VALUES (?1)').bind(
+				JSON.stringify({ RoomId: 47, Name: 'SomePlayerRoom', CreatorAccountId: 42 })
+			),
+			env.DB.prepare(
+				"INSERT INTO room_tag (room_id, tag, type, is_primary_genre) VALUES (47, 'hangout', 0, 1)"
+			),
+		])
+		await applyMigration()
+		const survivor = await env.DB.prepare(
+			`SELECT (SELECT COUNT(*) FROM room WHERE room_id = 47 AND name = 'SomePlayerRoom')
+			 + (SELECT COUNT(*) FROM room_tag WHERE room_id = 47) AS n`
+		).first<{ n: number }>()
+		expect(survivor?.n).toBe(2)
 	})
 
 	it('a real client room-save body stages, and publish_save makes it live', async () => {
