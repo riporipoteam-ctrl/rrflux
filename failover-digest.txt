@@ -1,0 +1,1 @@
+no [FAILOVER] lines in collected logs (plugin failover not proven / not in build)

@@ -1,0 +1,4 @@
+[setup] start play=false launch=false updated=true silent=false dir=D:\FluxRec
+[setup] install action=Update dir=D:\FluxRec
+[setup] branch existing complete 2026 client dir=D:\FluxRec
+[setup] existing install updated and verified

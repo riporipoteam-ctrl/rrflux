@@ -1,0 +1,265 @@
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.0.27f1 (9f66c1164388)
+RR Custom Player: Built from 'users/dkahler/texture-race-fix-1' branch; Version is '6000.0.27f1 (9f66c1164388) revision 10446529'; Build Type 'Release'
+[Subsystems] Discovering subsystems at path D:/FluxRec/RecRoom_Data/UnitySubsystems
+[Subsystems] No descriptors matched for  examples in UnitySubsystems/XRSDKOpenVR/UnitySubsystemsManifest.json.
+[Subsystems] 1 'inputs' descriptors matched in UnitySubsystems/XRSDKOpenVR/UnitySubsystemsManifest.json
+[Subsystems] 1 'displays' descriptors matched in UnitySubsystems/XRSDKOpenVR/UnitySubsystemsManifest.json
+[Subsystems] No descriptors matched for  meshings in UnitySubsystems/XRSDKOpenVR/UnitySubsystemsManifest.json.
+Forcing GfxDevice: Direct3D 11
+GfxDevice: creating device client; kGfxThreadingModeThreaded
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: Microsoft Basic Render Driver (ID=0x8c)
+    Vendor:   Microsoft
+    VRAM:     8189 MB
+FMOD failed to initialize any audio devices, running on emulated software output with no sound. Please check your audio drivers and/or hardware for malfunction.
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+XRGeneral Settings awakening...
+Dedicated video D3D11 device creation failed (error: 0x887a0004). This device is used specifically for video decoding, we will use software video decoding instead.
+<RI> Initializing input.
+New input system (experimental) initialized
+Using Windows.Gaming.Input
+XInput1_3.dll not found. Trying XInput9_1_0.dll instead...
+<RI> Input initialized.
+<RI> Initialized touch support.
+UnloadTime: 0.108600 ms
+Shader 'Particles/WaterSpray': fallback shader 'Particles/Alpha Blended' not found
+Env=prod, Flavor=Release, Commit=ac71d7fd3efa50f770de51e348391456ea30c681
+ObjectModel running with additional DOTS debug information.
+Porting stableID  to new prefs system
+RecRoomNativeInterface initialized
+[10:12:05] [0] [0.0000] [Log] [Unity] ShapeRenderingSys with Legacy Renderer
+The referenced script (Unknown) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '[DebugConsole]') is missing!
+The referenced script (Unknown) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+UnityEngine.Object:Instantiate(Object, Transform, Boolean)
+UnityEngine.Object:Instantiate(T, Transform, Boolean)
+UnityEngine.ResourceManagement.ResourceProviders.InstantiationParameters:Instantiate(TObject)
+UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider:ProvideInstance(ResourceManager, AsyncOperationHandle`1, InstantiationParameters)
+UnityEngine.ResourceManagement.InstanceOperation:Execute()
+UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+DelegateList`1:Invoke(T)
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+UnityEngine.ResourceManagement.AsyncOperations.ProviderOperation`1:ProviderCompleted(T, Boolean, Exception)
+UnityEngine.ResourceManagement.ResourceProviders.InternalOp:CompleteOperation()
+UnityEngine.AsyncOperation:InvokeCompletionEvent()
+UnityEngine.AssetBundleRequest:GetResult()
+UnityEngine.ResourceManagement.ResourceProviders.InternalOp:WaitForCompletionHandler()
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1:WaitForCompletion()
+UnityEngine.ResourceManagement.InstanceOperation:InvokeWaitForCompletion()
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1:WaitForCompletion()
+UnityEngine.ResourceManagement.ChainOperationTypelessDepedency`1:InvokeWaitForCompletion()
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1:WaitForCompletion()
+<InstantiateStartupObject>d__15:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(TStateMachine&)
+RecRoomGameRoot:SAWEPSJIDFE()
+
+[ line 297717640]
+
+The referenced script (RecRoom.Debugging.DebugCommandListOnFirstLoginInvoker) on this Behaviour is missing!
+UnityEngine.Object:Instantiate(Object, Transform, Boolean)
+UnityEngine.Object:Instantiate(T, Transform, Boolean)
+UnityEngine.ResourceManagement.ResourceProviders.InstantiationParameters:Instantiate(TObject)
+UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider:ProvideInstance(ResourceManager, AsyncOperationHandle`1, InstantiationParameters)
+UnityEngine.ResourceManagement.InstanceOperation:Execute()
+UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+DelegateList`1:Invoke(T)
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+UnityEngine.ResourceManagement.AsyncOperations.ProviderOperation`1:ProviderCompleted(T, Boolean, Exception)
+UnityEngine.ResourceManagement.ResourceProviders.InternalOp:CompleteOperation()
+UnityEngine.AsyncOperation:InvokeCompletionEvent()
+UnityEngine.AssetBundleRequest:GetResult()
+UnityEngine.ResourceManagement.ResourceProviders.InternalOp:WaitForCompletionHandler()
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1:WaitForCompletion()
+UnityEngine.ResourceManagement.InstanceOperation:InvokeWaitForCompletion()
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1:WaitForCompletion()
+UnityEngine.ResourceManagement.ChainOperationTypelessDepedency`1:InvokeWaitForCompletion()
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1:WaitForCompletion()
+<InstantiateStartupObject>d__15:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(TStateMachine&)
+RecRoomGameRoot:SAWEPSJIDFE()
+
+[ line 297718664]
+
+The referenced script on this Behaviour (Game Object '[DebugConsole]') is missing!
+UnityEngine.Object:Instantiate(Object, Transform, Boolean)
+UnityEngine.Object:Instantiate(T, Transform, Boolean)
+UnityEngine.ResourceManagement.ResourceProviders.InstantiationParameters:Instantiate(TObject)
+UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider:ProvideInstance(ResourceManager, AsyncOperationHandle`1, InstantiationParameters)
+UnityEngine.ResourceManagement.InstanceOperation:Execute()
+UnityEngine.ResourceManagement.AsyncOperations.<>c__DisplayClass60_0:<add_CompletedTypeless>b__0(AsyncOperationHandle`1)
+DelegateList`1:Invoke(T)
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationBase`1:Complete(TObject, Boolean, Exception, Boolean)
+UnityEngine.ResourceManagement.AsyncOperations.ProviderOperation`1:ProviderCompleted(T, Boolean, Exception)
+UnityEngine.ResourceManagement.ResourceProviders.InternalOp:CompleteOperation()
+UnityEngine.AsyncOperation:InvokeCompletionEvent()
+UnityEngine.AssetBundleRequest:GetResult()
+UnityEngine.ResourceManagement.ResourceProviders.InternalOp:WaitForCompletionHandler()
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1:WaitForCompletion()
+UnityEngine.ResourceManagement.InstanceOperation:InvokeWaitForCompletion()
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1:WaitForCompletion()
+UnityEngine.ResourceManagement.ChainOperationTypelessDepedency`1:InvokeWaitForCompletion()
+UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle`1:WaitForCompletion()
+<InstantiateStartupObject>d__15:MoveNext()
+System.Runtime.CompilerServices.AsyncTaskMethodBuilder:Start(TStateMachine&)
+RecRoomGameRoot:SAWEPSJIDFE()
+
+[ line 297718888]
+
+[10:12:06] [0] [1.0114] [Warning] [Unity | Warning] Your project uses a scriptable render pipeline. You can use Camera.stereoTargetEye only with the built-in renderer.
+[10:12:07] [1] [7.8497] [Log] [Default] Applied GAMEPAD Control Scheme: DEFAULT, Gamepad: 
+[10:12:07] [1] [8.0714] [Log] [Unity] RenderGraph is now disabled.
+[10:12:07] [1] [8.0770] [Log] [Unity] MCluster RenderPipeline Constructor(False)
+Unloading 5 Unused Serialized files (Serialized files now loaded: 141)
+UnloadTime: 4.518200 ms
+Unloading 8428 unused Assets to reduce memory usage. Loaded Objects now: 33657.
+Total: 68.066900 ms (FindLiveObjects: 2.429900 ms CreateObjectMapping: 1.839400 ms MarkObjects: 23.135100 ms  DeleteObjects: 40.660800 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 140)
+Unloading 0 unused Assets to reduce memory usage. Loaded Objects now: 33825.
+Total: 29.426100 ms (FindLiveObjects: 2.973800 ms CreateObjectMapping: 1.329500 ms MarkObjects: 25.065000 ms  DeleteObjects: 0.055900 ms)
+
+Unloading 4 Unused Serialized files (Serialized files now loaded: 140)
+UnloadTime: 0.183300 ms
+Unloading 6 unused Assets to reduce memory usage. Loaded Objects now: 43323.
+Total: 31.065300 ms (FindLiveObjects: 4.364600 ms CreateObjectMapping: 2.340900 ms MarkObjects: 24.096100 ms  DeleteObjects: 0.261800 ms)
+
+[10:12:08] [5] [8.7391] [Warning] [Unity | Warning] Your project uses a scriptable render pipeline. You can use Camera.stereoTargetEye only with the built-in renderer.
+[10:12:08] [6] [9.2756] [Log] [Unity] useNewLightBinning = No
+[10:12:09] [8] [9.8168] [Log] [Default] Enabled log paths:
+[10:12:09] [8] [9.8170] [Log] [Default] GLOBAL_ENABLE,
+Network.TachyonClient,
+Network.DissonanceLogs,
+Logic.CV2.CircuitsV2Lifecycle,
+Audio,
+Platform,
+Platform.Bootsequence,
+Economy.Player.AvatarItemEffectManager,
+Economy.Player.RoomAvatarItemEffectManager,
+[10:12:09] [8] [9.8171] [Log] [Default] Expanded logs:
+[10:12:09] [8] [9.8174] [Log] [Default] - 
+- Network.TachyonClient
+- Network.DissonanceLogs
+- 
+- Audio
+- Platform
+- 
+- Economy.Player.AvatarItemEffectManager
+- Economy.Player.RoomAvatarItemEffectManager
+- 
+[10:12:09] [8] [9.8175] [Log] [Default] Validation:
+[10:12:09] [8] [9.8176] [Log] [Unity] [] LOG IS ENABLED
+[10:12:09] [8] [9.8177] [Log] [Unity] [Network.TachyonClient] LOG IS ENABLED
+[10:12:09] [8] [9.8178] [Log] [Unity] [Network.DissonanceLogs] LOG IS ENABLED
+[10:12:09] [8] [9.8179] [Log] [Unity] [] LOG IS ENABLED
+[10:12:09] [8] [9.8180] [Log] [Unity] [Audio] LOG IS ENABLED
+[10:12:09] [8] [9.8181] [Log] [Unity] [Platform] LOG IS ENABLED
+[10:12:09] [8] [9.8182] [Log] [Unity] [] LOG IS ENABLED
+[10:12:09] [8] [9.8183] [Log] [Unity] [Economy.Player.AvatarItemEffectManager] LOG IS ENABLED
+[10:12:09] [8] [9.8184] [Log] [Unity] [Economy.Player.RoomAvatarItemEffectManager] LOG IS ENABLED
+[10:12:09] [8] [9.8185] [Log] [Unity] [] LOG IS ENABLED
+[10:12:09] [8] [9.8185] [Log] [Default] You should see 10 log lines of 'LOG IS ENABLED' for the various logs
+[10:12:09] [10] [10.0082] [Log] [Default] Applied GAMEPAD Control Scheme: DEFAULT, Gamepad: 
+[10:12:09] [11] [10.1695] [Log] [Default] Applied KEYBOARD_MOUSE Control Scheme: DEFAULT, Gamepad: NONE
+[10:12:11] [22] [11.9180] [Error] [Unity | Error] [Platform.BootSequence] Login Error Password Required
+[10:12:11] [22] [11.9344] [Error] [Unity | Error] [Platform.BootSequence] Auto Login for RecRoom failed
+RecNetUserFriendlyException::Password required.  Please resubmit your password.
+  at BootSequence+TIFHMBHOZCV.HVQCCSJLKST (RecNet.CWPHFEIEZNE a, System.Threading.CancellationToken b) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start[TStateMachine] (TStateMachine& stateMachine) [0x00000] in <00000000000000000000000000000000>:0 
+  at BootSequence+TIFHMBHOZCV.HVQCCSJLKST (RecNet.CWPHFEIEZNE a, System.Threading.CancellationToken b) [0x00000] in <00000000000000000000000000000000>:0 
+  at BootSequence+TIFHMBHOZCV.WTDXYWTHJPV (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation.Run (System.Threading.Tasks.Task ignored, System.Boolean canInlineContinuationTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at BootSequence+TIFHMBHOZCV.UBCTNFIKOWA (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation.Run (System.Threading.Tasks.Task ignored, System.Boolean canInlineContinuationTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at RecNet.Login.BKVSDRXJDIU (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation.Run (System.Threading.Tasks.Task ignored, System.Boolean canInlineContinuationTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at RecNet.Login.MBRLIEBEODT (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation.Run (System.Threading.Tasks.Task ignored, System.Boolean canInlineContinuationTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at RecRoom.Async.UVYHELVLCUI+LazyInitCallbackList`1+CallbackEntry[T].Invoke (T payload) [0x00000] in <00000000000000000000000000000000>:0 
+  at RecRoom.Async.UVYHELVLCUI+LazyInitCallbackList`1[T].Invoke (T value) [0x00000] in <00000000000000000000000000000000>:0 
+  at RecRoom.Async.CWUHNXNCXSC`1[a].Complete (a payload) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.ContinuationTaskFromResultTask`1[TAntecedentResult].InnerInvoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.Execute () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.ExecuteWithThreadLocal (System.Threading.Tasks.Task& currentTaskSlot) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.ExecuteEntry (System.Boolean bPreventDoubleExecution) [0x00000] in <00000000000000000000000000000000>:0 
+  at Unity.WebRTC.ExecutableUnitySynchronizationContext+WorkRequest.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at UnityEngine.UnitySynchronizationContext.Exec () [0x00000] in <00000000000000000000000000000000>:0 
+--- End of stack trace from previous location where exception was thrown ---
+
+  at BootSequence+TIFHMBHOZCV.WTDXYWTHJPV (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation.Run (System.Threading.Tasks.Task ignored, System.Boolean canInlineContinuationTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at BootSequence+TIFHMBHOZCV.UBCTNFIKOWA (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation.Run (System.Threading.Tasks.Task ignored, System.Boolean canInlineContinuationTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at RecNet.Login.BKVSDRXJDIU (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation.Run (System.Threading.Tasks.Task ignored, System.Boolean canInlineContinuationTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[TResult].SetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at RecNet.Login.MBRLIEBEODT (System.Threading.CancellationToken a) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Runtime.CompilerServices.AsyncMethodBuilderCore+MoveNextRunner.Run () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.AwaitTaskContinuation.RunCallback (System.Threading.ContextCallback callback, System.Object state, System.Threading.Tasks.Task& currentTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.SynchronizationContextAwaitTaskContinuation.Run (System.Threading.Tasks.Task ignored, System.Boolean canInlineContinuationTask) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.FinishContinuations () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.TaskCompletionSource`1[TResult].TrySetResult (TResult result) [0x00000] in <00000000000000000000000000000000>:0 
+  at RecRoom.Async.UVYHELVLCUI+LazyInitCallbackList`1+CallbackEntry[T].Invoke (T payload) [0x00000] in <00000000000000000000000000000000>:0 
+  at RecRoom.Async.UVYHELVLCUI+LazyInitCallbackList`1[T].Invoke (T value) [0x00000] in <00000000000000000000000000000000>:0 
+  at RecRoom.Async.CWUHNXNCXSC`1[a].Complete (a payload) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.ContinuationTaskFromResultTask`1[TAntecedentResult].InnerInvoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.Execute () [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.ExecutionContext.RunInternal (System.Threading.ExecutionContext executionContext, System.Threading.ContextCallback callback, System.Object state, System.Boolean preserveSyncCtx) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.ExecuteWithThreadLocal (System.Threading.Tasks.Task& currentTaskSlot) [0x00000] in <00000000000000000000000000000000>:0 
+  at System.Threading.Tasks.Task.ExecuteEntry (System.Boolean bPreventDoubleExecution) [0x00000] in <00000000000000000000000000000000>:0 
+  at Unity.WebRTC.ExecutableUnitySynchronizationContext+WorkRequest.Invoke () [0x00000] in <00000000000000000000000000000000>:0 
+  at UnityEngine.UnitySynchronizationContext.Exec () [0x00000] in <00000000000000000000000000000000>:0 
