@@ -529,6 +529,29 @@ function roomsDTO(rows) {
     .all(...rows.map(r => r.id)).map(r => [r.room_id, r.n]));
   return rows.map(r => roomDTO(r, counts.get(r.id) || 0));
 }
+// Detail form mirrors the Cloudflare rooms worker: stored Roles come from
+// the replicated full room JSON (room_blob) when present, and an
+// authenticated requester the room does not name gets their own entry at
+// Role.None (0, grants nothing), response-only. The 2026 client does a
+// Single/First lookup of its own Roles entry when entering a room
+// (Android onboarding stalls without it); existing entries are never
+// duplicated or downgraded, anonymous reads gain no entry.
+function roomDetailDTO(r, requesterId) {
+  let roles = [];
+  try {
+    const row = db.prepare('SELECT data FROM room_blob WHERE room_id=?').get(r.id);
+    const stored = row ? JSON.parse(row.data)?.Roles : null;
+    if (Array.isArray(stored))
+      roles = stored.filter(x => x && Number.isInteger(x.AccountId) && Number.isInteger(x.Role))
+        .map(x => ({ AccountId: x.AccountId, Role: x.Role,
+          LastChangedByAccountId: x.LastChangedByAccountId ?? null,
+          InvitedRole: Number.isInteger(x.InvitedRole) ? x.InvitedRole : 0 }));
+  } catch { /* malformed blob: no stored roles */ }
+  if (requesterId !== null && !roles.some(x => x.AccountId === requesterId))
+    roles = [...roles, { AccountId: requesterId, Role: 0,
+      LastChangedByAccountId: null, InvitedRole: 0 }];
+  return { ...roomDTO(r), Roles: roles };
+}
 const announcementDTO = r => ({ AnnouncementId: r.announcement_id > 2_147_483_647
     ? 100_000_000 + (Math.abs(r.announcement_id) % 1_900_000_000) : r.announcement_id,
   AnnouncementType: 1, Title: r.title, Body: r.body, CreatedAt: r.created_at,
@@ -1449,6 +1472,22 @@ const server = http.createServer(async (req, res) => {
 
     // ---- rooms ----
     if (p === '/rooms' && m === 'GET') {
+      // Detail form the game client uses (GET /rooms?id= / ?name=), same
+      // shape and Roles rules as GET /rooms/:id below; bare /rooms and
+      // ?q= stay the list form.
+      const detailId = u.searchParams.get('id'), detailName = u.searchParams.get('name');
+      if (detailId !== null || detailName !== null) {
+        const r = detailId !== null
+          ? db.prepare('SELECT * FROM rooms WHERE id=?').get(+detailId)
+          : db.prepare('SELECT * FROM rooms WHERE name=?').get(detailName);
+        const requesterId = authedId(req, u);
+        if (!r || (r.accessibility === 0 && requesterId !== r.creator_id))
+          return json(res, 404, { success: false, error: 'no such room' });
+        const dto = roomDetailDTO(r, requesterId);
+        return json(res, 200, { room: dto, ...dto,
+          playersOnline: onlineIds().filter(id => presence.get(id)?.room === r.name).length },
+          requesterId !== null ? { 'cache-control': NO_STORE } : {});
+      }
       const q = (u.searchParams.get('q') || '').trim();
       const rows = q
         ? db.prepare('SELECT * FROM rooms WHERE accessibility=1 AND name LIKE ? ORDER BY visits DESC LIMIT 100').all(`%${q}%`)
@@ -1509,11 +1548,13 @@ const server = http.createServer(async (req, res) => {
     }
     if ((mm2 = /^\/rooms\/(\d+)$/.exec(p)) && m === 'GET') {
       const r = db.prepare('SELECT * FROM rooms WHERE id=?').get(+mm2[1]);
-      if (!r || (r.accessibility === 0 && authedId(req, u) !== r.creator_id))
+      const requesterId = authedId(req, u);
+      if (!r || (r.accessibility === 0 && requesterId !== r.creator_id))
         return json(res, 404, { success: false, error: 'no such room' });
-      const dto = roomDTO(r);
+      const dto = roomDetailDTO(r, requesterId);
       return json(res, 200, { room: dto, ...dto,
-        playersOnline: onlineIds().filter(id => presence.get(id)?.room === r.name).length });
+        playersOnline: onlineIds().filter(id => presence.get(id)?.room === r.name).length },
+        requesterId !== null ? { 'cache-control': NO_STORE } : {});
     }
 
     // ---- chat (REST; live fan-out over /chat/ws) ----

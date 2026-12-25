@@ -124,6 +124,22 @@ test('rooms: create, list, get, mine, favorite', async () => {
   assert.equal(cr.body.success, true); roomId = cr.body.room.RoomId;
   const list = await call('/rooms'); assert.ok(list.body.rooms.some(r => r.RoomId === roomId));
   assert.equal((await call(`/rooms/${roomId}`)).body.Name, 'My Room');
+  // Detail Roles parity with the Cloudflare rooms worker: an authed
+  // requester the room does not name gets their own Role.None entry
+  // (2026 client Single/First lookup), anon gets none, and the
+  // ?id=/?name= detail forms behave the same as /rooms/:id.
+  const anonDetail = await call(`/rooms/${roomId}`);
+  assert.deepEqual(anonDetail.body.Roles, []);
+  const authedDetail = await fetch(`${BASE}/rooms/${roomId}`, { headers: auth() });
+  assert.equal(authedDetail.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual((await authedDetail.json()).Roles,
+    [{ AccountId: accountId, Role: 0, LastChangedByAccountId: null, InvitedRole: 0 }]);
+  for (const form of [`/rooms?id=${roomId}`, '/rooms?name=My%20Room']) {
+    const d = await call(form, { headers: auth() });
+    assert.equal(d.body.RoomId, roomId);
+    assert.equal(d.body.Roles.filter(x => x.AccountId === accountId).length, 1);
+  }
+  assert.equal((await call('/rooms?id=999999', { headers: auth() })).status, 404);
   const mine = await call('/fluxsocial/rooms', { headers: auth() });
   assert.equal(mine.body.rooms.length, 1);
   const fav = await call(`/rooms/${roomId}/interactionby/me/favorite`, { method: 'POST', headers: auth(), body: '{}' });
