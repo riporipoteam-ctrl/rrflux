@@ -1,0 +1,60 @@
+name: Upload Android APK to Gofile
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag containing the APK
+        required: true
+        default: flux-rec-android-v1.1.90
+        type: string
+      asset_name:
+        description: Release asset to upload
+        required: true
+        default: FluxRec-Android.apk
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      ASSET_NAME: ${{ inputs.asset_name }}
+    steps:
+      - name: Download APK from GitHub release
+        run: |
+          set -euo pipefail
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET_NAME" --dir .
+          ls -lh "$ASSET_NAME"
+          sha256sum "$ASSET_NAME"
+
+      - name: Upload APK to Gofile via API
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --max-time 3300 \
+            -F "file=@$ASSET_NAME" \
+            https://upload.gofile.io/uploadfile \
+            -o gofile-response.json
+          guest_token="$(jq -r '.data.guestToken // empty' gofile-response.json)"
+          if [ -n "$guest_token" ]; then echo "::add-mask::$guest_token"; fi
+          status="$(jq -r '.status // empty' gofile-response.json)"
+          link="$(jq -r '.data.downloadPage // empty' gofile-response.json)"
+          echo "Gofile status: $status"
+          if [ "$status" != "ok" ] || [ -z "$link" ]; then
+            jq 'del(.data.guestToken)' gofile-response.json
+            echo "Gofile upload did not return a download page" >&2
+            exit 1
+          fi
+          echo "GOFILE_DOWNLOAD_LINK=$link"
+          {
+            echo "## Gofile upload"
+            echo ""
+            echo "- Release: \`$RELEASE_TAG\`"
+            echo "- Asset: \`$ASSET_NAME\`"
+            echo "- Download link: $link"
+          } >> "$GITHUB_STEP_SUMMARY"
