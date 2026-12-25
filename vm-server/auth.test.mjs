@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import crypto from 'node:crypto';
+import http from 'node:http';
 
 const PORT = 18791, BASE = `http://127.0.0.1:${PORT}`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'flux-vm-auth-test-'));
@@ -29,8 +30,19 @@ const dbPath = path.join(tmp, 't.db');
   db.prepare('INSERT INTO account_blob VALUES(?,?,?)').run(7, JSON.stringify({
     isDeveloper: true, isModerator: false, canScreenshare: false,
     hasPlus: true, platform: 1, platformId: 'meta-123' }), null);
+  db.prepare('INSERT INTO accounts(id,username,display_name,email,pass_hash,created_at) VALUES(?,?,?,?,?,?)')
+    .run(8, 'CfOnlyUser', 'CF Only', 'cfonly@example.com', '!replicated-no-login', Date.now());
   db.close();
 }
+// Stub CF auth: only CfOnlyUser/cfpassword1 verifies.
+const cfStub = http.createServer((req, res) => {
+  let d = ''; req.on('data', c => d += c); req.on('end', () => {
+    const b = new URLSearchParams(d);
+    const ok = b.get('username') === 'CfOnlyUser' && b.get('password') === 'cfpassword1';
+    res.writeHead(ok ? 200 : 400, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(ok ? { access_token: 'cf-token' } : { error: 'invalid_grant' }));
+  });
+});
 
 let proc;
 const form = (body, ip) => fetch(BASE + '/connect/token', { method: 'POST',
@@ -41,15 +53,17 @@ const form = (body, ip) => fetch(BASE + '/connect/token', { method: 'POST',
 const claims = token => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
 
 before(async () => {
+  await new Promise(r => cfStub.listen(18792, '127.0.0.1', r));
   proc = spawn(process.execPath, [new URL('./server.mjs', import.meta.url).pathname], {
     env: { ...process.env, PORT, DB_PATH: dbPath, TRUST_PROXY: '1',
-      SEED_PATH: path.join(tmp, 'no-seed.json'), JWT_SECRET: 'test-jwt-secret' },
+      SEED_PATH: path.join(tmp, 'no-seed.json'), JWT_SECRET: 'test-jwt-secret',
+      CF_AUTH_BASE: 'http://127.0.0.1:18792' },
     stdio: ['ignore', 'pipe', 'pipe'] });
   for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE + '/health')).ok) return; } catch {}
     await new Promise(r => setTimeout(r, 100)); }
   throw new Error('server did not start');
 });
-after(() => { proc?.kill(); fs.rmSync(tmp, { recursive: true, force: true }); });
+after(() => { proc?.kill(); cfStub.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
 test('password grant by account_id: PBKDF2 seeded login, CF response + claims', async () => {
   const r = await form({ grant_type: 'password', account_id: '7', password: 'hunter2pw', ver: '2026test' });
@@ -140,4 +154,15 @@ test('cached_login refused without platform proof; unknown grant falls back to p
   const cached = await form({ grant_type: 'cached_login', account_id: '7', platform: '1', platform_id: 'meta-123' });
   assert.equal(cached.status, 400); assert.equal(cached.body.error, 'invalid_grant');
   assert.equal((await form({ grant_type: 'nonsense', account_id: '7', password: 'hunter2pw' })).status, 200);
+});
+
+test('lane D: sentinel-hash account verifies via CF auth once, then locally', async () => {
+  assert.equal((await form({ grant_type: 'password', username: 'CfOnlyUser', password: 'wrongpw1' })).status, 400);
+  const ok = await form({ grant_type: 'password', username: 'CfOnlyUser', password: 'cfpassword1' });
+  assert.equal(ok.status, 200);
+  assert.equal(claims(ok.body.access_token).sub, '8');
+  // Hash planted: kill the CF stub, login must still work locally.
+  await new Promise(r => cfStub.close(r));
+  assert.equal((await form({ grant_type: 'password', username: 'CfOnlyUser', password: 'cfpassword1' })).status, 200);
+  assert.equal((await form({ grant_type: 'password', username: 'CfOnlyUser', password: 'wrongpw1' })).status, 400);
 });

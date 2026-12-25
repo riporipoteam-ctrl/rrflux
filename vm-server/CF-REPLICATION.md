@@ -30,12 +30,32 @@ dependency order, skipping rows whose last writer was the peer.
 **Relay implemented**: `vm-server/replication-relay.mjs` (+ tests) syncs
 both directions, acks only settled statuses, retries deferred/conflict,
 dead-letters after `REPL_RELAY_MAX_ATTEMPTS` without acking/dropping.
-**Still not live / gaps**: nothing deployed and `REPL_TOKEN` unset in
-prod (endpoints answer 503, no triggers installed) until the env plan
-below is executed; live `settings` writes do not enqueue (KV-only
-writers: playersettings/chat/api — backfill snapshots current settings,
-live changes after that do not replicate until those workers get a D1
-binding + enqueue); credential sync remains undecided (below).
+**Lane D zero-loss fix (2026-12-25)**: root cause of CMO missing room
+47 + every post-seed account found — enqueue triggers/backfill/
+existence checks referenced tables `accounts`/`rooms`, but prod
+renamed them to `account`/`room` (auth/rooms migration 0005), so
+account+room writes never enqueued and backfill silently skipped
+both. Fixed to singular names everywhere (+ migration 0033 drops
+stale triggers for lazy reinstall), room payloads now carry
+sceneLocation/dataBlob(maxCapacity/subRooms from `subroom` (blob
+KEYS, never bytes) with subroom triggers re-emitting the parent
+room, VM apply preserves the peer numeric id when free (room 47
+stays 47) and lands scene+subrooms, live settings enqueue from
+playersettings (D1 binding, awaited, 503 on enqueue failure) and
+from the VM `/playersettings` route (was missing entirely), health
+now requires `outboundProven` (relay auto-probes one harmless
+`__repl_probe` settings event), sentinel-hash logins verify once
+against CF auth (`CF_AUTH_BASE`) and plant a local scrypt hash,
+econ purchases attempted during a CF outage queue an intent row
+(never auto-replayed: buyItem has no idempotency key), and the
+plugin rewrites FUTURE requests to CMO after 3 consecutive CF
+5xx/no-response mid-session (never replays the failed request).
+**Remaining gaps**: photo bytes/friend graph/bans/notify hub/club+
+event matchmake still CF-only; SignalR push stays CF mid-session;
+sentinel accounts that never log in while CF is up still cannot log
+in during a CF outage (encrypted credential channel below is the
+designed closure, not yet built); CMO env must set `CF_ECON_BASE` +
+`CF_AUTH_BASE` (verify via `/health` `takeover` booleans).
 
 ## Why
 
@@ -275,9 +295,18 @@ needs the source tables + `announcement.target_account_ids` to exist
 
 ## Known limitations / decisions still needed
 
-1. **Credentials don't replicate** (by design, above). Login remains
-   origin-bound until decided otherwise. This is the main user-visible
-   gap.
+1. **Credentials don't replicate** (by design, above). Mitigated
+   Lane D: sentinel-hash login verifies once against CF auth
+   (`CF_AUTH_BASE`) and plants a local scrypt hash, so post-seed CF
+   signups can log in on CMO and keep logging in through a later CF
+   outage. Residual gap: a sentinel account that never logs in
+   while CF is up is locked out during an outage. Designed closure
+   (not built): dedicated encrypted credential channel — AES-256-GCM
+   ciphertext of the hash under a separate `CRED_SYNC_KEY` secret on
+   both hosts, enqueued only by auth/VM signup+password-change code
+   (never triggers, never plaintext hash in outbox/logs), applied
+   only onto sentinel hashes, plus shadow-account adoption on CF
+   for VM-origin signups. Needs explicit security sign-off.
 2. **Announcement ids** are timestamp-derived int32s on both sides;
    simultaneous creates could collide into one entity and LWW would keep
    one. Fix by namespacing id ranges per origin if announcements ever

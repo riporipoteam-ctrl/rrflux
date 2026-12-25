@@ -136,7 +136,25 @@ export function createRelay({
     return { sent, acked, retryable, dead };
   }
 
+  // Outbound proof: if the VM has never delivered an event, enqueue
+  // one harmless probe (settings __repl_probe on a cf-origin account)
+  // so outboundProven becomes true on evidence, not assumption.
+  // Once per relay process; a 409 (no cf-origin account yet) retries
+  // next process start, never in a loop.
+  let probeAttempted = false;
+  async function maybeProbe() {
+    if (probeAttempted) return;
+    probeAttempted = true;
+    try {
+      const vm = await call(bases.vm, '/replication/status');
+      if (vm.outboundProven || vm.outboxPending > 0) return;
+      const r = await call(bases.vm, '/replication/probe', { method: 'POST', body: '{}' });
+      log(`relay outbound probe enqueued ${r.enqueued ?? ''}`);
+    } catch (err) { log(`relay outbound probe skipped: ${err.message}`); }
+  }
+
   async function syncOnce() {
+    await maybeProbe();
     // Each direction is attempted independently: one peer being down
     // or quota-exhausted must not block the other direction, and must
     // never block the heartbeat — the VM needs the failure detail to

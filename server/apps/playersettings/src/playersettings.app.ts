@@ -168,6 +168,76 @@ async function syncHubAndRefresh(
 	}
 }
 
+/**
+ * Lane D zero-loss: live settings writes enqueue a replication event
+ * per changed key into the shared D1 outbox (same schema/origin/lamport
+ * as api replication-db.ts), awaited — a failed enqueue answers 503 so
+ * the client retries the idempotent PUT instead of the change silently
+ * never reaching CMO. Skipped only when replication was never
+ * bootstrapped (no outbox table) or no DB binding (tests).
+ */
+let outboxKnown: boolean | null = null
+async function enqueueSettingsReplication(
+	c: Context<App>,
+	id: number,
+	entries: Array<{ key: string; value: string | null }>
+): Promise<void> {
+	const db = c.env.DB
+	if (!db || entries.length === 0 || id <= 1) return
+	if (outboxKnown === null) {
+		const row = await db
+			.prepare(`SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'outbox'`)
+			.first<{ ok: number }>()
+			.catch(() => null)
+		outboxKnown = row !== null
+	}
+	if (!outboxKnown) return
+	const originRow = await db
+		.prepare(`SELECT value FROM replication_state WHERE key = 'origin'`)
+		.first<{ value: string }>()
+		.catch(() => null)
+	const origin = originRow?.value || 'cf'
+	for (const { key, value } of entries) {
+		if (!key || key.length > 128) continue
+		const entityId = `${origin}:${id}|${key}`
+		const payload = JSON.stringify({
+			accountReplicationId: `${origin}:${id}`,
+			key,
+			value,
+		})
+		const lamport = await db
+			.prepare(
+				`INSERT INTO replication_state VALUES ('lamport', '1')
+				 ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)
+				 RETURNING CAST(value AS INTEGER) AS version`
+			)
+			.first<{ version: number }>()
+		const version = lamport!.version
+		await db.batch([
+			db
+				.prepare(
+					`INSERT INTO outbox(entity, entity_id, op, payload, version, origin,
+					 idempotency_key, created_at) VALUES ('settings', ?1, 'set', ?2, ?3, ?4, ?5, ?6)`
+				)
+				.bind(
+					entityId,
+					payload,
+					version,
+					origin,
+					`${origin}:settings:${entityId}:${version}`,
+					Date.now()
+				),
+			db
+				.prepare(
+					`INSERT INTO entity_versions VALUES ('settings', ?1, ?2, ?3, 0, ?4)
+					 ON CONFLICT(entity, entity_id) DO UPDATE SET version = excluded.version,
+					 origin = excluded.origin, deleted = 0, updated_at = excluded.updated_at`
+				)
+				.bind(entityId, version, origin, Date.now()),
+		])
+	}
+}
+
 function scheduleBackground(c: Context<App>, task: Promise<void>): void {
 	try {
 		c.executionCtx.waitUntil(task)
@@ -395,6 +465,11 @@ const app = new Hono<App>()
 			for (const { key, value } of incoming) merged[key] = value
 
 			await writeSettings(c, id, merged)
+			try {
+				await enqueueSettingsReplication(c, id, incoming)
+			} catch {
+				return c.body('settings saved; replication enqueue failed, retry', 503)
+			}
 			return c.body(null, 200)
 		}
 	)
@@ -447,6 +522,15 @@ const app = new Hono<App>()
 			}
 			if (removed) {
 				await writeSettings(c, id, remaining)
+				try {
+					await enqueueSettingsReplication(
+						c,
+						id,
+						keys.map((key) => ({ key, value: null }))
+					)
+				} catch {
+					return c.body('settings saved; replication enqueue failed, retry', 503)
+				}
 				await pushSettingsRefresh(c, id)
 			}
 

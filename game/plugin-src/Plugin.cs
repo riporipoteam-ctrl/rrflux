@@ -31,6 +31,8 @@ public class Plugin : BasePlugin
     public static ConfigEntry<string> AppIdVoice { get; private set; }
     public static ConfigEntry<string> AppIdChat { get; private set; }
     public static ConfigEntry<string> ServerHostname { get; private set; }
+    public static ConfigEntry<bool> MidSessionFailover { get; private set; }
+    public static ConfigEntry<string> FailoverHost { get; private set; }
     public static ConfigEntry<string> FluxTheme { get; private set; }
     public static ConfigEntry<bool> EnableAdvancedSettings { get; private set; }
     public static ConfigEntry<string> PhotonHostname { get; private set; }
@@ -82,6 +84,8 @@ public class Plugin : BasePlugin
         PhotonHostname = Config.Bind("Advanced", "Photon NameServer", "", "Custom Photon NameServer");
         PhotonPort = Config.Bind("Advanced", "Photon NameServer Port", 0, "Custom Photon NameServer Port (if 0, it will be default)");
         ServerHostname = Config.Bind("Server", "RecNet NameServer Host", "https://ns.ripo-ripoteam.workers.dev", "Host for the RecNet NameServer.");
+        MidSessionFailover = Config.Bind("Server", "Mid-Session CMO Failover", true, "If Cloudflare answers 5xx / stops answering mid-session (daily limit), silently point FUTURE game requests at the CMO host so play continues in the dorm without a relaunch. Failed requests are never replayed (no double purchase/matchmake/chat); only new requests move. Set false to stay on Cloudflare no matter what.");
+        FailoverHost = Config.Bind("Server", "Failover Host", "vm-server.madebycmo.com", "CMO host used by mid-session failover. Must serve the full game API on one origin.");
         Debug = Config.Bind("Advanced", "Debug", false, "Show debug logs (HTTP tracing, etc. WARNING: will include sensitive information such as passwords and auth tokens in the logs, be careful when sharing them!)");
         SimulateDUIDMismatch = Config.Bind("Advanced", "Simulate DUID Mismatch", false, "Force CheckForDUIDMismatch to return TRUE (fakes the comparison only). Reproduces the hang path but does not corrupt any stored value. Leave false for normal play.");
         SuppressDUIDMismatch = Config.Bind("Advanced", "Suppress DUID Mismatch", true, "Force CheckForDUIDMismatch to return FALSE (the workaround fix, ON by default): the client never migrates and never takes the Create Account hang path. No-op on healthy machines (the real check returns false anyway); on mismatched machines it skips the hang. Set false only to observe the real mismatch behavior for debugging.");

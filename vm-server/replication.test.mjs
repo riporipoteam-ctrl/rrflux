@@ -348,7 +348,8 @@ test('unit: health stale/disabled/lagging + pending refs remapped on adoption', 
   assert.equal(db.prepare('SELECT pass_hash FROM accounts WHERE id=42').get().pass_hash, 'unit-hash');
 
   s = repl.status();
-  assert.equal(s.state, 'lagging', 'applied but outbox not drained');
+  assert.equal(s.state, 'unproven', 'applied but outbound never delivered');
+  assert.ok(s.reasons.includes('outbound_unproven'));
   repl.ackOutbox(pending.map(e => e.id));
   s = repl.status();
   assert.equal(s.healthy, true); assert.equal(s.outboundProven, true);
@@ -382,6 +383,62 @@ test('unit: health stale/disabled/lagging + pending refs remapped on adoption', 
   assert.equal(s2.healthy, false); assert.equal(s2.state, 'disabled');
   assert.ok(s2.reasons.includes('replication_disabled_no_token'));
   db2.close();
+});
+
+test('lane D: room 47 lands with id, scene and subrooms; settings + probe + econ queue', async () => {
+  const [r] = await apply([ev('room', 'cf:47', 'upsert', 950, {
+    name: 'RecHolidayMarket', description: 'snow market', creatorReplicationId: null,
+    accessibility: 1, imageName: 'RecHolidayMarket.jpg', maxCapacity: 12,
+    sceneLocation: 'a75f7547-79eb-47c6-8986-6767abcb4f92',
+    dataBlob: '2026-09-20/7ee6e468-4a4e-42e9-b592-98e1357c128c',
+    subRooms: [
+      { subRoomId: 5200, name: 'HolidayMarket', unitySceneId: 'a75f7547-79eb-47c6-8986-6767abcb4f92',
+        dataBlob: '2026-09-20/d0ac68ad-6c4a-4783-a3b3-0965a84a03ca', maxPlayers: 12, accessibility: 1 },
+      { subRoomId: 5201, name: 'RecCenter', unitySceneId: 'cbad71af-0831-44d8-b8ef-69edafa841f6',
+        dataBlob: '', maxPlayers: 12, accessibility: 1 }],
+    createdAt: 1766000000000 })]);
+  assert.equal(r.status, 'applied');
+  const room = await call('/rooms/47');
+  assert.equal(room.status, 200);
+  assert.equal(room.body.Name, 'RecHolidayMarket');
+  assert.equal(room.body.ImageName, 'RecHolidayMarket.jpg');
+  const check = new DatabaseSync(DB, { readOnly: true });
+  const row = check.prepare('SELECT scene_location, data_blob, max_capacity FROM rooms WHERE id=47').get();
+  assert.equal(row.scene_location, 'a75f7547-79eb-47c6-8986-6767abcb4f92');
+  assert.equal(row.max_capacity, 12);
+  const blob = JSON.parse(check.prepare('SELECT data FROM room_blob WHERE room_id=47').get().data);
+  assert.equal(blob.SubRooms.length, 2);
+  assert.equal(blob.SubRooms[0].CurrentSave.DataBlob, '2026-09-20/d0ac68ad-6c4a-4783-a3b3-0965a84a03ca');
+  check.close();
+  const h = await call('/health');
+  assert.equal(h.body.takeover.room47Present, true);
+  assert.equal(h.body.takeover.econProxyConfigured, false);
+
+  // playersettings parity: PUT enqueues, GET reads back, DELETE tombstones
+  const put = await fetch(BASE + '/playersettings', { method: 'PUT', headers: auth(),
+    body: new URLSearchParams({ key: 'LaneDKey', value: 'on' }) });
+  assert.equal(put.status, 200);
+  const got = await call('/playersettings', { headers: auth() });
+  assert.ok(got.body.some(e => e.Key === 'LaneDKey' && e.Value === 'on'));
+  let events = await outbox();
+  assert.ok(events.some(e => e.entity === 'settings' && e.payload.key === 'LaneDKey' && e.payload.value === 'on'));
+  const del = await fetch(BASE + '/playersettings', { method: 'DELETE', headers: auth(),
+    body: new URLSearchParams({ key: 'LaneDKey' }) });
+  assert.equal(del.status, 200);
+  events = await outbox();
+  assert.ok(events.some(e => e.entity === 'settings' && e.payload.key === 'LaneDKey' && e.payload.value === null));
+
+  // outbound probe enqueues a harmless settings event
+  const probe = await post('/replication/probe', replAuth, {});
+  assert.equal(probe.status, 200);
+  events = await outbox();
+  assert.ok(events.some(e => e.payload?.key === '__repl_probe'));
+
+  // econ purchase with no CF authority: fail-closed + queued intent
+  const buy = await post('/api/storefronts/v2/buyItem', auth(), { ItemId: 'hat1' });
+  assert.equal(buy.status, 503);
+  assert.equal(buy.body.queued, true);
+  assert.ok(buy.body.queueId > 0);
 });
 
 test('backfill snapshot emits once across restarts', async () => {

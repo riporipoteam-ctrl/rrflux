@@ -135,6 +135,8 @@ const SCHEMA_DDL = [
 		replication_id TEXT PRIMARY KEY, name TEXT NOT NULL,
 		description TEXT NOT NULL DEFAULT '', creator_replication_id TEXT,
 		accessibility INTEGER NOT NULL DEFAULT 1, image_name TEXT NOT NULL DEFAULT '',
+		scene_location TEXT NOT NULL DEFAULT '', data_blob TEXT NOT NULL DEFAULT '',
+		max_capacity INTEGER NOT NULL DEFAULT 4,
 		created_at INTEGER NOT NULL, version INTEGER NOT NULL, origin TEXT NOT NULL,
 		updated_at INTEGER NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS replicated_room_favorites(
@@ -183,14 +185,43 @@ const accountPayloadSql = (r: string): string =>
 		'createdAt', ${epochMs(`json_extract(${r}.data, '$.createdAt')`)})`
 const roomIdSql = (r: string): string =>
 	`${ORIGIN_SQL} || ':' || json_extract(${r}.data, '$.RoomId')`
-const roomPayloadSql = (r: string): string =>
-	`json_object('name', json_extract(${r}.data, '$.Name'),
+// Scene fields come from the `subroom` table (UnitySceneId + save blob
+// KEY, e.g. '2026-09-20/<guid>' — a CDN reference, never blob bytes, so
+// payloads stay small). Without them a replicated room (e.g. RoomId 47
+// RecHolidayMarket) lands on the VM unjoinable: no scene location.
+// `withScene=false` for DBs without a subroom table (fresh/test envs):
+// a trigger body referencing a missing table would break room writes.
+const roomPayloadSql = (r: string, withScene = true): string => {
+	const scene = withScene
+		? `,
+		'sceneLocation', COALESCE((SELECT json_extract(s.data, '$.UnitySceneId') FROM subroom s
+			WHERE s.room_id = json_extract(${r}.data, '$.RoomId') ORDER BY s.sub_room_id LIMIT 1), ''),
+		'dataBlob', COALESCE((SELECT COALESCE(json_extract(s.data, '$.RoomDataBlob'),
+			(SELECT json_extract(ss.data, '$.DataBlob') FROM subroom_save ss
+				WHERE ss.sub_room_data_save_id = s.current_save_id))
+			FROM subroom s WHERE s.room_id = json_extract(${r}.data, '$.RoomId')
+			ORDER BY s.sub_room_id LIMIT 1), ''),
+		'subRooms', COALESCE((SELECT json_group_array(json_object(
+				'subRoomId', s.sub_room_id,
+				'name', COALESCE(json_extract(s.data, '$.Name'), ''),
+				'unitySceneId', COALESCE(json_extract(s.data, '$.UnitySceneId'), ''),
+				'dataBlob', COALESCE(json_extract(s.data, '$.RoomDataBlob'),
+					(SELECT json_extract(ss.data, '$.DataBlob') FROM subroom_save ss
+						WHERE ss.sub_room_data_save_id = s.current_save_id), ''),
+				'maxPlayers', COALESCE(json_extract(s.data, '$.MaxPlayers'), 4),
+				'accessibility', COALESCE(json_extract(s.data, '$.Accessibility'), 1)))
+			FROM (SELECT * FROM subroom WHERE room_id = json_extract(${r}.data, '$.RoomId')
+				ORDER BY sub_room_id) s), json('[]'))`
+		: ''
+	return `json_object('name', json_extract(${r}.data, '$.Name'),
 		'description', COALESCE(json_extract(${r}.data, '$.Description'), ''),
 		'creatorReplicationId', CASE WHEN json_extract(${r}.data, '$.CreatorAccountId') > 1
 			THEN ${ORIGIN_SQL} || ':' || json_extract(${r}.data, '$.CreatorAccountId') END,
 		'accessibility', COALESCE(json_extract(${r}.data, '$.Accessibility'), 1),
 		'imageName', COALESCE(json_extract(${r}.data, '$.ImageName'), ''),
-		'createdAt', ${epochMs(`json_extract(${r}.data, '$.CreatedAt')`)})`
+		'maxCapacity', COALESCE(json_extract(${r}.data, '$.MaxPlayers'), 4),
+		'createdAt', ${epochMs(`json_extract(${r}.data, '$.CreatedAt')`)}${scene})`
+}
 const threadIdSql = (r: string): string => `${ORIGIN_SQL} || ':' || ${r}.chat_thread_id`
 const threadPayloadSql = (r: string): string =>
 	`json_object('name', COALESCE(${r}.chat_thread_name, ''),
@@ -247,7 +278,8 @@ function enqueueTrigger(
 	entity: string,
 	entityId: string,
 	op: string,
-	payload: string
+	payload: string,
+	fromSql = ''
 ): string {
 	return `CREATE TRIGGER IF NOT EXISTS ${name} AFTER ${event} ON ${table}
 		WHEN ${NOT_APPLYING_SQL} AND (${when})
@@ -257,9 +289,9 @@ function enqueueTrigger(
 			INSERT INTO outbox(entity, entity_id, op, payload, version, origin, idempotency_key, created_at)
 				SELECT '${entity}', ${entityId}, '${op}', ${payload}, ${LAMPORT_SQL}, ${ORIGIN_SQL},
 					${ORIGIN_SQL} || ':${entity}:' || (${entityId}) || ':' || (SELECT value FROM replication_state WHERE key = 'lamport'),
-					${NOW_MS_SQL};
+					${NOW_MS_SQL}${fromSql};
 			INSERT INTO entity_versions(entity, entity_id, version, origin, deleted, updated_at)
-				SELECT '${entity}', ${entityId}, ${LAMPORT_SQL}, ${ORIGIN_SQL}, ${op === 'delete' ? 1 : 0}, ${NOW_MS_SQL}
+				SELECT '${entity}', ${entityId}, ${LAMPORT_SQL}, ${ORIGIN_SQL}, ${op === 'delete' ? 1 : 0}, ${NOW_MS_SQL}${fromSql}
 				ON CONFLICT(entity, entity_id) DO UPDATE SET version = excluded.version,
 					origin = excluded.origin, deleted = excluded.deleted, updated_at = excluded.updated_at;
 		END`
@@ -269,13 +301,20 @@ const blobFieldChanged = (field: string): string =>
 	`json_extract(NEW.data, '$.${field}') IS NOT json_extract(OLD.data, '$.${field}')`
 
 /** Source table → its enqueue triggers. Installed only for tables that
- *  exist (a fresh/test DB may lack another worker's tables). */
-export const ENQUEUE_TRIGGERS: Record<string, string[]> = {
-	accounts: [
+ *  exist (a fresh/test DB may lack another worker's tables).
+ *  Table names are the REAL prod names: `account` and `room` (singular,
+ *  renamed by auth/rooms migration 0005). The plural spellings used here
+ *  before never existed in prod, so account/room writes never enqueued
+ *  and backfill skipped both — the root cause of CMO missing room 47
+ *  and every post-seed account. `withScene` requires room+subroom+
+ *  subroom_save to all exist (scene payload subqueries). */
+export function buildEnqueueTriggers(withScene = true): Record<string, string[]> {
+	return {
+	account: [
 		enqueueTrigger(
 			'repl_enqueue_account_insert',
 			'INSERT',
-			'accounts',
+			'account',
 			`json_extract(NEW.data, '$.accountId') > 1 AND json_extract(NEW.data, '$.username') IS NOT NULL`,
 			'account',
 			accountIdSql('NEW'),
@@ -285,7 +324,7 @@ export const ENQUEUE_TRIGGERS: Record<string, string[]> = {
 		enqueueTrigger(
 			'repl_enqueue_account_update',
 			'UPDATE OF data',
-			'accounts',
+			'account',
 			`json_extract(NEW.data, '$.accountId') > 1 AND (${blobFieldChanged('username')} OR ${blobFieldChanged('displayName')} OR ${blobFieldChanged('email')})`,
 			'account',
 			accountIdSql('NEW'),
@@ -293,26 +332,26 @@ export const ENQUEUE_TRIGGERS: Record<string, string[]> = {
 			accountPayloadSql('NEW')
 		),
 	],
-	rooms: [
+	room: [
 		enqueueTrigger(
 			'repl_enqueue_room_insert',
 			'INSERT',
-			'rooms',
+			'room',
 			`json_extract(NEW.data, '$.RoomId') > 1`,
 			'room',
 			roomIdSql('NEW'),
 			'upsert',
-			roomPayloadSql('NEW')
+			roomPayloadSql('NEW', withScene)
 		),
 		enqueueTrigger(
 			'repl_enqueue_room_update',
 			'UPDATE OF data',
-			'rooms',
-			`json_extract(NEW.data, '$.RoomId') > 1 AND (${['Name', 'Description', 'CreatorAccountId', 'Accessibility', 'ImageName'].map(blobFieldChanged).join(' OR ')})`,
+			'room',
+			`json_extract(NEW.data, '$.RoomId') > 1 AND (${['Name', 'Description', 'CreatorAccountId', 'Accessibility', 'ImageName', 'MaxPlayers'].map(blobFieldChanged).join(' OR ')})`,
 			'room',
 			roomIdSql('NEW'),
 			'upsert',
-			roomPayloadSql('NEW')
+			roomPayloadSql('NEW', withScene)
 		),
 	],
 	interaction: [
@@ -459,7 +498,29 @@ export const ENQUEUE_TRIGGERS: Record<string, string[]> = {
 			`json_object('announcementId', OLD.announcement_id)`
 		),
 	],
+	...(withScene
+		? {
+				// Scene/save changes live in subroom, not the room blob:
+				// re-emit the parent room so the VM scene never drifts.
+				subroom: ['INSERT', 'UPDATE', 'DELETE'].map((event) => {
+					const row = event === 'DELETE' ? 'OLD' : 'NEW'
+					return enqueueTrigger(
+						`repl_enqueue_subroom_${event.toLowerCase()}`,
+						event,
+						'subroom',
+						`${row}.room_id > 1 AND EXISTS (SELECT 1 FROM room WHERE room_id = ${row}.room_id)`,
+						'room',
+						roomIdSql('r'),
+						'upsert',
+						roomPayloadSql('r', true),
+						` FROM room r WHERE r.room_id = ${row}.room_id`
+					)
+				}),
+			}
+		: {}),
+	}
 }
+export const ENQUEUE_TRIGGERS: Record<string, string[]> = buildEnqueueTriggers(true)
 
 // Once per isolate, memoized like ensureAnnouncementTable; a failure clears
 // the memo so the next request retries. Idempotent DDL — safe whether or
@@ -470,6 +531,15 @@ export function ensureReplicationTables(db: D1Database, origin?: string): Promis
 		tablesReady = (async () => {
 			const primary = primaryDb(db)
 			await primary.batch(SCHEMA_DDL.map((sql) => primary.prepare(sql)))
+			for (const col of [
+				"scene_location TEXT NOT NULL DEFAULT ''",
+				"data_blob TEXT NOT NULL DEFAULT ''",
+				'max_capacity INTEGER NOT NULL DEFAULT 4',
+			])
+				await primary
+					.prepare(`ALTER TABLE replicated_rooms ADD COLUMN ${col}`)
+					.run()
+					.catch(() => {}) // column already present
 			if (origin) {
 				// First writer wins: origin is set once and never changed.
 				await primary
@@ -480,16 +550,16 @@ export function ensureReplicationTables(db: D1Database, origin?: string): Promis
 			// Announcement triggers reference target_account_ids; make sure
 			// the lazy column exists before creating them.
 			await ensureAnnouncementTable(db)
-			const existing = await primary
-				.prepare(
-					`SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${Object.keys(ENQUEUE_TRIGGERS)
-						.map((t) => `'${t}'`)
-						.join(', ')})`
-				)
+			const existingRows = await primary
+				.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'`)
 				.all<{ name: string }>()
-			const triggerDdl = (existing.results ?? []).flatMap(
-				(r) => ENQUEUE_TRIGGERS[r.name] ?? []
-			)
+			const existing = new Set((existingRows.results ?? []).map((r) => r.name))
+			const withScene =
+				existing.has('room') && existing.has('subroom') && existing.has('subroom_save')
+			const triggers = buildEnqueueTriggers(withScene)
+			const triggerDdl = Object.entries(triggers)
+				.filter(([table]) => existing.has(table))
+				.flatMap(([, ddl]) => ddl)
 			if (triggerDdl.length > 0)
 				await primary.batch(triggerDdl.map((sql) => primary.prepare(sql)))
 		})().catch((err: unknown) => {
@@ -544,13 +614,13 @@ async function rowExists(
 }
 
 /** An account reference resolves if a shadow exists, or it names a real
- *  CF account (`cf:<id>` present in the auth-owned `accounts` table). */
+ *  CF account (`cf:<id>` present in the auth-owned `account` table). */
 async function accountExists(db: D1Database, rid: unknown, origin: string): Promise<boolean> {
 	if (typeof rid !== 'string' || !rid) return false
 	if (await rowExists(db, 'SELECT 1 FROM replicated_accounts WHERE replication_id = ?1', rid))
 		return true
 	const local = localIdOf(rid, origin)
-	return local !== null && rowExists(db, 'SELECT 1 FROM accounts WHERE account_id = ?1', local)
+	return local !== null && rowExists(db, 'SELECT 1 FROM account WHERE account_id = ?1', local)
 }
 
 async function roomExists(db: D1Database, rid: unknown, origin: string): Promise<boolean> {
@@ -558,7 +628,7 @@ async function roomExists(db: D1Database, rid: unknown, origin: string): Promise
 	if (await rowExists(db, 'SELECT 1 FROM replicated_rooms WHERE replication_id = ?1', rid))
 		return true
 	const local = localIdOf(rid, origin)
-	return local !== null && rowExists(db, 'SELECT 1 FROM rooms WHERE room_id = ?1', local)
+	return local !== null && rowExists(db, 'SELECT 1 FROM room WHERE room_id = ?1', local)
 }
 
 async function threadExists(db: D1Database, rid: unknown, origin: string): Promise<boolean> {
@@ -762,7 +832,7 @@ async function applyEvent(
 				return retry('conflict', 'username_taken_by_other_account')
 			// A real CF account already holding the username is the same
 			// conflict — never auto-link a shadow to it by name alone.
-			if (await rowExists(db, 'SELECT 1 FROM accounts WHERE username_lower = ?1', lower))
+			if (await rowExists(db, 'SELECT 1 FROM account WHERE username_lower = ?1', lower))
 				return retry('conflict', 'username_taken_by_other_account')
 			return commit([
 				db
@@ -823,12 +893,15 @@ async function applyEvent(
 				db
 					.prepare(
 						`INSERT INTO replicated_rooms(replication_id, name, description,
-						 creator_replication_id, accessibility, image_name, created_at,
-						 version, origin, updated_at)
-						 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+						 creator_replication_id, accessibility, image_name, scene_location,
+						 data_blob, max_capacity, created_at, version, origin, updated_at)
+						 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
 						 ON CONFLICT(replication_id) DO UPDATE SET name = excluded.name,
 						 description = excluded.description, accessibility = excluded.accessibility,
-						 image_name = excluded.image_name, version = excluded.version,
+						 image_name = excluded.image_name,
+						 scene_location = COALESCE(NULLIF(excluded.scene_location, ''), replicated_rooms.scene_location),
+						 data_blob = COALESCE(NULLIF(excluded.data_blob, ''), replicated_rooms.data_blob),
+						 max_capacity = excluded.max_capacity, version = excluded.version,
 						 origin = excluded.origin, updated_at = excluded.updated_at`
 					)
 					.bind(
@@ -838,6 +911,9 @@ async function applyEvent(
 						typeof p.creatorReplicationId === 'string' ? p.creatorReplicationId : null,
 						accessibility,
 						str(p.imageName, 256),
+						str(p.sceneLocation, 256),
+						str(p.dataBlob, 1024),
+						Number(p.maxCapacity) > 0 ? Number(p.maxCapacity) : 4,
 						Number(p.createdAt) || now,
 						event.version,
 						event.origin,
@@ -1266,14 +1342,15 @@ export async function backfillReplicationSnapshot(
 	// [entity, op, sourceTable, fromClause, where, entityIdSql, payloadSql, orderBy]
 	const jobs: Array<[string, string, string, string, string, string, string, string]> = [
 		[
-			'account', 'upsert', 'accounts', 'accounts a',
+			'account', 'upsert', 'account', 'account a',
 			`json_extract(a.data, '$.accountId') > 1 AND json_extract(a.data, '$.username') IS NOT NULL`,
 			accountIdSql('a'), accountPayloadSql('a'), `json_extract(a.data, '$.accountId')`,
 		],
 		[
-			'room', 'upsert', 'rooms', 'rooms r',
+			'room', 'upsert', 'room', 'room r',
 			`json_extract(r.data, '$.RoomId') > 1`,
-			roomIdSql('r'), roomPayloadSql('r'), `json_extract(r.data, '$.RoomId')`,
+			roomIdSql('r'),
+			roomPayloadSql('r', existing.has('subroom') && existing.has('subroom_save')), `json_extract(r.data, '$.RoomId')`,
 		],
 		[
 			'chat_thread', 'upsert', 'message_thread', 'message_thread t', '1',

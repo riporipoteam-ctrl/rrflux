@@ -48,6 +48,12 @@ function peer(origin) {
     if (url.pathname === '/replication/apply') return json({ results: repl.applyEvents(body.events) });
     if (url.pathname === '/replication/outbox/ack') return json({ acked: repl.ackOutbox(body.ids) });
     if (url.pathname === '/replication/status') return json(repl.status());
+    if (url.pathname === '/replication/probe') {
+      const ev = repl.enqueueProbe();
+      if (!ev) { res.writeHead(409); return res.end('{}'); }
+      return json({ enqueued: ev.idempotencyKey });
+    }
+    if (url.pathname === '/replication/heartbeat') return json(repl.noteRelayContact(Date.now(), body));
     if (url.pathname === '/replication/backfill')
       return json({ alreadyDone: false, total: repl.backfillSnapshot(), enqueued: {} });
     res.writeHead(404); res.end('{}');
@@ -129,4 +135,29 @@ test('deferred stays pending, then dead-letters without being acked or dropped',
   assert.equal(pass3.vmToCf.sent, 0);
   // Still pending on the source: dead-letter never acks/drops.
   assert.equal(vm.repl.status().outboxPending, 1);
+});
+
+test('lane D: relay auto-probes outbound proof once', async () => {
+  // Fresh peers: vm has a cf-origin account, nothing ever delivered.
+  const vm2 = peer('vm'); const cf2 = peer('cf');
+  vm2.db.prepare(`INSERT INTO accounts(id,username,display_name,email,pass_hash,created_at,replication_id)
+    VALUES(42,'ProbeUser','Probe','p@example.com','!replicated-no-login',1,'cf:42')`).run();
+  cf2.db.prepare(`INSERT INTO accounts(id,username,display_name,email,pass_hash,created_at,replication_id)
+    VALUES(42,'ProbeUser','Probe','p@example.com','hash',1,'cf:42')`).run();
+  await Promise.all([
+    new Promise((r) => vm2.server.listen(0, '127.0.0.1', r)),
+    new Promise((r) => cf2.server.listen(0, '127.0.0.1', r)),
+  ]);
+  try {
+    const relay2 = createRelay({
+      vmBase: `http://127.0.0.1:${vm2.server.address().port}`,
+      cfBase: `http://127.0.0.1:${cf2.server.address().port}`,
+token: 'test-token', log: () => {},
+    });
+    assert.equal(vm2.repl.status().outboundProven, false);
+    const r = await relay2.syncOnce();
+    assert.equal(r.ok, true);
+    assert.equal(vm2.repl.status().outboundProven, true);
+    assert.equal(vm2.repl.status().outboxPending, 0);
+  } finally { vm2.server.close(); cf2.server.close(); }
 });

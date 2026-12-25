@@ -10,7 +10,7 @@ import {
 	ensureReplicationTables,
 	resetReplicationTableCache,
 } from '../replication-db'
-import enqueueMigration from '../../migrations/0032_replication_enqueue_triggers.sql?raw'
+import enqueueMigration from '../../migrations/0033_replication_trigger_table_names.sql?raw'
 
 /**
  * CF side of VM ⇄ CF replication (vm-server/CF-REPLICATION.md), ported from
@@ -87,19 +87,19 @@ beforeEach(async () => {
 	)
 		.run()
 		.catch(() => {})
-	// Real auth-owned accounts shape (JSON blob + generated columns), so the
+	// Real auth-owned account shape (JSON blob + generated columns), so the
 	// username-conflict and cf:<id> reference checks run against it.
 	await env.DB.prepare(
-		`CREATE TABLE IF NOT EXISTS accounts (
+		`CREATE TABLE IF NOT EXISTS account (
 			data TEXT NOT NULL,
 			account_id INTEGER GENERATED ALWAYS AS (json_extract(data, '$.accountId')) VIRTUAL,
 			username_lower TEXT GENERATED ALWAYS AS (lower(json_extract(data, '$.username'))) VIRTUAL
 		)`
 	).run()
 	await env.DB.prepare(
-		`CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_account_id ON accounts (account_id)`
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_account_id ON account (account_id)`
 	).run()
-	await env.DB.prepare(`DELETE FROM accounts WHERE account_id IN (5, 6)`).run()
+	await env.DB.prepare(`DELETE FROM account WHERE account_id IN (5, 6)`).run()
 })
 
 describe('replication endpoints', () => {
@@ -282,7 +282,7 @@ describe('replication endpoints', () => {
 		expect(await statuses([impostor])).toEqual(['conflict'])
 
 		// Username held by a real CF account is the same conflict, no auto-link.
-		await env.DB.prepare('INSERT INTO accounts (data) VALUES (?1)')
+		await env.DB.prepare('INSERT INTO account (data) VALUES (?1)')
 			.bind(JSON.stringify({ accountId: 5, username: 'RealCfUser' }))
 			.run()
 		expect(
@@ -365,7 +365,7 @@ describe('replication endpoints', () => {
 	})
 
 	test('cf-origin references resolve against real tables (no false deferred)', async () => {
-		await env.DB.prepare('INSERT INTO accounts (data) VALUES (?1)')
+		await env.DB.prepare('INSERT INTO account (data) VALUES (?1)')
 			.bind(JSON.stringify({ accountId: 6, username: 'CfNative' }))
 			.run()
 		expect(
@@ -448,7 +448,7 @@ describe('replication endpoints', () => {
 describe('CF write enqueue triggers + backfill', () => {
 	async function createSourceTables(): Promise<void> {
 		const ddl = [
-			`CREATE TABLE IF NOT EXISTS rooms (
+			`CREATE TABLE IF NOT EXISTS room (
 				data TEXT NOT NULL,
 				room_id INTEGER GENERATED ALWAYS AS (json_extract(data, '$.RoomId')) VIRTUAL)`,
 			`CREATE TABLE IF NOT EXISTS interaction (
@@ -468,6 +468,12 @@ describe('CF write enqueue triggers + backfill', () => {
 				chat_thread_id INTEGER NOT NULL, sender_player_id INTEGER NOT NULL,
 				time_sent TEXT NOT NULL, contents TEXT NOT NULL,
 				moderation_state INTEGER NOT NULL DEFAULT 0)`,
+			`CREATE TABLE IF NOT EXISTS subroom (
+				sub_room_id INTEGER PRIMARY KEY, room_id INTEGER NOT NULL,
+				current_save_id INTEGER, data TEXT NOT NULL)`,
+			`CREATE TABLE IF NOT EXISTS subroom_save (
+				sub_room_data_save_id INTEGER PRIMARY KEY AUTOINCREMENT,
+				sub_room_id INTEGER NOT NULL, data TEXT NOT NULL)`,
 			`CREATE TABLE IF NOT EXISTS item_wishlist (
 				account_id INTEGER NOT NULL, item_key TEXT NOT NULL,
 				payload TEXT NOT NULL, created_at TEXT NOT NULL,
@@ -475,10 +481,10 @@ describe('CF write enqueue triggers + backfill', () => {
 		]
 		for (const sql of ddl) await env.DB.prepare(sql).run()
 		for (const table of [
-			'rooms', 'interaction', 'thread_member', 'message', 'message_thread', 'item_wishlist',
+			'subroom_save', 'subroom', 'room', 'interaction', 'thread_member', 'message', 'message_thread', 'item_wishlist',
 		])
 			await env.DB.prepare(`DELETE FROM ${table}`).run()
-		await env.DB.prepare(`DELETE FROM accounts WHERE account_id > 1`).run()
+		await env.DB.prepare(`DELETE FROM account WHERE account_id > 1`).run()
 		await env.DB.prepare(
 			`DELETE FROM announcement WHERE announcement_id IN (515001, 515002)`
 		).run()
@@ -497,7 +503,7 @@ describe('CF write enqueue triggers + backfill', () => {
 		return ((await res.json()) as { events: never[] }).events
 	}
 
-	test('migration 0032 carries every trigger the code installs', () => {
+	test('migration 0033 drops every trigger the code installs (singular-table fix)', () => {
 		for (const ddl of Object.values(ENQUEUE_TRIGGERS).flat()) {
 			const name = /CREATE TRIGGER IF NOT EXISTS (\w+)/.exec(ddl)?.[1]
 			expect(name).toBeTruthy()
@@ -512,24 +518,43 @@ describe('CF write enqueue triggers + backfill', () => {
 				accountId: 42, username: 'TriggerUser', displayName,
 				email: 't@example.com', xp, createdAt: '2026-12-20T00:00:00Z',
 			})
-		await env.DB.prepare(`INSERT INTO accounts (data) VALUES (?1)`).bind(account('Trig', 1)).run()
+		await env.DB.prepare(`INSERT INTO account (data) VALUES (?1)`).bind(account('Trig', 1)).run()
 		// Unrelated blob churn (XP) must not enqueue.
-		await env.DB.prepare(`UPDATE accounts SET data = ?1 WHERE account_id = 42`)
+		await env.DB.prepare(`UPDATE account SET data = ?1 WHERE account_id = 42`)
 			.bind(account('Trig', 999)).run()
-		await env.DB.prepare(`UPDATE accounts SET data = ?1 WHERE account_id = 42`)
+		await env.DB.prepare(`UPDATE account SET data = ?1 WHERE account_id = 42`)
 			.bind(account('Triggy', 999)).run()
 
 		const room = (name: string, visits: number) =>
 			JSON.stringify({
 				RoomId: 77, Name: name, Description: 'd', CreatorAccountId: 42,
-				Accessibility: 1, ImageName: 'r.png', CreatedAt: '2026-12-20T00:00:00Z',
+				Accessibility: 1, ImageName: 'r.png', MaxPlayers: 12, CreatedAt: '2026-12-20T00:00:00Z',
 				Stats: { VisitCount: visits },
 			})
-		await env.DB.prepare(`INSERT INTO rooms (data) VALUES (?1)`).bind(room('Arena', 1)).run()
-		await env.DB.prepare(`UPDATE rooms SET data = ?1 WHERE room_id = 77`)
+		await env.DB.prepare(`INSERT INTO room (data) VALUES (?1)`).bind(room('Arena', 1)).run()
+		await env.DB.prepare(`UPDATE room SET data = ?1 WHERE room_id = 77`)
 			.bind(room('Arena', 5000)).run() // visit counter only: no event
-		await env.DB.prepare(`UPDATE rooms SET data = ?1 WHERE room_id = 77`)
+		await env.DB.prepare(`UPDATE room SET data = ?1 WHERE room_id = 77`)
 			.bind(room('Arena 2', 5000)).run()
+		// Scene/save live in subroom: inserting one re-emits the parent
+		// room WITH scene fields (the room-47 joinability gap).
+		await env.DB.prepare(
+			`INSERT INTO subroom_save (sub_room_id, data) VALUES (7700, '{"DataBlob":"2026-09-20/blobkey"}')`
+		).run()
+		const save = await env.DB.prepare(
+			`SELECT MAX(sub_room_data_save_id) AS id FROM subroom_save`
+		).first<{ id: number }>()
+		await env.DB.prepare(
+			`INSERT INTO subroom (sub_room_id, room_id, current_save_id, data) VALUES (7700, 77, ?1, ?2)`
+		)
+			.bind(
+				save!.id,
+				JSON.stringify({
+					SubRoomId: 7700, RoomId: 77, Name: 'HolidayMarket',
+					UnitySceneId: 'scene-guid-1', MaxPlayers: 12, Accessibility: 1,
+				})
+			)
+			.run()
 
 		await env.DB.prepare(
 			`INSERT INTO interaction (player_id, room_id, favorited) VALUES (42, 77, 0)`
@@ -568,7 +593,7 @@ describe('CF write enqueue triggers + backfill', () => {
 		const events = await outboxEvents()
 		expect(events.map((e) => `${e.entity}/${e.op}`)).toEqual([
 			'account/upsert', 'account/upsert',
-			'room/upsert', 'room/upsert',
+			'room/upsert', 'room/upsert', 'room/upsert',
 			'room_favorite/set',
 			'chat_thread/upsert', 'chat_thread/upsert',
 			'chat_message/append',
@@ -579,14 +604,23 @@ describe('CF write enqueue triggers + backfill', () => {
 		expect(events[1]?.entityId).toBe('cf:42')
 		expect(events[3]?.payload.name).toBe('Arena 2')
 		expect(events[3]?.payload.creatorReplicationId).toBe('cf:42')
-		expect(events[4]?.payload).toMatchObject({
+		expect(events[4]?.payload.sceneLocation).toBe('scene-guid-1')
+		expect(events[4]?.payload.dataBlob).toBe('2026-09-20/blobkey')
+		expect(events[4]?.payload.maxCapacity).toBe(12)
+		expect(events[4]?.payload.subRooms).toEqual([
+			{
+				subRoomId: 7700, name: 'HolidayMarket', unitySceneId: 'scene-guid-1',
+				dataBlob: '2026-09-20/blobkey', maxPlayers: 12, accessibility: 1,
+			},
+		])
+		expect(events[5]?.payload).toMatchObject({
 			accountReplicationId: 'cf:42', roomReplicationId: 'cf:77', present: true,
 		})
-		expect(events[6]?.payload.memberReplicationIds).toEqual(['cf:42'])
-		expect(events[7]?.payload.body).toBe('hello vm')
-		expect(events[8]?.payload.present).toBe(true)
-		expect(events[9]?.payload.present).toBe(false)
-		expect(events[10]?.payload.targetReplicationIds).toEqual(['cf:42'])
+		expect(events[7]?.payload.memberReplicationIds).toEqual(['cf:42'])
+		expect(events[8]?.payload.body).toBe('hello vm')
+		expect(events[9]?.payload.present).toBe(true)
+		expect(events[10]?.payload.present).toBe(false)
+		expect(events[11]?.payload.targetReplicationIds).toEqual(['cf:42'])
 		const versions = events.map((e) => e.version)
 		expect(versions).toEqual([...versions].sort((a, b) => a - b))
 		expect(new Set(versions).size).toBe(versions.length)
@@ -610,7 +644,7 @@ describe('CF write enqueue triggers + backfill', () => {
 
 	test('backfill snapshots once, includes KV settings, force re-emits', async () => {
 		await createSourceTables()
-		await env.DB.prepare(`INSERT INTO accounts (data) VALUES (?1)`)
+		await env.DB.prepare(`INSERT INTO account (data) VALUES (?1)`)
 			.bind(JSON.stringify({
 				accountId: 43, username: 'BackfillUser', displayName: 'BF',
 				createdAt: '2026-12-20T00:00:00Z',
@@ -657,6 +691,6 @@ describe('CF write enqueue triggers + backfill', () => {
 			enqueueTriggers: number
 		}
 		expect(status.backfillDone).toBe(true)
-		expect(status.enqueueTriggers).toBeGreaterThanOrEqual(17)
+		expect(status.enqueueTriggers).toBeGreaterThanOrEqual(20)
 	})
 })

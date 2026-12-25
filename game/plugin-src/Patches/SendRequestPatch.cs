@@ -42,6 +42,65 @@ public class SendRequestPatch
         return s.Substring(0, MaxLoggedBodyLength) + $"... <truncated {s.Length - MaxLoggedBodyLength} chars>";
     }
 
+        // ---- Mid-session CMO failover (Lane D drill) ----
+        // Launcher routing (choose_game_ns_host) only runs at launch.
+        // If Cloudflare dies mid-session (daily D1/Workers limit), the
+        // client keeps hammering dead workers.dev hosts until relaunch.
+        // After 3 consecutive CF 5xx/no-response outcomes we rewrite
+        // FUTURE requests (this Prefix runs before send, never touches
+        // an in-flight request) to the single CMO origin, which serves
+        // every discovery label. The failed request itself is NEVER
+        // replayed: token mint, matchmake, purchases and chat sends
+        // must not double-fire; the client's own next action/retry is
+        // the first CMO request. Excluded: img/cdn (bytes stay on CF
+        // R2), ai (Roomie is CF-only), /connect/token (held JWT is
+        // verified by CMO via shared secret; re-minting mid-session
+        // risks session churn). Photon realtime is untouched, so the
+        // dorm session itself never drops. SignalR notify is not
+        // BestHTTP and stays CF: chat REST moves, live push may lag
+        // until relaunch (documented gap, not silent corruption).
+        internal static int _cfFailStreak;
+        internal static bool _failedOver;
+        internal static readonly object _failoverLock = new object();
+
+        internal static bool IsCfGameHost(string host)
+        {
+            if (string.IsNullOrEmpty(host)) return false;
+            if (!host.EndsWith(".ripo-ripoteam.workers.dev", StringComparison.OrdinalIgnoreCase))
+                return false;
+            var label = host.Split('.')[0];
+            return label != "img" && label != "cdn" && label != "ai";
+        }
+
+        internal static void NoteOutcome(string host, int statusCode)
+        {
+            if (!IsCfGameHost(host)) return;
+            lock (_failoverLock)
+            {
+                if (_failedOver) return;
+                if (statusCode == 0 || statusCode >= 500)
+                {
+                    _cfFailStreak++;
+                    if (_cfFailStreak >= 3)
+                    {
+                        _failedOver = true;
+                        Plugin.Log.LogWarning(
+                            "[FAILOVER] Cloudflare failing mid-session; future requests -> CMO " +
+                            Plugin.FailoverHost.Value + " (failed requests not replayed)");
+                    }
+                }
+                else if (statusCode < 400)
+                {
+                    _cfFailStreak = 0;
+                }
+            }
+        }
+
+        internal static bool FailedOver
+        {
+            get { lock (_failoverLock) return _failedOver; }
+        }
+
     [HarmonyPatch(typeof(HTTPManager), "SendRequest", [typeof(HTTPRequest)])]
     public class ConnectToRecNetPatch
     {
@@ -88,12 +147,31 @@ public class SendRequestPatch
                     Plugin.Log.LogInfo($"[HTTP] intercepted {host} -> {newHost}");
             }
 
+            // Mid-session failover rewrite (future requests only).
+            try
+            {
+                if (Plugin.MidSessionFailover.Value && FailedOver && IsCfGameHost(request.Uri.Host)
+                    && !request.Uri.AbsolutePath.StartsWith("/connect/token", StringComparison.OrdinalIgnoreCase))
+                {
+                    var builder = new Il2CppSystem.UriBuilder(request.Uri)
+                    {
+                        Scheme = "https",
+                        Host = Plugin.FailoverHost.Value,
+                        Port = -1,
+                    };
+                    request.Uri = builder.Uri;
+                }
+            }
+            catch { }
+
             // Storefront endpoint compatibility (comprehensive, 2026-09-26) —
             // see ApplyStorefrontFixes below for the full endpoint enumeration.
             ApplyStorefrontFixes(request);
 
             if (debug)
                 LogResponseWhenDone(request);
+            else if (Plugin.MidSessionFailover.Value && IsCfGameHost(request.Uri.Host))
+                TrackOutcomeWhenDone(request);
         }
     }
 
@@ -263,7 +341,26 @@ public class SendRequestPatch
         }
     }
 
-    // Wraps the request's completion callback so we log the response (status + body) when it
+        // Minimal callback wrap: record CF outcome for failover, then
+        // forward to the game's callback untouched.
+        private static void TrackOutcomeWhenDone(HTTPRequest request)
+        {
+            try
+            {
+                var original = request.Callback;
+                var host = request.Uri.Host;
+                var action = (Action<HTTPRequest, HTTPResponse>)((req, resp) =>
+                    {
+                        NoteOutcome(host, resp?.StatusCode ?? 0);
+                        original?.Invoke(req, resp);
+                    });
+                request.Callback = (OnRequestFinishedDelegate)Delegate.CreateDelegate(
+                    typeof(OnRequestFinishedDelegate), action.Target, action.Method);
+            }
+            catch { }
+        }
+
+        // Wraps the request's completion callback so we log the response (status + body) when it
     // finishes, then forwards to the game's original callback. This is how we see *which*
     // request comes back empty (RecNet throws "Response was empty" on a blank body).
     private static void LogResponseWhenDone(HTTPRequest request)
@@ -296,6 +393,7 @@ public class SendRequestPatch
                             Plugin.Log.LogError(msg);
                     }
 
+                    try { NoteOutcome(new System.Uri(url).Host, resp?.StatusCode ?? 0); } catch { }
                     original?.Invoke(req, resp);
                 });
             request.Callback = (OnRequestFinishedDelegate)Delegate.CreateDelegate(

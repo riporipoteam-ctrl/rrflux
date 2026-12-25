@@ -93,6 +93,15 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
     account_replication_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
     version INTEGER NOT NULL, origin TEXT NOT NULL,
     PRIMARY KEY(account_replication_id, key));`);
+  // Scene columns (server.mjs also adds them; replication must not
+  // depend on boot order — a scene-less insert is an unjoinable room).
+  for (const [col, ddl] of [['scene_location', "TEXT DEFAULT ''"],
+      ['data_blob', "TEXT DEFAULT ''"], ['max_capacity', 'INTEGER DEFAULT 4']]) {
+    const cols = db.prepare('PRAGMA table_info(rooms)').all().map(r => r.name);
+    if (cols.length && !cols.includes(col))
+      db.exec(`ALTER TABLE rooms ADD COLUMN ${col} ${ddl}`);
+  }
+  db.exec(`CREATE TABLE IF NOT EXISTS room_blob(room_id INTEGER PRIMARY KEY, data TEXT NOT NULL)`);
   for (const table of ['accounts', 'rooms', 'chat_threads', 'chat_messages']) {
     const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(r => r.name);
     if (!cols.includes('replication_id'))
@@ -120,6 +129,16 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
   function observeVersion(v) { if (Number.isInteger(v) && v > lamport()) setState('lamport', v); }
 
   const replId = localId => `${origin}:${localId}`;
+  // Peer numeric id to reuse on insert when free, else null (caller
+  // falls back to AUTOINCREMENT; replication_id stays authoritative
+  // for cross-references either way). Preserving the id keeps
+  // /rooms/47, account ids in JWTs/invites, and thread ids identical
+  // across hosts — a takeover must not renumber the world.
+  const freePeerId = (table, rid, evOrigin) => {
+    const n = remoteNumericId(rid, evOrigin);
+    if (n === null || n <= 1) return null;
+    return db.prepare(`SELECT 1 FROM ${table} WHERE id=?`).get(n) ? null : n;
+  };
   const rowByRepl = (table, rid) =>
     rid ? db.prepare(`SELECT * FROM ${table} WHERE replication_id=?`).get(rid) : undefined;
   const replOf = (table, localId) =>
@@ -359,9 +378,15 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
               existing = adoptRow('accounts', clash, ev.entityId);
               adopted = ev.entityId;
             } else {
-              db.prepare(`INSERT INTO accounts(username,display_name,email,pass_hash,created_at,replication_id)
-                VALUES(?,?,?,?,?,?)`).run(username, str(p.displayName, 32) || username,
-                str(p.email, 254), NO_LOGIN_HASH, +p.createdAt || Date.now(), ev.entityId);
+              const peerId = freePeerId('accounts', ev.entityId, ev.origin);
+              if (peerId !== null)
+                db.prepare(`INSERT INTO accounts(id,username,display_name,email,pass_hash,created_at,replication_id)
+                  VALUES(?,?,?,?,?,?,?)`).run(peerId, username, str(p.displayName, 32) || username,
+                  str(p.email, 254), NO_LOGIN_HASH, +p.createdAt || Date.now(), ev.entityId);
+              else
+                db.prepare(`INSERT INTO accounts(username,display_name,email,pass_hash,created_at,replication_id)
+                  VALUES(?,?,?,?,?,?)`).run(username, str(p.displayName, 32) || username,
+                  str(p.email, 254), NO_LOGIN_HASH, +p.createdAt || Date.now(), ev.entityId);
               break;
             }
           }
@@ -373,12 +398,26 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
                  str(p.email, 254) || existing.email, existing.id);
           break; }
         case 'settings': {
-          if (!rowByRepl('accounts', p.accountReplicationId)) return retry('deferred', 'account_missing');
+          const acct = rowByRepl('accounts', p.accountReplicationId);
+          if (!acct) return retry('deferred', 'account_missing');
           db.prepare(`INSERT INTO replicated_settings VALUES(?,?,?,?,?)
             ON CONFLICT(account_replication_id,key) DO UPDATE SET value=excluded.value,
             version=excluded.version, origin=excluded.origin`)
             .run(p.accountReplicationId, str(p.key, 128), JSON.stringify(p.value ?? null),
                  ev.version, ev.origin);
+          // Land in the serving table too (was replicated_settings-only,
+          // so CF settings never reached a CMO-route client). value
+          // null = tombstone delete. Probe key stays out of serving.
+          try {
+            if (p.value === null || p.value === undefined)
+              db.prepare('DELETE FROM player_settings WHERE account_id=? AND key=?')
+                .run(acct.id, str(p.key, 128));
+            else if (str(p.key, 128) !== '__repl_probe')
+              db.prepare(`INSERT INTO player_settings VALUES(?,?,?)
+                ON CONFLICT(account_id,key) DO UPDATE SET value=excluded.value`)
+                .run(acct.id, str(p.key, 128),
+                     typeof p.value === 'string' ? p.value : JSON.stringify(p.value));
+          } catch { /* pre-player_settings DB */ }
           break; }
         case 'room': {
           // Resolve the creator before mutating anything: a deferred
@@ -419,10 +458,38 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
               max_capacity=CASE WHEN ?>0 THEN ? ELSE max_capacity END WHERE id=?`)
               .run(str(p.sceneLocation, 256), str(p.dataBlob, 1_000_000),
                 +p.maxCapacity || 0, +p.maxCapacity || 0, existing.id); } catch { /* pre-scene DB */ } }
-          else db.prepare(`INSERT INTO rooms(name,description,creator_id,accessibility,image_name,created_at,replication_id)
-            VALUES(?,?,?,?,?,?,?)`).run(str(p.name, 64) || 'Room', str(p.description, 2000), creatorId,
-            [0, 1, 2].includes(+p.accessibility) ? +p.accessibility : 1,
-            str(p.imageName, 256), +p.createdAt || Date.now(), ev.entityId);
+          else {
+            const peerId = freePeerId('rooms', ev.entityId, ev.origin);
+            const cols = peerId !== null ? 'id,' : '';
+            const vals = peerId !== null ? '?,?,?,?,?,?,?,?,?,?,?' : '?,?,?,?,?,?,?,?,?,?';
+            const info = db.prepare(`INSERT INTO rooms(${cols}name,description,creator_id,accessibility,image_name,created_at,replication_id,scene_location,data_blob,max_capacity)
+              VALUES(${vals})`).run(...(peerId !== null ? [peerId] : []),
+              str(p.name, 64) || 'Room', str(p.description, 2000), creatorId,
+              [0, 1, 2].includes(+p.accessibility) ? +p.accessibility : 1,
+              str(p.imageName, 256), +p.createdAt || Date.now(), ev.entityId,
+              str(p.sceneLocation, 256), str(p.dataBlob, 1024),
+              +p.maxCapacity > 0 ? +p.maxCapacity : 4);
+            existing = { id: Number(info.lastInsertRowid) };
+          }
+          // Subroom set-state -> room_blob (matchmake scene source).
+          // Only overwrite when the payload carries subrooms, so an
+          // older peer's scene-less event cannot erase a known scene.
+          if (Array.isArray(p.subRooms) && p.subRooms.length && existing) {
+            try {
+              const subs = p.subRooms.slice(0, 32).map(x => ({
+                SubRoomId: +x?.subRoomId || 0, Name: str(x?.name, 64),
+                UnitySceneId: str(x?.unitySceneId, 256),
+                DataBlob: str(x?.dataBlob, 1024),
+                CurrentSave: str(x?.dataBlob, 1024) ? { DataBlob: str(x.dataBlob, 1024) } : null,
+                MaxPlayers: +x?.maxPlayers > 0 ? +x.maxPlayers : 4,
+                Accessibility: [0, 1, 2].includes(+x?.accessibility) ? +x.accessibility : 1,
+              })).filter(x => x.SubRoomId > 0);
+              if (subs.length)
+                db.prepare(`INSERT INTO room_blob(room_id,data) VALUES(?,?)
+                  ON CONFLICT(room_id) DO UPDATE SET data=excluded.data`)
+                  .run(existing.id, JSON.stringify({ SubRooms: subs }));
+            } catch { /* pre-room_blob DB: columns above still carry scene */ }
+          }
           break; }
         case 'room_favorite': {
           const a = rowByRepl('accounts', p.accountReplicationId);
@@ -474,8 +541,12 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
               adopted = ev.entityId; }
           }
           if (thread) db.prepare('UPDATE chat_threads SET name=? WHERE id=?').run(str(p.name, 64), thread.id);
-          else { const info = db.prepare('INSERT INTO chat_threads(name,created_by,created_at,replication_id) VALUES(?,?,?,?)')
-              .run(str(p.name, 64), creator?.id || memberIds[0] || 0, +p.createdAt || Date.now(), ev.entityId);
+          else { const peerId = freePeerId('chat_threads', ev.entityId, ev.origin);
+            const info = peerId !== null
+              ? db.prepare('INSERT INTO chat_threads(id,name,created_by,created_at,replication_id) VALUES(?,?,?,?,?)')
+                  .run(peerId, str(p.name, 64), creator?.id || memberIds[0] || 0, +p.createdAt || Date.now(), ev.entityId)
+              : db.prepare('INSERT INTO chat_threads(name,created_by,created_at,replication_id) VALUES(?,?,?,?)')
+                  .run(str(p.name, 64), creator?.id || memberIds[0] || 0, +p.createdAt || Date.now(), ev.entityId);
             thread = { id: Number(info.lastInsertRowid) }; }
           db.prepare('DELETE FROM chat_members WHERE thread_id=?').run(thread.id); // set-state membership
           for (const id of new Set(memberIds))
@@ -500,8 +571,13 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
           const t = rowByRepl('chat_threads', p.threadReplicationId);
           const a = rowByRepl('accounts', p.accountReplicationId);
           if (!t || !a) return retry('deferred', 'thread_or_account_missing');
-          db.prepare('INSERT INTO chat_messages(thread_id,account_id,body,created_at,replication_id) VALUES(?,?,?,?,?)')
-            .run(t.id, a.id, p.body.slice(0, 4000), +p.createdAt || Date.now(), ev.entityId);
+          const peerMsgId = freePeerId('chat_messages', ev.entityId, ev.origin);
+          if (peerMsgId !== null)
+            db.prepare('INSERT INTO chat_messages(id,thread_id,account_id,body,created_at,replication_id) VALUES(?,?,?,?,?,?)')
+              .run(peerMsgId, t.id, a.id, p.body.slice(0, 4000), +p.createdAt || Date.now(), ev.entityId);
+          else
+            db.prepare('INSERT INTO chat_messages(thread_id,account_id,body,created_at,replication_id) VALUES(?,?,?,?,?)')
+              .run(t.id, a.id, p.body.slice(0, 4000), +p.createdAt || Date.now(), ev.entityId);
           break; }
         case 'wishlist_item': {
           const a = rowByRepl('accounts', p.accountReplicationId);
@@ -637,6 +713,12 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
     const reasons = [];
     if (!tokenConfigured) reasons.push('replication_disabled_no_token');
     if (!applied.ok) reasons.push('no_applied_events');
+    // Zero-loss takeover gate: inbound-only proof (the live state on
+    // 2026-12-25: appliedEvents 81, outboxDelivered 0, yet healthy)
+    // means CMO-origin writes have no proven path back to CF. A relay
+    // auto-probe (harmless settings event) closes this; until one
+    // outbound event is delivered+acked, never claim healthy.
+    if (!delivered.n) reasons.push('outbound_unproven');
     if (pending.n > 0) reasons.push('outbox_pending');
     if (upstreamError) reasons.push('relay_upstream_error');
     else if (successStale) reasons.push('no_recent_relay_contact');
@@ -646,7 +728,7 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
       healthy, state: healthy ? 'healthy'
         : !tokenConfigured ? 'disabled'
         : upstreamError ? 'upstream_error'
-        : !applied.ok ? 'unproven'
+        : !applied.ok || !delivered.n ? 'unproven'
         : pending.n > 0 ? 'lagging' : 'stale',
       reasons,
       outboxPending: pending.n,
@@ -666,7 +748,21 @@ export function createReplication(db, { origin = process.env.REPL_ORIGIN || 'vm'
       healthyStaleMs };
   }
 
-  return { origin, tx, enqueue, applyEvent, applyEvents, pendingOutbox, ackOutbox,
+  // Harmless outbound proof: one settings event on a cf-origin account
+  // (resolves on CF against the real account row; key is synthetic and
+  // never read by the client). Returns null when no cf-origin account
+  // exists yet (probe would defer forever on the peer).
+  function enqueueProbe() {
+    const row = db.prepare(
+      `SELECT replication_id FROM accounts WHERE replication_id LIKE 'cf:%'
+       ORDER BY id LIMIT 1`).get();
+    if (!row) return null;
+    return tx(() => enqueue('settings', `${row.replication_id}|__repl_probe`, 'set',
+      { accountReplicationId: row.replication_id, key: '__repl_probe',
+        value: new Date().toISOString() }));
+  }
+
+  return { origin, tx, enqueue, enqueueProbe, applyEvent, applyEvents, pendingOutbox, ackOutbox,
     pruneDelivered, status, noteRelayContact, backfillIds, backfillSnapshot, replId, replOf,
     payloads: { accountPayload, roomPayload, threadPayload, messagePayload, announcementPayload },
     newIdempotencyKey: () => crypto.randomUUID() };
