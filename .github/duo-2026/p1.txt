@@ -1,15 +1,49 @@
-# Flux Phase0 lane C — one-cube Maker Pen spike, p1 (FluxTester42, account 21)
-# PREPARED 2026-12-25 — DO NOT PUSH YET. Gates in PUSH-INSTRUCTIONS-phase0.md:
-# permission + new input verbs in runscript.ps1 + no duo queued/running +
-# Cloudflare quota headroom. Source: DUO-BUILD-FEASIBILITY.md Phase 1;
-# login preamble verbatim from lane-b-duo-dec25-v3-prepared p1.txt lines 33-55
-# (TAB/Watch step omitted: spike stays in own Dorm, Watch would block the pen).
-# Goal ONLY: prove palette opens + (via ctl sets) one cube spawns. No room
-# join, no save/publish, no RecHolidayMarket entry in this run.
-# WARNING: rhold does NOT exist in v3 runscript.ps1. Unknown verbs fall
-# through the switch silently (no default case), so shot 10 would prove
-# nothing unless the Phase0 verb patch is in the pushed runscript.ps1.
-# --- login preamble (v3 p1 lines 33-52, verbatim) ---
+# Lane B duo v4 PREPARED 2026-12-25 - DO NOT PUSH (coordinator pushes
+# only when every gate in PUSH-INSTRUCTIONS-v4.md passes, incl. the
+# v4 runscript patch: openwatch/gatewatch/gatepeople/gateprofile/
+# clickifwatch/clickifprofile + orange-screen retryclick. Without
+# that patch these verbs are unknown and the run proves nothing).
+# Scope: SHORTENED failover drill only. NO RecHolidayMarket/room47,
+# no search/join/chat/radio (holiday deletion is a separate lane).
+# Dorm throughout; subscribe write under 13-host CF block is the test.
+#
+# Why v4 (v3 run 51807222981 FAIL): blind nav clicks derailed into
+# Customize/Tops+chat (shot10), watch was CLOSED in dorm at the
+# subscribe step (shots26/28), write click 1545,920 landed in dorm
+# and triggered a room load, no write issued (0/0 all run), session
+# died under block to orange "Failed to download required data"
+# RETRY which summer-only retryclick never clicked, sequence
+# truncated before convergence (shots39-43 missing).
+# v4 fixes, all pixel-verified (predicates measured from v2/v3
+# shots, validated over all 64 client shots: watch fires only on
+# watch-open frames, people only v2 06/07, profile only v2 08/09/10,
+# orange-RETRY only v3 32/33/34/35/37/38, summer only v2 35-41):
+# 1. Watch verified before ANY nav click: openwatch polls the watch
+#    bottom-nav pixels (TAB only if closed, so it cannot toggle an
+#    open watch shut); every nav click is clickifwatch (skipped +
+#    logged if watch closed, never lands in dorm).
+# 2. Profile-open GATE before block: gateprofile:60 polls Profile
+#    pill + subscribe bar; on timeout it shots gate_fail_profile,
+#    logs gate_abort and ENDS the sequence - blockcf/write are
+#    never reached, no blind dorm click, no quota burned on a void
+#    write. Same abort semantics for gatewatch/gatepeople.
+# 3. Write under block is clickifprofile:1545,920 - fires only if
+#    profile still open after 30s blocked; else logged skip.
+# 4. Cold read still blocked via clickifwatch nav: if session died
+#    to orange RETRY, clicks skip, shots show the orange screen
+#    (honest cold-read FAIL), no dorm derail.
+# 5. retryclick now matches orange "Failed to download required
+#    data" screen (v3) OR summer RecNet screen (v2), clicks
+#    RETRY 960,865 only when a RETRY screen is actually present.
+# 6. Shortened: 20 shots, fixed waits 344s + gate polls that
+#    return early on success (v3: 43 shots, 1013s fixed waits,
+#    truncated). Convergence + final fit with wide margin.
+# Baseline: coordinator verifies CF+CMO subscriberCount/23=0 and
+# playerSubscriptions=0 immediately before push (v3 ended 0/0, no
+# reset expected; re-verify, do not assume). Shot07 must show
+# 0 Subscribers / Subscribe or the 0->1 proof is VOID. State is
+# LEFT subscribed at the end for collect.ps1 CF-vs-CMO counts.
+# --- login (verbatim v3 p1 lines 33-52) ---
 wait:25
 shot:01_pick_accounts
 click:1618,235
@@ -30,35 +64,80 @@ wait:8
 click:1360,748
 wait:15
 shot:04_after_tos_dorm
-# --- dorm settle (v3 lines 53-55; v3 then opened Watch, spike does not) ---
+# --- dorm settle, then Watch pixel-verified BEFORE any nav ---
 wait:35
 front
 click:960,540
-wait:5
-shot:05_dorm_before_pen_baseline
-drillmark:spike_dorm_baseline_shot05
-# --- Maker Pen equip (feasibility Phase 1; coords from HANDOFF proven takes:
-# tutorial Don't-show 381,684, SKIP 588,1005) ---
-key:m
-wait:10
-shot:06_pen_tutorial_or_palette
-click:381,684
+openwatch:60
+gatewatch:30
+shot:05_watch_home_verified
+drillmark:watch_verified_before_nav
+# --- People: nav click only with watch open, page gate-polled ---
+clickifwatch:1105,1008
+gatepeople:60
+shot:06_people_verified
+# --- FluxTester43 profile: double tile click (v2/v3 pattern),
+# second click is on the profile banner if already open ---
+clickifwatch:420,365
 wait:3
-click:588,1005
+clickifwatch:420,365
+# PROFILE-OPEN GATE: abort here (before block) if not on profile
+gateprofile:60
+shot:07_profile_baseline_0_subscribe
+drillmark:profile_gate_passed_before_block
+# --- CF block LAST, watch OPEN on profile, no navigation needed ---
+drillmark:before_block
+blockcf
+wait:30
+shot:08_during_block_30_no_crash
+drillmark:during_block_30
+# --- SINGLE subscribe write under block (0->1 expected, no retry) ---
+clickifprofile:1545,920
+wait:20
+shot:09_write_during_block_flip
+drillmark:write_during_block_done
+wait:15
+shot:10_write_during_block_settled
+# --- Cold read while STILL blocked: HOME -> People -> profile,
+# expect 1/Unsubscribe. No RETRY click during block. If orange
+# RETRY screen is up, clickifwatch skips and shots prove it. ---
+clickifwatch:381,1008
 wait:10
-shot:07_pen_equipped_hints
-tap:TAB
-wait:5
-shot:08_pen_in_hand
-drillmark:spike_pen_equip_done_shot08
-# --- palette probes: existing rclick (700ms hold, proven dead twice before)
-# then NEW rhold verb (SendInput, 2s hold). Leave palette open if it opens;
-# cube placement happens in ctl sets measured from shot 09/10, never assumed.
-rclick:960,540
-wait:5
-shot:09_palette_rclick_700ms
-drillmark:spike_palette_rclick_done_shot09
-rhold:960,540,2
-wait:5
-shot:10_palette_rhold_2s
-drillmark:spike_palette_probe_done_shot10_ctl_ready
+shot:11_home_cold_read_during_block
+clickifwatch:1105,1008
+wait:25
+shot:12_people_cold_read_during_block
+clickifwatch:420,365
+wait:3
+clickifwatch:420,365
+wait:20
+shot:13_profile_cold_read_during_block
+drillmark:cold_read_done
+# --- Unblock, then RETRY recovery (orange v3 / summer v2) ---
+unblockcf
+wait:10
+shot:14_after_unblock_retry_screen_check
+retryclick:60
+wait:45
+shot:15_after_retry_recovery
+drillmark:retry_recovery_done
+retryclick:30
+wait:20
+shot:16_after_second_retry_check
+drillmark:second_retry_check_done
+# --- Convergence: watch -> People -> profile, LEFT subscribed.
+# openwatch TABs only if watch actually closed (post-RETRY state
+# unknown; blind TAB could toggle an open watch shut). ---
+openwatch:60
+shot:17_watch_convergence
+clickifwatch:1105,1008
+gatepeople:60
+shot:18_people_convergence
+clickifwatch:420,365
+wait:3
+clickifwatch:420,365
+gateprofile:60
+shot:19_profile_convergence_1_unsubscribe
+drillmark:convergence_profile_seen_state_left_subscribed
+shot:20_final_p1
+drillmark:final

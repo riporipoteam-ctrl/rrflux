@@ -16,31 +16,46 @@ param([int]$ProcId, [string]$Script, [string]$ShotDir = 'D:\out\shots')
 #               vs v2 shots 16 blank / 19 loaded); click JOIN only then.
 #               Logs waitjoin found/timeout to drill-log.txt; on timeout
 #               NO click (blind JOIN click was the v2 failure).
-#   retryclick:N poll 5s up to N for RecNet summer RETRY screen (light-
-#               blue bg at 200,200 + orange button at 800,865, pixel-
-#               checked vs v2 shot 35; profile/detail orange bars fail
-#               the bg check); click RETRY 960,865 only then, else log
-#               retryclick not_found and click nothing.
-# Phase0 holiday-market verbs (2026-12-25; all coords CLIENT 1920x1080):
-#   look:DX,DY  relative mouse move in 20 steps (camera turn), restored
-#               from rrflux runscript; cumulative rounding so the total
-#               is exactly DX,DY (old truncating dx/20 lost small moves)
-#   move:X,Y    cursor to client coords, no click (restored)
-#   lclick      left click at cursor (restored); lclick:X,Y moves first
-#   sclick:X,Y  left click at SCREEN coords (header promised it, v3 had
-#               no case for it; restored)
-#   lhold:X,Y,S   SendInput left button down at X,Y, hold S secs, up
-#   rhold:X,Y,S   SendInput right button down at X,Y, hold S secs, up
-#                 (Maker Pen palette probe: rhold:960,540,2; synthetic
-#                 mouse_event rclick never opened the palette)
-#   ldrag:X1,Y1,X2,Y2,S  SendInput left down at X1,Y1, stepped absolute
-#                 moves to X2,Y2 over S secs, up (gizmo/placement drag)
-#   waitpixel:X,Y,R,G,B,TOL,TIMEOUT  poll 1s up to TIMEOUT secs for the
-#                 client pixel at X,Y to match R,G,B within TOL per
-#                 channel; logs waitpixel found/timeout + actual RGB to
-#                 drill-log.txt; never clicks. Generic form of waitjoin.
-# Unknown verbs now log "unknown verb" + drill-log line instead of
-# silently no-oping (v3 had no default case).
+#   retryclick:N poll 5s up to N for EITHER RETRY screen (v4: summer
+#               light-blue OR orange 'Failed to download required
+#               data', see retryclick-orange); click RETRY 960,865
+#               only then, log which screen, else log not_found.
+#   retryclick-orange:N poll 5s up to N for orange Failed-download
+#               RETRY screen only (fail-bg corners 100,100 / 1820,100
+#               / 100,980 / 1820,980 + button 800,865 + 1120,865;
+#               v3 shots 32-35,37,38); click RETRY 960,865 only then.
+#   waitwatch:N[,home] poll 2s up to N for watch OPEN (orange nav bar
+#               170,1055 + 700,1055 + 1300,1055); ',home' also requires
+#               Home selected pill 340,975 + 420,975 + cream 960,800.
+#               Log waitwatch found/timeout; never clicks. Use before
+#               nav clicks so a derailed outfit/chat state (v3 shots
+#               10-17, watch closed) is logged, not clicked through.
+#   waitprofile:N[,subscribe] poll 2s up to N for other-player profile
+#               OPEN (header 1500,60 + red Profile pill 705,152 +
+#               navy body 200,250 + 300,600 + footer 300,880 +
+#               subscribe area 1545,880 footer-or-hover). ',subscribe'
+#               also requires Subscribe-now label text pixels (2 of
+#               1567,909 / 1506,909 / 1488,915 cream-white; n=1 clean
+#               sample, screenshot still decides label). Log only.
+#               Predicates validated on 81 shots: see PREDICATES.md
+#               in lane-b-duo-v4-prepared (v4, 2026-12-25).
+#   openwatch:N if watch already open log already_open (no TAB, so an
+#               open watch is never toggled shut); else TAB + poll 2s,
+#               one re-TAB at N/2; timeout = gate abort (below).
+#   gatewatch:N / gatepeople:N / gateprofile:N
+#               poll 2s (watch / watch+People red pill 950,150 /
+#               profile predicates above); found logs gate<name>
+#               found. TIMEOUT = shot gate_fail_<name>, log
+#               gate_abort, END sequence (remaining actions skipped,
+#               collect/out still run; hosts block removed first if
+#               blocked). gateprofile sits BEFORE blockcf in p1, so a
+#               derailed nav aborts before block/write, never clicks
+#               blind in the dorm. Graceful flag+break, never throw.
+#   clickifwatch:X,Y / clickifprofile:X,Y
+#               click ONLY if watch/profile predicate holds right
+#               now; else log clickif<name> skipped_not_open, no
+#               click. Cursor parked 960,540 before the test.
+# Unknown verbs log unknown_verb to drill-log (phase0 semantics).
 New-Item -ItemType Directory $ShotDir -Force | Out-Null
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
@@ -60,38 +75,6 @@ Add-Type @"
   }
 "@
 }
-if (-not ('WXI' -as [type])) {
-Add-Type @"
-  using System; using System.Runtime.InteropServices;
-  // SendInput mouse injection (Phase0). Separate class from WX so a
-  // session that already loaded the old WX still gets these methods.
-  public class WXI {
-    [DllImport("user32.dll")] public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
-    [DllImport("user32.dll")] public static extern int GetSystemMetrics(int nIndex);
-    [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
-    [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
-    [StructLayout(LayoutKind.Sequential)] public struct HARDWAREINPUT { public uint uMsg; public ushort wParamL; public ushort wParamH; }
-    [StructLayout(LayoutKind.Explicit)] public struct INPUTUNION { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; [FieldOffset(0)] public HARDWAREINPUT hi; }
-    [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public INPUTUNION u; }
-    // One SendInput mouse event at absolute SCREEN coords. flags carries
-    // only the button part (LEFTDOWN 0x0002, LEFTUP 0x0004, RIGHTDOWN
-    // 0x0008, RIGHTUP 0x0010, or 0 for move-only); MOVE|ABSOLUTE|
-    // VIRTUALDESK (0x0001|0x8000|0x4000) is added here so the position
-    // travels with the button event. Returns events inserted (want 1).
-    public static uint SendMouseAbs(uint flags, int sx, int sy) {
-      int vx = GetSystemMetrics(76); int vy = GetSystemMetrics(77);
-      int vw = GetSystemMetrics(78); int vh = GetSystemMetrics(79);
-      if (vw < 2) vw = 2; if (vh < 2) vh = 2;
-      INPUT[] inp = new INPUT[1];
-      inp[0].type = 0;
-      inp[0].u.mi.dx = (int)((sx - vx) * 65535.0 / (vw - 1));
-      inp[0].u.mi.dy = (int)((sy - vy) * 65535.0 / (vh - 1));
-      inp[0].u.mi.dwFlags = flags | 0x0001 | 0x8000 | 0x4000;
-      return SendInput(1, inp, Marshal.SizeOf(typeof(INPUT)));
-    }
-  }
-"@
-}
 $VK = @{ W=0x57; A=0x41; S=0x53; D=0x44; F=0x46; E=0x45; Q=0x51; R=0x52; M=0x4D; SPACE=0x20; TAB=0x09; ESC=0x1B; ENTER=0x0D }
 function GameProc { Get-Process -Id $ProcId -ErrorAction SilentlyContinue }
 function Hwnd { $p = GameProc; if ($p) { $p.Refresh(); return $p.MainWindowHandle } ; return [IntPtr]::Zero }
@@ -105,14 +88,35 @@ function Client-Pixel($x,$y) { $o=Client-Origin; $bmp=New-Object System.Drawing.
 function Is-OrangeBtn($c) { return ($c.R -gt 200 -and $c.G -ge 40 -and $c.G -le 150 -and $c.B -lt 90) }
 function Is-HeaderOrange($c) { return ($c.R -gt 200 -and $c.G -ge 120 -and $c.G -le 190 -and $c.B -ge 40 -and $c.B -le 110) }
 function Is-RetryBlue($c) { return ($c.R -ge 140 -and $c.R -le 200 -and $c.G -ge 175 -and $c.G -le 220 -and $c.B -ge 190 -and $c.B -le 230) }
-function Drill-Log($msg) { $line="$((Get-Date).ToUniversalTime().ToString('o')) $msg game_alive=$([bool](GameProc))"; Write-Host $line; if($env:OUT){ $line | Add-Content -Path "$env:OUT\drill-log.txt" } }
+function Drill-Log($msg) { "$((Get-Date).ToUniversalTime().ToString('o')) $msg game_alive=$([bool](GameProc))" | Tee-Object -FilePath "$env:OUT\drill-log.txt" -Append | Write-Host }
 function Wait-Join($timeout) { Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($sw.Elapsed.TotalSeconds -lt [int]$timeout){ if((Is-HeaderOrange (Client-Pixel 1000 60)) -and (Is-OrangeBtn (Client-Pixel 497 714))){ Drill-Log "waitjoin found elapsed_s=$([int]$sw.Elapsed.TotalSeconds) clicking_join_497_714"; $o=Client-Origin; Mouse-Click ($o.X+497) ($o.Y+714); Start-Sleep -Seconds 2; return }; Start-Sleep -Seconds 5 }; Drill-Log "waitjoin timeout_s=$timeout join_not_visible_no_click" }
-function Retry-Click($timeout) { Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($sw.Elapsed.TotalSeconds -lt [int]$timeout){ if((Is-RetryBlue (Client-Pixel 200 200)) -and (Is-OrangeBtn (Client-Pixel 800 865))){ Drill-Log "retryclick found elapsed_s=$([int]$sw.Elapsed.TotalSeconds) clicking_retry_960_865"; $o=Client-Origin; Mouse-Click ($o.X+960) ($o.Y+865); Start-Sleep -Seconds 2; return }; Start-Sleep -Seconds 5 }; Drill-Log "retryclick not_found_timeout_s=$timeout no_click" }
-function Send-MouseAbs($flags,$sx,$sy) { $n=[WXI]::SendMouseAbs([uint32]$flags,[int]$sx,[int]$sy); if($n -ne 1){ Write-Host "WARN SendInput flags=$flags at screen $sx,$sy inserted=$n (expected 1; blocked/UIPI?)" }; return [int]$n }
-function Mouse-Hold($x,$y,$seconds,[switch]$Right) { if([double]$seconds -lt 0){ Write-Host "bad hold secs '$seconds'"; return }; Focus-Game; $o=Client-Origin; $sx=$o.X+[int]$x; $sy=$o.Y+[int]$y; if($Right){$d=0x0008;$u=0x0010;$name='rhold'}else{$d=0x0002;$u=0x0004;$name='lhold'}; $sent=Send-MouseAbs 0 $sx $sy; Start-Sleep -Milliseconds 300; $sent+=Send-MouseAbs $d $sx $sy; try{ Start-Sleep -Milliseconds ([int]([double]$seconds*1000)) } finally { $sent+=Send-MouseAbs $u $sx $sy }; Drill-Log "$name x=$x y=$y secs=$seconds sendinput_inserted=$sent/3" }
-function Mouse-LDrag($x1,$y1,$x2,$y2,$seconds) { if([double]$seconds -le 0){ Write-Host "bad ldrag secs '$seconds'"; return }; Focus-Game; $o=Client-Origin; $sx=$o.X+[int]$x1; $sy=$o.Y+[int]$y1; $ex=$o.X+[int]$x2; $ey=$o.Y+[int]$y2; $sent=Send-MouseAbs 0 $sx $sy; Start-Sleep -Milliseconds 300; $sent+=Send-MouseAbs 0x0002 $sx $sy; $steps=[Math]::Max(10,[int]([double]$seconds*20)); try{ for($i=1;$i -le $steps;$i++){ $sent+=Send-MouseAbs 0 ($sx+[int](($ex-$sx)*$i/$steps)) ($sy+[int](($ey-$sy)*$i/$steps)); Start-Sleep -Milliseconds ([int]([double]$seconds*1000/$steps)) } } finally { $sent+=Send-MouseAbs 0x0004 $ex $ey }; Drill-Log "ldrag x1=$x1 y1=$y1 x2=$x2 y2=$y2 secs=$seconds steps=$steps sendinput_inserted=$sent/$($steps+3)" }
-function Wait-Pixel($x,$y,$r,$g,$b,$tol,$timeout) { if([double]$timeout -lt 0 -or [int]$tol -lt 0){ Write-Host "bad waitpixel tol/timeout '$tol/$timeout'"; return }; Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($true){ $c=Client-Pixel $x $y; if([Math]::Abs([int]$c.R-[int]$r) -le [int]$tol -and [Math]::Abs([int]$c.G-[int]$g) -le [int]$tol -and [Math]::Abs([int]$c.B-[int]$b) -le [int]$tol){ Drill-Log "waitpixel found x=$x y=$y want=$r,$g,$b tol=$tol got=$($c.R),$($c.G),$($c.B) elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge [double]$timeout){ Drill-Log "waitpixel timeout_s=$timeout x=$x y=$y want=$r,$g,$b tol=$tol last=$($c.R),$($c.G),$($c.B) no_click"; return }; Start-Sleep -Seconds 1 } }
-foreach($action in ($Script -split "[;`n]")){ $action=$action.Trim();if(-not $action -or $action.StartsWith('#')){continue};$parts=$action -split ':',2;$verb=$parts[0].Trim();$arg=if($parts.Count -gt 1){$parts[1]}else{''};$arg=$arg.Replace('{USER}',[string]$env:DUO_USER).Replace('{PASS}',[string]$env:DUO_PASS);if ($verb -eq 'type' -or $verb -eq 'key') { Write-Host ">> $verb : [redacted]" } else { Write-Host ">> $verb : $arg" };switch($verb){
+function Is-NavOrange($c) { return ($c.R -gt 230 -and $c.G -ge 85 -and $c.G -le 135 -and $c.B -ge 40 -and $c.B -le 70) }
+function Is-SelectedPill($c) { return ($c.R -ge 180 -and $c.R -le 215 -and $c.G -ge 75 -and $c.G -le 110 -and $c.B -ge 40 -and $c.B -le 65) }
+function Is-RedPill($c) { return ($c.R -ge 200 -and $c.R -le 235 -and $c.G -ge 45 -and $c.G -le 80 -and $c.B -ge 25 -and $c.B -le 55) }
+function Is-NavyBody($c) { return ($c.R -lt 70 -and $c.G -lt 70 -and $c.B -ge 50 -and $c.B -le 90 -and $c.B -gt ($c.R + 10)) }
+function Is-FooterOrange($c) { return ($c.R -gt 235 -and $c.G -ge 115 -and $c.G -le 140 -and $c.B -ge 65 -and $c.B -le 90) }
+function Is-HoverPill($c) { return ($c.R -ge 205 -and $c.R -le 230 -and $c.G -ge 100 -and $c.G -le 120 -and $c.B -ge 60 -and $c.B -le 80) }
+function Is-FailBg($c) { return ($c.R -ge 225 -and $c.R -le 245 -and $c.G -ge 150 -and $c.G -le 185 -and $c.B -ge 60 -and $c.B -le 135) }
+function Is-Cream($c) { return ($c.R -gt 230 -and $c.G -gt 220 -and $c.B -gt 200) }
+function Is-CreamText($c) { return ($c.R -gt 235 -and $c.G -gt 215 -and $c.B -gt 195) }
+function Test-WatchOpen { return ((Is-NavOrange (Client-Pixel 170 1055)) -and (Is-NavOrange (Client-Pixel 700 1055)) -and (Is-NavOrange (Client-Pixel 1300 1055))) }
+function Test-WatchHome { return ((Test-WatchOpen) -and (Is-SelectedPill (Client-Pixel 340 975)) -and (Is-SelectedPill (Client-Pixel 420 975)) -and (Is-Cream (Client-Pixel 960 800))) }
+function Test-ProfileOpen { $sub=Client-Pixel 1545 880; return ((Is-HeaderOrange (Client-Pixel 1500 60)) -and (Is-RedPill (Client-Pixel 705 152)) -and (Is-NavyBody (Client-Pixel 200 250)) -and (Is-NavyBody (Client-Pixel 300 600)) -and (Is-FooterOrange (Client-Pixel 300 880)) -and ((Is-FooterOrange $sub) -or (Is-HoverPill $sub))) }
+function Test-ProfileSubscribe { if(-not (Test-ProfileOpen)){ return $false }; $n=0; foreach($pt in @(@(1567,909),@(1506,909),@(1488,915))){ if(Is-CreamText (Client-Pixel $pt[0] $pt[1])){ $n++ } }; return ($n -ge 2) }
+function Test-OrangeRetry { return ((Is-FailBg (Client-Pixel 100 100)) -and (Is-FailBg (Client-Pixel 1820 100)) -and (Is-FailBg (Client-Pixel 100 980)) -and (Is-FailBg (Client-Pixel 1820 980)) -and (Is-OrangeBtn (Client-Pixel 800 865)) -and (Is-OrangeBtn (Client-Pixel 1120 865))) }
+function Test-SummerRetry { return ((Is-RetryBlue (Client-Pixel 200 200)) -and (Is-RetryBlue (Client-Pixel 1820 980)) -and (Is-OrangeBtn (Client-Pixel 800 865)) -and (Is-OrangeBtn (Client-Pixel 1120 865))) }
+function Park-Cursor { $o=Client-Origin; [System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point(($o.X+960),($o.Y+540)) }
+function Wait-Watch($arg) { $p=$arg -split ','; $timeout=[int]$p[0]; $isHome=($p.Count -gt 1 -and $p[1].Trim() -eq 'home'); Focus-Game; Park-Cursor; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($sw.Elapsed.TotalSeconds -lt $timeout){ $ok=if($isHome){ Test-WatchHome }else{ Test-WatchOpen }; if($ok){ Drill-Log "waitwatch found home=$isHome elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; Start-Sleep -Seconds 2 }; Drill-Log "waitwatch timeout_s=$timeout home=$isHome watch_not_open_no_click" }
+function Wait-Profile($arg) { $p=$arg -split ','; $timeout=[int]$p[0]; $sub=($p.Count -gt 1 -and $p[1].Trim() -eq 'subscribe'); Focus-Game; Park-Cursor; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($sw.Elapsed.TotalSeconds -lt $timeout){ $ok=if($sub){ Test-ProfileSubscribe }else{ Test-ProfileOpen }; if($ok){ Drill-Log "waitprofile found subscribe=$sub elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; Start-Sleep -Seconds 2 }; Drill-Log "waitprofile timeout_s=$timeout subscribe=$sub profile_not_open_no_click" }
+function Retry-Click-Orange($timeout) { Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($sw.Elapsed.TotalSeconds -lt [int]$timeout){ if(Test-OrangeRetry){ Drill-Log "retryclick-orange found elapsed_s=$([int]$sw.Elapsed.TotalSeconds) clicking_retry_960_865"; $o=Client-Origin; Mouse-Click ($o.X+960) ($o.Y+865); Start-Sleep -Seconds 2; return }; Start-Sleep -Seconds 5 }; Drill-Log "retryclick-orange not_found_timeout_s=$timeout no_click" }
+function Retry-Click-Either($timeout) { Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($sw.Elapsed.TotalSeconds -lt [int]$timeout){ $kind=''; if(Test-OrangeRetry){ $kind='orange' }elseif(Test-SummerRetry){ $kind='summer' }; if($kind){ Drill-Log "retryclick $(if($kind -eq 'orange'){'found_orange'}else{'found_summer'}) elapsed_s=$([int]$sw.Elapsed.TotalSeconds) clicking_retry_960_865"; $o=Client-Origin; Mouse-Click ($o.X+960) ($o.Y+865); Start-Sleep -Seconds 2; return }; Start-Sleep -Seconds 5 }; Drill-Log "retryclick not_found_timeout_s=$timeout no_click" }
+function Test-PeopleOpen { return ((Test-WatchOpen) -and (Is-RedPill (Client-Pixel 950 150))) }
+function Abort-Sequence($name) { Shot "gate_fail_$name"; if($script:CfBlocked){ $hosts="$env:WINDIR\System32\drivers\etc\hosts"; $keep=Get-Content $hosts | Where-Object { $_ -notmatch 'FLUX-LANE-B-DRILL' }; Set-Content -Path $hosts -Value $keep; ipconfig /flushdns | Out-Null; $script:CfBlocked=$false; Drill-Log "gate_abort_cleanup unblockcf_hosts_removed" }; $script:Aborted=$true; Drill-Log "gate_abort $name sequence_ended_remaining_actions_skipped" }
+function Gate-Poll($name,[scriptblock]$test,$timeout) { Focus-Game; Park-Cursor; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($true){ if(& $test){ Drill-Log "gate$name found elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge [double]$timeout){ Drill-Log "gate$name timeout_s=$timeout no_click"; Abort-Sequence $name; return }; Start-Sleep -Seconds 2 } }
+function Open-Watch($timeout) { Focus-Game; Park-Cursor; if(Test-WatchOpen){ Drill-Log "openwatch already_open"; return }; Hold-Key 'TAB' 0.15; $sw=[System.Diagnostics.Stopwatch]::StartNew(); $retab=$false; while($true){ if(Test-WatchOpen){ Drill-Log "openwatch found elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge [double]$timeout){ Drill-Log "openwatch timeout_s=$timeout"; Abort-Sequence 'watch'; return }; if(-not $retab -and $sw.Elapsed.TotalSeconds -ge ([double]$timeout/2)){ Drill-Log "openwatch retab"; Hold-Key 'TAB' 0.15; $retab=$true }; Start-Sleep -Seconds 2 } }
+function Click-If($name,[scriptblock]$test,$x,$y) { Focus-Game; Park-Cursor; if(& $test){ Drill-Log "clickif$name fired x=$x y=$y"; $o=Client-Origin; Mouse-Click ($o.X+[int]$x) ($o.Y+[int]$y) } else { Drill-Log "clickif$name skipped_not_open x=$x y=$y no_click" }; Start-Sleep -Seconds 2 }
+$script:Aborted=$false; $script:CfBlocked=$false
+foreach($action in ($Script -split "[;`n]")){ if($script:Aborted){ Write-Host "sequence aborted by gate; skipping remaining actions"; break }; $action=$action.Trim();if(-not $action -or $action.StartsWith('#')){continue};$parts=$action -split ':',2;$verb=$parts[0].Trim();$arg=if($parts.Count -gt 1){$parts[1]}else{''};$arg=$arg.Replace('{USER}',[string]$env:DUO_USER).Replace('{PASS}',[string]$env:DUO_PASS);if ($verb -eq 'type' -or $verb -eq 'key') { Write-Host ">> $verb : [redacted]" } else { Write-Host ">> $verb : $arg" };switch($verb){
 'click'{$xy=$arg -split ',';$o=Client-Origin;Mouse-Click ($o.X+[int]$xy[0]) ($o.Y+[int]$xy[1]);Start-Sleep -Seconds 2}
 'rclick'{$xy=$arg -split ',';$o=Client-Origin;Mouse-Click ($o.X+[int]$xy[0]) ($o.Y+[int]$xy[1]) -Right;Start-Sleep -Seconds 2}
 'type'{Focus-Game;$e=$arg -replace '([+^%~(){}\[\]])','{$1}';[System.Windows.Forms.SendKeys]::SendWait($e);Start-Sleep -Seconds 1}
@@ -126,19 +130,20 @@ foreach($action in ($Script -split "[;`n]")){ $action=$action.Trim();if(-not $ac
 'minimize'{$h=Hwnd;$before=[bool](GameProc);$t=(Get-Date).ToUniversalTime().ToString('o');[WX]::ShowWindow($h,6)|Out-Null;Start-Sleep -Seconds ([int]$arg);$alive=[bool](GameProc);"$t minimize pid=$ProcId seconds=$arg alive_before=$before alive_after=$alive" | Tee-Object -FilePath "$env:OUT\minimize-evidence.txt" -Append | Write-Host;Focus-Game;if(-not $alive){throw 'Game exited while minimized during loading'}}
 'wait'{Start-Sleep -Seconds ([int]$arg)}
 'waitjoin'{Wait-Join $arg}
-'retryclick'{Retry-Click $arg}
-'look'{$d=$arg -split ',';if($d.Count -ne 2){Write-Host "bad look arg '$arg' want DX,DY"}else{Focus-Game;$dx=[int]$d[0];$dy=[int]$d[1];$px=0;$py=0;for($k=1;$k -le 20;$k++){$nx=[int][Math]::Round($dx*$k/20);$ny=[int][Math]::Round($dy*$k/20);[WX]::mouse_event(0x0001,($nx-$px),($ny-$py),0,[UIntPtr]::Zero);$px=$nx;$py=$ny;Start-Sleep -Milliseconds 25}};Start-Sleep -Seconds 1}
-'move'{$xy=$arg -split ',';if($xy.Count -ne 2){Write-Host "bad move arg '$arg' want X,Y"}else{$o=Client-Origin;Focus-Game;[System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point(($o.X+[int]$xy[0]),($o.Y+[int]$xy[1]));Start-Sleep -Milliseconds 500}}
-'lclick'{$bad=$false;if($arg.Trim()){$xy=$arg -split ',';if($xy.Count -ne 2){Write-Host "bad lclick arg '$arg' want X,Y or no arg";$bad=$true}else{Focus-Game;$o=Client-Origin;[System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point(($o.X+[int]$xy[0]),($o.Y+[int]$xy[1]));Start-Sleep -Milliseconds 300}};if(-not $bad){Focus-Game;[WX]::mouse_event(0x0002,0,0,0,[UIntPtr]::Zero);Start-Sleep -Milliseconds 120;[WX]::mouse_event(0x0004,0,0,0,[UIntPtr]::Zero)};Start-Sleep -Seconds 2}
-'sclick'{$xy=$arg -split ',';if($xy.Count -ne 2){Write-Host "bad sclick arg '$arg' want X,Y"}else{Mouse-Click ([int]$xy[0]) ([int]$xy[1]);Start-Sleep -Seconds 2}}
-'lhold'{$hp=$arg -split ',';if($hp.Count -ne 3){Write-Host "bad lhold arg '$arg' want X,Y,secs"}else{Mouse-Hold $hp[0].Trim() $hp[1].Trim() $hp[2].Trim()};Start-Sleep -Seconds 1}
-'rhold'{$hp=$arg -split ',';if($hp.Count -ne 3){Write-Host "bad rhold arg '$arg' want X,Y,secs"}else{Mouse-Hold $hp[0].Trim() $hp[1].Trim() $hp[2].Trim() -Right};Start-Sleep -Seconds 1}
-'ldrag'{$dp=$arg -split ',';if($dp.Count -ne 5){Write-Host "bad ldrag arg '$arg' want X1,Y1,X2,Y2,secs"}else{Mouse-LDrag $dp[0].Trim() $dp[1].Trim() $dp[2].Trim() $dp[3].Trim() $dp[4].Trim()};Start-Sleep -Seconds 1}
-'waitpixel'{$wp=$arg -split ',';if($wp.Count -ne 7){Write-Host "bad waitpixel arg '$arg' want X,Y,R,G,B,tol,timeout"}else{Wait-Pixel $wp[0].Trim() $wp[1].Trim() $wp[2].Trim() $wp[3].Trim() $wp[4].Trim() $wp[5].Trim() $wp[6].Trim()}}
+'retryclick'{Retry-Click-Either $arg}
+'retryclick-orange'{Retry-Click-Orange $arg}
+'waitwatch'{Wait-Watch $arg}
+'waitprofile'{Wait-Profile $arg}
+'openwatch'{Open-Watch $arg}
+'gatewatch'{Gate-Poll 'watch' {Test-WatchOpen} $arg}
+'gatepeople'{Gate-Poll 'people' {Test-PeopleOpen} $arg}
+'gateprofile'{Gate-Poll 'profile' {Test-ProfileOpen} $arg}
+'clickifwatch'{$xy=$arg -split ',';Click-If 'watch' {Test-WatchOpen} $xy[0].Trim() $xy[1].Trim()}
+'clickifprofile'{$xy=$arg -split ',';Click-If 'profile' {Test-ProfileOpen} $xy[0].Trim() $xy[1].Trim()}
 'shot'{Shot $arg.Trim()}
 'front'{Focus-Game}
-'blockcf'{$hosts="$env:WINDIR\System32\drivers\etc\hosts"; $names=@('ns','api','auth','rooms','match','econ','clubs','cards','www','fluxrec-api','ai','api-dev','img') | ForEach-Object { "$_.ripo-ripoteam.workers.dev" }; $lines=$names | ForEach-Object { "127.0.0.1 $_ #FLUX-LANE-B-DRILL" }; Add-Content -Path $hosts -Value $lines; ipconfig /flushdns | Out-Null; $ini=''; try{$ini=(Select-String -Path "$env:GAME_DIR\2026patch.ini" -Pattern 'ApiHost|ServerDomain' | ForEach-Object {$_.Line}) -join ' '}catch{}; "$((Get-Date).ToUniversalTime().ToString('o')) blockcf hosts_added=$($lines.Count) game_alive=$([bool](GameProc)) ini=[$ini]" | Tee-Object -FilePath "$env:OUT\drill-log.txt" -Append | Write-Host; Start-Sleep -Seconds 2}
-'unblockcf'{$hosts="$env:WINDIR\System32\drivers\etc\hosts"; $keep=Get-Content $hosts | Where-Object { $_ -notmatch 'FLUX-LANE-B-DRILL' }; Set-Content -Path $hosts -Value $keep; ipconfig /flushdns | Out-Null; "$((Get-Date).ToUniversalTime().ToString('o')) unblockcf game_alive=$([bool](GameProc))" | Tee-Object -FilePath "$env:OUT\drill-log.txt" -Append | Write-Host; Start-Sleep -Seconds 2}
+'blockcf'{$hosts="$env:WINDIR\System32\drivers\etc\hosts"; $names=@('ns','api','auth','rooms','match','econ','clubs','cards','www','fluxrec-api','ai','api-dev','img') | ForEach-Object { "$_.ripo-ripoteam.workers.dev" }; $lines=$names | ForEach-Object { "127.0.0.1 $_ #FLUX-LANE-B-DRILL" }; Add-Content -Path $hosts -Value $lines; ipconfig /flushdns | Out-Null; $ini=''; try{$ini=(Select-String -Path "$env:GAME_DIR\2026patch.ini" -Pattern 'ApiHost|ServerDomain' | ForEach-Object {$_.Line}) -join ' '}catch{}; "$((Get-Date).ToUniversalTime().ToString('o')) blockcf hosts_added=$($lines.Count) game_alive=$([bool](GameProc)) ini=[$ini]" | Tee-Object -FilePath "$env:OUT\drill-log.txt" -Append | Write-Host; Start-Sleep -Seconds 2; $script:CfBlocked=$true}
+'unblockcf'{$hosts="$env:WINDIR\System32\drivers\etc\hosts"; $keep=Get-Content $hosts | Where-Object { $_ -notmatch 'FLUX-LANE-B-DRILL' }; Set-Content -Path $hosts -Value $keep; ipconfig /flushdns | Out-Null; "$((Get-Date).ToUniversalTime().ToString('o')) unblockcf game_alive=$([bool](GameProc))" | Tee-Object -FilePath "$env:OUT\drill-log.txt" -Append | Write-Host; Start-Sleep -Seconds 2; $script:CfBlocked=$false}
 'drillmark'{$ini=''; try{$ini=(Select-String -Path "$env:GAME_DIR\2026patch.ini" -Pattern 'ApiHost|ServerDomain' | ForEach-Object {$_.Line}) -join ' '}catch{}; "$((Get-Date).ToUniversalTime().ToString('o')) drillmark $($arg.Trim()) game_alive=$([bool](GameProc)) ini=[$ini]" | Tee-Object -FilePath "$env:OUT\drill-log.txt" -Append | Write-Host}
 default{Write-Host "unknown verb: $verb (arg: $arg) -- NO-OP, check spelling";Drill-Log "unknown_verb $verb"}
 }}
