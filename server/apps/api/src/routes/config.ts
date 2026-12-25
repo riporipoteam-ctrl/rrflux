@@ -1,12 +1,10 @@
 import { Hono } from 'hono'
 import { describeRoute } from 'hono-openapi'
 
-import { GAME_VERSION, isSupportedGameVersion } from '@repo/domain'
-import { validateAndGetVersion, cachedSecret } from '@repo/jwt'
+import { isSupportedGameVersion } from '@repo/domain'
 
 import apiConfigV2 from '../../static/api-config-v2.json'
-import gameConfigsV1All2025 from '../../static/gameconfigs-v1-all-2025.json'
-import gameConfigsV1All from '../../static/gameconfigs-v1-all.json'
+import gameConfigsV1All2026Base from '../../static/gameconfigs-v1-all-2026.json'
 import gameConfigsV1All2026Overrides from '../../static/gameconfigs-v1-2026-overrides.json'
 import installerVersion from '../../static/installer-version.json'
 import {
@@ -32,7 +30,7 @@ const PROGRESSION_REWARD_MAP_KEY = 'Lifecycle.PSF.Progression.RewardMap'
 const STATIC_CACHE = 'public, max-age=3600, stale-while-revalidate=86400'
 const CONFIG_CACHE = 'public, max-age=3600, stale-while-revalidate=86400'
 
-const gameConfigsV1All2026 = gameConfigsV1All2025.map((entry) => {
+const gameConfigsV1All2026 = gameConfigsV1All2026Base.map((entry) => {
 	const override = gameConfigsV1All2026Overrides[
 		entry.Key as keyof typeof gameConfigsV1All2026Overrides
 	]
@@ -52,14 +50,9 @@ const gameConfigsV1All2026 = gameConfigsV1All2025.map((entry) => {
 })
 
 // Winter Wonderland snow UI (v83): the 2026 build ships the theme
-// (WinterWonderlandBG/Home) gated on RRUI.WinterWonderlandActive, a key no
-// catalog carries yet. Append it to EVERY catalog, not just the 2026 one:
-// the client fetches gameconfigs before login (it is the second request of
-// a launch, ahead of cachedlogin/connect-token in duo logs), so a fresh
-// login carries no token to select the 2026 catalog with and fell back to
-// the 2023 catalog — normal theme, no snow (duo run 51561254521). Builds
-// without the theme ignore the unknown key, as they do every other
-// catalog key meant for a different generation.
+// (WinterWonderlandBG/Home) gated on RRUI.WinterWonderlandActive, a key
+// the base catalog does not carry yet, so append it to the one catalog
+// this server serves.
 function withWinterWonderland<T extends { Key: string }>(catalog: T[]): T[] {
 	if (catalog.some((e) => e.Key === 'RRUI.WinterWonderlandActive')) return catalog
 	return [
@@ -73,26 +66,7 @@ function withWinterWonderland<T extends { Key: string }>(catalog: T[]): T[] {
 		} as unknown as T,
 	]
 }
-const gameConfigsV1All2023 = withWinterWonderland(gameConfigsV1All)
-const gameConfigsV1All2025Served = withWinterWonderland(gameConfigsV1All2025)
 const gameConfigsV1All2026Served = withWinterWonderland(gameConfigsV1All2026)
-
-// The build the client reports in its `rn.ver` header (`20260323.14`, or
-// dotted `2026.03.23.14`), normalised to the compact form token claims
-// carry, or null when the header names no build. The header is present on
-// the pre-login gameconfigs fetch where no token exists yet — the same
-// signal `econ`'s storefrontBuild already trusts to pick a catalog, and
-// just as untrusted-but-harmless here: it only chooses which public
-// catalog the caller gets.
-function headerBuildVersion(header: string | undefined): string | null {
-	if (!header) return null
-	const compact = /^(\d{8})(?:\.(\d+))?$/.exec(header.trim())
-	if (compact) return compact[2] ? `${compact[1]}.${compact[2]}` : compact[1]
-	const dotted = /^(\d{4})\.(\d{1,2})\.(\d{1,2})(?:\.(\d+))?$/.exec(header.trim())
-	if (!dotted) return null
-	const base = `${dotted[1]}${dotted[2].padStart(2, '0')}${dotted[3].padStart(2, '0')}`
-	return dotted[4] ? `${base}.${dotted[4]}` : base
-}
 
 // ---- Config / version ------------------------------------------------------
 export const configRoutes = new Hono<App>({ strict: false })
@@ -215,8 +189,8 @@ export const configRoutes = new Hono<App>({ strict: false })
 			})
 		}
 	)
-	// Islanding splits players onto version-specific matchmaking pools. We serve every
-	// supported build from one pool, so the list is empty — the client reads it as
+	// Islanding splits players onto version-specific matchmaking pools. We serve one
+	// build from one pool, so the list is empty — the client reads it as
 	// "nobody is islanded" and matchmakes normally.
 	.get(
 		'/api/versioncheck/islandedversions',
@@ -230,55 +204,24 @@ export const configRoutes = new Hono<App>({ strict: false })
 		}),
 		(c) => c.json([])
 	)
-	// Two catalogs, one per client generation: the 2023 build and the 2025 build read
-	// different keys out of this, and the 2025 one carries entries (`Screens.*`, the
-	// creative-door queries) the older catalog never had.
-	//
-	// Which one a caller gets is decided by the client's build: the `rn.ver` header it
-	// sends on every request, falling back to the token's `rn.ver` claim (the build the
-	// client posted at login). The header matters because gameconfigs is fetched BEFORE
-	// login — second request of a launch, ahead of cachedlogin/connect-token — so a
-	// fresh login has no token yet and token-only selection silently served every such
-	// client the 2023 catalog (v83 snow flag never reached the duo client this way).
-	// Anything NEWER than `GAME_VERSION` (20230414) gets the 2025 catalog; that build
-	// and anything older get the 2023 one. Builds are date-stamped (`20230414`,
-	// `20250718.01`), so they order as strings, the same comparison `match` makes for
-	// cross-build joins.
-	//
-	// A request with neither header nor readable token version gets the 2023 catalog.
-	// Like the version gate on `featuredrooms`, the build is unverified — a client that
-	// lies about its build only misconfigures itself.
+	// One catalog: the 2026 build's. There is no per-build selection and
+	// no older-build fallback — a request with no `rn.ver` header, no
+	// token, or an old build's header gets exactly what the 2026 client
+	// gets, because the 2026 client is the only client served. (This
+	// route previously fell back to the 2023 catalog pre-login.)
 	.get(
 		'/api/gameconfigs/v1/all',
 		describeRoute({
 			tags: ['Config'],
 			summary: 'Per-game configuration',
 			description:
-				'An opaque static catalog of per-game settings, served verbatim. There are two: a ' +
-				'build NEWER than `20230414` gets the 2025 catalog, which carries keys the older one ' +
-				'never had; that build and anything older get the 2023 catalog. Builds are ' +
-				'date-stamped, so they compare as strings. The build is read from the `rn.ver` ' +
-				'header (present on the pre-login fetch), falling back to the token’s `rn.ver` ' +
-				'claim, so auth is optional here and only selects the catalog; a request with ' +
-				'neither gets the 2023 one.',
-			responses: { 200: json(JsonObject, 'The game config catalog for the caller’s build') },
+				'The 2026 client\u2019s static per-game settings catalog, served verbatim to every caller. ' +
+				'No build selection: header, token and anonymous requests all receive the same catalog.',
+			responses: { 200: json(JsonObject, 'The 2026 game config catalog') },
 		}),
-		async (c) => {
-			c.header('Cache-Control', 'private, max-age=1800, stale-while-revalidate=3600')
-			c.header('Vary', 'Authorization, rn.ver')
-			// Header first: it is there pre-login, and skipping the token verify
-			// also skips a Secrets Store read on every launch's config fetch.
-			const version =
-				headerBuildVersion(c.req.header('rn.ver')) ??
-				(await validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))
-			const newerThanTarget = version !== null && version > GAME_VERSION
-			return c.json(
-				version?.startsWith('20260323.')
-					? gameConfigsV1All2026Served
-					: newerThanTarget
-						? gameConfigsV1All2025Served
-						: gameConfigsV1All2023
-			)
+		(c) => {
+			c.header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=3600')
+			return c.json(gameConfigsV1All2026Served)
 		}
 	)
 
@@ -299,11 +242,7 @@ export const configRoutes = new Hono<App>({ strict: false })
 				'here is per-account and it is not auth-gated.',
 			responses: { 200: json(StatsigUserProperties, 'The fixed `StatsigEnabled` flag') },
 		}),
-		async (c) => {
-			const version = await validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-			return c.json([])
-			return c.json({ success: true })
-		}
+		(c) => c.json([])
 	)
 	.get(
 		'/statsigUserProperties',

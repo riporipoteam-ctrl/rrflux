@@ -42,7 +42,6 @@ export type Variables = SharedHonoVariables & {
 	/** Per-request memos: store handlers ask for id and build in sequence; each
 	 * unmemoized ask is a Secrets Store read plus an HS256 verify. */
 	authedIdMemo?: Promise<number | null>
-	storefrontBuildMemo?: Promise<number | null>
 }
 
 export interface App extends HonoApp {

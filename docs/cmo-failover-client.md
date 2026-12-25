@@ -18,6 +18,21 @@ origin, WWW `https://flux.sitey.my`) validates does `ApiHost`/
 Any doubt fails closed to Cloudflare. `FLUXREC_CMO_API_BASE=off`
 remains the no-update rollback to Cloudflare-only.
 
+Status (launcher v1.1.90): **mid-session failover armed**. Launch-time
+routing alone stranded the duo v2 session when Cloudflare was blocked
+after launch, so a Cloudflare route now also writes
+`FailoverHost=<resolved CMO host>` + `MidSessionFailover=true` into
+2026patch.ini and the native patch-2026 latch rewrites future CF
+service-host requests onto CMO after repeated CF failures (img/cdn/ai
+excluded; failed requests are not replayed). The CMO route, a
+disabled/invalid CMO config, and the dev overlay write an empty
+`FailoverHost` + `MidSessionFailover=false`; `off`/`none`/`disabled`
+therefore rolls back launch and mid-session failover together. A CMO
+that answered discovery with an invalid document at launch is not
+armed as the latch target. Requires the patch-2026 DLL with the latch
+embedded — the ini lines are inert on older DLLs. Proof owed: duo v3
+13-host block drill.
+
 Status (launcher v1.1.86): **player-count failover active by default**.
 The live CMO host `https://vm-server.madebycmo.com` (`/health` answering
 `{"ok": true, ...}`) is baked into the launcher as the primary for that

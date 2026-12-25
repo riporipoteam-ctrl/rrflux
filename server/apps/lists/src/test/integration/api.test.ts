@@ -20,7 +20,7 @@ import {
 } from '../../../../econ/src/catalog-load'
 import curatedLists from '../../../static/curated-lists.json'
 import avatarItemCatalog from '../../../../econ/static/db/avatar-items.json'
-import sf32025 from '../../../../econ/static/storefronts/sf3-2025.json'
+import sf32026 from '../../../../econ/static/storefronts/sf3-2026.json'
 
 import type { Env } from '../../context'
 
@@ -49,9 +49,9 @@ type SnapshotStoreItem = {
 	AvailableUntil?: string | null
 }
 
-const catalogWearableStoreItemsForTest = catalogWearableStoreItems(sf32025.StoreItems, avatarItemCatalog)
+const catalogWearableStoreItemsForTest = catalogWearableStoreItems(sf32026.StoreItems, avatarItemCatalog)
 const storeItemsForTest: SnapshotStoreItem[] = [
-	...(sf32025.StoreItems as SnapshotStoreItem[]),
+	...(sf32026.StoreItems as SnapshotStoreItem[]),
 	...catalogWearableStoreItemsForTest.map((row) => {
 		const price = priceForRarity(row.Rarity)
 		return {

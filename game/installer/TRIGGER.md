@@ -43,3 +43,6 @@ v1.1.74: local radio files build fix (partCount scope)
 
 v1.1.75: challenges fix - Limited Time tab actually removed on the 2026 RRUI tabs (whole tab cell hidden even without a UnityEngine.UI Button/Toggle, plural/cased label matching), Limited Time page deactivated instead of endless redirect, and the runaway Daily auto-redirect loop removed (it pressed Daily every second while the tab row existed)
 v1.1.75 build trigger
+
+v1.1.90: mid-session failover armed from launcher (FailoverHost + MidSessionFailover in 2026patch.ini on Cloudflare route; native patch latches future requests to CMO if Cloudflare fails after launch)
+v1.1.90 build trigger

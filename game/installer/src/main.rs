@@ -31,8 +31,7 @@ mod assets;
 mod bypass;
 mod devchannel; // v1.1.80: launcher account + owner-only Flux Rec Dev overlay
 mod defender; // AV hardening (2026-09-24): Defender exclusions, quarantine self-heal, Unblock-File
-// v0.3.0: this module now manages 2025Patch (native DLL injection) instead
-// of BepInEx. Same public interface (verify/repair/sync) for launcher+defender.
+// 2026 patch management (historical filename; no BepInEx/plugin path).
 pub(crate) mod bepinex;
 pub(crate) mod failover; // player-count CMO primary (v1.1.86) + game discovery CF-primary/CMO failover (v1.1.87)
 mod transaction; // v0.2.0: transactional staging, atomic swap, rollback
@@ -100,10 +99,8 @@ const CLIENT_2026_FINGERPRINTS: &[(&str, &str)] = &[
     ("Referee.dll", "5868c90a7c67757f3b678aa356cbd933d646c9749e0acaa31b7dcc9eaee12ead"),
     ("UnityPlayer.dll", "30f4a99c49566b2c5045469b5a39572dd2298adc31f7fe2bc39d8bb8fc9d75bb"),
 ];
-// 2025 client uses 2025Patch (native DLL injection) instead of BepInEx.
+// 2026 client only: native 2026patch.dll injection, no BepInEx/plugin.
 // v0.3.0: 2025 client migration — BepInEx removed.
-const PATCH2025_URL: &str = "https://github.com/recflare/patch-2025/releases/download/v0.0.8/2025Patch-v0.0.8-x64.zip";
-// (v0.3.0: 2025Patch files are embedded — see patch2025.rs.)
 /// Flux Rec branding bundles that replace the client logo, including the
 /// loading-screen logo. Each file is verified by MD5 before replacing the
 /// stock bundle; backups are kept as `.stock` files.
@@ -1198,7 +1195,7 @@ pub(crate) fn find_game_exe(dir: &Path) -> Option<PathBuf> {
 
 /// Detect a leftover 2023-era install in `dir`: the old exe name, the
 /// BepInEx loader, or the Doorstop proxy DLL. Used to trigger the clean
-/// migration path (quarantine the old tree, fresh-install 2025) instead of
+/// migration path (quarantine the old tree, fresh-install 2026) instead of
 /// the upgrade path, which must never run against a 2023 tree.
 pub(crate) fn is_2023_install(dir: &Path) -> bool {
     // 2026 client also uses RecRoom.exe, so don't use exe name alone.
@@ -1944,24 +1941,12 @@ pub(crate) async fn apply_logo_bundle(
     dir: &Path,
     progress: &progress::Progress,
 ) -> Result<bool, String> {
-    // v0.6.6: 2025 client uses Recroom_Release_Data, not RecRoom_Data.
-    // Check both to support 2025 and 2026 layouts.
     let is_2026 = is_2026_install(dir);
-    let aa_dir = {
-        let path2025 = dir
-            .join("Recroom_Release_Data")
-            .join("StreamingAssets")
-            .join("aa")
-            .join("StandaloneWindows64");
-        if !is_2026 && path2025.exists() {
-            path2025
-        } else {
-            dir.join("RecRoom_Data")
-                .join("StreamingAssets")
-                .join("aa")
-                .join("StandaloneWindows64")
-        }
-    };
+    let aa_dir = dir
+        .join("RecRoom_Data")
+        .join("StreamingAssets")
+        .join("aa")
+        .join("StandaloneWindows64");
 
     if !aa_dir.exists() {
         println!("[logo] Addressables dir not found (fresh layout?), skipping.");
@@ -2422,9 +2407,7 @@ async fn fresh_install(
     // A migration can fall back to a fresh staged install even when the old tree
     // contains a working voice key. Capture it before staging and carry only the
     // validated public key into the new tree.
-    let existing_patch_ini = std::fs::read_to_string(dir.join("2026patch.ini"))
-        .ok()
-        .or_else(|| std::fs::read_to_string(dir.join("2025patch.ini")).ok());
+    let existing_patch_ini = std::fs::read_to_string(dir.join("2026patch.ini")).ok();
     let staging = transaction::Staging::begin(dir).map_err(|e| e.to_string())?;
     let target = staging.path().to_path_buf();
     let build = build_full_install(
@@ -2658,12 +2641,7 @@ async fn refresh_components(
     progress: &progress::Progress,
 ) -> Result<(), String> {
     // Protect the Steam bypass files before the pipeline touches them.
-    // v0.3.1: 2025 client layout (`Recroom_Release_Data`, not `RecRoom_Data`).
-    let plug = if dir.join("RecRoom_Data").is_dir() {
-        dir.join("RecRoom_Data").join("Plugins").join("x86_64")
-    } else {
-        dir.join("Recroom_Release_Data").join("Plugins").join("x86_64")
-    };
+    let plug = dir.join("RecRoom_Data").join("Plugins").join("x86_64");
     for rel in [
         "steam_api64.dll",
         "steam_settings/steam_appid.txt",
@@ -2733,116 +2711,6 @@ async fn apply_common_components(
     Ok(())
 }
 
-/// Download the 2025Patch zip to the temp dir.
-/// Returns the zip path.
-pub(crate) async fn fetch_patch2025_zip(
-    client: &reqwest::Client,
-    progress: &progress::Progress,
-) -> Result<std::path::PathBuf, String> {
-    let dest = std::env::temp_dir().join("fluxrec-patch2025.zip");
-    // Reuse a valid cached copy when present (no size check — GitHub release).
-    if dest.exists() {
-        println!("[patch2025] reusing cached zip.");
-        return Ok(dest);
-    }
-    download(
-        client,
-        PATCH2025_URL,
-        &dest,
-        None,
-        None,
-        "patch2025",
-        Some((progress, "Installing 2025Patch…")),
-    )
-    .await?;
-    defender::unblock_file(&dest);
-    Ok(dest)
-}
-
-/// Install 2025Patch: write DLL, injector, and configured 2025patch.ini.
-/// v1.0.1: files are embedded in the binary (no GitHub download).
-pub(crate) fn install_patch2025(
-    target: &std::path::Path,
-    _patch_zip: &std::path::Path,
-    ns_host: &str,
-    _progress: &progress::Progress,
-) -> Result<(), String> {
-    // v1.0.1: Use embedded files instead of downloading from GitHub.
-    // The GitHub download was failing on some networks ("error sending
-    // request"), breaking installs. The files are small (67KB + 39KB),
-    // so embedding them is reliable and fast.
-    // so embedding them is reliable and fast.
-    const PATCH_DLL: &[u8] = include_bytes!("../assets/2025Patch.dll");
-    const INJECTOR_EXE: &[u8] = include_bytes!("../assets/Injector.exe");
-
-    // Write 2025Patch.dll and Injector.exe next to Recroom_Release.exe
-    for (name, bytes) in [("2025Patch.dll", PATCH_DLL), ("Injector.exe", INJECTOR_EXE)] {
-        let dest = target.join(name);
-        // Clear readonly (from v0.6.16 protection) before overwriting
-        #[cfg(windows)]
-        {
-            if let Ok(meta) = std::fs::metadata(&dest) {
-                let mut perms = meta.permissions();
-                if perms.readonly() {
-                    perms.set_readonly(false);
-                    let _ = std::fs::set_permissions(&dest, perms);
-                }
-            }
-        }
-        std::fs::write(&dest, bytes)
-            .map_err(|e| format!("write {}: {}", name, e))?;
-        println!("[patch2025] installed {} ({} bytes, embedded)", name, bytes.len());
-    }
-    
-    // Write configured 2025patch.ini with Flux Rec backend
-    // Updating the patch must not erase a user-configured Tachyon RSA public key.
-    // The Photon Voice app id is a separate server field and is not valid VoiceKeyXml.
-    let existing_ini = std::fs::read_to_string(target.join("2025patch.ini")).ok();
-    let ini_content = bepinex::render_2025patch_ini(ns_host, existing_ini.as_deref());
-    // Clear readonly before overwriting
-    #[cfg(windows)]
-    {
-        let ini_path = target.join("2025patch.ini");
-        if let Ok(meta) = std::fs::metadata(&ini_path) {
-            let mut perms = meta.permissions();
-            if perms.readonly() {
-                perms.set_readonly(false);
-                let _ = std::fs::set_permissions(&ini_path, perms);
-            }
-        }
-    }
-    std::fs::write(target.join("2025patch.ini"), ini_content)
-        .map_err(|e| format!("write 2025patch.ini: {}", e))?;
-    println!("[patch2025] wrote 2025patch.ini (ApiHost={})", ns_host);
-    
-    // Write launcher batch files
-    let screen_bat = "@echo off\ncd /d \"%~dp0\"\nstart \"\" \"Injector.exe\"\n\"Recroom_Release.exe\" +forcemode:screen\n";
-    let vr_bat = "@echo off\ncd /d \"%~dp0\"\nstart \"\" \"Injector.exe\"\n\"Recroom_Release.exe\" +forcemode:vr\n";
-    std::fs::write(target.join("RecRoomScreen.bat"), screen_bat)
-        .map_err(|e| format!("write RecRoomScreen.bat: {}", e))?;
-    std::fs::write(target.join("RecRoomVR.bat"), vr_bat)
-        .map_err(|e| format!("write RecRoomVR.bat: {}", e))?;
-    println!("[patch2025] wrote launcher batch files");
-    
-    // v0.6.16: Protect critical Flux Rec files from editing — set readonly.
-    // This prevents accidental modification; the launcher can still overwrite
-    // them during updates (it clears readonly first).
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        for name in ["2025Patch.dll", "Injector.exe", "2025patch.ini"] {
-            let path = target.join(name);
-            if let Ok(meta) = std::fs::metadata(&path) {
-                let mut perms = meta.permissions();
-                perms.set_readonly(true);
-                let _ = std::fs::set_permissions(&path, perms);
-            }
-        }
-    }
-    
-    Ok(())
-}
-
 /// Post-install steps against the live dir: hosts entry, shortcuts,
 /// Defender exclusions. All fail-soft — the game is installed already.
 fn finish_live_dir(dir: &Path, ns_host: &str, progress: &progress::Progress) {
@@ -2876,37 +2744,31 @@ fn finish_live_dir(dir: &Path, ns_host: &str, progress: &progress::Progress) {
 /// Strict final verification: a broken install is NEVER silent.
 /// Fails hard — the caller rolls back / aborts on error.
 ///
-/// v0.3.1: verifies the 2025 install (2025Patch, native DLL injection).
-/// The old BepInEx checks are gone — a 2025 tree must NOT contain them.
+/// Verifies the 2026 install. A non-2026 tree fails, never falls back.
 fn verify_install(dir: &Path) -> Result<(), String> {
     let mut missing = Vec::new();
     if find_game_exe(dir).is_none() {
         missing.push("game exe (RecRoom.exe / Recroom_Release.exe)");
     }
-    // 2026 client uses RecRoom_Data, 2025 uses Recroom_Release_Data.
-    let data_dir = if dir.join("RecRoom_Data").is_dir() {
-        dir.join("RecRoom_Data")
-    } else {
-        dir.join("Recroom_Release_Data")
-    };
+    // 2026 client only.
+    let data_dir = dir.join("RecRoom_Data");
     if !data_dir.is_dir() {
-        missing.push("RecRoom_Data/ or Recroom_Release_Data/");
+        missing.push("RecRoom_Data/");
     }
-    let required: &[&str] = if is_2026_install(dir) {
-        &[
-            "GameAssembly.dll",
-            "Referee.dll",
-            "RefereeClientApp.exe",
-            "RefereeClientInstaller.exe",
-            "Injector.exe",
-            "2026patch.dll",
-            "2026patch.ini",
-            "RecRoomScreen.bat",
-            "RecRoomVR.bat",
-        ]
-    } else {
-        &["GameAssembly.dll", "Referee.dll", "Injector.exe", "2025Patch.dll", "2025patch.ini"]
-    };
+    if !is_2026_install(dir) {
+        missing.push("2026 client layout (not a 2026 install)");
+    }
+    let required: &[&str] = &[
+        "GameAssembly.dll",
+        "Referee.dll",
+        "RefereeClientApp.exe",
+        "RefereeClientInstaller.exe",
+        "Injector.exe",
+        "2026patch.dll",
+        "2026patch.ini",
+        "RecRoomScreen.bat",
+        "RecRoomVR.bat",
+    ];
     for rel in required {
         if !dir.join(rel).is_file() {
             missing.push(rel);

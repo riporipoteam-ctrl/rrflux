@@ -18,7 +18,7 @@ import { validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
 import { COACH_ACCOUNT_ID } from '../../api/src/custom-avatar-items-load'
 import { CatalogKind, catalogWearableStoreItems, UNSELLABLE_RARITIES } from '../../econ/src/catalog-load'
-import sf32025 from '../../econ/static/storefronts/sf3-2025.json'
+import sf32026 from '../../econ/static/storefronts/sf3-2026.json'
 import avatarItemCatalog from '../../econ/static/db/avatar-items.json'
 import {
 	capturedCuratedListById,
@@ -658,8 +658,8 @@ interface StoreFeedItem {
 }
 
 const storeFeedItems: StoreFeedItem[] = [
-	...sf32025.StoreItems,
-	...catalogWearableStoreItems(sf32025.StoreItems, avatarItemCatalog).map((row) => ({
+	...sf32026.StoreItems,
+	...catalogWearableStoreItems(sf32026.StoreItems, avatarItemCatalog).map((row) => ({
 		GiftDrop: {
 			AvatarItemDesc: row.AvatarItemDesc,
 			AvatarItemType: row.AvatarItemType ?? 0,

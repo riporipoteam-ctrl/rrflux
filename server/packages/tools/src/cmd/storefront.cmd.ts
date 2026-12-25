@@ -8,10 +8,7 @@ import {
 	buildCatalogLoad,
 	CATALOG_INSERT_COLUMNS,
 	CatalogKind,
-	existedByLegacyBuild,
 	isSellableRarity,
-	LEGACY_CLIENT_BUILD,
-	LEGACY_CLIENT_BUILD_DATE,
 	priceForRarity,
 	subscriberPriceFor,
 } from '../../../../apps/econ/src/catalog-load'
@@ -19,38 +16,25 @@ import { getRepoRoot } from '../path'
 import { readCaptures } from './catalog.cmd'
 
 /**
- * Generate the two general-store catalogues the econ worker serves, both from the item catalog.
+ * Generate the one general-store catalogue the econ worker serves, from
+ * the item catalog.
  *
  *     runx storefront build
  *
- * They are the same store at two points in time, and the econ worker picks which file a caller
- * gets from their token's `rn.ver`:
+ *   sf3-2026.json  every sellable item — served to every caller under
+ *                  storefront id 3, with no per-build selection. The
+ *                  legacy 2023 sf3.json is deleted and not regenerated.
  *
- *   sf3.json       items that existed by LEGACY_CLIENT_BUILD — what the 2023 client is served
- *   sf3-2025.json  every sellable item — what a later build is served
- *
- * ONE storefront id either way. The client asks for 3 in both cases and neither knows there are
- * two files, so nothing about the request changes and no item is renumbered.
- *
- * Both are static catalogues like every other `sf{N}.json`, because that is the only shape
- * `loadStorefront` reads and because browse and BUY have to agree: `findStoreItem` resolves a
- * purchase against the very same file, so an item that is not in it cannot be bought.
- *
- * `sf3.json` used to be a CAPTURE of the real 2023 store and is now generated. What survives of
- * that capture is `static/db/consumables.json`: the 35 store items the item catalog does not
- * model as sellable entries. Everything else was dropped for a reason —
- *
- *   avatar items      the catalog has them, and generating keeps ONE source of truth for an
- *                     item's id and price
- *   equipment skins   not sold at all: they are awarded from weekly challenges, so a store
- *                     listing one would sell something the game gives away
+ * A static catalogue like every other `sf{N}.json`, because browse and
+ * BUY have to agree: `findStoreItem` resolves a purchase against the
+ * very same file, so an item that is not in it cannot be bought.
  */
 
 const OUT_DIR = 'apps/econ/static/storefronts'
 
 /**
  * The store items the item catalog does not model, kept from the 2023 capture and copied into
- * both files verbatim — ids, prices and gift-drops untouched.
+ * the file verbatim — ids, prices and gift-drops untouched.
  *
  * 30 consumables and the 5 random boxes. Nothing here carries an `AvatarItemDesc` (the catalog
  * generates those) or an `EquipmentModificationGuid` (skins are awarded, not sold) — which is
@@ -61,7 +45,7 @@ const CARRIED_ITEMS = 'apps/econ/static/db/consumables.json'
 /** RecCenterTokens — the currency the avatar storefronts sell in. */
 const CURRENCY_TYPE_TOKENS = 2
 
-/** The storefront id BOTH files report. They are two versions of one store, not two stores. */
+/** The storefront id the file reports. */
 const STOREFRONT_TYPE = 3
 
 /**
@@ -76,7 +60,7 @@ const priceEntry = (p: number) => [
 ]
 
 const build = new Command('build')
-	.description('Generate sf3.json and sf3-2025.json from the item catalog')
+	.description('Generate sf3-2026.json from the item catalog')
 	.action(async () => {
 		const { avatarItems, skins } = await readCaptures()
 
@@ -151,7 +135,7 @@ const build = new Command('build')
 		})
 
 		const write = (file: string, items: typeof storeItems) => {
-			const merged = [...carried, ...items.map(({ _createdAt, ...rest }) => rest)]
+			const merged = [...carried, ...items]
 			// An id meaning two different items depending on which half answered first is the one
 			// thing this merge must not do. Refused rather than resolved by ordering, since the whole
 			// point of `CATALOG_ID_BASE` is that it cannot happen.
@@ -182,9 +166,7 @@ const build = new Command('build')
 			return { out, count: merged.length }
 		}
 
-		const legacy = storeItems.filter((i) => existedByLegacyBuild(i._createdAt))
-		const sf3 = write('sf3.json', legacy)
-		const sf32025 = write('sf3-2025.json', storeItems)
+		const sf32026 = write('sf3-2026.json', storeItems)
 
 		const table = new Table({ head: ['rarity', 'items', 'price', 'subscriber'] })
 		for (const rarity of [...byRarity.keys()].sort((a, b) => a - b)) {
@@ -200,28 +182,11 @@ const build = new Command('build')
 		for (const [rarity, n] of [...excluded].sort((a, b) => a[0] - b[0])) {
 			console.log(chalk.yellow(`excluded ${n} item(s) of rarity ${rarity} — not for sale`))
 		}
-		const undated = storeItems.filter((i) => i._createdAt === undefined).length
-		if (undated > 0) {
-			console.log(
-				chalk.yellow(
-					`${undated} item(s) carry no CreatedAt and are left out of sf3 — nothing shows they predate the cutoff`
-				)
-			)
-		}
 		console.log(
 			chalk.green(
-				`✓ ${sf3.out}: ${sf3.count} items ` +
-					`(${carried.length} carried + ${legacy.length} created before ${LEGACY_CLIENT_BUILD_DATE})`
-			)
-		)
-		console.log(
-			chalk.green(
-				`✓ ${sf32025.out}: ${sf32025.count} items ` +
+				`✓ ${sf32026.out}: ${sf32026.count} items ` +
 					`(${carried.length} carried + ${storeItems.length} from the catalog)`
 			)
-		)
-		console.log(
-			`  build ${LEGACY_CLIENT_BUILD} and earlier is served sf3.json; later builds sf3-2025.json`
 		)
 	})
 
@@ -234,13 +199,10 @@ export const storefrontCmd = new Command('storefront')
 	.addHelpText(
 		'after',
 		`
-Both files are the general store at two points in time, generated from the item catalog and
-served under storefront id 3. The econ worker picks which one a caller gets from their build:
-sf3.json for ${LEGACY_CLIENT_BUILD} and earlier, sf3-2025.json for later.
+sf3-2026.json is the general store, generated from the item catalog and
+served under storefront id 3 to every caller. There is no legacy file.
 
-The consumables and random boxes come from apps/econ/static/db/consumables.json — what survives
-of the 2023 capture once its avatar items (the catalog has those) and its equipment skins
-(awarded from weekly challenges, never sold) were dropped.
+The consumables and random boxes come from apps/econ/static/db/consumables.json.
 
 Regenerate whenever apps/econ/static/db/*.json changes, and after every \`runx catalog load\`:
 a load renumbers catalog_id, and a stale file would list the wrong items.

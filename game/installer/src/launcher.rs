@@ -186,7 +186,7 @@ pub fn run_launcher(
                 )
             });
         if let Err(reason) = loader_state {
-            println!("[launcher] 2025Patch broken ({reason}) — repairing.");
+            println!("[launcher] 2026 patch broken ({reason}) — repairing.");
             progress.set_status("Repairing game launch support…", 8);
             let client = reqwest::Client::builder()
                 .user_agent("FluxRec-Setup/0.2.0")
@@ -204,7 +204,7 @@ pub fn run_launcher(
                         &progress,
                     ))
                     .map_err(|e| {
-                        eprintln!("[launcher] 2025Patch repair failed: {e}");
+                        eprintln!("[launcher] 2026 patch repair failed: {e}");
                         e
                     })
                     .is_ok(),
@@ -220,7 +220,7 @@ pub fn run_launcher(
                 let _ = gui_thread.join();
                 std::process::exit(1);
             }
-            println!("[launcher] 2025Patch repaired.");
+            println!("[launcher] 2026 patch repaired.");
         }
 
     // 1c. Plugin auto-update: keep RecNetPlugin.dll in sync with the HF
@@ -714,42 +714,16 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
     clear_unity_http_cache_once(dir, progress);
     match crate::find_game_exe(dir) {
         Some(exe) => {
-            // 2026 client has Referee anti-cheat service (RefereeClientInstaller.exe)
-            // which kills the game if it detects DLL injection. Skip the
-            // 2025Patch injector for 2026 and rely on the hosts-file redirect
-            // instead. The 2025 client also has Referee.dll but no service —
-            // it NEEDS the injector.
+            // 2026 only: a non-2026 tree is never launched or injected.
+            // It must be replaced by a fresh 2026 install first.
             let is_2026 = dir.join("RefereeClientInstaller.exe").exists()
                 || dir.join("RecRoom_Data").is_dir();
             if !is_2026 {
-                let injector = dir.join("Injector.exe");
-                let patch_dll = dir.join("2025Patch.dll");
-                let patch_ini = dir.join("2025patch.ini");
-                let mut missing = Vec::new();
-                if !injector.is_file() {
-                    missing.push("Injector.exe");
-                }
-                if !patch_dll.is_file() {
-                    missing.push("2025Patch.dll");
-                }
-                if !patch_ini.is_file() {
-                    missing.push("2025patch.ini");
-                }
-                if !missing.is_empty() {
-                    let msg = format!(
-                        "Patch files missing ({}): the game cannot reach Flux Rec without them. Re-run setup to restore them.",
-                        missing.join(", ")
-                    );
-                    eprintln!("[launcher] {msg}");
-                    progress.set_status(&msg, 100);
-                    std::thread::sleep(Duration::from_secs(10));
-                    return;
-                }
-                progress.set_status("Launching game\u{2026}", 100);
-                // 2025Patch injector goes first — it attaches when the game loads.
-                println!("[launcher] starting injector: {}", injector.display());
-                crate::stealth::launch_hidden(&injector, &[]);
-                std::thread::sleep(Duration::from_millis(500));
+                let msg = "This is not the 2026 Flux Rec client. Re-run Ripo Team Launcher setup to install the 2026 client.";
+                eprintln!("[launcher] {msg}");
+                progress.set_status(msg, 100);
+                std::thread::sleep(Duration::from_secs(10));
+                return;
             } else {
                 let injector = dir.join("Injector.exe");
                 if !injector.is_file() {

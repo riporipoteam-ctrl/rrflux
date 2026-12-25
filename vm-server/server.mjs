@@ -96,15 +96,6 @@ const IMG_BASE_URL = (process.env.IMG_BASE_URL || 'https://img.ripo-ripoteam.wor
 // Authorization header and CF's status/body returned — one spend, on
 // CF. Unset/unreachable = 503 fail-closed; VM never mutates balances.
 const CF_ECON_BASE = (process.env.CF_ECON_BASE || '').replace(/\/$/, '');
-// Credential authority fallback (Lane D): accounts replicated from CF
-// carry a sentinel pass_hash (hashes never replicate). When set
-// (https://auth.<domain>), a sentinel-hash login is verified against
-// CF auth ONCE and the presented password is rehashed locally
-// (scrypt, conditional on the sentinel still being there), so every
-// later login — including a CF outage — verifies locally. No hash or
-// plaintext is stored or replicated; unset = sentinel accounts stay
-// locked out here exactly as before.
-const CF_AUTH_BASE = (process.env.CF_AUTH_BASE || '').replace(/\/$/, '');
 const PHOTON_REGION = process.env.PHOTON_REGION || 'us';
 // Photon app ids + relay Ed25519 PUBLIC key: same public vars as the CF
 // match worker (server/apps/match/wrangler.jsonc) — handed to every client
@@ -191,14 +182,6 @@ CREATE TABLE IF NOT EXISTS tachyon_relay(slot INTEGER PRIMARY KEY CHECK (slot = 
   host_port TEXT NOT NULL, public_host TEXT NOT NULL DEFAULT '', verified TEXT NOT NULL,
   registered_at INTEGER NOT NULL, heartbeat_at INTEGER NOT NULL, signed_at INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS room_blob(room_id INTEGER PRIMARY KEY, data TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS econ_queue(id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER,
-  method TEXT NOT NULL, path TEXT NOT NULL, body TEXT NOT NULL DEFAULT '',
-  reason TEXT NOT NULL, created_at INTEGER NOT NULL, resolved_at INTEGER);
-CREATE TABLE IF NOT EXISTS player_subscription(subscriber_id INTEGER NOT NULL,
-  subscribed_to_id INTEGER NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  PRIMARY KEY(subscriber_id, subscribed_to_id));
-CREATE INDEX IF NOT EXISTS idx_player_subscription_to ON player_subscription(subscribed_to_id);
 CREATE TABLE IF NOT EXISTS room_invite(id INTEGER PRIMARY KEY AUTOINCREMENT, from_player_id INTEGER NOT NULL,
   to_player_id INTEGER NOT NULL, room_id INTEGER NOT NULL DEFAULT 0, room_instance_id INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL);`);
@@ -382,7 +365,7 @@ function verifyCfJwt(token) {
 const TOKEN_SCOPE = 'offline_access profile rn rn.accounts rn.accounts.gc rn.api rn.chat rn.clubs rn.commerce rn.match.read rn.match.write rn.notify rn.rooms rn.storage';
 const TOKEN_KEY = '8oQ+e+WQaOBPbEcakhqs3dwZZdOmmyDUmJSD9u4AHMY=';
 const REFRESH_TTL_SEC = 30 * 24 * 3600; // refresh-db.ts REFRESH_TTL_SECONDS
-const GAME_VERSION = process.env.GAME_VERSION || '20230414'; // @repo/domain fallback
+const GAME_VERSION = process.env.GAME_VERSION || '20260323.14'; // @repo/domain: 2026 only, no older fallback
 const truthy = v => v === true || v === 1 || v === '1' || v === 'true';
 // Staff/plus/junior/platform claims for a VM account row. The base VM
 // schema has no such columns: synced CF accounts carry them in the
@@ -502,43 +485,6 @@ function login(usernameOrEmail, password) {
   const a = db.prepare('SELECT * FROM accounts WHERE username=? OR email=?')
     .get(String(usernameOrEmail || ''), String(usernameOrEmail || ''));
   return verifyAccountPassword(a, password) ? { account: a, token: newSession(a.id) } : null;
-}
-const SENTINEL_HASHES = new Set(['!replicated-no-login', '!locked-no-password']);
-// Verify a sentinel-hash account against CF auth and plant a local
-// scrypt hash. Returns 'ok' | 'bad' | 'unavailable'. Only ever called
-// for sentinel hashes (a real local hash that fails is just wrong —
-// proxying it would turn CMO into a CF password-guessing oracle and
-// burn CF quota on every typo). Callers are already IP-throttled.
-async function cfVerifyAndPlant(account, password) {
-  if (!CF_AUTH_BASE || !account || !SENTINEL_HASHES.has(account.pass_hash)) return 'bad';
-  const pw = String(password || '');
-  if (!pw || SENTINEL_HASHES.has(pw)) return 'bad';
-  let r;
-  try {
-    r = await fetch(CF_AUTH_BASE + '/connect/token', { method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'password',
-        username: account.username, password: pw }),
-      signal: AbortSignal.timeout(8000) });
-  } catch { return 'unavailable'; }
-  if (r.status >= 500) return 'unavailable';
-  if (!r.ok) return 'bad';
-  const bodyJson = await r.json().catch(() => null);
-  if (!bodyJson?.access_token) return 'bad';
-  // Conditional plant: never overwrite a hash set concurrently
-  // (password change / another login winning the race).
-  try { db.prepare('UPDATE accounts SET pass_hash=? WHERE id=? AND pass_hash=?')
-    .run(hashPass(pw), account.id, account.pass_hash); } catch { /* login still ok */ }
-  return 'ok';
-}
-async function loginAsync(usernameOrEmail, password) {
-  const local = login(usernameOrEmail, password);
-  if (local) return local;
-  const a = db.prepare('SELECT * FROM accounts WHERE username=? OR email=?')
-    .get(String(usernameOrEmail || ''), String(usernameOrEmail || ''));
-  const verdict = await cfVerifyAndPlant(a, password);
-  if (verdict === 'ok') return { account: a, token: newSession(a.id) };
-  return verdict === 'unavailable' ? { unavailable: true } : null;
 }
 // Full CF /connect/token success body (auth.app.ts): access + rotating
 // refresh token, scope string and the key kludge, on every grant.
@@ -1038,25 +984,10 @@ function matchmakeReply(res, p, b, u, errorCode, instance) {
 }
 
 // ---- econ fail-closed proxy (balance/purchase authority = CF) ----
-function queueEconIntent(req, p, rawBody, reason) {
-  // Fail-closed queueing: a purchase attempted while CF econ is down
-  // is recorded (no auth token stored) so the intent is never silently
-  // lost, but it is NEVER auto-replayed — buyItem has no idempotency
-  // key, so replay could double-spend. Reconciliation is manual /
-  // client retry; the queue row is the audit trail.
-  try {
-    const info = db.prepare(`INSERT INTO econ_queue(account_id,method,path,body,reason,created_at)
-      VALUES(?,?,?,?,?,?)`).run(authedId(req, null), req.method, p,
-      String(rawBody || '').slice(0, 4000), reason, Date.now());
-    return Number(info.lastInsertRowid);
-  } catch { return null; }
-}
 async function econProxy(req, res, p, rawBody) {
-  if (!CF_ECON_BASE) {
-    const queueId = req.method === 'GET' ? null : queueEconIntent(req, p, rawBody, 'econ_authority_cf');
-    return json(res, 503, { success: false, error: 'econ_authority_cf', queued: queueId !== null, queueId,
+  if (!CF_ECON_BASE)
+    return json(res, 503, { success: false, error: 'econ_authority_cf',
       message: 'Balance/purchase are served by Cloudflare econ; VM never spends (no dual-spend). Set CF_ECON_BASE to proxy, or route this path to CF.' });
-  }
   try {
     const r = await fetch(CF_ECON_BASE + p, { method: req.method,
       headers: { authorization: req.headers.authorization || '',
@@ -1068,9 +999,8 @@ async function econProxy(req, res, p, rawBody) {
       'access-control-allow-origin': '*', 'cache-control': 'private, no-store' });
     return res.end(text);
   } catch {
-    const queueId = req.method === 'GET' ? null : queueEconIntent(req, p, rawBody, 'econ_authority_unreachable');
-    return json(res, 503, { success: false, error: 'econ_authority_unreachable', queued: queueId !== null, queueId,
-      message: 'Cloudflare econ unreachable; purchase/balance fail closed, nothing spent on VM. Intent queued for reconciliation, never auto-replayed.' });
+    return json(res, 503, { success: false, error: 'econ_authority_unreachable',
+      message: 'Cloudflare econ unreachable; purchase/balance fail closed, nothing spent on VM.' });
   }
 }
 
@@ -1157,23 +1087,8 @@ const server = http.createServer(async (req, res) => {
           dbWritable = true; } } catch { dbWritable = false; }
       let replication = null;
       try { replication = repl.status(); } catch { /* health stays dbWritable-driven */ }
-      let takeover = null;
-      try {
-        const sentinel = db.prepare(
-          `SELECT COUNT(*) n FROM accounts WHERE pass_hash IN ('!replicated-no-login','!locked-no-password')`).get().n;
-        const econQueued = db.prepare(
-          'SELECT COUNT(*) n FROM econ_queue WHERE resolved_at IS NULL').get().n;
-        const room47 = !!db.prepare(
-          `SELECT 1 FROM rooms WHERE id=47 AND name='RecHolidayMarket'`).get();
-        takeover = { econProxyConfigured: !!CF_ECON_BASE,
-          authProxyConfigured: !!CF_AUTH_BASE, jwtParityConfigured: !!JWT_SECRET,
-          sentinelHashAccounts: sentinel, econQueuedIntents: econQueued, room47Present: room47,
-          playerSubscriptions: db.prepare('SELECT COUNT(*) n FROM player_subscription').get().n,
-          outboundProven: replication?.outboundProven ?? false,
-          inboundProven: replication?.inboundProven ?? false };
-      } catch { /* health stays dbWritable-driven */ }
       return json(res, dbWritable ? 200 : 503, { ok: dbWritable, dbWritable, journalMode,
-        uptime_s: (Date.now() - started) / 1000 | 0, online: onlineCount(), reqs, replication, takeover });
+        uptime_s: (Date.now() - started) / 1000 | 0, online: onlineCount(), reqs, replication });
     }
     if (p === '/fluxsocial/stats') return json(res, 200, { playersOnline: onlineIds().length,
       accounts: refreshCache().accounts },
@@ -1261,8 +1176,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/fluxsocial/login' && m === 'POST') {
       if (throttled(req)) return json(res, 429, { success: false, error: 'Too many attempts — wait a minute and try again.' });
       const b = await body(req);
-      const r = await loginAsync(b.username || b.email, b.password);
-      if (r?.unavailable) return json(res, 503, { success: false, error: 'auth_authority_unreachable', message: 'Login authority unreachable; try again shortly.' });
+      const r = login(b.username || b.email, b.password);
       if (!r) return json(res, 401, { success: false, error: 'Invalid username or password.' });
       return json(res, 200, { success: true, token: r.token, account: accountDTO(r.account) });
     }
@@ -1369,14 +1283,8 @@ const server = http.createServer(async (req, res) => {
       else return oauthError(res, 'invalid_request', 'account_id or username is required');
       // Same error for unknown account / locked hash / wrong password:
       // no existence probing (CF wording).
-      if (!verifyAccountPassword(account, b.password)) {
-        const verdict = await cfVerifyAndPlant(account, b.password);
-        if (verdict === 'unavailable')
-          return json(res, 503, { error: 'temporarily_unavailable',
-            error_description: 'login authority unreachable; retry' });
-        if (verdict !== 'ok')
-          return oauthError(res, 'invalid_grant', 'invalid account_id or password');
-      }
+      if (!verifyAccountPassword(account, b.password))
+        return oauthError(res, 'invalid_grant', 'invalid account_id or password');
       return tokenResponse(res, account, freshOpts);
     }
     if (p === '/fluxsocial/logout' && m === 'POST') {
@@ -1608,119 +1516,6 @@ const server = http.createServer(async (req, res) => {
         playersOnline: onlineIds().filter(id => presence.get(id)?.room === r.name).length });
     }
 
-    // ---- subscriptions (clubs worker parity; was entirely missing, so
-    // GET /subscription/subscriberCount/:id 404'd on CMO while CF
-    // answered) ---- player_subscription mirrors CF migration 0028;
-    // writes enqueue a 'subscription' set-state event in the same tx.
-    // MembershipType: None=0 Member=10 Creator=100 (domain enum).
-    {
-      const subCount = id => db.prepare(
-        'SELECT COUNT(*) n FROM player_subscription WHERE subscribed_to_id=?').get(id).n;
-      const isSub = (me, target) => me !== null && me !== target && !!db.prepare(
-        'SELECT 1 FROM player_subscription WHERE subscriber_id=? AND subscribed_to_id=?')
-        .get(me, target);
-      const memberType = (me, target) => me === target ? 100 : isSub(me, target) ? 10 : 0;
-      const subResult = (res2, me, target, subscribed) => {
-        const n = subCount(target);
-        const mt = subscribed ? 10 : 0;
-        const dto = { AccountId: target, CreatorAccountId: target, ClubId: target,
-          SubscriberCount: n, IsSubscribed: subscribed,
-          MembershipType: mt, MyMembershipType: mt };
-        return json(res2, 200, { success: true, error: '', value: dto, ...dto,
-          accountId: target, clubId: target, subscriberCount: n,
-          isSubscribed: subscribed }, { 'cache-control': 'no-store' });
-      };
-      const setSub = (me, target, present) => repl.tx(() => {
-        if (present) db.prepare(
-          'INSERT OR IGNORE INTO player_subscription(subscriber_id,subscribed_to_id) VALUES(?,?)')
-          .run(me, target);
-        else db.prepare(
-          'DELETE FROM player_subscription WHERE subscriber_id=? AND subscribed_to_id=?')
-          .run(me, target);
-        const a = repl.replOf('accounts', me), b = repl.replOf('accounts', target);
-        if (a && b) repl.enqueue('subscription', `${a}|${b}`, 'set',
-          { subscriberReplicationId: a, subscribedToReplicationId: b, present });
-      });
-      if ((mm2 = /^\/subscription\/subscriberCount\/(\d+)$/.exec(p)) && m === 'GET')
-        return json(res, 200, subCount(+mm2[1])); // bare JSON integer, like CF
-      if (p === '/subscription/mine/member' && m === 'GET') {
-        const me = authedId(req, u); if (me === null) return json(res, 200, []);
-        const mine = db.prepare(`SELECT s.subscribed_to_id a,
-          (SELECT COUNT(*) FROM player_subscription x WHERE x.subscribed_to_id=s.subscribed_to_id) n
-          FROM player_subscription s WHERE s.subscriber_id=?`).all(me)
-          .map(r => ({ AccountId: r.a, ClubId: r.a, SubscriberCount: r.n,
-            MembershipType: 10, MyMembershipType: 10 }));
-        if (!mine.some(r => r.AccountId === me)) mine.push({ AccountId: me, ClubId: me,
-          SubscriberCount: subCount(me), MembershipType: 100, MyMembershipType: 100 });
-        return json(res, 200, mine);
-      }
-      if ((mm2 = /^\/subscription\/details\/(\d+)$/.exec(p)) && m === 'GET') {
-        const target = +mm2[1], me = authedId(req, u), n = subCount(target);
-        const subscribed = isSub(me, target), mt = memberType(me, target);
-        return json(res, 200, { accountId: target, clubId: target, subscriberCount: n,
-          isSubscribed: subscribed, AccountId: target, ClubId: target,
-          SubscriberCount: n, IsSubscribed: subscribed, MembershipType: mt,
-          MyMembershipType: mt, IsCreator: me === target });
-      }
-      if (/^\/subscription\/details\/[^/]+$/.test(p) && m === 'GET')
-        return json(res, 200, {}); // named subscription (rrplus): CF returns {}
-      if (p === '/subscription/my/subscriptions' && m === 'GET') {
-        const me = authedId(req, u); if (me === null) return json(res, 200, []);
-        return json(res, 200, db.prepare(
-          'SELECT subscribed_to_id v FROM player_subscription WHERE subscriber_id=?')
-          .all(me).map(r => r.v));
-      }
-      if (p === '/subscription/my/subscribers' && m === 'GET') {
-        const me = authedId(req, u); if (me === null) return json(res, 200, []);
-        return json(res, 200, db.prepare(
-          'SELECT subscriber_id v FROM player_subscription WHERE subscribed_to_id=?')
-          .all(me).map(r => r.v));
-      }
-      if (p === '/subscription/top/creators' && m === 'GET')
-        return json(res, 200, db.prepare(`SELECT subscribed_to_id v FROM player_subscription
-          GROUP BY subscribed_to_id ORDER BY COUNT(*) DESC LIMIT 50`).all().map(r => r.v));
-      if (p === '/subscription/top/creators/count' && m === 'GET')
-        return json(res, 200, db.prepare(
-          'SELECT COUNT(DISTINCT subscribed_to_id) n FROM player_subscription').get().n);
-      if ((mm2 = /^\/subscription\/(\d+)\/subscribers$/.exec(p)) && m === 'GET')
-        return json(res, 200, db.prepare(
-          'SELECT subscriber_id v FROM player_subscription WHERE subscribed_to_id=?')
-          .all(+mm2[1]).map(r => r.v));
-      if ((mm2 = /^\/subscription\/(\d+)\/subscriptions$/.exec(p)) && m === 'GET')
-        return json(res, 200, db.prepare(
-          'SELECT subscribed_to_id v FROM player_subscription WHERE subscriber_id=?')
-          .all(+mm2[1]).map(r => r.v));
-      if ((mm2 = /^\/(?:subscription\/(?:subscribe\/|player\/)?(\d+)(?:\/subscribe)?|subscriptions\/v1\/(\d+))$/.exec(p))
-          && (m === 'POST' || m === 'PUT')) {
-        const me = authedId(req, u);
-        if (me === null) return json(res, 401, { success: false, error: 'Unauthorized', value: null });
-        const target = +(mm2[1] ?? mm2[2]);
-        if (target > 0 && target !== me) setSub(me, target, true);
-        return subResult(res, me, target, true);
-      }
-      if ((mm2 = /^\/(?:subscription\/(?:unsubscribe\/(\d+)|(\d+)\/unsubscribe)|subscriptions\/v1\/(\d+)\/unsubscribe|subscription\/(\d+))$/.exec(p))
-          && (m === 'DELETE' || m === 'POST')) {
-        const me = authedId(req, u);
-        if (me === null) return json(res, 401, { success: false, error: 'Unauthorized', value: null });
-        const target = +(mm2[1] ?? mm2[2] ?? mm2[3] ?? mm2[4]);
-        setSub(me, target, false);
-        return subResult(res, me, target, false);
-      }
-      // Subscription-club DTO the profile Subscribe button loads.
-      // VM has no real clubs table, so this is always the CF fallback
-      // shape keyed by the creator's account id.
-      if ((mm2 = /^\/club\/(\d+)$/.exec(p)) && m === 'GET') {
-        const clubId = +mm2[1], me = authedId(req, u), n = subCount(clubId);
-        const mt = memberType(me, clubId);
-        return json(res, 200, { ClubId: clubId, Name: 'Subscription', Description: '',
-          Category: 'Social', Visibility: 1, Joinability: 0, AllowJuniors: true,
-          MainImageName: 'DefaultImgPurple', ClubType: 1, ClubhouseRoomId: null,
-          CreatorAccountId: clubId, IsRRO: false, MinLevel: 0, State: 0,
-          MemberCount: n, SubscriberCount: n, IsSubscribed: isSub(me, clubId),
-          MembershipType: mt, MyMembershipType: mt });
-      }
-    }
-
     // ---- chat (REST; live fan-out over /chat/ws) ----
     if (p === '/thread' && m === 'GET') {
       const id = authedId(req, u); if (id === null) return json(res, 401, { success: false, error: 'auth required' });
@@ -1833,55 +1628,6 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // ---- player settings (CF playersettings parity; was missing, so
-    // CMO-route clients lost every setting write) ----
-    if (p === '/playersettings' && (m === 'GET' || m === 'PUT' || m === 'DELETE')) {
-      const id = authedId(req, u); if (id === null) return json(res, 401, { error: 'auth required' });
-      const readAll = () => Object.fromEntries(db.prepare(
-        'SELECT key, value FROM player_settings WHERE account_id=?').all(id)
-        .map(r => [r.key, r.value]));
-      if (m === 'GET') {
-        let stored = readAll();
-        if (Object.keys(stored).length === 0) {
-          stored = { 'Recroom.OOBE': '77', 'TUTORIAL_COMPLETE_MASK': '0',
-            'FIRST_TIME_IN_FLAGS': '0', 'Recroom.AccountCreation.HasStarted': 'true',
-            'Recroom.AccountCreation.HasChosenUsername': 'false',
-            'Recroom.AccountCreation.HasCreatedPassword': 'false' };
-          const ins = db.prepare('INSERT OR IGNORE INTO player_settings VALUES(?,?,?)');
-          for (const [k, v] of Object.entries(stored)) ins.run(id, k, v);
-        }
-        return json(res, 200, Object.entries(stored)
-          .filter(([k]) => k !== '__repl_probe')
-          .map(([Key, Value]) => ({ PlayerId: id, Key, Value })));
-      }
-      const b = await body(req);
-      const rid = repl.replOf('accounts', id);
-      if (m === 'PUT') {
-        const entries = (Array.isArray(b) ? b : [b])
-          .map(e => ({ key: String(e?.key ?? e?.Key ?? '').slice(0, 128),
-                       value: String(e?.value ?? e?.Value ?? '') }))
-          .filter(e => e.key);
-        if (entries.length) repl.tx(() => {
-          for (const { key, value } of entries) {
-            db.prepare(`INSERT INTO player_settings VALUES(?,?,?)
-              ON CONFLICT(account_id,key) DO UPDATE SET value=excluded.value`).run(id, key, value);
-            if (rid) repl.enqueue('settings', `${rid}|${key}`, 'set',
-              { accountReplicationId: rid, key, value });
-          } });
-        res.writeHead(200, { 'access-control-allow-origin': '*' }); return res.end();
-      }
-      // DELETE: value null = tombstone the peer applies as a delete.
-      const keys = (Array.isArray(b) ? b : [b?.key ?? b?.Key ?? u.searchParams.get('key')])
-        .map(k => String(k ?? '').slice(0, 128)).filter(Boolean);
-      if (keys.length) repl.tx(() => {
-        for (const key of keys) {
-          db.prepare('DELETE FROM player_settings WHERE account_id=? AND key=?').run(id, key);
-          if (rid) repl.enqueue('settings', `${rid}|${key}`, 'set',
-            { accountReplicationId: rid, key, value: null });
-        } });
-      res.writeHead(200, { 'access-control-allow-origin': '*' }); return res.end();
-    }
-
     // ---- replication (relay-only; REPL_TOKEN unset = disabled) ----
     if (p.startsWith('/replication/')) {
       if (!REPL_TOKEN) return json(res, 503, { success: false, error: 'replication_disabled' });
@@ -1908,11 +1654,6 @@ const server = http.createServer(async (req, res) => {
         const days = Math.min(Math.max(+b.deliveredBeforeDays || 30, 1), 3650);
         return json(res, 200, { success: true,
           pruned: repl.pruneDelivered(Date.now() - days * 86400_000) });
-      }
-      if (p === '/replication/probe' && m === 'POST') {
-        const ev = repl.enqueueProbe();
-        if (!ev) return json(res, 409, { success: false, error: 'no_cf_origin_account_to_probe' });
-        return json(res, 200, { success: true, enqueued: ev.idempotencyKey });
       }
       if (p === '/replication/status' && m === 'GET')
         return json(res, 200, { success: true, ...repl.status() });
