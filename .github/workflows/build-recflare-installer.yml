@@ -29,13 +29,13 @@ on:
     branches: [main]
     paths:
       - "game/installer/**"
-      - "game/patch-2025/**"
+
       - "game/patch-2026/**"
       - ".github/workflows/build-recflare-installer.yml"
   pull_request:
     paths:
       - "game/installer/**"
-      - "game/patch-2025/**"
+
       - "game/patch-2026/**"
       - ".github/workflows/build-recflare-installer.yml"
 
@@ -50,16 +50,6 @@ jobs:
           submodules: recursive
 
       - uses: dtolnay/rust-toolchain@stable
-
-      - name: Build 2025 client patch
-        working-directory: game/patch-2025
-        shell: pwsh
-        run: |
-          .\build.ps1 -Verbosity minimal
-          $patch = Join-Path $PWD 'x64\Release\2025Patch.dll'
-          if (-not (Test-Path -LiteralPath $patch)) { throw "Native patch output missing: $patch" }
-          Copy-Item -LiteralPath $patch -Destination '..\installer\assets\2025Patch.dll' -Force
-          Write-Host "Embedded 2025Patch.dll: $((Get-Item $patch).Length) bytes"
 
       # Keep the embedded 2026 patch in sync with its native source.
       - name: Build 2026 client patch
