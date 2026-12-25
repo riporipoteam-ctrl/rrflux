@@ -265,6 +265,73 @@ describe('rooms endpoints', () => {
 		expect(res.status).toBe(400)
 	})
 
+	// Android onboarding stall (HANDOFF-2026-12-24): account 200 entering
+	// SocialOrientation (46), whose stored Roles name only other accounts,
+	// died in RoomInstance(RoomDetailsDTO, string) with "Sequence contains no
+	// matching element". Detail reads therefore always carry the requester's
+	// own Roles entry — synthesized at Role 0 (None: grants nothing) — while
+	// the stored room, anonymous reads and existing entries stay untouched.
+	it('room detail reads include the requester in Roles at Role 0 when unnamed', async () => {
+		type RoleEntry = {
+			AccountId: number
+			Role: number
+			LastChangedByAccountId: number | null
+			InvitedRole: number
+		}
+		const headers = await bearer('200')
+
+		for (const path of ['/rooms/46', '/rooms?id=46', '/rooms?name=SocialOrientation']) {
+			const res = await SELF.fetch(`${ORIGIN}${path}`, { headers })
+			expect(res.status).toBe(200)
+			// Requester-dependent: never a shared-cache answer.
+			expect(res.headers.get('cache-control')).toBe('private, no-store')
+			const body = (await res.json()) as { RoomId: number; Roles: RoleEntry[] }
+			expect(body.RoomId).toBe(46)
+			expect(body.Roles.filter((r) => r.AccountId === 200)).toEqual([
+				{ AccountId: 200, Role: 0, LastChangedByAccountId: null, InvitedRole: 0 },
+			])
+			// The stored entries ride along verbatim, ahead of the synthesized one.
+			expect(body.Roles.slice(0, -1).map((r) => r.AccountId)).toEqual([1, 2])
+		}
+
+		// Response-only: the stored role list (the /roles endpoint) is unpolluted,
+		// and an anonymous detail read is the stored room, publicly cacheable.
+		const stored = (await (await SELF.fetch(`${ORIGIN}/rooms/46/roles`)).json()) as RoleEntry[]
+		expect(stored.map((r) => r.AccountId)).toEqual([1, 2])
+		const anon = await SELF.fetch(`${ORIGIN}/rooms/46`)
+		expect(anon.headers.get('cache-control')).toContain('public')
+		expect(((await anon.json()) as { Roles: RoleEntry[] }).Roles.map((r) => r.AccountId)).toEqual(
+			[1, 2]
+		)
+
+		// An invalid token synthesizes nothing (and still answers private).
+		const invalid = await SELF.fetch(`${ORIGIN}/rooms/46`, {
+			headers: { Authorization: 'Bearer not-a-token' },
+		})
+		expect(invalid.headers.get('cache-control')).toBe('private, no-store')
+		expect(
+			((await invalid.json()) as { Roles: RoleEntry[] }).Roles.map((r) => r.AccountId)
+		).toEqual([1, 2])
+	})
+
+	it('room detail reads never duplicate or downgrade an existing Roles entry', async () => {
+		type RoleEntry = { AccountId: number; Role: number; InvitedRole: number }
+		// Account 2 is CoOwner (30) of the seeded rooms; account 1 is Creator.
+		for (const [account, role] of [
+			['2', 30],
+			['1', 255],
+		] as const) {
+			const res = await SELF.fetch(`${ORIGIN}/rooms?name=SocialOrientation`, {
+				headers: await bearer(account),
+			})
+			const body = (await res.json()) as { Roles: RoleEntry[] }
+			expect(body.Roles.filter((r) => r.AccountId === Number(account))).toEqual([
+				expect.objectContaining({ AccountId: Number(account), Role: role }),
+			])
+			expect(body.Roles).toHaveLength(2)
+		}
+	})
+
 	it('GET /rooms/bulk?id= returns the matching rooms', async () => {
 		const res = await SELF.fetch(`${ORIGIN}/rooms/bulk?id=1,2`)
 		expect(res.status).toBe(200)

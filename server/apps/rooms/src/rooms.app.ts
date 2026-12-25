@@ -1077,6 +1077,68 @@ async function lookupRoomByName(db: D1Database, name: string) {
 	if (name.trim().toLowerCase() === 'socialorientation') return ensureSocialOrientationRoom(db)
 	return getRoomByName(db, name)
 }
+
+/**
+ * A room detail as the REQUESTER needs it: their own entry present in `Roles`.
+ *
+ * Android onboarding (account 200, SocialOrientation room 46 whose stored `Roles`
+ * name only 1/2/28) stalls at "GOING TO … PREPARING…" with
+ * `InvalidOperationException: Sequence contains no matching element at
+ * RecNet.RoomInstance…(RoomDetailsDTO, string)` — consistent with the client
+ * resolving the local player's role out of the DTO with a Single/First lookup.
+ * The PC client tolerates a missing entry, so this only ADDS one, at
+ * `Role.None` (0): a real wire value (the resting state of an invited-only
+ * entry) that grants nothing — every server gate (`canManageRoom`,
+ * `canModerateRoom`, `isRoomOwner`) and the photon permission table (whose
+ * Role-0 rows are already everyone's defaults) treats it as no role. Host (10)
+ * would hand out session powers and is never synthesized.
+ *
+ * Response-only: the stored blob is untouched, so `contributedby/me`, the
+ * `/roles` endpoint and every other reader still see the real role list. An
+ * existing entry — granted or merely invited — is left exactly as stored and
+ * never duplicated (a duplicate would fail a Single lookup just as surely).
+ * No/invalid token: the room is served exactly as before.
+ */
+function withRequesterRole(room: Room, accountId: number | null): Room {
+	if (accountId === null) return room
+	if (roomRoles(room).some((r) => r.AccountId === accountId)) return room
+	return {
+		...room,
+		Roles: [
+			// Existing entries verbatim — only the appended entry is new.
+			...(Array.isArray(room.Roles) ? room.Roles : []),
+			{
+				AccountId: accountId,
+				Role: Role.None,
+				LastChangedByAccountId: null,
+				InvitedRole: Role.None,
+			},
+		],
+	}
+}
+
+/**
+ * Cache policy for the two room-detail reads (`GET /rooms`, `GET /rooms/:id`).
+ * Anonymous answers are identical for everyone and keep the public edge
+ * window. Any request carrying an Authorization header may carry the
+ * requester's synthesized `Roles` entry (see {@link withRequesterRole}), so
+ * its answer is private and never stored — a shared entry would serve one
+ * player's entry to the next, recreating the missing-requester failure (or
+ * naming the wrong player). The edge-cache middleware bypasses these routes
+ * for authed requests for the same reason; this header covers every other
+ * cache between here and the client.
+ */
+function roomDetailCacheControl(c: Context<App>): string {
+	return c.req.header('authorization')
+		? 'private, no-store'
+		: 'public, max-age=120, stale-while-revalidate=600'
+}
+
+/** The caller's account id, resolved only when a token was actually sent. */
+function requesterAccountId(c: Context<App>): Promise<number | null> {
+	return c.req.header('authorization') ? authedAccountId(c) : Promise.resolve(null)
+}
+
 // Watch/Play feeds send 100 rooms; some carry 255 SubRooms (1.6 MB of one feed),
 // which froze low-end clients while the Watch page filled in. Cards never use them.
 function slimFeedRoom(room: Room): Room {
@@ -1117,10 +1179,21 @@ const app: Hono<App> = new Hono<App>()
 	// instantly with a background refresh at the response's own freshness
 	// lifetime. The previous auth-scoped key + 2s refresh rebuilt identical
 	// answers from D1 on effectively every open (see withPublicEdgeCache).
+	// EXCEPTION: the two room-detail reads are requester-dependent when a
+	// token is sent (withRequesterRole appends the caller's own Roles entry),
+	// so an authed detail read must neither serve nor populate the shared
+	// entry — the handler's `private, no-store` alone cannot stop a HIT that
+	// was stored by an anonymous read. Anonymous detail reads, bulk and
+	// showcase keep sharing exactly as before.
 	.use(
 		'*',
 		withPublicEdgeCache({
 			fetchSelf: (request, env, ctx) => app.fetch(request, env as never, ctx as never),
+			shouldCache: (c) =>
+				!(
+					c.req.header('authorization') &&
+					(c.req.path === '/rooms' || /^\/rooms\/[0-9]+$/.test(c.req.path))
+				),
 		})
 	)
 
@@ -1149,7 +1222,10 @@ const app: Hono<App> = new Hono<App>()
 			description: [
 				'A single room by `id` or `name`. `id` may be a comma-separated list — the first',
 				'valid integer wins. An unknown room is `{}`, not a 404: the client reads an empty',
-				'object as “no such room”.',
+				'object as “no such room”. With a bearer token, `Roles` always contains the',
+				'caller’s own entry — synthesized at Role 0 (None, grants nothing) when the room',
+				'does not name them — and the answer is `private, no-store`; anonymous reads are',
+				'the stored room, publicly cacheable.',
 			].join(' '),
 			parameters: [
 				stringQuery('id', 'Room id (comma-separated; the first valid one is used)'),
@@ -1161,21 +1237,24 @@ const app: Hono<App> = new Hono<App>()
 			},
 		}),
 		async (c) => {
-			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+			c.header('Cache-Control', roomDetailCacheControl(c))
 			const idParam = c.req.query('id')
 			const nameParam = c.req.query('name')
 			if (!idParam && !nameParam) {
 				return c.json("Either 'id' or 'name' query parameter is required", 400)
 			}
-			// Room + loading screens in one wave (join resolves rooms here).
+			// Room + loading screens + requester in one wave (join resolves rooms here).
 			const screensPromise = globalLoadingScreens(c.env.DB)
-			if (idParam) {
-				const id = firstId(idParam)
-				const room = id === undefined ? null : await getRoomById(c.env.DB, id)
-				return c.json(room ? applyGlobalLoadingScreens([room], await screensPromise)[0] : {})
-			}
-			const room = await lookupRoomByName(c.env.DB, nameParam ?? '')
-			return c.json(room ? applyGlobalLoadingScreens([room], await screensPromise)[0] : {})
+			const accountPromise = requesterAccountId(c)
+			const id = idParam ? firstId(idParam) : undefined
+			const room = idParam
+				? id === undefined
+					? null
+					: await getRoomById(c.env.DB, id)
+				: await lookupRoomByName(c.env.DB, nameParam ?? '')
+			if (!room) return c.json({})
+			const [screens, accountId] = await Promise.all([screensPromise, accountPromise])
+			return c.json(withRequesterRole(applyGlobalLoadingScreens([room], screens)[0], accountId))
 		}
 	)
 
@@ -4474,7 +4553,10 @@ const app: Hono<App> = new Hono<App>()
 			description: [
 				'The room as stored, with its `SubRooms` re-attached. Unlike `GET /rooms?id=`, an',
 				'unknown room here is a 404, not `{}`. The `include`/`unityAsset*` query params the',
-				'client sends are accepted and ignored.',
+				'client sends are accepted and ignored. With a bearer token, `Roles` always',
+				'contains the caller’s own entry — synthesized at Role 0 (None, grants nothing)',
+				'when the room does not name them — and the answer is `private, no-store`;',
+				'anonymous reads are the stored room, publicly cacheable.',
 			].join(' '),
 			parameters: [
 				roomIdParam,
@@ -4485,12 +4567,15 @@ const app: Hono<App> = new Hono<App>()
 			responses: { 200: json(RoomDto, 'The room'), 404: { description: 'No such room' } },
 		}),
 		async (c) => {
-			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-			const [room, screens] = await Promise.all([
+			c.header('Cache-Control', roomDetailCacheControl(c))
+			const [room, screens, accountId] = await Promise.all([
 				getRoomById(c.env.DB, Number.parseInt(c.req.param('roomId'), 10)),
 				globalLoadingScreens(c.env.DB),
+				requesterAccountId(c),
 			])
-			return room ? c.json(applyGlobalLoadingScreens([room], screens)[0]) : c.notFound()
+			return room
+				? c.json(withRequesterRole(applyGlobalLoadingScreens([room], screens)[0], accountId))
+				: c.notFound()
 		}
 	)
 
