@@ -1,5 +1,24 @@
 # Flux Rec — STATUS
 
+## v1.1.90 (2026-12-25) — mid-session failover armed from launcher
+- Duo v2 root cause: launch-time routing only. Cloudflare was healthy
+  at launch, discovery handed the client CF service hosts, and when CF
+  was blocked mid-session nothing rerouted (RecNet session died).
+- Launcher: a Cloudflare route now writes `FailoverHost=<CMO host>` +
+  `MidSessionFailover=true` into 2026patch.ini (`GameNsRoute.failover_host`,
+  `cf_game_route_with_failover`); the native patch-2026 latch does the
+  mid-session rewrite. CMO route / CMO disabled-invalid / dev overlay
+  write empty host + `MidSessionFailover=false` (one rollback switch:
+  `FLUXREC_CMO_API_BASE=off`). A CMO that answered discovery with an
+  invalid document is not armed as latch target. Install/repair/AV-repair
+  rewrites arm from the resolved primary so they cannot strip the host.
+- Ships only with the patch-2026 mid-session failover DLL embedded
+  (submodule bump first); launcher ini alone does nothing on the old DLL.
+- Proof owed: duo v3 drill (13-host CF block mid-session) — [FAILOVER]
+  log line, subscribe write + cold read on CMO during block with zero
+  CF hits, session alive, convergence after unblock. Until then
+  failover is code-only, NOT proven.
+
 ## v1.1.89 (2026-12-25) — winter logo + accounts failover regression
 - Root cause logo: v1.1.86 snapshot (915a165) reverted WINTER_LOGO_* to
   placeholders; published v1.1.88 still shipped them, so the winter step

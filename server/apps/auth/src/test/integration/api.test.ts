@@ -735,7 +735,7 @@ describe('auth worker routes', () => {
 	// reads it back off the token, so this is what a player is reported as running.
 	test('POST /connect/token stamps the posted ver into rn.ver', async () => {
 		const payload = await tokenFor(`account_id=42&password=${LOGIN_PASSWORD}&ver=20250718.01`)
-		expect(payload['rn.ver']).toBe('20250718.01')
+		expect(payload['rn.ver']).toBe('20260323.14') // posted ver is never stamped through: 2026 only
 	})
 
 	// A grant that names no build — a refresh, or a caller that isn't the game — falls
@@ -1957,7 +1957,7 @@ describe('staff login audit', () => {
 			username: 'ModPlayer',
 			deviceId: 'dev-mod',
 			deviceClass: 2,
-			version: '20230414',
+			version: '20260323.14',
 		})
 		// The IP LEADS the payload: it is the first thing anyone asks of a staff sign-in, and
 		// the reader of a raw row should not have to hunt for it.

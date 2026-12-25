@@ -66,7 +66,7 @@ export interface SkinCapture {
  * or below (one outlier at 20756767), so 10000 clears those. NOTE: the authentic 2025
  * capture (sf3-2025.json) reuses ids up through 33691 — the real API renumbered items over
  * time — so catalog ids in the 10000-33691 band are shadowed by the capture for newer
- * builds (the storefront file wins id collisions). The generated legacy sf3.json is
+ * builds (the storefront file wins id collisions). The generated sf3-2026.json is
  * unaffected: it is the only storefront its builds ever see.
  */
 export const CATALOG_ID_BASE = 10_000
@@ -312,29 +312,3 @@ export const SUBSCRIBER_DISCOUNT_PERCENT = 10
 export const subscriberPriceFor = (regular: number): number =>
 	Math.floor((regular * (100 - SUBSCRIBER_DISCOUNT_PERCENT)) / 100)
 
-/**
- * The last client build treated as the 2023-era one, as a build number and as the ISO date the
- * item catalogue records `CreatedAt` in.
- *
- * One constant in two forms because two things key off the same moment: the econ worker decides
- * which storefront FILE a caller is served by comparing their token's `rn.ver` to the number,
- * and the storefront generator decides which ITEMS go in the 2023 file by comparing each item's
- * `CreatedAt` to the date. They must not drift — a build served the old store but a store built
- * to a different date would sell items that build has never heard of.
- */
-export const LEGACY_CLIENT_BUILD = 20_230_414
-
-/** {@link LEGACY_CLIENT_BUILD} as `YYYY-MM-DD`, for comparing against a `CreatedAt`. */
-export const LEGACY_CLIENT_BUILD_DATE = '2023-04-14'
-
-/**
- * Whether an item existed by the time of {@link LEGACY_CLIENT_BUILD} — i.e. whether the 2023
- * store should sell it.
- *
- * An item with NO `CreatedAt` is treated as too new and left out: three catalogue rows carry
- * none, and there is no way to show they predate the cutoff. Excluding is the conservative
- * direction — the 2023 store missing three items nobody noticed is better than it offering
- * something that build cannot render.
- */
-export const existedByLegacyBuild = (createdAt: string | null | undefined): boolean =>
-	typeof createdAt === 'string' && createdAt.slice(0, 10) < LEGACY_CLIENT_BUILD_DATE

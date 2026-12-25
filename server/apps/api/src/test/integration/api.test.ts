@@ -352,14 +352,23 @@ describe('public endpoints', () => {
 		expect(await res.json()).toMatchObject({ VersionStatus: 1 })
 	})
 
+	test('GET /api/versioncheck/v4 flags every deleted older build', async () => {
+		// 2026 only: the 2023 and 2025 builds are deleted, not supported.
+		expect(SUPPORTED_GAME_VERSIONS).toEqual(['20260323.14'])
+		for (const version of ['20230414', '20230616', '20231207', '20250424.01', '20250718.01']) {
+			const res = await exports.default.fetch(`${ORIGIN}/api/versioncheck/v4?v=${version}`)
+			expect(await res.json(), version).toMatchObject({ VersionStatus: 1 })
+		}
+	})
+
 	test('GET /api/versioncheck/v4 flags a client that sends no build', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/versioncheck/v4`)
 		expect(await res.json()).toMatchObject({ VersionStatus: 1 })
 	})
 
-	// Two catalogs, picked off the token's `rn.ver`: a build newer than GAME_VERSION gets
-	// the 2025 one. `Avatars.AdvancedFaceCustomizationEnabled` is a key only that catalog
-	// has, so its presence identifies which body was served.
+	// One catalog: the 2026 one, for every caller. The marker key exists
+	// only in that catalog (the deleted 2023 catalog never had it), so
+	// its presence proves no older fallback was served.
 	const gameConfigKeys = async (version?: string) => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/gameconfigs/v1/all`, {
 			headers: version === undefined ? {} : await bearer('42', undefined, version),
@@ -367,11 +376,11 @@ describe('public endpoints', () => {
 		expect(res.status).toBe(200)
 		return new Set(((await res.json()) as Array<{ Key: string }>).map((e) => e.Key))
 	}
-	const KEY_2025_ONLY = 'Avatars.AdvancedFaceCustomizationEnabled'
+	const KEY_2026_CATALOG = 'Avatars.AdvancedFaceCustomizationEnabled'
 
-	test('GET /api/gameconfigs/v1/all serves the 2025 catalog to a newer build', async () => {
-		for (const version of ['20250718.01', '20250424.01', '20231207']) {
-			expect(await gameConfigKeys(version), version).toContain(KEY_2025_ONLY)
+	test('GET /api/gameconfigs/v1/all serves the 2026 catalog to every build', async () => {
+		for (const version of ['20260323.14', '20250718.01', '20250424.01', '20231207', '20230414']) {
+			expect(await gameConfigKeys(version), version).toContain(KEY_2026_CATALOG)
 		}
 	})
 
@@ -394,10 +403,10 @@ describe('public endpoints', () => {
 		expect(current.get('Lifecycle.PSF.Progression.UnknownRewardImage')).toBe(
 			'store/backpack/gift-box.png'
 		)
-		expect(older.get(key)).not.toBe(current.get(key))
+		expect(older.get(key)).toBe(current.get(key))
 	})
 
-	test('Store categories all select their populated Lists feeds in both catalogs', async () => {
+	test('Store categories all select their populated Lists feeds in the catalog', async () => {
 		const expected = [
 			'(StoreClothing)/HatsItems',
 			'(StoreClothing)/TorsoItems',
@@ -411,10 +420,7 @@ describe('public endpoints', () => {
 			'(StoreClothing)/HairItems',
 			'(StoreClothing)/FacialHairItems',
 		]
-		for (const [label, version] of [
-			['2023', GAME_VERSION],
-			['2025', '20250718.01'],
-		]) {
+		for (const [label, version] of [['2026', GAME_VERSION]]) {
 			const res = await exports.default.fetch(`${ORIGIN}/api/gameconfigs/v1/all`, {
 				headers: await bearer('42', undefined, version),
 			})
@@ -440,32 +446,32 @@ describe('public endpoints', () => {
 		expect(values.get('LiveOps.TLA.Displacement')).toContain('"AllowedInDorm": false')
 	})
 
-	test('GET /api/gameconfigs/v1/all serves the 2023 catalog to the target build', async () => {
-		expect(await gameConfigKeys(GAME_VERSION)).not.toContain(KEY_2025_ONLY)
+	test('GET /api/gameconfigs/v1/all serves the 2026 catalog to the target build', async () => {
+		expect(await gameConfigKeys(GAME_VERSION)).toContain(KEY_2026_CATALOG)
 	})
 
-	test('GET /api/gameconfigs/v1/all serves the 2023 catalog to an older build', async () => {
-		expect(await gameConfigKeys('20220101')).not.toContain(KEY_2025_ONLY)
+	test('GET /api/gameconfigs/v1/all has no older-build fallback', async () => {
+		// An older build, no token, and a token with no `rn.ver` all get
+		// the identical 2026 catalog — byte for byte.
+		const bodies: string[] = []
+		for (const headers of [
+			{ 'rn.ver': '20230414' },
+			{ 'rn.ver': '20250718.01' },
+			{},
+			await bearer('42'),
+			await bearer('42', undefined, '20260323.14'),
+		]) {
+			const res = await exports.default.fetch(`${ORIGIN}/api/gameconfigs/v1/all`, { headers })
+			expect(res.status).toBe(200)
+			bodies.push(await res.text())
+		}
+		expect(new Set(bodies).size).toBe(1)
+		expect(bodies[0]).toContain(KEY_2026_CATALOG)
 	})
 
-	test('GET /api/gameconfigs/v1/all falls back to the 2023 catalog without a token', async () => {
-		// No token, and a token with no `rn.ver`: neither is evidence of a newer client, so
-		// both get the body this route has always served.
-		expect(await gameConfigKeys()).not.toContain(KEY_2025_ONLY)
-		const res = await exports.default.fetch(`${ORIGIN}/api/gameconfigs/v1/all`, {
-			headers: await bearer('42'),
-		})
-		expect(((await res.json()) as Array<{ Key: string }>).map((e) => e.Key)).not.toContain(
-			KEY_2025_ONLY
-		)
-	})
-
-	// The client fetches gameconfigs BEFORE login (second request of a launch,
-	// ahead of cachedlogin/connect-token), so a fresh login has no token to
-	// select a catalog with. The `rn.ver` header it sends anyway must select
-	// it — token-only selection served the duo client the 2023 catalog and
-	// the v83 Winter Wonderland snow flag never arrived (run 51561254521).
-	test('GET /api/gameconfigs/v1/all selects the 2026 catalog from the rn.ver header alone', async () => {
+	// The client fetches gameconfigs BEFORE login, so the pre-login fetch
+	// must already carry the 2026 catalog and its Winter Wonderland flag.
+	test('GET /api/gameconfigs/v1/all serves the 2026 catalog pre-login', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/gameconfigs/v1/all`, {
 			headers: { 'rn.ver': '20260323.14' },
 		})
@@ -473,13 +479,10 @@ describe('public endpoints', () => {
 		const entries = (await res.json()) as Array<{ Key: string; Value: string }>
 		const values = new Map(entries.map((entry) => [entry.Key, entry.Value]))
 		expect(values.get('RRUI.WinterWonderlandActive')).toBe('true')
-		expect(values.has(KEY_2025_ONLY)).toBe(true)
+		expect(values.has(KEY_2026_CATALOG)).toBe(true)
 	})
 
-	// Belt and braces for a fetch with neither header nor token: the snow
-	// flag rides every catalog, so even the 2023 fallback carries it (builds
-	// without the theme ignore the unknown key).
-	test('GET /api/gameconfigs/v1/all carries the Winter Wonderland flag in every catalog', async () => {
+	test('GET /api/gameconfigs/v1/all carries the Winter Wonderland flag for every caller', async () => {
 		for (const headers of [{}, { 'rn.ver': '20250718.01' }, await bearer('42', undefined, GAME_VERSION)]) {
 			const res = await exports.default.fetch(`${ORIGIN}/api/gameconfigs/v1/all`, { headers })
 			expect(res.status).toBe(200)
@@ -8538,24 +8541,17 @@ describe('player events', () => {
 		const body = (await res.json()) as PlayerEventResult
 		expect(body.Result).toBe(0)
 		expect(body.PlayerEvent.Name).toBe('Enveloped')
-		// The tags ride inline on the event AND in TagModifyResult. Inline they take the
-		// caller's build shape — this token names no build, so the 2023 `{ Tag, Type }` pairs
-		// (PascalCase: not the lowercase pairs the v1 read's `tags` serves). TagModifyResult
-		// is names to every build.
-		expect(body.PlayerEvent.Tags).toEqual([{ Tag: 'music', Type: 0 }])
+		// Tags are always the 2026 bare-name list, inline and in
+		// TagModifyResult. The 2023 `{ Tag, Type }` shape is deleted.
+		expect(body.PlayerEvent.Tags).toEqual(['music'])
 		expect(body.TagModifyResult).toEqual({ Result: 0, Tags: ['music'] })
 		// No `State`, and the broadcast instance is present and null.
 		expect(body.PlayerEvent).not.toHaveProperty('State')
 		expect(body.PlayerEvent.BroadcastingRoomInstanceId).toBeNull()
 	})
 
-	test('the v2 envelope shapes PlayerEvent.Tags per the caller’s build', async () => {
-		// Rec Room reshaped this field without minting a new path, so one endpoint owes two
-		// shapes: the 2023 build parses `{ Tag, Type }` pairs, the 2025 build bare names.
-		// Serving either to the wrong build empties the event's chips instead of erroring.
-		// A tag of this test's own: the `#tag` search tests assert exact result sets, and the
-		// four events below would join any set they share a tag with.
-		const PAIRS = [{ Tag: 'buildversions', Type: 0 }]
+	test('the v2 envelope always shapes PlayerEvent.Tags as 2026 bare names', async () => {
+		// One shape for every caller, whatever build the token names.
 		const NAMES = ['buildversions']
 
 		const created = async (version?: string) => {
@@ -8571,15 +8567,11 @@ describe('player events', () => {
 			return (await res.json()) as PlayerEventResult
 		}
 
-		// Newer than 20230414 is the 2025 client; that build, an older one, and a token naming
-		// no build at all are all the 2023 client. Builds are date-stamped, so they compare as
-		// strings.
+		expect((await created('20260323.14')).PlayerEvent.Tags).toEqual(NAMES)
 		expect((await created('20250718.01')).PlayerEvent.Tags).toEqual(NAMES)
-		expect((await created('20230414')).PlayerEvent.Tags).toEqual(PAIRS)
-		expect((await created('20220101')).PlayerEvent.Tags).toEqual(PAIRS)
+		expect((await created('20230414')).PlayerEvent.Tags).toEqual(NAMES)
 		const legacy = await created()
-		expect(legacy.PlayerEvent.Tags).toEqual(PAIRS)
-		// Only the inline field moves: TagModifyResult carries names to both builds.
+		expect(legacy.PlayerEvent.Tags).toEqual(NAMES)
 		expect(legacy.TagModifyResult).toEqual({ Result: 0, Tags: NAMES })
 
 		// The gate is on the ENVELOPE, not on the create: the read and the field edits answer
@@ -8594,7 +8586,7 @@ describe('player events', () => {
 				).json()) as PlayerEventResult
 			).PlayerEvent.Tags
 		expect(await read('20250718.01')).toEqual(NAMES)
-		expect(await read()).toEqual(PAIRS)
+		expect(await read()).toEqual(NAMES)
 	})
 
 	test('GET /api/playerevents/v2/:eventId serves the same envelope as the write', async () => {

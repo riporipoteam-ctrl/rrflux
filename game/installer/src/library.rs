@@ -192,7 +192,7 @@ mod repair_tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
-    fn smart_repair_restores_modified_launcher_owned_binaries() {
+    fn smart_repair_refuses_non_2026_tree_instead_of_patching_it() {
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|duration| duration.as_nanos())
@@ -204,13 +204,10 @@ mod repair_tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("Recroom_Release.exe"), b"MZtest").unwrap();
         std::fs::write(dir.join("2025Patch.dll"), b"modified patch").unwrap();
-        std::fs::write(dir.join("Injector.exe"), b"modified injector").unwrap();
-        std::fs::write(dir.join("2025patch.ini"), b"[config]\n").unwrap();
         for index in 0..110 {
             std::fs::write(dir.join(format!("game-file-{index}.dat")), b"x").unwrap();
         }
         let (tx, _rx) = mpsc::channel::<LibMsg>();
-
         let result = smart_repair(
             &dir,
             "ns.example.test",
@@ -219,15 +216,12 @@ mod repair_tests {
             "chat.example.test",
             &tx,
         );
-
-        assert_eq!(result, Ok(true));
+        // Ok(false) = caller must do a full 2026 install; the old patch
+        // file is left untouched, never restored or launched.
+        assert_eq!(result, Ok(false));
         assert_eq!(
             std::fs::read(dir.join("2025Patch.dll")).unwrap(),
-            include_bytes!("../assets/2025Patch.dll")
-        );
-        assert_eq!(
-            std::fs::read(dir.join("Injector.exe")).unwrap(),
-            include_bytes!("../assets/Injector.exe")
+            b"modified patch"
         );
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -324,10 +318,10 @@ fn validate_install_dir(selected: &Path, current: &Path) -> Result<PathBuf, Stri
     }
 
     let has_launcher_files = [
-        "2025Patch.dll",
+        "2026patch.dll",
         "Injector.exe",
-        "2025patch.ini",
-        "Recroom_Release_Data",
+        "2026patch.ini",
+        "RecRoom_Data",
     ]
     .iter()
     .any(|name| selected.join(name).exists());
@@ -724,113 +718,13 @@ fn smart_repair(
         return Err("Game patch files could not be restored. Please reinstall from Setup.".to_string());
     }
 
-    // Count files to gauge install health.
-    let file_count = count_files(dir);
-    println!("[smart-repair] found {} files in game dir", file_count);
-
-    // If the dir is essentially empty, do a full install.
-    if file_count < 100 {
-        println!("[smart-repair] dir nearly empty — full install needed");
-        return Ok(false);
-    }
-
-    // 2026: let the installer decide whether the client itself is missing,
-    // incomplete, or from another build. Returning false routes the caller
-    // through run_install, which adds only missing files for a partial
-    // same-build install (or does a full download when the client is absent
-    // or incompatible) instead of launching a broken tree.
-    if crate::is_2026_install(dir)
-        && crate::install_action_launch(dir) != crate::InstallAction::Update
-    {
-        println!("[smart-repair] client files incomplete — handing off to installer repair");
-        return Ok(false);
-    }
-
-    // Dir has substance — do targeted repairs.
-    send(70, "Scanning game files…");
-    let mut repaired = 0;
-
-    // 1. Patch files: restore the payload matching the installed client.
-    if crate::is_2026_install(dir) {
-        let was_healthy = crate::bepinex::verify_for_launcher(dir).is_ok();
-        crate::bepinex::install_patch2026_embedded(dir, ns_host)?;
-        if !was_healthy {
-            println!("[smart-repair] restored the embedded 2026 patch");
-            repaired += 1;
-        }
-    } else {
-        const PATCH_DLL: &[u8] = include_bytes!("../assets/2025Patch.dll");
-        const INJECTOR: &[u8] = include_bytes!("../assets/Injector.exe");
-        let patch_dll = dir.join("2025Patch.dll");
-        let injector = dir.join("Injector.exe");
-        let patch_ini = dir.join("2025patch.ini");
-
-        let patch_hash = format!("{:x}", md5::compute(PATCH_DLL));
-        if !crate::file_ok(&patch_dll, Some(&patch_hash), Some(PATCH_DLL.len() as u64)) {
-            println!("[smart-repair] restoring 2025Patch.dll from embedded");
-            let _ = std::fs::write(&patch_dll, PATCH_DLL);
-            repaired += 1;
-        }
-        let injector_hash = format!("{:x}", md5::compute(INJECTOR));
-        if !crate::file_ok(&injector, Some(&injector_hash), Some(INJECTOR.len() as u64)) {
-            println!("[smart-repair] restoring Injector.exe from embedded");
-            let _ = std::fs::write(&injector, INJECTOR);
-            repaired += 1;
-        }
-        if !patch_ini.is_file() {
-            println!("[smart-repair] restoring 2025patch.ini");
-            let _ = std::fs::write(&patch_ini, "[2025Patch]\n");
-            repaired += 1;
-        }
-    }
-
-    // 2. Game exe: check exists and has valid MZ header.
-    // v1.0.8: DO NOT delete on validation failure — the icon patch is disabled,
-    // and a false positive would nuke 3.6GB. Just warn.
-    if let Some(exe) = crate::find_game_exe(dir) {
-        if !has_valid_mz(&exe) {
-            eprintln!(
-                "[smart-repair] WARNING: game exe has invalid header: {}",
-                exe.display()
-            );
-            // Don't delete — let the user decide. Return false to trigger
-            // a manual reinstall prompt, not an automatic nuke.
-            return Err("Game exe appears corrupted. Please reinstall from Setup.".to_string());
-        }
-    } else {
-        // Exe missing but dir has files — strange, but don't nuke.
-        // The full install check at the top of do_play will handle it.
-        return Ok(false);
-    }
-
-    if repaired > 0 {
-        println!("[smart-repair] repaired {} files", repaired);
-    } else {
-        println!("[smart-repair] all critical files OK");
-    }
-    Ok(true)
+    // Not a 2026 install: no in-place repair and no older-patch
+    // fallback. Returning false routes the caller through the full
+    // 2026 install, which replaces the old tree.
+    println!("[smart-repair] not a 2026 install — full 2026 install needed");
+    Ok(false)
 }
 
-/// v1.0.11: Download a single missing game file from the HF mirror.
-/// The HF dataset has 6,358 individual game files — no need to re-download
-/// the 3.8GB zip for one missing file.
-async fn restore_missing_file(
-    client: &reqwest::Client,
-    dir: &Path,
-    relative_path: &str,
-    progress: &crate::progress::Progress,
-) -> Result<(), String> {
-    let url = format!(
-        "https://huggingface.co/datasets/riponoob/rrflux-game/resolve/main/{}",
-        relative_path
-    );
-    let dest = dir.join(relative_path);
-    if let Some(parent) = dest.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    println!("[restore] downloading missing file: {}", relative_path);
-    crate::download(client, &url, &dest, None, None, relative_path, None).await
-}
 fn count_files(dir: &Path) -> usize {
     let mut count = 0;
     if let Ok(entries) = std::fs::read_dir(dir) {

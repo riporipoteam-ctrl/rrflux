@@ -1,7 +1,7 @@
 //! Windows Defender / SmartScreen hardening.
 //!
 //! Real-world finding (2026-09-24, Armin's PC): Windows Security quarantined
-//! a game file — most likely `RecNetPlugin.dll` or the Goldberg
+//! a game file — most likely `2026patch.dll` or the Goldberg
 //! `steam_api64.dll`, both classic heuristic targets (unsigned .NET /
 //! emulator DLLs). Without the redirect plugin the client talks to the dead
 //! real backend and hangs at "Connecting to server..." forever, which is
@@ -299,9 +299,9 @@ pub fn unblock_file(path: &Path) {
 /// A repairable problem found by [`verify_quarantine_targets`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum QuarantineProblem {
-    /// `BepInEx/plugins/RecNetPlugin.dll` is missing or empty. Without it
-    /// the client talks to the dead real backend and hangs at "Connecting
-    /// to server..." — the exact symptom of a quarantine hit.
+    /// `2026patch.dll` is missing or empty. Without it the client talks
+    /// to the dead real backend and hangs at "Connecting to server..." —
+    /// the exact symptom of a quarantine hit.
     PluginDllMissing,
     /// The `ns.rec.net` → backend mapping is not in effect (hosts entry
     /// removed or DNS regressed).
@@ -317,7 +317,7 @@ pub fn describe_problems(problems: &[QuarantineProblem]) -> String {
         .iter()
         .map(|p| match p {
             QuarantineProblem::PluginDllMissing => {
-                "RecNetPlugin.dll is missing (likely quarantined by Windows Security)"
+                "2026patch.dll is missing (likely quarantined by Windows Security)"
                     .to_string()
             }
             QuarantineProblem::HostsEntryMissing => {
@@ -335,13 +335,8 @@ pub fn describe_problems(problems: &[QuarantineProblem]) -> String {
 pub fn verify_quarantine_targets(dir: &Path, ns_host: &str) -> Vec<QuarantineProblem> {
     let mut problems = Vec::new();
 
-    // 1. 2025Patch DLL — the #1 quarantine target (unsigned native DLL).
-    // v0.3.0: 2025 client (no BepInEx) — patch lives next to the exe.
-    let plugin = dir.join(if crate::is_2026_install(dir) {
-        "2026patch.dll"
-    } else {
-        "2025Patch.dll"
-    });
+    // 1. 2026patch DLL — the #1 quarantine target (unsigned native DLL).
+    let plugin = dir.join("2026patch.dll");
     if !std::fs::metadata(&plugin).map(|m| m.len() > 0).unwrap_or(false) {
         problems.push(QuarantineProblem::PluginDllMissing);
     }
@@ -372,46 +367,23 @@ pub fn verify_quarantine_targets(dir: &Path, ns_host: &str) -> Vec<QuarantinePro
     problems
 }
 
-/// Re-install the 2025Patch files from the release zip and unblock them.
-/// Returns true when 2025Patch.dll is present and non-empty afterwards.
+/// Re-install the 2026 patch files from the embedded payload and
+/// unblock them. Returns true when 2026patch.dll is present and
+/// non-empty afterwards. Non-2026 trees are not repaired.
 async fn repair_plugin_dll(
-    client: &reqwest::Client,
+    _client: &reqwest::Client,
     dir: &Path,
     ns_host: &str,
     progress: &crate::progress::Progress,
 ) -> bool {
-    if crate::is_2026_install(dir) {
-        progress.set_stage("Repairing 2026Patch…");
-        return crate::bepinex::install_patch2026_embedded(dir, ns_host).is_ok()
-            && std::fs::metadata(dir.join("2026patch.dll"))
-                .map(|m| m.len() > 0)
-                .unwrap_or(false);
+    if !crate::is_2026_install(dir) {
+        return false;
     }
-    // v0.3.0: 2025 client — the "plugin" is 2025Patch.dll next to the exe
-    // (no BepInEx). Re-download the patch zip and reinstall.
-    progress.set_stage("Repairing 2025Patch…");
-    let patch_zip = match crate::fetch_patch2025_zip(client, progress).await {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("[patch-repair] download failed: {}", e);
-            return false;
-        }
-    };
-    let res = crate::install_patch2025(dir, &patch_zip, ns_host, progress);
-    let _ = std::fs::remove_file(&patch_zip);
-    match res {
-        Ok(()) => {
-            let dest = dir.join("2025Patch.dll");
-            unblock_file(&dest);
-            std::fs::metadata(&dest)
-                .map(|m| m.len() > 0)
-                .unwrap_or(false)
-        }
-        Err(e) => {
-            eprintln!("[patch-repair] failed: {}", e);
-            false
-        }
-    }
+    progress.set_stage("Repairing 2026Patch…");
+    crate::bepinex::install_patch2026_embedded(dir, ns_host).is_ok()
+        && std::fs::metadata(dir.join("2026patch.dll"))
+            .map(|m| m.len() > 0)
+            .unwrap_or(false)
 }
 
 /// Repair every problem reported by [`verify_quarantine_targets`].
@@ -469,17 +441,11 @@ pub async fn repair_quarantine_targets(
     }
     // Re-apply the defenses that keep these files alive.
     ensure_defender_exclusions(dir);
-    // v0.3.1: 2025 client — unblock the patch + injector + bypass DLL
-    // (was BepInEx/RecNetPlugin + RecRoom_Data paths for the 2023 client).
-    unblock_file(&dir.join(if crate::is_2026_install(dir) {
-        "2026patch.dll"
-    } else {
-        "2025Patch.dll"
-    }));
+    unblock_file(&dir.join("2026patch.dll"));
     unblock_file(&dir.join("Injector.exe"));
     unblock_file(
         &dir
-            .join("Recroom_Release_Data")
+            .join("RecRoom_Data")
             .join("Plugins")
             .join("x86_64")
             .join("steam_api64.dll"),
@@ -606,8 +572,8 @@ mod tests {
     #[test]
     fn unblock_file_never_panics() {
         // Nonexistent path, hidden PowerShell (or no-op off Windows).
-        unblock_file(Path::new("/nonexistent/RecNetPlugin.dll"));
-        unblock_file(Path::new(r"C:\nonexistent\RecNetPlugin.dll"));
+        unblock_file(Path::new("/nonexistent/2026patch.dll"));
+        unblock_file(Path::new(r"C:\nonexistent\2026patch.dll"));
     }
 
     #[test]
@@ -618,7 +584,7 @@ mod tests {
             QuarantineProblem::SteamBypassBroken("demo reason".to_string()),
         ];
         let s = describe_problems(&ps);
-        assert!(s.contains("RecNetPlugin.dll"));
+        assert!(s.contains("2026patch.dll"));
         assert!(s.contains("ns.rec.net"));
         assert!(s.contains("demo reason"));
         assert_eq!(describe_problems(&[]), "");
@@ -646,13 +612,13 @@ mod tests {
     fn verify_passes_plugin_when_present() {
         let d = std::env::temp_dir().join("fluxrec-defender-test-present");
         let _ = std::fs::remove_dir_all(&d);
-        // v0.3.0+: 2025 client — the "plugin" is 2025Patch.dll next to the exe.
+        // 2026 client — the patch DLL lives next to the exe.
         std::fs::create_dir_all(&d).unwrap();
-        std::fs::write(d.join("2025Patch.dll"), b"fake-dll").unwrap();
+        std::fs::write(d.join("2026patch.dll"), b"fake-dll").unwrap();
         let problems = verify_quarantine_targets(&d, "127.0.0.1");
         assert!(!problems.contains(&QuarantineProblem::PluginDllMissing));
         // A 0-byte file counts as missing too (quarantine remnant).
-        std::fs::write(d.join("2025Patch.dll"), b"").unwrap();
+        std::fs::write(d.join("2026patch.dll"), b"").unwrap();
         let problems = verify_quarantine_targets(&d, "127.0.0.1");
         assert!(problems.contains(&QuarantineProblem::PluginDllMissing));
         let _ = std::fs::remove_dir_all(&d);

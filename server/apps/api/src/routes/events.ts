@@ -1,9 +1,8 @@
 import { Hono } from 'hono'
 import { describeRoute } from 'hono-openapi'
 
-import { Accessibility, GAME_VERSION } from '@repo/domain'
+import { Accessibility } from '@repo/domain'
 import { logger, serveCachedBulkJson } from '@repo/hono-helpers'
-import { validateAndGetVersion, cachedSecret } from '@repo/jwt'
 
 // The notification-type ids the hub carries (owned by the `notify` worker). Imported
 // as a value — the enum has no runtime dependencies.
@@ -201,23 +200,12 @@ async function notifyInvited(
 }
 
 /**
- * Wrap an event in the v2 envelope for THIS caller's build.
- *
- * Rec Room reshaped `PlayerEvent.Tags` without minting a new path, so the same endpoint
- * owes the 2023 build `[{ Tag, Type }]` and the 2025 build `["celebration"]`. The build
- * comes off the token's `rn.ver` claim — the request carries no version of its own — and
- * the split is the one `/api/gameconfigs/v1/all` already makes: anything NEWER than
- * `GAME_VERSION` (20230414) is the 2025 client; that build, anything older, and a request
- * with no readable token version all get the 2023 shape. Builds are date-stamped, so they
- * order as strings.
- *
- * Like the other version gates here the claim is unverified — a client that lies about its
- * build only empties its own tag chips.
+ * Wrap an event in the v2 envelope for the 2026 client: `PlayerEvent.Tags`
+ * is a bare name list. The 2023 `{ Tag, Type }` pair shape is deleted —
+ * no caller build is consulted and no legacy shape is served.
  */
-async function eventResult(c: Context<App>, event: PlayerEvent, tags: EventTag[]) {
-	const version = await validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-	const isModernBuild = version !== null && version > GAME_VERSION
-	return toEventResult(event, tags, !isModernBuild)
+async function eventResult(_c: Context<App>, event: PlayerEvent, tags: EventTag[]) {
+	return toEventResult(event, tags)
 }
 
 /**

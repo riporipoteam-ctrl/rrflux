@@ -31,47 +31,23 @@ import { bindPlaceholders, chunkForBinds } from './d1-binds'
 export const PRESENCE_TTL_SECONDS = 900
 
 /**
- * Game build version reported in presence (and echoed in the auth token's `rn.ver`
- * claim). This is a server-side constant — the client doesn't supply it, and an
- * empty value breaks the client's presence/version handling. Matches our target
- * 2023 client build.
+ * The only client build Flux Rec serves: the March 2026 build
+ * (`20260323.14`, manifest `8867414017562658247`, reached through the
+ * `patch-2026` patch). Reported in presence and echoed in the auth
+ * token's `rn.ver` claim when a caller names no build — there is no
+ * older-build fallback: the 2023/2025 builds are deleted, not served.
  */
-export const GAME_VERSION = '20230414'
+export const GAME_VERSION = '20260323.14'
+
+/** Alias kept for display call sites; identical to {@link GAME_VERSION}. */
+export const CURRENT_GAME_VERSION = GAME_VERSION
 
 /**
- * The build Flux Rec players actually run (the 2026 client, via `patch-2026`).
- * `GAME_VERSION` above is only the server's "unknown" placeholder — reporting it
- * as a player's build makes the 2026 client flag them "[ON OLDER VERSION]" on
- * their profile, which is fake: nobody here is on the 2023 build. Wherever a
- * player's build is DISPLAYED to others and the real one is unknown (offline,
- * no presence row, or a row stamped with the placeholder), report this instead.
+ * Client builds `/api/versioncheck/v4` answers "current" for. Exactly
+ * one: the 2026 build. Every older build (2023 `20230414`/`20230616`/
+ * `20231207`, 2025 `20250424.01`/`20250718.01`) is flagged for update.
  */
-export const CURRENT_GAME_VERSION = '20260323.14'
-
-/**
- * Client builds `/api/versioncheck/v4` answers "current" for, in the support tiers the
- * README publishes. They talk close enough to the same protocol to get past the update
- * prompt; how much beyond that is tested differs by tier:
- *
- * - `GAME_VERSION` (`20230414`, manifest `7859140924515540835`) is the DEFAULT — the
- *   build the rest of the stack targets and the one it reports for itself.
- * - `20250718.01` (manifest `1151455856673601091`, reached through the `patch-2025`
- *   patch) is BETA — supported, and the build the "newer than `20230414`" gates in
- *   `econ`/`api`/`rooms` are written and tested against.
- * - `20260323.14` (manifest `8867414017562658247`, reached through the
- *   `patch-2026` patch) is ALPHA while service response compatibility is tested.
- * - The rest are ALPHA: waved past the version check, but nothing else in the stack
- *   targets them, so they can still hit protocol differences this check would otherwise
- *   have caught. Expect breakage rather than treating a bug there as a regression.
- */
-export const SUPPORTED_GAME_VERSIONS: string[] = [
-	GAME_VERSION, // default
-	'20250718.01', // beta
-	'20260323.14', // alpha
-	'20230616', // alpha
-	'20231207', // alpha
-	'20250424.01', // alpha
-]
+export const SUPPORTED_GAME_VERSIONS: string[] = [GAME_VERSION]
 
 /** Whether a client-supplied build (the version check's `?v=`) is one we serve. */
 export function isSupportedGameVersion(version: string | null | undefined): boolean {

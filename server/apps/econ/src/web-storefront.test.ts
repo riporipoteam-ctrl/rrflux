@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import catalog from '../static/storefronts/sf3-2025.json'
+import catalog from '../static/storefronts/sf3-2026.json'
 import { webStorefront } from './web-storefront'
 
 describe('website storefront', () => {

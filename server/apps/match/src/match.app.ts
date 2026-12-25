@@ -396,34 +396,17 @@ function unauthorized(c: Context<App>) {
 }
 
 /**
- * The game build the CALLER is running, from their token's `rn.ver` claim — the `ver`
- * they posted to `auth`'s `/connect/token`. This is what presence records, so a player
- * reports the build they are actually on rather than this server's GAME_VERSION.
- *
- * `null` when the request carries no valid token, or an older one issued before the claim
- * carried the client's own value; callers then keep whatever presence already held, and
- * only fall back to GAME_VERSION when there is nothing at all. Never write an empty
- * version — the client's presence DTO reads `appVersion` as a string and an empty one
- * breaks its version handling.
- *
- * Only ever used for the caller's OWN presence. Another player's version comes off their
- * stored row; this token says nothing about them.
+ * The game build the caller is matchmade and reported as: always the
+ * 2026 build, the only build served. A token naming an older build
+ * (issued before the 2023/2025 deletion) does not create an older-build
+ * instance pool or presence stamp.
  */
-async function callerVersion(c: Context<App>): Promise<string | null> {
-	return (await authedClaims(c)).version
+async function callerVersion(_c: Context<App>): Promise<string> {
+	return GAME_VERSION
 }
 
-/**
- * The build to matchmake the caller as — {@link callerVersion} with the server's own
- * `GAME_VERSION` standing in when the token doesn't say (the same fallback presence
- * uses, so a player's instance and their reported build agree).
- *
- * Unlike presence, this can never be left unset: it is the key an instance is created
- * under and searched by, and an empty one would pool every unknown-build player into a
- * shared "" bucket — exactly the mixed session the stamp exists to prevent.
- */
 async function callerGameVersion(c: Context<App>): Promise<string> {
-	return (await callerVersion(c)) ?? GAME_VERSION
+	return callerVersion(c)
 }
 
 /**
@@ -816,63 +799,6 @@ function crossBuildRefusal(
 }
 
 /**
- * The 2023 client build, as its token's `rn.ver` date stamps it (`20230414`, or a point
- * release of it). See {@link persistenceVersionRefusal}.
- */
-const BUILD_2023 = 20230414
-
-/**
- * The first scene persistence version the 2023 client cannot load. A room whose published
- * scene was saved at this version or later was built on a newer client; the old one fails
- * to deserialize it.
- */
-const MIN_UNLOADABLE_PERSISTENCE_VERSION_2023 = 227
-
-/**
- * The persistence version of the scene a subroom LOADS — the published `CurrentSave`'s,
- * the same save {@link subRoomDataBlob} serves, falling back to the flat legacy field.
- * `null` when nothing recorded one (a fresh subroom, or one saved before the field
- * existed): unknown is not "new".
- */
-function subRoomPersistenceVersion(sub: Record<string, unknown> | undefined): number | null {
-	const save = sub?.CurrentSave
-	if (save && typeof save === 'object') {
-		const v = (save as Record<string, unknown>).PersistenceVersion
-		if (typeof v === 'number') return v
-	}
-	return typeof sub?.PersistenceVersion === 'number' ? sub.PersistenceVersion : null
-}
-
-/**
- * Whether a player on `callerVersion` may enter `room` at all — `null` when they may,
- * otherwise the code to refuse with.
- *
- * A caller on the 2023 build ({@link BUILD_2023}) is refused any room with a subroom whose
- * published scene is at persistence version {@link MIN_UNLOADABLE_PERSISTENCE_VERSION_2023}
- * or above: that scene was saved by a newer client and the 2023 one can't load it, so
- * the honest answer is `UpdateRequired` — "your client can't go there" — rather than
- * handing out an instance that never finishes loading. The WHOLE room is gated, not just
- * the requested subroom, since the client walks between subrooms without re-matchmaking.
- *
- * Every other build, and a token that names none, passes: the gate is about one known
- * client, not a general ordering.
- */
-function persistenceVersionRefusal(
-	room: Room,
-	callerVersion: string | null
-): MatchmakingErrorCode | null {
-	if (buildNumber(callerVersion) !== BUILD_2023) return null
-	const subRooms = (Array.isArray(room.SubRooms) ? room.SubRooms : []) as Array<
-		Record<string, unknown>
-	>
-	const tooNew = subRooms.some((sub) => {
-		const v = subRoomPersistenceVersion(sub)
-		return v !== null && v >= MIN_UNLOADABLE_PERSISTENCE_VERSION_2023
-	})
-	return tooNew ? MatchmakingErrorCode.UpdateRequired : null
-}
-
-/**
  * "This event isn't open to you" — the refusal on a private event the caller wasn't
  * invited to. Told plainly rather than hidden behind the opaque NoSuchRoom: a player
  * reaching this already holds the event id from somewhere that showed it to them, so
@@ -895,42 +821,9 @@ function nextLiveMessageId(): number {
 	return Date.now()
 }
 
-/**
- * The first build that gets a game invite as {@link MessageType.GameInviteV2} rather than
- * the original {@link MessageType.GameInvite}. Inclusive — a client reporting exactly this
- * build is on v2; only OLDER builds get v1.
- */
-const GAME_INVITE_V2_MIN_BUILD = 20230414
-
-/**
- * The date portion of a client build (`20250718.01` → `20250718`) as a number, or null when
- * there's nothing parseable to compare. Builds are `<yyyymmdd>[.<n>]`, so the leading date
- * orders them; the point release after it never decides this gate.
- */
-function buildNumber(version: string | null): number | null {
-	const date = Number.parseInt(version?.split('.')[0] ?? '', 10)
-	return Number.isNaN(date) ? null : date
-}
-
-/**
- * Which game-invite message type this caller's client gets, from the `rn.ver` claim on
- * their token — v2 from {@link GAME_INVITE_V2_MIN_BUILD} onward, the original below it.
- *
- * A token that names no build (an older one issued before the claim carried it, or no
- * token at all) falls back to v1: that is what every client got before this gate existed,
- * so an unknown build is left where it was known to work rather than moved onto a message
- * type it may not have.
- *
- * The claim is the INVITER's, since theirs is the only token in the request — while the
- * message is parsed by the INVITEE. The two agree whenever a party is on one build, which
- * is the normal case; the invitee's own build is on their presence row (`appVersion`) if
- * this ever needs to key off the client that actually reads the frame.
- */
-async function gameInviteType(c: Context<App>): Promise<MessageType> {
-	const build = buildNumber(await callerVersion(c))
-	return build !== null && build >= GAME_INVITE_V2_MIN_BUILD
-		? MessageType.GameInviteV2
-		: MessageType.GameInvite
+/** Game invites always use the 2026 v2 message type. */
+async function gameInviteType(_c: Context<App>): Promise<MessageType> {
+	return MessageType.GameInviteV2
 }
 
 /**
@@ -1663,19 +1556,6 @@ async function resolveRoomInstance(
 	if (roomBanned) {
 		logger.info('matchmake refused: player banned from room', { roomId: f.roomId, ownerId })
 		return { instance: null, errorCode: BANNED_FROM_ROOM }
-	}
-
-	// The build this player is on, from their token. A 2023 client can't load a scene
-	// saved at a newer persistence version, so it is refused the room outright (see
-	// persistenceVersionRefusal) before any instance is created or reused.
-	const tooNew = persistenceVersionRefusal(room, tokenVersion)
-	if (tooNew !== null) {
-		logger.info('matchmake refused: room persistence version too new for client build', {
-			roomId: f.roomId,
-			ownerId,
-			gameVersion: tokenVersion,
-		})
-		return { instance: null, errorCode: tooNew }
 	}
 
 	// Never place the player back into the instance they're already in: the client

@@ -22,7 +22,7 @@ import {
 	setOutfit,
 } from '@repo/domain'
 import { intVar, logger, withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
-import { validateAndGetAccountId, validateAndGetPlus, validateAndGetVersion, validateServiceScope, cachedSecret } from '@repo/jwt'
+import { validateAndGetAccountId, validateAndGetPlus, validateServiceScope, cachedSecret } from '@repo/jwt'
 
 import {
 	getCustomAvatarItems,
@@ -80,15 +80,11 @@ import {
 	spendCurrency,
 } from './balance-db'
 import { getCatalogItem, getDevCatalogItems, toCatalogAvatarItem } from './catalog-db'
-// `LEGACY_CLIENT_BUILD` is shared with the storefront generator rather than restated: it picks
-// which store FILE a caller is served here, and which ITEMS go in that file there. The two must
-// name the same moment or a build gets a store built to a different cutoff.
 import {
 	CATALOG_ID_BASE,
 	CatalogKind,
 	catalogWearableStoreItems,
 	isSellableRarity,
-	LEGACY_CLIENT_BUILD,
 	priceForRarity,
 	subscriberPriceFor,
 } from './catalog-load'
@@ -452,57 +448,6 @@ async function wishlistFields(c: Context<App>): Promise<Record<string, unknown>>
 	}
 	const form = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
 	return form && typeof form === 'object' ? form : {}
-}
-
-/**
- * Convert the compact (`YYYYMMDD.rebuild`) or dotted (`YYYY.MM.DD.rebuild`) client version to
- * the comparable YYYYMMDD number used by the legacy storefront cutoff.
- */
-function storefrontBuildNumber(version: string | null): number | null {
-	if (version === null) return null
-
-	const compact = /^(\d{4})(\d{2})(\d{2})(?:\.\d+)?$/.exec(version)
-	const dotted = compact === null ? /^(\d{4})\.(\d{1,2})\.(\d{1,2})(?:\.\d+)?$/.exec(version) : null
-	const parts = compact ?? dotted
-	if (parts === null) return null
-
-	const year = Number(parts[1])
-	const month = Number(parts[2])
-	const day = Number(parts[3])
-	const date = new Date(Date.UTC(year, month - 1, day))
-	if (
-		month < 1 ||
-		month > 12 ||
-		day < 1 ||
-		date.getUTCFullYear() !== year ||
-		date.getUTCMonth() !== month - 1 ||
-		date.getUTCDate() !== day
-	)
-		return null
-	return year * 10_000 + month * 100 + day
-}
-
-/**
- * Resolve the caller's storefront build from a verified token claim first, then the public
- * client `rn.ver` header. The header is untrusted, but it only chooses which public catalog is
- * returned; it does not grant access to any protected data or action.
- */
-async function storefrontBuild(c: Context<App>): Promise<number | null> {
-	// Memoized per request, and the rn.ver header short-circuits: it carries the
-	// same build the token claim does, so when it parses there is nothing to
-	// verify. loadStorefront + the route both ask, and each unmemoized ask was
-	// a Secrets Store read plus an HS256 verify before the catalog even loaded.
-	let memo = c.get('storefrontBuildMemo')
-	if (!memo) {
-		memo = (async () => {
-			const fromHeader = storefrontBuildNumber(c.req.header('rn.ver') ?? null)
-			if (fromHeader !== null) return fromHeader
-			const version = await validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-			return storefrontBuildNumber(version)
-		})()
-		c.set('storefrontBuildMemo', memo)
-	}
-	return memo
 }
 
 /** Results.Unauthorized() equivalent — 401 with empty body. */
@@ -1692,29 +1637,22 @@ const STOREFRONT_ALIASES: Record<string, string> = {
 }
 
 /**
- * Storefronts that have a SECOND file for newer clients, keyed by the id the client asks for
- * and naming the file a build past {@link LEGACY_CLIENT_BUILD} is served instead.
- *
- * `3` is the general store, and BOTH files are generated from the item catalog by
- * `runx storefront build` — the same store at two points in time. `sf3.json` holds what existed
- * by {@link LEGACY_CLIENT_BUILD}; `sf3-2025.json` holds everything. One storefront id either
- * way: the client asks for 3 in both cases and neither knows there are two files, so nothing
- * about the request changes and no item is renumbered between them.
- *
- * Resolved in {@link storefrontAssetPath}, which BOTH the listing route and
- * {@link loadStorefront} go through, so browsing and buying always read the same file. That is
- * the whole reason it is not done at the route: a newer client shown the merged store and then
- * charged against the captured one would have every catalog item 404 as "no such storefront".
+ * Storefronts whose served file is not `sf{id}.json`, keyed by the id the
+ * client asks for. `3` is the general store: `sf3-2026.json` holds every
+ * sellable item and is the only general-store catalog served — the
+ * legacy 2023 `sf3.json` is deleted, with no per-build selection.
+ * Resolved in {@link storefrontAssetPath}, which BOTH the listing route
+ * and {@link loadStorefront} go through, so browsing and buying always
+ * read the same file.
  */
-const STOREFRONT_BY_BUILD: Record<string, string> = {
-	'3': 'sf3-2025',
+const STOREFRONT_FILE: Record<string, string> = {
+	'3': 'sf3-2026',
 }
 
 // The March 2026 client logs AvatarParseException for these 52 CAI IDs while
 // filtering the store. They came from a real Player.log after opening the store,
-// not from guessed item ages. Keep the 2025 catalog intact for older clients.
+// not from guessed item ages.
 const UNRENDERABLE_2026_AVATAR_IDS = new Set(unrenderable2026AvatarIds)
-const CLIENT_2026_BUILD = 20_260_323
 
 /**
  * The March 2026 client renders every avatar item as a custom avatar item (CAI): a gift box,
@@ -1785,30 +1723,14 @@ function with2026RoomBoostPrices(items: StoreItem[]): StoreItem[] {
 }
 
 /**
- * The ASSETS path a storefront id reads from, following any {@link STOREFRONT_ALIASES} entry
- * and any {@link STOREFRONT_BY_BUILD} variant. The id arrives as a path param, so it is a
- * string here rather than a number: both tables are matched on what the client asked for.
- *
- * `build` is the caller's `rn.ver` (see {@link storefrontBuild}), or null when neither the
- * verified token claim nor the request header supplies a usable date. Unversioned authenticated
- * requests retain the captured file; only explicitly opted-in anonymous public browsing gets the
- * current catalog by default.
+ * The ASSETS path a storefront id reads from, following any
+ * {@link STOREFRONT_ALIASES} / {@link STOREFRONT_FILE} entry. No caller
+ * build is consulted: every caller gets the 2026 catalog.
  */
-function storefrontAssetPath(
-	id: string,
-	build: number | null,
-	defaultToCurrentForPublicBrowse = false
-): string {
+function storefrontAssetPath(id: string): string {
 	const aliased = STOREFRONT_ALIASES[id] ?? id
-	const variant = STOREFRONT_BY_BUILD[aliased]
-	if (
-		variant !== undefined &&
-		((build !== null && build > LEGACY_CLIENT_BUILD) ||
-			(build === null && defaultToCurrentForPublicBrowse))
-	) {
-		return `/${variant}.json`
-	}
-	return `/sf${aliased}.json`
+	const file = STOREFRONT_FILE[aliased]
+	return file !== undefined ? `/${file}.json` : `/sf${aliased}.json`
 }
 
 /**
@@ -1817,18 +1739,15 @@ function storefrontAssetPath(
  *
  * Separate from {@link findStoreItem} so a caller resolving SEVERAL items from one
  * storefront reads (and parses) it once: sf3 alone is over a thousand items and the merged
- * sf3-2025 is four, and a bulk purchase carries up to `BULK_PURCHASE_CAP` lines.
+ * sf3-2026 is four, and a bulk purchase carries up to `BULK_PURCHASE_CAP` lines.
  */
 async function loadStorefront(
 	c: Context<App>,
-	storefrontType: number,
-	options: { defaultToCurrentForPublicBrowse?: boolean } = {}
+	storefrontType: number
 ): Promise<Storefront | null> {
-	const build = await storefrontBuild(c)
-	// The 2026 client expects the Rec Center's live rotation: always-available food,
-	// potions, films, KO icons, and the daily picks. Older clients retain their captured
-	// sf2 catalog and its historical item IDs.
-	if (storefrontType === 2 && build !== null && build >= CLIENT_2026_BUILD) {
+	// The 2026 Rec Center live rotation: always-available food, potions,
+	// films, KO icons, and the daily picks.
+	if (storefrontType === 2) {
 		const catalog = buildRecCenterStorefront() as unknown as Storefront
 		return Array.isArray(catalog.StoreItems)
 			? {
@@ -1841,12 +1760,8 @@ async function loadStorefront(
 				}
 			: null
 	}
-	const defaultToCurrentForPublicBrowse =
-		options.defaultToCurrentForPublicBrowse === true &&
-		c.req.header('Authorization') === undefined &&
-		c.req.header('rn.ver') === undefined
-	const path = storefrontAssetPath(String(storefrontType), build, defaultToCurrentForPublicBrowse)
-	const response = await loadCachedStorefrontResponse(c, path, build)
+	const path = storefrontAssetPath(String(storefrontType))
+	const response = await loadCachedStorefrontResponse(c, path)
 	return response ? ((await response.json()) as Storefront) : null
 }
 
@@ -1861,23 +1776,19 @@ async function loadStorefront(
  */
 async function storefrontCacheVariant(
 	c: Context<App>,
-	storefrontType: number,
-	options: { defaultToCurrentForPublicBrowse?: boolean } = {}
-): Promise<{ key: string; path: string; build: number | null } | null> {
-	const build = await storefrontBuild(c)
-	if (storefrontType === 2 && build !== null && build >= CLIENT_2026_BUILD) return null
-	const defaultToCurrentForPublicBrowse =
-		options.defaultToCurrentForPublicBrowse === true &&
-		c.req.header('Authorization') === undefined &&
-		c.req.header('rn.ver') === undefined
-	const path = storefrontAssetPath(String(storefrontType), build, defaultToCurrentForPublicBrowse)
+	storefrontType: number
+): Promise<{ key: string; path: string } | null> {
+	// The dynamic 2026 Rec Center storefront (type 2) rotates daily and
+	// must not be memoized.
+	if (storefrontType === 2) return null
+	const path = storefrontAssetPath(String(storefrontType))
 	const key = [
 		encodeURIComponent(c.env.SENTRY_RELEASE),
 		path,
-		build !== null && build >= CLIENT_2026_BUILD ? '2026' : 'other',
+		'2026',
 		isWeekendUtc() ? 'weekend' : 'weekday',
 	].join('/')
-	return { key, path, build }
+	return { key, path }
 }
 
 /**
@@ -1887,10 +1798,10 @@ async function storefrontCacheVariant(
  */
 async function loadStorefrontBody(
 	c: Context<App>,
-	variant: { key: string; path: string; build: number | null }
+	variant: { key: string; path: string }
 ): Promise<string | null> {
 	return storefrontBytes.getOrSet(`${variant.key}/full`, async () => {
-		const response = await loadCachedStorefrontResponse(c, variant.path, variant.build)
+		const response = await loadCachedStorefrontResponse(c, variant.path)
 		return response ? await response.text() : null
 	})
 }
@@ -1905,18 +1816,16 @@ async function loadStorefrontBody(
  */
 async function loadCachedStorefrontResponse(
 	c: Context<App>,
-	path: string,
-	build: number | null = null
+	path: string
 ): Promise<Response | null> {
-	const is2026Store = path === '/sf3-2025.json' && build !== null && build >= CLIENT_2026_BUILD
+	const is2026Store = path === '/sf3-2026.json'
 	// Every storefront (pop-up shops in RRO rooms included) drops the CAIs the 2026 client
 	// cannot parse; shown, they render as the "Update your game" shirt.
-	const is2026Client = build !== null && build >= CLIENT_2026_BUILD
 	// Bump this segment when storefront enrichment changes so a deployment cannot keep
 	// serving a cached pre-fix catalog under the same SENTRY_RELEASE value.
 	const cacheKey = new Request(
 		new URL(
-			`/__storefront-cache/v7/${encodeURIComponent(c.env.SENTRY_RELEASE)}/${is2026Client ? '2026' : 'other'}/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(path)}`,
+			`/__storefront-cache/v7/${encodeURIComponent(c.env.SENTRY_RELEASE)}/2026/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(path)}`,
 			c.req.url
 		),
 		{ method: 'GET' }
@@ -1939,7 +1848,7 @@ async function loadCachedStorefrontResponse(
 	if (Array.isArray(catalog.StoreItems)) {
 		catalog.StoreItems = repriceDeadCurrencyItems(catalog.StoreItems)
 		if (is2026Store) catalog.StoreItems = with2026RoomBoostPrices(catalog.StoreItems)
-		if (path === '/sf3-2025.json') {
+		if (path === '/sf3-2026.json') {
 			catalog.StoreItems = withCatalogWearables(catalog.StoreItems)
 			catalog.StoreItems = await withRroShopItems(c, catalog.StoreItems)
 		}
@@ -1947,13 +1856,12 @@ async function loadCachedStorefrontResponse(
 		// so what is bought is what was browsed and the grant keys the inventory row
 		// by the catalog's AvatarItemDesc.
 		catalog.StoreItems = enrichWithThumbnails(catalog.StoreItems, true)
-		if (path === '/sf3-2025.json') {
+		if (path === '/sf3-2026.json') {
 			catalog.StoreItems = withFiveStarUniqueBox(catalog.StoreItems)
 		}
-		if (is2026Client)
-			catalog.StoreItems = with2026CustomAvatarItemIds(
-				removeUnrenderable2026Items(catalog.StoreItems)
-			)
+		catalog.StoreItems = with2026CustomAvatarItemIds(
+			removeUnrenderable2026Items(catalog.StoreItems)
+		)
 		// Price policy last, so every enrichment above (boost packs, RRO items,
 		// catalog wearables) is cut/saled the same way browse and buy see it.
 		catalog.StoreItems = applyPricePolicy(catalog.StoreItems)
@@ -3169,7 +3077,7 @@ function toPurchaseMethodId(raw: Partial<PurchaseMethodId> | null | undefined): 
  * Catalog rows as STORE ITEMS, so a bag can be resolved against the `catalog` table the same
  * way it is resolved against an `sf{N}.json` file.
  *
- * The generated storefront (`sf3-2025.json`) is built from these very rows with this very
+ * The generated storefront (`sf3-2026.json`) is built from these very rows with this very
  * pricing, so an item bought here costs exactly what that file lists it at. That is not a
  * nicety: `priceCheck` refuses a line whose posted `RequestedPrice` doesn't match, so two
  * pricings would 409 every purchase the client made from the page it was shown.
@@ -6228,11 +6136,7 @@ const app = new Hono<App>({ strict: false })
 			},
 		}),
 		async (c) =>
-			c.json(
-				((await storefrontBuild(c)) ?? 0) >= 20260323
-					? { Value: [], Success: true, Error: null, error_id: null }
-					: []
-			)
+			c.json({ Value: [], Success: true, Error: null, error_id: null })
 	)
 	.get(
 		'/econ/roomGiftDropShops/room/:roomId',
@@ -6435,13 +6339,11 @@ const app = new Hono<App>({ strict: false })
 			// authenticated client or intermediary reuse an older inventory snapshot.
 			c.header('Cache-Control', 'private, no-store, max-age=0')
 			const unlocked = await getConsumables(c.env.DB, id)
-			const build = await storefrontBuild(c)
-			if (build === null || build <= LEGACY_CLIENT_BUILD) return c.json(unlocked)
 			return c.json(
 				unlocked.map((item) => ({
 					...item,
 					...consumablePreviewFor(item.ConsumableItemDesc),
-					...(build >= 20260323 ? { IsRRO: true } : {}),
+					IsRRO: true,
 				}))
 			)
 		}
@@ -6589,11 +6491,9 @@ const app = new Hono<App>({ strict: false })
 				'Serves the `sf{id}.json` catalog via the ASSETS binding. 404 when none exists. An id',
 				'with no capture of its own may stand in for another storefront’s catalog (see',
 				'`STOREFRONT_ALIASES`, currently empty), and such an alias applies to purchases from',
-				'that storefront too, not just to this listing. Which FILE a storefront reads from can',
-				'also depend on the caller’s build (`rn.ver`): storefront `3` serves the captured',
-				'`sf3.json` to builds up to 20230414 and the merged `sf3-2025.json` — that same store',
-				'plus every sellable row of the item catalog — to later ones. The id does not change,',
-				'and the same resolution applies to purchases, so what is browsed is what is charged.',
+				'that storefront too, not just to this listing. Storefront `3` serves `sf3-2026.json`',
+				'(every sellable row of the item catalog) to every caller — no per-build selection.',
+				'The same resolution applies to purchases, so what is browsed is what is charged.',
 			].join(' '),
 			parameters: [
 				{
@@ -6614,8 +6514,7 @@ const app = new Hono<App>({ strict: false })
 			const id = c.req.param('id')
 			// The 2026 Rec Center gets the generated rotation through the same loader used by
 			// purchases. Older builds retain their captured storefront response below.
-			const build = await storefrontBuild(c)
-			if (id === '2' && build !== null && build >= CLIENT_2026_BUILD) {
+			if (id === '2') {
 				const catalog = await loadStorefront(c, 2)
 				if (!catalog) return c.notFound()
 				if (
@@ -6636,10 +6535,8 @@ const app = new Hono<App>({ strict: false })
 					takeRaw === '' ? allItems.length : Math.max(0, Number.parseInt(takeRaw, 10) || 0)
 				return c.json({ ...catalog, StoreItems: allItems.slice(skip, skip + take) })
 			}
-			const defaultToCurrentForPublicBrowse =
-				c.req.header('Authorization') === undefined && c.req.header('rn.ver') === undefined
-			const path = storefrontAssetPath(id, build, defaultToCurrentForPublicBrowse)
-			const response = await loadCachedStorefrontResponse(c, path, build)
+			const path = storefrontAssetPath(id)
+			const response = await loadCachedStorefrontResponse(c, path)
 			if (!response) return c.notFound()
 			if (
 				c.req.query('skip') === undefined &&
@@ -6652,7 +6549,7 @@ const app = new Hono<App>({ strict: false })
 				return new Response(response.body, {
 					headers: {
 						'Cache-Control': STOREFRONT_CACHE,
-						Vary: 'Authorization, rn.ver',
+						Vary: 'Authorization',
 						'Content-Type': 'application/json',
 					},
 				})
@@ -6683,12 +6580,11 @@ interface PurchasableItemMaps {
 let purchasableMapsCache: { key: string; expiresAt: number; maps: PurchasableItemMaps } | null = null
 
 async function purchasableItemMaps(c: Context<App>): Promise<PurchasableItemMaps | null> {
-	const build = await storefrontBuild(c)
-	const key = `${c.env.SENTRY_RELEASE}/${build !== null && build >= CLIENT_2026_BUILD ? '2026' : 'other'}/${isWeekendUtc() ? 'weekend' : 'weekday'}`
+	const key = `${c.env.SENTRY_RELEASE}/2026/${isWeekendUtc() ? 'weekend' : 'weekday'}`
 	if (purchasableMapsCache?.key === key && purchasableMapsCache.expiresAt > Date.now()) {
 		return purchasableMapsCache.maps
 	}
-	const catalog = await loadStorefront(c, 3, { defaultToCurrentForPublicBrowse: true })
+	const catalog = await loadStorefront(c, 3)
 	if (!catalog || !Array.isArray(catalog.StoreItems)) return null
 	const itemsByPurchasableId = new Map<number, StoreItem>()
 	const itemsByGiftDropId = new Map<number, StoreItem>()
@@ -6829,7 +6725,7 @@ app.get(
 		tags: ['Storefront'],
 		summary: 'Storefront catalog by id (v3)',
 		description:
-			'Serves the storefront catalog for the given storefront id. Id 3 is the main Watch-menu store (sf3-2025.json on newer builds).',
+			'Serves the storefront catalog for the given storefront id. Id 3 is the main Watch-menu store (sf3-2026.json).',
 		parameters: [
 			{
 				name: 'id',
@@ -6858,9 +6754,7 @@ app.get(
 		// variant is cacheable; only a memo miss parses the catalog (for
 		// view/pagination slices) or reads it from the Cache API (full).
 		// Wire headers stay private/build-varying via storefrontCacheHeaders.
-		const variant = await storefrontCacheVariant(c, storefrontType, {
-			defaultToCurrentForPublicBrowse: true,
-		})
+		const variant = await storefrontCacheVariant(c, storefrontType)
 		const notFound = () => c.json({ success: false, error: { message: 'not found' } }, 404)
 		const serveBody = (body: string) =>
 			c.body(body, 200, { 'Content-Type': 'application/json' })
@@ -6869,9 +6763,7 @@ app.get(
 			const takeRaw = Number.parseInt(c.req.query('take') ?? '', 10)
 			const take = Number.isNaN(takeRaw) || takeRaw <= 0 ? 48 : Math.min(takeRaw, 100)
 			const compute = async () => {
-				const catalog = await loadStorefront(c, storefrontType, {
-					defaultToCurrentForPublicBrowse: true,
-				})
+				const catalog = await loadStorefront(c, storefrontType)
 				return catalog
 					? JSON.stringify(
 							webStorefront(
@@ -6900,9 +6792,7 @@ app.get(
 			return body === null ? notFound() : serveBody(body)
 		}
 		const computePage = async () => {
-			const catalog = await loadStorefront(c, storefrontType, {
-				defaultToCurrentForPublicBrowse: true,
-			})
+			const catalog = await loadStorefront(c, storefrontType)
 			if (!catalog) return null
 			const _items = (catalog as any)?.StoreItems
 			if (Array.isArray(_items)) {
@@ -6972,9 +6862,7 @@ app
 			// Keep the Rec Center's own captured storefront (sf2.json). Do not swap in
 			// the Watch-menu store: it is a different catalog with different item ids.
 			if (id === '2') {
-				const storefront = await loadStorefront(c, 2, {
-					defaultToCurrentForPublicBrowse: true,
-				})
+				const storefront = await loadStorefront(c, 2)
 				if (!storefront) return c.notFound()
 				// Keep the room's public storefront id on the response even though its
 				// catalog (and purchase lookup) is aliased to the general store.
@@ -7007,11 +6895,8 @@ app
 			// Other original rooms serve their captured sf{id}.json catalogs.
 			// Same resolution as the v3 giftdropstore route and loadStorefront,
 			// so what is browsed is what a purchase is checked against.
-			const build = await storefrontBuild(c)
-			const defaultToCurrentForPublicBrowse =
-				c.req.header('Authorization') === undefined && c.req.header('rn.ver') === undefined
-			const path = storefrontAssetPath(storefrontId, build, defaultToCurrentForPublicBrowse)
-			const response = await loadCachedStorefrontResponse(c, path, build)
+			const path = storefrontAssetPath(storefrontId)
+			const response = await loadCachedStorefrontResponse(c, path)
 			if (!response) return c.notFound()
 			if (
 				c.req.query('skip') === undefined &&
@@ -7024,7 +6909,7 @@ app
 				return new Response(response.body, {
 					headers: {
 						'Cache-Control': STOREFRONT_CACHE,
-						Vary: 'Authorization, rn.ver',
+						Vary: 'Authorization',
 						'Content-Type': 'application/json',
 					},
 				})
@@ -7293,28 +7178,16 @@ app
 			// One catalog read for the bag; every line resolves against it in memory.
 			const storefront = await loadStorefront(c, storefrontType as number)
 
-			// Past LEGACY_CLIENT_BUILD the bag may also name CATALOG rows — the ids the generated
-			// legacy storefront and the discovery rows hand out (10000 and up) — so those are
-			// looked up in the `catalog` table and appended. One extra query for the whole bag.
-			//
-			// Appended rather than replacing the file: the file wins id collisions (its items
-			// come first in the merged list), so a bag may mix them and a newer client buying
-			// from the 2025 capture still resolves what the client was shown. NOTE: the 2025
-			// capture reuses ids across the 10000+ range, so catalog-table ids there are
-			// shadowed by the capture — the table fallback only meaningfully serves ids the
-			// capture does not list. An older build is not offered catalog ids anywhere, so it
-			// is left resolving exactly what it always did.
-			const build = await storefrontBuild(c)
-			const catalogItems =
-				build !== null && build > LEGACY_CLIENT_BUILD
-					? await catalogStoreItems(
-							c.env.DB,
-							lines.flatMap((line) => {
-								const numberId = toPurchaseMethodId(line.ItemPurchaseMethodId).NumberId
-								return numberId !== null && numberId >= CATALOG_ID_BASE ? [numberId] : []
-							})
-						)
-					: []
+			// The bag may also name CATALOG rows (ids 10000 and up), looked
+			// up in the `catalog` table and appended. Appended rather than
+			// replacing the file: the file wins id collisions.
+			const catalogItems = await catalogStoreItems(
+				c.env.DB,
+				lines.flatMap((line) => {
+					const numberId = toPurchaseMethodId(line.ItemPurchaseMethodId).NumberId
+					return numberId !== null && numberId >= CATALOG_ID_BASE ? [numberId] : []
+				})
+			)
 			const bagCatalog: Storefront | null =
 				catalogItems.length === 0
 					? storefront
@@ -8278,41 +8151,24 @@ app
 		}
 	)
 
-	// The subscription-season DTO changed in 2026. Keep the existing Flux Rec+
-	// object for older clients and serve a correctly-shaped disabled season to
-	// 2026 so its UI formatter does not throw or retry.
+	// The 2026 subscription-season DTO: a correctly-shaped disabled season
+	// so the client UI formatter does not throw or retry. No older shape.
 	.get(
 		'/api/subscriptionseasons/v1/seasons/current',
 		describeRoute({
 			tags: ['Econ'],
 			summary: 'Current subscription season',
-			responses: { 200: json(JsonObject, 'Build-specific current season DTO') },
+			responses: { 200: json(JsonObject, 'Current season DTO') },
 		}),
-		async (c) => {
-			if (((await storefrontBuild(c)) ?? 0) >= 20260323) {
-				return c.json({
-					SubscriptionSeasonId: '00000000-0000-0000-0000-000000000000',
-					Name: '',
-					ImageName: '',
-					StartAt: '0001-01-01T00:00:00Z',
-					NextSeasonStart: null,
-					Milestones: [],
-				})
-			}
-			const now = new Date()
-			const start = new Date(now)
-			start.setUTCDate(start.getUTCDate() - 30)
-			const end = new Date(now)
-			end.setUTCDate(end.getUTCDate() + 30)
-			return c.json({
-				SeasonId: 1,
-				Name: 'Flux Rec Plus',
-				StartDate: start.toISOString(),
-				EndDate: end.toISOString(),
-				IsActive: true,
-				TokenPrice: plusPriceTokens(c.env),
+		(c) =>
+			c.json({
+				SubscriptionSeasonId: '00000000-0000-0000-0000-000000000000',
+				Name: '',
+				ImageName: '',
+				StartAt: '0001-01-01T00:00:00Z',
+				NextSeasonStart: null,
+				Milestones: [],
 			})
-		}
 	)
 
 	// Membership prices for the Flux Rec+ purchase UI. The 2025 client calls this
@@ -8377,14 +8233,14 @@ app
 			].join(' '),
 			security: AUTHED,
 			responses: {
-				200: json(MakerAiFreeTrialEligibilityResponse, 'Build-specific disabled response'),
+				200: json(MakerAiFreeTrialEligibilityResponse, 'Disabled response'),
 				401: UNAUTHORIZED_RESPONSE,
 			},
 		}),
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			return c.json(((await storefrontBuild(c)) ?? 0) >= 20260323 ? {} : false)
+			return c.json({})
 		}
 	)
 

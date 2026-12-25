@@ -24,6 +24,14 @@
 //!   one live accounts read (see `cf_accounts_ok`). Any doubt keeps the
 //!   Cloudflare route byte-identical to v1.1.86, and switching hosts
 //!   never forces a game re-download.
+//! - Mid-session failover (v1.1.90): a Cloudflare route also carries
+//!   `failover_host` (the resolved CMO host) into 2026patch.ini as
+//!   `FailoverHost` + `MidSessionFailover=true`, so the native 2026
+//!   patch can latch future requests onto CMO if Cloudflare starts
+//!   failing after launch (the duo v2 drill: launch-time routing alone
+//!   stranded the session on blocked CF hosts). The CMO route leaves it
+//!   empty (already there), and `off`/`none`/`disabled`/invalid CMO
+//!   config empties it too — one rollback switch for both failovers.
 //! - Fallback is silent: any primary failure returns the Cloudflare answer
 //!   (or `None`, exactly as the old fail-soft path did). No UI, no prompt.
 
@@ -189,16 +197,19 @@ pub(crate) const DISCOVERY_LABELS: &[&str] = &[
 pub(crate) const DISCOVERY_WWW: &str = "https://flux.sitey.my";
 const DISCOVERY_TIMEOUT: Duration = Duration::from_millis(2500);
 
-/// The three hosts written into 2026patch.ini for one launch. Explicit
+/// The hosts written into 2026patch.ini for one launch. Explicit
 /// (not re-derived from `api_host`) because the CMO host is a single
 /// origin: deriving `madebycmo.com` / `ai.madebycmo.com` from it would
-/// invent hosts that do not exist.
+/// invent hosts that do not exist. `failover_host` is the mid-session
+/// target for a Cloudflare route (v1.1.90, see module docs); empty on
+/// the CMO route and whenever CMO is disabled/invalid.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct GameNsRoute {
     pub(crate) api_host: String,
     pub(crate) service_domain: String,
     pub(crate) roomie_host: String,
     pub(crate) via_cmo: bool,
+    pub(crate) failover_host: String,
 }
 
 /// Bare hostname from a host/origin string: scheme, path and port off,
@@ -232,7 +243,73 @@ pub(crate) fn cf_game_route(cf_ns_host: &str) -> GameNsRoute {
         api_host: host,
         service_domain,
         via_cmo: false,
+        failover_host: String::new(),
     }
+}
+
+/// A hostname the native patch will accept as `FailoverHost`: dotted,
+/// lowercase ASCII labels of letters/digits/hyphens (no leading or
+/// trailing hyphen, no empty label, label <= 63, total <= 253), and
+/// not an IPv4 literal (all-numeric final label). Anything else is
+/// rejected here rather than written into the ini, where the native
+/// `Valid()` check would fail client startup.
+fn valid_failover_hostname(host: &str) -> bool {
+    if host.len() > 253 || !host.contains('.') || !host.is_ascii() {
+        return false;
+    }
+    let labels: Vec<&str> = host.split('.').collect();
+    labels.iter().all(|label| {
+        !label.is_empty()
+            && label.len() <= 63
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+            && label
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    }) && !labels
+        .last()
+        .is_some_and(|tld| tld.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// Cloudflare route armed for mid-session failover (v1.1.90):
+/// `failover_host` is the bare CMO host when CMO is configured, else
+/// empty. Fail-closed to empty (launch routing unchanged) when the
+/// CMO base is disabled/invalid, is not plain https on the default
+/// port (the native rewrite forces https and drops any port, so an
+/// http-localhost or ported CMO origin cannot be expressed), is not a
+/// valid hostname, or sits on/inside the Cloudflare service domain
+/// (the native patch rejects a `FailoverHost` there at startup).
+pub(crate) fn cf_game_route_with_failover(
+    cf_ns_host: &str,
+    cmo_base: Option<&str>,
+) -> GameNsRoute {
+    let mut route = cf_game_route(cf_ns_host);
+    let Some(base) = cmo_base.and_then(normalize_base) else {
+        return route;
+    };
+    let Some(authority) = base.strip_prefix("https://") else {
+        return route;
+    };
+    // An explicit :443 is the https default the native rewrite uses;
+    // any other port would be silently dropped, so disarm instead.
+    let host = authority.strip_suffix(":443").unwrap_or(authority);
+    if host.contains(':') {
+        return route;
+    }
+    let host = host.to_ascii_lowercase();
+    let service_domain = route.service_domain.to_ascii_lowercase();
+    let inside_service_domain = !service_domain.is_empty()
+        && (host == service_domain
+            || host
+                .strip_suffix(&service_domain)
+                .is_some_and(|prefix| prefix.ends_with('.')));
+    if valid_failover_hostname(&host)
+        && !inside_service_domain
+        && host != route.api_host.to_ascii_lowercase()
+    {
+        route.failover_host = host;
+    }
+    route
 }
 
 /// CMO route: the single vm-server origin is both ApiHost and service
@@ -246,6 +323,8 @@ fn cmo_game_route(cf_ns_host: &str, cmo_base: &str) -> GameNsRoute {
         service_domain: host.clone(),
         api_host: host,
         via_cmo: true,
+        // Already on CMO: no mid-session target to latch onto.
+        failover_host: String::new(),
     }
 }
 
@@ -357,12 +436,20 @@ async fn cf_accounts_ok(client: &reqwest::Client, discovery_body: &str) -> bool 
 /// an invalid override, or CMO == CF host returns Cloudflare without
 /// probing at all — exactly the v1.1.86 behaviour. Callers should
 /// pass a no-redirect client so a probe cannot be bounced elsewhere.
+///
+/// Every Cloudflare return is armed for mid-session failover
+/// (v1.1.90, `cf_game_route_with_failover`) except one: a CMO that
+/// answered discovery with an invalid document is not trusted as the
+/// latch target either, so that return disarms. A CMO that was merely
+/// unreachable/unhealthy at launch stays armed — it may recover while
+/// Cloudflare is failing mid-session, which is the case the latch
+/// exists for.
 pub(crate) async fn choose_game_ns_host(
     client: &reqwest::Client,
     cf_ns_host: &str,
     cmo_base: Option<&str>,
 ) -> GameNsRoute {
-    let cf = cf_game_route(cf_ns_host);
+    let cf = cf_game_route_with_failover(cf_ns_host, cmo_base);
     let Some(cmo) = cmo_base.and_then(normalize_base) else {
         return cf;
     };
@@ -384,11 +471,17 @@ pub(crate) async fn choose_game_ns_host(
     if !healthy {
         return cf;
     }
-    let doc_ok = get_text(client, &format!("{cmo}/"), DISCOVERY_TIMEOUT)
-        .await
-        .is_some_and(|(status, body)| status == 200 && cmo_discovery_ok(&body, &cmo));
-    if !doc_ok {
-        return cf;
+    let doc = get_text(client, &format!("{cmo}/"), DISCOVERY_TIMEOUT).await;
+    match &doc {
+        Some((200, body)) if cmo_discovery_ok(body, &cmo) => {}
+        Some((200, _)) => {
+            // Answered with an invalid document: do not move the route
+            // and do not arm mid-session failover onto this host.
+            let mut disarmed = cf;
+            disarmed.failover_host = String::new();
+            return disarmed;
+        }
+        _ => return cf,
     }
     cmo_game_route(cf_ns_host, &cmo)
 }
@@ -564,6 +657,8 @@ mod tests {
         assert_eq!(cf.service_domain, "ripo-ripoteam.workers.dev");
         assert_eq!(cf.roomie_host, "ai.ripo-ripoteam.workers.dev");
         assert!(!cf.via_cmo);
+        // Pure CF route is unarmed; arming is explicit (v1.1.90).
+        assert_eq!(cf.failover_host, "");
         let cmo = cmo_game_route("ns.ripo-ripoteam.workers.dev", DEFAULT_CMO_API_BASE);
         assert_eq!(cmo.api_host, "vm-server.madebycmo.com");
         // Single origin: domain is the host itself, never madebycmo.com,
@@ -571,9 +666,63 @@ mod tests {
         assert_eq!(cmo.service_domain, "vm-server.madebycmo.com");
         assert_eq!(cmo.roomie_host, "ai.ripo-ripoteam.workers.dev");
         assert!(cmo.via_cmo);
+        assert_eq!(cmo.failover_host, "");
         assert!(is_cmo_host("vm-server.madebycmo.com", Some(DEFAULT_CMO_API_BASE)));
         assert!(!is_cmo_host("ns.ripo-ripoteam.workers.dev", Some(DEFAULT_CMO_API_BASE)));
         assert!(!is_cmo_host("vm-server.madebycmo.com", None));
+    }
+
+    #[test]
+    fn cf_route_failover_host_arms_only_for_valid_cmo() {
+        let ns = "ns.ripo-ripoteam.workers.dev";
+        // Configured CMO (the baked default): armed with the bare host.
+        let armed = cf_game_route_with_failover(ns, Some(DEFAULT_CMO_API_BASE));
+        assert_eq!(armed.failover_host, "vm-server.madebycmo.com");
+        assert!(!armed.via_cmo);
+        assert_eq!(armed.api_host, ns);
+        // Explicit :443 is the https default; host is lowercased.
+        assert_eq!(
+            cf_game_route_with_failover(ns, Some("https://VM-Server.MadeByCMO.com:443"))
+                .failover_host,
+            "vm-server.madebycmo.com"
+        );
+        // A suffix that merely ends with the service domain without a
+        // dot boundary is a different domain, not inside it.
+        assert_eq!(
+            cf_game_route_with_failover(ns, Some("https://xripo-ripoteam.workers.dev"))
+                .failover_host,
+            "xripo-ripoteam.workers.dev"
+        );
+        // Disabled / invalid / absent CMO: one rollback switch, empty.
+        for cmo in [
+            None,
+            Some("off"),
+            Some("none"),
+            Some("disabled"),
+            Some("not a url"),
+            Some("http://vm-server.madebycmo.com"),
+            // Native rewrite forces https and drops ports: an
+            // http-localhost or ported origin cannot be expressed.
+            Some("http://127.0.0.1:8787"),
+            Some("https://vm-server.madebycmo.com:8443"),
+            // On/inside the CF service domain: native Valid() would
+            // reject the ini at startup, so never write it.
+            Some("https://ripo-ripoteam.workers.dev"),
+            Some("https://vm.ripo-ripoteam.workers.dev"),
+            Some("https://NS.RIPO-RIPOTEAM.WORKERS.DEV"),
+            // Not a hostname the native patch accepts.
+            Some("https://1.2.3.4"),
+            Some("https://-bad.example.com"),
+            Some("https://bad-.example.com"),
+            Some("https://bad..example.com"),
+            Some("https://localhost"),
+        ] {
+            assert_eq!(
+                cf_game_route_with_failover(ns, cmo).failover_host,
+                "",
+                "{cmo:?}"
+            );
+        }
     }
 
     #[test]
@@ -648,6 +797,16 @@ mod tests {
         let route = choose_game_ns_host(&client, &cf_origin, Some(&cmo)).await;
         assert!(!route.via_cmo);
         assert_eq!(route.api_host, "127.0.0.1");
+        // Loopback http CMO cannot be a native FailoverHost (https +
+        // default port only), so this route stays unarmed.
+        assert_eq!(route.failover_host, "");
+
+        // Healthy CF + configured https CMO: CF route armed for
+        // mid-session failover, CMO never probed at launch.
+        let route =
+            choose_game_ns_host(&client, &cf_origin, Some(DEFAULT_CMO_API_BASE)).await;
+        assert!(!route.via_cmo);
+        assert_eq!(route.failover_host, "vm-server.madebycmo.com");
 
         // Discovery valid but accounts 5xx (D1 cap): CMO route. This is
         // the v87 "failed to load Rec Room accounts" case discovery-only
@@ -676,6 +835,7 @@ mod tests {
         });
         let route = choose_game_ns_host(&client, &capped_origin, Some(&cmo)).await;
         assert!(route.via_cmo);
+        assert_eq!(route.failover_host, "");
 
         // CF discovery failing + healthy CMO + valid doc: CMO route.
         let cf_down = serve(vec![("/", 503, "{}")]);
@@ -695,8 +855,13 @@ mod tests {
         let route = choose_game_ns_host(&client, &cf_garbage, Some(&bad_cmo)).await;
         assert!(!route.via_cmo);
 
-        // No/invalid CMO configured: Cloudflare, no probing needed.
-        assert!(!choose_game_ns_host(&client, &cf_down, None).await.via_cmo);
-        assert!(!choose_game_ns_host(&client, &cf_down, Some("off")).await.via_cmo);
+        // No/invalid CMO configured: Cloudflare, no probing needed,
+        // and no mid-session failover armed (rollback switch).
+        let route = choose_game_ns_host(&client, &cf_down, None).await;
+        assert!(!route.via_cmo);
+        assert_eq!(route.failover_host, "");
+        let route = choose_game_ns_host(&client, &cf_down, Some("off")).await;
+        assert!(!route.via_cmo);
+        assert_eq!(route.failover_host, "");
     }
 }
