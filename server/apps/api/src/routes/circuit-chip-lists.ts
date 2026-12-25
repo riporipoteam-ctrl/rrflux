@@ -1,4 +1,4 @@
-import gameConfigsV1All2025 from '../../static/gameconfigs-v1-all-2025.json'
+import gameConfigsV1All2026 from '../../static/gameconfigs-v1-all-2026.json'
 
 /**
  * The Maker Pen's circuit-chip whitelists.
@@ -37,7 +37,7 @@ function parseGuidList(value: unknown): string[] {
 
 function listsFromCatalog(): Map<string, string[]> {
 	const out = new Map<string, string[]>()
-	for (const entry of gameConfigsV1All2025 as { Key: string; Value: string }[]) {
+	for (const entry of gameConfigsV1All2026 as { Key: string; Value: string }[]) {
 		if (!entry?.Key?.startsWith('CircuitChipLists.')) continue
 		const name = entry.Key.slice('CircuitChipLists.'.length).trim()
 		if (name === '') continue
