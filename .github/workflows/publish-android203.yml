@@ -1,0 +1,34 @@
+name: Publish Android budget203
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot203-candidate
+          path: candidate
+          run-id: 51836558793
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          find candidate -type f -exec ls -l {} +
+          apk=$(find candidate -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" FluxRec-Android.apk
+          ls -l FluxRec-Android.apk
+          sha256sum FluxRec-Android.apk
+          if gh release view flux-rec-android-v1.1.90 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload flux-rec-android-v1.1.90 FluxRec-Android.apk --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create flux-rec-android-v1.1.90 FluxRec-Android.apk --repo "$GITHUB_REPOSITORY" --title "Flux Rec Android v1.1.90" --notes "Flux Rec Android budget203 black screen fix. Source run 51836558793."
+          fi
+          gh release view flux-rec-android-v1.1.90 --repo "$GITHUB_REPOSITORY" --json url,assets
