@@ -56,3 +56,31 @@
   target=workers-dev. That runs `pnpm run migrate && deploy` for rooms
   alone, minimal quota. Verify RecHolidayMarket thumbnail/snow subroom
   after. Do not rerun full worker set.
+
+## Lane C holiday JOIN check 2026-12-25 ~12:15 CET — dispatch correction
+- Live evidence (minimal checks): CF `GET rooms.ripo-ripoteam.workers.dev/rooms/47`
+  = 200 in ~0.7s, complete detail shape (Accessibility 1, PublishState 0,
+  MaxPlayers 12, SubRooms [5200 Home, RecCenter scene], Tags [rro]).
+  Blank detail / no JOIN on Dec 24 was slow client detail load + blown CF
+  quota (duo Bowling: title ~135s, JOIN ~175s), NOT missing JOIN fields.
+- Migrations 0031/0032 are still NOT applied on CF: ImageName is still
+  `RecCenter.jpg`, old description, single Home subroom, rro tag only.
+- CORRECTION to the rooms-only rerun above: img worker is also stale —
+  `img.ripo-ripoteam.workers.dev/RecHolidayMarket.jpg?width=512` returns a
+  67-byte PNG placeholder (RecCenter.jpg returns a real 34KB JPEG).
+  Rooms-only would point ImageName at that placeholder. Dispatch instead:
+  Actions -> Deploy Workers -> Run workflow (branch main),
+  workers=`img,rooms`, target=`workers-dev`. Img first so the holiday
+  thumbnail is live before rooms migration 0031 references it; rooms
+  deploy runs `pnpm run migrate && deploy` applying 0031+0032.
+- CMO still has no room 47 (`vm-server.madebycmo.com/rooms/47` = 404,
+  absent from `/fluxsocial/rooms/public`, 47 rooms). Lane D 1d3555c
+  root-caused it (replication triggers on wrong table names, api
+  migration 0033) — that fix needs the api worker deploy + CMO
+  vm-server deploy/backfill, separate from the img,rooms dispatch.
+- After dispatch verify: CF /rooms/47 ImageName=RecHolidayMarket.jpg,
+  SubRooms 5200 HolidayMarket (MakerRoom a75f7547 + snow save) + 5201
+  RecCenter, tags winter/holiday/hangout/rro; thumbnail is a real JPEG
+  (not 67-byte PNG); then duo proof per
+  docs/v88-holiday-market-duo-proof.md (detail wait 90s+120s before
+  judging blank/no-JOIN).
