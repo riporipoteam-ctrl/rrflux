@@ -1,406 +1,138 @@
-STAGE ['recon3']
+STAGE ['state']
 
-$ ls -l agent-incoming/watch-lane-2026-12-26/; file agent-incoming/watch-lane-2026-12-26/patch-2026-watch-lane-b.patch; head -20 agent-incoming/watch-lane-2026-12-26/patch-2026-watch-lane-b.patch; grep -c "^diff" agent-incoming/watch-lane-2026-12-26/patch-2026-watch-lane-b.patch; grep "^diff" agent-incoming/watch-lane-2026-12-26/patch-2026-watch-lane-b.patch
-total 80
--rw-r--r-- 1 runner runner  6162 Dec 26 12:12 REPORT.md
--rw-r--r-- 1 runner runner  6009 Dec 26 12:12 flux-watch-backend-lane-a-report.md
--rw-r--r-- 1 runner runner 46777 Dec 26 12:12 last-stage.log
--rw-r--r-- 1 runner runner  8886 Dec 26 12:12 patch-2026-watch-lane-b.patch
--rw-r--r-- 1 runner runner  1825 Dec 26 12:12 run.py
-agent-incoming/watch-lane-2026-12-26/patch-2026-watch-lane-b.patch: Unicode text, UTF-8 text
-Lane B client patch — authored against patch-2026 main 4893c38
-(v1.1.91 Watch read cache). NOT applied/built: see REPORT.md blocker.
-File: 2026Patch/src/RR/Patching/Patches.cpp (only file touched)
+$ git log --oneline -12; git show --stat --oneline 31595326 | head -60
+002830c6 Update run.py to modify command execution parameters
+9219c678 Watch lane stage recon3 results
+2d9d2ce0 Refactor run.py to update command execution and parameters
+a10acf68 Watch lane stage recon2 results
+f1a74931 Refactor 'sh' function and update command execution
+72a2c08d Watch lane stage recon results
+3eeac4c9 Add run.py for executing shell commands in stages
+aa0b7535 Add Watch lane deploy workflow
+112e9f6a Stage Watch lane reports and patch for deploy
+31595326 v1.1.91: ship Watch read cache (rooms/lists/accounts read replay) + patch-2026 4893c381
+dffefb09 diag: speed audit 14 (bump inputs)
+7165af0e diag: speed audit 13
+31595326 v1.1.91: ship Watch read cache (rooms/lists/accounts read replay) + patch-2026 4893c381
+ .github/patch-2026-target.txt |  2 +-
+ STATUS.md                     | 12 ++++++++++++
+ game/installer/Cargo.lock     |  2 +-
+ game/installer/Cargo.toml     |  2 +-
+ game/patch-2026               |  2 +-
+ 5 files changed, 16 insertions(+), 4 deletions(-)
 
---- a/2026Patch/src/RR/Patching/Patches.cpp
-+++ b/2026Patch/src/RR/Patching/Patches.cpp
-@@ BudgetEntry (L1738) @@
-     struct BudgetEntry {
-         void* response = nullptr;
-         void* klass = nullptr;
-         std::vector<char> body;
-         ULONGLONG tick = 0;
-         int ttlSeconds = 0;
-+        ULONGLONG lastStaleReplay = 0; // stale-grace replay throttle
-     };
-     static std::mutex budgetLock;
-     static std::map<std::string, BudgetEntry> budgetCache;
-     static size_t budgetBytes = 0;
-     static long budgetReplayed = 0;
-+
-0
+exit 0
 
-exit 1
+$ grep -RInE "cachedJwtSecret|withCache|x-cache|x-feed-cache|Cache-Control|caches.default" server/apps --include=*.ts | head -120
+erver/apps/rooms/src/rooms.app.ts:1435:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1480:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1531:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1561:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1616:			c.header('Cache-Control', 'private, max-age=30, stale-while-revalidate=120')
+server/apps/rooms/src/rooms.app.ts:1651:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1890:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1918:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/rooms/src/rooms.app.ts:2030:			c.header('Cache-Control', 'private, no-store, max-age=0')
+server/apps/rooms/src/rooms.app.ts:4477:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:4570:			c.header('Cache-Control', roomDetailCacheControl(c))
+server/apps/rooms/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/lists/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/platformnotifications/src/platformnotifications.app.ts:93:		c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
+server/apps/platformnotifications/src/platformnotifications.app.ts:115:		c.header('Cache-Control', 'private, max-age=3600')
+server/apps/platformnotifications/src/platformnotifications.app.ts:134:		c.header('Cache-Control', 'private, max-age=300')
+server/apps/platformnotifications/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/www/src/www.app.ts:150:		'Cache-Control': `public, max-age=${Math.floor(ttlMs / 1000)}, stale-while-revalidate=120`,
+server/apps/www/src/www.app.ts:186:		c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/www/src/www.app.ts:227:		c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+server/apps/www/src/www.app.ts:345:		c.header('Cache-Control', 'public, max-age=5, s-maxage=15, stale-while-revalidate=30')
+server/apps/www/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/mono/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/notify/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/auth/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/moderation/src/moderation.app.ts:35:		c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
+server/apps/moderation/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/img/src/test/integration/api.test.ts:310:			await caches.default.put(
+server/apps/img/src/img.app.ts:115: * Cache-Control for served images — 30 days (86400 × 30), matching what `cdn` serves its
+server/apps/img/src/img.app.ts:654:			'Responses carry `Cache-Control: public, max-age=31536000, immutable` — an uploaded',
+server/apps/img/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/roomcomments/src/roomcomments.app.ts:155:			c.header('Cache-Control', 'public, max-age=5, stale-while-revalidate=120')
+server/apps/roomcomments/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/match/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/econ/src/econ.app.ts:64:		headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': STATIC_CATALOG_CACHE },
+server/apps/econ/src/econ.app.ts:1833:	const cache = typeof caches === 'undefined' ? null : caches.default
+server/apps/econ/src/econ.app.ts:1883:			'Cache-Control': 'public, max-age=0, s-maxage=300',
+server/apps/econ/src/econ.app.ts:3968:	c.header('Cache-Control', STOREFRONT_CACHE)
+server/apps/econ/src/econ.app.ts:4030:			c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
+server/apps/econ/src/econ.app.ts:4133:			c.header('Cache-Control', STATIC_CATALOG_CACHE)
+server/apps/econ/src/econ.app.ts:6340:			c.header('Cache-Control', 'private, no-store, max-age=0')
+server/apps/econ/src/econ.app.ts:6475:			c.header('Cache-Control', 'private, no-store, max-age=0')
+server/apps/econ/src/econ.app.ts:6551:						'Cache-Control': STOREFRONT_CACHE,
+server/apps/econ/src/econ.app.ts:6911:						'Cache-Control': STOREFRONT_CACHE,
+server/apps/econ/src/econ.app.ts:7593:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/econ/src/econ.app.ts:7603:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/econ/src/econ.app.ts:7649:			if (id === null) { c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300'); return c.json(rotation) }
+server/apps/econ/src/test/integration/api.test.ts:2785:		expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
+server/apps/econ/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/ai/src/ai.app.ts:134:	c.header('Cache-Control', 'private, no-store')
+server/apps/ai/src/ai.app.ts:469:					'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store',
+server/apps/ai/src/ai.app.ts:497:				headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' },
+server/apps/ai/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/accounts/src/accounts.app.ts:726:	c.header('Cache-Control', 'public, max-age=5, stale-while-revalidate=30')
+server/apps/accounts/src/accounts.app.ts:759:	// Public profile/search/stats reads declare Cache-Control: public, but a
+server/apps/accounts/src/accounts.app.ts:801:			c.header('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
+server/apps/accounts/src/accounts.app.ts:827:			c.header('Cache-Control', NO_STORE)
+server/apps/accounts/src/accounts.app.ts:856:			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
+server/apps/accounts/src/accounts.app.ts:894:			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
+server/apps/accounts/src/accounts.app.ts:923:			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
+server/apps/accounts/src/accounts.app.ts:998:			c.header('Cache-Control', 'private, max-age=300')
+server/apps/accounts/src/accounts.app.ts:1867:			c.header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60')
+server/apps/accounts/src/accounts.app.ts:1894:			c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+server/apps/accounts/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/datacollection/src/datacollection.app.ts:58:		c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
+server/apps/datacollection/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/videos/worker-configuration.d.ts:11601:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/link/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/chat/src/chat.app.ts:876:			c.header('Cache-Control', 'private, max-age=3600, stale-while-revalidate=86400')
+server/apps/chat/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/ns/src/ns.app.ts:48:			'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
+server/apps/ns/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/discovery/src/discovery.app.ts:119:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/discovery/src/sections-cache.test.ts:12:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/discovery/src/page-sources.ts:42:	headers.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/discovery/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/storage/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/commerce/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/api/src/routes/progression.ts:327:			c.header('Cache-Control', 'private, no-store, max-age=0')
+server/apps/api/src/routes/progression.ts:353:			c.header('Cache-Control', 'private, no-store, max-age=0')
+server/apps/api/src/routes/admin.ts:1319:					'Cache-Control': 'private, max-age=15',
+server/apps/api/src/routes/admin.ts:1367:				'Cache-Control': 'private, max-age=15',
+server/apps/api/src/routes/social.ts:342:		c.res.headers.set('Cache-Control', 'private, no-store, max-age=0')
+server/apps/api/src/routes/avatar.ts:711:		if (c.req.method === 'GET' && c.res.status === 200 && !c.res.headers.has('Cache-Control')) {
 
-$ cd game/patch-2026 && git log --oneline -3 && grep -RIn "WatchImageCache\|watch-image\|Watch.*Cache" --include=*.cs . | head -50; ls
+exit 0
+
+$ cd game/patch-2026 && git log --oneline -12 && grep -RInE "WatchImageCache|EnsureLoaded|LoadSceneAsync" --include=*.cs . | head -80
 4893c38 v1.1.91: Watch read cache for profiles, people search, social reads (accounts)
 3af009d v1.1.91: Watch read cache (rooms/lists feeds, 30s local replay)
 5b83e2c v91 Watch read cache: local 30s replay for rooms/lists feeds
-2026Patch
-2026patch.ini
-AGENTS.md
-CLAUDE.md
-DEV_RESULTS.txt
-Injector
-LICENSE
-README.md
-RecRoomScreen.bat
-RecRoomVR.bat
-TRIGGER_THEME_FIX
-build.cmd
-build.ps1
-ci
-format.ps1
-themes-anchors.txt
-themes-v6-report.txt
-themes-v7-report.txt
-themes-v8-report.txt
+dba252e Mid-session failover: latch to FailoverHost when service domain fails after launch
+facdc1c Radio v88 fix: forward-declare MaybePreExtractFirstParts before ScanLocalRadioFiles (C3861)
+2319ac4 Radio v88: instant station switch, no freeze (15s parts, local cache extract, speculative prefetch, keep-playing)
+836f0f5 Request-budget cuts: heartbeat throttle + static/image session cache (v1.1.82)
+b34c9b2 UiFix: bound tab-hide widening retries to stop per-tick UI overhead (v1.1.78)
+e4e51ee Radio: validate local pack file sizes + URL-encode local paths (v1.1.76)
+f9b8fc8 UiFix: remove expired Limited Time challenges for real (hide RRUI tab cell, deactivate page) and stop endless Daily auto-redirect (v1.1.75)
+d7df36a Radio: fix partCount scope in prefetch log
+893b445 Radio: play bundled local station files (install/Radio) as a looping single clip; stream fallback
 
 exit 0
 
-$ for p in caches.default Cache-Control waitUntil thumbnail video watch KV; do echo -n "$p "; grep -R "$p" server/apps --include=*.ts | wc -l; done; ls server/apps
-caches.default 3
-Cache-Control 160
-waitUntil 271
-thumbnail 505
-video 3211
-watch 42
-KV 1089
-accounts
-ai
-api
-auth
-cards
-cdn
-chat
-clubs
-commerce
-datacollection
-discovery
-econ
-img
-leaderboard
-link
-lists
-match
-moderation
-mono
-notify
-ns
-platformnotifications
-playersettings
-roomcomments
-rooms
-storage
-videos
-www
+$ grep -RInE "routes|pattern|custom_domain|workers_dev|name =" server/apps/*/wrangler.toml | head -160
+grep: server/apps/*/wrangler.toml: No such file or directory
 
 exit 0
 
-$ wc -l server/apps/*/src/*.ts 2>/dev/null | sort -n | tail -40
-    359 server/apps/api/src/reputation-db.ts
-    361 server/apps/ai/src/roomie-builtin.ts
-    362 server/apps/www/src/privacy.ts
-    366 server/apps/econ/src/catalog-db.ts
-    374 server/apps/notify/src/notify.app.ts
-    404 server/apps/chat/src/openapi.ts
-    419 server/apps/econ/src/storefront-rotation.ts
-    420 server/apps/rooms/src/public-feed.ts
-    430 server/apps/www/src/staff.ts
-    454 server/apps/www/src/room-converter.ts
-    458 server/apps/match/src/openapi.ts
-    465 server/apps/accounts/src/openapi.ts
-    549 server/apps/econ/src/room-currency-db.ts
-    575 server/apps/playersettings/src/playersettings.app.ts
-    580 server/apps/cdn/src/cdn.app.ts
-    621 server/apps/chat/src/thread-db.ts
-    621 server/apps/notify/src/notification-payloads.ts
-    624 server/apps/www/src/www.app.ts
-    642 server/apps/api/src/reports-db.ts
-    658 server/apps/econ/src/challenge-rotation.ts
-    713 server/apps/api/src/custom-avatar-items-db.ts
-    889 server/apps/notify/src/notifications-hub.ts
-    981 server/apps/ai/src/ai.app.ts
-   1003 server/apps/rooms/src/openapi.ts
-   1039 server/apps/econ/src/openapi.ts
-   1061 server/apps/api/src/events-db.ts
-   1122 server/apps/img/src/img.app.ts
-   1318 server/apps/api/src/inventions-db.ts
-   1356 server/apps/lists/src/lists.app.ts
-   1632 server/apps/chat/src/chat.app.ts
-   1645 server/apps/api/src/replication-db.ts
-   1646 server/apps/auth/src/auth.app.ts
-   1769 server/apps/api/src/openapi.ts
-   2283 server/apps/clubs/src/clubs.app.ts
-   2528 server/apps/accounts/src/accounts.app.ts
-   3773 server/apps/match/src/match.app.ts
-   4684 server/apps/rooms/src/rooms.app.ts
-   5067 server/apps/img/src/embedded-previews.ts
-   8428 server/apps/econ/src/econ.app.ts
-  67470 total
-
-exit 0
-
-$ for a in videos img rooms accounts api matchmaking; do echo ===$a; ls server/apps/$a 2>/dev/null; cat server/apps/$a/wrangler.toml 2>/dev/null | head -50; cat server/apps/$a/wrangler.jsonc 2>/dev/null | head -50; done
-ploying.
-		// Values may also be {"title": "...", "url": "..."} objects.
-		"VIDEOS_MAP": "{\"9yxvLdJXh5Q\": {\"title\": \"Dust And Destiny \u2014 Official Song\", \"url\": \"https://pub-<R2_HASH>.r2.dev/9yxvLdJXh5Q.mp4\"}, \"dlLAVqbClVU\": {\"title\": \"TheHauntingOfChris 7: The Final Tape\", \"url\": \"https://pub-<R2_HASH>.r2.dev/dlLAVqbClVU.mp4\"}, \"nsrNhZWOA2U\": {\"title\": \"RipoHangout Reveal Trailer\", \"url\": \"https://pub-<R2_HASH>.r2.dev/nsrNhZWOA2U.mp4\"}, \"wl2YtvlA6Z8\": {\"title\": \"RipoHangout 10.0 Update Trailer\", \"url\": \"https://pub-<R2_HASH>.r2.dev/wl2YtvlA6Z8.mp4\"}, \"cfcx07aXfAQ\": {\"title\": \"HorizonOfDespair RRS Official Trailer\", \"url\": \"https://pub-<R2_HASH>.r2.dev/cfcx07aXfAQ.mp4\"}}"
-	}
-}
-===img
-README.md
-env.d.ts
-migrations
-package.json
-scripts
-src
-static
-tsconfig.json
-vitest.config.ts
-worker-configuration.d.ts
-wrangler.deploy.jsonc
-wrangler.jsonc
-{
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "img",
-	"main": "src/img.app.ts",
-	"compatibility_date": "2026-06-16",
-	"compatibility_flags": ["nodejs_compat"],
-	// Static fallback assets (e.g. DefaultProfileImage.jpg served when a key is
-	// missing from R2). `run_worker_first` keeps the Worker in control of routing
-	// so image requests still hit R2/signing; assets are only fetched explicitly
-	// via the ASSETS binding.
-	"cache": {
-		"enabled": true
-	},
-	"assets": {
-		"directory": "./static",
-		"binding": "ASSETS",
-		"run_worker_first": true
-	},
-	// Images are stored as objects in an R2 bucket and streamed back by key.
-	// `recflare-cdn` (owned by the `cdn` worker, written by `storage`) is bound
-	// Blob storage is the shared Firestore-backed blob store (see @repo/blob-store):
-	// uploads posted to `storage` as FileType 3 land under the `CDN_ASSETS`
-	// namespace's `image/` prefix with no extension, and the client asks THIS worker
-	// for them by the bare name — see the extensionless-key branch in src/img.app.ts.
-	// Shared `recflare` D1 — the `img` worker owns the `images` metadata table
-	// (schema/migration here); the `api` worker writes/reads it. Its own
-	// migrations_table keeps its history separate on the shared database. The
-	// "local" placeholder is replaced with the real id from RECFLARE_D1 at deploy.
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "recflare",
-			"database_id": "local",
-			"migrations_dir": "migrations",
-			"migrations_table": "d1_migrations_img"
-		}
-	],
-	"upload_source_maps": true,
-	"observability": {
-		"logs": {
-			"enabled": true,
-			"head_sampling_rate": 1,
-			"invocation_logs": false
-		}
-	},
-	"vars": {
-		"ENVIRONMENT": "development", // overridden during deployment
-		"SENTRY_RELEASE": "unknown", // overridden during deployment
-		// Feature flag for REAL `?sig=p1` signing. OFF: the client only needs a
-		// Content-Signature header to EXIST, and never checks it, while signing for
-===rooms
-README.md
-env.d.ts
-migrations
-package.json
-src
-static
-tsconfig.json
-vitest.config.ts
-worker-configuration.d.ts
-wrangler.jsonc
-{
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "rooms",
-	"main": "src/rooms.app.ts",
-	"compatibility_date": "2026-06-16",
-	"compatibility_flags": ["nodejs_compat"],
-	// Shared `recflare` DB (room storage lives here). Create it manually with
-	// `wrangler d1 create recflare`, then put the real id in the gitignored root
-	// .env under RECFLARE_D1 (see .env.example) — it is spliced in at deploy time
-	// by run-wrangler-deploy. The "local" placeholder below is only a key for the
-	// local SQLite db used by `wrangler dev`, so the committed file needs no
-	// per-developer edits. Apply migrations with
-	// `wrangler d1 migrations apply recflare --remote`.
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "recflare",
-			"database_id": "local",
-			"migrations_dir": "migrations"
-		}
-	],
-	// Shared `CDN_ASSETS` blob store namespace (Firestore-backed, see @repo/blob-store;
-	// also read by the `cdn`/`storage` workers). Room images/files live here under
-	// `room/`; read so deleting a room removes its image blob.
-	// Cross-worker binding to the SignalR notifications hub DO (owned/migrated by
-	// the `notify` worker). We only invoke its RPC methods; no migration here.
-	"durable_objects": {
-		"bindings": [
-			{
-				"name": "RECFLARE_NOTIFICATIONS_HUB",
-				"class_name": "NotificationsHub",
-				"script_name": "notify"
-			}
-		]
-	},
-	// Shared Secrets Store holding the HS256 JWT signing key. Every worker binds the
-	// same store as JWT_SECRET so tokens signed by `auth` verify here. The "local"
-	// store_id placeholder is replaced with RECFLARE_SECRETS_STORE at deploy time.
-	"secrets_store_secrets": [
-		{
-			"binding": "JWT_SECRET",
-			"store_id": "local",
-			"secret_name": "JWT_SECRET"
-		}
-	],
-	"upload_source_maps": true,
-	"observability": {
-		"logs": {
-			"enabled": true,
-			"head_sampling_rate": 1,
-===accounts
-README.md
-env.d.ts
-package.json
-src
-tsconfig.json
-vitest.config.ts
-worker-configuration.d.ts
-wrangler.jsonc
-{
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "accounts",
-	"main": "src/accounts.app.ts",
-	"compatibility_date": "2026-06-16",
-	"compatibility_flags": ["nodejs_compat"],
-	// Shared `recflare` D1 database. The `accounts` table schema/migrations are owned
-	// by the `auth` worker; this worker binds it read/write to look up and create
-	// accounts. The "local" placeholder is replaced with the real id from RECFLARE_D1
-	// (see .env) at deploy time.
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "recflare",
-			"database_id": "local"
-		}
-	],
-	// Cross-worker binding to the SignalR notifications hub DO (owned/migrated by
-	// the `notify` worker). We only invoke its RPC methods; no migration here.
-	"durable_objects": {
-		"bindings": [
-			{
-				"name": "RECFLARE_NOTIFICATIONS_HUB",
-				"class_name": "NotificationsHub",
-				"script_name": "notify"
-			}
-		]
-	},
-	// Service binding to the econ worker, which owns the token economy. The
-	// Flux-site shop (Plus / room boosts) calls econ's purchase endpoints
-	// through it instead of duplicating spend/grant logic here.
-	"services": [
-		{ "binding": "ECON", "service": "econ" }
-	],
-	"logpush": false,
-	// Shared Secrets Store holding the HS256 JWT signing key. Every worker binds the
-	// same store as JWT_SECRET so tokens signed by `auth` verify here. The "local"
-	// store_id placeholder is replaced with RECFLARE_SECRETS_STORE at deploy time.
-	"secrets_store_secrets": [
-		{
-			"binding": "JWT_SECRET",
-			"store_id": "local",
-			"secret_name": "JWT_SECRET"
-		}
-	],
-	"upload_source_maps": true,
-	"observability": {
-		"logs": {
-			"enabled": true,
-			"head_sampling_rate": 1,
-===api
-ADMIN_API.md
-README.md
-env.d.ts
-migrations
-package.json
-scripts
-src
-static
-static-assets
-test_admin_api.py
-tsconfig.json
-vitest.config.ts
-worker-configuration.d.ts
-wrangler.deploy.jsonc
-wrangler.jsonc
-{
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "api",
-	"main": "src/api.app.ts",
-	"compatibility_date": "2026-06-16",
-	"compatibility_flags": ["nodejs_compat"],
-	// Shared `recflare` DB. Created manually with `wrangler d1 create recflare`; its
-	// id lives in RECFLARE_D1 (see .env) and the "local" placeholder below is
-	// spliced out at deploy time. The `api` worker owns the `relationships` table
-	// (schema/migration here); its own migrations_table keeps history separate from
-	// the other workers' migrations on the shared database.
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "recflare",
-			"database_id": "local",
-			"migrations_dir": "migrations",
-			"migrations_table": "d1_migrations_api"
-		}
-	],
-	// Image bucket shared with the `img` worker (which serves objects back by key).
-	// Blob storage is the shared Firestore-backed blob store (see @repo/blob-store).
-	// Saved-image uploads are written to the `IMAGES` namespace here; the `CDN_ASSETS`
-	// namespace (owned by the `cdn` worker, written by `storage`) is read alongside
-	// it, to hash an invention's uploaded data blob for its `BlobHash`.
-	// Per-player settings KV, owned by the `playersettings` worker. Read AND written here,
-	// for the photo-tagging preference (`/api/players/v1/playerPhotoTaggingSetting`), which
-	// is one key in that same bag rather than storage of its own. The "local" id placeholder
-	// is replaced with the real id from RECFLARE_KV at deploy time.
-	"kv_namespaces": [
-		{
-			"binding": "RECFLARE_PLAYER_SETTINGS",
-			"id": "local"
-		}
-	],
-	// Cross-worker binding to the SignalR notifications hub DO (owned/migrated by
-	// the `notify` worker). We only invoke its RPC methods; no migration here.
-	"durable_objects": {
-		"bindings": [
-			{
-				"name": "RECFLARE_NOTIFICATIONS_HUB",
-				"class_name": "NotificationsHub",
-				"script_name": "notify"
-			}
-		]
-	},
-	"logpush": false,
-	// Service bindings for the ns-host proxies (see api.app.ts): older
-	// `2025patch.ini` files point the ns host at this worker, so the same
-	// service paths are served here via direct worker-to-worker calls.
-===matchmaking
-
-exit 0
-
-$ ls .github/workflows; gh release list --limit 8
+$ ls .github/workflows; gh release list --limit 8; cat launcher/package.json | head -60
 agent-apk-single.yml
 agent-cf-auth-grep.yml
 agent-cf-auth-grep2.yml
@@ -562,252 +294,21 @@ Ripo Team Launcher - Flux Rec v1.1.88		ripo-team-launcher-v1.1.88	2026-12-24T20:
 Ripo Team Launcher - Flux Rec v1.1.87		ripo-team-launcher-v1.1.87	2026-12-24T17:40:24Z
 Ripo Team Launcher - Flux Rec v1.1.86		ripo-team-launcher-v1.1.86	2026-12-24T16:28:30Z
 Ripo Team Launcher - Flux Rec v1.1.85		ripo-team-launcher-v1.1.85	2026-12-24T16:09:20Z
-
+{"devDependencies":{"@tauri-apps/cli":"^2"},"name":"rrflux-launcher","private":true,"scripts":{"tauri":"tauri"},"version":"0.1.0"}
 exit 0
 
-$ grep -l -i duo .github/workflows/*.yml; for f in $(grep -l -i duo .github/workflows/*.yml); do echo ===$f; head -70 $f; done
-a UI script, then polls the live
-# match API  GET /tachyon/shard?id=<accountId>  for BOTH accounts. The API
-# is the rendezvous: the jobs run concurrently and the poll shows whether
-# both players resolve to the same i<N> shard (same roomInstanceId).
-#
-# UI scripts live in .github/duo-2026/*.txt so iterating on click
-# coordinates is a commit to the ci/duo-2026 branch (push triggers this
-# workflow there; workflow_dispatch works once the file is on main).
-on:
-  push:
-    branches: [ci/duo-2026, feat/rec-center-duo-relay-fallback]
-    paths:
-      - '.github/workflows/game-duo-2026.yml'
-      - '.github/duo-2026/**'
-  workflow_dispatch:
-    inputs:
-      launcher_tag:
-        description: 'Ripo Team launcher release tag (FluxRec-Setup.exe)'
-        required: true
-        default: 'ripo-team-launcher-v1.0.98'
-      password:
-        description: 'Password for both test accounts'
-        required: true
-        default: 'TestPass1234'
-      theme_p1:
-        description: "Theme for player 1 (Default, Light, Dark, Flux Rec, Animated, Purple, Green, Pink)"
-        required: false
-        default: "Flux Rec"
-      theme_p2:
-        description: "Theme for player 2"
-        required: false
-        default: "Dark"
-      ctl_minutes:
-        description: 'Minutes the remote-control loop stays open (default 60)'
-        required: false
-        default: ''
+$ for u in https://api.fluxrec.net/ https://rooms.fluxrec.net/ https://accounts.fluxrec.net/ https://match.fluxrec.net/ https://img.fluxrec.net/ https://cdn.fluxrec.net/; do echo $u; curl -s -o /dev/null -w "%{http_code} %{time_total}s %{size_download}B\n" --max-time 15 $u; done
+https://api.fluxrec.net/
+000 0.031417s 0B
+https://rooms.fluxrec.net/
+000 0.063481s 0B
+https://accounts.fluxrec.net/
+000 0.031399s 0B
+https://match.fluxrec.net/
+000 0.031410s 0B
+https://img.fluxrec.net/
+000 0.031423s 0B
+https://cdn.fluxrec.net/
+000 0.031412s 0B
 
-concurrency:
-  group: game-duo-2026
-  cancel-in-progress: true
-
-permissions:
-  contents: write
-  actions: read
-
-jobs:
-  # Fetch the exact client archive the launcher installs (same URL and size
-  # the launcher pins: CLIENT_ZIP_MIRRORS / CLIENT_ZIP_SIZE in
-  # game/installer/src/main.rs) ONCE into the Actions cache, so the two
-  # player jobs don't each hit the rate-limited third-party archive with
-  # 8-way range requests. The installer finds it in its own download cache
-  # path, re-verifies the size and installs normally from it.
-  fetch-client:
-    runs-on: windows-2022
-    timeout-minutes: 40
-    steps:
-      - name: Check cache
-        id: c
-        uses: actions/cache/restore@v4
-        with:
-          path: C:\zipcache
-          key: client-zip-20260323.14
-          lookup-only: true
-      - name: Download client archive (single stream, resumable)
-===.github/workflows/game-duo-test.yml
-name: Game duo test (two-player multiplayer)
-
-# Boots TWO 2023 Rec Room clients on one windows-2022 runner, logs each into a
-# different account, and screenshots both. Proves concurrent multiplayer
-# sessions; screenshots the watch menu on both for room-join follow-ups.
-on:
-  workflow_dispatch:
-    inputs:
-      username1:
-        description: 'Player 1 username'
-        required: true
-        default: 'FluxTester42'
-      password1:
-        description: 'Player 1 password'
-        required: true
-        default: 'TestPass1234'
-      username2:
-        description: 'Player 2 username'
-        required: true
-        default: 'FluxTester44'
-      password2:
-        description: 'Player 2 password'
-        required: true
-        default: 'TestPass1234'
-      script1:
-        description: 'Player 1 POST-LOGIN actions: click:X,Y | type:TEXT | key:{KEY} | hold:W,N | wait:N | shot:NAME | front (login is automatic now)'
-        required: true
-        default: 'wait:150; shot:p1_boot'
-      login_script1:
-        description: 'Player 1 login script: sclick:X,Y | type:TEXT | wait:N | shot:NAME (the + button is at 863,221 in 1280x720 shots)'
-        required: false
-        default: 'wait:30; shot:p1_boot; sclick:863,221; wait:10; shot:p1_login_dialog'
-      login_script2:
-        description: 'Player 2 login script: sclick:X,Y | type:TEXT | wait:N | shot:NAME'
-        required: false
-        default: 'wait:30; shot:p2_boot; sclick:863,221; wait:10; shot:p2_login_dialog'
-      script2:
-        description: 'Player 2 POST-LOGIN actions: click:X,Y | type:TEXT | key:{KEY} | hold:W,N | wait:N | shot:NAME | front (login is automatic now)'
-        required: true
-        default: 'wait:150; shot:p2_boot'
-      tag:
-        description: 'Artifact tag'
-        required: false
-        default: 'duo'
-      apply_logo:
-        description: 'Apply Flux Rec logo bundle over stock UI bundle'
-        type: boolean
-        default: true
-
-jobs:
-  test:
-    runs-on: windows-2022
-    timeout-minutes: 150
-    env:
-      FLUXREC_NS_HOST: ${{ secrets.FLUXREC_NS_HOST }}
-      FLUXREC_PHOTON_RT: ${{ secrets.FLUXREC_PHOTON_RT }}
-      FLUXREC_PHOTON_VOICE: ${{ secrets.FLUXREC_PHOTON_VOICE }}
-      FLUXREC_PHOTON_CHAT: ${{ secrets.FLUXREC_PHOTON_CHAT }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up game dir
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory D:\FluxRec -Force | Out-Null
-          New-Item -ItemType Directory D:\shots -Force | Out-Null
-          try { Add-Content -Path "$env:WINDIR\System32\drivers\etc\hosts" -Value "`n127.0.0.1 ns.rec.net" } catch { Write-Host "hosts edit skipped: $_" }
-
-      - name: Download client
-        shell: pwsh
-===.github/workflows/hf-token-check.yml
-name: HF token check + relay logs (read-only)
-
-# Verifies the HF_TOKEN repo secret without changing anything: whoami, the relay Space's
-# runtime stage (the same call the match cron makes before deciding to restart it), and a
-# dump of the Space's recent container log (Tachyon's [room]/[voice] lines) as an artifact.
-on:
-  workflow_dispatch:
-  push:
-    branches: [feat/rec-center-duo-relay-fallback]
-    paths: ['.github/workflows/hf-token-check.yml']
-
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    env:
-      HF_TOKEN: ${{ secrets.HF_TOKEN }}
-      SPACE: riponoob/fluxrec-relay
-    steps:
-      - name: whoami + runtime
-        run: |
-          [ -n "$HF_TOKEN" ] || { echo "::error::HF_TOKEN not set"; exit 1; }
-          echo "whoami:"
-          curl -s -H "Authorization: Bearer $HF_TOKEN" https://huggingface.co/api/whoami-v2 \
-            | jq '{name, type, orgs: [.orgs[]?.name], tokenRole: .auth.accessToken.role, fineGrained: (.auth.accessToken.fineGrained != null)}'
-          echo "space runtime:"
-          curl -s -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $HF_TOKEN" \
-            "https://huggingface.co/api/spaces/$SPACE/runtime" | head -c 600
-      - name: Dump the Space's container log (Tachyon)
-        run: |
-          mkdir -p out
-          # The run-log endpoint is a server-sent-event stream: read ~40 s of it (it replays
-          # the retained history first), strip the SSE framing, keep the text.
-          timeout 40 curl -sN -H "Authorization: Bearer $HF_TOKEN" \
-            "https://huggingface.co/api/spaces/$SPACE/logs/run" > out/run.sse || true
-          sed -n 's/^data: //p' out/run.sse | jq -r '.data // .' 2>/dev/null > out/run.log || cp out/run.sse out/run.log
-          wc -l out/run.sse out/run.log
-          echo "=== last [room]/[presence]/[voice] roster lines ==="
-          grep -E "\[room\]|\[presence\]|RR_Join|scene-ready|APPROVED|disconnect" out/run.log | tail -150 | cut -c1-400
-      - uses: actions/upload-artifact@v4
-        with:
-          name: relay-space-log
-          path: out/
-===.github/workflows/tachyon-live-probe.yml
-name: Tachyon live probe
-on:
-  push:
-    branches: [ci/duo-2026]
-    paths: ['.github/workflows/tachyon-live-probe.yml']
-  workflow_dispatch:
-    inputs:
-      host_port:
-        description: 'ip:port to probe (default: the live address match hands out)'
-        required: false
-        default: ''
-jobs:
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: '8.0.x' }
-      - name: Build test client
-        run: dotnet build -c Release tachyon-server/selftest/TachyonTestClient -o tc
-      - name: Resolve the live relay address from match
-        id: addr
-        run: |
-          status=$(curl -s https://match.ripo-ripoteam.workers.dev/relay/tachyon)
-          echo "relay status: $status"
-          hp="${{ inputs.host_port }}"
-          if [ -z "$hp" ]; then hp=$(echo "$status" | jq -r '.hostPort'); fi
-          echo "host=${hp%:*}" >> "$GITHUB_OUTPUT"; echo "port=${hp##*:}" >> "$GITHUB_OUTPUT"
-          echo "probing $hp"
-      # The key real clients use is the one the installer patches in (game/installer/src/bepinex.rs,
-      # fingerprint BEEB3A24 = the relay's server-key.xml); tachyon-server/voice-key-public.xml is an older dev key.
-      - name: Extract the client's VoiceKeyXml from the installer
-        run: python3 -c "import re;s=open('game/installer/src/bepinex.rs').read();open('live-key.xml','w').write(re.search(r'<RSAKeyValue>.*?</RSAKeyValue>',s,re.S).group(0))"
-      - name: Full Tachyon handshake through the public tunnel (two accounts)
-        run: |
-          set -o pipefail
-          for acct in 21 24; do
-            echo "=== account $acct ==="
-            timeout 90 dotnet tc/TachyonTestClient.dll --host ${{ steps.addr.outputs.host }} --port ${{ steps.addr.outputs.port }} --account $acct --key-xml live-key.xml 2>&1 | tail -40
-          done
-
-exit 0
-
-$ mkdir -p agent-incoming/watch-lane-2026-12-26/snap && for a in videos img rooms; do mkdir -p agent-incoming/watch-lane-2026-12-26/snap/$a; cp -r server/apps/$a/src agent-incoming/watch-lane-2026-12-26/snap/$a/ 2>/dev/null; cp server/apps/$a/wrangler.* agent-incoming/watch-lane-2026-12-26/snap/$a/ 2>/dev/null; done; find agent-incoming/watch-lane-2026-12-26/snap -type f | xargs wc -c | tail -30
-   2565 agent-incoming/watch-lane-2026-12-26/snap/rooms/wrangler.jsonc
-   5627 agent-incoming/watch-lane-2026-12-26/snap/rooms/src/public-feed.test.ts
-   2057 agent-incoming/watch-lane-2026-12-26/snap/rooms/src/context.ts
-  41675 agent-incoming/watch-lane-2026-12-26/snap/rooms/src/openapi.ts
-  15023 agent-incoming/watch-lane-2026-12-26/snap/rooms/src/public-feed.ts
- 202301 agent-incoming/watch-lane-2026-12-26/snap/rooms/src/rooms.app.ts
- 235117 agent-incoming/watch-lane-2026-12-26/snap/rooms/src/test/integration/api.test.ts
-   2342 agent-incoming/watch-lane-2026-12-26/snap/img/wrangler.deploy.jsonc
-   2820 agent-incoming/watch-lane-2026-12-26/snap/img/wrangler.jsonc
-   1650 agent-incoming/watch-lane-2026-12-26/snap/img/src/context.ts
- 541043 agent-incoming/watch-lane-2026-12-26/snap/img/src/embedded-previews.ts
-   1937 agent-incoming/watch-lane-2026-12-26/snap/img/src/openapi.ts
-  36611 agent-incoming/watch-lane-2026-12-26/snap/img/src/test/integration/api.test.ts
-  48021 agent-incoming/watch-lane-2026-12-26/snap/img/src/img.app.ts
-   2302 agent-incoming/watch-lane-2026-12-26/snap/videos/wrangler.jsonc
-  10463 agent-incoming/watch-lane-2026-12-26/snap/videos/src/videos.app.ts
-    693 agent-incoming/watch-lane-2026-12-26/snap/videos/src/context.ts
-   1944 agent-incoming/watch-lane-2026-12-26/snap/videos/src/openapi.ts
-   3154 agent-incoming/watch-lane-2026-12-26/snap/videos/src/test/integration/api.test.ts
-1157345 total
-
-exit 0
+exit 6
