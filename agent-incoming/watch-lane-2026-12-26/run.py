@@ -1,24 +1,11 @@
-import subprocess,sys,re,glob,time,urllib.request,ssl
-def sh(c,n=9000):
- print('\n$ '+c,flush=True)
- r=subprocess.run(c,shell=True,text=True,capture_output=True,timeout=900)
- print((r.stdout+r.stderr)[-n:],flush=True);print('exit',r.returncode,flush=True);return r
+import sys,time,urllib.request,urllib.error
 print('STAGE',sys.argv[1:])
-sh('grep -RInE "https://[a-z0-9.-]+" game/patch-2026/2026Patch/NetworkConfig.h launcher --include=*.h --include=*.json --include=*.js --include=*.ts 2>/dev/null | head -60')
-sh('ls .github/workflows | grep -iE "launcher|release|publish|build|deploy"; gh release list --limit 5')
-sh('grep -RInE "name:|on:|workflow_dispatch|push:" .github/workflows/build-recflare-installer.yml .github/workflows/launcher-ui-screenshots.yml .github/workflows/deploy-workers.yml 2>/dev/null | head -60')
-hosts=[]
-for f in glob.glob('server/apps/*/wrangler.toml'):
- t=open(f).read()
- for m in re.findall(r'pattern\s*=\s*"([^"]+)"',t): hosts.append((f,m))
-print('ROUTES',hosts)
-for f,m in hosts:
- h=m.split('/')[0].replace('*','x')
- if '.' not in h: continue
- url='https://'+h+'/'
- for i in range(2):
+urls=['https://rooms.recflare.net/rooms/hot','https://rooms.recflare.net/rooms/recommendations','https://api.recflare.net/api/catalog/v1','https://api.recflare.net/api/gameconfigs/v1/all','https://discovery.recflare.net/','https://accounts.recflare.net/','https://match.recflare.net/','https://img.recflare.net/','https://cdn.recflare.net/','https://config.recflare.net/','https://api.recflare.net/']
+for url in urls:
+ for i in range(3):
   t0=time.time()
   try:
    req=urllib.request.Request(url,headers={'User-Agent':'flux-watch-timing'})
-   with urllib.request.urlopen(req,timeout=15) as r: body=r.read(); print(url,r.status,round((time.time()-t0)*1000),'ms',len(body),'B cache=',r.headers.get('Cache-Control'),'x-cache=',r.headers.get('x-cache'))
-  except Exception as e: print(url,'ERR',round((time.time()-t0)*1000),'ms',e)
+   with urllib.request.urlopen(req,timeout=15) as r: b=r.read(); print(url,i,r.status,round((time.time()-t0)*1000),'ms',len(b),'B cc=',r.headers.get('Cache-Control'),'xc=',r.headers.get('x-cache'))
+  except urllib.error.HTTPError as e: b=e.read(); print(url,i,e.code,round((time.time()-t0)*1000),'ms',len(b),'B cc=',e.headers.get('Cache-Control'))
+  except Exception as e: print(url,i,'ERR',round((time.time()-t0)*1000),'ms',e)
