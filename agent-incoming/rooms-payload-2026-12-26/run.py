@@ -26,22 +26,22 @@ def results(d):
 def verify():
  res={}
  for i in range(3):
-  s,ms,wire,dec,hd,d=get('https://rooms.recflare.net/rooms/hot')
+  s,ms,wire,dec,hd,d=get('https://rooms.ripo-ripoteam.workers.dev/rooms/hot')
   rs=results(d); res['hot%d'%i]={'ms':ms,'bytes':dec,'count':len(rs),'total':d.get('TotalResults') if isinstance(d,dict) else None,'cc':hd.get('cache-control')}
   assert s==200 and 'public' in (hd.get('cache-control') or '') and 'max-age=30' in (hd.get('cache-control') or ''),hd
   assert dec<60000,'hot too large %s'%dec
   if i: time.sleep(2)
  log('hot first keys',sorted(rs[0].keys()) if rs else None)
  log('hot first has Roles',bool(rs and 'Roles' in rs[0]))
- s,ms,wire,dec,hd,d=get('https://rooms.recflare.net/rooms/hot','gzip')
+ s,ms,wire,dec,hd,d=get('https://rooms.ripo-ripoteam.workers.dev/rooms/hot','gzip')
  res['hot_gzip']={'ms':ms,'wire':wire,'decoded':dec,'ce':hd.get('content-encoding'),'cc':hd.get('cache-control')}
  for take in (1000,51,50,5):
-  s,ms,wire,dec,hd,d=get('https://rooms.recflare.net/rooms/hot?take=%d'%take)
+  s,ms,wire,dec,hd,d=get('https://rooms.ripo-ripoteam.workers.dev/rooms/hot?take=%d'%take)
   n=len(results(d)); res['take%d'%take]={'ms':ms,'bytes':dec,'count':n}
   assert n<=min(take,50),'take clamp failed %s %s'%(take,n)
  rid=rs[0].get('RoomId') or rs[0].get('Id') or rs[0].get('roomId')
  log('detail id',rid,'name',rs[0].get('Name'))
- s,ms,wire,dec,hd,d=get('https://rooms.recflare.net/rooms/%s'%rid)
+ s,ms,wire,dec,hd,d=get('https://rooms.ripo-ripoteam.workers.dev/rooms/%s'%rid)
  roles=d.get('Roles') if isinstance(d,dict) else None
  log('detail keys',sorted(d.keys()) if isinstance(d,dict) else type(d),'Roles type',type(roles).__name__,'Roles len',len(roles) if isinstance(roles,list) else None,'SubRooms len',len(d.get('SubRooms',[])) if isinstance(d,dict) and isinstance(d.get('SubRooms'),list) else None)
  assert isinstance(roles,list),'detail Roles not preserved: %r'%(roles,)
