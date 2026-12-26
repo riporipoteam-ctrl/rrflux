@@ -1,0 +1,43 @@
+name: Upload Android budget205 to Gofile
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 0}
+      - name: Publish Gofile and manifest
+        env:
+          AUTH: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          run_id=$(GH_TOKEN=$AUTH gh run list --workflow agent-phone-budget205.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          echo "budget205 run $run_id"; test -n "$run_id"
+          mkdir -p art && GH_TOKEN=$AUTH gh run download "$run_id" -n unitygot205-single -D art
+          apk=$(find art -name '*.apk' | head -1); test -n "$apk"; ls -lh "$apk"
+          so=$(find art -name '*.so' | head -1 || true)
+          if [ -n "$so" ]; then mkdir -p patch && cp "$so" patch/libfluxrec_runtime.so && (cd patch && zip -q ../fluxrec-patch-1.1.92.zip libfluxrec_runtime.so); fi
+          upload(){
+            server=$(curl -fsSL https://api.gofile.io/servers | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["servers"][0]["name"])')
+            curl -fsSL -F "file=@$1" "https://${server}.gofile.io/contents/uploadfile" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["data"]["downloadPage"])'
+          }
+          apk_url=$(upload "$apk"); echo "APK $apk_url"
+          patch_url=""; patch_sha=""
+          if [ -f fluxrec-patch-1.1.92.zip ]; then patch_url=$(upload fluxrec-patch-1.1.92.zip); patch_sha=$(sha256sum fluxrec-patch-1.1.92.zip | cut -d' ' -f1); fi
+          apk_sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          python3 - "$apk_url" "$apk_sha" "$patch_url" "$patch_sha" <<'MJ'
+          import json,sys,pathlib
+          m={"version":"1.1.92","versionCode":1001092,"patchUrl":sys.argv[3],"patchSha256":sys.argv[4],"apkUrl":sys.argv[1],"apkSha256":sys.argv[2],"minSupportedVersion":"1.1.92"}
+          pathlib.Path('android-version.json').write_text(json.dumps(m,indent=2)+'\n')
+          pathlib.Path('gofile-android205.txt').write_text(f"FluxRec Android 1.1.92 budget205\nAPK: {sys.argv[1]}\nsha256: {sys.argv[2]}\nPatch: {sys.argv[3]}\npatchSha256: {sys.argv[4]}\n")
+          MJ
+          cat android-version.json gofile-android205.txt
+          git config user.name github-actions; git config user.email actions@github.com
+          git add android-version.json gofile-android205.txt
+          git commit -m 'budget205: Gofile link + android-version manifest 1.1.92' || echo nothing
+          git push origin HEAD:main
