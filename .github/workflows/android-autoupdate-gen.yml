@@ -121,7 +121,7 @@ jobs:
           (common/'fluxrec_updater_all.cpp').write_text('#include "fluxrec_updater.cpp"\n#include "fluxrec_updater_jni.cpp"\n')
           # runtime hook + staged patch loader
           rp=common/'fluxrec_runtime.cpp';rt=rp.read_text()
-          if 'fluxrec_updater_start' not in rt:
+          if 'static bool fluxrec_try_staged_patch' not in rt:
               hook=r'''
           extern "C" void fluxrec_updater_start(void* vm);
           #include <dlfcn.h>
@@ -162,7 +162,7 @@ jobs:
           on:
             push:
               branches: [main]
-              paths: ['agent-incoming/android-autoupdate/upload-android205-gofile.yml.txt']
+              paths: ['/tmp/upload-android205-gofile.yml']
             workflow_dispatch:
           permissions:
             contents: write
@@ -205,7 +205,7 @@ jobs:
                     git commit -m 'budget205: Gofile link + android-version manifest 1.1.92' || echo nothing
                     git push origin HEAD:main
           '''
-          pathlib.Path('agent-incoming/android-autoupdate/upload-android205-gofile.yml.txt').write_text(up.replace('secrets.GITHUB_TOKEN',"secrets['GITHUB_TOKEN']"))
+          pathlib.Path('/tmp/upload-android205-gofile.yml').write_text(up.replace('secrets.GITHUB_TOKEN',"secrets['GITHUB_TOKEN']"))
           # ns manifest route: fetch android-version.json from main raw
           ns=pathlib.Path('server/apps/ns')
           entry=None
@@ -228,7 +228,7 @@ jobs:
           if not p.exists():
               p.write_text('{\\n  "version": "1.1.92",\\n  "versionCode": 1001092,\\n  "patchUrl": "",\\n  "patchSha256": "",\\n  "apkUrl": "",\\n  "apkSha256": "",\\n  "minSupportedVersion": "1.1.92"\\n}\\n')
           PY
-          cp /tmp/agent-phone-budget205.yml agent-incoming/android-autoupdate/agent-phone-budget205.yml.txt; git add agent-incoming/android-autoupdate/agent-phone-budget205.yml.txt agent-incoming/android-autoupdate/upload-android205-gofile.yml.txt server/apps/ns android-version.json
+          cp /tmp/agent-phone-budget205.yml agent-incoming/android-autoupdate/agent-phone-budget205.yml.txt; git add agent-incoming/android-autoupdate/agent-phone-budget205.yml.txt /tmp/upload-android205-gofile.yml server/apps/ns android-version.json
           git diff --cached --stat
           git commit -m 'budget205: upload205 Gofile workflow + ns android-version manifest route' || echo 'nothing to commit'
           git push origin HEAD:main
