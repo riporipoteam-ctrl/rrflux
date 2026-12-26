@@ -1,0 +1,64 @@
+name: Upload Android budget204 APK to Gofile
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/upload-android204-gofile.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download unitygot204-single artifact from budget204 run
+        uses: actions/download-artifact@v4
+        with:
+          name: unitygot204-single
+          run-id: 51870849008
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifact
+
+      - name: Locate and verify APK
+        run: |
+          set -euo pipefail
+          apk=$(find artifact -type f -name 'FluxRec-Android-2026032302-budget204.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" FluxRec-Android-2026032302-budget204.apk
+          ls -lh FluxRec-Android-2026032302-budget204.apk
+          test "$(stat -c%s FluxRec-Android-2026032302-budget204.apk)" = "2465189872"
+          echo "eacef5393818b1020fe080af469229d26e44023434e1e4a244bdf01a5b983f8c  FluxRec-Android-2026032302-budget204.apk" | sha256sum -c -
+
+      - name: Upload APK to Gofile via API
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --max-time 3300 \
+            -F "file=@FluxRec-Android-2026032302-budget204.apk" \
+            https://upload.gofile.io/uploadfile \
+            -o gofile-response.json
+          guest_token="$(jq -r '.data.guestToken // empty' gofile-response.json)"
+          if [ -n "$guest_token" ]; then echo "::add-mask::$guest_token"; fi
+          status="$(jq -r '.status // empty' gofile-response.json)"
+          link="$(jq -r '.data.downloadPage // empty' gofile-response.json)"
+          echo "Gofile status: $status"
+          if [ "$status" != "ok" ] || [ -z "$link" ]; then
+            jq 'del(.data.guestToken)' gofile-response.json
+            echo "Gofile upload did not return a download page" >&2
+            exit 1
+          fi
+          echo "GOFILE_DOWNLOAD_LINK=$link"
+          {
+            echo "## Gofile upload (budget204)"
+            echo ""
+            echo "- Source run: 51870849008"
+            echo "- Artifact: unitygot204-single"
+            echo "- Asset: FluxRec-Android-2026032302-budget204.apk (2465189872 bytes)"
+            echo "- SHA256: eacef5393818b1020fe080af469229d26e44023434e1e4a244bdf01a5b983f8c"
+            echo "- Download link: $link"
+          } >> "$GITHUB_STEP_SUMMARY"
