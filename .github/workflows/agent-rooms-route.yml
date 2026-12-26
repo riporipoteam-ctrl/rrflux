@@ -6,7 +6,7 @@ on:
         type: string
         default: inspect
 permissions:
-  contents: read
+  contents: write
 jobs:
   run:
     runs-on: ubuntu-latest
