@@ -15,14 +15,15 @@ jobs:
         with: {ref: main, fetch-depth: 0}
       - name: Move generator into place and dispatch it
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           cp .github/workflows/android-autoupdate.yml/android-autoupdate.yml /tmp/gen.yml
+          sed -i 's/GH_TOKEN:/GITHUB_TOKEN:/g' /tmp/gen.yml
           cat >> /tmp/gen.yml <<'EOF'
                 - name: Dispatch budget205 build
                   env:
-                    GH_TOKEN: ${{ github.token }}
+                    GITHUB_TOKEN: ${{ github.token }}
                   run: gh workflow run agent-phone-budget205.yml --ref agent/android-phone-patch
           EOF
           rm -rf .github/workflows/android-autoupdate.yml
