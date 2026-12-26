@@ -454,6 +454,7 @@ __attribute__((constructor)) static void fluxrec_mobile_start() {
  if(fluxrec_try_staged_patch()) return; fluxrec_start_updater();
  if(fluxrec_try_staged_patch()) return; fluxrec_start_updater();
  if(fluxrec_try_staged_patch()) return; fluxrec_start_updater();
+ if(fluxrec_try_staged_patch()) return; fluxrec_start_updater();
     pthread_t thread;
     if (pthread_create(&thread, nullptr, bootstrap, nullptr) == 0) pthread_detach(thread);
 }
