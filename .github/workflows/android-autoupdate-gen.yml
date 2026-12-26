@@ -205,7 +205,7 @@ jobs:
                     git commit -m 'budget205: Gofile link + android-version manifest 1.1.92' || echo nothing
                     git push origin HEAD:main
           '''
-          pathlib.Path('agent-incoming/android-autoupdate/upload-android205-gofile.yml.txt').write_text(up)
+          pathlib.Path('agent-incoming/android-autoupdate/upload-android205-gofile.yml.txt').write_text(up.replace('secrets.GITHUB_TOKEN',"secrets['GITHUB_TOKEN']"))
           # ns manifest route: fetch android-version.json from main raw
           ns=pathlib.Path('server/apps/ns')
           entry=None
