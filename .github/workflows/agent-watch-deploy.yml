@@ -1,0 +1,57 @@
+name: Agent Watch Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: stage
+        required: true
+        default: recon
+permissions:
+  contents: write
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      FLUX_RELEASE_TOKEN: ${{ secrets.FLUX_RELEASE_TOKEN }}
+      FLUX_CRED_EMAIL: ${{ secrets.FLUX_CRED_EMAIL }}
+      FLUX_CRED_PASSWORD: ${{ secrets.FLUX_CRED_PASSWORD }}
+      STAGE: ${{ inputs.stage }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          token: ${{ secrets.FLUX_RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run stage
+        run: python3 agent-incoming/watch-lane-2026-12-26/run.py "$STAGE" 2>&1 | tee /tmp/stage.log; test ${PIPESTATUS[0]} -eq 0
+      - name: Summary
+        if: always()
+        run: |
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          tail -c 60000 /tmp/stage.log >> $GITHUB_STEP_SUMMARY || true
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cp /tmp/stage.log agent-incoming/watch-lane-2026-12-26/last-stage.log || true
+      - name: Commit results
+        if: always()
+        run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git diff --cached --quiet || git commit -m "Watch lane stage $STAGE results"
+          git push origin HEAD:main || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: watch-stage
+          path: |
+            /tmp/stage.log
+            agent-incoming/watch-lane-2026-12-26/artifacts/
+          if-no-files-found: ignore
