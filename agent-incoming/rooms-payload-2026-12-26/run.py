@@ -1,4 +1,4 @@
-import subprocess,os,sys,time,json,urllib.request,gzip,hashlib
+import subprocess,os,sys,time,json,urllib.request,gzip,hashlib,re
 T0=time.time()
 def log(*a):
  print('[%6.1fs]'%(time.time()-T0),*a,flush=True)
@@ -66,6 +66,27 @@ def deploy():
  log('deploy seconds',round(time.time()-t,1),'run',rid)
  sh(['gh','run','view',str(rid),'--json','databaseId,status,conclusion,url,headSha,createdAt,updatedAt'],check=False)
  return rid
+def port():
+ log('PORTING patch semantics onto current main (patch base predates public-feed/pageSkipTake)')
+ dbp='server/packages/domain/src/rooms-db.ts'; ap='server/apps/rooms/src/rooms.app.ts'
+ s=open(dbp).read()
+ assert 'compactFeed' not in s
+ helper='''// Feed rows are cards: SubRooms/Roles blow the payload up ~30x and no\n// feed client reads them (detail/bulk keep the full shape).\nfunction compactFeed(rooms: Record<string, unknown>[]) {\n\treturn rooms.map((room) => {\n\t\tconst { SubRooms, Roles, ...card } = room as Record<string, unknown> & {\n\t\t\tSubRooms?: unknown\n\t\t\tRoles?: unknown\n\t\t}\n\t\tvoid SubRooms\n\t\tvoid Roles\n\t\treturn card\n\t})\n}\n\n'''
+ anchor='async function hydrateRoom('
+ assert s.count(anchor)==1,s.count(anchor)
+ s=s.replace(anchor,helper+anchor)
+ s,n=re.subn(r'Results: await hydrateRooms\(db, ([^)]+)\),',r'Results: compactFeed(await hydrateRooms(db, \1)),',s)
+ log('rooms-db compactFeed sites',n); assert n==7,n
+ open(dbp,'w').write(s)
+ s=open(ap).read()
+ n=s.count('pageSkipTake(c, 100)')
+ s=s.replace('pageSkipTake(c, 100)','pageSkipTake(c, 30)')
+ log('rooms.app default30 sites',n); assert n==9,n
+ cap='take: Math.min(Math.max(take, 1), 100)'
+ assert s.count(cap)==1,s.count(cap)
+ s=s.replace(cap,'take: Math.min(Math.max(take, 1), 50)')
+ open(ap,'w').write(s)
+ log('PORT_OK cache headers already on main: publicFeed max-age=30, feed routes public')
 stage=sys.argv[1] if len(sys.argv)>1 else 'apply'
 log('stage',stage,'head',out(['git','rev-parse','HEAD']))
 if stage=='verify':
@@ -75,29 +96,17 @@ if stage=='deploy':
 patch='agent-incoming/rooms-payload-2026-12-26/rooms-payload.patch'
 assert os.path.exists(patch),'patch missing'
 data=open(patch,'rb').read(); log('patch bytes',len(data),'sha256',hashlib.sha256(data).hexdigest())
-print(data[:2000].decode(errors='replace'))
 sh(['git','status','--porcelain'])
 sh(['git','apply','--stat',patch])
 r=sh(['git','apply','--check','--verbose',patch],check=False)
 if r.returncode==0:
  log('APPLY_CHECK_CLEAN'); sh(['git','apply',patch])
 else:
- log('APPLY_CHECK_NOT_CLEAN trying 3way')
- r=sh(['git','apply','--3way',patch],check=False)
- if r.returncode:
-  sh(['git','status','--porcelain'])
-  sh(['git','checkout','--','server/apps/rooms/src/rooms.app.ts','server/packages/domain/src/rooms-db.ts'],check=False)
-  sh(['git','reset','--hard','HEAD'],check=False)
-  log('3way failed, trying ignore-whitespace')
-  r=sh(['git','apply','--ignore-whitespace','--ignore-space-change',patch],check=False)
- assert r.returncode==0,'patch could not be applied'
- log('APPLY_FALLBACK_OK')
+ log('APPLY_CHECK_NOT_CLEAN on current main')
+ port()
 sh(['git','status','--porcelain'])
 sh(['git','diff','--stat'])
-sh(['git','diff','--cached','--stat'])
-bad=sh(['git','grep','-n','-E','^(<<<<<<<|=======|>>>>>>>)','--','server/apps/rooms/src/rooms.app.ts','server/packages/domain/src/rooms-db.ts'],check=False)
-assert bad.returncode!=0,'conflict markers present'
-sh(['git','diff','HEAD','--stat'])
+sh(['git','diff'])
 sh(['git','rm','-q',patch])
 sh(['git','config','user.name','github-actions[bot]'])
 sh(['git','config','user.email','41898282+github-actions[bot]@users.noreply.github.com'])
