@@ -224,7 +224,7 @@ function pageSkipTake(c: Context<App>, defaultTake: number): { skip: number; tak
 	const take = Number.parseInt(c.req.query('take') ?? '', 10)
 	return {
 		skip: Number.isNaN(skip) || skip < 0 ? 0 : skip,
-		take: Number.isNaN(take) || take <= 0 ? defaultTake : Math.min(take, 100),
+		take: Number.isNaN(take) || take <= 0 ? defaultTake : Math.min(take, 50),
 	}
 }
 
@@ -1373,7 +1373,7 @@ const app: Hono<App> = new Hono<App>()
 		}),
 		async (c) => {
 			const tag = c.req.query('tag') ?? ''
-			const { skip, take } = pageSkipTake(c, 100)
+			const { skip, take } = pageSkipTake(c, 30)
 			// Public feed, identical for everyone: let the edge absorb repeat
 			// watch opens instead of re-ranking 45 rooms per player per open.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
@@ -1429,7 +1429,7 @@ const app: Hono<App> = new Hono<App>()
 			responses: { 200: json(PagedRooms, 'The carousel page') },
 		}),
 		async (c) => {
-			const { skip, take } = pageSkipTake(c, 100)
+			const { skip, take } = pageSkipTake(c, 30)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
@@ -1464,7 +1464,7 @@ const app: Hono<App> = new Hono<App>()
 		}),
 		async (c) => {
 			const slug = c.req.param('slug').toLowerCase()
-			const { skip, take } = pageSkipTake(c, 100)
+			const { skip, take } = pageSkipTake(c, 30)
 			const categoryTags: Record<string, string> = {
 				battle_algoendpoint: 'battle',
 				casual_algoendpoint: 'casual',
@@ -1525,7 +1525,7 @@ const app: Hono<App> = new Hono<App>()
 			responses: { 200: json(RoomDto.array(), 'The template rooms') },
 		}),
 		async (c) => {
-			const { skip, take } = pageSkipTake(c, 100)
+			const { skip, take } = pageSkipTake(c, 30)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
@@ -1555,7 +1555,7 @@ const app: Hono<App> = new Hono<App>()
 			responses: { 200: json(RoomDto.array(), 'The recommended rooms') },
 		}),
 		async (c) => {
-			const { skip, take } = pageSkipTake(c, 100)
+			const { skip, take } = pageSkipTake(c, 30)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
@@ -1940,7 +1940,7 @@ const app: Hono<App> = new Hono<App>()
 		async (c) => {
 			const accountId = await authedAccountId(c)
 			if (accountId === null) return unauthorized(c)
-			const { skip, take } = pageSkipTake(c, 100)
+			const { skip, take } = pageSkipTake(c, 30)
 			return c.json(await getFavoritedRooms(c.env.DB, accountId, skip, take))
 		}
 	)
@@ -1963,7 +1963,7 @@ const app: Hono<App> = new Hono<App>()
 		async (c) => {
 			const accountId = await authedAccountId(c)
 			if (accountId === null) return unauthorized(c)
-			const { skip, take } = pageSkipTake(c, 100)
+			const { skip, take } = pageSkipTake(c, 30)
 			return c.json(await getVisitedRooms(c.env.DB, accountId, skip, take))
 		}
 	)
@@ -2001,7 +2001,7 @@ const app: Hono<App> = new Hono<App>()
 			if (playerId !== accountId && !(await areFriends(c.env.DB, accountId, playerId))) {
 				return c.body(null, 403)
 			}
-			const { skip, take } = pageSkipTake(c, 100)
+			const { skip, take } = pageSkipTake(c, 30)
 			return c.json(await getVisitedRooms(c.env.DB, playerId, skip, take))
 		}
 	)
@@ -4471,7 +4471,7 @@ const app: Hono<App> = new Hono<App>()
 			responses: { 200: json(PagedRooms, 'The similar rooms') },
 		}),
 		async (c) => {
-			const { skip, take } = pageSkipTake(c, 100)
+			const { skip, take } = pageSkipTake(c, 30)
 			// Public feed, identical for everyone — same edge-cache window as
 			// /rooms/hot, so repeat watch opens don't re-rank per player.
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')

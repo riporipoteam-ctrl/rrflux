@@ -2242,6 +2242,20 @@ async function attachStats(
 }
 
 /** Hydrate a single room's `SubRooms` and derived `Stats` (no-op for null). */
+// Feed rows are cards: SubRooms/Roles blow the payload up ~30x and no
+// feed client reads them (detail/bulk keep the full shape).
+function compactFeed(rooms: Record<string, unknown>[]) {
+	return rooms.map((room) => {
+		const { SubRooms, Roles, ...card } = room as Record<string, unknown> & {
+			SubRooms?: unknown
+			Roles?: unknown
+		}
+		void SubRooms
+		void Roles
+		return card
+	})
+}
+
 async function hydrateRoom(db: D1Database, room: Room | null): Promise<Room | null> {
 	if (room) await hydrateRooms(db, [room])
 	return room
@@ -3024,7 +3038,7 @@ async function searchRoomsUncached(
 	}
 
 	return {
-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), undefined, true),
+		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take), undefined, true)),
 		TotalResults: rooms.length,
 	}
 }
@@ -3244,7 +3258,7 @@ async function getHotRoomsUncached(
 			.filter((r) => !isRRO(r))
 			.sort((a, b) => createdAt(b) - createdAt(a) || roomIdOf(b) - roomIdOf(a))
 		return {
-			Results: await hydrateRooms(db, fresh.slice(skip, skip + take), undefined, true),
+			Results: compactFeed(await hydrateRooms(db, fresh.slice(skip, skip + take), undefined, true)),
 			TotalResults: fresh.length,
 		}
 	}
@@ -3265,7 +3279,7 @@ async function getHotRoomsUncached(
 			roomIdOf(a) - roomIdOf(b)
 	)
 	return {
-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), stats, true),
+		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take), stats, true)),
 		TotalResults: rooms.length,
 	}
 }
@@ -3333,7 +3347,7 @@ async function getRecentlyUpdatedRoomsUncached(
 	rooms.sort((a, b) => updatedAt(b) - updatedAt(a) || roomIdOf(b) - roomIdOf(a))
 
 	return {
-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take)),
+		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take))),
 		TotalResults: rooms.length,
 	}
 }
@@ -3363,7 +3377,7 @@ export async function getNewRooms(
 		.sort((a, b) => createdAt(b) - createdAt(a) || roomIdOf(b) - roomIdOf(a))
 
 	return {
-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take)),
+		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take))),
 		TotalResults: rooms.length,
 	}
 }
@@ -3433,7 +3447,7 @@ async function getTrendingRoomsUncached(
 		)
 
 	return {
-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), stats),
+		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take), stats)),
 		TotalResults: rooms.length,
 	}
 }
@@ -3570,7 +3584,7 @@ export async function getSimilarRooms(
 	)
 	const rooms = scored.map((x) => x.room)
 	return {
-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), stats, true),
+		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take), stats, true)),
 		TotalResults: rooms.length,
 	}
 }
