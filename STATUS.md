@@ -1,5 +1,17 @@
 # Flux Rec — STATUS
 
+## v1.1.91 (2026-12-26) — Watch read cache in the client patch (shipped)
+- patch-2026 `3af009df`: local 30s replay for rooms list reads (/rooms/hot, base,
+  search, recommendations, curated_playlists, carousel, bulk, visitedby/
+  favoritedby/ ownedby/ createdby/ contributedby) and lists
+  (/algorithmiclists/, /curatedlists/bulk).
+- patch-2026 `4893c381`: same 30s replay for accounts worker read-only routes —
+  /account/search, /account/<id>, /account/<id>/bio, /account/bulk (query form),
+  /fluxsocial/stats|rooms|photos|me|status|creators/public|profile/public/*,
+  /emojiConfig/whitelistedEmojis.
+- Launcher bumped 1.1.90 -> 1.1.91 so installs get the new 2026patch.dll.
+  Status: shipped in client patch, NOT play-tested on Windows in this session.
+
 ## v1.1.90 (2026-12-25) — mid-session failover armed from launcher
 - Duo v2 root cause: launch-time routing only. Cloudflare was healthy
   at launch, discovery handed the client CF service hosts, and when CF
