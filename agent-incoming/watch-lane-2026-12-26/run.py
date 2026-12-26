@@ -1,14 +1,13 @@
-import subprocess,sys
-def sh(c,n=12000):
+import subprocess,sys,re,glob
+def sh(c,n=8000):
  print('\n$ '+c,flush=True)
  r=subprocess.run(c,shell=True,text=True,capture_output=True,timeout=900)
  print((r.stdout+r.stderr)[-n:],flush=True);print('exit',r.returncode,flush=True);return r
 print('STAGE',sys.argv[1:])
-sh('git show --stat --oneline 31595326 | head -80')
-sh('grep -RIn -A 25 -B 3 "function withCache\\|const withCache\\|async function withCache" server/apps --include=*.ts | head -120')
-sh('grep -RInE "cachedJwtSecret|jwtSecret|JWT_SECRET|verifyJwt|verifyToken" server/apps --include=*.ts | head -80')
-sh('grep -hE "^name|pattern|custom_domain" server/apps/*/wrangler.toml')
-sh('grep -RIlE "catalog|gameconfig|discovery|playersettings|announcement" server/apps --include=*.ts | head -40')
-sh('grep -l -iE "launcher|duo" .github/workflows/*.yml; gh release list --limit 5')
-sh('cd game/patch-2026 && git log --oneline -8; grep -oE "[A-Za-z0-9_./-]+\\.cs" ../../agent-incoming/watch-lane-2026-12-26/patch-2026-watch-lane-b.patch | sort -u | while read f; do if [ -e "$f" ]; then echo EXISTS $f; else echo MISSING $f; find . -name "$(basename $f)" | head -3; fi; done')
-sh('ls server/apps; du -sh server/apps/*/src 2>/dev/null')
+sh('cd game/patch-2026 && ls -la && git log --oneline -10 && git show --stat --oneline HEAD | head -40')
+sh('find game/patch-2026 -maxdepth 3 -type f | head -80; du -sh game/patch-2026')
+sh('head -60 .github/workflows/game-duo-test.yml; echo ---; head -60 .github/workflows/game-duo-2026.yml')
+sh('ls .github/workflows | grep -iE "launcher|release|publish|build"; gh release list --limit 5')
+sh('for f in server/apps/*/wrangler.toml; do echo $f; grep -E "^name|pattern" $f; done')
+sh('grep -RInE "withCache\\(|cachedRead\\(|x-cache|Cache-Control" server/apps --include=*.ts | head -100')
+sh('grep -RInE "catalog|gameconfigs|discovery|playersettings|announcement|config/v2" server/apps --include=*.ts | head -100')
