@@ -1,0 +1,234 @@
+name: Android auto-update budget205 generator
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-autoupdate.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+          fetch-depth: 0
+      - name: Generate budget205 + updater + upload205, commit to patch branch
+        run: |
+          set -euo pipefail
+          git fetch origin main agent/android-phone-patch
+          git config user.name github-actions
+          git config user.email actions@github.com
+          python3 - <<'PY'
+          import pathlib, subprocess, re
+          root=pathlib.Path('.')
+          def show(ref,path):
+              return subprocess.check_output(['git','show',f'{ref}:{path}'],text=True)
+          common=root/'mobile/runtime/common'
+          # version header
+          (common/'fluxrec_version.h').write_text('''#pragma once
+          #include <string>
+          #include <vector>
+          namespace fluxrec_version {
+          inline std::vector<int> parts(const std::string& v){std::vector<int> o;std::string c;for(char ch:v){if(ch=='.'){o.push_back(c.empty()?0:stoi(c));c.clear();}else if(ch>='0'&&ch<='9')c+=ch;}o.push_back(c.empty()?0:stoi(c));while(o.size()<3)o.push_back(0);return o;}
+          inline int compare(const std::string& a,const std::string& b){auto x=parts(a),y=parts(b);for(int i=0;i<3;i++){if(x[i]!=y[i])return x[i]<y[i]?-1:1;}return 0;}
+          enum class Decision{UpToDate,PatchAvailable,ApkAvailable,MandatoryApk,CheckFailed};
+          inline Decision decide(const std::string& installed,const std::string& latest,const std::string& min_supported,bool patch_covers){
+           if(latest.empty())return Decision::CheckFailed;
+           if(compare(installed,latest)>=0)return Decision::UpToDate;
+           if(!min_supported.empty()&&compare(installed,min_supported)<0)return Decision::MandatoryApk;
+           return patch_covers?Decision::PatchAvailable:Decision::ApkAvailable;}
+          }
+          ''')
+          # updater from main inputs
+          updater=show('origin/main','agent-incoming/android-autoupdate/fluxrec_updater.cpp')
+          (common/'fluxrec_updater.cpp').write_text(updater)
+          jni=r'''
+          #include <jni.h>
+          #include <cstdio>
+          #include <cstring>
+          #include <string>
+          #include <android/log.h>
+          #define ULOG(...) __android_log_print(ANDROID_LOG_INFO,"FluxRecUpdater",__VA_ARGS__)
+          namespace {
+          jobject activity(JNIEnv* e){jclass c=e->FindClass("com/unity3d/player/UnityPlayer");if(!c){e->ExceptionClear();return nullptr;}jfieldID f=e->GetStaticFieldID(c,"currentActivity","Landroid/app/Activity;");if(!f){e->ExceptionClear();return nullptr;}return e->GetStaticObjectField(c,f);}
+          std::string jstr(JNIEnv* e,jstring s){if(!s)return "";const char* p=e->GetStringUTFChars(s,nullptr);std::string r=p?p:"";if(p)e->ReleaseStringUTFChars(s,p);return r;}
+          jobject open_stream(JNIEnv* e,const std::string& url){
+           jclass uc=e->FindClass("java/net/URL");jmethodID ctor=e->GetMethodID(uc,"<init>","(Ljava/lang/String;)V");
+           jobject u=e->NewObject(uc,ctor,e->NewStringUTF(url.c_str()));
+           jmethodID oc=e->GetMethodID(uc,"openConnection","()Ljava/net/URLConnection;");jobject conn=e->CallObjectMethod(u,oc);
+           jclass cc=e->GetObjectClass(conn);
+           e->CallVoidMethod(conn,e->GetMethodID(cc,"setConnectTimeout","(I)V"),15000);
+           e->CallVoidMethod(conn,e->GetMethodID(cc,"setReadTimeout","(I)V"),120000);
+           jobject in=e->CallObjectMethod(conn,e->GetMethodID(cc,"getInputStream","()Ljava/io/InputStream;"));
+           if(e->ExceptionCheck()){e->ExceptionClear();return nullptr;}return in;}
+          bool http_get(JavaVM* vm,const std::string& url,std::string* out){
+           JNIEnv* e=nullptr;if(vm->AttachCurrentThread(&e,nullptr)!=JNI_OK)return false;
+           jobject in=open_stream(e,url);if(!in)return false;
+           jclass ic=e->GetObjectClass(in);jmethodID rd=e->GetMethodID(ic,"read","([B)I");
+           jbyteArray buf=e->NewByteArray(16384);out->clear();
+           while(true){jint n=e->CallIntMethod(in,rd,buf);if(e->ExceptionCheck()){e->ExceptionClear();return false;}if(n<0)break;if(n==0)continue;jbyte* p=e->GetByteArrayElements(buf,nullptr);out->append((char*)p,n);e->ReleaseByteArrayElements(buf,p,JNI_ABORT);}
+           e->CallVoidMethod(in,e->GetMethodID(ic,"close","()V"));return true;}
+          std::string files_dir(JavaVM* vm){
+           JNIEnv* e=nullptr;if(vm->AttachCurrentThread(&e,nullptr)!=JNI_OK)return "";
+           jobject a=activity(e);if(!a)return "";jclass ac=e->GetObjectClass(a);
+           jobject f=e->CallObjectMethod(a,e->GetMethodID(ac,"getFilesDir","()Ljava/io/File;"));
+           jclass fc=e->GetObjectClass(f);jstring s=(jstring)e->CallObjectMethod(f,e->GetMethodID(fc,"getAbsolutePath","()Ljava/lang/String;"));
+           return jstr(e,s);}
+          bool download_verified(JavaVM* vm,const std::string& url,const std::string& sha,const std::string& dest){
+           JNIEnv* e=nullptr;if(vm->AttachCurrentThread(&e,nullptr)!=JNI_OK)return false;
+           jobject in=open_stream(e,url);if(!in)return false;
+           jclass md=e->FindClass("java/security/MessageDigest");
+           jobject dig=e->CallStaticObjectMethod(md,e->GetStaticMethodID(md,"getInstance","(Ljava/lang/String;)Ljava/security/MessageDigest;"),e->NewStringUTF("SHA-256"));
+           jclass dc=e->GetObjectClass(dig);jmethodID upd=e->GetMethodID(dc,"update","([BII)V");
+           std::string part=dest+".part";FILE* fp=fopen(part.c_str(),"wb");if(!fp)return false;
+           jclass ic=e->GetObjectClass(in);jmethodID rd=e->GetMethodID(ic,"read","([B)I");jbyteArray buf=e->NewByteArray(65536);
+           bool ok=true;while(true){jint n=e->CallIntMethod(in,rd,buf);if(e->ExceptionCheck()){e->ExceptionClear();ok=false;break;}if(n<0)break;if(n==0)continue;e->CallVoidMethod(dig,upd,buf,0,n);jbyte* p=e->GetByteArrayElements(buf,nullptr);if(fwrite(p,1,n,fp)!=(size_t)n)ok=false;e->ReleaseByteArrayElements(buf,p,JNI_ABORT);if(!ok)break;}
+           fclose(fp);e->CallVoidMethod(in,e->GetMethodID(ic,"close","()V"));
+           if(!ok){remove(part.c_str());return false;}
+           jbyteArray d=(jbyteArray)e->CallObjectMethod(dig,e->GetMethodID(dc,"digest","()[B"));
+           jbyte* p=e->GetByteArrayElements(d,nullptr);char hex[65];for(int i=0;i<32;i++)snprintf(hex+i*2,3,"%02x",(unsigned char)p[i]);e->ReleaseByteArrayElements(d,p,JNI_ABORT);
+           ULOG("download sha256=%s expected=%s",hex,sha.c_str());
+           if(!sha.empty()&&strcasecmp(hex,sha.c_str())!=0){remove(part.c_str());return false;}
+           return rename(part.c_str(),dest.c_str())==0;}
+          void prompt_and_install(JavaVM* vm,const std::string& url,const std::string& sha,bool mandatory){
+           std::string dir=files_dir(vm);if(dir.empty())return;
+           std::string dest=dir+"/fluxrec-update.apk";
+           if(!download_verified(vm,url,sha,dest)){ULOG("apk download/verify failed");return;}
+           JNIEnv* e=nullptr;if(vm->AttachCurrentThread(&e,nullptr)!=JNI_OK)return;
+           jobject a=activity(e);if(!a)return;
+           jclass fc=e->FindClass("java/io/File");jobject file=e->NewObject(fc,e->GetMethodID(fc,"<init>","(Ljava/lang/String;)V"),e->NewStringUTF(dest.c_str()));
+           jobject uri=nullptr;
+           jclass ac=e->GetObjectClass(a);jstring pkg=(jstring)e->CallObjectMethod(a,e->GetMethodID(ac,"getPackageName","()Ljava/lang/String;"));
+           std::string auth=jstr(e,pkg)+".fileprovider";
+           jclass fpc=e->FindClass("androidx/core/content/FileProvider");
+           if(fpc&&!e->ExceptionCheck()){jmethodID m=e->GetStaticMethodID(fpc,"getUriForFile","(Landroid/content/Context;Ljava/lang/String;Ljava/io/File;)Landroid/net/Uri;");if(m)uri=e->CallStaticObjectMethod(fpc,m,a,e->NewStringUTF(auth.c_str()),file);}
+           if(e->ExceptionCheck())e->ExceptionClear();
+           if(!uri){jclass uc2=e->FindClass("android/net/Uri");uri=e->CallStaticObjectMethod(uc2,e->GetStaticMethodID(uc2,"fromFile","(Ljava/io/File;)Landroid/net/Uri;"),file);}
+           jclass ic2=e->FindClass("android/content/Intent");
+           jobject intent=e->NewObject(ic2,e->GetMethodID(ic2,"<init>","(Ljava/lang/String;Landroid/net/Uri;)V"),e->NewStringUTF("android.intent.action.VIEW"),uri);
+           jmethodID st=e->GetMethodID(ic2,"setDataAndType","(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;");
+           e->CallObjectMethod(intent,st,uri,e->NewStringUTF("application/vnd.android.package-archive"));
+           e->CallObjectMethod(intent,e->GetMethodID(ic2,"addFlags","(I)Landroid/content/Intent;"),0x10000000|0x00000001);
+           e->CallVoidMethod(a,e->GetMethodID(ac,"startActivity","(Landroid/content/Intent;)V"),intent);
+           if(e->ExceptionCheck()){e->ExceptionClear();ULOG("install intent failed mandatory=%d",(int)mandatory);}}
+          } // namespace
+          '''
+          (common/'fluxrec_updater_jni.cpp').write_text(jni)
+          (common/'fluxrec_updater_all.cpp').write_text('#include "fluxrec_updater.cpp"\n#include "fluxrec_updater_jni.cpp"\n')
+          # runtime hook + staged patch loader
+          rp=common/'fluxrec_runtime.cpp';rt=rp.read_text()
+          if 'fluxrec_updater_start' not in rt:
+              hook=r'''
+          extern "C" void fluxrec_updater_start(void* vm);
+          #include <dlfcn.h>
+          #include <dirent.h>
+          #include <pthread.h>
+          #include <unistd.h>
+          static void* fluxrec_vm_thread(void*){for(int i=0;i<120;i++){void* h=dlopen("libart.so",RTLD_NOW);if(h){typedef int (*Fn)(void**,int,int*);Fn fn=(Fn)dlsym(h,"JNI_GetCreatedJavaVMs");void* vm=nullptr;int n=0;if(fn&&fn(&vm,1,&n)==0&&vm){fluxrec_updater_start(vm);return nullptr;}}sleep(1);}return nullptr;}
+          static void fluxrec_start_updater(){pthread_t t;pthread_create(&t,nullptr,fluxrec_vm_thread,nullptr);pthread_detach(t);}
+          static bool fluxrec_try_staged_patch(){if(getenv("FLUXREC_PATCH_LOADED"))return false;const char* dirs[]={"/data/data/com.AgainstGravity.RecRoom/files/fluxrec-patch",nullptr};for(int i=0;dirs[i];i++){DIR* d=opendir(dirs[i]);if(!d)continue;struct dirent* en;while((en=readdir(d))){std::string n=en->d_name;if(n.size()>3&&n.substr(n.size()-3)==".so"){std::string p=std::string(dirs[i])+"/"+n;setenv("FLUXREC_PATCH_LOADED","1",1);if(dlopen(p.c_str(),RTLD_NOW)){closedir(d);return true;}unsetenv("FLUXREC_PATCH_LOADED");}}closedir(d);}return false;}
+          '''
+              rt=rt.replace('extern "C" __attribute__((constructor))',hook+'\nextern "C" __attribute__((constructor))',1)
+              rt=re.sub(r'(void fluxrec_mobile_start\(\) \{)',r'\1\n if(fluxrec_try_staged_patch()) return; fluxrec_start_updater();',rt,count=1)
+              rp.write_text(rt)
+          # budget205 from budget204
+          wf=show('origin/main','.github/workflows/agent-phone-budget204.yml')
+          wf=wf.replace('budget204','budget205').replace('Budget204','Budget205').replace('204','205')
+          wf=wf.replace('1.1.91','1.1.92').replace('1001091','1001092')
+          wf=wf.replace('fluxrec_runtime.cpp','fluxrec_runtime.cpp mobile/runtime/common/fluxrec_updater_all.cpp -DFLUXREC_ANDROID_VERSION=\\"1.1.92\\"',1)
+          # binary manifest version patch before signing merged apk
+          patch_cmd="python3 - <<'MP'\nimport zipfile,shutil,struct\nshutil.copy('merged-raw.apk','merged-raw2.apk')\nzin=zipfile.ZipFile('merged-raw2.apk');zout=zipfile.ZipFile('merged-raw.apk','w',zipfile.ZIP_DEFLATED)\nfor it in zin.infolist():\n d=zin.read(it.filename)\n if it.filename=='AndroidManifest.xml':\n  d=d.replace('1.1.91'.encode('utf-16le'),'1.1.92'.encode('utf-16le')).replace(b'1.1.91',b'1.1.92')\n  d=d.replace(struct.pack('<i',1001091),struct.pack('<i',1001092))\n zout.writestr(it,d)\nzout.close();zin.close()\nMP\n          "
+          wf=wf.replace('java -Xmx8g -jar "$jar" sign',patch_cmd+'java -Xmx8g -jar "$jar" sign',1)
+          pathlib.Path('.github/workflows/agent-phone-budget205.yml').write_text(wf)
+          print('generated budget205, compile line check:', 'fluxrec_updater_all' in wf)
+          PY
+          git add mobile/runtime/common/fluxrec_version.h mobile/runtime/common/fluxrec_updater.cpp mobile/runtime/common/fluxrec_updater_jni.cpp mobile/runtime/common/fluxrec_updater_all.cpp mobile/runtime/common/fluxrec_runtime.cpp .github/workflows/agent-phone-budget205.yml
+          git diff --cached --stat
+          git commit -m 'budget205: Android auto-update updater + build workflow 1.1.92' || echo 'nothing to commit'
+          git push origin HEAD:agent/android-phone-patch
+      - name: Create upload205 workflow on main + ns manifest route
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 - <<'PY'
+          import pathlib, re
+          # upload205 workflow (from scratch, Gofile + manifest commit)
+          up='''name: Upload Android budget205 to Gofile
+          on:
+            push:
+              branches: [main]
+              paths: ['.github/workflows/upload-android205-gofile.yml']
+            workflow_dispatch:
+          permissions:
+            contents: write
+            actions: read
+          jobs:
+            upload:
+              runs-on: ubuntu-latest
+              timeout-minutes: 30
+              steps:
+                - uses: actions/checkout@v4
+                  with: {ref: main, fetch-depth: 0}
+                - name: Download budget205 artifact, publish Gofile, write manifest
+                  env:
+                    GH_TOKEN: ${{ github.token }}
+                  run: |
+                    set -euo pipefail
+                    run_id=$(gh run list --workflow agent-phone-budget205.yml --branch agent/android-phone-patch --status success --limit 1 --json databaseId -q '.[0].databaseId')
+                    echo "budget205 run $run_id"; test -n "$run_id"
+                    mkdir -p art && gh run download "$run_id" -n unitygot205-single -D art
+                    apk=$(find art -name '*.apk' | head -1); test -n "$apk"; ls -lh "$apk"
+                    so=$(find art -name '*.so' | head -1 || true)
+                    if [ -n "$so" ]; then mkdir -p patch && cp "$so" patch/libfluxrec_runtime.so && (cd patch && zip -q ../fluxrec-patch-1.1.92.zip libfluxrec_runtime.so); fi
+                    upload(){
+                      server=$(curl -fsSL https://api.gofile.io/servers | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["servers"][0]["name"])')
+                      curl -fsSL -F "file=@$1" "https://${server}.gofile.io/contents/uploadfile" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["data"]["downloadPage"])'
+                    }
+                    apk_url=$(upload "$apk"); echo "APK $apk_url"
+                    patch_url=""; patch_sha=""
+                    if [ -f fluxrec-patch-1.1.92.zip ]; then patch_url=$(upload fluxrec-patch-1.1.92.zip); patch_sha=$(sha256sum fluxrec-patch-1.1.92.zip | cut -d' ' -f1); fi
+                    apk_sha=$(sha256sum "$apk" | cut -d' ' -f1)
+                    python3 - "$apk_url" "$apk_sha" "$patch_url" "$patch_sha" <<'MJ'
+                    import json,sys,pathlib
+                    m={"version":"1.1.92","versionCode":1001092,"patchUrl":sys.argv[3],"patchSha256":sys.argv[4],"apkUrl":sys.argv[1],"apkSha256":sys.argv[2],"minSupportedVersion":"1.1.92"}
+                    pathlib.Path('android-version.json').write_text(json.dumps(m,indent=2)+'\\n')
+                    pathlib.Path('gofile-android205.txt').write_text(f"FluxRec Android 1.1.92 budget205\\nAPK: {sys.argv[1]}\\nsha256: {sys.argv[2]}\\nPatch: {sys.argv[3]}\\npatchSha256: {sys.argv[4]}\\n")
+                    MJ
+                    cat android-version.json gofile-android205.txt
+                    git config user.name github-actions; git config user.email actions@github.com
+                    git add android-version.json gofile-android205.txt
+                    git commit -m 'budget205: Gofile link + android-version manifest 1.1.92' || echo nothing
+                    git push origin HEAD:main
+          '''
+          pathlib.Path('.github/workflows/upload-android205-gofile.yml').write_text(up)
+          # ns manifest route: fetch android-version.json from main raw
+          ns=pathlib.Path('server/apps/ns')
+          entry=None
+          for cand in ns.rglob('*.ts'):
+              t=cand.read_text(errors='ignore')
+              if 'fetch' in t and ('export default' in t or 'addEventListener' in t):
+                  entry=cand; break
+          print('ns entry',entry)
+          if entry:
+              t=entry.read_text()
+              if 'android-version.json' not in t:
+                  route='''if (new URL(request.url).pathname === "/android-version.json") { const r = await fetch("https://raw.githubusercontent.com/riporipoteam-ctrl/rrflux/main/android-version.json"); return new Response(await r.text(), {status: r.status, headers: {"content-type":"application/json","cache-control":"public, max-age=300"}}); }\n    '''
+                  t2=re.sub(r'(async fetch\s*\([^)]*\)\s*\{)',r'\1\n    '+route,t,count=1)
+                  if t2==t:
+                      t2=re.sub(r'(fetch\s*\([^)]*\)\s*\{)',r'\1\n    '+route,t,count=1)
+                  entry.write_text(t2)
+                  print('ns route inserted', t2!=t)
+          # initial manifest placeholder (updated by upload205)
+          p=pathlib.Path('android-version.json')
+          if not p.exists():
+              p.write_text('{\\n  "version": "1.1.92",\\n  "versionCode": 1001092,\\n  "patchUrl": "",\\n  "patchSha256": "",\\n  "apkUrl": "",\\n  "apkSha256": "",\\n  "minSupportedVersion": "1.1.92"\\n}\\n')
+          PY
+          git add .github/workflows/upload-android205-gofile.yml server/apps/ns android-version.json
+          git diff --cached --stat
+          git commit -m 'budget205: upload205 Gofile workflow + ns android-version manifest route' || echo 'nothing to commit'
+          git push origin HEAD:main
