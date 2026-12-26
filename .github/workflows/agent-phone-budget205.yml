@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      AUTH: ${{ secrets.GITHUB_TOKEN }}
       ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -25,6 +26,11 @@ jobs:
         with:
           ref: agent/android-phone-patch
           fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
       - name: Prepare updater in CMake
         run: |
           set -euo pipefail
@@ -44,7 +50,7 @@ jobs:
           set -euo pipefail
           pip install -q pyyaml
           python3 - <<'PY'
-          import subprocess,os,re,yaml,sys
+          import subprocess,os,re,yaml,sys,pathlib
           wf=subprocess.check_output(['git','show','origin/main:.github/workflows/agent-phone-budget204.yml'],text=True)
           wf=wf.replace('budget204','budget205').replace('204','205').replace('1.1.91','1.1.92').replace('1001091','1001092')
           data=yaml.safe_load(wf)
@@ -55,13 +61,22 @@ jobs:
                       step['run']=step['run'].replace('java -Xmx8g -jar "$jar" sign',patch+'java -Xmx8g -jar "$jar" sign',1)
           def subst(s):
               s=re.sub(r'\$\{\{\s*secrets\.([A-Z0-9_]+)\s*\}\}',lambda m:os.environ.get(m.group(1),''),str(s))
+              s=re.sub(r'\$\{\{\s*github\.token\s*\}\}',os.environ.get('AUTH',''),s)
               return s.replace('${{ github.workspace }}',os.getcwd())
           for jobname,job in data['jobs'].items():
               print('=== JOB',jobname,flush=True)
               for step in job.get('steps',[]):
                   name=step.get('name',step.get('uses','step'))
                   if 'uses' in step:
-                      print('skip uses',name,step['uses'],flush=True);continue
+                      u=step['uses'];w=step.get('with') or {}
+                      print('uses',name,u,w,flush=True)
+                      if 'download-artifact' in u:
+                          dest=str(w.get('path','art'));pathlib.Path(dest).mkdir(parents=True,exist_ok=True)
+                          cmd=['gh','run','download',str(w.get('run-id','')),'-n',str(w.get('name','')),'-D',dest]
+                          env=dict(os.environ);env['GH_TOKEN']=os.environ.get('AUTH','')
+                          r=subprocess.run(cmd,env=env)
+                          if r.returncode!=0: sys.exit(r.returncode)
+                      continue
                   if 'run' not in step: continue
                   env=dict(os.environ)
                   for k,v in (job.get('env') or {}).items(): env[k]=subst(v)
