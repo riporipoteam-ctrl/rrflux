@@ -1,13 +1,12 @@
-import subprocess,sys,re,glob
-def sh(c,n=8000):
+import subprocess,sys
+def sh(c,n=9000):
  print('\n$ '+c,flush=True)
  r=subprocess.run(c,shell=True,text=True,capture_output=True,timeout=900)
  print((r.stdout+r.stderr)[-n:],flush=True);print('exit',r.returncode,flush=True);return r
 print('STAGE',sys.argv[1:])
-sh('cd game/patch-2026 && ls -la && git log --oneline -10 && git show --stat --oneline HEAD | head -40')
-sh('find game/patch-2026 -maxdepth 3 -type f | head -80; du -sh game/patch-2026')
-sh('head -60 .github/workflows/game-duo-test.yml; echo ---; head -60 .github/workflows/game-duo-2026.yml')
-sh('ls .github/workflows | grep -iE "launcher|release|publish|build"; gh release list --limit 5')
 sh('for f in server/apps/*/wrangler.toml; do echo $f; grep -E "^name|pattern" $f; done')
-sh('grep -RInE "withCache\\(|cachedRead\\(|x-cache|Cache-Control" server/apps --include=*.ts | head -100')
-sh('grep -RInE "catalog|gameconfigs|discovery|playersettings|announcement|config/v2" server/apps --include=*.ts | head -100')
+sh('for p in cachedSecret withCache cachedRead x-cache Cache-Control stale-while-revalidate WatchImageCache; do echo -n "$p server="; grep -R "$p" server/apps --include=*.ts | wc -l; echo -n "$p patch2026="; grep -R "$p" game/patch-2026/2026Patch 2>/dev/null | wc -l; done')
+sh('grep -RInE "watch|thumbnail|image.*cache|cache.*image" game/patch-2026/2026Patch --include=*.cpp --include=*.h -i | head -80')
+sh('ls .github/workflows | grep -iE "launcher|release|publish|build"; head -80 .github/workflows/launcher-build.yml 2>/dev/null; cat launcher/package.json | head -50')
+sh('gh release list --limit 5; ls server; cat server/package.json | head -60')
+sh('cd game/patch-2026 && git log --oneline -6 && git show --stat --oneline HEAD | head -30')
