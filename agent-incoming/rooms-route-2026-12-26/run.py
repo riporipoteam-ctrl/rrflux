@@ -1,7 +1,8 @@
-import os,re,subprocess,urllib.request,gzip,time
-MODE=os.environ.get('MODE','inspect')
+import os,subprocess,urllib.request,gzip,time
+MODE=os.environ.get('MODE','verify')
 def get(url,enc='identity'):
- req=urllib.request.Request(url,headers={'Accept-Encoding':enc})
+ h={'Accept-Encoding':enc,'User-Agent':'rrflux-verify/1.0'}
+ req=urllib.request.Request(url,headers=h)
  t=time.time()
  try:
   with urllib.request.urlopen(req,timeout=30) as r:
@@ -12,31 +13,16 @@ def get(url,enc='identity'):
  print('GET',url,enc,st,round((time.time()-t)*1000),'ms wire',len(raw),'dec',len(body))
  print(' cc',hd.get('cache-control'),'ce',hd.get('content-encoding'))
  print(' cf',hd.get('cf-cache-status'),'age',hd.get('age'),'xfeed',hd.get('x-feed-cache'))
- print(' head',body[:200])
-if MODE=='fix':
- p='server/apps/ns/src/endpoints.ts'; s=open(p).read()
- add=chr(10)+chr(9)+"if (domain === 'recflare.net') doc.Rooms = 'https://rooms.ripo-ripoteam.workers.dev'"
- s,n=re.subn(r"(doc\.WWW[^\n]*)",lambda m:m.group(1)+add,s,count=1)
- assert n==1, 'ns WWW'
- open(p,'w').write(s); print('edited',p)
- p='game/installer/src/bepinex.rs'; s=open(p).read()
- assert 'CachedServerDomain=recflare.net' in s, 'cached'
- s=s.replace('CachedServerDomain=recflare.net','CachedServerDomain={}',1)
- s=s.replace('CachedServerDomain=recflare.net','CachedServerDomain=ripo-ripoteam.workers.dev')
- s,n=re.subn(r'(service_domain,\s+)(failover_host,)',r'\1service_domain,\n        \2',s,count=1)
- assert n==1, 'args'
- open(p,'w').write(s); print('edited',p)
- subprocess.run(['git','diff'])
- subprocess.run(['git','config','user.email','agent@rrflux.local'],check=True)
- subprocess.run(['git','config','user.name','rrflux agent'],check=True)
- subprocess.run(['git','add','-A'],check=True)
- subprocess.run(['git','commit','-m','Point client/discovery Rooms to compact workers.dev, recflare fallback only'],check=True)
- subprocess.run(['git','push'],check=True)
-elif MODE=='verify':
+ print(' head',body[:240])
+if MODE=='verify':
  get('https://ns.ripo-ripoteam.workers.dev/')
  for path in ['/rooms/hot','/rooms/recommendations','/rooms/carousel','/rooms/featured']:
   get('https://rooms.ripo-ripoteam.workers.dev'+path)
   get('https://rooms.ripo-ripoteam.workers.dev'+path,'gzip')
  get('https://rooms.recflare.net/rooms/hot')
+ r=subprocess.run(['grep','-rn','CachedServerDomain','game/installer/src/bepinex.rs'],capture_output=True,text=True)
+ print(r.stdout)
+ r=subprocess.run(['grep','-rn','doc.Rooms','server/apps/ns/src/endpoints.ts'],capture_output=True,text=True)
+ print(r.stdout)
 else:
  print('unknown MODE',MODE)
