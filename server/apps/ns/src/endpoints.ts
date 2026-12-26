@@ -95,5 +95,6 @@ export function buildEndpoints(domain: string, subdomains?: string): Record<stri
 	// WWW is the photo share-link base; point it at the Flux social site so
 	// shared photos open there, not a dead www worker host.
 	doc.WWW = 'https://flux.sitey.my'
+	if (domain === 'recflare.net') doc.Rooms = 'https://rooms.ripo-ripoteam.workers.dev'
 	return doc
 }
