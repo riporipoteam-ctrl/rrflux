@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      MODE: main
       AUTH: ${{ secrets.GITHUB_TOKEN }}
       FLUXREC_ANDROID_KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
       FLUXREC_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
@@ -72,6 +73,8 @@ jobs:
               print('=== JOB',jobname,flush=True)
               for step in job.get('steps',[]):
                   name=step.get('name',step.get('uses','step'))
+                  if os.environ.get('MODE')=='main' and 'Redroid' in name: continue
+                  if os.environ.get('MODE')=='redroid' and 'Redroid' not in name: continue
                   if 'uses' in step:
                       u=step['uses'];w=step.get('with') or {};print('uses',name,u,flush=True)
                       if 'download-artifact' in u and jobname=='build':
@@ -98,3 +101,27 @@ jobs:
             single/*.apk
             build-flux/*.so
           if-no-files-found: warn
+  redroid205:
+    needs: budget205
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      MODE: redroid
+      AUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot205-single
+          path: .
+      - name: Redroid Login gate
+        run: |
+          set -euo pipefail
+          ls -la single
+          pip install -q pyyaml --break-system-packages || pip install -q pyyaml
+          git fetch origin main
+          git show origin/main:.github/scripts/budget205_exec.py > /tmp/exec.py
+          python3 /tmp/exec.py
