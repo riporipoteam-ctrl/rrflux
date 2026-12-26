@@ -75,7 +75,7 @@ def port():
  anchor='async function hydrateRoom('
  assert s.count(anchor)==1,s.count(anchor)
  s=s.replace(anchor,helper+anchor)
- s,n=re.subn(r'Results: await hydrateRooms\(db, ([^)]+)\),',r'Results: compactFeed(await hydrateRooms(db, \1)),',s)
+ s,n=re.subn(r'Results: await hydrateRooms\(db, (.+)\),',r'Results: compactFeed(await hydrateRooms(db, \1)),',s)
  log('rooms-db compactFeed sites',n); assert n==7,n
  open(dbp,'w').write(s)
  s=open(ap).read()
