@@ -1,34 +1,141 @@
-STAGE ['timings2']
-https://rooms.recflare.net/rooms/hot 0 200 2909 ms 1836180 B cc= None xc= None
-https://rooms.recflare.net/rooms/hot 1 200 1252 ms 1836180 B cc= None xc= None
-https://rooms.recflare.net/rooms/hot 2 200 1603 ms 1836180 B cc= None xc= None
-https://rooms.recflare.net/rooms/recommendations 0 200 1474 ms 2025335 B cc= None xc= None
-https://rooms.recflare.net/rooms/recommendations 1 200 2093 ms 2025335 B cc= None xc= None
-https://rooms.recflare.net/rooms/recommendations 2 200 1185 ms 2025335 B cc= None xc= None
-https://api.recflare.net/api/catalog/v1 0 404 189 ms 49 B cc= None
-https://api.recflare.net/api/catalog/v1 1 404 43 ms 49 B cc= None
-https://api.recflare.net/api/catalog/v1 2 404 43 ms 49 B cc= None
-https://api.recflare.net/api/gameconfigs/v1/all 0 200 62 ms 87344 B cc= None xc= None
-https://api.recflare.net/api/gameconfigs/v1/all 1 200 50 ms 87344 B cc= None xc= None
-https://api.recflare.net/api/gameconfigs/v1/all 2 200 50 ms 87344 B cc= None xc= None
-https://discovery.recflare.net/ 0 200 156 ms 37 B cc= None xc= None
-https://discovery.recflare.net/ 1 200 52 ms 37 B cc= None xc= None
-https://discovery.recflare.net/ 2 200 41 ms 37 B cc= None xc= None
-https://accounts.recflare.net/ 0 200 95 ms 36 B cc= None xc= None
-https://accounts.recflare.net/ 1 200 96 ms 36 B cc= None xc= None
-https://accounts.recflare.net/ 2 200 41 ms 36 B cc= None xc= None
-https://match.recflare.net/ 0 404 89 ms 49 B cc= None
-https://match.recflare.net/ 1 404 80 ms 49 B cc= None
-https://match.recflare.net/ 2 404 42 ms 49 B cc= None
-https://img.recflare.net/ 0 200 70 ms 31 B cc= None xc= None
-https://img.recflare.net/ 1 200 34 ms 31 B cc= None xc= None
-https://img.recflare.net/ 2 200 36 ms 31 B cc= None xc= None
-https://cdn.recflare.net/ 0 200 166 ms 31 B cc= None xc= None
-https://cdn.recflare.net/ 1 200 37 ms 31 B cc= None xc= None
-https://cdn.recflare.net/ 2 200 42 ms 31 B cc= None xc= None
-https://config.recflare.net/ 0 ERR 10 ms <urlopen error [Errno -2] Name or service not known>
-https://config.recflare.net/ 1 ERR 1 ms <urlopen error [Errno -2] Name or service not known>
-https://config.recflare.net/ 2 ERR 1 ms <urlopen error [Errno -2] Name or service not known>
-https://api.recflare.net/ 0 404 43 ms 49 B cc= None
-https://api.recflare.net/ 1 404 42 ms 49 B cc= None
-https://api.recflare.net/ 2 404 42 ms 49 B cc= None
+STAGE ['rooms']
+
+$ ls -R server/apps/rooms/src | head -60; grep -RInE "rooms/hot|recommendations|/hot" server/apps/rooms/src | head -60
+server/apps/rooms/src:
+context.ts
+openapi.ts
+public-feed.test.ts
+public-feed.ts
+rooms.app.ts
+test
+
+server/apps/rooms/src/test:
+integration
+
+server/apps/rooms/src/test/integration:
+api.test.ts
+server/apps/rooms/src/public-feed.test.ts:38:		const first = await request('/rooms/hot?view=web&take=9999')
+server/apps/rooms/src/public-feed.test.ts:43:		const second = await request('/rooms/hot?take=100&view=web&searchSessionId=ignored')
+server/apps/rooms/src/public-feed.test.ts:46:		const conditional = await request('/rooms/hot?view=web', {
+server/apps/rooms/src/public-feed.test.ts:51:		const full = await request('/rooms/hot')
+server/apps/rooms/src/public-feed.test.ts:57:			const bypass = await request('/rooms/hot?view=web', { headers })
+server/apps/rooms/src/public-feed.test.ts:61:		const written = await request('/rooms/hot', { method: 'POST' })
+server/apps/rooms/src/public-feed.test.ts:74:			'/rooms/hot',
+server/apps/rooms/src/public-feed.test.ts:81:		const tagged = await request('/rooms/hot?tag=rro')
+server/apps/rooms/src/public-feed.test.ts:88:			'/rooms/recommendations?splitTestId=x&splitTestValue=y',
+server/apps/rooms/src/public-feed.test.ts:97:		// splitTest params do not fragment recommendations.
+server/apps/rooms/src/public-feed.test.ts:98:		const rec = await request('/rooms/recommendations')
+server/apps/rooms/src/public-feed.test.ts:109:		const deep = await request('/rooms/hot?skip=999999')
+server/apps/rooms/src/public-feed.ts:83: * the canonical `/rooms/hot` cache entry instead of each re-ranking the
+server/apps/rooms/src/public-feed.ts:84: * same rooms. Verified live 2026-12-16: foryou/staffpicks/inkshowcase/hot
+server/apps/rooms/src/public-feed.ts:132:	if (path === '/rooms/hot') {
+server/apps/rooms/src/public-feed.ts:136:	if (path === '/rooms/base' || path === '/rooms/recommendations') {
+server/apps/rooms/src/public-feed.ts:137:		// recommendations' splitTestId/splitTestValue are accepted and
+server/apps/rooms/src/public-feed.ts:168:			return { ...base, keyPath: '/rooms/hot', params: { tag: CAROUSEL_HOT_TAGS[slug] } }
+server/apps/rooms/src/rooms.app.ts:1267:	// first-party ones — the same filter `/rooms/hot?tag=community` applies.
+server/apps/rooms/src/rooms.app.ts:1277:				'(anything the system Coach account didn’t create), like `/rooms/hot?tag=community`.',
+server/apps/rooms/src/rooms.app.ts:1291:			// Public results, identical for everyone — same edge window as /rooms/hot.
+server/apps/rooms/src/rooms.app.ts:1352:		'/rooms/hot',
+server/apps/rooms/src/rooms.app.ts:1425:				'stored engagement the way `/rooms/hot` does. Ties break on engagement and then',
+server/apps/rooms/src/rooms.app.ts:1434:			// /rooms/hot, so repeat watch opens don't re-rank per player.
+server/apps/rooms/src/rooms.app.ts:1479:			// /rooms/hot, so repeat watch opens don't re-rank per player.
+server/apps/rooms/src/rooms.app.ts:1530:			// /rooms/hot, so repeat watch opens don't re-rank per player.
+server/apps/rooms/src/rooms.app.ts:1541:		'/rooms/recommendations',
+server/apps/rooms/src/rooms.app.ts:1560:			// /rooms/hot, so repeat watch opens don't re-rank per player.
+server/apps/rooms/src/rooms.app.ts:4476:			// /rooms/hot, so repeat watch opens don't re-rank per player.
+server/apps/rooms/src/test/integration/api.test.ts:758:		// `community` tag — it is the same pseudo-tag `/rooms/hot?tag=community` applies, so it
+server/apps/rooms/src/test/integration/api.test.ts:933:	it('GET /rooms/hot returns a paginated { Results, TotalResults } of public rooms', async () => {
+server/apps/rooms/src/test/integration/api.test.ts:934:		const res = await SELF.fetch(`${ORIGIN}/rooms/hot?skip=0&take=100`)
+server/apps/rooms/src/test/integration/api.test.ts:946:	it('GET /rooms/hot?tag=rro filters to rro-tagged rooms', async () => {
+server/apps/rooms/src/test/integration/api.test.ts:947:		const res = await SELF.fetch(`${ORIGIN}/rooms/hot?tag=rro&skip=0&take=100`)
+server/apps/rooms/src/test/integration/api.test.ts:982:			await SELF.fetch(`${ORIGIN}/rooms/hot?tag=rro&skip=0&take=200`)
+server/apps/rooms/src/test/integration/api.test.ts:987:		for (const path of ['/rooms/search?query=%23rro', '/rooms/search?query=%23recroomoriginal', '/rooms/hot?tag=%23rro']) {
+server/apps/rooms/src/test/integration/api.test.ts:1002:	it('GET /rooms/hot respects take pagination (TotalResults is the full count)', async () => {
+server/apps/rooms/src/test/integration/api.test.ts:1003:		const res = await SELF.fetch(`${ORIGIN}/rooms/hot?tag=rro&skip=0&take=2`)
+server/apps/rooms/src/test/integration/api.test.ts:1009:	it('GET /rooms/hot ranks rooms by the live presence in their instances', async () => {
+server/apps/rooms/src/test/integration/api.test.ts:1015:					await SELF.fetch(`${ORIGIN}/rooms/hot?skip=0&take=100`, {
+server/apps/rooms/src/test/integration/api.test.ts:1076:		// this feed does NOT fall back to engagement the way /rooms/hot does.
+server/apps/rooms/src/test/integration/api.test.ts:1081:			(await (await SELF.fetch(`${ORIGIN}/rooms/hot?skip=0&take=100`)).json()) as {
+server/apps/rooms/src/test/integration/api.test.ts:1140:			await (await SELF.fetch(`${ORIGIN}/rooms/hot?tag=rro&skip=0&take=20`)).json()
+server/apps/rooms/src/test/integration/api.test.ts:1148:			expect(await res.json(), slug).toEqual(await (await SELF.fetch(`${ORIGIN}/rooms/hot?skip=0&take=20`)).json())
+server/apps/rooms/src/test/integration/api.test.ts:1166:	it('GET /rooms/hot aliases #recroomoriginal to the rro tag', async () => {
+server/apps/rooms/src/test/integration/api.test.ts:1168:			await SELF.fetch(`${ORIGIN}/rooms/hot?tag=recroomoriginal`)
+server/apps/rooms/src/test/integration/api.test.ts:1170:		const direct = (await (await SELF.fetch(`${ORIGIN}/rooms/hot?tag=rro`)).json()) as {
+server/apps/rooms/src/test/integration/api.test.ts:1177:	it('GET /rooms/hot?tag=new serves player-made rooms newest-first (pseudo-tag)', async () => {
+server/apps/rooms/src/test/integration/api.test.ts:1180:			(await (await SELF.fetch(`${ORIGIN}/rooms/hot?tag=new&skip=0&take=100`)).json()) as Feed
+server/apps/rooms/src/test/integration/api.test.ts:1228:			await SELF.fetch(`${ORIGIN}/rooms/hot?tag=new&skip=1&take=1`)
+server/apps/rooms/src/test/integration/api.test.ts:1238:	it('GET /rooms/hot?tag=community serves rooms the Coach account did not create', async () => {
+server/apps/rooms/src/test/integration/api.test.ts:1241:			(await (await SELF.fetch(`${ORIGIN}/rooms/hot?tag=community&skip=0&take=100`)).json()) as Feed
+server/apps/rooms/src/test/integration/api.test.ts:1276:			await SELF.fetch(`${ORIGIN}/rooms/hot?tag=community&skip=1&take=1`)
+server/apps/rooms/src/test/integration/api.test.ts:1312:	it('GET /rooms/recommendations returns a bare array of public rooms (split-test params ignored)', async () => {
+server/apps/rooms/src/test/integration/api.test.ts:1313:		const res = await SELF.fetch(`${ORIGIN}/rooms/recommendations?splitTestId=1&splitTestValue=5`)
+server/apps/rooms/src/test/integration/api.test.ts:1322:		const plain = (await (await SELF.fetch(`${ORIGIN}/rooms/recommendations`)).json()) as Array<{
+server/apps/rooms/src/test/integration/api.test.ts:1328:	it('GET /rooms/recommendations respects take pagination', async () => {
+server/apps/rooms/src/test/integration/api.test.ts:1329:		const res = await SELF.fetch(`${ORIGIN}/rooms/recommendations?skip=0&take=3`)
+server/apps/rooms/src/test/integration/api.test.ts:1370:		for (const feed of ['/rooms/hot?take=200', '/rooms/recommendations?take=200']) {
+server/apps/rooms/src/test/integration/api.test.ts:1542:		// hot/search/recommendations the instant it was created — before its owner had
+
+exit 0
+
+$ grep -RInE "Cache-Control|caches.default|serveStale|stale" server/apps/rooms/src | head -80
+server/apps/rooms/src/public-feed.test.ts:18:		c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+server/apps/rooms/src/public-feed.test.ts:40:		// Handler's prepared Cache-Control must not override feed policy.
+server/apps/rooms/src/public-feed.test.ts:113:	it('coalesces a cold burst onto one leader and serves stale while refreshing', async () => {
+server/apps/rooms/src/public-feed.test.ts:114:		const feed = createPublicFeed({ freshMs: 60, staleMs: 5_000 })
+server/apps/rooms/src/public-feed.test.ts:121:		await sleep(80) // past fresh, inside stale window
+server/apps/rooms/src/public-feed.ts:29: * Fresh for 60s, then stale-while-revalidate to 180s. The wire header also
+server/apps/rooms/src/public-feed.ts:32: * worst-case client-visible staleness grows by that 30s only. The first
+server/apps/rooms/src/public-feed.ts:35: * served the stale body instead of stampeding D1, and requests with no
+server/apps/rooms/src/public-feed.ts:36: * stale body coalesce onto the leader's result. Worst-case feed staleness
+server/apps/rooms/src/public-feed.ts:44: * which corrupts a stale response already being streamed (verified
+server/apps/rooms/src/public-feed.ts:45: * against hono 4.13.5). Leader-refresh + stale-for-concurrent is the safe
+server/apps/rooms/src/public-feed.ts:52:	staleMs?: number
+server/apps/rooms/src/public-feed.ts:186:	const staleMs = Math.max(options.staleMs ?? DEFAULT_STALE_MS, freshMs)
+server/apps/rooms/src/public-feed.ts:190:	// In-isolate memo: fallback when caches.default is unavailable (tests,
+server/apps/rooms/src/public-feed.ts:208:	// concurrent requests serve stale or coalesce onto its result.
+server/apps/rooms/src/public-feed.ts:263:		let stale: MemoEntry | null = null
+server/apps/rooms/src/public-feed.ts:269:				if (age <= staleMs) stale = hit
+server/apps/rooms/src/public-feed.ts:275:			if (!stale && cache) {
+server/apps/rooms/src/public-feed.ts:287:						if (storedAt > 0 && age <= staleMs) {
+server/apps/rooms/src/public-feed.ts:290:							stale = entry
+server/apps/rooms/src/public-feed.ts:299:				if (stale) return serve(stale, 'STALE')
+server/apps/rooms/src/public-feed.ts:325:				if (stale) return serve(stale, 'STALE')
+server/apps/rooms/src/public-feed.ts:365:				? `public, max-age=30, s-maxage=${Math.round(freshMs / 1000)}, stale-while-revalidate=${Math.round((staleMs - freshMs) / 1000)}`
+server/apps/rooms/src/public-feed.ts:372:		// Handlers set Cache-Control via c.header(), which Hono keeps as
+server/apps/rooms/src/public-feed.ts:376:		c.header('Cache-Control', clientCacheControl)
+server/apps/rooms/src/public-feed.ts:388:				// Stored copy lives for the full stale window; age is judged
+server/apps/rooms/src/public-feed.ts:393:					`public, max-age=0, s-maxage=${Math.ceil(staleMs / 1000)}`
+server/apps/rooms/src/rooms.app.ts:1039: * answer sends the standard `Cache-Control: no-cache` and bypasses the memo.
+server/apps/rooms/src/rooms.app.ts:1134:		: 'public, max-age=120, stale-while-revalidate=600'
+server/apps/rooms/src/rooms.app.ts:1177:	// Public Cache-Control responses outside the publicFeed allowlist (room
+server/apps/rooms/src/rooms.app.ts:1240:			c.header('Cache-Control', roomDetailCacheControl(c))
+server/apps/rooms/src/rooms.app.ts:1292:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1332:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1379:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1402:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/rooms/src/rooms.app.ts:1411:	// serves an empty carousel rather than a stale one.
+server/apps/rooms/src/rooms.app.ts:1435:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1480:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1531:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1561:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1616:			c.header('Cache-Control', 'private, max-age=30, stale-while-revalidate=120')
+server/apps/rooms/src/rooms.app.ts:1651:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1890:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1918:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/rooms/src/rooms.app.ts:2030:			c.header('Cache-Control', 'private, no-store, max-age=0')
+server/apps/rooms/src/rooms.app.ts:3284:				'failing the call — one stale id in a list must not sink the rest. Only a body naming',
+server/apps/rooms/src/rooms.app.ts:4477:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:4570:			c.header('Cache-Control', roomDetailCacheControl(c))
+server/apps/rooms/src/test/integration/api.test.ts:3140:		// A new ban replaces the stale row — and FILES the lapsed one, exactly once, rather than
+
+exit 0
+https://rooms.recflare.net/rooms/hot identity 200 504 ms wire 1836180 ce None cc None
+ type dict len 2
+ keys [(1936074, 'Results'), (4, 'TotalResults')]
+ gzip-size 391870
+https://rooms.recflare.net/rooms/hot gzip 200 246 ms wire 388026 ce gzip cc None
+https://rooms.recflare.net/rooms/recommendations identity 200 283 ms wire 2025335 ce None cc None
+ type list len 100
+ keys [(113632, 'SubRooms'), (1526, 'Roles'), (1513, 'Badges'), (281, 'Description'), (145, 'Tags'), (139, 'PublishStateAvailability'), (111, 'LoadScreens'), (90, 'LocalizationContext'), (81, 'Stats'), (54, 'DataBlob'), (49, 'ImageName'), (48, 'CustomWarning'), (29, 'PublishedAt'), (26, 'CreatedAt'), (26, 'BecameRRStudioRoomAt'), (13, 'Name'), (5, 'SupportsTeleportVR'), (5, 'SupportsLevelVoting'), (5, 'RoomId'), (5, 'LoadScreenLocked')]
+ gzip-size 441013
+https://rooms.recflare.net/rooms/recommendations gzip 200 379 ms wire 436771 ce gzip cc None
