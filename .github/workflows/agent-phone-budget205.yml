@@ -64,7 +64,7 @@ jobs:
           for job in data['jobs'].values():
               for step in job.get('steps',[]):
                   if 'run' in step and 'sign' in step['run']:
-                      step['run']=('rm -rf cand;mkdir cand;cp candidate/*budget205-base.apk cand/;ls -l cand'+chr(10)+step['run']) if 'Merge packs' in str(step.get('name','')) else step['run'];step['run']=step['run'].replace('java -Xmx8g -jar "$jar" sign',patch+'java -Xmx8g -jar "$jar" sign',1)
+                      step['run']=('mkdir -p diag/budget204 diag/budget205;rm -rf cand;mkdir cand;cp candidate/*budget205-base.apk cand/;ls -l cand'+chr(10)+step['run']) if 'Merge packs' in str(step.get('name','')) else 'mkdir -p diag/budget204 diag/budget205'+chr(10)+step['run'];step['run']=step['run'].replace('java -Xmx8g -jar "$jar" sign',patch+'java -Xmx8g -jar "$jar" sign',1)
           def subst(s):
               s=re.sub(r'\$\{\{\s*secrets\.([A-Z0-9_]+)\s*\}\}',lambda m:os.environ.get(m.group(1),''),str(s))
               return s.replace('${{ github.workspace }}',os.getcwd())
