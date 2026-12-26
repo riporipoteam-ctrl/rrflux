@@ -15,10 +15,10 @@ def get(url,enc='identity'):
  print(' head',body[:200])
 if MODE=='fix':
  p='server/apps/ns/src/endpoints.ts'; s=open(p).read()
- old='  doc.WWW = `https://www.${domain}`;'
- new=old+chr(10)+"  if (domain === 'recflare.net') doc.Rooms = 'https://rooms.ripo-ripoteam.workers.dev'; // compact worker; recflare zone is another CF account"
- assert old in s, 'ns WWW'
- open(p,'w').write(s.replace(old,new)); print('edited',p)
+ add=chr(10)+chr(9)+"if (domain === 'recflare.net') doc.Rooms = 'https://rooms.ripo-ripoteam.workers.dev'"
+ s,n=re.subn(r"(doc\.WWW[^\n]*)",lambda m:m.group(1)+add,s,count=1)
+ assert n==1, 'ns WWW'
+ open(p,'w').write(s); print('edited',p)
  p='game/installer/src/bepinex.rs'; s=open(p).read()
  assert 'CachedServerDomain=recflare.net' in s, 'cached'
  s=s.replace('CachedServerDomain=recflare.net','CachedServerDomain={}',1)
