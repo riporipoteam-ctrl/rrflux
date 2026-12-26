@@ -82,7 +82,7 @@ jobs:
                   for k,v in (job.get('env') or {}).items(): env[k]=subst(v)
                   for k,v in (step.get('env') or {}).items(): env[k]=subst(v)
                   print('=== STEP',name,flush=True)
-                  r=subprocess.run(['bash','-e','-o','pipefail','-c',subst(step['run'])],env=env,cwd=step.get('working-directory'))
+                  r=subprocess.run(['bash','-x','-e','-o','pipefail','-c',subst(step['run'])+chr(10)+'echo STEP_OK'],env=env,cwd=step.get('working-directory'))
                   if r.returncode!=0:
                       print('STEP FAILED',name,r.returncode,flush=True);sys.exit(r.returncode)
           PY
