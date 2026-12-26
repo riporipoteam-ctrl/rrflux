@@ -1,6 +1,11 @@
 name: Agent phone budget build 204 single-apk
 # budget204 = budget203 hook (budget + CF->CMO failover) + gotfix204
-# pack-marker versioning, then the step budget203 skipped: fuse
+# pack-marker versioning + gotfix134/135 iOS outfit bundles (the 1,404
+# catalog bundles missing from budget203 are NOT in either Android pack:
+# got85 candidate already contains both packs fused, so APKEditor merge
+# dedupes every pack path - run 51868795064 merged 2.40GB but entries
+# stayed 14220/bundles 1383. The proven apk-single base was gotfix135
+# candidate with iOS outfit bundles injected), then fuse/sanitize with
 # UnityDataAssetPack + UnityStreamingAssetsPack into ONE standalone APK
 # (agent-apk-single.yml pattern, diag/apk-single) and gate it with
 # verify_single_apk.py + a standalone redroid install (NO splits) that
@@ -63,6 +68,27 @@ jobs:
           if [ $rc -eq 0 ]; then echo BUILD_OK > diag/budget204/result.txt; else echo BUILD_FAIL > diag/budget204/result.txt; fi
           tail -120 diag/budget204/build.log
           exit $rc
+      - name: Extract iOS outfit bundles (gotfix134/135)
+        if: success()
+        run: |
+          set -euo pipefail
+          mkdir -p work/ios work/ios_bundles diag/budget204
+          python3 -m pip install --quiet --break-system-packages lz4
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -not -path '*__MACOSX*' -exec ls -S {} + | head -1)
+          test -n "$xapk"
+          unzip -q -o "$xapk" UnityStreamingAssetsPack.apk -d work/stream
+          rm -rf xapk.zip xapksrc
+          curl -L --fail --retry 3 --retry-all-errors -o ios.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/iOS-May-2026/RecRoom_2026032301.ipa.zip
+          unzip -q -o ios.zip -d work/ios
+          iap=$(find work/ios -type f -name '*.ipa' -not -path '*__MACOSX*' -exec ls -S {} + | head -1)
+          test -n "$iap"
+          rm -f ios.zip
+          python3 .github/scripts/gotfix134_outfits.py work/stream/UnityStreamingAssetsPack.apk "$iap" work/ios_bundles | tee diag/budget204/outfits.txt
+          rm -rf work/ios work/stream
+          ls work/ios_bundles | wc -l | tee diag/budget204/outfits-count.txt
+          test "$(ls work/ios_bundles | wc -l)" -gt 1000
       - name: Repack candidate with new hook and sign
         if: success()
         env:
@@ -75,31 +101,10 @@ jobs:
           apk=$(find cand -type f -name '*.apk' | head -1)
           test -n "$apk"
           cp "$apk" cand_in.apk
-          python3 - <<'PY' > diag/budget204/repack.txt 2>&1
-          from zipfile import ZipFile, ZipInfo, ZIP_STORED
-          import hashlib
-          zin = ZipFile('cand_in.apk')
-          hook = open('build-flux/libfluxrec_mobile.so', 'rb').read()
-          zout = ZipFile('out.apk', 'w', allowZip64=True)
-          replaced = 0
-          for item in zin.infolist():
-              if item.filename == 'lib/arm64-v8a/libfluxrec_mobile.so':
-                  e = ZipInfo(item.filename)
-                  e.compress_type = ZIP_STORED
-                  e.external_attr = 0o755 << 16
-                  zout.writestr(e, hook)
-                  replaced += 1
-                  continue
-              with zin.open(item) as r, zout.open(item, 'w') as w:
-                  while True:
-                      b = r.read(1048576)
-                      if not b: break
-                      w.write(b)
-          zout.close(); zin.close()
-          print('replaced', replaced, 'hook', hashlib.sha256(hook).hexdigest()[:16])
-          PY
+          python3 .github/scripts/gotfix134_repack.py cand_in.apk work/ios_bundles build-flux/libfluxrec_mobile.so out.apk > diag/budget204/repack.txt 2>&1
           cat diag/budget204/repack.txt
           grep -q 'replaced 1' diag/budget204/repack.txt
+          grep -Eq 'outfits_added 1[0-9][0-9][0-9]' diag/budget204/repack.txt
           tools=$ANDROID_HOME/build-tools/35.0.0
           $tools/zipalign -P 16 -f 4 out.apk aligned.apk
           rm -f out.apk cand_in.apk
