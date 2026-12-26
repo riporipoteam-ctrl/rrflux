@@ -1,0 +1,7 @@
+PASS  size>=2.2GB (fused packs present): 2400514555 bytes
+FAIL  entries>=15000: 14220 entries
+FAIL  bundles>=2600: 1383 bundles
+FAIL  catalog bundles missing<=100: 1404 of 2787 catalog bundles missing
+PASS  hook lib present: lib/arm64-v8a/libfluxrec_mobile.so
+PASS  no split requirement in manifest: APKEditor merge sanitizes this; base-only APK still declares it
+VERDICT FAIL - do not publish

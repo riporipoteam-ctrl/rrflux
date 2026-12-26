@@ -1,0 +1,24 @@
+00.001 I: [MERGE] Using: APKEditor version 1.4.9, ARSCLib version 1.3.9
+      -i = mergein       
+      -o = merged-raw.apk
+      -f = true          
+ _______________________ 
+00.011 I: [MERGE] Searching apk files ...
+00.023 I: [MERGE] Found apk files: 3
+00.459 I: [MERGE] Found modules: 3
+00.513 I: [MERGE] Merging: base
+00.515 I: [MERGE] Added [base] classes.dex -> classes.dex
+00.516 I: [MERGE] Added [base] classes2.dex -> classes2.dex
+00.516 I: [MERGE] Added [base] classes3.dex -> classes3.dex
+00.516 I: [MERGE] Added [base] classes4.dex -> classes4.dex
+00.714 I: [MERGE] Merging: split_UnityDataAssetPack
+00.727 I: [MERGE] Added as fused module <UnityDataAssetPack>
+00.727 I: [MERGE] Merging: split_UnityStreamingAssetsPack
+00.731 I: [MERGE] Added as fused module <UnityStreamingAssetsPack>
+00.811 I: [MERGE] Sanitizing manifest ...
+00.830 I: [MERGE] Applying: extractNativeLibs=true
+00.830 I: [MERGE] Writing apk ...
+00.846 I: [MERGE] Buffering compress changed files ...
+21.113 I: [MERGE] Writing files: 14223
+22.693 I: [MERGE] Writing signature block ...
+28.579 I: [MERGE] Saved to: merged-raw.apk
