@@ -13,10 +13,10 @@ jobs:
     timeout-minutes: 120
     env:
       AUTH: ${{ secrets.GITHUB_TOKEN }}
-      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      FLUXREC_ANDROID_KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+      FLUXREC_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+      FLUXREC_ANDROID_KEY_ALIAS: ${{ secrets.FLUXREC_ANDROID_KEY_ALIAS }}
+      FLUXREC_ANDROID_KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
       KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -30,7 +30,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - {name: Android SDK, run: "yes | sdkmanager --licenses || true; sdkmanager 'platform-tools' 'build-tools;34.0.0' 'platforms;android-34' 'ndk;26.3.11579264' 'cmake;3.22.1' || true"}
+      - {name: Android SDK, run: "yes | sdkmanager --licenses || true; sdkmanager 'platform-tools' 'build-tools;35.0.0' 'platforms;android-34' 'ndk;26.3.11579264' 'cmake;3.22.1' || true"}
       - name: Prepare updater in CMake
         run: |
           set -euo pipefail
@@ -52,7 +52,7 @@ jobs:
           python3 - <<'PY'
           import subprocess,os,re,yaml,sys,pathlib
           wf=subprocess.check_output(['git','show','origin/main:.github/workflows/agent-phone-budget204.yml'],text=True)
-          wf=wf.replace('budget204','budget205').replace('unitygot204','unitygot205').replace('diag/budget205','diag/budget205').replace('1.1.91','1.1.92').replace('1001091','1001092')
+          wf=wf.replace('budget204','budget205').replace('unitygot204','unitygot205').replace('diag/budget205','diag/budget204').replace('1.1.91','1.1.92').replace('1001091','1001092')
           data=yaml.safe_load(wf)
           patch=chr(10).join(["python3 - <<'MP'","import zipfile,shutil,struct,glob","for apk in glob.glob('**/merged-raw.apk',recursive=True):"," shutil.copy(apk,apk+'.bak');zin=zipfile.ZipFile(apk+'.bak');zout=zipfile.ZipFile(apk,'w',zipfile.ZIP_DEFLATED)"," for it in zin.infolist():","  d=zin.read(it.filename)","  if it.filename=='AndroidManifest.xml': d=d.replace('1.1.91'.encode('utf-16le'),'1.1.92'.encode('utf-16le')).replace(b'1.1.91',b'1.1.92').replace(struct.pack('<i',1001091),struct.pack('<i',1001092))","  zout.writestr(it,d)"," zout.close();zin.close()","MP",""])
           for job in data['jobs'].values():
@@ -84,7 +84,7 @@ jobs:
                   print('=== STEP',name,flush=True)
                   r=subprocess.run(['bash','-x','-e','-o','pipefail','-c',subst(step['run'])+chr(10)+'echo STEP_OK'],env=env,cwd=step.get('working-directory'))
                   if r.returncode!=0:
-                      print('STEP FAILED',name,r.returncode,flush=True);sys.exit(r.returncode)
+                      print('STEP FAILED',name,r.returncode,flush=True);subprocess.run('cat diag/budget204/build.log diag/budget204/*.log 2>/dev/null | tail -200',shell=True);sys.exit(r.returncode)
           PY
       - name: Upload budget205 artifact
         if: always()
