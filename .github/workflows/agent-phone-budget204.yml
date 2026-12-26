@@ -1,0 +1,244 @@
+name: Agent phone budget build 204 single-apk
+# budget204 = budget203 hook (budget + CF->CMO failover) + gotfix204
+# pack-marker versioning, then the step budget203 skipped: fuse
+# UnityDataAssetPack + UnityStreamingAssetsPack into ONE standalone APK
+# (agent-apk-single.yml pattern, diag/apk-single) and gate it with
+# verify_single_apk.py + a standalone redroid install (NO splits) that
+# must reach the Login screen. Artifact only - no release/publish step.
+on:
+  push:
+    branches: [agent/android-phone-patch]
+    paths:
+      - .github/workflows/agent-phone-budget204.yml
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot85-candidate
+          run-id: 50994484056
+          repository: riporipoteam-ctrl/rrflux
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: cand
+      - name: Patch runtime and build hook
+        run: |
+          set -uo pipefail
+          mkdir -p diag/budget204
+          {
+            python3 .github/scripts/gotfix76_patch.py
+            python3 .github/scripts/gotfix77_patch.py
+            python3 .github/scripts/gotfix78_patch.py
+            python3 .github/scripts/gotfix95_patch.py
+            python3 .github/scripts/gotfix131_pack.py
+            python3 .github/scripts/gotfix202_pre.py
+            python3 .github/scripts/gotfix201_budget.py
+            python3 .github/scripts/gotfix203_failover.py
+            python3 .github/scripts/gotfix204_packversion.py
+            ndk="${ANDROID_NDK_LATEST_HOME:-}"
+            if [ ! -d "$ndk" ]; then ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -1 || true); fi
+            test -d "$ndk"
+            echo "NDK=$ndk"
+            cmake -S mobile/runtime/android -B build-flux -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26
+            cmake --build build-flux
+            ls -l build-flux/libfluxrec_mobile.so
+            cp mobile/runtime/common/fluxrec_runtime.cpp diag/budget204/fluxrec_runtime.final.cpp
+          } > diag/budget204/build.log 2>&1
+          rc=$?
+          if [ $rc -eq 0 ]; then echo BUILD_OK > diag/budget204/result.txt; else echo BUILD_FAIL > diag/budget204/result.txt; fi
+          tail -120 diag/budget204/build.log
+          exit $rc
+      - name: Repack candidate with new hook and sign
+        if: success()
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p diag/budget204 candidate
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          cp "$apk" cand_in.apk
+          python3 - <<'PY' > diag/budget204/repack.txt 2>&1
+          from zipfile import ZipFile, ZipInfo, ZIP_STORED
+          import hashlib
+          zin = ZipFile('cand_in.apk')
+          hook = open('build-flux/libfluxrec_mobile.so', 'rb').read()
+          zout = ZipFile('out.apk', 'w', allowZip64=True)
+          replaced = 0
+          for item in zin.infolist():
+              if item.filename == 'lib/arm64-v8a/libfluxrec_mobile.so':
+                  e = ZipInfo(item.filename)
+                  e.compress_type = ZIP_STORED
+                  e.external_attr = 0o755 << 16
+                  zout.writestr(e, hook)
+                  replaced += 1
+                  continue
+              with zin.open(item) as r, zout.open(item, 'w') as w:
+                  while True:
+                      b = r.read(1048576)
+                      if not b: break
+                      w.write(b)
+          zout.close(); zin.close()
+          print('replaced', replaced, 'hook', hashlib.sha256(hook).hexdigest()[:16])
+          PY
+          cat diag/budget204/repack.txt
+          grep -q 'replaced 1' diag/budget204/repack.txt
+          tools=$ANDROID_HOME/build-tools/35.0.0
+          $tools/zipalign -P 16 -f 4 out.apk aligned.apk
+          rm -f out.apk cand_in.apk
+          test -n "${KEYSTORE_B64:-}" && test -n "${STORE_PASSWORD:-}"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+          export KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
+          $tools/apksigner sign --ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out candidate/FluxRec-Android-2026032302-budget204-base.apk aligned.apk > diag/budget204/sign.log 2>&1
+          rm -f fluxrec-key.jks aligned.apk
+          ls -l candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot204-base
+          path: candidate/
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot204-buildreport
+          path: diag/budget204/
+          compression-level: 0
+
+  merge-test:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      PKG: com.AgainstGravity.RecRoom
+      IMAGE: redroid/redroid@sha256:46478a567194aed24cd0877d4434a9e58b534d4aad30931eb21999a52f2ce131
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot204-base
+          path: cand
+      - name: Fetch asset packs and tools
+        run: |
+          set -euo pipefail
+          mkdir -p diag/budget204-single xapksrc orig
+          curl -L --fail --retry 3 --retry-all-errors -o xapk.zip https://github.com/itsidoz61/RecRoomFiles/releases/download/Android-May-2026/RecRoom_2026032301.xapk.zip
+          unzip -q -o xapk.zip -d xapksrc
+          xapk=$(find xapksrc -type f -name '*.xapk' -not -path '*__MACOSX*' -exec ls -S {} + | head -1)
+          unzip -q -o "$xapk" '*.apk' -d orig
+          rm -rf xapk.zip xapksrc
+          ls -la orig | tee diag/budget204-single/orig-ls.txt
+          test -s orig/UnityDataAssetPack.apk
+          test -s orig/UnityStreamingAssetsPack.apk
+          curl -fsSL -o APKEditor.jar https://github.com/REAndroid/APKEditor/releases/download/V1.4.9/APKEditor-1.4.9.jar
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q -o bt.zip -d bt
+          find bt -name apksigner.jar | head -1 > apksigner.path
+      - name: Merge packs into single APK, sign, gate
+        env:
+          KEYSTORE_B64: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FLUXREC_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          d=diag/budget204-single
+          apk=$(find cand -type f -name '*.apk' | head -1)
+          test -n "$apk"
+          mkdir -p mergein single
+          cp "$apk" mergein/base.apk
+          cp orig/UnityDataAssetPack.apk mergein/split_UnityDataAssetPack.apk
+          cp orig/UnityStreamingAssetsPack.apk mergein/split_UnityStreamingAssetsPack.apk
+          java -Xmx8g -jar APKEditor.jar m -i mergein -o merged-raw.apk -f > $d/merge.log 2>&1
+          grep -q 'Sanitizing manifest' $d/merge.log
+          jar=$(cat apksigner.path)
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > fluxrec-key.jks
+          export KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
+          passargs=(--ks fluxrec-key.jks --ks-key-alias fluxrec-mobile --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD)
+          java -Xmx8g -jar "$jar" sign --min-sdk-version 26 --max-sdk-version 35 "${passargs[@]}" --in merged-raw.apk --out single/FluxRec-Android-2026032302-budget204.apk > $d/sign.log 2>&1
+          java -Xmx8g -jar "$jar" verify --verbose single/FluxRec-Android-2026032302-budget204.apk > $d/verify.log 2>&1
+          rm -f fluxrec-key.jks merged-raw.apk
+          ls -la single | tee $d/final.txt
+          sha256sum single/FluxRec-Android-2026032302-budget204.apk | tee $d/sha256.txt
+          # Fail-closed: this gate FAILs the published budget203 APK
+          # (1,404 catalog bundles missing, split requirement present).
+          python3 .github/scripts/verify_single_apk.py single/FluxRec-Android-2026032302-budget204.apk | tee $d/gate.txt
+      - name: Redroid standalone install test (no splits)
+        run: |
+          set -uo pipefail
+          d=diag/budget204-single
+          if ! grep -qw binder /proc/filesystems; then sudo modprobe binder_linux devices=binder,hwbinder,vndbinder || true; fi
+          docker pull --platform linux/arm64 $IMAGE >/dev/null
+          docker run -d --privileged --name control $IMAGE androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest >/dev/null
+          for i in $(seq 1 60); do if [[ $(docker exec control getprop sys.boot_completed || true) == 1 ]]; then break; fi; sleep 2; done
+          test "$(docker exec control getprop sys.boot_completed)" = 1
+          docker exec control settings put secure immersive_mode_confirmations confirmed
+          docker exec --user 1000 control logcat -c -b all || true
+          docker exec -i control sh -c 'cat > /data/local/tmp/single.apk' < single/FluxRec-Android-2026032302-budget204.apk
+          docker exec control pm install -r -g /data/local/tmp/single.apk > $d/test.txt 2>&1
+          grep -qi success $d/test.txt
+          # Prove no split APKs were installed alongside the single APK.
+          docker exec control pm path $PKG | tee $d/pm-path.txt
+          test "$(wc -l < $d/pm-path.txt)" = 1
+          timeout 8 docker exec control am start -W -n $PKG/com.againstgravity.recroom.GooglePlayNativeActivity >> $d/test.txt 2>&1 || true
+          sleep 45
+          docker exec control screencap -p /data/local/tmp/s1.png || true
+          docker exec control cat /data/local/tmp/s1.png > $d/screen-45s.png || true
+          sleep 35
+          docker exec control screencap -p /data/local/tmp/s2.png || true
+          docker exec control cat /data/local/tmp/s2.png > $d/screen-80s.png || true
+          docker exec control pidof $PKG > $d/pid.txt || true
+          docker exec control logcat -d -b main -b system -b crash > $d/full-main.log 2>/dev/null || true
+          grep -aE 'FLUXREC|FluxGOT|FluxStub|RecNet|CRASH|FATAL|pack extract|Exception' $d/full-main.log | tail -c 60000 > $d/logcat-filtered.txt || true
+          sudo apt-get install -y -qq tesseract-ocr >/dev/null 2>&1 || true
+          tesseract $d/screen-45s.png $d/screen-45s --psm 6 tsv >/dev/null 2>&1 || true
+          awk -F'\t' 'NR>1 && NF>=12 && $12!="" {printf "%s\t%d\t%d\n", $12,$7,$8}' $d/screen-45s.tsv > $d/screen-45s-ocr.txt || true
+          cat $d/screen-45s-ocr.txt
+          # Gates: process alive, pack extracted from the single APK,
+          # hooks active, Login screen OCR (diag/apk-single reference).
+          test -s $d/pid.txt
+          grep -aq 'pack extract begin .*apks=1' $d/logcat-filtered.txt
+          grep -aq 'pack extract done files=1[0-9][0-9][0-9][0-9] bundles=2[0-9][0-9][0-9] failed=0' $d/logcat-filtered.txt
+          grep -aq 'Flux Rec mobile hooks active' $d/logcat-filtered.txt
+          grep -aqi 'login' $d/screen-45s-ocr.txt
+          echo STANDALONE_LOGIN_OK | tee $d/verdict.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unitygot204-single
+          path: |
+            single/
+            diag/budget204-single/
+          compression-level: 0
+      - name: Commit build report
+        if: always()
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -B agent/android-phone-patch
+          git add -f diag/budget204-single || true
+          git commit -m 'Add budget204 single-apk report' || true
+          git fetch origin agent/android-phone-patch || true
+          for i in 1 2 3; do git push origin HEAD:refs/heads/agent/android-phone-patch && break; sleep 3; done
