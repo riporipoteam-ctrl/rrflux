@@ -1,0 +1,557 @@
+/home/runner/work/rrflux/rrflux/agent-incoming/watch-lane-2026-12-26/run.py:15: SyntaxWarning: "\." is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\."? A raw string is also an option.
+  sh('grep -RInE "https://[a-z0-9.-]+(flux|workers.dev|rec\.net)[a-z0-9./_-]*" launcher server .github/workflows client --include=*.ts --include=*.tsx --include=*.js --include=*.json --include=*.yml --include=*.toml --include=*.md 2>/dev/null | grep -v node_modules | head -200')
+STAGE recon
+
+$ git log --oneline -5; git submodule status; ls -la; ls server/apps; ls client; ls launcher
+3eeac4c9 Add run.py for executing shell commands in stages
+aa0b7535 Add Watch lane deploy workflow
+112e9f6a Stage Watch lane reports and patch for deploy
+31595326 v1.1.91: ship Watch read cache (rooms/lists/accounts read replay) + patch-2026 4893c381
+dffefb09 diag: speed audit 14 (bump inputs)
+ 4893c3815fb7837877707d0530a78dc22aaf7f18 game/patch-2026 (v0.0.3-beta-101-g4893c38)
+total 216
+drwxr-xr-x 21 runner runner  4096 Dec 26 12:08 .
+drwxr-xr-x  3 runner runner  4096 Dec 26 12:08 ..
+drwxr-xr-x  8 runner runner  4096 Dec 26 12:08 .git
+drwxr-xr-x  6 runner runner  4096 Dec 26 12:08 .github
+-rw-r--r--  1 runner runner  1005 Dec 26 12:08 .gitignore
+-rw-r--r--  1 runner runner   113 Dec 26 12:08 .gitmodules
+-rw-r--r--  1 runner runner 15579 Dec 26 12:08 DEV_RESULTS.txt
+-rw-r--r--  1 runner runner  1502 Dec 26 12:08 Dockerfile
+-rw-r--r--  1 runner runner 26718 Dec 26 12:08 HANDOFF-2026-12-24.md
+-rw-r--r--  1 runner runner 15932 Dec 26 12:08 HANDOFF-LATEST.md
+-rw-r--r--  1 runner runner 39955 Dec 26 12:08 HANDOFF.md
+-rw-r--r--  1 runner runner  2437 Dec 26 12:08 README.md
+-rw-r--r--  1 runner runner  7395 Dec 26 12:08 STATUS.md
+drwxr-xr-x  3 runner runner  4096 Dec 26 12:08 agent-incoming
+drwxr-xr-x  3 runner runner  4096 Dec 26 12:08 client
+drwxr-xr-x  3 runner runner  4096 Dec 26 12:08 diag
+drwxr-xr-x  3 runner runner  4096 Dec 26 12:08 docs
+drwxr-xr-x  3 runner runner  4096 Dec 26 12:08 firebase
+-rw-r--r--  1 runner runner   677 Dec 26 12:08 fly.toml
+drwxr-xr-x 12 runner runner  4096 Dec 26 12:08 game
+drwxr-xr-x  2 runner runner  4096 Dec 26 12:08 hidden_files
+-rw-r--r--  1 runner runner   403 Dec 26 12:08 hostless.yaml
+drwxr-xr-x  6 runner runner  4096 Dec 26 12:08 huggingface-space
+drwxr-xr-x  4 runner runner  4096 Dec 26 12:08 launcher
+drwxr-xr-x  6 runner runner  4096 Dec 26 12:08 mobile
+drwxr-xr-x  2 runner runner  4096 Dec 26 12:08 perf-evidence
+drwxr-xr-x  2 runner runner  4096 Dec 26 12:08 relay-cloud
+drwxr-xr-x  2 runner runner  4096 Dec 26 12:08 scripts
+drwxr-xr-x  9 runner runner  4096 Dec 26 12:08 server
+drwxr-xr-x  6 runner runner  4096 Dec 26 12:08 tachyon-server
+-rw-r--r--  1 runner runner     0 Dec 26 12:08 tsc-chiplists.txt
+drwxr-xr-x  2 runner runner  4096 Dec 26 12:08 vm-server
+drwxr-xr-x  3 runner runner  4096 Dec 26 12:08 worker
+accounts
+ai
+api
+auth
+cards
+cdn
+chat
+clubs
+commerce
+datacollection
+discovery
+econ
+img
+leaderboard
+link
+lists
+match
+moderation
+mono
+notify
+ns
+platformnotifications
+playersettings
+roomcomments
+rooms
+storage
+videos
+www
+eac_stub.py
+failover
+patch.py
+design.md
+package.json
+setup.nsi
+src
+src-tauri
+
+exit 0
+
+$ find . -maxdepth 4 -iname "*patch-2026*" -o -maxdepth 4 -name wrangler.toml -o -maxdepth 4 -name wrangler.jsonc | head -100
+./game/patch-2026
+./agent-incoming/watch-lane-2026-12-26/patch-2026-watch-lane-b.patch
+./.github/patch-2026-target.txt
+./.github/workflows/bump-patch-2026.yml
+./.git/modules/game/patch-2026
+./worker/wrangler.toml
+./server/apps/cdn/wrangler.jsonc
+./server/apps/rooms/wrangler.jsonc
+./server/apps/lists/wrangler.jsonc
+./server/apps/platformnotifications/wrangler.jsonc
+./server/apps/www/wrangler.jsonc
+./server/apps/mono/wrangler.jsonc
+./server/apps/notify/wrangler.jsonc
+./server/apps/auth/wrangler.jsonc
+./server/apps/moderation/wrangler.jsonc
+./server/apps/img/wrangler.jsonc
+./server/apps/roomcomments/wrangler.jsonc
+./server/apps/match/wrangler.jsonc
+./server/apps/econ/wrangler.jsonc
+./server/apps/ai/wrangler.jsonc
+./server/apps/accounts/wrangler.jsonc
+./server/apps/datacollection/wrangler.jsonc
+./server/apps/videos/wrangler.jsonc
+./server/apps/link/wrangler.jsonc
+./server/apps/chat/wrangler.jsonc
+./server/apps/ns/wrangler.jsonc
+./server/apps/discovery/wrangler.jsonc
+./server/apps/storage/wrangler.jsonc
+./server/apps/commerce/wrangler.jsonc
+./server/apps/api/wrangler.jsonc
+./server/apps/playersettings/wrangler.jsonc
+./server/apps/clubs/wrangler.jsonc
+./server/apps/cards/wrangler.jsonc
+./server/apps/leaderboard/wrangler.jsonc
+
+exit 0
+
+$ cat server/package.json 2>/dev/null | head -80; ls server/apps/*/src 2>/dev/null | head -100
+{
+	"name": "workers-monorepo-template",
+	"version": "1.0.0",
+	"private": true,
+	"sideEffects": false,
+	"type": "module",
+	"scripts": {
+		"check:deps": "runx check --deps",
+		"check:format": "runx check --format",
+		"check:lint:all": "run-oxlint",
+		"test": "vitest",
+		"test:ci": "run-vitest-ci"
+	},
+	"devDependencies": {
+		"@babel/plugin-transform-explicit-resource-management": "8.0.1",
+		"@ianvs/prettier-plugin-sort-imports": "4.7.1",
+		"@repo/oxlint-config": "workspace:*",
+		"@repo/tools": "workspace:*",
+		"@repo/typescript-config": "workspace:*",
+		"@repo/workspace-dependencies": "workspace:*",
+		"@turbo/gen": "2.10.1",
+		"prettier": "3.9.4",
+		"prettier-plugin-packagejson": "3.0.2",
+		"prettier-plugin-toml": "2.0.6",
+		"syncpack": "15.3.2",
+		"turbo": "2.10.1",
+		"typescript": "6.0.3",
+		"vitest": "4.1.9"
+	},
+	"packageManager": "pnpm@10.14.0"
+}
+server/apps/accounts/src:
+accounts.app.ts
+context.ts
+firebase-grant.ts
+fluxsocial-db.ts
+openapi.ts
+test
+whitelisted-emojis.ts
+
+server/apps/ai/src:
+ai.app.ts
+context.ts
+openapi.ts
+pcm.ts
+ripobot.ts
+roomie-builtin.ts
+roomie-dev.ts
+roomie-providers.ts
+roomie-realtime.ts
+roomie-session.ts
+roomie-sfu-audio.ts
+roomie-sfu-bridge.ts
+roomie-sfu.ts
+roomie-socket.ts
+roomie-voice.ts
+test
+
+server/apps/api/src:
+announcements-db.ts
+api.app.ts
+bans-db.ts
+client-commands-db.ts
+context.ts
+custom-avatar-items-db.ts
+custom-avatar-items-load.ts
+events-db.ts
+http.ts
+inventions-db.ts
+loading-screens-db.ts
+openapi.ts
+replication-db.ts
+reports-db.ts
+reputation-db.ts
+routes
+sanitize.ts
+service-proxy.ts
+storefront-minimal.json
+test
+upload-limit.ts
+votes-db.ts
+warnings-db.ts
+
+server/apps/auth/src:
+auth.app.ts
+context.ts
+meta-nonce.ts
+openapi.ts
+platform-db.ts
+refresh-db.ts
+steam-ticket.ts
+test
+
+server/apps/cards/src:
+cards.app.ts
+context.ts
+test
+
+server/apps/cdn/src:
+cdn.app.ts
+context.ts
+openapi.ts
+test
+
+server/apps/chat/src:
+chat.app.ts
+context.ts
+message-db.ts
+openapi.ts
+test
+thread-db.ts
+
+server/apps/clubs/src:
+clubs.app.ts
+context.ts
+openapi.ts
+test
+
+server/apps/commerce/src:
+commerce.app.ts
+context.ts
+openapi.ts
+test
+
+server/apps/datacollection/src:
+context.ts
+datacollection.app.ts
+test
+
+server/apps/discovery/src:
+context.ts
+
+exit 0
+
+$ grep -RInE "video|watch|thumbnail|/image|matchmaking|rooms" server/apps --include=*.ts | head -200
+o long to generate a download
+server/apps/cdn/worker-configuration.d.ts:13571:     * @throws {StreamError} if the video is not ready to stream
+server/apps/cdn/worker-configuration.d.ts:13576:     * Lists the downloads created for a video.
+server/apps/cdn/worker-configuration.d.ts:13577:     * @returns The current downloads for the video.
+server/apps/cdn/worker-configuration.d.ts:13578:     * @throws {NotFoundError} if the video or downloads are not found
+server/apps/cdn/worker-configuration.d.ts:13583:     * Delete the downloads for a video. Available types are `default` and `audio`.
+server/apps/cdn/worker-configuration.d.ts:13587:     * @throws {NotFoundError} if the video or downloads are not found
+server/apps/cdn/worker-configuration.d.ts:13594:     * Lists all videos in a users account.
+server/apps/cdn/worker-configuration.d.ts:13595:     * @returns The list of videos.
+server/apps/cdn/worker-configuration.d.ts:13649:     * Lists the origins allowed to display the video. Enter allowed origin
+server/apps/cdn/worker-configuration.d.ts:13651:     * video to be viewed on any origin.
+server/apps/cdn/worker-configuration.d.ts:13659:     * The maximum duration in seconds for a video upload. Can be set for a
+server/apps/cdn/worker-configuration.d.ts:13660:     * video that is not yet uploaded to limit its duration. Uploads that exceed the
+server/apps/cdn/worker-configuration.d.ts:13667:     * record for managing videos.
+server/apps/cdn/worker-configuration.d.ts:13671:     * Indicates whether the video can be a accessed using the id. When
+server/apps/cdn/worker-configuration.d.ts:13673:     * video.
+server/apps/cdn/worker-configuration.d.ts:13677:     * Indicates the date and time at which the video will be deleted. Omit
+server/apps/cdn/worker-configuration.d.ts:13684:     * The timestamp for a thumbnail image calculated as a percentage value
+server/apps/cdn/worker-configuration.d.ts:13685:     * of the video's duration. To convert from a second-wise timestamp to a
+server/apps/cdn/worker-configuration.d.ts:13686:     * percentage, divide the desired timestamp by the total duration of the video. If
+server/apps/cdn/worker-configuration.d.ts:13687:     * this value is not set, the default thumbnail image is taken from 0s of the
+server/apps/cdn/worker-configuration.d.ts:13688:     * video.
+server/apps/cdn/worker-configuration.d.ts:13690:    thumbnailTimestampPct?: number;
+server/apps/cdn/worker-configuration.d.ts:13736:     * The default video download. Only present if this download type has been created.
+server/apps/cdn/worker-configuration.d.ts:13779:     * The whitespace between the adjacent edges (determined by position) of the video
+server/apps/cdn/worker-configuration.d.ts:13781:     * video width or length, as determined by the algorithm.
+server/apps/cdn/worker-configuration.d.ts:13785:     * The size of the image relative to the overall size of the video. This parameter
+server/apps/cdn/worker-configuration.d.ts:13786:     * will adapt to horizontal and vertical videos automatically. `0.0` indicates no
+server/apps/cdn/worker-configuration.d.ts:13787:     * scaling (use the size of the image as-is), and `1.0 `fills the entire video.
+server/apps/cdn/worker-configuration.d.ts:13811:     * video and the image. `0.0` indicates no padding, and `1.0` indicates a fully
+server/apps/cdn/worker-configuration.d.ts:13812:     * padded video width or length, as determined by the algorithm.
+server/apps/cdn/worker-configuration.d.ts:13816:     * The size of the image relative to the overall size of the video. This
+server/apps/cdn/worker-configuration.d.ts:13817:     * parameter will adapt to horizontal and vertical videos automatically. `0.0`
+server/apps/cdn/worker-configuration.d.ts:13819:     * entire video.
+server/apps/cdn/worker-configuration.d.ts:13829:     * The maximum number of videos to return.
+server/apps/cdn/worker-configuration.d.ts:13833:     * Return videos created before this timestamp.
+server/apps/cdn/worker-configuration.d.ts:13843:     * Return videos created after this timestamp.
+server/apps/rooms/src/public-feed.test.ts:5:import rooms from '../static/ImportRooms.json'
+server/apps/rooms/src/public-feed.test.ts:19:		if (c.req.path.startsWith('/rooms/carousel/unknown')) return c.notFound()
+server/apps/rooms/src/public-feed.test.ts:20:		return c.json({ Results: [rooms[0]], TotalResults: 1 })
+server/apps/rooms/src/public-feed.test.ts:38:		const first = await request('/rooms/hot?view=web&take=9999')
+server/apps/rooms/src/public-feed.test.ts:43:		const second = await request('/rooms/hot?take=100&view=web&searchSessionId=ignored')
+server/apps/rooms/src/public-feed.test.ts:46:		const conditional = await request('/rooms/hot?view=web', {
+server/apps/rooms/src/public-feed.test.ts:51:		const full = await request('/rooms/hot')
+server/apps/rooms/src/public-feed.test.ts:52:		expect(((await full.json()) as any).Results[0].SubRooms).toEqual(rooms[0].SubRooms)
+server/apps/rooms/src/public-feed.test.ts:57:			const bypass = await request('/rooms/hot?view=web', { headers })
+server/apps/rooms/src/public-feed.test.ts:61:		const written = await request('/rooms/hot', { method: 'POST' })
+server/apps/rooms/src/public-feed.test.ts:63:		await request('/rooms/search?query=a')
+server/apps/rooms/src/public-feed.test.ts:64:		await request('/rooms/search?query=b')
+server/apps/rooms/src/public-feed.test.ts:71:			'/rooms/carousel/foryou',
+server/apps/rooms/src/public-feed.test.ts:72:			'/rooms/carousel/staffpicks',
+server/apps/rooms/src/public-feed.test.ts:73:			'/rooms/carousel/inkshowcase',
+server/apps/rooms/src/public-feed.test.ts:74:			'/rooms/hot',
+server/apps/rooms/src/public-feed.test.ts:80:		await request('/rooms/carousel/rro')
+server/apps/rooms/src/public-feed.test.ts:81:		const tagged = await request('/rooms/hot?tag=rro')
+server/apps/rooms/src/public-feed.test.ts:85:			'/rooms/carousel/rising',
+server/apps/rooms/src/public-feed.test.ts:86:			'/rooms/carousel/recentlyupdated',
+server/apps/rooms/src/public-feed.test.ts:87:			'/rooms/carousel/battle_algoendpoint',
+server/apps/rooms/src/public-feed.test.ts:88:			'/rooms/recommendations?splitTestId=x&splitTestValue=y',
+server/apps/rooms/src/public-feed.test.ts:89:			'/rooms/123/similar',
+server/apps/rooms/src/public-feed.test.ts:90:			'/rooms/ownedby/456',
+server/apps/rooms/src/public-feed.test.ts:98:		const rec = await request('/rooms/recommendations')
+server/apps/rooms/src/public-feed.test.ts:101:		const unknown = await request('/rooms/carousel/unknownslug')
+server/apps/rooms/src/public-feed.test.ts:104:		for (const path of ['/featuredrooms/current', '/rooms/favoritedby/me', '/rooms?id=1']) {
+server/apps/rooms/src/public-feed.test.ts:109:		const deep = await request('/rooms/hot?skip=999999')
+server/apps/rooms/src/public-feed.test.ts:117:			Array.from({ length: 10 }, () => request('/rooms/carousel/foryou'))
+server/apps/rooms/src/public-feed.test.ts:123:			Array.from({ length: 5 }, () => request('/rooms/carousel/staffpicks'))
+server/apps/rooms/src/public-feed.test.ts:133:		const before = JSON.stringify(rooms)
+server/apps/rooms/src/public-feed.test.ts:134:		expect(JSON.stringify(rooms.map(compactRoom)).length).toBeLessThan(before.length * 0.6)
+server/apps/rooms/src/public-feed.test.ts:135:		expect(JSON.stringify(rooms)).toBe(before)
+server/apps/rooms/src/context.ts:14:	// Shared `recflare` D1. Owns the rooms tables (JSON blob + generated columns,
+server/apps/rooms/src/context.ts:15:	// see rooms-db.ts) and migrates the shared `presence` table, which is read here
+server/apps/rooms/src/context.ts:26:	// How many rooms one account may create (optional). Unset falls back to
+server/apps/rooms/src/context.ts:27:	// DEFAULT_MAX_ROOMS_PER_ACCOUNT in rooms.app.ts; 0 lifts the cap. Typed
+server/apps/rooms/src/openapi.ts:7: * OpenAPI schemas for the rooms worker.
+server/apps/rooms/src/openapi.ts:123:		intQuery('skip', 'How many rooms to skip (default 0)'),
+server/apps/rooms/src/openapi.ts:124:		intQuery('take', `How many rooms to return (default ${defaultTake})`),
+server/apps/rooms/src/openapi.ts:132:	service: z.literal('rooms'),
+server/apps/rooms/src/openapi.ts:187: * Also what `GET …/subrooms/{subRoomId}/saves/{saveId}` answers — one save fetched by id
+server/apps/rooms/src/openapi.ts:240: * A subroom — a room's individual scene. Subrooms are their own table with a globally
+server/apps/rooms/src/openapi.ts:244: * `CreatorAccountId` starts null on the seeded rooms and is filled in on the first save —
+server/apps/rooms/src/openapi.ts:332:	CloningAllowed: z.boolean().describe('False blocks `POST /rooms/{roomId}/clone`'),
+server/apps/rooms/src/openapi.ts:367: * `GET /rooms/autocomplete_search` — the search box's suggestions: a bare array of plain
+server/apps/rooms/src/openapi.ts:368: * STRINGS, not rooms and not an envelope. Each is a query the player can submit as-is; a
+server/apps/rooms/src/openapi.ts:376: * `GET /rooms/{roomId}/experience` — whether players earn XP in a room and how much of it
+server/apps/rooms/src/openapi.ts:390: * envelope around one. The caller follows it with `GET /rooms/{roomId}` when it wants the
+server/apps/rooms/src/openapi.ts:416: * `GET /Room_server/rooms/{roomId}/bans/{playerId}/isBanned` — the ban check's envelope.
+server/apps/rooms/src/openapi.ts:430: * `GET /rooms/{roomId}/bans/{playerId}/isBanned` — the same check, in the shape the client
+server/apps/rooms/src/openapi.ts:447: * One ban in `GET /rooms/{roomId}/bans/history`. Seven keys, in the client's order — derived
+server/apps/rooms/src/openapi.ts:465:/** `GET /rooms/{roomId}/bans/history` — the PascalCase envelope, `error_id` lowercase. */
+server/apps/rooms/src/openapi.ts:497:// ---- Featured rooms --------------------------------------------------------
+server/apps/rooms/src/openapi.ts:509:/** A time-boxed group of featured rooms. There's one, and it's always active. */
+server/apps/rooms/src/openapi.ts:549: * What `POST /rooms/{roomId}/subrooms/{subRoomId}/data` answers: `value` carries BOTH the
+server/apps/rooms/src/openapi.ts:570:/** `POST /rooms/{roomId}/clone` — also accepted as a `?name=` query param. */
+server/apps/rooms/src/openapi.ts:575:/** `PUT /rooms/{roomId}/description`. */
+server/apps/rooms/src/openapi.ts:580:/** `PUT /rooms/{roomId}/name`. */
+server/apps/rooms/src/openapi.ts:586: * `PUT /rooms/{roomId}/tags` — one route, two bodies, told apart by their FIELDS.
+server/apps/rooms/src/openapi.ts:614:/** `PUT /rooms/{roomId}/image`. */
+server/apps/rooms/src/openapi.ts:619:/** `PUT /rooms/{roomId}/roles/{accountId}` — a grant, or the invited player's answer. */
+server/apps/rooms/src/openapi.ts:630:/** `PUT /rooms/{roomId}/creator` — the account taking the room over. */
+server/apps/rooms/src/openapi.ts:635:/** `PUT /rooms/{roomId}/roles/{accountId}/invite`. */
+server/apps/rooms/src/openapi.ts:640:/** `POST /rooms/{roomId}/bans` — the player to ban from the room. */
+server/apps/rooms/src/openapi.ts:659:/** A stored room ban — what `POST /rooms/{roomId}/bans` answers in `value`. */
+server/apps/rooms/src/openapi.ts:671: * One entry of `GET /rooms/{roomId}/bans` — the client's ban-list shape. camelCase and
+server/apps/rooms/src/openapi.ts:681:/** `DELETE /rooms/{roomId}/bans/bulk` — the players whose bans to lift. */
+server/apps/rooms/src/openapi.ts:705:/** `POST /rooms/{roomId}/leaderboards/{leaderboardId}` — configure one leaderboard slot. */
+server/apps/rooms/src/openapi.ts:727:/** `PUT /rooms/{roomId}/warning`. */
+server/apps/rooms/src/openapi.ts:733:/** `PUT /rooms/{roomId}/cloning`. */
+server/apps/rooms/src/openapi.ts:739: * `POST /rooms/bulk` form body — the room ids to look up, as a REPEATED `id` field
+server/apps/rooms/src/openapi.ts:748:		.describe('`True` drops rooms that are not publicly visible. Default `False`'),
+server/apps/rooms/src/openapi.ts:752: * `PUT /rooms/{roomId}/restrictions` — the room's platform/movement support flags. Only
+server/apps/rooms/src/openapi.ts:765:/** `PUT /rooms/{roomId}/loadscreen` — the posted screen replaces the whole list. */
+
+exit 0
+
+$ grep -RInE "https://[a-z0-9.-]+(flux|workers.dev|rec\.net)[a-z0-9./_-]*" launcher server .github/workflows client --include=*.ts --include=*.tsx --include=*.js --include=*.json --include=*.yml --include=*.toml --include=*.md 2>/dev/null | grep -v node_modules | head -200
+/research/RecNet API.postman_collection.json:7993:                  "raw": "https://api.rec.net/api/inventions/v1/details?inventionId=3452252",
+server/research/RecNet API.postman_collection.json:8082:              "raw": "https://api.rec.net/api/inventions/v1?inventionId=",
+server/research/RecNet API.postman_collection.json:8109:                  "raw": "https://api.rec.net/api/inventions/v1?inventionId=3452252",
+server/research/RecNet API.postman_collection.json:8203:              "raw": "https://chat.rec.net/thread?mode=1&maxCount=1",
+server/research/RecNet API.postman_collection.json:8232:                  "raw": "https://chat.rec.net/thread?maxCount=16&mode=0",
+server/research/RecNet API.postman_collection.json:8306:              "raw": "https://chat.rec.net/thread/:id/message?MessageCount=16&Mode=0",
+server/research/RecNet API.postman_collection.json:8343:                  "raw": "https://chat.rec.net/thread/:id/message?MessageCount=16&Mode=0",
+server/research/RecNet API.postman_collection.json:8450:              "raw": "https://chat.rec.net/thread",
+server/research/RecNet API.postman_collection.json:8484:                  "raw": "https://chat.rec.net/thread",
+server/research/RecNet API.postman_collection.json:8587:                  "raw": "https://api.rec.net/api/stats/overview",
+server/research/RecNet API.postman_collection.json:8608:                      "raw": "https://api.rec.net/api/stats/overview",
+server/research/RecNet API.postman_collection.json:8690:                  "raw": "https://api.rec.net/api/creatorCompensation/v1/requirements",
+server/research/RecNet API.postman_collection.json:8712:                      "raw": "https://api.rec.net/api/creatorCompensation/v1/requirements",
+server/research/RecNet API.postman_collection.json:8795:                  "raw": "https://api.rec.net/api/creatorCompensation/v1/earnedTokenBalance",
+server/research/RecNet API.postman_collection.json:8817:                      "raw": "https://api.rec.net/api/creatorCompensation/v1/earnedTokenBalance",
+server/research/RecNet API.postman_collection.json:8900:                  "raw": "https://api.rec.net/api/creatorCompensation/v1/bonusPeriod",
+server/research/RecNet API.postman_collection.json:8922:                      "raw": "https://api.rec.net/api/creatorCompensation/v1/bonusPeriod",
+server/research/RecNet API.postman_collection.json:9005:                  "raw": "https://link.rec.net/actionlink/newPlayerFriendCodeConsumptionCount",
+server/research/RecNet API.postman_collection.json:9025:                      "raw": "https://link.rec.net/actionlink/newPlayerFriendCodeConsumptionCount",
+server/research/RecNet API.postman_collection.json:9103:                  "raw": "https://api.rec.net/api/stats/creatorstats",
+server/research/RecNet API.postman_collection.json:9124:                      "raw": "https://api.rec.net/api/stats/creatorstats",
+server/research/RecNet API.postman_collection.json:9206:                  "raw": "https://api.rec.net/api/stats/creatorstatsDaily?roomId=&numberOfDays=",
+server/research/RecNet API.postman_collection.json:9237:                      "raw": "https://api.rec.net/api/stats/creatorstatsDaily?roomId=23570830&numberOfDays=30",
+server/research/RecNet API.postman_collection.json:9329:                  "raw": "https://api.rec.net/api/stats/roomkeys",
+server/research/RecNet API.postman_collection.json:9350:                      "raw": "https://api.rec.net/api/stats/roomkeys",
+server/research/RecNet API.postman_collection.json:9440:                  "raw": "https://api.rec.net/api/stats/roomConsumables",
+server/research/RecNet API.postman_collection.json:9461:                      "raw": "https://api.rec.net/api/stats/roomConsumables",
+server/research/RecNet API.postman_collection.json:9543:                  "raw": "https://api.rec.net/api/stats/currencyPurchaseOffers",
+server/research/RecNet API.postman_collection.json:9565:                  "raw": "https://api.rec.net/api/stats/inventions",
+server/research/RecNet API.postman_collection.json:9586:                      "raw": "https://api.rec.net/api/stats/inventions",
+server/research/RecNet API.postman_collection.json:9705:              "raw": "https://rooms.rec.net/playlists/:playlistId",
+server/research/RecNet API.postman_collection.json:9731:                  "raw": "https://rooms.rec.net/playlists/:playlistId",
+server/research/RecNet API.postman_collection.json:9801:      "description": "This section contains all the endpoints that can be used to retrieve playlist information. More information on playlist and playlists information is given below.\n\n## Playlist Properties\n\n| Property | Type | Description |\n| --- | --- | --- |\n| Playlist ID | Int | Each playlist has a unique ID associated with it. Playlist IDs are sequential which means that every time a new playlist is created, it's ID will be +1 of the previous playlist created. Playlist IDs start at 17859340 with the \"FeaturedRooms\" playlist, and the playlist's id corresponds to the order they are in game. |\n| Playlist Name | String | This is the unique name of the playlist. |\n| Playlist Description | String | This is the description of the playlist. |\n| Image Name | String | This is the file name of the room thumbnail, and it can be used to get a link to the image itself from this endpoint, `https://img.rec.net/:imageName`. |\n| Custom Warning | String | This is the warning on the playlist. If no warning was set, then this property will be null. |\n| Creator Account ID | Int | This is the internal account ID of the player who made the playlist. For more information regarding account information look at the [Accounts](https://colinxyz.postman.co/workspace/My-Workspace~4352b2cf-e1b4-4aeb-856c-0fee7f62c96b/documentation/13848200-ed8c30d7-95b7-4749-961a-7fab1ec0f78f?entity=folder-72845adf-0224-43a6-abda-7bff6fde3d03) section. |\n| Accessibility | Int | This property defines who is able to access the playlist. If this is equal to 1, then it's accessibility is set to public, and everyone can access it. If this is equal to 0, then it's accessibility is set to private, and only the room owner and co-owners will be able to access it. |\n| Created At | String | This is the time the playlist was created. |\n| Stats | Object | This is the playlist statistics. It has four properties which gives information on how people have interacted in that room. `VisitCount` and `VisitorCount` are different because `VisitCount` is the total number of times a room has been visited whereas `VisitorCount` is the number of unique players who visited a playlist. |\n\n## Include Parameter\n\nThe `include` parameter takes an integer as an input, and returns different information based on it's value. Each value and it's corresponding information is listed below.\n\n| Value | Description |\n| --- | --- |\n| 1 | This returns an object array of room information for rooms that are in the playlist. For more information on rooms please refer to the [Rooms](https://documenter.getpostman.com/view/13848200/TVt184DN#531b844c-5b15-4185-9bf7-d191a3cd3247) section. |\n| 2 | This returns an object array of room information for rooms that are in the playlist along with subroom information for each room. For more information on rooms please refer to the [Rooms](https://documenter.getpostman.com/view/13848200/TVt184DN#531b844c-5b15-4185-9bf7-d191a3cd3247) section. |\n| 4 | This returns an object array of information on the playlist's tags. Each tag has a type, and any thing with a type of 0 are tags that were set by a player. Currently none of the playlist have tags on them. |\n| 64 | This returns the score of a playlist. Currently all playlist except the featured playlist have a score of 0. |\n\nThese values can be added to get more information at once.",
+server/research/RecNet API.postman_collection.json:9835:              "raw": "https://clubs.rec.net/subscription/top/creators",
+server/research/RecNet API.postman_collection.json:9856:                  "raw": "https://clubs.rec.net/subscription/top/creators",
+server/research/RecNet API.postman_collection.json:9930:              "raw": "https://clubs.rec.net/subscription/top/creators/count",
+server/research/RecNet API.postman_collection.json:9952:                  "raw": "https://clubs.rec.net/subscription/top/creators/count",
+server/research/RecNet API.postman_collection.json:10067:              "raw": "https://match.rec.net/player",
+server/research/RecNet API.postman_collection.json:10096:                  "raw": "https://match.rec.net/player",
+server/research/RecNet API.postman_collection.json:10164:              "raw": "https://api.rec.net/api/influencerpartnerprogram/influencer?accountId=",
+server/research/RecNet API.postman_collection.json:10191:                  "raw": "https://api.rec.net/api/influencerpartnerprogram/influencer?accountId=70145671",
+server/research/RecNet API.postman_collection.json:10287:              "raw": "https://api.rec.net/api/influencerpartnerprogram/isinfluencer?accountId=",
+server/research/RecNet API.postman_collection.json:10314:                  "raw": "https://api.rec.net/api/influencerpartnerprogram/isinfluencer?accountId=10441985",
+server/research/RecNet API.postman_collection.json:10422:              "raw": "https://rooms.rec.net/showcase",
+server/research/RecNet API.postman_collection.json:10451:                  "raw": "https://rooms.rec.net/showcase",
+server/research/RecNet API.postman_collection.json:10554:              "raw": "https://link.rec.net/actionlink",
+server/research/RecNet API.postman_collection.json:10599:                  "raw": "https://link.rec.net/actionlink",
+server/research/RecNet API.postman_collection.json:10681:              "raw": "https://api.rec.net/api/messages/v3/get?skip=0&take=100&forWebsite=true",
+server/research/RecNet API.postman_collection.json:10717:                  "raw": "https://api.rec.net/api/messages/v3/get?skip=0&take=100&forWebsite=true",
+server/research/RecNet API.postman_collection.json:10824:              "raw": "https://api.rec.net/api/itemWishlists/v1/wishlist/me",
+server/research/RecNet API.postman_collection.json:10847:                  "raw": "https://api.rec.net/api/itemWishlists/v1/wishlist/me",
+server/research/RecNet API.postman_collection.json:10946:              "raw": "https://api.rec.net/api/relationships/v1/mute",
+server/research/RecNet API.postman_collection.json:10979:              "raw": "https://api.rec.net/api/roomcurrencies/v1/currencies?roomId=",
+server/research/RecNet API.postman_collection.json:11047:              "raw": "https://api.rec.net/api/avatar/v3/gifts/generate",
+server/research/openapi-specification.json:1049:        "description": "| **Value** | **Description** |\n| --- | --- |\n| id | Requester's personal \"club id\" - found from [https://clubs.rec.net/subscription/details/](https://clubs.rec.net/subscription/details/10441985)ID  <br> |\n| title | Intended announcement title |\n| body | Intended announcement description |\n| meta | {\"Type\":1,\"JsonData\":\"{\\\\\"RoomId\\\\\":**_____**}\"} |\n| imageName | image name (eg. \"c3dfd748c00d4fa5bd7bf530d5cc066c.jpg\") |\n\n## Meta Properties\n\n| **Property** | **Values** |\n| --- | --- |\n| Type | 0 = \"Default Announcement\", 1 = Room Accouncement, 3 = Event |\n| Json Data | \"Room ID\", \"PlayerEventId\" |",
+server/apps/match/src/tachyon-relay.ts:233:export const DEFAULT_RELAY_SPACE_URL = 'https://riponoob-fluxrec-relay.hf.space'
+server/apps/ai/src/ai.app.ts:837:	const webrtcUrl = c.env.ROOMIE_WEBRTC_URL === '' ? '' : c.env.ROOMIE_WEBRTC_URL || 'https://riponoob-fluxrec-relay.hf.space'
+server/apps/accounts/src/accounts.app.ts:268:					imageUrl: d.ImageName ? `https://img.ripo-ripoteam.workers.dev/${d.ImageName}` : null,
+server/apps/accounts/src/accounts.app.ts:1829:						imageUrl: d.ImageName ? `https://img.ripo-ripoteam.workers.dev/${d.ImageName}` : null,
+server/apps/accounts/src/accounts.app.ts:2029:						? `https://img.ripo-ripoteam.workers.dev/${d.ImageName}`
+
+exit 0
+
+$ ls .github/workflows | grep -iE "duo|launcher|client|release|publish|watch"; grep -RInE "duo|patch-2026" .github/workflows launcher --include=*.yml --include=*.json --include=*.ts --include=*.js 2>/dev/null | head -150
+agent-phone-publish3.yml
+agent-watch-deploy.yml
+build-mobile-launchers.yml
+game-duo-2026.yml
+game-duo-test.yml
+launcher-ui-screenshots.yml
+publish-android203.yml
+.github/workflows/hf-token-check.yml:9:    branches: [feat/rec-center-duo-relay-fallback]
+.github/workflows/apply-fluxrec-winter-logo.yml:51:      # the cache, fetch the same pinned client archive game-duo-2026.yml
+.github/workflows/build-recflare-installer.yml:33:      - "game/patch-2026/**"
+.github/workflows/build-recflare-installer.yml:39:      - "game/patch-2026/**"
+.github/workflows/build-recflare-installer.yml:56:        working-directory: game/patch-2026
+.github/workflows/build-recflare-installer.yml:142:            game/patch-2026/x64/Release/2026patch.dll
+.github/workflows/build-recflare-installer.yml:143:            game/patch-2026/x64/Release/Injector.exe
+.github/workflows/bump-patch-2026.yml:1:# Moves the `game/patch-2026` submodule gitlink to the commit named in
+.github/workflows/bump-patch-2026.yml:2:# `.github/patch-2026-target.txt`.
+.github/workflows/bump-patch-2026.yml:5:name: Bump patch-2026 submodule
+.github/workflows/bump-patch-2026.yml:11:      - ".github/patch-2026-target.txt"
+.github/workflows/bump-patch-2026.yml:29:          SHA="$(grep -m1 -E '^[0-9a-fA-F]{40}$' .github/patch-2026-target.txt | tr -d '\r\n')"
+.github/workflows/bump-patch-2026.yml:32:          cd game/patch-2026
+.github/workflows/bump-patch-2026.yml:36:          git add game/patch-2026
+.github/workflows/bump-patch-2026.yml:43:          git commit -m "patch-2026 -> $SHA"
+.github/workflows/tachyon-live-probe.yml:4:    branches: [ci/duo-2026]
+.github/workflows/game-duo-2026.yml:1:name: Game duo test 2026 (two players, same public session)
+.github/workflows/game-duo-2026.yml:12:# UI scripts live in .github/duo-2026/*.txt so iterating on click
+.github/workflows/game-duo-2026.yml:13:# coordinates is a commit to the ci/duo-2026 branch (push triggers this
+.github/workflows/game-duo-2026.yml:17:    branches: [ci/duo-2026, feat/rec-center-duo-relay-fallback]
+.github/workflows/game-duo-2026.yml:19:      - '.github/workflows/game-duo-2026.yml'
+.github/workflows/game-duo-2026.yml:20:      - '.github/duo-2026/**'
+.github/workflows/game-duo-2026.yml:45:  group: game-duo-2026
+.github/workflows/game-duo-2026.yml:163:          $cfg = Get-Content .github\duo-2026\config.env -ErrorAction SilentlyContinue
+.github/workflows/game-duo-2026.yml:226:          if (-not $p.HasExited) { & "$env:GITHUB_WORKSPACE\.github\duo-2026\runscript.ps1" -ProcId 0 -Script "shot:install_timeout"; $p.Kill(); throw "install timed out" }
+.github/workflows/game-duo-2026.yml:265:              & "$env:GITHUB_WORKSPACE\.github\duo-2026\runscript.ps1" -ProcId 0 -Script "shot:launching_$n"
+.github/workflows/game-duo-2026.yml:280:          $f = ".github\duo-2026\p$env:PLAYER.txt"
+.github/workflows/game-duo-2026.yml:281:          if (-not (Test-Path $f)) { $f = ".github\duo-2026\login.txt" }
+.github/workflows/game-duo-2026.yml:283:          & .github\duo-2026\runscript.ps1 -ProcId $procId -Script (Get-Content $f -Raw)
+.github/workflows/game-duo-2026.yml:287:      # try), the job polls p<N>.txt on the ci/duo-ctl branch (NOT a trigger branch, so pushing
+.github/workflows/game-duo-2026.yml:290:      # is force-pushed to ci/duo-2026-out-p<N>. The shard API is polled throughout (rendezvous).
+.github/workflows/game-duo-2026.yml:301:          $ctlUrl = "https://api.github.com/repos/${{ github.repository }}/contents/p$env:PLAYER.txt?ref=ci/duo-ctl"
+.github/workflows/game-duo-2026.yml:302:          $hdr = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github.raw'; 'User-Agent' = 'duo-ctl' }
+.github/workflows/game-duo-2026.yml:310:          & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:ctl_ready" | Out-Null
+.github/workflows/game-duo-2026.yml:311:          & .github\duo-2026\collect.ps1; & .github\duo-2026\publish.ps1
+.github/workflows/game-duo-2026.yml:325:            if ($together -eq 2) { & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:together_$i" | Out-Null; & .github\duo-2026\collect.ps1; & .github\duo-2026\publish.ps1 }
+.github/workflows/game-duo-2026.yml:331:              & .github\duo-2026\runscript.ps1 -ProcId $procId -Script $cmd -ShotDir "$env:OUT\shots\ctl_$n" *>&1 | Tee-Object -FilePath "$env:OUT\ctl_$n.txt" | Write-Host
+.github/workflows/game-duo-2026.yml:333:              & .github\duo-2026\collect.ps1; & .github\duo-2026\publish.ps1
+.github/workflows/game-duo-2026.yml:336:              & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "hold:A,0.2; hold:D,0.2" | Out-Null
+.github/workflows/game-duo-2026.yml:338:            if (-not $row.alive) { Write-Host "::warning::game process gone"; & .github\duo-2026\collect.ps1; & .github\duo-2026\publish.ps1; break }
+.github/workflows/game-duo-2026.yml:355:          if ($procId) { & .github\duo-2026\runscript.ps1 -ProcId $procId -Script "shot:final" | Out-Null }
+.github/workflows/game-duo-2026.yml:356:          & .github\duo-2026\collect.ps1 -Summary
+.github/workflows/game-duo-2026.yml:362:          name: duo2026-p${{ matrix.player }}
+.github/workflows/game-duo-2026.yml:371:        run: '& .github\duo-2026\publish.ps1'
+.github/workflows/game-duo-test.yml:1:name: Game duo test (two-player multiplayer)
+.github/workflows/game-duo-test.yml:44:        default: 'duo'
+.github/workflows/game-duo-test.yml:344:          name: duo-shots-${{ inputs.tag }}
+
+exit 0
+
+$ for d in client/patch-2026 patch-2026 game/patch-2026; do if [ -d "$d" ]; then echo FOUND $d; git -C "$d" status --short; git -C "$d" log --oneline -3; git -C "$d" apply --check "$PWD/agent-incoming/watch-lane-2026-12-26/patch-2026-watch-lane-b.patch" && echo PATCH_APPLIES; ls "$d" | head -50; fi; done
+FOUND game/patch-2026
+4893c38 v1.1.91: Watch read cache for profiles, people search, social reads (accounts)
+3af009d v1.1.91: Watch read cache (rooms/lists feeds, 30s local replay)
+5b83e2c v91 Watch read cache: local 30s replay for rooms/lists feeds
+2026Patch
+2026patch.ini
+AGENTS.md
+CLAUDE.md
+DEV_RESULTS.txt
+Injector
+LICENSE
+README.md
+RecRoomScreen.bat
+RecRoomVR.bat
+TRIGGER_THEME_FIX
+build.cmd
+build.ps1
+ci
+format.ps1
+themes-anchors.txt
+themes-v6-report.txt
+themes-v7-report.txt
+themes-v8-report.txt
+error: No valid patches in input (allow with "--allow-empty")
+
+exit 0
+
+$ cat launcher/package.json 2>/dev/null | head -100; ls -R launcher | head -120
+{"devDependencies":{"@tauri-apps/cli":"^2"},"name":"rrflux-launcher","private":true,"scripts":{"tauri":"tauri"},"version":"0.1.0"}launcher:
+design.md
+package.json
+setup.nsi
+src
+src-tauri
+
+launcher/src:
+index.html
+main.js
+
+launcher/src-tauri:
+Cargo.toml
+build.rs
+icons
+nsis
+src
+tauri.conf.json
+
+launcher/src-tauri/icons:
+icon.ico
+
+launcher/src-tauri/nsis:
+header.bmp
+hooks.nsi
+license.txt
+sidebar.bmp
+
+launcher/src-tauri/src:
+main.rs
+translator.rs
+
+exit 0
