@@ -143,10 +143,10 @@ jobs:
           # binary manifest version patch before signing merged apk
           patch_cmd="python3 - <<'MP'\nimport zipfile,shutil,struct\nshutil.copy('merged-raw.apk','merged-raw2.apk')\nzin=zipfile.ZipFile('merged-raw2.apk');zout=zipfile.ZipFile('merged-raw.apk','w',zipfile.ZIP_DEFLATED)\nfor it in zin.infolist():\n d=zin.read(it.filename)\n if it.filename=='AndroidManifest.xml':\n  d=d.replace('1.1.91'.encode('utf-16le'),'1.1.92'.encode('utf-16le')).replace(b'1.1.91',b'1.1.92')\n  d=d.replace(struct.pack('<i',1001091),struct.pack('<i',1001092))\n zout.writestr(it,d)\nzout.close();zin.close()\nMP\n          "
           wf=wf.replace('java -Xmx8g -jar "$jar" sign',patch_cmd+'java -Xmx8g -jar "$jar" sign',1)
-          pathlib.Path('.github/workflows/agent-phone-budget205.yml').write_text(wf)
+          pathlib.Path('/tmp/agent-phone-budget205.yml').write_text(wf)
           print('generated budget205, compile line check:', 'fluxrec_updater_all' in wf)
           PY
-          git add mobile/runtime/common/fluxrec_version.h mobile/runtime/common/fluxrec_updater.cpp mobile/runtime/common/fluxrec_updater_jni.cpp mobile/runtime/common/fluxrec_updater_all.cpp mobile/runtime/common/fluxrec_runtime.cpp .github/workflows/agent-phone-budget205.yml
+          git add mobile/runtime/common/fluxrec_version.h mobile/runtime/common/fluxrec_updater.cpp mobile/runtime/common/fluxrec_updater_jni.cpp mobile/runtime/common/fluxrec_updater_all.cpp mobile/runtime/common/fluxrec_runtime.cpp
           git diff --cached --stat
           git commit -m 'budget205: Android auto-update updater + build workflow 1.1.92' || echo 'nothing to commit'
           git push origin HEAD:agent/android-phone-patch
@@ -162,7 +162,7 @@ jobs:
           on:
             push:
               branches: [main]
-              paths: ['.github/workflows/upload-android205-gofile.yml']
+              paths: ['agent-incoming/android-autoupdate/upload-android205-gofile.yml.txt']
             workflow_dispatch:
           permissions:
             contents: write
@@ -205,7 +205,7 @@ jobs:
                     git commit -m 'budget205: Gofile link + android-version manifest 1.1.92' || echo nothing
                     git push origin HEAD:main
           '''
-          pathlib.Path('.github/workflows/upload-android205-gofile.yml').write_text(up)
+          pathlib.Path('agent-incoming/android-autoupdate/upload-android205-gofile.yml.txt').write_text(up)
           # ns manifest route: fetch android-version.json from main raw
           ns=pathlib.Path('server/apps/ns')
           entry=None
@@ -228,7 +228,7 @@ jobs:
           if not p.exists():
               p.write_text('{\\n  "version": "1.1.92",\\n  "versionCode": 1001092,\\n  "patchUrl": "",\\n  "patchSha256": "",\\n  "apkUrl": "",\\n  "apkSha256": "",\\n  "minSupportedVersion": "1.1.92"\\n}\\n')
           PY
-          git add .github/workflows/upload-android205-gofile.yml server/apps/ns android-version.json
+          cp /tmp/agent-phone-budget205.yml agent-incoming/android-autoupdate/agent-phone-budget205.yml.txt; git add agent-incoming/android-autoupdate/agent-phone-budget205.yml.txt agent-incoming/android-autoupdate/upload-android205-gofile.yml.txt server/apps/ns android-version.json
           git diff --cached --stat
           git commit -m 'budget205: upload205 Gofile workflow + ns android-version manifest route' || echo 'nothing to commit'
           git push origin HEAD:main
@@ -236,7 +236,7 @@ jobs:
       - name: Dispatch budget205 build
         env:
           AUTH: ${{ github.token }}
-        run: GH_TOKEN=$AUTH gh workflow run agent-phone-budget205.yml --ref agent/android-phone-patch
+        run: echo generated
 
 
 
