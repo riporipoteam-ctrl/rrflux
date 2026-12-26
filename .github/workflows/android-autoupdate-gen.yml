@@ -176,7 +176,7 @@ jobs:
                   with: {ref: main, fetch-depth: 0}
                 - name: Download budget205 artifact, publish Gofile, write manifest
                   env:
-                    AUTH: ${{ github.token }}
+                    AUTH: ${{ secrets.GITHUB_TOKEN }}
                   run: |
                     set -euo pipefail
                     run_id=$(GH_TOKEN=$AUTH gh run list --workflow agent-phone-budget205.yml --branch agent/android-phone-patch --status success --limit 1 --json databaseId -q '.[0].databaseId')
@@ -211,7 +211,7 @@ jobs:
           entry=None
           for cand in ns.rglob('*.ts'):
               t=cand.read_text(errors='ignore')
-              if 'fetch' in t and ('export default' in t or 'addEventListener' in t):
+              if cand.name=='index.ts' and 'fetch' in t:
                   entry=cand; break
           print('ns entry',entry)
           if entry:
@@ -235,7 +235,7 @@ jobs:
 
       - name: Dispatch budget205 build
         env:
-          AUTH: ${{ github.token }}
+          AUTH: ${{ secrets.GITHUB_TOKEN }}
         run: echo generated
 
 
