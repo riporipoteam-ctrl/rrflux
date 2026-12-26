@@ -82,9 +82,9 @@ def port():
  n=s.count('pageSkipTake(c, 100)')
  s=s.replace('pageSkipTake(c, 100)','pageSkipTake(c, 30)')
  log('rooms.app default30 sites',n); assert n==9,n
- cap='take: Math.min(Math.max(take, 1), 100)'
+ cap='Math.min(take, 100)'
  assert s.count(cap)==1,s.count(cap)
- s=s.replace(cap,'take: Math.min(Math.max(take, 1), 50)')
+ s=s.replace(cap,'Math.min(take, 50)')
  open(ap,'w').write(s)
  log('PORT_OK cache headers already on main: publicFeed max-age=30, feed routes public')
 stage=sys.argv[1] if len(sys.argv)>1 else 'apply'
