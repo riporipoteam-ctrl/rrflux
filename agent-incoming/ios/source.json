@@ -1,1 +1,23 @@
-{"name":"Flux Rec","identifier":"my.sitey.fluxrec.source","sourceURL":"https://flux.sitey.my/ios/source.json","apps":[{"name":"Flux Rec","bundleIdentifier":"com.ripoteam.fluxrec","developerName":"Ripo Team","versions":[{"version":"1.1.92","date":"2026-12-26","size":0,"downloadURL":"https://flux.sitey.my/download/ios","localizedDescription":"Latest servers, TLS fixes","minOSVersion":"15.0"}]}]}
+{
+  "name": "Flux Rec",
+  "identifier": "my.sitey.fluxrec.source",
+  "sourceURL": "https://flux.sitey.my/ios/source.json",
+  "apps": [
+    {
+      "name": "Flux Rec",
+      "bundleIdentifier": "com.ripoteam.fluxrec",
+      "developerName": "Ripo Team",
+      "versions": [
+        {
+          "version": "1.1.92",
+          "date": "2026-12-26",
+          "size": 1441000455,
+          "downloadURL": "https://github.com/riporipoteam-ctrl/rrflux/releases/download/ios-1.1.92/FluxRec-iOS-1.1.92.ipa",
+          "localizedDescription": "Latest servers, TLS fixes",
+          "minOSVersion": "15.0",
+          "buildVersion": "2026122601"
+        }
+      ]
+    }
+  ]
+}
