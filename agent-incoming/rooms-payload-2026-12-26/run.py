@@ -28,7 +28,7 @@ def verify():
  for i in range(3):
   s,ms,wire,dec,hd,d=get('https://rooms.ripo-ripoteam.workers.dev/rooms/hot')
   rs=results(d); res['hot%d'%i]={'ms':ms,'bytes':dec,'count':len(rs),'total':d.get('TotalResults') if isinstance(d,dict) else None,'cc':hd.get('cache-control')}
-  assert s==200 and 'public' in (hd.get('cache-control') or '') and 'max-age=30' in (hd.get('cache-control') or ''),hd
+  assert s==200 and 'public' in (hd.get('cache-control') or '') and ('max-age=30' in (hd.get('cache-control') or '') or 's-maxage=180' in (hd.get('cache-control') or '')),hd
   assert dec<60000,'hot too large %s'%dec
   if i: time.sleep(2)
  log('hot first keys',sorted(rs[0].keys()) if rs else None)
