@@ -1,0 +1,262 @@
+diff --git a/server/apps/rooms/src/rooms.app.ts b/server/apps/rooms/src/rooms.app.ts
+index fb06920..91eca91 100644
+--- a/server/apps/rooms/src/rooms.app.ts
++++ b/server/apps/rooms/src/rooms.app.ts
+@@ -950,6 +950,18 @@ const DEFAULT_SUGGESTION_COUNT = 10
+ const ROOM_XP_ENABLED = true
+ const ROOM_XP_DAILY_LIMIT = 10000
+ 
++// Discovery feeds are public + identical for every caller: edge-cache them and
++// clamp page size to what a Watch row can render (default 30, max 50). The
++// client pages with skip/take for more; an unbounded take shipped the whole
++// catalog identity-encoded on every Watch open.
++const FEED_CACHE = 'public, max-age=30, s-maxage=60, stale-while-revalidate=120'
++function feedPage(c: { req: { query: (k: string) => string | undefined } }) {
++	const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
++	const raw = Number.parseInt(c.req.query('take') ?? '30', 10)
++	const take = Math.min(50, Math.max(1, Number.isNaN(raw) ? 30 : raw))
++	return { skip, take }
++}
++
+ const app = new Hono<App>()
+ 	.use(
+ 		'*',
+@@ -1051,8 +1063,8 @@ const app = new Hono<App>()
+ 		}),
+ 		async (c) => {
+ 			const query = c.req.query('query') ?? ''
+-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
+-			const take = Number.parseInt(c.req.query('take') ?? '30', 10) || 30
++			const { skip, take } = feedPage(c)
++			c.header('Cache-Control', FEED_CACHE)
+ 			return c.json(await searchRooms(c.env.DB, query, skip, take))
+ 		}
+ 	)
+@@ -1134,11 +1146,10 @@ const app = new Hono<App>()
+ 		}),
+ 		async (c) => {
+ 			const tag = c.req.query('tag') ?? ''
+-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
+-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
++			const { skip, take } = feedPage(c)
+ 			// Public feed, identical for everyone: let the edge absorb repeat
+ 			// watch opens instead of re-ranking 45 rooms per player per open.
+-			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
++			c.header('Cache-Control', FEED_CACHE)
+ 			return c.json(await getHotRooms(c.env.DB, tag, skip, take))
+ 		}
+ 	)
+@@ -1188,8 +1199,8 @@ const app = new Hono<App>()
+ 			responses: { 200: json(PagedRooms, 'The carousel page') },
+ 		}),
+ 		async (c) => {
+-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
+-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
++			const { skip, take } = feedPage(c)
++			c.header('Cache-Control', FEED_CACHE)
+ 			return c.json(await getTrendingRooms(c.env.DB, skip, take))
+ 		}
+ 	)
+@@ -1221,8 +1232,7 @@ const app = new Hono<App>()
+ 		}),
+ 		async (c) => {
+ 			const slug = c.req.param('slug').toLowerCase()
+-			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
+-			const take = Math.max(0, Number.parseInt(c.req.query('take') ?? '100', 10) || 100)
++			const { skip, take } = feedPage(c)
+ 			const categoryTags: Record<string, string> = {
+ 				battle_algoendpoint: 'battle',
+ 				casual_algoendpoint: 'casual',
+@@ -1233,6 +1243,7 @@ const app = new Hono<App>()
+ 				roleplay_algoendpoint: 'roleplay',
+ 			}
+ 
++			c.header('Cache-Control', FEED_CACHE)
+ 			if (slug === 'rising') return c.json(await getTrendingRooms(c.env.DB, skip, take))
+ 			if (slug === 'recentlyupdated') {
+ 				return c.json(await getRecentlyUpdatedRooms(c.env.DB, skip, take))
+@@ -1270,8 +1281,8 @@ const app = new Hono<App>()
+ 			responses: { 200: json(RoomDto.array(), 'The template rooms') },
+ 		}),
+ 		async (c) => {
+-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
+-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
++			const { skip, take } = feedPage(c)
++			c.header('Cache-Control', FEED_CACHE)
+ 			return c.json(await getBaseRooms(c.env.DB, skip, take))
+ 		}
+ 	)
+@@ -1298,8 +1309,8 @@ const app = new Hono<App>()
+ 			responses: { 200: json(RoomDto.array(), 'The recommended rooms') },
+ 		}),
+ 		async (c) => {
+-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
+-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
++			const { skip, take } = feedPage(c)
++			c.header('Cache-Control', FEED_CACHE)
+ 			return c.json(await getRecommendedRooms(c.env.DB, skip, take))
+ 		}
+ 	)
+@@ -1647,8 +1658,7 @@ const app = new Hono<App>()
+ 		async (c) => {
+ 			const accountId = await authedAccountId(c)
+ 			if (accountId === null) return unauthorized(c)
+-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
+-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
++			const { skip, take } = feedPage(c)
+ 			return c.json(await getFavoritedRooms(c.env.DB, accountId, skip, take))
+ 		}
+ 	)
+@@ -1671,8 +1681,7 @@ const app = new Hono<App>()
+ 		async (c) => {
+ 			const accountId = await authedAccountId(c)
+ 			if (accountId === null) return unauthorized(c)
+-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
+-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
++			const { skip, take } = feedPage(c)
+ 			return c.json(await getVisitedRooms(c.env.DB, accountId, skip, take))
+ 		}
+ 	)
+@@ -1710,8 +1719,7 @@ const app = new Hono<App>()
+ 			if (playerId !== accountId && !(await areFriends(c.env.DB, accountId, playerId))) {
+ 				return c.body(null, 403)
+ 			}
+-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
+-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
++			const { skip, take } = feedPage(c)
+ 			return c.json(await getVisitedRooms(c.env.DB, playerId, skip, take))
+ 		}
+ 	)
+@@ -4186,8 +4194,7 @@ const app = new Hono<App>()
+ 			responses: { 200: json(PagedRooms, 'The similar rooms') },
+ 		}),
+ 		async (c) => {
+-			const skip = Number.parseInt(c.req.query('skip') ?? '0', 10) || 0
+-			const take = Number.parseInt(c.req.query('take') ?? '100', 10) || 100
++			const { skip, take } = feedPage(c)
+ 			return c.json(
+ 				await getSimilarRooms(c.env.DB, Number.parseInt(c.req.param('roomId'), 10), skip, take)
+ 			)
+diff --git a/server/packages/domain/src/rooms-db.ts b/server/packages/domain/src/rooms-db.ts
+index c28890c..c6def18 100644
+--- a/server/packages/domain/src/rooms-db.ts
++++ b/server/packages/domain/src/rooms-db.ts
+@@ -2901,7 +2901,7 @@ export async function searchRooms(
+ 	}
+ 
+ 	return {
+-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take)),
++		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take))),
+ 		TotalResults: rooms.length,
+ 	}
+ }
+@@ -3057,6 +3057,32 @@ function createdAt(room: Room): number {
+ 	return Number.isNaN(ts) ? 0 : ts
+ }
+ 
++
++/**
++ * Compact a room for a FEED card (hot/recommendations/carousel/search rows).
++ * Watch rows render name/image/creator/stats/tags/badges; the full blob also
++ * carries Roles, LocalizationContext, SubRooms and dozens of null/false/0
++ * defaults the client's DTO already defaults when absent. Stripping those
++ * cuts the identity-encoded feed by roughly half; room DETAIL routes still
++ * return the full room (incl. Roles/SubRooms) untouched.
++ */
++export function compactFeedRoom(room: Room): Room {
++	const drop = new Set(['Roles', 'LocalizationContext', 'RankingContext', 'SubRooms'])
++	const out: Room = {}
++	for (const [k, v] of Object.entries(room)) {
++		if (drop.has(k) || v === null || v === false || v === 0) continue
++		out[k] = v
++	}
++	// Identity fields the card/detail merge keys on, even when default-valued.
++	out.RoomId = room.RoomId
++	out.Accessibility = room.Accessibility ?? 1
++	out.Stats = room.Stats ?? { ...ZERO_STATS }
++	out.Tags = room.Tags ?? []
++	return out
++}
++
++const compactFeed = (rooms: Room[]): Room[] => rooms.map(compactFeedRoom)
++
+ /**
+  * The "hot" rooms feed: public, non-dorm rooms not excluded from lists, ordered
+  * by how many players are in them RIGHT NOW (live presence summed across the
+@@ -3100,7 +3126,7 @@ export async function getHotRooms(
+ 			.filter((r) => !isRRO(r))
+ 			.sort((a, b) => createdAt(b) - createdAt(a) || roomIdOf(b) - roomIdOf(a))
+ 		return {
+-			Results: await hydrateRooms(db, fresh.slice(skip, skip + take)),
++			Results: compactFeed(await hydrateRooms(db, fresh.slice(skip, skip + take))),
+ 			TotalResults: fresh.length,
+ 		}
+ 	}
+@@ -3122,7 +3148,7 @@ export async function getHotRooms(
+ 			roomIdOf(a) - roomIdOf(b)
+ 	)
+ 	return {
+-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), stats),
++		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take), stats)),
+ 		TotalResults: rooms.length,
+ 	}
+ }
+@@ -3190,7 +3216,7 @@ export async function getRecentlyUpdatedRooms(
+ 	rooms.sort((a, b) => updatedAt(b) - updatedAt(a) || roomIdOf(b) - roomIdOf(a))
+ 
+ 	return {
+-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take)),
++		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take))),
+ 		TotalResults: rooms.length,
+ 	}
+ }
+@@ -3220,7 +3246,7 @@ export async function getNewRooms(
+ 		.sort((a, b) => createdAt(b) - createdAt(a) || roomIdOf(b) - roomIdOf(a))
+ 
+ 	return {
+-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take)),
++		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take))),
+ 		TotalResults: rooms.length,
+ 	}
+ }
+@@ -3242,13 +3268,15 @@ export async function getRecommendedRooms(
+ 		.prepare(`SELECT ${ROOM_COLUMNS} FROM room WHERE ${LISTABLE_WHERE}`)
+ 		.all<RoomRow>()
+ 	const stats = await getRoomStats(db)
+-	return hydrateRooms(
+-		db,
+-		parseAll(results)
+-			.filter(isListable)
+-			.sort((a, b) => hotScore(b, stats) - hotScore(a, stats) || roomIdOf(a) - roomIdOf(b))
+-			.slice(skip, skip + take),
+-		stats
++	return compactFeed(
++		await hydrateRooms(
++			db,
++			parseAll(results)
++				.filter(isListable)
++				.sort((a, b) => hotScore(b, stats) - hotScore(a, stats) || roomIdOf(a) - roomIdOf(b))
++				.slice(skip, skip + take),
++			stats
++		)
+ 	)
+ }
+ 
+@@ -3288,7 +3316,7 @@ export async function getTrendingRooms(
+ 		)
+ 
+ 	return {
+-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), stats),
++		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take), stats)),
+ 		TotalResults: rooms.length,
+ 	}
+ }
+@@ -3404,7 +3432,7 @@ export async function getSimilarRooms(
+ 	)
+ 	const rooms = scored.map((x) => x.room)
+ 	return {
+-		Results: await hydrateRooms(db, rooms.slice(skip, skip + take), stats),
++		Results: compactFeed(await hydrateRooms(db, rooms.slice(skip, skip + take), stats)),
+ 		TotalResults: rooms.length,
+ 	}
+ }
