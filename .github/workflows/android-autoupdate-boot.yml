@@ -15,16 +15,22 @@ jobs:
         with: {ref: main, fetch-depth: 0}
       - name: Move generator into place and dispatch it
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          AUTH: ${{ github.token }}
         run: |
           set -euo pipefail
           cp .github/workflows/android-autoupdate.yml/android-autoupdate.yml /tmp/gen.yml
-          sed -i 's/GH_TOKEN:/GITHUB_TOKEN:/g' /tmp/gen.yml
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('/tmp/gen.yml');t=p.read_text()
+          t=t.replace('GH_TOKEN:','AUTH:')
+          t=t.replace('gh run list','GH_TOKEN=$AUTH gh run list').replace('gh run download','GH_TOKEN=$AUTH gh run download')
+          p.write_text(t)
+          PY
           cat >> /tmp/gen.yml <<'EOF'
                 - name: Dispatch budget205 build
                   env:
-                    GITHUB_TOKEN: ${{ github.token }}
-                  run: gh workflow run agent-phone-budget205.yml --ref agent/android-phone-patch
+                    AUTH: ${{ github.token }}
+                  run: GH_TOKEN=$AUTH gh workflow run agent-phone-budget205.yml --ref agent/android-phone-patch
           EOF
           rm -rf .github/workflows/android-autoupdate.yml
           mv /tmp/gen.yml .github/workflows/android-autoupdate.yml
@@ -33,4 +39,4 @@ jobs:
           git commit -m 'budget205: place android-autoupdate generator workflow'
           git push origin HEAD:main
           sleep 5
-          gh workflow run android-autoupdate.yml --ref main
+          GH_TOKEN=$AUTH gh workflow run android-autoupdate.yml --ref main
