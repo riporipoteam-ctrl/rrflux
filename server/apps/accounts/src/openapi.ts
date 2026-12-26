@@ -99,6 +99,9 @@ export const AccountDto = z.object({
 		.boolean()
 		.describe('Developer role — the client gates the Settings admin page and dev-only UI on this'),
 	isModerator: z.boolean().describe('Moderator role — the client gates moderation UI on this'),
+	isVerified: z
+		.boolean()
+		.describe('Verification badge — in game, the influencer partner badge (econ tier 1)'),
 	platforms: z.int().describe('PlatformType bitmask of linked platforms'),
 	personalPronouns: z.int().describe('Pronoun flags bitmask'),
 	identityFlags: z.int().describe('Identity flags bitmask'),
@@ -372,6 +375,7 @@ export const FluxSocialMeResponse = z.object({
 	profileImage: z.string().describe('Avatar object key'),
 	isDeveloper: z.boolean().describe('Game account holds the developer role'),
 	isModerator: z.boolean().describe('Game account holds the moderator role'),
+	isVerified: z.boolean().describe('Game account holds the verification badge'),
 	privacy: FluxSocialPrivacySettings,
 })
 

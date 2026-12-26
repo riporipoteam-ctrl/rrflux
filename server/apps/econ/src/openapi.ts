@@ -263,20 +263,20 @@ export const RRPlusSignUpBonus = z.object({
 export const InfluencerIdsResponse = z.object({
 	InfluencerIds: z
 		.array(z.int())
-		.describe('Account ids in the partner program. Empty — no programme runs here'),
+		.describe('Verified account ids (the verification badge is the partner badge)'),
 })
 
 /**
  * `GET /api/influencerpartnerprogram/influencer` and `…/myinfluencer` — one account's
  * standing in the partner program.
  *
- * A BARE NUMBER, not an object: the body is the literal `0`, which is the "not an
- * influencer" tier. Nobody on this server is one, so 0 is the answer for every account, the
- * caller's own included.
+ * A BARE NUMBER, not an object: `1` when the account carries the verification badge
+ * (`isVerified` — the badge IS the influencer partner badge here), else the literal `0`,
+ * the "not an influencer" tier.
  */
 export const InfluencerTierResponse = z
-	.literal(0)
-	.describe('The account’s partner tier. Always 0 — nobody here is an influencer')
+	.union([z.literal(0), z.literal(1)])
+	.describe('The account’s partner tier. 1 if verified, else 0')
 
 /**
  * `GET /api/incentivizedreferrals/progress` — how far the caller has got with the

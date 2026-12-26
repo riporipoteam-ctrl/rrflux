@@ -190,6 +190,7 @@ function toSubscriptionAccountDto(account: Account) {
 		isJunior: account.isJunior,
 		isDeveloper: account.isDeveloper === true,
 		isModerator: account.isModerator === true,
+		isVerified: account.isVerified === true,
 		platforms: account.platforms,
 		personalPronouns: account.personalPronouns,
 		identityFlags: account.identityFlags,
