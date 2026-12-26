@@ -1,18 +1,6 @@
-STAGE ['state']
+STAGE ['inspect']
 
-$ git log --oneline -12; git show --stat --oneline 31595326 | head -60
-002830c6 Update run.py to modify command execution parameters
-9219c678 Watch lane stage recon3 results
-2d9d2ce0 Refactor run.py to update command execution and parameters
-a10acf68 Watch lane stage recon2 results
-f1a74931 Refactor 'sh' function and update command execution
-72a2c08d Watch lane stage recon results
-3eeac4c9 Add run.py for executing shell commands in stages
-aa0b7535 Add Watch lane deploy workflow
-112e9f6a Stage Watch lane reports and patch for deploy
-31595326 v1.1.91: ship Watch read cache (rooms/lists/accounts read replay) + patch-2026 4893c381
-dffefb09 diag: speed audit 14 (bump inputs)
-7165af0e diag: speed audit 13
+$ git show --stat --oneline 31595326 | head -80
 31595326 v1.1.91: ship Watch read cache (rooms/lists/accounts read replay) + patch-2026 4893c381
  .github/patch-2026-target.txt |  2 +-
  STATUS.md                     | 12 ++++++++++++
@@ -23,95 +11,174 @@ dffefb09 diag: speed audit 14 (bump inputs)
 
 exit 0
 
-$ grep -RInE "cachedJwtSecret|withCache|x-cache|x-feed-cache|Cache-Control|caches.default" server/apps --include=*.ts | head -120
-erver/apps/rooms/src/rooms.app.ts:1435:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-server/apps/rooms/src/rooms.app.ts:1480:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-server/apps/rooms/src/rooms.app.ts:1531:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-server/apps/rooms/src/rooms.app.ts:1561:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-server/apps/rooms/src/rooms.app.ts:1616:			c.header('Cache-Control', 'private, max-age=30, stale-while-revalidate=120')
-server/apps/rooms/src/rooms.app.ts:1651:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-server/apps/rooms/src/rooms.app.ts:1890:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-server/apps/rooms/src/rooms.app.ts:1918:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
-server/apps/rooms/src/rooms.app.ts:2030:			c.header('Cache-Control', 'private, no-store, max-age=0')
-server/apps/rooms/src/rooms.app.ts:4477:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
-server/apps/rooms/src/rooms.app.ts:4570:			c.header('Cache-Control', roomDetailCacheControl(c))
-server/apps/rooms/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/lists/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/platformnotifications/src/platformnotifications.app.ts:93:		c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
-server/apps/platformnotifications/src/platformnotifications.app.ts:115:		c.header('Cache-Control', 'private, max-age=3600')
-server/apps/platformnotifications/src/platformnotifications.app.ts:134:		c.header('Cache-Control', 'private, max-age=300')
-server/apps/platformnotifications/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/www/src/www.app.ts:150:		'Cache-Control': `public, max-age=${Math.floor(ttlMs / 1000)}, stale-while-revalidate=120`,
-server/apps/www/src/www.app.ts:186:		c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
-server/apps/www/src/www.app.ts:227:		c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
-server/apps/www/src/www.app.ts:345:		c.header('Cache-Control', 'public, max-age=5, s-maxage=15, stale-while-revalidate=30')
-server/apps/www/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/mono/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/notify/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/auth/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/moderation/src/moderation.app.ts:35:		c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
-server/apps/moderation/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/img/src/test/integration/api.test.ts:310:			await caches.default.put(
-server/apps/img/src/img.app.ts:115: * Cache-Control for served images — 30 days (86400 × 30), matching what `cdn` serves its
-server/apps/img/src/img.app.ts:654:			'Responses carry `Cache-Control: public, max-age=31536000, immutable` — an uploaded',
-server/apps/img/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/roomcomments/src/roomcomments.app.ts:155:			c.header('Cache-Control', 'public, max-age=5, stale-while-revalidate=120')
-server/apps/roomcomments/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/match/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/econ/src/econ.app.ts:64:		headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': STATIC_CATALOG_CACHE },
-server/apps/econ/src/econ.app.ts:1833:	const cache = typeof caches === 'undefined' ? null : caches.default
-server/apps/econ/src/econ.app.ts:1883:			'Cache-Control': 'public, max-age=0, s-maxage=300',
-server/apps/econ/src/econ.app.ts:3968:	c.header('Cache-Control', STOREFRONT_CACHE)
-server/apps/econ/src/econ.app.ts:4030:			c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
-server/apps/econ/src/econ.app.ts:4133:			c.header('Cache-Control', STATIC_CATALOG_CACHE)
-server/apps/econ/src/econ.app.ts:6340:			c.header('Cache-Control', 'private, no-store, max-age=0')
-server/apps/econ/src/econ.app.ts:6475:			c.header('Cache-Control', 'private, no-store, max-age=0')
-server/apps/econ/src/econ.app.ts:6551:						'Cache-Control': STOREFRONT_CACHE,
-server/apps/econ/src/econ.app.ts:6911:						'Cache-Control': STOREFRONT_CACHE,
-server/apps/econ/src/econ.app.ts:7593:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
-server/apps/econ/src/econ.app.ts:7603:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
-server/apps/econ/src/econ.app.ts:7649:			if (id === null) { c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300'); return c.json(rotation) }
-server/apps/econ/src/test/integration/api.test.ts:2785:		expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
-server/apps/econ/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/ai/src/ai.app.ts:134:	c.header('Cache-Control', 'private, no-store')
-server/apps/ai/src/ai.app.ts:469:					'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store',
-server/apps/ai/src/ai.app.ts:497:				headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' },
-server/apps/ai/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/accounts/src/accounts.app.ts:726:	c.header('Cache-Control', 'public, max-age=5, stale-while-revalidate=30')
-server/apps/accounts/src/accounts.app.ts:759:	// Public profile/search/stats reads declare Cache-Control: public, but a
-server/apps/accounts/src/accounts.app.ts:801:			c.header('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
-server/apps/accounts/src/accounts.app.ts:827:			c.header('Cache-Control', NO_STORE)
-server/apps/accounts/src/accounts.app.ts:856:			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
-server/apps/accounts/src/accounts.app.ts:894:			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
-server/apps/accounts/src/accounts.app.ts:923:			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
-server/apps/accounts/src/accounts.app.ts:998:			c.header('Cache-Control', 'private, max-age=300')
-server/apps/accounts/src/accounts.app.ts:1867:			c.header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60')
-server/apps/accounts/src/accounts.app.ts:1894:			c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
-server/apps/accounts/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/datacollection/src/datacollection.app.ts:58:		c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
-server/apps/datacollection/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/videos/worker-configuration.d.ts:11601:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/link/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/chat/src/chat.app.ts:876:			c.header('Cache-Control', 'private, max-age=3600, stale-while-revalidate=86400')
-server/apps/chat/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/ns/src/ns.app.ts:48:			'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
-server/apps/ns/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/discovery/src/discovery.app.ts:119:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
-server/apps/discovery/src/sections-cache.test.ts:12:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
-server/apps/discovery/src/page-sources.ts:42:	headers.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
-server/apps/discovery/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/storage/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/commerce/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
-server/apps/api/src/routes/progression.ts:327:			c.header('Cache-Control', 'private, no-store, max-age=0')
-server/apps/api/src/routes/progression.ts:353:			c.header('Cache-Control', 'private, no-store, max-age=0')
-server/apps/api/src/routes/admin.ts:1319:					'Cache-Control': 'private, max-age=15',
-server/apps/api/src/routes/admin.ts:1367:				'Cache-Control': 'private, max-age=15',
-server/apps/api/src/routes/social.ts:342:		c.res.headers.set('Cache-Control', 'private, no-store, max-age=0')
-server/apps/api/src/routes/avatar.ts:711:		if (c.req.method === 'GET' && c.res.status === 200 && !c.res.headers.has('Cache-Control')) {
+$ grep -RIn -A 25 -B 3 "function withCache\|const withCache\|async function withCache" server/apps --include=*.ts | head -120
 
 exit 0
 
-$ cd game/patch-2026 && git log --oneline -12 && grep -RInE "WatchImageCache|EnsureLoaded|LoadSceneAsync" --include=*.cs . | head -80
+$ grep -RInE "cachedJwtSecret|jwtSecret|JWT_SECRET|verifyJwt|verifyToken" server/apps --include=*.ts | head -80
+server/apps/cdn/src/context.ts:8:	// with `await env.JWT_SECRET.get()`; all workers bind the same store so tokens
+server/apps/cdn/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
+server/apps/rooms/src/context.ts:11:	// with `await env.JWT_SECRET.get()`; all workers bind the same store so tokens
+server/apps/rooms/src/context.ts:13:	JWT_SECRET: SecretsStoreSecret
+server/apps/rooms/src/rooms.app.ts:341:		(await validateAndGetRoles(c.req.raw, await cachedSecret(c.env.JWT_SECRET))) ?? [])()
+server/apps/rooms/src/rooms.app.ts:407:	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/rooms/src/rooms.app.ts:420:	return validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/rooms/src/rooms.app.ts:450:	const roles = await validateAndGetRoles(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/rooms/src/rooms.app.ts:1606:			// One wave: each helper re-reads JWT_SECRET and re-verifies the same
+server/apps/rooms/src/test/integration/api.test.ts:34:// Mint a token the way the `auth` worker does, signing with the shared test key seeded into the JWT_SECRET store.
+server/apps/rooms/src/test/integration/api.test.ts:102:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
+server/apps/lists/src/context.ts:7:	 * `await env.JWT_SECRET.get()`; every worker binds the same store, so tokens signed by
+server/apps/lists/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
+server/apps/lists/src/lists.app.ts:63:	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/lists/src/test/integration/api.test.ts:212:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
+server/apps/lists/src/test/integration/api.test.ts:417:// into the JWT_SECRET store.
+server/apps/platformnotifications/src/context.ts:7:	 * `await env.JWT_SECRET.get()`; every worker binds the same store, so tokens signed by
+server/apps/platformnotifications/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
+server/apps/platformnotifications/src/platformnotifications.app.ts:15:	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/platformnotifications/src/test/integration/api.test.ts:14:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
+server/apps/platformnotifications/src/test/integration/api.test.ts:18:// into the JWT_SECRET store.
+server/apps/www/src/staff.ts:76:	const secret = await cachedSecret(c.env.JWT_SECRET)
+server/apps/www/src/turnstile.ts:40: * take effect on a warm worker — the same caveat the shared JWT_SECRET carries.
+server/apps/www/src/context.ts:59:	 * Same shared account-level store as JWT_SECRET; the store id is spliced into
+server/apps/www/src/context.ts:73:	 * Resolve with `await env.JWT_SECRET.get()`; validate through `@repo/jwt` so the
+server/apps/www/src/context.ts:76:	JWT_SECRET: SecretsStoreSecret
+server/apps/www/src/discord.ts:103: * the same caveat TURNSTILE_* and JWT_SECRET carry. The guild and roles are plain vars:
+server/apps/www/src/test/integration/api.test.ts:44:// so the bindings resolve — the same way every other worker's tests seed JWT_SECRET. It
+server/apps/www/src/test/integration/api.test.ts:53:const TEST_JWT_SECRET = 'test-jwt-secret'
+server/apps/www/src/test/integration/api.test.ts:57:	generateToken(String(accountId), '', 4, TEST_JWT_SECRET, roles)
+server/apps/www/src/test/integration/api.test.ts:78:	await adminSecretsStore(env.JWT_SECRET).create(TEST_JWT_SECRET)
+server/apps/www/src/test/integration/api.test.ts:239:	// Nothing about the form was wrong — auth couldn't proceed (an unset JWT_SECRET). Don't
+server/apps/www/src/auth-messages.ts:87:	// A 5xx (or a `server_error`) is an operator misconfiguration — an unset JWT_SECRET,
+server/apps/www/src/www.app.ts:97:	validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/mono/src/context.ts:21:	JWT_SECRET: SecretsStoreSecret
+server/apps/mono/src/test/integration/routing.test.ts:19:	// resolves JWT_SECRET even for an unauthenticated request. Seed the key into the local
+server/apps/mono/src/test/integration/routing.test.ts:22:		await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
+server/apps/notify/src/context.ts:15:	 * HS256 JWT signing key, read with `await env.JWT_SECRET.get()`; all workers
+server/apps/notify/src/context.ts:19:	JWT_SECRET: SecretsStoreSecret
+server/apps/notify/src/notify.app.ts:110:	const secret = await cachedSecret(c.env.JWT_SECRET)
+server/apps/notify/src/notify.app.ts:190:	const secret = await cachedSecret(c.env.JWT_SECRET)
+server/apps/notify/src/test/integration/api.test.ts:22:// seeded into the JWT_SECRET store. Accounts 1 and 2 are the internal-endpoint admins.
+server/apps/notify/src/test/integration/api.test.ts:54:	await adminSecretsStore(env.JWT_SECRET).create(TEST_SECRET)
+server/apps/auth/src/context.ts:11:	// `await env.JWT_SECRET.get()`. Every worker binds the same store, so tokens
+server/apps/auth/src/context.ts:14:	JWT_SECRET: SecretsStoreSecret
+server/apps/auth/src/context.ts:16:	// Bound from the same Secrets Store as JWT_SECRET; resolve it with `.get()`. Used
+server/apps/auth/src/test/integration/api.test.ts:64:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
+server/apps/auth/src/test/integration/reserved-admin.test.ts:33:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
+server/apps/auth/src/auth.app.ts:209:	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/auth/src/auth.app.ts:811:						'The server is missing a secret it cannot proceed without: JWT_SECRET (a token is',
+server/apps/auth/src/auth.app.ts:915:					// JWT_SECRET does below rather than blaming the credential. (We never fall
+server/apps/auth/src/auth.app.ts:1336:			// Never sign with an empty key. An empty JWT_SECRET (misconfigured/missing
+server/apps/auth/src/auth.app.ts:1340:			const jwtSecret = await cachedSecret(c.env.JWT_SECRET)
+server/apps/auth/src/auth.app.ts:1341:			if (jwtSecret === '') {
+server/apps/auth/src/auth.app.ts:1342:				logger.error('refusing to issue token: JWT_SECRET is empty')
+server/apps/auth/src/auth.app.ts:1365:				jwtSecret,
+server/apps/moderation/src/context.ts:7:	 * `await env.JWT_SECRET.get()`; every worker binds the same store, so tokens signed by
+server/apps/moderation/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
+server/apps/roomcomments/src/context.ts:7:	 * `await env.JWT_SECRET.get()`; every worker binds the same store, so tokens signed by
+server/apps/roomcomments/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
+server/apps/roomcomments/src/roomcomments.app.ts:37:	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/roomcomments/src/test/integration/api.test.ts:16:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
+server/apps/roomcomments/src/test/integration/api.test.ts:28:// into the JWT_SECRET store.
+server/apps/match/src/match.app.ts:369:		memo = (async () => validateAndGetIdAndVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))()
+server/apps/match/src/match.app.ts:3297:				await cachedSecret(c.env.JWT_SECRET)
+server/apps/match/src/context.ts:9:	// with `await env.JWT_SECRET.get()`; all workers bind the same store so tokens
+server/apps/match/src/context.ts:11:	JWT_SECRET: SecretsStoreSecret
+server/apps/match/src/test/integration/api.test.ts:126:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
+server/apps/match/src/test/integration/api.test.ts:287:// Mint a token the way the `auth` worker does, signing with the shared test key seeded into the JWT_SECRET store, so the
+server/apps/econ/src/context.ts:9:	// with `await env.JWT_SECRET.get()`; all workers bind the same store so tokens
+server/apps/econ/src/context.ts:11:	JWT_SECRET: SecretsStoreSecret
+server/apps/econ/src/econ.app.ts:436:		memo = (async () => validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))()
+server/apps/econ/src/econ.app.ts:894:	return validateAndGetPlus(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/econ/src/econ.app.ts:3934:    const caller = await validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/econ/src/econ.app.ts:3962:    const caller = await validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
+server/apps/econ/src/econ.app.ts:8046:			if (!(await validateServiceScope(c.req.raw, await cachedSecret(c.env.JWT_SECRET), 'fluxsocial:credit-tokens'))) return unauthorized(c)
+server/apps/econ/src/test/integration/api.test.ts:222:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
+server/apps/econ/src/test/integration/api.test.ts:378:// Mint a token the way the `auth` worker does, signing with the shared test key seeded into the JWT_SECRET store.
+server/apps/ai/src/context.ts:7:	 * `await env.JWT_SECRET.get()`; every worker binds the same store, so tokens signed by
+server/apps/ai/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
+
+exit 0
+
+$ grep -hE "^name|pattern|custom_domain" server/apps/*/wrangler.toml
+grep: server/apps/*/wrangler.toml: No such file or directory
+
+exit 2
+
+$ grep -RIlE "catalog|gameconfig|discovery|playersettings|announcement" server/apps --include=*.ts | head -40
+server/apps/cdn/src/cdn.app.ts
+server/apps/cdn/worker-configuration.d.ts
+server/apps/rooms/src/public-feed.test.ts
+server/apps/rooms/src/openapi.ts
+server/apps/rooms/src/public-feed.ts
+server/apps/rooms/src/rooms.app.ts
+server/apps/rooms/src/test/integration/api.test.ts
+server/apps/rooms/worker-configuration.d.ts
+server/apps/lists/src/curated-lists.ts
+server/apps/lists/src/context.ts
+server/apps/lists/src/lists.app.ts
+server/apps/lists/src/openapi.ts
+server/apps/lists/src/test/integration/api.test.ts
+server/apps/lists/src/lists.app.test.ts
+server/apps/lists/worker-configuration.d.ts
+server/apps/platformnotifications/worker-configuration.d.ts
+server/apps/www/src/docs.ts
+server/apps/www/worker-configuration.d.ts
+server/apps/mono/src/context.ts
+server/apps/mono/src/mono.app.ts
+server/apps/mono/src/test/integration/routing.test.ts
+server/apps/mono/worker-configuration.d.ts
+server/apps/notify/src/notifications-hub.ts
+server/apps/notify/src/notification-payloads.ts
+server/apps/notify/src/notification-types.ts
+server/apps/notify/worker-configuration.d.ts
+server/apps/auth/src/auth.app.ts
+server/apps/auth/worker-configuration.d.ts
+server/apps/moderation/worker-configuration.d.ts
+server/apps/img/src/img.app.ts
+server/apps/img/worker-configuration.d.ts
+server/apps/roomcomments/worker-configuration.d.ts
+server/apps/match/src/match.app.ts
+server/apps/match/src/context.ts
+server/apps/match/src/test/integration/api.test.ts
+server/apps/match/worker-configuration.d.ts
+server/apps/econ/src/currency.ts
+server/apps/econ/src/context.ts
+server/apps/econ/src/storefront-rotation.ts
+server/apps/econ/src/inventory-db.ts
+
+exit 0
+
+$ grep -l -iE "launcher|duo" .github/workflows/*.yml; gh release list --limit 5
+.github/workflows/apply-fluxrec-winter-logo.yml
+.github/workflows/build-android-installer.yml
+.github/workflows/build-android-standalone.yml
+.github/workflows/build-game.yml
+.github/workflows/build-mobile-launchers.yml
+.github/workflows/build-recflare-installer.yml
+.github/workflows/deploy-workers.yml
+.github/workflows/diagnose-android-install.yml
+.github/workflows/game-duo-2026.yml
+.github/workflows/game-duo-test.yml
+.github/workflows/game-ui-proof.yml
+.github/workflows/hf-token-check.yml
+.github/workflows/installer-proof.yml
+.github/workflows/launcher-ui-screenshots.yml
+.github/workflows/tachyon-live-probe.yml
+.github/workflows/test-android-arm64-offline.yml
+.github/workflows/test-android-branded.yml
+.github/workflows/test-android-transfer.yml
+.github/workflows/test-march2026-launch.yml
+.github/workflows/verify-android-signed-candidate.yml
+.github/workflows/vm-debug.yml
+Ripo Team Launcher - Flux Rec v1.1.91	Latest	ripo-team-launcher-v1.1.91	2026-12-26T11:24:16Z
+Flux Rec Android v1.1.90		flux-rec-android-v1.1.90	2026-12-25T20:14:34Z
+Ripo Team Launcher - Flux Rec v1.1.90		ripo-team-launcher-v1.1.90	2026-12-25T15:13:43Z
+Ripo Team Launcher - Flux Rec v1.1.89		ripo-team-launcher-v1.1.89	2026-12-25T08:48:08Z
+Ripo Team Launcher - Flux Rec v1.1.88		ripo-team-launcher-v1.1.88	2026-12-24T20:20:46Z
+
+exit 0
+
+$ cd game/patch-2026 && git log --oneline -8; grep -oE "[A-Za-z0-9_./-]+\.cs" ../../agent-incoming/watch-lane-2026-12-26/patch-2026-watch-lane-b.patch | sort -u | while read f; do if [ -e "$f" ]; then echo EXISTS $f; else echo MISSING $f; find . -name "$(basename $f)" | head -3; fi; done
 4893c38 v1.1.91: Watch read cache for profiles, people search, social reads (accounts)
 3af009d v1.1.91: Watch read cache (rooms/lists feeds, 30s local replay)
 5b83e2c v91 Watch read cache: local 30s replay for rooms/lists feeds
@@ -120,195 +187,65 @@ facdc1c Radio v88 fix: forward-declare MaybePreExtractFirstParts before ScanLoca
 2319ac4 Radio v88: instant station switch, no freeze (15s parts, local cache extract, speculative prefetch, keep-playing)
 836f0f5 Request-budget cuts: heartbeat throttle + static/image session cache (v1.1.82)
 b34c9b2 UiFix: bound tab-hide widening retries to stop per-tick UI overhead (v1.1.78)
-e4e51ee Radio: validate local pack file sizes + URL-encode local paths (v1.1.76)
-f9b8fc8 UiFix: remove expired Limited Time challenges for real (hide RRUI tab cell, deactivate page) and stop endless Daily auto-redirect (v1.1.75)
-d7df36a Radio: fix partCount scope in prefetch log
-893b445 Radio: play bundled local station files (install/Radio) as a looping single clip; stream fallback
 
 exit 0
 
-$ grep -RInE "routes|pattern|custom_domain|workers_dev|name =" server/apps/*/wrangler.toml | head -160
-grep: server/apps/*/wrangler.toml: No such file or directory
+$ ls server/apps; du -sh server/apps/*/src 2>/dev/null
+accounts
+ai
+api
+auth
+cards
+cdn
+chat
+clubs
+commerce
+datacollection
+discovery
+econ
+img
+leaderboard
+link
+lists
+match
+moderation
+mono
+notify
+ns
+platformnotifications
+playersettings
+roomcomments
+rooms
+storage
+videos
+www
+248K	server/apps/accounts/src
+208K	server/apps/ai/src
+1.8M	server/apps/api/src
+256K	server/apps/auth/src
+32K	server/apps/cards/src
+68K	server/apps/cdn/src
+224K	server/apps/chat/src
+184K	server/apps/clubs/src
+48K	server/apps/commerce/src
+32K	server/apps/datacollection/src
+68K	server/apps/discovery/src
+952K	server/apps/econ/src
+636K	server/apps/img/src
+68K	server/apps/leaderboard/src
+24K	server/apps/link/src
+180K	server/apps/lists/src
+380K	server/apps/match/src
+32K	server/apps/moderation/src
+28K	server/apps/mono/src
+140K	server/apps/notify/src
+28K	server/apps/ns/src
+40K	server/apps/platformnotifications/src
+64K	server/apps/playersettings/src
+44K	server/apps/roomcomments/src
+516K	server/apps/rooms/src
+48K	server/apps/storage/src
+36K	server/apps/videos/src
+440K	server/apps/www/src
 
 exit 0
-
-$ ls .github/workflows; gh release list --limit 8; cat launcher/package.json | head -60
-agent-apk-single.yml
-agent-cf-auth-grep.yml
-agent-cf-auth-grep2.yml
-agent-cf-auth-inspect.yml
-agent-cf-d1-list.yml
-agent-cf-d1-q.yml
-agent-cf-rooms-inspect.yml
-agent-cf-rooms-inspect2.yml
-agent-deploy-dl.yml
-agent-diag-grep.yml
-agent-diag-report.yml
-agent-direct-apk.yml
-agent-il2cpp-dump.yml
-agent-lab.yml
-agent-ocr137.yml
-agent-ocr140.yml
-agent-phone-budget204.yml
-agent-phone-diag136.yml
-agent-phone-diag137.yml
-agent-phone-diag138.yml
-agent-phone-diag139.yml
-agent-phone-diag140.yml
-agent-phone-diag141.yml
-agent-phone-diag142.yml
-agent-phone-diag143.yml
-agent-phone-diag144.yml
-agent-phone-diag145.yml
-agent-phone-diag146.yml
-agent-phone-diag147.yml
-agent-phone-diag148.yml
-agent-phone-diag149.yml
-agent-phone-diag150.yml
-agent-phone-diag151.yml
-agent-phone-diag152.yml
-agent-phone-diag153.yml
-agent-phone-diag154.yml
-agent-phone-diag155.yml
-agent-phone-diag156.yml
-agent-phone-diag157.yml
-agent-phone-diag158.yml
-agent-phone-diag159.yml
-agent-phone-diag160.yml
-agent-phone-diag161.yml
-agent-phone-diag162.yml
-agent-phone-diag163.yml
-agent-phone-diag164.yml
-agent-phone-diag165.yml
-agent-phone-diag165b.yml
-agent-phone-diag166.yml
-agent-phone-diag167.yml
-agent-phone-diag168.yml
-agent-phone-diag169.yml
-agent-phone-diag170.yml
-agent-phone-diag171.yml
-agent-phone-diag172.yml
-agent-phone-diag173.yml
-agent-phone-diag174.yml
-agent-phone-diag175.yml
-agent-phone-diag176.yml
-agent-phone-diag177.yml
-agent-phone-diag178.yml
-agent-phone-diag179.yml
-agent-phone-diag180.yml
-agent-phone-diag181.yml
-agent-phone-diag182.yml
-agent-phone-diag182b.yml
-agent-phone-diag183.yml
-agent-phone-diag184.yml
-agent-phone-diag185.yml
-agent-phone-diag186.yml
-agent-phone-diag187.yml
-agent-phone-diag188.yml
-agent-phone-diag189.yml
-agent-phone-diag191.yml
-agent-phone-diag192.yml
-agent-phone-diag193.yml
-agent-phone-diag194.yml
-agent-phone-diag195.yml
-agent-phone-publish3.yml
-agent-r2-probe.yml
-agent-reup-apk.yml
-agent-reup2-apk.yml
-agent-server-inspect.yml
-agent-server-patch.yml
-agent-sql.yml
-agent-srv-peek.yml
-agent-watch-deploy.yml
-android-arm64-packaging-control.yml
-apply-fluxrec-logo.yml
-apply-fluxrec-tiling.yml
-apply-fluxrec-winter-logo.yml
-bootstrap-android-signing.yml
-build-android-installer.yml
-build-android-standalone.yml
-build-android-xapk.yml
-build-game.yml
-build-ios-ipa.yml
-build-mobile-launchers.yml
-build-playbutton-fix.yml
-build-plugin.yml
-build-quest-apk.yml
-build-recflare-installer.yml
-bump-patch-2026.yml
-check-android-signing.yml
-compare-android-runtime-crash.yml
-deploy-firestore-rules.yml
-deploy-relay-space.yml
-deploy-roomie-webrtc-space.yml
-deploy-tachyon-cloud.yml
-deploy-worker.yml
-deploy-workers.yml
-dev-edit.yml
-diagnose-android-file-install.yml
-diagnose-android-install.yml
-diagnose-android-native-launch.yml
-dump-2026-il2cpp.yml
-fix-v1149.yml
-fix-v1149b.yml
-game-duo-2026.yml
-game-duo-test.yml
-game-flow-explore.yml
-game-meet-test.yml
-game-screenshot-test.yml
-game-ui-proof.yml
-hf-token-check.yml
-inspect-android-apk.yml
-installer-proof.yml
-launcher-ui-screenshots.yml
-measure-android-apk-size.yml
-publish-android203.yml
-read-android-evidence.yml
-read-android-startup-evidence.yml
-read-android-transfer-evidence.yml
-scan-2026-textures.yml
-ship-2025-store-fixes.yml
-tachyon-live-probe.yml
-test-android-16-startup.yml
-test-android-arm64-offline.yml
-test-android-brand-compile.yml
-test-android-branded.yml
-test-android-compact.yml
-test-android-companion.yml
-test-android-files-control.yml
-test-android-transfer.yml
-test-march2026-launch.yml
-test-stub-referee.yml
-upload-android-gofile.yml
-upload-android204-gofile.yml
-verify-android-signed-candidate.yml
-verify-api-avatar-store.yml
-verify-econ-store.yml
-vm-debug.yml
-wire-circuit-chip-lists.yml
-Ripo Team Launcher - Flux Rec v1.1.91	Latest	ripo-team-launcher-v1.1.91	2026-12-26T11:24:16Z
-Flux Rec Android v1.1.90		flux-rec-android-v1.1.90	2026-12-25T20:14:34Z
-Ripo Team Launcher - Flux Rec v1.1.90		ripo-team-launcher-v1.1.90	2026-12-25T15:13:43Z
-Ripo Team Launcher - Flux Rec v1.1.89		ripo-team-launcher-v1.1.89	2026-12-25T08:48:08Z
-Ripo Team Launcher - Flux Rec v1.1.88		ripo-team-launcher-v1.1.88	2026-12-24T20:20:46Z
-Ripo Team Launcher - Flux Rec v1.1.87		ripo-team-launcher-v1.1.87	2026-12-24T17:40:24Z
-Ripo Team Launcher - Flux Rec v1.1.86		ripo-team-launcher-v1.1.86	2026-12-24T16:28:30Z
-Ripo Team Launcher - Flux Rec v1.1.85		ripo-team-launcher-v1.1.85	2026-12-24T16:09:20Z
-{"devDependencies":{"@tauri-apps/cli":"^2"},"name":"rrflux-launcher","private":true,"scripts":{"tauri":"tauri"},"version":"0.1.0"}
-exit 0
-
-$ for u in https://api.fluxrec.net/ https://rooms.fluxrec.net/ https://accounts.fluxrec.net/ https://match.fluxrec.net/ https://img.fluxrec.net/ https://cdn.fluxrec.net/; do echo $u; curl -s -o /dev/null -w "%{http_code} %{time_total}s %{size_download}B\n" --max-time 15 $u; done
-https://api.fluxrec.net/
-000 0.031417s 0B
-https://rooms.fluxrec.net/
-000 0.063481s 0B
-https://accounts.fluxrec.net/
-000 0.031399s 0B
-https://match.fluxrec.net/
-000 0.031410s 0B
-https://img.fluxrec.net/
-000 0.031423s 0B
-https://cdn.fluxrec.net/
-000 0.031412s 0B
-
-exit 6
