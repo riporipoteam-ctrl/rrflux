@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - {name: Android SDK, run: "yes | sdkmanager --licenses || true; sdkmanager 'platform-tools' 'build-tools;34.0.0' 'platforms;android-34' 'ndk;26.3.11579264' 'cmake;3.22.1' || true"}
       - name: Prepare updater in CMake
         run: |
@@ -52,7 +52,7 @@ jobs:
           python3 - <<'PY'
           import subprocess,os,re,yaml,sys,pathlib
           wf=subprocess.check_output(['git','show','origin/main:.github/workflows/agent-phone-budget204.yml'],text=True)
-          wf=wf.replace('budget204','budget205').replace('204','205').replace('1.1.91','1.1.92').replace('1001091','1001092')
+          wf=wf.replace('budget204','budget205').replace('unitygot204','unitygot205').replace('diag/budget205','diag/budget205').replace('1.1.91','1.1.92').replace('1001091','1001092')
           data=yaml.safe_load(wf)
           patch=chr(10).join(["python3 - <<'MP'","import zipfile,shutil,struct,glob","for apk in glob.glob('**/merged-raw.apk',recursive=True):"," shutil.copy(apk,apk+'.bak');zin=zipfile.ZipFile(apk+'.bak');zout=zipfile.ZipFile(apk,'w',zipfile.ZIP_DEFLATED)"," for it in zin.infolist():","  d=zin.read(it.filename)","  if it.filename=='AndroidManifest.xml': d=d.replace('1.1.91'.encode('utf-16le'),'1.1.92'.encode('utf-16le')).replace(b'1.1.91',b'1.1.92').replace(struct.pack('<i',1001091),struct.pack('<i',1001092))","  zout.writestr(it,d)"," zout.close();zin.close()","MP",""])
           for job in data['jobs'].values():
