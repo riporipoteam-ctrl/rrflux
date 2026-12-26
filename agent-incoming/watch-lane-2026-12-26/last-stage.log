@@ -1,40 +1,15 @@
-STAGE ['prove']
+STAGE ['timings']
 
-$ for f in server/apps/*/wrangler.toml; do echo $f; grep -E "^name|pattern" $f; done
-server/apps/*/wrangler.toml
-grep: server/apps/*/wrangler.toml: No such file or directory
-
-exit 2
-
-$ for p in cachedSecret withCache cachedRead x-cache Cache-Control stale-while-revalidate WatchImageCache; do echo -n "$p server="; grep -R "$p" server/apps --include=*.ts | wc -l; echo -n "$p patch2026="; grep -R "$p" game/patch-2026/2026Patch 2>/dev/null | wc -l; done
-cachedSecret server=56
-cachedSecret patch2026=0
-withCache server=0
-withCache patch2026=0
-cachedRead server=0
-cachedRead patch2026=0
-x-cache server=0
-x-cache patch2026=0
-Cache-Control server=160
-Cache-Control patch2026=1
-stale-while-revalidate server=75
-stale-while-revalidate patch2026=0
-WatchImageCache server=0
-WatchImageCache patch2026=0
+$ grep -RInE "https://[a-z0-9.-]+" game/patch-2026/2026Patch/NetworkConfig.h launcher --include=*.h --include=*.json --include=*.js --include=*.ts 2>/dev/null | head -60
+launcher/src-tauri/tauri.conf.json:1:{"$schema": "https://schema.tauri.app/config/2", "app": {"withGlobalTauri": true, "security": {"csp": null}, "windows": [{"center": true, "height": 620, "resizable": false, "title": "Flux Rec", "width": 920}]}, "build": {"beforeBuildCommand": "", "beforeDevCommand": "", "devUrl": "http://localhost:1420", "frontendDist": "../src"}, "bundle": {"active": true, "icon": ["icons/icon.ico"], "targets": ["nsis"], "windows": {"nsis": {"installMode": "perMachine", "installerIcon": "icons/icon.ico", "headerImage": "nsis/header.bmp", "sidebarImage": "nsis/sidebar.bmp", "startMenuFolder": "Flux Rec", "installerHooks": "nsis/hooks.nsi"}}, "licenseFile": "nsis/license.txt"}, "identifier": "com.ripoteam.fluxrec", "productName": "Flux Rec", "version": "0.1.2"}
+launcher/src/main.js:7:const DEFAULT_MANIFEST_URL = "https://huggingface.co/datasets/riponoob/rrflux-game/resolve/main/manifest.json";
 
 exit 0
 
-$ grep -RInE "watch|thumbnail|image.*cache|cache.*image" game/patch-2026/2026Patch --include=*.cpp --include=*.h -i | head -80
-game/patch-2026/2026Patch/src/RR/Patching/Patches.cpp:863:    //  3. img/cdn images replayed from a session cache (the plugin's
-game/patch-2026/2026Patch/src/RR/Patching/Patches.cpp:983:        // Watch / Play list reads: the same feed is re-requested every time the
-game/patch-2026/2026Patch/src/RR/Patching/Patches.cpp:984:        // Watch page is switched or re-opened. Replay the last good body for a
-game/patch-2026/2026Patch/src/RR/Patching/Patches.cpp:1009:        // 200 body can be replayed for a few seconds: Watch profiles, people
-game/patch-2026/2026Patch/src/RR/NetworkConfig.h:190:            // Room thumbnails and room saves share the CDN worker's `room/`
-
-exit 0
-
-$ ls .github/workflows | grep -iE "launcher|release|publish|build"; head -80 .github/workflows/launcher-build.yml 2>/dev/null; cat launcher/package.json | head -50
+$ ls .github/workflows | grep -iE "launcher|release|publish|build|deploy"; gh release list --limit 5
+agent-deploy-dl.yml
 agent-phone-publish3.yml
+agent-watch-deploy.yml
 build-android-installer.yml
 build-android-standalone.yml
 build-android-xapk.yml
@@ -45,80 +20,62 @@ build-playbutton-fix.yml
 build-plugin.yml
 build-quest-apk.yml
 build-recflare-installer.yml
+deploy-firestore-rules.yml
+deploy-relay-space.yml
+deploy-roomie-webrtc-space.yml
+deploy-tachyon-cloud.yml
+deploy-worker.yml
+deploy-workers.yml
 launcher-ui-screenshots.yml
 publish-android203.yml
-{"devDependencies":{"@tauri-apps/cli":"^2"},"name":"rrflux-launcher","private":true,"scripts":{"tauri":"tauri"},"version":"0.1.0"}
-exit 0
-
-$ gh release list --limit 5; ls server; cat server/package.json | head -60
 Ripo Team Launcher - Flux Rec v1.1.91	Latest	ripo-team-launcher-v1.1.91	2026-12-26T11:24:16Z
 Flux Rec Android v1.1.90		flux-rec-android-v1.1.90	2026-12-25T20:14:34Z
 Ripo Team Launcher - Flux Rec v1.1.90		ripo-team-launcher-v1.1.90	2026-12-25T15:13:43Z
 Ripo Team Launcher - Flux Rec v1.1.89		ripo-team-launcher-v1.1.89	2026-12-25T08:48:08Z
 Ripo Team Launcher - Flux Rec v1.1.88		ripo-team-launcher-v1.1.88	2026-12-24T20:20:46Z
-CLAUDE.md
-CLI.md
-DEPLOYING.md
-DEPLOY_CHECKLIST.md
-Justfile
-LICENSE
-README.md
-SERVICES.md
-apps
-fix_descriptions.py
-oxlint.config.ts
-package.json
-packages
-pnpm-lock.yaml
-pnpm-workspace.yaml
-research
-tsconfig.json
-turbo
-turbo.jsonc
-vitest.config.ts
-{
-	"name": "workers-monorepo-template",
-	"version": "1.0.0",
-	"private": true,
-	"sideEffects": false,
-	"type": "module",
-	"scripts": {
-		"check:deps": "runx check --deps",
-		"check:format": "runx check --format",
-		"check:lint:all": "run-oxlint",
-		"test": "vitest",
-		"test:ci": "run-vitest-ci"
-	},
-	"devDependencies": {
-		"@babel/plugin-transform-explicit-resource-management": "8.0.1",
-		"@ianvs/prettier-plugin-sort-imports": "4.7.1",
-		"@repo/oxlint-config": "workspace:*",
-		"@repo/tools": "workspace:*",
-		"@repo/typescript-config": "workspace:*",
-		"@repo/workspace-dependencies": "workspace:*",
-		"@turbo/gen": "2.10.1",
-		"prettier": "3.9.4",
-		"prettier-plugin-packagejson": "3.0.2",
-		"prettier-plugin-toml": "2.0.6",
-		"syncpack": "15.3.2",
-		"turbo": "2.10.1",
-		"typescript": "6.0.3",
-		"vitest": "4.1.9"
-	},
-	"packageManager": "pnpm@10.14.0"
-}
 
 exit 0
 
-$ cd game/patch-2026 && git log --oneline -6 && git show --stat --oneline HEAD | head -30
-4893c38 v1.1.91: Watch read cache for profiles, people search, social reads (accounts)
-3af009d v1.1.91: Watch read cache (rooms/lists feeds, 30s local replay)
-5b83e2c v91 Watch read cache: local 30s replay for rooms/lists feeds
-dba252e Mid-session failover: latch to FailoverHost when service domain fails after launch
-facdc1c Radio v88 fix: forward-declare MaybePreExtractFirstParts before ScanLocalRadioFiles (C3861)
-2319ac4 Radio v88: instant station switch, no freeze (15s parts, local cache extract, speculative prefetch, keep-playing)
-4893c38 v1.1.91: Watch read cache for profiles, people search, social reads (accounts)
- 2026Patch/src/RR/Patching/Patches.cpp | 32 ++++++++++++++++++++++++++++++++
- 1 file changed, 32 insertions(+)
+$ grep -RInE "name:|on:|workflow_dispatch|push:" .github/workflows/build-recflare-installer.yml .github/workflows/launcher-ui-screenshots.yml .github/workflows/deploy-workers.yml 2>/dev/null | head -60
+.github/workflows/build-recflare-installer.yml:6:name: Build Ripo Team Launcher
+.github/workflows/build-recflare-installer.yml:27:on:
+.github/workflows/build-recflare-installer.yml:28:  push:
+.github/workflows/build-recflare-installer.yml:44:    runs-on: windows-latest
+.github/workflows/build-recflare-installer.yml:55:      - name: Build 2026 client patch
+.github/workflows/build-recflare-installer.yml:63:      - name: Build installer
+.github/workflows/build-recflare-installer.yml:77:      - name: Sign and verify installer
+.github/workflows/build-recflare-installer.yml:106:      - name: Publish stable release
+.github/workflows/build-recflare-installer.yml:136:      - name: Upload setup.exe
+.github/workflows/build-recflare-installer.yml:139:          name: Ripo-Team-Launcher-Setup
+.github/workflows/launcher-ui-screenshots.yml:4:name: Launcher UI screenshots
+.github/workflows/launcher-ui-screenshots.yml:6:on:
+.github/workflows/launcher-ui-screenshots.yml:7:  push:
+.github/workflows/launcher-ui-screenshots.yml:12:  workflow_dispatch:
+.github/workflows/launcher-ui-screenshots.yml:16:    runs-on: windows-latest
+.github/workflows/launcher-ui-screenshots.yml:21:      - name: Build launcher
+.github/workflows/launcher-ui-screenshots.yml:24:      - name: Screenshots
+.github/workflows/launcher-ui-screenshots.yml:119:          name: launcher-ui-screenshots
+.github/workflows/deploy-workers.yml:1:name: Deploy Workers
+.github/workflows/deploy-workers.yml:3:on:
+.github/workflows/deploy-workers.yml:4:  workflow_dispatch:
+.github/workflows/deploy-workers.yml:7:        description: 'Comma-separated worker dirs to deploy (default: auth,accounts,rooms,econ,api,lists,discovery,clubs,cdn,img,match,commerce,ai,ns,link,cards,playersettings,notify)'
+.github/workflows/deploy-workers.yml:11:        description: "Deploy target: 'workers-dev' deploys to <name>.workers.dev; 'custom-domain' deploys onto <subdomain>.recflare.net (the client-facing hosts)"
+.github/workflows/deploy-workers.yml:16:  push:
+.github/workflows/deploy-workers.yml:44:    name: Deploy Workers to Cloudflare
+.github/workflows/deploy-workers.yml:45:    runs-on: ubuntu-latest
+.github/workflows/deploy-workers.yml:72:      - name: Install pnpm
+.github/workflows/deploy-workers.yml:75:          version: 10.14.0
+.github/workflows/deploy-workers.yml:77:      - name: Install Node
+.github/workflows/deploy-workers.yml:80:          node-version: 24
+.github/workflows/deploy-workers.yml:82:      - name: Install Bun
+.github/workflows/deploy-workers.yml:85:          bun-version: 1.3.14
+.github/workflows/deploy-workers.yml:87:      - name: Install dependencies
+.github/workflows/deploy-workers.yml:90:      - name: Select workers changed by this event
+.github/workflows/deploy-workers.yml:115:      - name: Load first-party custom avatar items
+.github/workflows/deploy-workers.yml:119:      - name: Deploy workers in order
+.github/workflows/deploy-workers.yml:157:      - name: Push optional relay secrets to the match worker
+.github/workflows/deploy-workers.yml:166:            value="${!name:-}"
+.github/workflows/deploy-workers.yml:177:      - name: Push Roomie secrets to the ai worker
 
 exit 0
+ROUTES []
