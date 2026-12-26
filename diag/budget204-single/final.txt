@@ -1,5 +1,5 @@
-total 2362736
-drwxr-xr-x  2 runner runner       4096 Dec 26 00:16 .
-drwxr-xr-x 24 runner runner       4096 Dec 26 00:16 ..
--rw-r--r--  1 runner runner 2400514555 Dec 26 00:16 FluxRec-Android-2026032302-budget204.apk
--rw-r--r--  1 runner runner   18909067 Dec 26 00:16 FluxRec-Android-2026032302-budget204.apk.idsig
+total 2426388
+drwxr-xr-x  2 runner runner       4096 Dec 26 00:38 .
+drwxr-xr-x 24 runner runner       4096 Dec 26 00:38 ..
+-rw-r--r--  1 runner runner 2465189872 Dec 26 00:38 FluxRec-Android-2026032302-budget204.apk
+-rw-r--r--  1 runner runner   19416971 Dec 26 00:38 FluxRec-Android-2026032302-budget204.apk.idsig

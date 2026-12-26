@@ -1,0 +1,9 @@
+Login	652	95
+vsername	710	212
+Remember	726	360
+password	838	364
+Forgot	683	414
+password	752	413
+Create	683	468
+an	752	471
+account	787	469
