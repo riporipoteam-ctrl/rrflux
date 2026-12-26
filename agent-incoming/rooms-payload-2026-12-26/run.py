@@ -39,7 +39,6 @@ def verify():
   s,ms,wire,dec,hd,d=get('https://rooms.recflare.net/rooms/hot?take=%d'%take)
   n=len(results(d)); res['take%d'%take]={'ms':ms,'bytes':dec,'count':n}
   assert n<=min(take,50),'take clamp failed %s %s'%(take,n)
- assert res['take1000']['count']<=50
  rid=rs[0].get('RoomId') or rs[0].get('Id') or rs[0].get('roomId')
  log('detail id',rid,'name',rs[0].get('Name'))
  s,ms,wire,dec,hd,d=get('https://rooms.recflare.net/rooms/%s'%rid)
@@ -76,13 +75,29 @@ if stage=='deploy':
 patch='agent-incoming/rooms-payload-2026-12-26/rooms-payload.patch'
 assert os.path.exists(patch),'patch missing'
 data=open(patch,'rb').read(); log('patch bytes',len(data),'sha256',hashlib.sha256(data).hexdigest())
+print(data[:2000].decode(errors='replace'))
 sh(['git','status','--porcelain'])
 sh(['git','apply','--stat',patch])
-sh(['git','apply','--check','--verbose',patch])
-log('APPLY_CHECK_CLEAN')
-sh(['git','apply',patch])
+r=sh(['git','apply','--check','--verbose',patch],check=False)
+if r.returncode==0:
+ log('APPLY_CHECK_CLEAN'); sh(['git','apply',patch])
+else:
+ log('APPLY_CHECK_NOT_CLEAN trying 3way')
+ r=sh(['git','apply','--3way',patch],check=False)
+ if r.returncode:
+  sh(['git','status','--porcelain'])
+  sh(['git','checkout','--','server/apps/rooms/src/rooms.app.ts','server/packages/domain/src/rooms-db.ts'],check=False)
+  sh(['git','reset','--hard','HEAD'],check=False)
+  log('3way failed, trying ignore-whitespace')
+  r=sh(['git','apply','--ignore-whitespace','--ignore-space-change',patch],check=False)
+ assert r.returncode==0,'patch could not be applied'
+ log('APPLY_FALLBACK_OK')
 sh(['git','status','--porcelain'])
 sh(['git','diff','--stat'])
+sh(['git','diff','--cached','--stat'])
+bad=sh(['git','grep','-n','-E','^(<<<<<<<|=======|>>>>>>>)','--','server/apps/rooms/src/rooms.app.ts','server/packages/domain/src/rooms-db.ts'],check=False)
+assert bad.returncode!=0,'conflict markers present'
+sh(['git','diff','HEAD','--stat'])
 sh(['git','rm','-q',patch])
 sh(['git','config','user.name','github-actions[bot]'])
 sh(['git','config','user.email','41898282+github-actions[bot]@users.noreply.github.com'])
