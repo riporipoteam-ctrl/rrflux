@@ -1,0 +1,163 @@
+Lane B client patch — authored against patch-2026 main 4893c38
+(v1.1.91 Watch read cache). NOT applied/built: see REPORT.md blocker.
+File: 2026Patch/src/RR/Patching/Patches.cpp (only file touched)
+
+--- a/2026Patch/src/RR/Patching/Patches.cpp
++++ b/2026Patch/src/RR/Patching/Patches.cpp
+@@ BudgetEntry (L1738) @@
+     struct BudgetEntry {
+         void* response = nullptr;
+         void* klass = nullptr;
+         std::vector<char> body;
+         ULONGLONG tick = 0;
+         int ttlSeconds = 0;
++        ULONGLONG lastStaleReplay = 0; // stale-grace replay throttle
+     };
+     static std::mutex budgetLock;
+     static std::map<std::string, BudgetEntry> budgetCache;
+     static size_t budgetBytes = 0;
+     static long budgetReplayed = 0;
++
++    // Lane B: in-flight dedupe for allowlisted read routes. The 2026 hook
++    // cannot read the HTTP method (no verified offset), so dedupe is keyed
++    // strictly to BudgetTtl()>0 URLs whose paths have no mutation verb
++    // (heartbeat excluded: it is a POST and already replay-throttled).
++    // First request is the leader; duplicates are held and answered with
++    // the leader's real response object in Callback, exactly like
++    // BudgetReplay answers from cache. Fail-open caps: 8 waiters/URL.
++    static std::map<std::string, std::vector<void*>> budgetInflight;
++
++    // Lane B: per-request start tick for [Timing] proof logs and for
++    // counting slow-but-200 responses toward the failover latch (a hanging
++    // Cloudflare route otherwise never produces the 3 failures the latch
++    // needs, and Watch stalls on it indefinitely).
++    static std::map<void*, ULONGLONG> requestStart;
+
+@@ BudgetReplay age check (L2210) @@
+             const ULONGLONG age = GetTickCount64() - entry.tick;
+-            if (age >= static_cast<ULONGLONG>(entry.ttlSeconds) * 1000) {
++            const ULONGLONG now = GetTickCount64();
++            const bool fresh = age < static_cast<ULONGLONG>(entry.ttlSeconds) * 1000;
++            // Stale grace (short-TTL Watch feeds only): replay the last good
++            // body up to 180s old -- the server's own stale window -- but at
++            // most once per 30s per URL, so the next open after a stale
++            // replay goes to the network and refreshes the entry. A page
++            // reopened at 31s no longer pays a full round trip.
++            const bool staleGrace = !fresh && entry.ttlSeconds <= 60 && age < 180000 &&
++                                    now - entry.lastStaleReplay >= 30000;
++            if (!fresh && !staleGrace) {
+                 return false;
+             }
++            if (staleGrace) {
++                entry.lastStaleReplay = now;
++            }
+
+@@ Send(), after BudgetReplay miss (L2374) @@
+                     if (!(latched && failoverCandidate) && BudgetReplay(request, url)) {
+                         return request;
+                     }
++
++                    // Lane B dedupe + timing start. Held duplicates return
++                    // without touching the network; Callback answers them.
++                    {
++                        std::lock_guard<std::mutex> guard(budgetLock);
++                        requestStart[request] = GetTickCount64();
++                        const int ttl = BudgetTtl(url);
++                        const bool heartbeat =
++                            url.size() >= 17 &&
++                            url.compare(url.size() - 17, 17, "/player/heartbeat") == 0;
++                        if (ttl > 0 && !heartbeat && !(latched && failoverCandidate)) {
++                            auto found = budgetInflight.find(url);
++                            if (found != budgetInflight.end() && found->second.size() < 8) {
++                                found->second.push_back(request);
++                                return request; // held; answered in Callback
++                            }
++                            budgetInflight.emplace(url, std::vector<void*>{});
++                        }
++                    }
+
+@@ Callback(), after BudgetCapture (L2456) @@
+                 BudgetCapture(url, reinterpret_cast<void*>(response), status);
++
++                // Lane B: timing proof + slow-route failover + dedupe release
++                // + mutation invalidation.
++                {
++                    ULONGLONG started = 0;
++                    std::vector<void*> waiters;
++                    {
++                        std::lock_guard<std::mutex> guard(budgetLock);
++                        auto it = requestStart.find(request);
++                        if (it != requestStart.end()) {
++                            started = it->second;
++                            requestStart.erase(it);
++                        }
++                        auto held = budgetInflight.find(url);
++                        if (held != budgetInflight.end()) {
++                            waiters = std::move(held->second);
++                            budgetInflight.erase(held);
++                        }
++                    }
++                    const ULONGLONG durMs = started ? GetTickCount64() - started : 0;
++                    RR::Config::Url parsedTiming;
++                    const std::string label =
++                        RR::Config::ParseUrl(url, parsedTiming)
++                            ? FirstLabel(parsedTiming.host)
++                            : std::string("?");
++                    if (BudgetTtl(url) > 0 || label == "playersettings") {
++                        Log("[Timing] %s status=%d ms=%llu waiters=%zu", label.c_str(),
++                            status, durMs, waiters.size());
++                    }
++                    // Slow 200s count toward the latch (3 failures / 2 labels
++                    // still required; img/cdn/ai already excluded upstream).
++                    if (durMs > 8000 && status > 0 && status < 500) {
++                        ObserveFailover(url, 503);
++                    }
++                    // Answer held duplicates with the leader's real response
++                    // (any status: the client handles errors itself). No
++                    // response object -> release to the network untouched.
++                    for (void* waiter : waiters) {
++                        if (response) {
++                            auto field = reinterpret_cast<void**>(
++                                reinterpret_cast<uintptr_t>(waiter) +
++                                RR::Offsets::HTTPRequest::Response);
++                            *field = reinterpret_cast<void*>(response);
++                            writeBarrier(field, reinterpret_cast<void*>(response));
++                            callbackOriginal(waiter, nullptr);
++                        } else {
++                            sendOriginal(waiter, nullptr);
++                        }
++                    }
++                    // Mutation invalidation: a successful write must never be
++                    // followed by a cached pre-action Watch feed (favorite /
++                    // subscribe / settings toggles looked non-realtime for up
++                    // to the 30s TTL). Drop short-TTL entries; static config
++                    // and images (ttl > 60) survive. api label is included
++                    // only for known social mutations so chat sends do not
++                    // flush the cache.
++                    const std::string lowerUrl = RR::Config::Lower(url);
++                    const bool socialMutation =
++                        lowerUrl.find("/subscribe") != std::string::npos ||
++                        lowerUrl.find("/favorite") != std::string::npos;
++                    const bool mutationLabel =
++                        label == "rooms" || label == "accounts" || label == "lists" ||
++                        label == "econ" || label == "clubs" ||
++                        label == "playersettings" || (label == "api" && socialMutation);
++                    if (mutationLabel && BudgetTtl(url) == 0 && status >= 200 &&
++                        status < 300) {
++                        std::lock_guard<std::mutex> guard(budgetLock);
++                        size_t dropped = 0;
++                        for (auto it = budgetCache.begin(); it != budgetCache.end();) {
++                            if (it->second.ttlSeconds <= 60) {
++                                budgetBytes -= it->second.body.size();
++                                it = budgetCache.erase(it);
++                                ++dropped;
++                            } else {
++                                ++it;
++                            }
++                        }
++                        if (dropped) {
++                            LogVerbose("[Budget] mutation on %s dropped %zu cached feeds",
++                                       label.c_str(), dropped);
++                        }
++                    }
++                }
