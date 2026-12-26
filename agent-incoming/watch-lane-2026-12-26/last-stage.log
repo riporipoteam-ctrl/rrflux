@@ -1,184 +1,33 @@
-STAGE ['inspect']
+STAGE ['inspect2']
 
-$ git show --stat --oneline 31595326 | head -80
-31595326 v1.1.91: ship Watch read cache (rooms/lists/accounts read replay) + patch-2026 4893c381
- .github/patch-2026-target.txt |  2 +-
- STATUS.md                     | 12 ++++++++++++
- game/installer/Cargo.lock     |  2 +-
- game/installer/Cargo.toml     |  2 +-
- game/patch-2026               |  2 +-
- 5 files changed, 16 insertions(+), 4 deletions(-)
-
-exit 0
-
-$ grep -RIn -A 25 -B 3 "function withCache\|const withCache\|async function withCache" server/apps --include=*.ts | head -120
-
-exit 0
-
-$ grep -RInE "cachedJwtSecret|jwtSecret|JWT_SECRET|verifyJwt|verifyToken" server/apps --include=*.ts | head -80
-server/apps/cdn/src/context.ts:8:	// with `await env.JWT_SECRET.get()`; all workers bind the same store so tokens
-server/apps/cdn/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
-server/apps/rooms/src/context.ts:11:	// with `await env.JWT_SECRET.get()`; all workers bind the same store so tokens
-server/apps/rooms/src/context.ts:13:	JWT_SECRET: SecretsStoreSecret
-server/apps/rooms/src/rooms.app.ts:341:		(await validateAndGetRoles(c.req.raw, await cachedSecret(c.env.JWT_SECRET))) ?? [])()
-server/apps/rooms/src/rooms.app.ts:407:	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/rooms/src/rooms.app.ts:420:	return validateAndGetVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/rooms/src/rooms.app.ts:450:	const roles = await validateAndGetRoles(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/rooms/src/rooms.app.ts:1606:			// One wave: each helper re-reads JWT_SECRET and re-verifies the same
-server/apps/rooms/src/test/integration/api.test.ts:34:// Mint a token the way the `auth` worker does, signing with the shared test key seeded into the JWT_SECRET store.
-server/apps/rooms/src/test/integration/api.test.ts:102:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
-server/apps/lists/src/context.ts:7:	 * `await env.JWT_SECRET.get()`; every worker binds the same store, so tokens signed by
-server/apps/lists/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
-server/apps/lists/src/lists.app.ts:63:	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/lists/src/test/integration/api.test.ts:212:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
-server/apps/lists/src/test/integration/api.test.ts:417:// into the JWT_SECRET store.
-server/apps/platformnotifications/src/context.ts:7:	 * `await env.JWT_SECRET.get()`; every worker binds the same store, so tokens signed by
-server/apps/platformnotifications/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
-server/apps/platformnotifications/src/platformnotifications.app.ts:15:	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/platformnotifications/src/test/integration/api.test.ts:14:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
-server/apps/platformnotifications/src/test/integration/api.test.ts:18:// into the JWT_SECRET store.
-server/apps/www/src/staff.ts:76:	const secret = await cachedSecret(c.env.JWT_SECRET)
-server/apps/www/src/turnstile.ts:40: * take effect on a warm worker — the same caveat the shared JWT_SECRET carries.
-server/apps/www/src/context.ts:59:	 * Same shared account-level store as JWT_SECRET; the store id is spliced into
-server/apps/www/src/context.ts:73:	 * Resolve with `await env.JWT_SECRET.get()`; validate through `@repo/jwt` so the
-server/apps/www/src/context.ts:76:	JWT_SECRET: SecretsStoreSecret
-server/apps/www/src/discord.ts:103: * the same caveat TURNSTILE_* and JWT_SECRET carry. The guild and roles are plain vars:
-server/apps/www/src/test/integration/api.test.ts:44:// so the bindings resolve — the same way every other worker's tests seed JWT_SECRET. It
-server/apps/www/src/test/integration/api.test.ts:53:const TEST_JWT_SECRET = 'test-jwt-secret'
-server/apps/www/src/test/integration/api.test.ts:57:	generateToken(String(accountId), '', 4, TEST_JWT_SECRET, roles)
-server/apps/www/src/test/integration/api.test.ts:78:	await adminSecretsStore(env.JWT_SECRET).create(TEST_JWT_SECRET)
-server/apps/www/src/test/integration/api.test.ts:239:	// Nothing about the form was wrong — auth couldn't proceed (an unset JWT_SECRET). Don't
-server/apps/www/src/auth-messages.ts:87:	// A 5xx (or a `server_error`) is an operator misconfiguration — an unset JWT_SECRET,
-server/apps/www/src/www.app.ts:97:	validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/mono/src/context.ts:21:	JWT_SECRET: SecretsStoreSecret
-server/apps/mono/src/test/integration/routing.test.ts:19:	// resolves JWT_SECRET even for an unauthenticated request. Seed the key into the local
-server/apps/mono/src/test/integration/routing.test.ts:22:		await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
-server/apps/notify/src/context.ts:15:	 * HS256 JWT signing key, read with `await env.JWT_SECRET.get()`; all workers
-server/apps/notify/src/context.ts:19:	JWT_SECRET: SecretsStoreSecret
-server/apps/notify/src/notify.app.ts:110:	const secret = await cachedSecret(c.env.JWT_SECRET)
-server/apps/notify/src/notify.app.ts:190:	const secret = await cachedSecret(c.env.JWT_SECRET)
-server/apps/notify/src/test/integration/api.test.ts:22:// seeded into the JWT_SECRET store. Accounts 1 and 2 are the internal-endpoint admins.
-server/apps/notify/src/test/integration/api.test.ts:54:	await adminSecretsStore(env.JWT_SECRET).create(TEST_SECRET)
-server/apps/auth/src/context.ts:11:	// `await env.JWT_SECRET.get()`. Every worker binds the same store, so tokens
-server/apps/auth/src/context.ts:14:	JWT_SECRET: SecretsStoreSecret
-server/apps/auth/src/context.ts:16:	// Bound from the same Secrets Store as JWT_SECRET; resolve it with `.get()`. Used
-server/apps/auth/src/test/integration/api.test.ts:64:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
-server/apps/auth/src/test/integration/reserved-admin.test.ts:33:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
-server/apps/auth/src/auth.app.ts:209:	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/auth/src/auth.app.ts:811:						'The server is missing a secret it cannot proceed without: JWT_SECRET (a token is',
-server/apps/auth/src/auth.app.ts:915:					// JWT_SECRET does below rather than blaming the credential. (We never fall
-server/apps/auth/src/auth.app.ts:1336:			// Never sign with an empty key. An empty JWT_SECRET (misconfigured/missing
-server/apps/auth/src/auth.app.ts:1340:			const jwtSecret = await cachedSecret(c.env.JWT_SECRET)
-server/apps/auth/src/auth.app.ts:1341:			if (jwtSecret === '') {
-server/apps/auth/src/auth.app.ts:1342:				logger.error('refusing to issue token: JWT_SECRET is empty')
-server/apps/auth/src/auth.app.ts:1365:				jwtSecret,
-server/apps/moderation/src/context.ts:7:	 * `await env.JWT_SECRET.get()`; every worker binds the same store, so tokens signed by
-server/apps/moderation/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
-server/apps/roomcomments/src/context.ts:7:	 * `await env.JWT_SECRET.get()`; every worker binds the same store, so tokens signed by
-server/apps/roomcomments/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
-server/apps/roomcomments/src/roomcomments.app.ts:37:	return validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/roomcomments/src/test/integration/api.test.ts:16:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
-server/apps/roomcomments/src/test/integration/api.test.ts:28:// into the JWT_SECRET store.
-server/apps/match/src/match.app.ts:369:		memo = (async () => validateAndGetIdAndVersion(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))()
-server/apps/match/src/match.app.ts:3297:				await cachedSecret(c.env.JWT_SECRET)
-server/apps/match/src/context.ts:9:	// with `await env.JWT_SECRET.get()`; all workers bind the same store so tokens
-server/apps/match/src/context.ts:11:	JWT_SECRET: SecretsStoreSecret
-server/apps/match/src/test/integration/api.test.ts:126:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
-server/apps/match/src/test/integration/api.test.ts:287:// Mint a token the way the `auth` worker does, signing with the shared test key seeded into the JWT_SECRET store, so the
-server/apps/econ/src/context.ts:9:	// with `await env.JWT_SECRET.get()`; all workers bind the same store so tokens
-server/apps/econ/src/context.ts:11:	JWT_SECRET: SecretsStoreSecret
-server/apps/econ/src/econ.app.ts:436:		memo = (async () => validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))()
-server/apps/econ/src/econ.app.ts:894:	return validateAndGetPlus(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/econ/src/econ.app.ts:3934:    const caller = await validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/econ/src/econ.app.ts:3962:    const caller = await validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
-server/apps/econ/src/econ.app.ts:8046:			if (!(await validateServiceScope(c.req.raw, await cachedSecret(c.env.JWT_SECRET), 'fluxsocial:credit-tokens'))) return unauthorized(c)
-server/apps/econ/src/test/integration/api.test.ts:222:	await adminSecretsStore(env.JWT_SECRET).create('test-signing-key')
-server/apps/econ/src/test/integration/api.test.ts:378:// Mint a token the way the `auth` worker does, signing with the shared test key seeded into the JWT_SECRET store.
-server/apps/ai/src/context.ts:7:	 * `await env.JWT_SECRET.get()`; every worker binds the same store, so tokens signed by
-server/apps/ai/src/context.ts:10:	JWT_SECRET: SecretsStoreSecret
-
-exit 0
-
-$ grep -hE "^name|pattern|custom_domain" server/apps/*/wrangler.toml
-grep: server/apps/*/wrangler.toml: No such file or directory
-
-exit 2
-
-$ grep -RIlE "catalog|gameconfig|discovery|playersettings|announcement" server/apps --include=*.ts | head -40
-server/apps/cdn/src/cdn.app.ts
-server/apps/cdn/worker-configuration.d.ts
-server/apps/rooms/src/public-feed.test.ts
-server/apps/rooms/src/openapi.ts
-server/apps/rooms/src/public-feed.ts
-server/apps/rooms/src/rooms.app.ts
-server/apps/rooms/src/test/integration/api.test.ts
-server/apps/rooms/worker-configuration.d.ts
-server/apps/lists/src/curated-lists.ts
-server/apps/lists/src/context.ts
-server/apps/lists/src/lists.app.ts
-server/apps/lists/src/openapi.ts
-server/apps/lists/src/test/integration/api.test.ts
-server/apps/lists/src/lists.app.test.ts
-server/apps/lists/worker-configuration.d.ts
-server/apps/platformnotifications/worker-configuration.d.ts
-server/apps/www/src/docs.ts
-server/apps/www/worker-configuration.d.ts
-server/apps/mono/src/context.ts
-server/apps/mono/src/mono.app.ts
-server/apps/mono/src/test/integration/routing.test.ts
-server/apps/mono/worker-configuration.d.ts
-server/apps/notify/src/notifications-hub.ts
-server/apps/notify/src/notification-payloads.ts
-server/apps/notify/src/notification-types.ts
-server/apps/notify/worker-configuration.d.ts
-server/apps/auth/src/auth.app.ts
-server/apps/auth/worker-configuration.d.ts
-server/apps/moderation/worker-configuration.d.ts
-server/apps/img/src/img.app.ts
-server/apps/img/worker-configuration.d.ts
-server/apps/roomcomments/worker-configuration.d.ts
-server/apps/match/src/match.app.ts
-server/apps/match/src/context.ts
-server/apps/match/src/test/integration/api.test.ts
-server/apps/match/worker-configuration.d.ts
-server/apps/econ/src/currency.ts
-server/apps/econ/src/context.ts
-server/apps/econ/src/storefront-rotation.ts
-server/apps/econ/src/inventory-db.ts
-
-exit 0
-
-$ grep -l -iE "launcher|duo" .github/workflows/*.yml; gh release list --limit 5
-.github/workflows/apply-fluxrec-winter-logo.yml
-.github/workflows/build-android-installer.yml
-.github/workflows/build-android-standalone.yml
-.github/workflows/build-game.yml
-.github/workflows/build-mobile-launchers.yml
-.github/workflows/build-recflare-installer.yml
-.github/workflows/deploy-workers.yml
-.github/workflows/diagnose-android-install.yml
-.github/workflows/game-duo-2026.yml
-.github/workflows/game-duo-test.yml
-.github/workflows/game-ui-proof.yml
-.github/workflows/hf-token-check.yml
-.github/workflows/installer-proof.yml
-.github/workflows/launcher-ui-screenshots.yml
-.github/workflows/tachyon-live-probe.yml
-.github/workflows/test-android-arm64-offline.yml
-.github/workflows/test-android-branded.yml
-.github/workflows/test-android-transfer.yml
-.github/workflows/test-march2026-launch.yml
-.github/workflows/verify-android-signed-candidate.yml
-.github/workflows/vm-debug.yml
-Ripo Team Launcher - Flux Rec v1.1.91	Latest	ripo-team-launcher-v1.1.91	2026-12-26T11:24:16Z
-Flux Rec Android v1.1.90		flux-rec-android-v1.1.90	2026-12-25T20:14:34Z
-Ripo Team Launcher - Flux Rec v1.1.90		ripo-team-launcher-v1.1.90	2026-12-25T15:13:43Z
-Ripo Team Launcher - Flux Rec v1.1.89		ripo-team-launcher-v1.1.89	2026-12-25T08:48:08Z
-Ripo Team Launcher - Flux Rec v1.1.88		ripo-team-launcher-v1.1.88	2026-12-24T20:20:46Z
-
-exit 0
-
-$ cd game/patch-2026 && git log --oneline -8; grep -oE "[A-Za-z0-9_./-]+\.cs" ../../agent-incoming/watch-lane-2026-12-26/patch-2026-watch-lane-b.patch | sort -u | while read f; do if [ -e "$f" ]; then echo EXISTS $f; else echo MISSING $f; find . -name "$(basename $f)" | head -3; fi; done
+$ cd game/patch-2026 && ls -la && git log --oneline -10 && git show --stat --oneline HEAD | head -40
+total 196
+drwxr-xr-x  6 runner runner  4096 Dec 26 12:24 .
+drwxr-xr-x 12 runner runner  4096 Dec 26 12:24 ..
+-rw-r--r--  1 runner runner   301 Dec 26 12:24 .clang-format
+-rw-r--r--  1 runner runner    43 Dec 26 12:24 .git
+-rw-r--r--  1 runner runner   184 Dec 26 12:24 .gitattributes
+drwxr-xr-x  3 runner runner  4096 Dec 26 12:24 .github
+-rw-r--r--  1 runner runner   654 Dec 26 12:24 .gitignore
+drwxr-xr-x  3 runner runner  4096 Dec 26 12:24 2026Patch
+-rw-r--r--  1 runner runner  4801 Dec 26 12:24 2026patch.ini
+-rw-r--r--  1 runner runner 74103 Dec 26 12:24 AGENTS.md
+-rw-r--r--  1 runner runner    11 Dec 26 12:24 CLAUDE.md
+-rw-r--r--  1 runner runner   250 Dec 26 12:24 DEV_RESULTS.txt
+drwxr-xr-x  2 runner runner  4096 Dec 26 12:24 Injector
+-rw-r--r--  1 runner runner  1067 Dec 26 12:24 LICENSE
+-rw-r--r--  1 runner runner  7242 Dec 26 12:24 README.md
+-rw-r--r--  1 runner runner   421 Dec 26 12:24 RecRoomScreen.bat
+-rw-r--r--  1 runner runner   417 Dec 26 12:24 RecRoomVR.bat
+-rw-r--r--  1 runner runner    26 Dec 26 12:24 TRIGGER_THEME_FIX
+-rw-r--r--  1 runner runner   107 Dec 26 12:24 build.cmd
+-rw-r--r--  1 runner runner  5236 Dec 26 12:24 build.ps1
+drwxr-xr-x  2 runner runner  4096 Dec 26 12:24 ci
+-rw-r--r--  1 runner runner  1736 Dec 26 12:24 format.ps1
+-rw-r--r--  1 runner runner 11372 Dec 26 12:24 themes-anchors.txt
+-rw-r--r--  1 runner runner   130 Dec 26 12:24 themes-v6-report.txt
+-rw-r--r--  1 runner runner    46 Dec 26 12:24 themes-v7-report.txt
+-rw-r--r--  1 runner runner    50 Dec 26 12:24 themes-v8-report.txt
 4893c38 v1.1.91: Watch read cache for profiles, people search, social reads (accounts)
 3af009d v1.1.91: Watch read cache (rooms/lists feeds, 30s local replay)
 5b83e2c v91 Watch read cache: local 30s replay for rooms/lists feeds
@@ -187,65 +36,354 @@ facdc1c Radio v88 fix: forward-declare MaybePreExtractFirstParts before ScanLoca
 2319ac4 Radio v88: instant station switch, no freeze (15s parts, local cache extract, speculative prefetch, keep-playing)
 836f0f5 Request-budget cuts: heartbeat throttle + static/image session cache (v1.1.82)
 b34c9b2 UiFix: bound tab-hide widening retries to stop per-tick UI overhead (v1.1.78)
+e4e51ee Radio: validate local pack file sizes + URL-encode local paths (v1.1.76)
+f9b8fc8 UiFix: remove expired Limited Time challenges for real (hide RRUI tab cell, deactivate page) and stop endless Daily auto-redirect (v1.1.75)
+4893c38 v1.1.91: Watch read cache for profiles, people search, social reads (accounts)
+ 2026Patch/src/RR/Patching/Patches.cpp | 32 ++++++++++++++++++++++++++++++++
+ 1 file changed, 32 insertions(+)
 
 exit 0
 
-$ ls server/apps; du -sh server/apps/*/src 2>/dev/null
-accounts
-ai
-api
-auth
-cards
-cdn
-chat
-clubs
-commerce
-datacollection
-discovery
-econ
-img
-leaderboard
-link
-lists
-match
-moderation
-mono
-notify
-ns
-platformnotifications
-playersettings
-roomcomments
-rooms
-storage
-videos
-www
-248K	server/apps/accounts/src
-208K	server/apps/ai/src
-1.8M	server/apps/api/src
-256K	server/apps/auth/src
-32K	server/apps/cards/src
-68K	server/apps/cdn/src
-224K	server/apps/chat/src
-184K	server/apps/clubs/src
-48K	server/apps/commerce/src
-32K	server/apps/datacollection/src
-68K	server/apps/discovery/src
-952K	server/apps/econ/src
-636K	server/apps/img/src
-68K	server/apps/leaderboard/src
-24K	server/apps/link/src
-180K	server/apps/lists/src
-380K	server/apps/match/src
-32K	server/apps/moderation/src
-28K	server/apps/mono/src
-140K	server/apps/notify/src
-28K	server/apps/ns/src
-40K	server/apps/platformnotifications/src
-64K	server/apps/playersettings/src
-44K	server/apps/roomcomments/src
-516K	server/apps/rooms/src
-48K	server/apps/storage/src
-36K	server/apps/videos/src
-440K	server/apps/www/src
+$ find game/patch-2026 -maxdepth 3 -type f | head -80; du -sh game/patch-2026
+game/patch-2026/2026patch.ini
+game/patch-2026/README.md
+game/patch-2026/.git
+game/patch-2026/build.ps1
+game/patch-2026/LICENSE
+game/patch-2026/.clang-format
+game/patch-2026/TRIGGER_THEME_FIX
+game/patch-2026/RecRoomScreen.bat
+game/patch-2026/ci/theme_surface_snippet.inc
+game/patch-2026/DEV_RESULTS.txt
+game/patch-2026/.gitattributes
+game/patch-2026/themes-anchors.txt
+game/patch-2026/Injector/injector.cpp
+game/patch-2026/.gitignore
+game/patch-2026/CLAUDE.md
+game/patch-2026/AGENTS.md
+game/patch-2026/format.ps1
+game/patch-2026/2026Patch/src/main.cpp
+game/patch-2026/RecRoomVR.bat
+game/patch-2026/.github/oneoff_ultra_edit.py
+game/patch-2026/.github/oneoff-trigger
+game/patch-2026/.github/workflows/build.yml
+game/patch-2026/.github/workflows/dev-edit.yml
+game/patch-2026/.github/workflows/apply-themes-v5-safety.yml
+game/patch-2026/.github/workflows/oneoff-ultra.yml
+game/patch-2026/.github/workflows/apply-themes-v8-contrast.yml
+game/patch-2026/.github/workflows/fix-themed-baked-surfaces.yml
+game/patch-2026/.github/workflows/apply-themes-v6-beige.yml
+game/patch-2026/.github/workflows/apply-themes-v7-watch-live-switch.yml
+game/patch-2026/build.cmd
+game/patch-2026/themes-v6-report.txt
+game/patch-2026/themes-v7-report.txt
+game/patch-2026/themes-v8-report.txt
+952K	game/patch-2026
+
+exit 0
+
+$ head -60 .github/workflows/game-duo-test.yml; echo ---; head -60 .github/workflows/game-duo-2026.yml
+name: Game duo test (two-player multiplayer)
+
+# Boots TWO 2023 Rec Room clients on one windows-2022 runner, logs each into a
+# different account, and screenshots both. Proves concurrent multiplayer
+# sessions; screenshots the watch menu on both for room-join follow-ups.
+on:
+  workflow_dispatch:
+    inputs:
+      username1:
+        description: 'Player 1 username'
+        required: true
+        default: 'FluxTester42'
+      password1:
+        description: 'Player 1 password'
+        required: true
+        default: 'TestPass1234'
+      username2:
+        description: 'Player 2 username'
+        required: true
+        default: 'FluxTester44'
+      password2:
+        description: 'Player 2 password'
+        required: true
+        default: 'TestPass1234'
+      script1:
+        description: 'Player 1 POST-LOGIN actions: click:X,Y | type:TEXT | key:{KEY} | hold:W,N | wait:N | shot:NAME | front (login is automatic now)'
+        required: true
+        default: 'wait:150; shot:p1_boot'
+      login_script1:
+        description: 'Player 1 login script: sclick:X,Y | type:TEXT | wait:N | shot:NAME (the + button is at 863,221 in 1280x720 shots)'
+        required: false
+        default: 'wait:30; shot:p1_boot; sclick:863,221; wait:10; shot:p1_login_dialog'
+      login_script2:
+        description: 'Player 2 login script: sclick:X,Y | type:TEXT | wait:N | shot:NAME'
+        required: false
+        default: 'wait:30; shot:p2_boot; sclick:863,221; wait:10; shot:p2_login_dialog'
+      script2:
+        description: 'Player 2 POST-LOGIN actions: click:X,Y | type:TEXT | key:{KEY} | hold:W,N | wait:N | shot:NAME | front (login is automatic now)'
+        required: true
+        default: 'wait:150; shot:p2_boot'
+      tag:
+        description: 'Artifact tag'
+        required: false
+        default: 'duo'
+      apply_logo:
+        description: 'Apply Flux Rec logo bundle over stock UI bundle'
+        type: boolean
+        default: true
+
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 150
+    env:
+      FLUXREC_NS_HOST: ${{ secrets.FLUXREC_NS_HOST }}
+      FLUXREC_PHOTON_RT: ${{ secrets.FLUXREC_PHOTON_RT }}
+      FLUXREC_PHOTON_VOICE: ${{ secrets.FLUXREC_PHOTON_VOICE }}
+      FLUXREC_PHOTON_CHAT: ${{ secrets.FLUXREC_PHOTON_CHAT }}
+    steps:
+      - uses: actions/checkout@v4
+---
+name: Game duo test 2026 (two players, same public session)
+
+# Two March-2026 clients, each on its own windows-2022 runner (matrix), both
+# installed and launched through the real Ripo Team launcher release
+# (FluxRec-Setup.exe --silent install, then RipoTeamLauncher.exe --launch-game,
+# exactly what players run: 2026patch + Steam/Referee bypass + auto-update).
+# Each job logs its test account in with a UI script, then polls the live
+# match API  GET /tachyon/shard?id=<accountId>  for BOTH accounts. The API
+# is the rendezvous: the jobs run concurrently and the poll shows whether
+# both players resolve to the same i<N> shard (same roomInstanceId).
+#
+# UI scripts live in .github/duo-2026/*.txt so iterating on click
+# coordinates is a commit to the ci/duo-2026 branch (push triggers this
+# workflow there; workflow_dispatch works once the file is on main).
+on:
+  push:
+    branches: [ci/duo-2026, feat/rec-center-duo-relay-fallback]
+    paths:
+      - '.github/workflows/game-duo-2026.yml'
+      - '.github/duo-2026/**'
+  workflow_dispatch:
+    inputs:
+      launcher_tag:
+        description: 'Ripo Team launcher release tag (FluxRec-Setup.exe)'
+        required: true
+        default: 'ripo-team-launcher-v1.0.98'
+      password:
+        description: 'Password for both test accounts'
+        required: true
+        default: 'TestPass1234'
+      theme_p1:
+        description: "Theme for player 1 (Default, Light, Dark, Flux Rec, Animated, Purple, Green, Pink)"
+        required: false
+        default: "Flux Rec"
+      theme_p2:
+        description: "Theme for player 2"
+        required: false
+        default: "Dark"
+      ctl_minutes:
+        description: 'Minutes the remote-control loop stays open (default 60)'
+        required: false
+        default: ''
+
+concurrency:
+  group: game-duo-2026
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  # Fetch the exact client archive the launcher installs (same URL and size
+  # the launcher pins: CLIENT_ZIP_MIRRORS / CLIENT_ZIP_SIZE in
+  # game/installer/src/main.rs) ONCE into the Actions cache, so the two
+  # player jobs don't each hit the rate-limited third-party archive with
+  # 8-way range requests. The installer finds it in its own download cache
+  # path, re-verifies the size and installs normally from it.
+  fetch-client:
+    runs-on: windows-2022
+
+exit 0
+
+$ ls .github/workflows | grep -iE "launcher|release|publish|build"; gh release list --limit 5
+agent-phone-publish3.yml
+build-android-installer.yml
+build-android-standalone.yml
+build-android-xapk.yml
+build-game.yml
+build-ios-ipa.yml
+build-mobile-launchers.yml
+build-playbutton-fix.yml
+build-plugin.yml
+build-quest-apk.yml
+build-recflare-installer.yml
+launcher-ui-screenshots.yml
+publish-android203.yml
+Ripo Team Launcher - Flux Rec v1.1.91	Latest	ripo-team-launcher-v1.1.91	2026-12-26T11:24:16Z
+Flux Rec Android v1.1.90		flux-rec-android-v1.1.90	2026-12-25T20:14:34Z
+Ripo Team Launcher - Flux Rec v1.1.90		ripo-team-launcher-v1.1.90	2026-12-25T15:13:43Z
+Ripo Team Launcher - Flux Rec v1.1.89		ripo-team-launcher-v1.1.89	2026-12-25T08:48:08Z
+Ripo Team Launcher - Flux Rec v1.1.88		ripo-team-launcher-v1.1.88	2026-12-24T20:20:46Z
+
+exit 0
+
+$ for f in server/apps/*/wrangler.toml; do echo $f; grep -E "^name|pattern" $f; done
+server/apps/*/wrangler.toml
+grep: server/apps/*/wrangler.toml: No such file or directory
+
+exit 2
+
+$ grep -RInE "withCache\(|cachedRead\(|x-cache|Cache-Control" server/apps --include=*.ts | head -100
+iguration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/img/src/img.app.ts:115: * Cache-Control for served images — 30 days (86400 × 30), matching what `cdn` serves its
+server/apps/img/src/img.app.ts:654:			'Responses carry `Cache-Control: public, max-age=31536000, immutable` — an uploaded',
+server/apps/img/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/roomcomments/src/roomcomments.app.ts:155:			c.header('Cache-Control', 'public, max-age=5, stale-while-revalidate=120')
+server/apps/roomcomments/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/accounts/src/accounts.app.ts:728:	c.header('Cache-Control', 'public, max-age=5, stale-while-revalidate=30')
+server/apps/accounts/src/accounts.app.ts:761:	// Public profile/search/stats reads declare Cache-Control: public, but a
+server/apps/accounts/src/accounts.app.ts:803:			c.header('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
+server/apps/accounts/src/accounts.app.ts:829:			c.header('Cache-Control', NO_STORE)
+server/apps/accounts/src/accounts.app.ts:858:			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
+server/apps/accounts/src/accounts.app.ts:896:			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
+server/apps/accounts/src/accounts.app.ts:925:			c.header('Cache-Control', PUBLIC_ACCOUNT_CACHE)
+server/apps/accounts/src/accounts.app.ts:1000:			c.header('Cache-Control', 'private, max-age=300')
+server/apps/accounts/src/accounts.app.ts:1870:			c.header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60')
+server/apps/accounts/src/accounts.app.ts:1897:			c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+server/apps/accounts/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/www/src/www.app.ts:150:		'Cache-Control': `public, max-age=${Math.floor(ttlMs / 1000)}, stale-while-revalidate=120`,
+server/apps/www/src/www.app.ts:186:		c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/www/src/www.app.ts:227:		c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+server/apps/www/src/www.app.ts:345:		c.header('Cache-Control', 'public, max-age=5, s-maxage=15, stale-while-revalidate=30')
+server/apps/www/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/storage/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/cards/src/cards.app.ts:26:		c.header('Cache-Control', 'private, no-store')
+server/apps/cards/src/test/integration/announcements.test.ts:67:		expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+server/apps/cards/worker-configuration.d.ts:11183:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/rooms/src/public-feed.test.ts:18:		c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+server/apps/rooms/src/public-feed.test.ts:40:		// Handler's prepared Cache-Control must not override feed policy.
+server/apps/rooms/src/public-feed.ts:372:		// Handlers set Cache-Control via c.header(), which Hono keeps as
+server/apps/rooms/src/public-feed.ts:376:		c.header('Cache-Control', clientCacheControl)
+server/apps/rooms/src/rooms.app.ts:1039: * answer sends the standard `Cache-Control: no-cache` and bypasses the memo.
+server/apps/rooms/src/rooms.app.ts:1177:	// Public Cache-Control responses outside the publicFeed allowlist (room
+server/apps/rooms/src/rooms.app.ts:1240:			c.header('Cache-Control', roomDetailCacheControl(c))
+server/apps/rooms/src/rooms.app.ts:1292:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1332:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1379:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1402:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/rooms/src/rooms.app.ts:1435:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1480:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1531:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1561:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1616:			c.header('Cache-Control', 'private, max-age=30, stale-while-revalidate=120')
+server/apps/rooms/src/rooms.app.ts:1651:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1890:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:1918:			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
+server/apps/rooms/src/rooms.app.ts:2030:			c.header('Cache-Control', 'private, no-store, max-age=0')
+server/apps/rooms/src/rooms.app.ts:4477:			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+server/apps/rooms/src/rooms.app.ts:4570:			c.header('Cache-Control', roomDetailCacheControl(c))
+server/apps/rooms/worker-configuration.d.ts:11181:     * Explicit Cache-Control header value to set on the response stored in cache.
+server/apps/api/src/routes/cloud-play.ts:120:		c.header('Cache-Control', 'no-store')
+server/apps/api/src/routes/cloud-play.ts:185:		c.header('Cache-Control', 'no-store')
+server/apps/api/src/routes/cloud-play.ts:191:		c.header('Cache-Control', 'no-store')
+server/apps/api/src/routes/cloud-play.ts:208:		c.header('Cache-Control', 'no-store')
+server/apps/api/src/routes/progression.ts:327:			c.header('Cache-Control', 'private, no-store, max-age=0')
+server/apps/api/src/routes/progression.ts:353:			c.header('Cache-Control', 'private, no-store, max-age=0')
+server/apps/api/src/routes/events.ts:317:			c.header('Cache-Control', EVENT_FEED_CACHE)
+server/apps/api/src/routes/events.ts:370:			c.header('Cache-Control', 'private, max-age=3600')
+server/apps/api/src/routes/events.ts:416:			c.header('Cache-Control', EVENT_FEED_CACHE)
+server/apps/api/src/routes/events.ts:438:			c.header('Cache-Control', EVENT_FEED_CACHE)
+server/apps/api/src/routes/events.ts:474:			c.header('Cache-Control', EVENT_FEED_CACHE)
+server/apps/api/src/routes/events.ts:492:			c.header('Cache-Control', EVENT_FEED_CACHE)
+server/apps/api/src/routes/events.ts:528:			c.header('Cache-Control', EVENT_FEED_CACHE)
+server/apps/api/src/routes/events.ts:593:			c.header('Cache-Control', EVENT_FEED_CACHE)
+server/apps/api/src/routes/account.ts:23:		c.header('Cache-Control', 'private, no-store')
+server/apps/api/src/routes/avatar.ts:711:		if (c.req.method === 'GET' && c.res.status === 200 && !c.res.headers.has('Cache-Control')) {
+server/apps/api/src/routes/avatar.ts:712:			c.res.headers.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=1800')
+server/apps/api/src/routes/avatar.ts:1720:			c.header('Cache-Control', 'private, no-store, max-age=0')
+server/apps/api/src/routes/avatar.ts:2494:			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+server/apps/api/src/routes/avatar.ts:2518:			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+server/apps/api/src/routes/avatar.ts:2592:			c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+server/apps/api/src/routes/admin.ts:1383:					'Cache-Control': 'private, max-age=15',
+server/apps/api/src/routes/admin.ts:1431:				'Cache-Control': 'private, max-age=15',
+
+exit 0
+
+$ grep -RInE "catalog|gameconfigs|discovery|playersettings|announcement|config/v2" server/apps --include=*.ts | head -100
+e player's choice in the `playersettings` KV and this
+server/apps/chat/src/test/integration/api.test.ts:949:		// Stored by NAME in the player settings map the `playersettings` worker owns.
+server/apps/chat/worker-configuration.d.ts:14405: * Web Search is discovery-only -- results carry catalog metadata about a page
+server/apps/chat/worker-configuration.d.ts:14452: * Discovery-only primitive for agents and Workers. Returns URLs and catalog
+server/apps/econ/src/econ.app.ts:54:// Bundled catalogs are deploy-time constants: serialize once per isolate
+server/apps/econ/src/econ.app.ts:83:import { getCatalogItem, getDevCatalogItems, toCatalogAvatarItem } from './catalog-db'
+server/apps/econ/src/econ.app.ts:87:	catalogWearableStoreItems,
+server/apps/econ/src/econ.app.ts:91:} from './catalog-load'
+server/apps/econ/src/econ.app.ts:246:import type { CatalogRow } from './catalog-db'
+server/apps/econ/src/econ.app.ts:423: * storefront catalogs are static assets (`sf{N}.json`) served via the ASSETS
+server/apps/econ/src/econ.app.ts:987: * A storefront catalog entry's `GiftDrop` (`static/storefronts/sf{N}.json`) — what a store
+server/apps/econ/src/econ.app.ts:995: * here synthesizes one, whether or not a captured catalog carries it — `GiftDropId`,
+server/apps/econ/src/econ.app.ts:1013:	 * NULL on 23 captured entries — the client's field is a plain string, but the catalogs
+server/apps/econ/src/econ.app.ts:1066:	 * to `Rarity`. The client's `GiftDrop` has no such field — it is the catalog's, and
+server/apps/econ/src/econ.app.ts:1071:	 * XP the drop pays out. Ours, not the client's and not any catalog's — a bought item is
+server/apps/econ/src/econ.app.ts:1084: * catalog. Used to enrich storefront GiftDrops with `ThumbnailImageName` so the client's
+server/apps/econ/src/econ.app.ts:1085: * item detail view can render the item image without a separate catalog lookup.
+server/apps/econ/src/econ.app.ts:1089: * bucket..."), while the catalog's `AvatarItemDesc` is an opaque coded string
+server/apps/econ/src/econ.app.ts:1176: * The catalog's real opaque `AvatarItemDesc` by normalized FriendlyName, built from the
+server/apps/econ/src/econ.app.ts:1177: * captured avatar-item catalog. Used to repair storefront GiftDrops whose `AvatarItemDesc`
+server/apps/econ/src/econ.app.ts:1184: * text, which never matches the catalog. Same FriendlyName keying as
+server/apps/econ/src/econ.app.ts:1202: * Enrich storefront items with thumbnail image names and real catalog descs.
+server/apps/econ/src/econ.app.ts:1206: * so we look them up by FriendlyName in the catalog and set `ThumbnailImageName`
+server/apps/econ/src/econ.app.ts:1207: * on the GiftDrop. Items without a catalog thumbnail are left unchanged — the client
+server/apps/econ/src/econ.app.ts:1213: * The real opaque desc is looked up by FriendlyName in the catalog. Only plain avatar
+server/apps/econ/src/econ.app.ts:1227:		// This captured quest-shop label differs from the avatar catalog's canonical
+server/apps/econ/src/econ.app.ts:1230:		const catalogName = name === 'sus(picious) goblin shirt' ? 'suspicious goblin shirt' : name
+server/apps/econ/src/econ.app.ts:1267:		// Keep existing native thumbnail names; fill missing names from the catalog.
+server/apps/econ/src/econ.app.ts:1327:				// Look up the catalog thumbnail by FriendlyName. (The old code keyed
+server/apps/econ/src/econ.app.ts:1329:				const thumb = THUMBNAIL_BY_NAME.get(catalogName)
+server/apps/econ/src/econ.app.ts:1337:			// catalog holds the real opaque desc the detail view needs.
+server/apps/econ/src/econ.app.ts:1339:			const realDesc = DESC_BY_NAME.get(catalogName)
+server/apps/econ/src/econ.app.ts:1414: * The current Watch capture does not list every wearable in the bundled item catalog.
+server/apps/econ/src/econ.app.ts:1421:	const catalogWearables = catalogWearableStoreItems(items, avatarItemCatalog)
+server/apps/econ/src/econ.app.ts:1422:	if (catalogWearables.length === 0) return items
+server/apps/econ/src/econ.app.ts:1427:	const additions: StoreItem[] = catalogWearables.map((row) => {
+server/apps/econ/src/econ.app.ts:1486: * Add themed RRO shop items absent from the authentic 2025 Watch-store capture and catalog.
+server/apps/econ/src/econ.app.ts:1544:	 * The subscriber price list, where the catalog has one (sf300's item 2263 lists 95 tokens
+server/apps/econ/src/econ.app.ts:1567: * does NOT apply it to everything: sf3's item 2208 is 150 tokens in both catalog lists and a
+server/apps/econ/src/econ.app.ts:1584: * The outcome of confirming a client's `RequestedPrice` against the catalog: the price to
+server/apps/econ/src/econ.app.ts:1591:	/** The catalog moved under a stale client, or the price was made up. */
+server/apps/econ/src/econ.app.ts:1599: * discount) down to the catalog's `SubscriberPrices` entry or
+server/apps/econ/src/econ.app.ts:1636: * Storefront ids that are served ANOTHER storefront's catalog, because no capture of their
+server/apps/econ/src/econ.app.ts:1642: * is aliased for BUYING too. Browsing and purchasing read the same catalog by id, and an
+server/apps/econ/src/econ.app.ts:1654: * sellable item and is the only general-store catalog served — the
+server/apps/econ/src/econ.app.ts:1740: * build is consulted: every caller gets the 2026 catalog.
+server/apps/econ/src/econ.app.ts:1749: * Read a storefront catalog from the ASSETS binding — WHICH file depending on the caller's
+server/apps/econ/src/econ.app.ts:1763:		const catalog = buildRecCenterStorefront() as unknown as Storefront
+server/apps/econ/src/econ.app.ts:1764:		return Array.isArray(catalog.StoreItems)
+server/apps/econ/src/econ.app.ts:1766:					...catalog,
+server/apps/econ/src/econ.app.ts:1769:							removeUnrenderable2026Items(enrichWithThumbnails(catalog.StoreItems, true))
+server/apps/econ/src/econ.app.ts:1781: * Cache variant for a storefront listing: every input the served catalog
+server/apps/econ/src/econ.app.ts:1785: * memoized. Identity is not an input: the catalog is the same for every
+server/apps/econ/src/econ.app.ts:1807: * Serialized full-catalog body for a listing, memoized in-isolate.
+server/apps/econ/src/econ.app.ts:1809: * the multi-megabyte catalog (see storefront-bytes.ts).
+server/apps/econ/src/econ.app.ts:1822: * Read and normalize a static storefront catalog through the Workers Cache API.
+server/apps/econ/src/econ.app.ts:1825: * release and catalog file so repeat opens do not reparse and re-enrich thousands
+server/apps/econ/src/econ.app.ts:1837:	// serving a cached pre-fix catalog under the same SENTRY_RELEASE value.
+server/apps/econ/src/econ.app.ts:1857:	const catalog = (await res.json()) as Storefront
+server/apps/econ/src/econ.app.ts:1860:	if (Array.isArray(catalog.StoreItems)) {
+server/apps/econ/src/econ.app.ts:1861:		catalog.StoreItems = repriceDeadCurrencyItems(catalog.StoreItems)
+server/apps/econ/src/econ.app.ts:1862:		if (is2026Store) catalog.StoreItems = with2026RoomBoostPrices(catalog.StoreItems)
+server/apps/econ/src/econ.app.ts:1864:			catalog.StoreItems = withCatalogWearables(catalog.StoreItems)
+server/apps/econ/src/econ.app.ts:1865:			catalog.StoreItems = await withRroShopItems(c, catalog.StoreItems)
+server/apps/econ/src/econ.app.ts:1867:		// Same enrichment the listing routes apply (thumbnails + real catalog descs),
+server/apps/econ/src/econ.app.ts:1869:		// by the catalog's AvatarItemDesc.
+server/apps/econ/src/econ.app.ts:1870:		catalog.StoreItems = enrichWithThumbnails(catalog.StoreItems, true)
+server/apps/econ/src/econ.app.ts:1872:			catalog.StoreItems = withFiveStarUniqueBox(catalog.StoreItems)
+server/apps/econ/src/econ.app.ts:1874:		catalog.StoreItems = with2026CustomAvatarItemIds(
+server/apps/econ/src/econ.app.ts:1875:			removeUnrenderable2026Items(catalog.StoreItems)
+server/apps/econ/src/econ.app.ts:1878:		// catalog wearables) is cut/saled the same way browse and buy see it.
+server/apps/econ/src/econ.app.ts:1879:		catalog.StoreItems = applyPricePolicy(catalog.StoreItems)
+server/apps/econ/src/econ.app.ts:1881:	const response = new Response(JSON.stringify(catalog), {
 
 exit 0
