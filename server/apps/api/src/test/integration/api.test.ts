@@ -10166,3 +10166,70 @@ describe('2025 backpack gift reveals', () => {
 		})
 	})
 })
+
+describe('admin verification badge', () => {
+	test('POST /api/admin/v1/verified/set grants/removes isVerified and players/new reports it', async () => {
+		env.ADMIN_API_KEY = 'test-admin-key'
+		await env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
+			.bind(
+				JSON.stringify({
+					accountId: 920301,
+					username: 'BadgeTarget',
+					displayName: 'BadgeTarget',
+					profileImage: 'DefaultProfileImage.jpg',
+					createdAt: new Date().toISOString(),
+				})
+			)
+			.run()
+		const setVerified = (body: Record<string, unknown>, key?: string) =>
+			exports.default.fetch(`${ORIGIN}/api/admin/v1/verified/set`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					...(key ? { 'X-Admin-Key': key } : {}),
+				},
+				body: JSON.stringify(body),
+			})
+
+		expect((await setVerified({ username: 'BadgeTarget', isVerified: true })).status).toBe(401)
+		expect(
+			(await setVerified({ username: 'BadgeTarget', isVerified: 'yes' }, 'test-admin-key')).status
+		).toBe(400)
+		expect(
+			(await setVerified({ username: 'NoSuchBadgeUser', isVerified: true }, 'test-admin-key'))
+				.status
+		).toBe(404)
+
+		const granted = await setVerified(
+			{ username: 'badgetarget', isVerified: true },
+			'test-admin-key'
+		)
+		expect(granted.status).toBe(200)
+		expect(await granted.json()).toMatchObject({
+			success: true,
+			username: 'BadgeTarget',
+			accountId: 920301,
+			isVerified: true,
+		})
+		const blob = await env.DB.prepare(
+			"SELECT json_extract(data, '$.isVerified') AS v FROM account WHERE account_id = 920301"
+		).first<{ v: number }>()
+		expect(blob?.v).toBe(1)
+
+		const list = await exports.default.fetch(
+			`${ORIGIN}/api/admin/v1/players/new?q=BadgeTarget`,
+			{ headers: { 'X-Admin-Key': 'test-admin-key' } }
+		)
+		expect(list.status).toBe(200)
+		const { accounts } = (await list.json()) as {
+			accounts: Array<{ accountId: number; isVerified: boolean }>
+		}
+		expect(accounts.find((a) => a.accountId === 920301)?.isVerified).toBe(true)
+
+		const removed = await setVerified(
+			{ username: 'BadgeTarget', isVerified: false },
+			'test-admin-key'
+		)
+		expect(await removed.json()).toMatchObject({ success: true, isVerified: false })
+	})
+})

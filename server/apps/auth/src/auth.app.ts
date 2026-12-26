@@ -1147,6 +1147,13 @@ const app = new Hono<App>()
 					lastLoginTime: new Date().toISOString(),
 					deviceId: deviceId || undefined,
 					deviceClass: deviceId ? deviceClass : undefined,
+					signupDevice: deviceId || undefined,
+					signupDeviceClass: deviceId ? deviceClass : undefined,
+					signupPlatform: Number.isNaN(platformInt) ? undefined : platformInt,
+					signupSource: c.req.header('x-flux-signup-source') || (deviceId ? 'game' : 'www'),
+					signupUserAgent: (c.req.header('x-flux-user-agent') || c.req.header('user-agent') || '').slice(0, 256) || undefined,
+					lastDevice: deviceId || undefined,
+					lastPlatform: Number.isNaN(platformInt) ? undefined : platformInt,
 					signupIp: clientIp || undefined,
 					lastLoginIp: clientIp || undefined,
 				})
@@ -1239,7 +1246,7 @@ const app = new Hono<App>()
 				}
 				accountId = String(account.accountId)
 				await setLastLoginTime(c.env.DB, account.accountId, new Date().toISOString())
-				await setLoginContext(c.env.DB, account.accountId, { deviceId, deviceClass, ip: clientIp })
+				await setLoginContext(c.env.DB, account.accountId, { deviceId, deviceClass, ip: clientIp, platform: platformInt })
 			} else {
 				// Resolve the account from a posted numeric `account_id` or, as RecRoom's
 				// password grant sends, a `username` (case-insensitive; trailing whitespace
@@ -1284,7 +1291,7 @@ const app = new Hono<App>()
 					)
 				}
 				await setLastLoginTime(c.env.DB, resolvedId, new Date().toISOString())
-				await setLoginContext(c.env.DB, resolvedId, { deviceId, deviceClass, ip: clientIp })
+				await setLoginContext(c.env.DB, resolvedId, { deviceId, deviceClass, ip: clientIp, platform: platformInt })
 			}
 
 			// EVERY account gets its token, banned or not — a ban of its own, or a link to

@@ -107,7 +107,24 @@ describe('public endpoints', () => {
 			accountId: 123,
 			isDeveloper: false,
 			isModerator: false,
+			isVerified: false,
 		})
+	})
+
+	test('GET /account/:id reports the verification badge from the blob', async () => {
+		await env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
+			.bind(
+				JSON.stringify({
+					accountId: 920201,
+					username: 'VerifiedDto',
+					displayName: 'VerifiedDto',
+					isVerified: true,
+				})
+			)
+			.run()
+		const res = await exports.default.fetch(`${ORIGIN}/account/920201`)
+		expect(res.status).toBe(200)
+		expect(await res.json()).toMatchObject({ accountId: 920201, isVerified: true })
 	})
 
 	test('GET /account/bulk resolves stored accounts and synthesizes the rest', async () => {
