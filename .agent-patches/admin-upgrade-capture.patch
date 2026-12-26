@@ -1,0 +1,79 @@
+diff --git a/server/apps/auth/src/auth.app.ts b/server/apps/auth/src/auth.app.ts
+index 54d98ce..2d45fd1 100644
+--- a/server/apps/auth/src/auth.app.ts
++++ b/server/apps/auth/src/auth.app.ts
+@@ -1154,6 +1154,13 @@ const app = new Hono<App>()
+ 					lastLoginTime: new Date().toISOString(),
+ 					deviceId: deviceId || undefined,
+ 					deviceClass: deviceId ? deviceClass : undefined,
++					signupDevice: deviceId || undefined,
++					signupDeviceClass: deviceId ? deviceClass : undefined,
++					signupPlatform: Number.isNaN(platformInt) ? undefined : platformInt,
++					signupSource: c.req.header('x-flux-signup-source') || (deviceId ? 'game' : 'www'),
++					signupUserAgent: (c.req.header('x-flux-user-agent') || c.req.header('user-agent') || '').slice(0, 256) || undefined,
++					lastDevice: deviceId || undefined,
++					lastPlatform: Number.isNaN(platformInt) ? undefined : platformInt,
+ 					signupIp: clientIp || undefined,
+ 					lastLoginIp: clientIp || undefined,
+ 				})
+@@ -1246,7 +1253,7 @@ const app = new Hono<App>()
+ 				}
+ 				accountId = String(account.accountId)
+ 				await setLastLoginTime(c.env.DB, account.accountId, new Date().toISOString())
+-				await setLoginContext(c.env.DB, account.accountId, { deviceId, deviceClass, ip: clientIp })
++				await setLoginContext(c.env.DB, account.accountId, { deviceId, deviceClass, ip: clientIp, platform: platformInt })
+ 			} else {
+ 				// Resolve the account from a posted numeric `account_id` or, as RecRoom's
+ 				// password grant sends, a `username` (case-insensitive; trailing whitespace
+@@ -1291,7 +1298,7 @@ const app = new Hono<App>()
+ 					)
+ 				}
+ 				await setLastLoginTime(c.env.DB, resolvedId, new Date().toISOString())
+-				await setLoginContext(c.env.DB, resolvedId, { deviceId, deviceClass, ip: clientIp })
++				await setLoginContext(c.env.DB, resolvedId, { deviceId, deviceClass, ip: clientIp, platform: platformInt })
+ 			}
+ 
+ 			// EVERY account gets its token, banned or not — a ban of its own, or a link to
+diff --git a/server/packages/domain/src/accounts-db.ts b/server/packages/domain/src/accounts-db.ts
+index a47cf62..c66257a 100644
+--- a/server/packages/domain/src/accounts-db.ts
++++ b/server/packages/domain/src/accounts-db.ts
+@@ -88,6 +88,14 @@ export interface Account {
+ 	deviceId?: string
+ 	/** DeviceClass int (2 = PC/standalone) that `deviceId` was last seen on. */
+ 	deviceClass?: number
++	/** Immutable signup device/platform/source for admin (stamped at creation). */
++	signupDevice?: string
++	signupDeviceClass?: number
++	signupPlatform?: number
++	signupSource?: string
++	signupUserAgent?: string
++	lastDevice?: string
++	lastPlatform?: number
+ 	/**
+ 	 * The client IP the account was CREATED from (Cloudflare's CF-Connecting-IP).
+ 	 * Immutable once set — it's what a "how many accounts came from this IP" signup
+@@ -440,7 +448,7 @@ export async function setLastLoginTime(db: D1Database, id: number, time: string)
+ export async function setLoginContext(
+ 	db: D1Database,
+ 	id: number,
+-	ctx: { deviceId?: string; deviceClass?: number; ip?: string }
++	ctx: { deviceId?: string; deviceClass?: number; ip?: string; platform?: number }
+ ): Promise<void> {
+ 	const sets: string[] = []
+ 	const binds: Array<string | number> = []
+@@ -454,6 +462,14 @@ export async function setLoginContext(
+ 			binds.push(ctx.deviceClass)
+ 		}
+ 	}
++	if (ctx.deviceId) {
++		sets.push(`'$.lastDevice', ?${binds.length + 2}`)
++		binds.push(ctx.deviceId)
++	}
++	if (ctx.platform !== undefined && !Number.isNaN(ctx.platform)) {
++		sets.push(`'$.lastPlatform', CAST(?${binds.length + 2} AS INTEGER)`)
++		binds.push(ctx.platform)
++	}
+ 	if (ctx.ip) {
+ 		sets.push(`'$.lastLoginIp', ?${binds.length + 2}`)
+ 		binds.push(ctx.ip)
