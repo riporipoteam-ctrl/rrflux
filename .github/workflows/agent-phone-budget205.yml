@@ -1,0 +1,82 @@
+name: agent-phone-budget205
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/agent-phone-budget205.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  budget205:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+          fetch-depth: 0
+      - name: Prepare updater in CMake and runtime hook
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          ls mobile/runtime/common/fluxrec_updater* mobile/runtime/common/fluxrec_version.h
+          grep -n fluxrec_start_updater mobile/runtime/common/fluxrec_runtime.cpp | head
+          python3 - <<'PY'
+          import pathlib
+          cm=pathlib.Path('mobile/runtime/android/CMakeLists.txt');t=cm.read_text();print(t)
+          if 'fluxrec_updater_all' not in t:
+              t=t.replace('fluxrec_runtime.cpp','fluxrec_runtime.cpp ../common/fluxrec_updater_all.cpp')
+              t+='\nadd_compile_definitions(FLUXREC_ANDROID_VERSION="1.1.92")\n'
+              cm.write_text(t)
+          PY
+      - name: Execute transformed budget204 build and redroid steps
+        run: |
+          set -euo pipefail
+          pip install -q pyyaml
+          python3 - <<'PY'
+          import subprocess,os,re,pathlib,yaml,sys
+          wf=subprocess.check_output(['git','show','origin/main:.github/workflows/agent-phone-budget204.yml'],text=True)
+          wf=wf.replace('budget204','budget205').replace('204','205').replace('1.1.91','1.1.92').replace('1001091','1001092')
+          patch="python3 - <<'MP'\nimport zipfile,shutil,struct,glob\nfor apk in glob.glob('**/merged-raw.apk',recursive=True)+glob.glob('merged-raw.apk'):\n shutil.copy(apk,apk+'.bak');zin=zipfile.ZipFile(apk+'.bak');zout=zipfile.ZipFile(apk,'w',zipfile.ZIP_DEFLATED)\n for it in zin.infolist():\n  d=zin.read(it.filename)\n  if it.filename=='AndroidManifest.xml': d=d.replace('1.1.91'.encode('utf-16le'),'1.1.92'.encode('utf-16le')).replace(b'1.1.91',b'1.1.92').replace(struct.pack('<i',1001091),struct.pack('<i',1001092))\n  zout.writestr(it,d)\n zout.close();zin.close()\nMP\n"
+          wf=wf.replace('java -Xmx8g -jar "$jar" sign',patch+'java -Xmx8g -jar "$jar" sign',1)
+          data=yaml.safe_load(wf)
+          def subst(s):
+              s=re.sub(r'\$\{\{\s*secrets\.([A-Z0-9_]+)\s*\}\}',lambda m:os.environ.get(m.group(1),''),str(s))
+              s=s.replace('${{ github.workspace }}',os.getcwd()).replace('${{ github.ref_name }}','agent/android-phone-patch')
+              return s
+          for jobname,job in data['jobs'].items():
+              print('=== JOB',jobname,flush=True)
+              for step in job.get('steps',[]):
+                  name=step.get('name',step.get('uses','step'))
+                  if 'uses' in step:
+                      print('skip uses',name,step['uses'],flush=True);continue
+                  if 'run' not in step: continue
+                  env=dict(os.environ)
+                  for k,v in (step.get('env') or {}).items(): env[k]=subst(v)
+                  for k,v in (job.get('env') or {}).items(): env[k]=subst(v)
+                  script=subst(step['run'])
+                  print('=== STEP',name,flush=True)
+                  r=subprocess.run(['bash','-e','-o','pipefail','-c',script],env=env,cwd=step.get('working-directory'))
+                  if r.returncode!=0:
+                      print('STEP FAILED',name,r.returncode,flush=True);sys.exit(r.returncode)
+          PY
+      - name: Upload budget205 artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unitygot205-single
+          path: |
+            **/*.apk
+            **/*.so
+            **/diag/**
+          if-no-files-found: warn
