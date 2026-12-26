@@ -2,7 +2,7 @@ name: Android auto-update budget205 generator
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/android-autoupdate.yml']
+    paths: ['.github/workflows/android-autoupdate-gen.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -176,12 +176,12 @@ jobs:
                   with: {ref: main, fetch-depth: 0}
                 - name: Download budget205 artifact, publish Gofile, write manifest
                   env:
-                    GH_TOKEN: ${{ github.token }}
+                    AUTH: ${{ github.token }}
                   run: |
                     set -euo pipefail
-                    run_id=$(gh run list --workflow agent-phone-budget205.yml --branch agent/android-phone-patch --status success --limit 1 --json databaseId -q '.[0].databaseId')
+                    run_id=$(GH_TOKEN=$AUTH gh run list --workflow agent-phone-budget205.yml --branch agent/android-phone-patch --status success --limit 1 --json databaseId -q '.[0].databaseId')
                     echo "budget205 run $run_id"; test -n "$run_id"
-                    mkdir -p art && gh run download "$run_id" -n unitygot205-single -D art
+                    mkdir -p art && GH_TOKEN=$AUTH gh run download "$run_id" -n unitygot205-single -D art
                     apk=$(find art -name '*.apk' | head -1); test -n "$apk"; ls -lh "$apk"
                     so=$(find art -name '*.so' | head -1 || true)
                     if [ -n "$so" ]; then mkdir -p patch && cp "$so" patch/libfluxrec_runtime.so && (cd patch && zip -q ../fluxrec-patch-1.1.92.zip libfluxrec_runtime.so); fi
@@ -232,3 +232,12 @@ jobs:
           git diff --cached --stat
           git commit -m 'budget205: upload205 Gofile workflow + ns android-version manifest route' || echo 'nothing to commit'
           git push origin HEAD:main
+
+      - name: Dispatch budget205 build
+        env:
+          AUTH: ${{ github.token }}
+        run: GH_TOKEN=$AUTH gh workflow run agent-phone-budget205.yml --ref agent/android-phone-patch
+
+
+
+
