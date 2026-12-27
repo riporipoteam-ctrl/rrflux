@@ -129,12 +129,15 @@ describe('playersettings endpoints', () => {
 		expect(res.status).toBe(401)
 	})
 
-	it('PUT /playersettings persists the form key/value into KV', async () => {
+	it('PUT /playersettings persists the form key/value into KV and answers with the updated settings', async () => {
 		const res = await SELF.fetch(
 			`${ORIGIN}/playersettings`,
 			putForm({ key: 'PlayerSessionCount', value: '1' }, await bearer('7'))
 		)
 		expect(res.status).toBe(200)
+		expect(await res.json()).toEqual([
+			{ PlayerId: 7, Key: 'PlayerSessionCount', Value: '1' },
+		])
 
 		const stored = await env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
 			'player:7',
@@ -148,10 +151,14 @@ describe('playersettings endpoints', () => {
 			`${ORIGIN}/playersettings`,
 			putForm({ key: 'A', value: '1' }, await bearer('8'))
 		)
-		await SELF.fetch(
+		const res = await SELF.fetch(
 			`${ORIGIN}/playersettings`,
 			putForm({ key: 'B', value: '2' }, await bearer('8'))
 		)
+		expect(await res.json()).toEqual([
+			{ PlayerId: 8, Key: 'A', Value: '1' },
+			{ PlayerId: 8, Key: 'B', Value: '2' },
+		])
 
 		const stored = await env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
 			'player:8',

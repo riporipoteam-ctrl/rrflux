@@ -424,7 +424,11 @@ const app = new Hono<App>()
 				await writeSettings(c, id, stored).catch(() => {})
 			}
 
-			return c.json(Object.entries(stored).map(([Key, Value]) => ({ PlayerId: id, Key, Value })))
+			return c.json(
+				Object.entries(stored).map(([Key, Value]) => ({ PlayerId: id, Key, Value })),
+				200,
+				{ 'Cache-Control': 'private, no-store' }
+			)
 		}
 	)
 
@@ -441,12 +445,14 @@ const app = new Hono<App>()
 				'key PUT (`key=PlayerSessionCount&value=1`, which is what the client sends) leaves the',
 				'player’s other settings alone. A JSON body is also accepted, as one object or an',
 				'array, in either `key`/`value` or `Key`/`Value` casing; entries with an empty key are',
-				'dropped. An unparseable or empty body is a no-op 200, not a 400. Empty body on success.',
+				'dropped. An unparseable or empty body is a no-op 200, not a 400. On success the',
+				'body is the caller’s updated settings in the same `{ PlayerId, Key, Value }` shape',
+				'as GET, so the client can re-render the changed toggle in place.',
 			].join(' '),
 			security: AUTHED,
 			requestBody: formOrJson(SettingFormWrite, SettingJsonWrite, 'The setting(s) to write'),
 			responses: {
-				200: { description: 'Applied, or nothing parseable to apply (empty body)' },
+				200: json(PlayerSettingEntry.array(), 'The updated settings after the write'),
 				503: {
 					description: 'KV saved but strong store unavailable; retry without refreshing settings',
 				},
@@ -458,7 +464,14 @@ const app = new Hono<App>()
 			if (id === null) return unauthorized(c)
 
 			const incoming = await parseSettings(c)
-			if (incoming.length === 0) return c.body(null, 200)
+			if (incoming.length === 0) {
+				const current = (await readSettings(c, id)) ?? {}
+				return c.json(
+					Object.entries(current).map(([Key, Value]) => ({ PlayerId: id, Key, Value })),
+					200,
+					{ 'Cache-Control': 'private, no-store' }
+				)
+			}
 
 			const existing = await readSettings(c, id)
 			const merged: Record<string, string> = { ...existing }
@@ -470,7 +483,14 @@ const app = new Hono<App>()
 			} catch {
 				return c.body('settings saved; replication enqueue failed, retry', 503)
 			}
-			return c.body(null, 200)
+			// Answer with the updated settings (same shape as GET) so a bound toggle
+			// re-renders in place from the write response instead of waiting for a
+			// Watch close/reopen to refetch.
+			return c.json(
+				Object.entries(merged).map(([Key, Value]) => ({ PlayerId: id, Key, Value })),
+				200,
+				{ 'Cache-Control': 'private, no-store' }
+			)
 		}
 	)
 
@@ -487,7 +507,7 @@ const app = new Hono<App>()
 				'form-urlencoded `key=PlayerShoppingBagId` (no `value`); a JSON body — a string, a',
 				'`{ key }` object, or an array of either — and a `?key=` query param are also read.',
 				'Deleting a key that isn’t stored, or sending nothing to delete, is a no-op 200, not a',
-				'404. Empty body on success.',
+				'404. On success the body is the caller’s remaining settings in the GET shape.',
 				'',
 				'Note that emptying the map entirely puts the player back to a first read: the next',
 				'`GET` re-seeds the defaults.',
@@ -495,7 +515,7 @@ const app = new Hono<App>()
 			security: AUTHED,
 			requestBody: formOrJson(SettingFormDelete, SettingJsonDelete, 'The setting(s) to remove'),
 			responses: {
-				200: { description: 'Removed, or nothing to remove (empty body)' },
+				200: json(PlayerSettingEntry.array(), 'The remaining settings after the delete'),
 				503: {
 					description: 'KV saved but strong store unavailable; retry without refreshing settings',
 				},
@@ -534,7 +554,11 @@ const app = new Hono<App>()
 				await pushSettingsRefresh(c, id)
 			}
 
-			return c.body(null, 200)
+			return c.json(
+				Object.entries(remaining).map(([Key, Value]) => ({ PlayerId: id, Key, Value })),
+				200,
+				{ 'Cache-Control': 'private, no-store' }
+			)
 		}
 	)
 

@@ -8,7 +8,9 @@ Player-settings worker served on the `playersettings` subdomain.
   first read it seeds (and persists) the default settings.
 - `PUT /playersettings` — `[Authorize]`. Accepts a form-urlencoded
   `key=…&value=…` (or a JSON `{key,value}` / array) and **upserts** it into the
-  player's settings, keyed by the `sub` claim of the Bearer JWT. Returns `200`.
+  player's settings, keyed by the `sub` claim of the Bearer JWT. Returns `200`
+  with the updated settings in the same `{ PlayerId, Key, Value }` array shape
+  as `GET`, so the client re-renders a toggled control in place.
   Persisted in Workers KV (`RECFLARE_PLAYER_SETTINGS`, key `player:<id>`).
 - `DELETE /playersettings` — `[Authorize]`. Removes a setting from the player's
   map. The client sends a bare form-urlencoded `key=PlayerShoppingBagId` (no
