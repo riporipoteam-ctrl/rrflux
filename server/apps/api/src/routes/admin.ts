@@ -575,6 +575,70 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		}
 	)
 
+	// ---- Verification badge ------------------------------------------------
+	// Sets `isVerified` on the account blob. In game the badge is the
+	// influencer partner badge: econ's /api/influencerpartnerprogram/*
+	// endpoints read this flag live (verified ids list, tier 1 vs 0), and
+	// the account DTO carries it as `isVerified`. Admin-key only.
+	.post(
+		'/api/admin/v1/verified/set',
+		describeRoute({
+			tags: ['Admin'],
+			summary: 'Grant or remove a player’s verification badge',
+			description:
+				'Sets the account `isVerified` flag — the verification badge, shown in game as the influencer partner badge (econ influencer tier 1). Econ reads the flag live, so the badge applies on the client’s next influencer-list refresh. Admin-key only.',
+			requestBody: jsonBody(
+				UsernameBody.extend({ isVerified: z.boolean() }),
+				'Player and desired verification state'
+			),
+			responses: {
+				200: json(
+					z.object({
+						success: z.literal(true),
+						username: z.string(),
+						accountId: z.number(),
+						isVerified: z.boolean(),
+						note: z.string(),
+					}),
+					'The verification state now stored'
+				),
+				400: json(AdminError, 'Bad username or isVerified value'),
+				401: json(AdminError, 'Missing or wrong admin key'),
+				404: json(AdminError, 'No account with that username'),
+			},
+		}),
+		async (c) => {
+			const denied = await requireAdminKey(c)
+			if (denied) return denied
+			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+			const username = typeof body.username === 'string' ? body.username.trim() : ''
+			if (username === '') {
+				return c.json({ success: false as const, error: 'username is required' }, 400)
+			}
+			if (typeof body.isVerified !== 'boolean') {
+				return c.json({ success: false as const, error: 'isVerified must be a boolean' }, 400)
+			}
+			const account = await getAccountByUsername(c.env.DB, username)
+			if (!account) {
+				return c.json({ success: false as const, error: 'no such player' }, 404)
+			}
+			const updated = await updateAccount(c.env.DB, account.accountId, {
+				isVerified: body.isVerified,
+			})
+			logger.info('admin verified badge set', {
+				targetAccountId: account.accountId,
+				isVerified: body.isVerified,
+			})
+			return c.json({
+				success: true as const,
+				username: updated.username,
+				accountId: updated.accountId,
+				isVerified: updated.isVerified === true,
+				note: 'Econ serves the badge live; clients pick it up on their next influencer-list refresh.',
+			})
+		}
+	)
+
 	// ---- Global room loading screen ---------------------------------------
 	.post('/api/admin/v1/loading-screen/set', async (c) => {
 		const denied = await requireAdminKey(c)
@@ -1434,6 +1498,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				source: linkedIds.has(r.account_id) ? 'website' : 'game',
 				isDeveloper: a.isDeveloper === true,
 				isModerator: a.isModerator === true,
+				isVerified: a.isVerified === true,
 			}
 		})
 		return c.json({ success: true as const, total: countRow?.n ?? accounts.length, limit, offset, accounts })
@@ -1937,6 +2002,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 								hasPlus: z.boolean(),
 								isModerator: z.boolean(),
 								isDeveloper: z.boolean(),
+								isVerified: z.boolean(),
 							})
 						),
 					}),
@@ -1965,6 +2031,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 					hasPlus: a.hasPlus === true,
 					isModerator: a.isModerator === true,
 					isDeveloper: a.isDeveloper === true,
+					isVerified: a.isVerified === true,
 				})),
 			})
 		}

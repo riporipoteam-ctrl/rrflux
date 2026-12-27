@@ -1,0 +1,30 @@
+name: Agent Lab
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: base64 bash script
+        required: true
+      name:
+        description: label
+        required: false
+        default: lab
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LAB_NAME: ${{ inputs.name }}
+        run: |
+          git config user.name "agent-lab"
+          git config user.email "agent-lab@users.noreply.github.com"
+          echo "${{ inputs.script }}" | base64 -d > /tmp/lab.sh
+          bash /tmp/lab.sh

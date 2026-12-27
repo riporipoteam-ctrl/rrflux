@@ -88,6 +88,14 @@ export interface Account {
 	deviceId?: string
 	/** DeviceClass int (2 = PC/standalone) that `deviceId` was last seen on. */
 	deviceClass?: number
+	/** Immutable signup device/platform/source for admin (stamped at creation). */
+	signupDevice?: string
+	signupDeviceClass?: number
+	signupPlatform?: number
+	signupSource?: string
+	signupUserAgent?: string
+	lastDevice?: string
+	lastPlatform?: number
 	/**
 	 * The client IP the account was CREATED from (Cloudflare's CF-Connecting-IP).
 	 * Immutable once set — it's what a "how many accounts came from this IP" signup
@@ -125,6 +133,14 @@ export interface Account {
 	isModerator?: boolean
 	/** Volunteer moderator: badge + website mod menu, NO developer/dev tab. */
 	isVolunteerModerator?: boolean
+	/**
+	 * Verification badge. In game this is the influencer partner badge:
+	 * `econ`'s `/api/influencerpartnerprogram/*` endpoints list verified
+	 * account ids and answer tier 1 for a verified account, 0 otherwise.
+	 * Operator-granted only, via admin `POST /api/admin/v1/verified/set`.
+	 * Absent/false means not verified.
+	 */
+	isVerified?: boolean
 	/**
 	 * Whether this account may use screen-share. Operator-granted only, via
 	 * `runx admin grant-screenshare`. Absent/false means no screen-share: the
@@ -338,6 +354,7 @@ export function defaultAccount(id: number, overrides: Partial<Account> = {}): Ac
 		bannerImage: '',
 		displayEmoji: '',
 		isJunior: false,
+		isVerified: false,
 		platforms: 0,
 		personalPronouns: 0,
 		identityFlags: 0,
@@ -440,7 +457,7 @@ export async function setLastLoginTime(db: D1Database, id: number, time: string)
 export async function setLoginContext(
 	db: D1Database,
 	id: number,
-	ctx: { deviceId?: string; deviceClass?: number; ip?: string }
+	ctx: { deviceId?: string; deviceClass?: number; ip?: string; platform?: number }
 ): Promise<void> {
 	const sets: string[] = []
 	const binds: Array<string | number> = []
@@ -453,6 +470,14 @@ export async function setLoginContext(
 			sets.push(`'$.deviceClass', CAST(?${binds.length + 2} AS INTEGER)`)
 			binds.push(ctx.deviceClass)
 		}
+	}
+	if (ctx.deviceId) {
+		sets.push(`'$.lastDevice', ?${binds.length + 2}`)
+		binds.push(ctx.deviceId)
+	}
+	if (ctx.platform !== undefined && !Number.isNaN(ctx.platform)) {
+		sets.push(`'$.lastPlatform', CAST(?${binds.length + 2} AS INTEGER)`)
+		binds.push(ctx.platform)
 	}
 	if (ctx.ip) {
 		sets.push(`'$.lastLoginIp', ?${binds.length + 2}`)
@@ -502,6 +527,26 @@ export async function getAccountsByIds(db: D1Database, ids: number[]): Promise<A
 		)
 	)
 	return parseAll(pages.flatMap((page) => page.results))
+}
+
+/**
+ * Account ids carrying the verification badge (`isVerified` true in the
+ * blob), ascending. Backs econ's influencer partner program list — the
+ * ids the client badges wherever those players turn up. Reads the flag
+ * straight out of the JSON blob (JSON true extracts as 1), so no
+ * generated column or migration; fine at our account count.
+ */
+export async function getVerifiedAccountIds(
+	db: D1Database,
+	limit = 10000
+): Promise<number[]> {
+	const { results } = await db
+		.prepare(
+			"SELECT account_id AS id FROM account WHERE json_extract(data, '$.isVerified') = 1 ORDER BY account_id LIMIT ?1"
+		)
+		.bind(limit)
+		.all<{ id: number }>()
+	return results.map((r) => r.id)
 }
 
 /**

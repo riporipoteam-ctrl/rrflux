@@ -1,0 +1,42 @@
+name: agent-ios-diag
+on:
+  push:
+    paths: ['.github/workflows/agent-ios-diag.yml']
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -x
+          URL=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '[.[].assets[] | select(.name=="FluxRec-iOS-2026032301.ipa")][0].browser_download_url')
+          curl -fL "$URL" -o source.ipa
+          mkdir work && ditto -x -k source.ipa work
+          APP=$(find work/Payload -maxdepth 1 -name '*.app' | head -1)
+          ls -la "$APP"; ls -la "$APP/Frameworks" || true
+          plutil -p "$APP/Info.plist" | head -60
+          python3 - "$APP" <<'PY'
+          import os,sys,re
+          app=sys.argv[1]
+          needles=[b'flux.sitey.my',b'play.sitey.my',b'sitey',b'com.ripoteam.fluxrec',b'rec.net',b'recroom',b'https://']
+          for root,dirs,files in os.walk(app):
+           for fn in files:
+            p=os.path.join(root,fn)
+            try: data=open(p,'rb').read()
+            except: continue
+            for n in needles:
+             c=data.count(n); c16=data.count(n.decode().encode('utf-16le'))
+             if c or c16: print(p, n, c, 'utf16', c16)
+          # sample urls in metadata
+          for root,dirs,files in os.walk(app):
+           for fn in files:
+            if 'metadata' in fn or fn.endswith('.dat'):
+             p=os.path.join(root,fn); data=open(p,'rb').read()
+             urls=sorted(set(re.findall(rb'https?://[A-Za-z0-9._~:/?#@!$&()*+,;=%-]{4,120}', data)))
+             print('URLS in',p,len(urls))
+             for u in urls[:200]: print(u.decode(errors='ignore'))
+          PY

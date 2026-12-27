@@ -1,0 +1,125 @@
+name: agent-ios-rebuild
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/agent-ios-rebuild.yml'
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ios-1.1.92
+      IPA_OUT: FluxRec-iOS-1.1.92.ipa
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download source IPA from existing release
+        run: |
+          set -euxo pipefail
+          cat agent-incoming/ios/REPORT.md
+          cat agent-incoming/ios/source.json
+          URL=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '[.[].assets[] | select(.name=="FluxRec-iOS-2026032301.ipa")][0].browser_download_url')
+          echo "source asset: $URL"
+          test -n "$URL" && test "$URL" != "null"
+          curl -fL "$URL" -o source.ipa
+          ls -lh source.ipa
+      - name: Rebuild IPA
+        run: |
+          set -euxo pipefail
+          rm -rf work && mkdir work
+          ditto -x -k source.ipa work
+          APP=$(find work/Payload -maxdepth 1 -name '*.app' | head -1)
+          echo "APP=$APP"
+          test -n "$APP"
+          echo "$APP" > app_path.txt
+          # Verify Flux patch is present in UnityFramework (fail if missing, per REPORT)
+          UF="$APP/Frameworks/UnityFramework.framework/UnityFramework"
+          test -f "$UF"
+          for s in flux.sitey.my play.sitey.my com.ripoteam.fluxrec; do
+            grep -a -F -q "$s" "$UF" || { echo "MISSING patch string: $s"; exit 1; }
+            echo "found: $s"
+          done
+          otool -L "$APP/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")" || true
+          python3 - "$APP" <<'PY'
+          import plistlib, sys, os, shutil
+          app = sys.argv[1]
+          p = os.path.join(app, 'Info.plist')
+          with open(p,'rb') as f: info = plistlib.load(f)
+          print('before:', {k: info.get(k) for k in ('CFBundleIdentifier','CFBundleShortVersionString','CFBundleVersion','CFBundleDisplayName','CFBundleExecutable')})
+          info['CFBundleIdentifier'] = 'com.ripoteam.fluxrec'
+          info['CFBundleShortVersionString'] = '1.1.92'
+          info['CFBundleVersion'] = '2026122601'
+          info['CFBundleDisplayName'] = 'Flux Rec'
+          info['CFBundleName'] = 'Flux Rec'
+          info['NSAppTransportSecurity'] = {
+            'NSAllowsArbitraryLoads': True,
+            'NSAllowsArbitraryLoadsInWebContent': True,
+            'NSExceptionDomains': {
+              'flux.sitey.my': {'NSExceptionAllowsInsecureHTTPLoads': True, 'NSIncludesSubdomains': True},
+              'play.sitey.my': {'NSExceptionAllowsInsecureHTTPLoads': True, 'NSIncludesSubdomains': True},
+            },
+          }
+          with open(p,'wb') as f: plistlib.dump(info, f, fmt=plistlib.FMT_BINARY)
+          # Strip signatures / provisioning
+          for root, dirs, files in os.walk(app):
+              for d in list(dirs):
+                  if d in ('_CodeSignature','SC_Info'):
+                      shutil.rmtree(os.path.join(root,d), ignore_errors=True); dirs.remove(d)
+              for fn in files:
+                  if fn in ('embedded.mobileprovision','CodeResources'):
+                      os.remove(os.path.join(root,fn))
+          print('plist updated, signatures stripped')
+          PY
+          # Remove Mach-O code signatures where possible (sideload tools re-sign)
+          find "$APP" -type f | while read -r f; do
+            if file "$f" | grep -q 'Mach-O'; then codesign --remove-signature "$f" 2>/dev/null || true; fi
+          done
+          test ! -e "$APP/_CodeSignature"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :NSAppTransportSecurity' "$APP/Info.plist"
+          rm -f "$IPA_OUT"
+          (cd work && ditto -c -k --sequesterRsrc --keepParent Payload "../$IPA_OUT")
+          ls -lh "$IPA_OUT"
+          unzip -l "$IPA_OUT" | head -30
+          shasum -a 256 "$IPA_OUT" | tee sha256.txt
+      - name: Update source.json manifest
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          import json, os
+          with open('agent-incoming/ios/source.json') as f: src = json.load(f)
+          size = os.path.getsize(os.environ['IPA_OUT'])
+          url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['TAG']}/{os.environ['IPA_OUT']}"
+          for app in src.get('apps', []):
+              app['bundleIdentifier'] = 'com.ripoteam.fluxrec'
+              for v in app.get('versions', []):
+                  v['version'] = '1.1.92'
+                  v['buildVersion'] = '2026122601'
+                  v['downloadURL'] = url
+                  v['size'] = size
+          with open('source.json','w') as f: json.dump(src, f, indent=2)
+          print(open('source.json').read())
+          PY
+      - name: Publish release
+        run: |
+          set -euxo pipefail
+          NOTES="Flux Rec iOS 1.1.92 (build 2026122601), bundle com.ripoteam.fluxrec. Rebuilt from FluxRec-iOS-2026032301.ipa per agent-incoming/ios/REPORT.md: UnityFramework patch strings verified (flux.sitey.my, play.sitey.my, com.ripoteam.fluxrec), Info.plist updated, ATS exceptions added, signatures stripped for sideload re-signing (AltStore/SideStore/TrollStore). SHA256: $(cat sha256.txt)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA_OUT" source.json --clobber
+            gh release edit "$TAG" --title 'Flux Rec iOS 1.1.92' --notes "$NOTES"
+          else
+            gh release create "$TAG" "$IPA_OUT" source.json --title 'Flux Rec iOS 1.1.92' --notes "$NOTES"
+          fi
+          gh release view "$TAG"
+      - name: Commit updated manifest
+        run: |
+          set -euxo pipefail
+          cp source.json agent-incoming/ios/source.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add agent-incoming/ios/source.json
+          git diff --cached --quiet || git commit -m 'ios: update source.json for 1.1.92 release [skip ci]'
+          git push

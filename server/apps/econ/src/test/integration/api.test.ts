@@ -6529,7 +6529,7 @@ describe('econ endpoints', () => {
 		)
 		expect(res.status).toBe(200)
 		// The tier is the WHOLE body — a bare number, not `{ Tier: 0 }` or a string. 0 is
-		// "not an influencer", which every account is here.
+		// "not an influencer" — account 220 carries no verification badge.
 		expect(res.headers.get('content-type')).toContain('application/json')
 		expect(await res.text()).toBe('0')
 
@@ -6558,6 +6558,65 @@ describe('econ endpoints', () => {
 			const res = await exports.default.fetch(`${ORIGIN}/api/influencerpartnerprogram/${path}`)
 			expect(res.status, path).toBe(401)
 			expect(await res.text()).toBe('')
+		}
+	})
+
+	test('verified accounts are the influencers: list, tier 1, myinfluencer, live removal', async () => {
+		// The verification badge IS the influencer partner badge: seed two verified
+		// accounts (unique ids, cleaned up below so later tests see nobody verified).
+		const seedVerified = async (accountId: number, username: string) => {
+			await env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
+				.bind(JSON.stringify({ accountId, username, displayName: username, isVerified: true }))
+				.run()
+			await env.DB.prepare(
+				"UPDATE account SET data = json_set(data, '$.isVerified', json('true')) WHERE account_id = ?1"
+			)
+				.bind(accountId)
+				.run()
+		}
+		await seedVerified(920101, 'VerifiedOne')
+		await seedVerified(920102, 'VerifiedTwo')
+		try {
+			const list = await exports.default.fetch(
+				`${ORIGIN}/api/influencerpartnerprogram/influencers`,
+				{ headers: await bearer('207') }
+			)
+			expect(list.status).toBe(200)
+			const { InfluencerIds } = (await list.json()) as { InfluencerIds: number[] }
+			expect(InfluencerIds).toContain(920101)
+			expect(InfluencerIds).toContain(920102)
+
+			const capped = await exports.default.fetch(
+				`${ORIGIN}/api/influencerpartnerprogram/influencers?take=1`,
+				{ headers: await bearer('207') }
+			)
+			expect(((await capped.json()) as { InfluencerIds: number[] }).InfluencerIds).toHaveLength(1)
+
+			const tier = await exports.default.fetch(
+				`${ORIGIN}/api/influencerpartnerprogram/influencer?accountId=920101`,
+				{ headers: await bearer('207') }
+			)
+			expect(await tier.text()).toBe('1')
+
+			const mine = await exports.default.fetch(
+				`${ORIGIN}/api/influencerpartnerprogram/myinfluencer`,
+				{ headers: await bearer('920102') }
+			)
+			expect(await mine.text()).toBe('1')
+
+			// Removal is live: no token claim, the blob flag is read per call.
+			await env.DB.prepare(
+				"UPDATE account SET data = json_set(data, '$.isVerified', json('false')) WHERE account_id = 920101"
+			).run()
+			const after = await exports.default.fetch(
+				`${ORIGIN}/api/influencerpartnerprogram/influencer?accountId=920101`,
+				{ headers: await bearer('207') }
+			)
+			expect(await after.text()).toBe('0')
+		} finally {
+			await env.DB.prepare(
+				"UPDATE account SET data = json_set(data, '$.isVerified', json('false')) WHERE account_id IN (920101, 920102)"
+			).run()
 		}
 	})
 

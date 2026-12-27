@@ -15,6 +15,7 @@ import {
 	getPendingGifts,
 	getPlayerIdsInRoom,
 	getRoomById,
+	getVerifiedAccountIds,
 	grantInvention,
 	levelsReached,
 	ownsInvention,
@@ -848,11 +849,22 @@ async function pushBalancePurchase(
 }
 
 /**
- * The influencer partner tier every account has here — the "not an influencer" one. It is
- * the whole body of both `/api/influencerpartnerprogram/influencer` and `…/myinfluencer`,
- * served as a bare number rather than wrapped in anything.
+ * Influencer partner tiers. The verification badge IS the influencer partner
+ * badge here: an account with `isVerified` on its blob is tier 1, everyone
+ * else tier 0 ("not an influencer"). The tier is the whole body of both
+ * `/api/influencerpartnerprogram/influencer` and `…/myinfluencer`, served as
+ * a bare number rather than wrapped in anything. Read live from the account
+ * blob on every call — no token claim — so an admin grant/removal applies on
+ * the client's next influencer-list refresh, not at next login.
  */
 const NOT_AN_INFLUENCER = 0
+const VERIFIED_INFLUENCER = 1
+
+/** One account's influencer partner tier: 1 when verified, else 0. */
+async function influencerTier(db: D1Database, accountId: number): Promise<number> {
+	const account = await getAccount(db, accountId)
+	return account?.isVerified === true ? VERIFIED_INFLUENCER : NOT_AN_INFLUENCER
+}
 
 /**
  * Whether the caller holds a Flux Rec+ subscription — the ONE definition, shared by
@@ -8282,12 +8294,12 @@ app
 	// Everyone in the influencer partner program, by account id — the list the client keeps
 	// so it can badge an influencer wherever they turn up, rather than asking per player.
 	//
-	// Empty: no programme runs here, so there is nobody to list. Note this is the LIST
-	// counterpart of the single-account check below, and the two answer very differently —
-	// that one 404s to say "not an influencer", this one is a 200 carrying an empty list,
-	// because "nobody is" is a complete answer to "who is?".
+	// Membership is the verification badge: every account with `isVerified` on its blob
+	// (granted via admin `POST /api/admin/v1/verified/set`), read live. This is the LIST
+	// counterpart of the single-account tier check below — a 200 carrying the id list
+	// (empty when nobody is verified), because "nobody is" is a complete answer to "who is?".
 	//
-	// `take` is accepted and ignored; there is nothing to page through.
+	// `take` caps how many ids come back (ascending account id); absent/invalid means all.
 	.get(
 		'/api/influencerpartnerprogram/influencers',
 		describeRoute({
@@ -8295,8 +8307,8 @@ app
 			summary: 'Every influencer in the partner program',
 			description: [
 				'The account ids in the influencer partner program, as `{ InfluencerIds }` — an object',
-				'around the list, not a bare array. Always empty here: no programme runs on this',
-				'server. `take` is accepted and ignored, there being nothing to page.',
+				'around the list, not a bare array. Membership is the verification badge: every',
+				'account with `isVerified` set, read live. `take` caps the list length.',
 			].join(' '),
 			security: AUTHED,
 			parameters: [
@@ -8304,33 +8316,34 @@ app
 					name: 'take',
 					in: 'query',
 					required: false,
-					description: 'How many ids to return. Accepted and ignored.',
+					description: 'How many ids to return (ascending account id). Absent means all verified ids.',
 					schema: { type: 'integer' },
 				},
 			],
 			responses: {
-				200: json(InfluencerIdsResponse, 'The influencer ids — always empty'),
+				200: json(InfluencerIdsResponse, 'The verified (influencer) account ids'),
 				401: UNAUTHORIZED_RESPONSE,
 			},
 		}),
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			return c.json({ InfluencerIds: [] })
+			const take = Number.parseInt(c.req.query('take') ?? '', 10)
+			const limit = Number.isInteger(take) && take > 0 ? Math.min(take, 10000) : 10000
+			return c.json({ InfluencerIds: await getVerifiedAccountIds(c.env.DB, limit) })
 		}
 	)
 
-	// One account's standing in the influencer partner program. NOBODY here has one: this
-	// server runs no such program, so the answer is the literal `0` — the "not an influencer"
-	// tier — for every account.
+	// One account's standing in the influencer partner program: tier `1` when that
+	// account carries the verification badge (`isVerified`), else the literal `0` — the
+	// "not an influencer" tier. Unknown/missing `accountId` also answers `0`.
 	//
 	// A BARE NUMBER is the whole body, like `…/makerai/checkfreetrialeligibility`'s bare
 	// `false`, not a number wrapped in an object. This used to answer 404 with an empty body;
 	// the tier is what the client actually reads.
 	//
-	// `accountId` names the account being asked about. It makes no difference to the answer
-	// while nobody is an influencer, but it is read rather than ignored so this stays the
-	// question it looks like — the caller's own standing is `…/myinfluencer` below.
+	// `accountId` names the account being asked about — the caller's own standing is
+	// `…/myinfluencer` below.
 	.get(
 		'/api/influencerpartnerprogram/influencer',
 		describeRoute({
@@ -8338,8 +8351,9 @@ app
 			summary: 'An account’s influencer partner program tier',
 			description: [
 				'The partner tier of the account named by `accountId`, as a BARE NUMBER — the whole',
-				'body is `0`, not an object around it. Always 0: this server runs no partner program,',
-				'so no account is an influencer. Auth-gated; a missing or invalid token is a 401.',
+				'body is `1` or `0`, not an object around it. Tier 1 is the verification badge',
+				'(`isVerified` on the account); everyone else is 0. Auth-gated; a missing or',
+				'invalid token is a 401.',
 			].join(' '),
 			security: AUTHED,
 			parameters: [
@@ -8347,27 +8361,29 @@ app
 					name: 'accountId',
 					in: 'query',
 					required: false,
-					description: 'The account being asked about. Every account answers 0.',
+					description: 'The account being asked about. Verified accounts answer 1, others 0.',
 					schema: { type: 'integer' },
 				},
 			],
 			responses: {
-				200: json(InfluencerTierResponse, 'The account’s tier — always 0'),
+				200: json(InfluencerTierResponse, 'The account’s tier — 1 if verified, else 0'),
 				401: UNAUTHORIZED_RESPONSE,
 			},
 		}),
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			return c.json(NOT_AN_INFLUENCER)
+			const accountId = Number.parseInt(c.req.query('accountId') ?? '', 10)
+			if (!Number.isInteger(accountId) || accountId <= 0) return c.json(NOT_AN_INFLUENCER)
+			return c.json(await influencerTier(c.env.DB, accountId))
 		}
 	)
 
 	// The same question about the CALLER — the `my` form, which names no account because the
-	// token already does. Same bare `0`, for the same reason: nobody here is an influencer.
+	// token already does. Same bare tier: `1` when the caller is verified, else `0`.
 	//
 	// Its own route rather than an alias of the one above, because the two differ in who they
-	// are about; they agree today only because the answer is currently the same for everyone.
+	// are about.
 	.get(
 		'/api/influencerpartnerprogram/myinfluencer',
 		describeRoute({
@@ -8375,19 +8391,20 @@ app
 			summary: 'The caller’s influencer partner program tier',
 			description: [
 				'The caller’s own partner tier — the `my` form of the route above, taking the account',
-				'from the token rather than a query parameter. A BARE NUMBER, always `0`: this server',
-				'runs no partner program. Auth-gated; a missing or invalid token is a 401.',
+				'from the token rather than a query parameter. A BARE NUMBER: `1` when the caller',
+				'carries the verification badge (`isVerified`), else `0`. Auth-gated; a missing or',
+				'invalid token is a 401.',
 			].join(' '),
 			security: AUTHED,
 			responses: {
-				200: json(InfluencerTierResponse, 'The caller’s tier — always 0'),
+				200: json(InfluencerTierResponse, 'The caller’s tier — 1 if verified, else 0'),
 				401: UNAUTHORIZED_RESPONSE,
 			},
 		}),
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			return c.json(NOT_AN_INFLUENCER)
+			return c.json(await influencerTier(c.env.DB, id))
 		}
 	)
 

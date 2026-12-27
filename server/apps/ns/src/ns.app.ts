@@ -28,7 +28,7 @@ const app = new Hono<App>()
 			})(c, next)
 	)
 
-	.onError(withOnError())
+	.get('/android-version.json', async () => { const r = await fetch('https://raw.githubusercontent.com/riporipoteam-ctrl/rrflux/main/android-version.json'); return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } }) }) .onError(withOnError())
 	.notFound(withNotFound())
 
 	// Endpoints document, derived from the deploy-time base domain. This is

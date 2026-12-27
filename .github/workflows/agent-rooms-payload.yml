@@ -1,0 +1,26 @@
+name: Agent Rooms Payload
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        type: string
+        default: apply
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: agent-rooms-payload
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Run rooms payload stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 agent-incoming/rooms-payload-2026-12-26/run.py "${{ inputs.stage }}"

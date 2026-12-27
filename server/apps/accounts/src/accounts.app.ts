@@ -605,6 +605,8 @@ function toAccountDto(account: Account) {
 		// Always emit as booleans (never absent/undefined) so the client's parser sees them.
 		isDeveloper: account.isDeveloper === true,
 		isModerator: account.isModerator === true,
+		// Verification badge (in-game influencer partner badge) — always a boolean.
+		isVerified: account.isVerified === true,
 		platforms: account.platforms,
 		personalPronouns: account.personalPronouns,
 		identityFlags: account.identityFlags,
@@ -1731,6 +1733,7 @@ const app: Hono<App> = new Hono<App>()
 					isDeveloper: account.isDeveloper === true,
 					isModerator: account.isModerator === true,
 					isVolunteerModerator: account.isVolunteerModerator === true,
+					isVerified: account.isVerified === true,
 					privacy,
 				})
 			} catch (error) {

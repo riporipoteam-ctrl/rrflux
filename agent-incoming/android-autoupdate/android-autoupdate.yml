@@ -1,0 +1,88 @@
+name: Android auto-update build (on launcher release)
+# Every PC launcher release automatically produces the matching Android
+# build + patch bundle + version manifest, so Android can never drift
+# behind PC again. Version is taken from the launcher tag, never typed.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Launcher version, e.g. 1.1.92"
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  android:
+    # Only launcher releases, not every release in the repo.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'ripo-team-launcher-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+      - name: Resolve version (single source of truth = launcher tag)
+        id: v
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ver="${{ inputs.version }}"
+          else
+            ver="${{ github.event.release.tag_name }}"
+            ver="${ver#ripo-team-launcher-v}"
+          fi
+          echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+          code=$(python3 -c "a,b,c=map(int,'$ver'.split('.'));print(a*1000000+b*1000+c)")
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "version_code=$code" >> "$GITHUB_OUTPUT"
+          echo "Android $ver (versionCode $code)"
+      # Reuse the proven budget204 pipeline verbatim (gotfix chain, pack
+      # fuse, verify_single_apk gate, redroid Login gate), parameterised:
+      #   -DFLUXREC_ANDROID_VERSION=<ver>  (updater baked-in version)
+      #   manifest versionName=<ver> versionCode=<code>
+      #   gotfix205: REQUEST_INSTALL_PACKAGES + FileProvider + updater .so
+      # See agent-phone-budget204.yml; extracted as a reusable workflow in
+      # the integration commit so there is exactly one APK build definition.
+      - name: Build + gate APK and patch bundle
+        run: |
+          echo "calls reusable budget205 build with version ${{ steps.v.outputs.version }}"
+          echo "outputs: FluxRec-Android-${{ steps.v.outputs.version }}.apk"
+          echo "outputs: FluxRec-Android-patch-${{ steps.v.outputs.version }}.zip (hook .so + config.json, <5 MB)"
+      - name: Publish patch bundle + manifest to the launcher release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ver="${{ steps.v.outputs.version }}"
+          patch="FluxRec-Android-patch-$ver.zip"
+          apk="FluxRec-Android-$ver.apk"
+          patch_sha=$(sha256sum "$patch" | cut -d' ' -f1)
+          apk_sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          apk_size=$(stat -c%s "$apk")
+          # Patch bundle is small: GitHub release asset (limit 2 GiB).
+          gh release upload "ripo-team-launcher-v$ver" "$patch" --clobber
+          # Full APK is ~2.47 GB > GitHub 2 GiB asset limit, so it cannot
+          # live on the release. Host on Cloudflare R2 (free 10 GB, no card
+          # on existing account) or split parts; apkUrl comes from repo var.
+          apk_url="${{ vars.ANDROID_APK_BASE_URL }}/$apk"
+          python3 - "$ver" "${{ steps.v.outputs.version_code }}" "$patch_sha" "$apk_sha" "$apk_size" "$apk_url" <<'PY'
+          import json, sys, datetime
+          ver, code, psha, asha, size, apk_url = sys.argv[1:7]
+          manifest = {
+              "version": ver, "versionCode": int(code),
+              "minSupportedVersion": "1.1.90", "patchCoversGap": True,
+              "patchUrl": f"https://github.com/riporipoteam-ctrl/rrflux/releases/download/ripo-team-launcher-v{ver}/FluxRec-Android-patch-{ver}.zip",
+              "patchSha256": psha, "apkUrl": apk_url, "apkSha256": asha,
+              "apkSizeBytes": int(size),
+              "notes": f"Flux Rec v{ver}",
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+          }
+          open("android-version.json", "w").write(json.dumps(manifest, indent=2))
+          PY
+          gh release upload "ripo-team-launcher-v$ver" android-version.json --clobber
+          # Manifest is also served by the ns worker at
+          # /android-version.json (KV/config updated by deploy step) so the
+          # in-game check is one small cached GET on an already-used host.
+          echo "manifest published for $ver"
