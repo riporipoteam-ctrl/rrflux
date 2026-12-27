@@ -23,7 +23,7 @@ on:
       launcher_tag:
         description: 'Ripo Team launcher release tag (FluxRec-Setup.exe)'
         required: true
-        default: 'ripo-team-launcher-v1.1.34'
+        default: 'ripo-team-launcher-v1.1.93'
       theme_p1:
         description: "Theme for player 1 (Default, Light, Dark, Flux Rec, Animated, Purple, Green, Pink)"
         required: false
@@ -103,7 +103,7 @@ jobs:
             account_id: 24
             other_id: 21
     env:
-      LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.1.34' }}
+      LAUNCHER_TAG: ${{ inputs.launcher_tag || 'ripo-team-launcher-v1.1.93' }}
       DUO_PASS: ${{ secrets.DUO_PASSWORD }}
       DUO_USER: ${{ matrix.username }}
       MY_ID: ${{ matrix.account_id }}

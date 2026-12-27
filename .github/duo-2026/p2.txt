@@ -1,3 +1,2 @@
-# v83 room test: p2 intentionally idle (no login, minimal API/D1 load).
 wait:10
 shot:p2_idle
