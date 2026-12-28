@@ -128,6 +128,17 @@ export const COACH_MESSAGE_TYPE = 100
 export class NotificationsHub extends DurableObject<Env> {
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env)
+		// v-perf: answer the SignalR JSON keep-alive ping ({"type":6}<RS>, sent by every
+		// connected client every ~15s) at the edge without waking the hibernated object:
+		// no JS runs, so no duration is billed and the object stays asleep. Any other
+		// frame still reaches webSocketMessage (whose `case 6` remains as the fallback).
+		try {
+			ctx.setWebSocketAutoResponse(
+				new WebSocketRequestResponsePair('{"type":6}\u001e', '{"type":6}\u001e')
+			)
+		} catch {
+			// runtime without auto-response support: webSocketMessage echoes pings
+		}
 		// Not floated: a rejection here is how a storage fault at wake-up surfaces
 		// ("Internal error in Durable Object storage caused object to be reset"), and an
 		// unhandled one tells us nothing about which object died or why. Catching doesn't
