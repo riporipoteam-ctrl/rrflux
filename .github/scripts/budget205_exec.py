@@ -1,8 +1,8 @@
 import subprocess,os,re,yaml,sys,pathlib
 wf=subprocess.check_output(['git','show','origin/main:.github/workflows/agent-phone-budget204.yml'],text=True)
-wf=wf.replace('budget204','budget205').replace('diag/budget205','diag/budget204').replace('1.1.91','1.1.92').replace('1001091','1001092')
+wf=wf.replace('budget204','budget205').replace('diag/budget205','diag/budget204').replace('1.1.91','1.1.92').replace('1001091','1001093')
 data=yaml.safe_load(wf)
-patch=chr(10).join(["python3 - <<'MP'","import zipfile,struct","z=zipfile.ZipFile('merged-raw.apk');d=z.read('AndroidManifest.xml');z.close()","d=d.replace('1.1.91'.encode('utf-16le'),'1.1.92'.encode('utf-16le')).replace(b'1.1.91',b'1.1.92').replace(struct.pack('<i',1001091),struct.pack('<i',1001092))","open('AndroidManifest.xml','wb').write(d);print('manifest patched',len(d))","MP","zip -q merged-raw.apk AndroidManifest.xml;rm -f AndroidManifest.xml","rm -rf orig mergein work;df -h .;ls -lh merged-raw.apk","unzip -t merged-raw.apk | tail -2"])+chr(10)
+patch=chr(10).join(["python3 - <<'MP'","import zipfile,struct","z=zipfile.ZipFile('merged-raw.apk');d=z.read('AndroidManifest.xml');z.close()","d=d.replace('1.1.91'.encode('utf-16le'),'1.1.92'.encode('utf-16le')).replace(b'1.1.91',b'1.1.92').replace(struct.pack('<i',1001091),struct.pack('<i',1001093))","open('AndroidManifest.xml','wb').write(d);print('manifest patched',len(d))","MP","zip -q merged-raw.apk AndroidManifest.xml;rm -f AndroidManifest.xml","rm -rf orig mergein work;df -h .;ls -lh merged-raw.apk","unzip -t merged-raw.apk | tail -2"])+chr(10)
 for job in data['jobs'].values():
  for step in job.get('steps',[]):
   if 'run' in step:

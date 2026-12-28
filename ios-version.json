@@ -1,0 +1,11 @@
+{
+  "version": "1.1.92",
+  "buildVersion": "2026122601",
+  "minSupportedVersion": "1.1.90",
+  "downloadURL": "https://github.com/riporipoteam-ctrl/rrflux/releases/download/ios-1.1.92/FluxRec-iOS-1.1.92.ipa",
+  "sourceURL": "https://flux.sitey.my/ios/source.json",
+  "ipaSha256": "e35b13d308e5793b007f4e7842b65640258978c340ecbbd6638859b43c53c015",
+  "sizeBytes": 1441000455,
+  "notes": "Latest servers, TLS fixes",
+  "publishedAt": "2026-12-26T17:43:47Z"
+}

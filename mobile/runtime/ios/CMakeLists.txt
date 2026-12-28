@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(fluxrec_mobile_ios LANGUAGES C CXX)
+project(fluxrec_mobile_ios LANGUAGES C CXX OBJCXX)
 
 if(NOT APPLE)
   message(FATAL_ERROR "The iOS runtime must be built with AppleClang on macOS")
@@ -21,10 +21,11 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(dobby)
 
-add_library(fluxrec_mobile SHARED ../common/fluxrec_runtime.cpp)
+add_library(fluxrec_mobile SHARED ../common/fluxrec_runtime.cpp fluxrec_ios_update.mm)
+set_source_files_properties(fluxrec_ios_update.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 target_compile_features(fluxrec_mobile PRIVATE cxx_std_17)
 target_compile_options(fluxrec_mobile PRIVATE -O2 -fvisibility=hidden -ffunction-sections -fdata-sections)
-target_link_libraries(fluxrec_mobile PRIVATE dobby_static dl)
+target_link_libraries(fluxrec_mobile PRIVATE dobby_static dl "-framework Foundation" "-framework UIKit")
 set_target_properties(fluxrec_mobile PROPERTIES
   OUTPUT_NAME fluxrec_mobile
   FRAMEWORK FALSE

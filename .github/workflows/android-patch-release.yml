@@ -1,0 +1,124 @@
+name: Android auto-update patch release
+
+# Every PC launcher release automatically builds the matching Android hook
+# patch (.so) and updates android-version.json. Installed Android 1.1.92+
+# builds download the small patch silently and load it on the next launch;
+# no APK reinstall is needed for server/config/hook changes.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Launcher version, e.g. 1.1.93"
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  patch:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'ripo-team-launcher-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/android-phone-patch
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager 'build-tools;35.0.0' 'platforms;android-35' 'ndk;26.3.11579264' 'cmake;3.22.1' || true
+      - name: Resolve version
+        id: v
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ver="${{ inputs.version }}"
+          else
+            ver="${{ github.event.release.tag_name }}"
+            ver="${ver#ripo-team-launcher-v}"
+          fi
+          echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+          code=$(python3 -c "a,b,c=map(int,'$ver'.split('.'));print(a*1000000+b*1000+c)")
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "version_code=$code" >> "$GITHUB_OUTPUT"
+          echo "Android patch $ver (versionCode $code)"
+      - name: Prepare updater
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git show origin/main:.github/scripts/android_updater_prepare.py > /tmp/android_updater_prepare.py
+          python3 /tmp/android_updater_prepare.py "${{ steps.v.outputs.version }}"
+      - name: Build hook patch
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git show origin/main:.github/scripts/gotfix206_final.py > .github/scripts/gotfix206_final.py
+          python3 .github/scripts/gotfix76_patch.py
+          python3 .github/scripts/gotfix77_patch.py
+          python3 .github/scripts/gotfix78_patch.py
+          python3 .github/scripts/gotfix95_patch.py
+          python3 .github/scripts/gotfix131_pack.py
+          python3 .github/scripts/gotfix202_pre.py
+          python3 .github/scripts/gotfix201_budget.py
+          python3 .github/scripts/gotfix203_failover.py
+          python3 .github/scripts/gotfix204_packversion.py
+          python3 .github/scripts/gotfix206_final.py
+          ndk="${ANDROID_NDK_LATEST_HOME:-}"
+          if [ ! -d "$ndk" ]; then ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -1 || true); fi
+          test -d "$ndk"
+          cmake -S mobile/runtime/android -B build-flux -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26
+          cmake --build build-flux
+          cp build-flux/libfluxrec_mobile.so "FluxRec-Android-patch-${{ steps.v.outputs.version }}.so"
+          ls -lh FluxRec-Android-patch-*.so
+      - name: Upload patch to release and update manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ver="${{ steps.v.outputs.version }}"
+          code="${{ steps.v.outputs.version_code }}"
+          tag="ripo-team-launcher-v$ver"
+          patch="FluxRec-Android-patch-$ver.so"
+          sha=$(sha256sum "$patch" | cut -d' ' -f1)
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --title "Flux Rec Android $ver" --notes "Flux Rec Android hook patch $ver"
+          fi
+          gh release upload "$tag" "$patch" --clobber
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${patch}"
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 - "$ver" "$code" "$url" "$sha" <<'PY'
+          import json, os, pathlib, datetime
+          ver, code, url, sha = os.sys.argv[1:5]
+          p = pathlib.Path('android-version.json')
+          try:
+              m = json.loads(p.read_text())
+          except Exception:
+              m = {}
+          m.update({
+              "version": ver,
+              "versionCode": int(code),
+              "minSupportedVersion": m.get("minSupportedVersion", "1.1.90"),
+              "patchCoversGap": True,
+              "patchUrl": url,
+              "patchSha256": sha,
+              "notes": f"Flux Rec {ver} (Android hook patch, applies on next launch)",
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+          })
+          m.setdefault("apkUrl", "")
+          m.setdefault("apkSha256", "")
+          p.write_text(json.dumps(m, indent=2) + "\n")
+          print(p.read_text())
+          PY
+          git config user.name github-actions; git config user.email actions@github.com
+          git add android-version.json
+          git commit -m "android: $ver hook patch manifest" || echo nothing
+          git push origin HEAD:main

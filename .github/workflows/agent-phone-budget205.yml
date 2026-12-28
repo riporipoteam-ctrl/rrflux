@@ -27,71 +27,22 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - {name: Android SDK, run: "yes | sdkmanager --licenses || true; sdkmanager 'platform-tools' 'build-tools;35.0.0' 'platforms;android-34' 'ndk;26.3.11579264' 'cmake;3.22.1' || true"}
+      - name: Android SDK
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager 'platform-tools' 'build-tools;35.0.0' 'platforms;android-34' 'platforms;android-35' 'ndk;26.3.11579264' 'cmake;3.22.1' || true
       - name: Prepare updater
         run: |
           set -euo pipefail
           git fetch origin main
-          python3 - <<'PY'
-          import pathlib,re
-          c=pathlib.Path('mobile/runtime/common')
-          hdr=chr(10).join(['#pragma once','#include <string>','#include <vector>','namespace fluxrec {','inline std::vector<int> vparts(const std::string& v){std::vector<int> o;std::string cur;for(char ch:v){if(ch==46){o.push_back(cur.empty()?0:stoi(cur));cur.clear();}else if(ch>=48&&ch<=57)cur+=ch;}o.push_back(cur.empty()?0:stoi(cur));while(o.size()<3)o.push_back(0);return o;}','inline int compare_versions(const std::string& a,const std::string& b){auto x=vparts(a),y=vparts(b);for(int i=0;i<3;i++){if(x[i]!=y[i])return x[i]<y[i]?-1:1;}return 0;}','enum class UpdateDecision { UpToDate, PatchAvailable, ApkAvailable, MandatoryApk, CheckFailed };','inline UpdateDecision decide(const std::string& installed,const std::string& latest,const std::string& min_supported,bool patch_covers){if(latest.empty())return UpdateDecision::CheckFailed;if(compare_versions(installed,latest)>=0)return UpdateDecision::UpToDate;if(!min_supported.empty()&&compare_versions(installed,min_supported)<0)return UpdateDecision::MandatoryApk;return patch_covers?UpdateDecision::PatchAvailable:UpdateDecision::ApkAvailable;}','}'])
-          (c/'fluxrec_version.h').write_text(hdr+chr(10))
-          rp=c/'fluxrec_runtime.cpp';rt=rp.read_text()
-          rt=rt.replace(' if(fluxrec_try_staged_patch()) return; fluxrec_start_updater();'+chr(10),'')
-          if 'static bool fluxrec_try_staged_patch' not in rt:
-              hook=chr(10).join(['extern "C" void fluxrec_updater_start(void* vm);','#include <dlfcn.h>','#include <dirent.h>','#include <pthread.h>','#include <unistd.h>','#include <cstdlib>','static void* fluxrec_vm_thread(void*){for(int i=0;i<120;i++){void* h=dlopen("libart.so",RTLD_NOW);if(h){typedef int (*Fn)(void**,int,int*);Fn fn=(Fn)dlsym(h,"JNI_GetCreatedJavaVMs");void* vm=nullptr;int n=0;if(fn&&fn(&vm,1,&n)==0&&vm){fluxrec_updater_start(vm);return nullptr;}}sleep(1);}return nullptr;}','static void fluxrec_start_updater(){pthread_t t;pthread_create(&t,nullptr,fluxrec_vm_thread,nullptr);pthread_detach(t);}','static bool fluxrec_try_staged_patch(){if(getenv("FLUXREC_PATCH_LOADED"))return false;const char* d="/data/data/com.AgainstGravity.RecRoom/files/fluxrec-patch";DIR* dir=opendir(d);if(!dir)return false;struct dirent* en;while((en=readdir(dir))){std::string n=en->d_name;if(n.size()>3&&n.substr(n.size()-3)==".so"){setenv("FLUXREC_PATCH_LOADED","1",1);if(dlopen((std::string(d)+"/"+n).c_str(),RTLD_NOW)){closedir(dir);return true;}unsetenv("FLUXREC_PATCH_LOADED");}}closedir(dir);return false;}',''])
-              rt=rt.replace('#include <string>','#include <string>'+chr(10)+hook,1)
-          if 'fluxrec_try_staged_patch()) return' not in rt:
-              rt=re.sub(r'(void fluxrec_mobile_start\(\) \{)',r'\1'+chr(10)+' if(fluxrec_try_staged_patch()) return; fluxrec_start_updater();',rt,count=1)
-          rp.write_text(rt)
-          cm=pathlib.Path('mobile/runtime/android/CMakeLists.txt');t=cm.read_text()
-          if 'fluxrec_updater_all' not in t:
-              t=t.replace('fluxrec_runtime.cpp','fluxrec_runtime.cpp ../common/fluxrec_updater_all.cpp')
-              ov=chr(10).join(['namespace {','bool http_get(JNIEnv* e,const std::string& u,std::string* o){JavaVM* vm=nullptr;e->GetJavaVM(&vm);return http_get(vm,u,o);}','std::string files_dir(JNIEnv* e){JavaVM* vm=nullptr;e->GetJavaVM(&vm);return files_dir(vm);}','bool download_verified(JNIEnv* e,const std::string& u,const std::string& d,const std::string& s){JavaVM* vm=nullptr;e->GetJavaVM(&vm);return download_verified(vm,u,s,d);}','bool prompt_and_install_apk(JNIEnv* e,const std::string& v,const std::string& u,const std::string& s,bool m){(void)v;JavaVM* vm=nullptr;e->GetJavaVM(&vm);prompt_and_install(vm,u,s,m);return true;}','}']);(c/'fluxrec_updater_overloads.cpp').write_text(ov+chr(10));(c/'fluxrec_updater_all.cpp').write_text('#include "fluxrec_updater.cpp"'+chr(10)+'#include "fluxrec_updater_jni.cpp"'+chr(10)+'#include "fluxrec_updater_overloads.cpp"'+chr(10));t+=chr(10)+'add_compile_definitions(FLUXREC_ANDROID_VERSION="1.1.92" FLUXREC_VERSION_MANIFEST_URL="https://ns.ripo-ripoteam.workers.dev/android-version.json")'+chr(10);cm.write_text(t);cm.write_text(t)
-          
-          PY
+          git show origin/main:.github/scripts/android_updater_prepare.py > /tmp/android_updater_prepare.py
+          python3 /tmp/android_updater_prepare.py 1.1.92
       - name: Execute transformed budget204 steps
         run: |
           set -euo pipefail
           pip install -q pyyaml
-          python3 - <<'PY'
-          import subprocess,os,re,yaml,sys,pathlib
-          wf=subprocess.check_output(['git','show','origin/main:.github/workflows/agent-phone-budget204.yml'],text=True)
-          wf=wf.replace('budget204','budget205').replace('diag/budget205','diag/budget204').replace('1.1.91','1.1.92').replace('1001091','1001092')
-          data=yaml.safe_load(wf)
-          patch=chr(10).join(["python3 - <<'MP'","import zipfile,shutil,struct,glob","for apk in glob.glob('**/merged-raw.apk',recursive=True):"," shutil.copy(apk,apk+'.bak');zin=zipfile.ZipFile(apk+'.bak');zout=zipfile.ZipFile(apk,'w',zipfile.ZIP_DEFLATED)"," for it in zin.infolist():","  d=zin.read(it.filename)","  if it.filename=='AndroidManifest.xml': d=d.replace('1.1.91'.encode('utf-16le'),'1.1.92'.encode('utf-16le')).replace(b'1.1.91',b'1.1.92').replace(struct.pack('<i',1001091),struct.pack('<i',1001092))","  zout.writestr(it,d)"," zout.close();zin.close()","MP","rm -rf orig mergein work;df -h .;ls -lh merged-raw.apk;$ANDROID_HOME/build-tools/35.0.0/zipalign -P 16 -f 4 merged-raw.apk merged-al.apk && mv merged-al.apk merged-raw.apk",""])
-          patch=chr(10).join(["python3 - <<'MP'","import zipfile,struct","z=zipfile.ZipFile('merged-raw.apk');d=z.read('AndroidManifest.xml');z.close()","d=d.replace('1.1.91'.encode('utf-16le'),'1.1.92'.encode('utf-16le')).replace(b'1.1.91',b'1.1.92').replace(struct.pack('<i',1001091),struct.pack('<i',1001092))","open('AndroidManifest.xml','wb').write(d);print('manifest patched',len(d))","MP","zip -q merged-raw.apk AndroidManifest.xml;rm -f AndroidManifest.xml","rm -rf orig mergein work;df -h .;ls -lh merged-raw.apk","unzip -t merged-raw.apk | tail -2"])+chr(10)
-          for job in data['jobs'].values():
-              for step in job.get('steps',[]):
-                  if 'run' in step and 'sign' in step['run']:
-                      step['run']=('mkdir -p diag/budget204 diag/budget205;rm -rf cand;mkdir cand;cp candidate/*budget205-base.apk cand/;ls -l cand'+chr(10)+step['run']) if 'Merge packs' in str(step.get('name','')) else 'mkdir -p diag/budget204 diag/budget205'+chr(10)+step['run'];step['run']=step['run'].replace('java -Xmx8g -jar "$jar" sign',patch+'java -Xmx8g -jar "$jar" sign',1)
-          def subst(s):
-              s=re.sub(r'\$\{\{\s*secrets\.([A-Z0-9_]+)\s*\}\}',lambda m:os.environ.get(m.group(1),''),str(s))
-              return s.replace('${{ github.workspace }}',os.getcwd())
-          for jobname,job in data['jobs'].items():
-              print('=== JOB',jobname,flush=True)
-              for step in job.get('steps',[]):
-                  name=step.get('name',step.get('uses','step'))
-                  if os.environ.get('MODE')=='main' and 'Redroid' in name: continue
-                  if os.environ.get('MODE')=='redroid' and 'Redroid' not in name: continue
-                  if 'uses' in step:
-                      u=step['uses'];w=step.get('with') or {};print('uses',name,u,flush=True)
-                      if 'download-artifact' in u and jobname=='build':
-                          dest=str(w.get('path','art'));pathlib.Path(dest).mkdir(parents=True,exist_ok=True)
-                          env=dict(os.environ);env['GH_TOKEN']=os.environ.get('AUTH','')
-                          r=subprocess.run(['gh','run','download',str(w.get('run-id','')),'-n',str(w.get('name','')),'-D',dest],env=env)
-                          if r.returncode!=0: sys.exit(r.returncode)
-                      continue
-                  if 'run' not in step: continue
-                  env=dict(os.environ)
-                  for k,v in (job.get('env') or {}).items(): env[k]=subst(v)
-                  for k,v in (step.get('env') or {}).items(): env[k]=subst(v)
-                  print('=== STEP',name,flush=True)
-                  r=subprocess.run(['bash','-x','-e','-o','pipefail','-c',subst(step['run'])],env=env,cwd=step.get('working-directory'))
-                  if r.returncode!=0:
-                      print('STEP FAILED',name,r.returncode,flush=True);subprocess.run('cat diag/budget204/build.log 2>/dev/null | tail -200',shell=True);sys.exit(r.returncode)
-          PY
+          git show origin/main:.github/scripts/budget205_exec.py > /tmp/exec.py
+          python3 /tmp/exec.py
       - name: Upload budget205 artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -125,3 +76,45 @@ jobs:
           git fetch origin main
           git show origin/main:.github/scripts/budget205_exec.py > /tmp/exec.py
           python3 /tmp/exec.py
+  publish205:
+    needs: redroid205
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: unitygot205-single
+          path: art
+      - name: Publish APK + patch and update manifest
+        env:
+          AUTH: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          apk=$(find art -name '*.apk' | head -1); test -n "$apk"; ls -lh "$apk"
+          so=$(find art -name '*.so' | head -1); test -n "$so"; ls -lh "$so"
+          cp "$so" FluxRec-Android-patch-1.1.92.so
+          patch_sha=$(sha256sum FluxRec-Android-patch-1.1.92.so | cut -d' ' -f1)
+          GH_TOKEN=$AUTH gh release upload ripo-team-launcher-v1.1.92 FluxRec-Android-patch-1.1.92.so --clobber || true
+          patch_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/ripo-team-launcher-v1.1.92/FluxRec-Android-patch-1.1.92.so"
+          server=$(curl -fsSL https://api.gofile.io/servers | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["servers"][0]["name"])')
+          apk_url=$(curl -fsSL -F "file=@$apk" "https://${server}.gofile.io/contents/uploadfile" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["data"]["downloadPage"])')
+          test -n "$apk_url"
+          apk_sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          python3 - "$apk_url" "$apk_sha" "$patch_url" "$patch_sha" <<'MJ'
+          import json,sys,pathlib,datetime
+          m={"version":"1.1.92","versionCode":1001093,"minSupportedVersion":"1.1.90","patchCoversGap":True,
+             "patchUrl":sys.argv[3],"patchSha256":sys.argv[4],"apkUrl":sys.argv[1],"apkSha256":sys.argv[2],
+             "notes":"Flux Rec Android 1.1.92 auto-update build (silent hook patches, in-place APK update)",
+             "publishedAt":datetime.datetime.now(datetime.timezone.utc).isoformat()}
+          pathlib.Path('android-version.json').write_text(json.dumps(m,indent=2)+'\n')
+          pathlib.Path('gofile-android205.txt').write_text(f"FluxRec Android 1.1.92 auto-update build\nAPK: {sys.argv[1]}\nsha256: {sys.argv[2]}\nPatch: {sys.argv[3]}\npatchSha256: {sys.argv[4]}\n")
+          MJ
+          cat android-version.json gofile-android205.txt
+          git config user.name github-actions; git config user.email actions@github.com
+          git add android-version.json gofile-android205.txt
+          git commit -m 'android: 1.1.92 auto-update build manifest' || echo nothing
+          git push origin HEAD:main

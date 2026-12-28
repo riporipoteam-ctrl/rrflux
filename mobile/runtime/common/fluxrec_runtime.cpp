@@ -27,6 +27,7 @@ static void install_code_hook(void *target, void *replacement, void **original) 
 static void install_code_hook(void *target, void *replacement, void **original) {
     DobbyHook(target, replacement, original);
 }
+extern "C" void fluxrec_ios_update_check(void);
 #else
 #error Flux Rec mobile runtime supports Android and iOS only.
 #endif
@@ -337,6 +338,9 @@ void *bootstrap(void *) {
     for (int attempt = 0; attempt < 300; ++attempt) {
         if (bind_api() && install_hooks()) {
             LOGI("Flux Rec mobile hooks active");
+#if defined(__APPLE__)
+            fluxrec_ios_update_check();
+#endif
             return nullptr;
         }
         if (il2cpp_handle) {

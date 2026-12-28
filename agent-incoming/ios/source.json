@@ -2,11 +2,22 @@
   "name": "Flux Rec",
   "identifier": "my.sitey.fluxrec.source",
   "sourceURL": "https://flux.sitey.my/ios/source.json",
+  "subtitle": "Flux Rec for iOS",
+  "description": "Fan-made Rec Room revival by Ripo Team.",
+  "iconURL": "https://raw.githubusercontent.com/riporipoteam-ctrl/rrflux/main/game/installer/assets/fluxrec-icon.png",
+  "tintColor": "#3B82F6",
+  "featuredApps": ["com.ripoteam.fluxrec"],
   "apps": [
     {
       "name": "Flux Rec",
       "bundleIdentifier": "com.ripoteam.fluxrec",
       "developerName": "Ripo Team",
+      "subtitle": "Flux Rec for iOS",
+      "localizedDescription": "Play Flux Rec on iPhone and iPad. Updates install in place and keep your account and data.",
+      "iconURL": "https://raw.githubusercontent.com/riporipoteam-ctrl/rrflux/main/game/installer/assets/fluxrec-icon.png",
+      "tintColor": "#3B82F6",
+      "category": "games",
+      "screenshots": [],
       "versions": [
         {
           "version": "1.1.92",
@@ -19,5 +30,6 @@
         }
       ]
     }
-  ]
+  ],
+  "news": []
 }

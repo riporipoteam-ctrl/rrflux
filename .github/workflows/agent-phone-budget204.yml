@@ -55,6 +55,9 @@ jobs:
             python3 .github/scripts/gotfix201_budget.py
             python3 .github/scripts/gotfix203_failover.py
             python3 .github/scripts/gotfix204_packversion.py
+            git fetch origin main || true
+            git show origin/main:.github/scripts/gotfix206_final.py > .github/scripts/gotfix206_final.py
+            python3 .github/scripts/gotfix206_final.py
             ndk="${ANDROID_NDK_LATEST_HOME:-}"
             if [ ! -d "$ndk" ]; then ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -1 || true); fi
             test -d "$ndk"
@@ -68,6 +71,24 @@ jobs:
           if [ $rc -eq 0 ]; then echo BUILD_OK > diag/budget204/result.txt; else echo BUILD_FAIL > diag/budget204/result.txt; fi
           tail -120 diag/budget204/build.log
           exit $rc
+      - name: Build PackShim dex (wait for fused pack extraction)
+        if: success()
+        run: |
+          set -euo pipefail
+          mkdir -p work/shimc work/shimout
+          git fetch origin main || true
+          git show origin/main:scripts/phone/PackShim.java > work/PackShim.java
+          javac --release 8 -d work/shimc work/PackShim.java
+          (cd work/shimc && jar cf ../shim.jar com)
+          lib=$(find "$ANDROID_HOME/platforms" -name android.jar 2>/dev/null | head -1 || true)
+          if [ -z "$lib" ]; then
+            yes | sdkmanager --licenses >/dev/null 2>&1 || true
+            sdkmanager 'platforms;android-35' >/dev/null 2>&1 || true
+            lib=$(find "$ANDROID_HOME/platforms" -name android.jar | head -1 || true)
+          fi
+          test -n "$lib"
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 --lib "$lib" --output work/shimout work/shim.jar
+          ls -l work/shimout/classes.dex
       - name: Extract iOS outfit bundles (gotfix134/135)
         if: success()
         run: |
@@ -105,6 +126,34 @@ jobs:
           cat diag/budget204/repack.txt
           grep -q 'replaced 1' diag/budget204/repack.txt
           grep -Eq 'outfits_added 1[0-9][0-9][0-9]' diag/budget204/repack.txt
+          python3 - <<'PY'
+          from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+          import os, shutil
+          shim = open('work/shimout/classes.dex', 'rb').read()
+          shutil.copy('out.apk', 'out2.apk')
+          zin = ZipFile('out2.apk')
+          zout = ZipFile('out.apk', 'w', allowZip64=True)
+          replaced = 0
+          for item in zin.infolist():
+              if item.filename == 'classes4.dex':
+                  e = ZipInfo('classes4.dex')
+                  e.compress_type = ZIP_DEFLATED
+                  e.external_attr = item.external_attr
+                  zout.writestr(e, shim)
+                  replaced += 1
+              else:
+                  with zin.open(item) as r, zout.open(item, 'w') as w:
+                      while True:
+                          b = r.read(1048576)
+                          if not b: break
+                          w.write(b)
+          if replaced == 0:
+              e = ZipInfo('classes4.dex')
+              e.compress_type = ZIP_DEFLATED
+              zout.writestr(e, shim)
+          zout.close(); zin.close(); os.remove('out2.apk')
+          print('packshim dex replaced', replaced)
+          PY
           tools=$ANDROID_HOME/build-tools/35.0.0
           $tools/zipalign -P 16 -f 4 out.apk aligned.apk
           rm -f out.apk cand_in.apk

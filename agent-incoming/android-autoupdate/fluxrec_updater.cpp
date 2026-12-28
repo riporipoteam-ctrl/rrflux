@@ -1,73 +1,122 @@
-// Flux Rec Android in-game auto-updater (budget205+).
+// Flux Rec Android in-game auto-updater (budget206+).
 //
-// Runs on a detached thread at process start, parallel to hook bootstrap.
-// 1. GET the version manifest (small JSON, cache-busted by ETag on server).
-// 2. PatchAvailable  -> download small patch bundle (hook .so + config.json)
-//    to filesDir/fluxrec-patch/, verify SHA-256, apply on NEXT launch by the
-//    loader stub in fluxrec_runtime.cpp (dlopen newest .so). No reinstall,
-//    no prompt, toast only. This covers ~all launcher releases: server host,
-//    rooms host, failover, catalog flags are hook/config, not Unity data.
-// 3. ApkAvailable / MandatoryApk -> AlertDialog on the Unity activity:
-//    "Flux Rec vX is ready" [Update now] [Later]. Update downloads the APK
-//    (resumable, SHA-256 verified) then fires ACTION_VIEW install intent via
-//    FileProvider. Android shows its own install confirmation; same signing
-//    key + higher versionCode = in-place upgrade, data/login preserved.
-//    Requires REQUEST_INSTALL_PACKAGES in the game manifest (gotfix205) and
-//    the user granting "install unknown apps" once for Flux Rec.
-// 4. Any failure (offline, bad JSON, hash mismatch) -> log + play installed
-//    version. An update check must never strand the player (same rule as PC).
-//
-// All Java calls go through JNI reflection on UnityPlayer.currentActivity so
-// no Java/Kotlin code has to be injected into the patched Unity APK.
+// Runs on a detached native thread at process start, in parallel with the
+// runtime hook bootstrap:
+//   1. GET the version manifest (https, cached, ~600 B).
+//   2. PatchAvailable  -> download the small hook patch (raw .so) into
+//      filesDir/fluxrec-patch/libfluxrec_patch-<version>.so, SHA-256 verify.
+//      The loader stub in fluxrec_runtime.cpp loads the newest staged .so on
+//      the NEXT launch. No reinstall, no prompt, login/data untouched.
+//   3. ApkAvailable / MandatoryApk -> open the APK download URL in the
+//      browser (one tap install; same signing key + higher versionCode is an
+//      in-place upgrade and keeps all data). Prompted once per version unless
+//      the manifest's minSupportedVersion forces an update.
+//   4. Any failure (offline, bad JSON, hash mismatch) -> log and play the
+//      installed version. An update check must never strand the player.
 #if defined(__ANDROID__)
+
 #include <android/log.h>
 #include <jni.h>
 #include <pthread.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#include <cstdio>
 #include <string>
+
+#include "fluxrec_updater_jni.h"
 #include "fluxrec_version.h"
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "FLUXREC-UPD", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "FLUXREC-UPD", __VA_ARGS__)
 
-// Baked in at build time by CI (-DFLUXREC_ANDROID_VERSION="1.1.92").
 #ifndef FLUXREC_ANDROID_VERSION
-#define FLUXREC_ANDROID_VERSION "1.1.90"
+#define FLUXREC_ANDROID_VERSION "1.1.92"
 #endif
 #ifndef FLUXREC_VERSION_MANIFEST_URL
-#define FLUXREC_VERSION_MANIFEST_URL \
-    "https://ns.ripo-ripoteam.workers.dev/android-version.json"
+#define FLUXREC_VERSION_MANIFEST_URL "https://ns.ripo-ripoteam.workers.dev/android-version.json"
+#endif
+#ifndef FLUXREC_VERSION_MANIFEST_FALLBACK
+#define FLUXREC_VERSION_MANIFEST_FALLBACK \
+    "https://raw.githubusercontent.com/riporipoteam-ctrl/rrflux/main/android-version.json"
 #endif
 
 namespace {
 
-// Minimal field extraction for our own flat manifest (no JSON lib in hook).
-std::string json_str(const std::string &j, const char *key) {
-    std::string pat = std::string("\"") + key + "\"";
-    size_t at = j.find(pat);
-    if (at == std::string::npos) return {};
-    at = j.find('"', j.find(':', at) + 1);
-    if (at == std::string::npos) return {};
-    size_t end = j.find('"', at + 1);
-    return end == std::string::npos ? std::string() : j.substr(at + 1, end - at - 1);
-}
-bool json_bool(const std::string &j, const char *key) {
-    std::string pat = std::string("\"") + key + "\"";
-    size_t at = j.find(pat);
-    return at != std::string::npos &&
-           j.compare(j.find(':', at) + 1, 5, " true") == 0;
+const char *skip_ws(const char *p, const char *end) {
+    while (p < end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')) ++p;
+    return p;
 }
 
-// HTTPS GET / file download / SHA-256 / dialog / install intent are thin JNI
-// wrappers (java.net.URL, MessageDigest, AlertDialog.Builder, Intent +
-// FileProvider.getUriForFile). Implemented in fluxrec_updater_jni.cpp so this
-// file stays the decision logic; each returns false on any Java exception.
-bool http_get(JNIEnv *env, const std::string &url, std::string *out);
-bool download_verified(JNIEnv *env, const std::string &url,
-                       const std::string &dest_path, const std::string &sha256);
-bool prompt_and_install_apk(JNIEnv *env, const std::string &version,
-                            const std::string &apk_url, const std::string &sha256,
-                            bool mandatory);
-std::string files_dir(JNIEnv *env);
+// Minimal extraction for our own flat manifest (no JSON library in the hook).
+std::string json_str(const std::string &json, const char *key) {
+    std::string pattern = std::string("\"") + key + "\"";
+    size_t at = json.find(pattern);
+    if (at == std::string::npos) return std::string();
+    size_t colon = json.find(':', at + pattern.size());
+    if (colon == std::string::npos) return std::string();
+    size_t start = json.find('"', colon + 1);
+    if (start == std::string::npos) return std::string();
+    std::string out;
+    for (size_t i = start + 1; i < json.size(); ++i) {
+        char ch = json[i];
+        if (ch == '\\' && i + 1 < json.size()) {
+            out.push_back(json[++i]);
+            continue;
+        }
+        if (ch == '"') break;
+        out.push_back(ch);
+    }
+    return out;
+}
+
+bool json_bool(const std::string &json, const char *key) {
+    std::string pattern = std::string("\"") + key + "\"";
+    size_t at = json.find(pattern);
+    if (at == std::string::npos) return false;
+    size_t colon = json.find(':', at + pattern.size());
+    if (colon == std::string::npos) return false;
+    const char *begin = json.c_str() + colon + 1;
+    const char *end = json.c_str() + json.size();
+    const char *value = skip_ws(begin, end);
+    return end - value >= 4 && strncmp(value, "true", 4) == 0;
+}
+
+bool read_small_file(const std::string &path, std::string *out) {
+    FILE *f = fopen(path.c_str(), "rb");
+    if (!f) return false;
+    char buf[256];
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+    if (n == 0) return false;
+    buf[n] = 0;
+    *out = buf;
+    return true;
+}
+
+void write_small_file(const std::string &path, const std::string &text) {
+    FILE *f = fopen(path.c_str(), "wb");
+    if (!f) return;
+    fwrite(text.data(), 1, text.size(), f);
+    fclose(f);
+}
+
+void make_dirs(const std::string &path) {
+    std::string current;
+    for (size_t i = 0; i < path.size(); ++i) {
+        current.push_back(path[i]);
+        if (path[i] == '/' || i + 1 == path.size()) {
+            if (!current.empty() && current != "/") mkdir(current.c_str(), 0755);
+        }
+    }
+}
+
+bool fetch_manifest(JavaVM *vm, std::string *out) {
+    if (fluxrec_http_get(vm, FLUXREC_VERSION_MANIFEST_URL, out)) return true;
+    LOGI("primary manifest failed, trying fallback");
+    return fluxrec_http_get(vm, FLUXREC_VERSION_MANIFEST_FALLBACK, out);
+}
 
 void *updater_thread(void *vm_ptr) {
     JavaVM *vm = static_cast<JavaVM *>(vm_ptr);
@@ -75,7 +124,7 @@ void *updater_thread(void *vm_ptr) {
     if (vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return nullptr;
 
     std::string manifest;
-    if (!http_get(env, FLUXREC_VERSION_MANIFEST_URL, &manifest)) {
+    if (!fetch_manifest(vm, &manifest)) {
         LOGE("update check failed, launching installed %s", FLUXREC_ANDROID_VERSION);
         vm->DetachCurrentThread();
         return nullptr;
@@ -86,23 +135,58 @@ void *updater_thread(void *vm_ptr) {
     auto decision = fluxrec::decide(FLUXREC_ANDROID_VERSION, latest,
                                     min_supported.empty() ? latest : min_supported,
                                     patch_covers);
-    LOGI("installed=%s latest=%s decision=%d", FLUXREC_ANDROID_VERSION,
-         latest.c_str(), static_cast<int>(decision));
+    LOGI("installed=%s latest=%s min=%s patchCoversGap=%d decision=%d",
+         FLUXREC_ANDROID_VERSION, latest.c_str(), min_supported.c_str(),
+         patch_covers ? 1 : 0, static_cast<int>(decision));
 
     switch (decision) {
         case fluxrec::UpdateDecision::PatchAvailable: {
-            std::string dest = files_dir(env) + "/fluxrec-patch/patch-" + latest + ".zip";
-            if (download_verified(env, json_str(manifest, "patchUrl"), dest,
-                                  json_str(manifest, "patchSha256")))
-                LOGI("patch %s staged, applies next launch", latest.c_str());
+            std::string dir = fluxrec_files_dir(vm);
+            if (dir.empty()) {
+                LOGE("no files dir; cannot stage patch");
+                break;
+            }
+            std::string patch_url = json_str(manifest, "patchUrl");
+            std::string patch_sha = json_str(manifest, "patchSha256");
+            if (patch_url.empty()) {
+                LOGI("manifest has no patchUrl; skipping patch stage");
+                break;
+            }
+            std::string patch_dir = dir + "/fluxrec-patch";
+            make_dirs(patch_dir);
+            std::string dest = patch_dir + "/libfluxrec_patch-" + latest + ".so";
+            if (fluxrec_download_verified(vm, patch_url, patch_sha, dest)) {
+                LOGI("patch %s staged at %s, applies next launch", latest.c_str(), dest.c_str());
+            } else {
+                LOGE("patch %s download/verify failed; keeping installed version", latest.c_str());
+            }
             break;
         }
         case fluxrec::UpdateDecision::ApkAvailable:
-        case fluxrec::UpdateDecision::MandatoryApk:
-            prompt_and_install_apk(env, latest, json_str(manifest, "apkUrl"),
-                                   json_str(manifest, "apkSha256"),
-                                   decision == fluxrec::UpdateDecision::MandatoryApk);
+        case fluxrec::UpdateDecision::MandatoryApk: {
+            bool mandatory = decision == fluxrec::UpdateDecision::MandatoryApk;
+            std::string dir = fluxrec_files_dir(vm);
+            std::string patch_dir = dir.empty() ? std::string() : dir + "/fluxrec-patch";
+            std::string prompt_file = patch_dir.empty() ? std::string() : patch_dir + "/.apk-prompt";
+            std::string prompted;
+            if (!mandatory && !prompt_file.empty() && read_small_file(prompt_file, &prompted) &&
+                prompted == latest) {
+                LOGI("apk update %s already prompted", latest.c_str());
+                break;
+            }
+            std::string apk_url = json_str(manifest, "apkUrl");
+            if (apk_url.empty()) {
+                LOGE("apk update %s has no apkUrl", latest.c_str());
+                break;
+            }
+            if (!prompt_file.empty()) {
+                make_dirs(patch_dir);
+                write_small_file(prompt_file, latest);
+            }
+            LOGI("opening apk update %s in browser (mandatory=%d)", latest.c_str(), mandatory ? 1 : 0);
+            fluxrec_open_url(vm, apk_url);
             break;
+        }
         default:
             break;  // UpToDate / CheckFailed: play installed version.
     }
@@ -112,9 +196,10 @@ void *updater_thread(void *vm_ptr) {
 
 }  // namespace
 
-// Called from fluxrec_mobile_start() constructor in fluxrec_runtime.cpp.
 extern "C" void fluxrec_updater_start(JavaVM *vm) {
-    pthread_t t;
-    if (pthread_create(&t, nullptr, updater_thread, vm) == 0) pthread_detach(t);
+    if (!vm) return;
+    pthread_t thread;
+    if (pthread_create(&thread, nullptr, updater_thread, vm) == 0) pthread_detach(thread);
 }
+
 #endif  // __ANDROID__

@@ -590,8 +590,20 @@ const app = new Hono<App>()
 	.get('/api/staff/players/:id', playerHistoryHandler)
 	.get('/api/staff/players/:id/linked', linkedAccountsHandler)
 
-	// ---- Privacy policy -----------------------------------------------------
-	// Server-rendered rather than a SPA route so the page has real text without
+	// ---- iOS AltStore/SideStore source -------------------------------------
+	// AltStore/SideStore fetch this URL to surface Flux Rec updates. The file
+	// lives in the repo and is rewritten by the iOS release workflow.
+	.get('/ios/source.json', async (c) => {
+		const r = await fetch(
+			'https://raw.githubusercontent.com/riporipoteam-ctrl/rrflux/main/agent-incoming/ios/source.json'
+		)
+		return new Response(await r.text(), {
+			status: r.status,
+			headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' },
+		})
+	})
+
+	// ---- Privacy policy -----------------------------------------------------	// Server-rendered rather than a SPA route so the page has real text without
 	// JavaScript: the Meta Horizon Store re-fetches this URL to check the policy is
 	// still live, and an empty SPA shell can read as a broken link (see privacy.ts).
 	.get('/privacy', (c) => c.html(privacyPage()))
