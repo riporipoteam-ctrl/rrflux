@@ -1,0 +1,29 @@
+name: Fan out release (iOS + Android auto-update)
+
+# The launcher build publishes its release with GITHUB_TOKEN, and releases made
+# that way do not fire `on: release` in other workflows. This bridge dispatches
+# the iOS and Android auto-update builds explicitly.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/release-fanout.txt"
+
+permissions:
+  actions: write
+
+jobs:
+  fanout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dispatch iOS and Android update builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ver="$(tr -d ' \r\n' < .github/release-fanout.txt)"
+          echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+          gh workflow run ios-autoupdate.yml --ref main -f version="$ver" --repo "${{ github.repository }}"
+          gh workflow run android-patch-release.yml --ref main -f version="$ver" --repo "${{ github.repository }}"
+          echo "dispatched $ver"
