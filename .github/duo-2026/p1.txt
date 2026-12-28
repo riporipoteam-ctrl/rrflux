@@ -1,10 +1,37 @@
-# v1.1.93 smoke (2026-12-27): boots the released launcher+patch, loads into
-# the dorm, opens the Watch. Proves the update installs/injects and the
-# radio cache change does not break load. No toggle/radio/avatar UI clicks.
-wait:20
-shot:p1_loaded
-openwatch
+# Speed-gate baseline p1 v1.1.96 (2026-12-28): read-only login -> dorm -> Watch home cold ladder. No writes.
+wait:30
+shot:pick_p1
+click:1618,235
+wait:6
+shot:login_form_p1
+click:1320,321
+type:{USER}
+click:1320,447
+type:{PASS}
+wait:1
+shot:login_filled_p1
+click:1371,885
+wait:10
+shot:account_card_10s_p1
+wait:10
+shot:account_card_20s_p1
+click:1308,621
+wait:28
+shot:load_30s_p1
+wait:30
+shot:load_60s_p1
+click:1360,748
 wait:8
-shot:p1_watch
+click:1360,748
+shot:after_tos_p1
+wait:30
+shot:dorm_30s_p1
+wait:30
+shot:dorm_60s_p1
+front
+openwatch:60
+shot:p1_watch_home_cold
+wait:8
+shot:p1_watch_home_10s
 wait:20
-shot:p1_watch_later
+shot:p1_watch_home_30s
