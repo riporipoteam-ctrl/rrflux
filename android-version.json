@@ -4,9 +4,9 @@
   "minSupportedVersion": "1.1.90",
   "patchCoversGap": true,
   "patchUrl": "https://github.com/riporipoteam-ctrl/rrflux/releases/download/ripo-team-launcher-v1.1.92/FluxRec-Android-patch-1.1.92.so",
-  "patchSha256": "",
-  "apkUrl": "https://gofile.io/d/RC3R5be1",
-  "apkSha256": "14bc40394cf4dab21416cd73e06d067a9e4fcb76acfcc6089cd81b29b7e31f70",
+  "patchSha256": "6c444aa8b3c0b194874c5fca058c5165eeaf35170647ecc6d893b40ca17b8c86",
+  "apkUrl": "https://gofile.io/d/Mh8RkbS7",
+  "apkSha256": "433fa9ffd22fdb849aeefc1d42231574b2ce708417f91ca512b1666eed8ea4a5",
   "notes": "Flux Rec Android 1.1.92 auto-update build (silent hook patches, in-place APK update)",
-  "publishedAt": "2026-12-27T00:00:00Z"
+  "publishedAt": "2026-12-28T12:03:07.232327+00:00"
 }
