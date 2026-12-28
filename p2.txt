@@ -1,9 +1,30 @@
-# baseline set1 p2 state Dec28
+# baseline set2 p2 recover: PLAY -> dorm -> watch -> RecCenter join ladder
 front
-shot:p2_ctl_state
-openwatch:45
-shot:p2_watch_cold
+shot:p2_before_play
+click:1310,621
+wait:28
+shot:p2_load_30s
+wait:30
+shot:p2_load_60s
+click:1360,748
 wait:8
-shot:p2_watch_10s
-wait:20
-shot:p2_watch_30s
+click:1360,748
+shot:p2_after_tos
+wait:30
+shot:p2_dorm_30s
+wait:30
+shot:p2_dorm_60s
+openwatch:45
+shot:p2_watch_home
+wait:10
+shot:p2_watch_home_10s
+click:1542,332
+wait:3
+click:1542,332
+wait:13
+shot:p2_join_15s
+wait:45
+shot:p2_join_60s
+wait:60
+shot:p2_join_120s
+shot:p2_in_room
