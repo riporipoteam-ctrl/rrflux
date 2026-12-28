@@ -6,7 +6,9 @@
   "description": "Fan-made Rec Room revival by Ripo Team.",
   "iconURL": "https://raw.githubusercontent.com/riporipoteam-ctrl/rrflux/main/game/installer/assets/fluxrec-icon.png",
   "tintColor": "#3B82F6",
-  "featuredApps": ["com.ripoteam.fluxrec"],
+  "featuredApps": [
+    "com.ripoteam.fluxrec"
+  ],
   "apps": [
     {
       "name": "Flux Rec",
@@ -20,13 +22,13 @@
       "screenshots": [],
       "versions": [
         {
-          "version": "1.1.92",
-          "date": "2026-12-26",
-          "size": 1441000455,
-          "downloadURL": "https://github.com/riporipoteam-ctrl/rrflux/releases/download/ios-1.1.92/FluxRec-iOS-1.1.92.ipa",
-          "localizedDescription": "Latest servers, TLS fixes",
+          "version": "1.1.94",
+          "date": "2026-12-28",
+          "size": 1441005417,
+          "downloadURL": "https://github.com/riporipoteam-ctrl/rrflux/releases/download/ios-1.1.94/FluxRec-iOS-1.1.94.ipa",
+          "localizedDescription": "Latest servers, TLS fixes and auto-update checks",
           "minOSVersion": "15.0",
-          "buildVersion": "2026122601"
+          "buildVersion": "2026122801"
         }
       ]
     }
