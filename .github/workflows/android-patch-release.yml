@@ -94,7 +94,10 @@ jobs:
           gh release upload "$tag" "$patch" --clobber
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${patch}"
           git fetch origin main
+          git reset --hard HEAD
+          git clean -fd
           git checkout -B main origin/main
+          git pull --rebase origin main || true
           python3 - "$ver" "$code" "$url" "$sha" <<'PY'
           import json, os, pathlib, datetime
           ver, code, url, sha = os.sys.argv[1:5]

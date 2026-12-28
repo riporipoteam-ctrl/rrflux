@@ -147,4 +147,5 @@ jobs:
           git config user.name github-actions; git config user.email actions@github.com
           git add agent-incoming/ios/source.json ios-version.json
           git commit -m "ios: $ver auto-update release manifest" || echo nothing
+          git pull --rebase origin main || true
           git push origin HEAD:main
