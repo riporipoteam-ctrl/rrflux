@@ -82,3 +82,4 @@ codegen-units = 1
 # v1.1.87: full game failover — CF discovery probed first (2.5s); only on CF failure + healthy CMO + valid same-origin CMO discovery doc does 2026patch.ini ApiHost move to CMO, else Cloudflare byte-identical
 
 # v1.1.88 rebuild: patch-2026 facdc1c Radio C3861 forward-decl fix
+# v1.1.94: patch-2026 4465bad drop Watch coalescing, fresh cache after writes, slow-route failover latch

@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   bump:
@@ -33,7 +34,13 @@ jobs:
           git config user.email 252334652+riporipoteam-ctrl@users.noreply.github.com
           if git diff --cached --quiet; then
             echo "submodule already at $SHA"
-            exit 0
+          else
+            git commit -m "v1.1.94: Watch UI freshness + slow-route failover (patch-2026 4465bad)"
+            git push origin HEAD:main
           fi
-          git commit -m "v1.1.94: Watch UI freshness + slow-route failover (patch-2026 4465bad)"
-          git push origin HEAD:main
+      # GITHUB_TOKEN pushes do not trigger other workflows; dispatch the
+      # launcher build explicitly so the v1.1.94 release is published.
+      - name: Dispatch launcher build + release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build-recflare-installer.yml --ref main --repo "${{ github.repository }}"
