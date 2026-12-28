@@ -1,2 +1,9 @@
-shot:p2_done
-#stop
+# baseline set1 p2 state Dec28
+front
+shot:p2_ctl_state
+openwatch:45
+shot:p2_watch_cold
+wait:8
+shot:p2_watch_10s
+wait:20
+shot:p2_watch_30s
