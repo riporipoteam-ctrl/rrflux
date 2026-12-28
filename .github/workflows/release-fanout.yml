@@ -22,8 +22,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          ver="$(tr -d ' \r\n' < .github/release-fanout.txt)"
+          ver="$(sed -n '1p' .github/release-fanout.txt | tr -d ' \r')"
           echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
-          gh workflow run ios-autoupdate.yml --ref main -f version="$ver" --repo "${{ github.repository }}"
-          gh workflow run android-patch-release.yml --ref main -f version="$ver" --repo "${{ github.repository }}"
-          echo "dispatched $ver"
+          if grep -qx ios .github/release-fanout.txt; then
+            gh workflow run ios-autoupdate.yml --ref main -f version="$ver" --repo "${{ github.repository }}"
+          fi
+          if grep -qx android .github/release-fanout.txt; then
+            gh workflow run android-patch-release.yml --ref main -f version="$ver" --repo "${{ github.repository }}"
+          fi
+          echo "dispatched $ver: $(grep -Ex 'ios|android' .github/release-fanout.txt | tr '\n' ' ')"
