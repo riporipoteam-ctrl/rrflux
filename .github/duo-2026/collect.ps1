@@ -121,7 +121,7 @@ try {
   $stamp = (Get-Date).ToUniversalTime().ToString('o')
   $hostsBlocked = [bool](Select-String -Path "$env:WINDIR\System32\drivers\etc\hosts" -Pattern 'FLUX-LANE-B-DRILL' -ErrorAction SilentlyContinue)
   $iniLine = ''
-  try { $iniLine = (Select-String -Path "$env:GAME_DIR\2026patch.ini" -Pattern 'ApiHost|ServerDomain' | ForEach-Object { $_.Line }) -join ' ' } catch {}
+  try { $iniLine = (Select-String -Path "$env:GAME_DIR\2026patch.ini" -Pattern 'ApiHost|ServerDomain|FailoverHost|RoomieRealtimeHost|MidSessionFailover' | ForEach-Object { $_.Line }) -join ' ' } catch {}
   $cmo = ''; try { $cmo = (Invoke-WebRequest 'https://vm-server.madebycmo.com/health' -TimeoutSec 15 -UseBasicParsing).Content } catch { $cmo = "ERR $($_.Exception.Message)" }
   $cfSub = ''; try { $cfSub = (Invoke-WebRequest 'https://clubs.ripo-ripoteam.workers.dev/subscription/subscriberCount/23' -TimeoutSec 15 -UseBasicParsing).Content } catch { $cfSub = "ERR $($_.Exception.Message)" }
   $cmoSub = ''; try { $cmoSub = (Invoke-WebRequest 'https://vm-server.madebycmo.com/subscription/subscriberCount/23' -TimeoutSec 15 -UseBasicParsing).Content } catch { $cmoSub = "ERR $($_.Exception.Message)" }
@@ -180,7 +180,7 @@ try {
   $lt = Join-Path $env:OUT 'launch-timing.txt'
   if (Test-Path $lt) { $lines += (Get-Content $lt) }
   $ini2 = Join-Path $env:GAME_DIR '2026patch.ini'
-  if (Test-Path $ini2) { $lines += (Select-String -Path $ini2 -Pattern 'ApiHost|ServerDomain|Version' | ForEach-Object { "ini: $($_.Line)" }) }
+  if (Test-Path $ini2) { $lines += (Select-String -Path $ini2 -Pattern 'ApiHost|ServerDomain|FailoverHost|RoomieRealtimeHost|MidSessionFailover|Version' | ForEach-Object { "ini: $($_.Line)" }) }
   $lines | Set-Content (Join-Path $env:OUT 'speed-gate-identity.txt')
 } catch { Write-Host "speed-gate identity failed: $_" }
 try {
