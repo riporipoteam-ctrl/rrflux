@@ -1,0 +1,50 @@
+# p1 SET4 TEMPLATE - DO NOT PUSH AS-IS. Driver fills LEAVE_X,LEAVE_Y
+# from thisroom_inroom_for_leave_coords shot (set3) first.
+# Part A mutation freshness (presence mutation only, no account writes):
+# with p1 in RecCenter and This Room open, driver pushes p2 join/leave
+# and p1 shots the SAME open page at +5/+15/+30 without reopening -
+# in-place update or stale list is the evidence. Then reopen ladder.
+# Part B leave to dorm + rejoin (room-load repeat sample 2, then 3).
+front
+drillmark:p1_set4_freshness_start
+waitwatch:20
+clickifwatch:1245,1008
+shot:fresh_thisroom_before_p2_change
+wait:30
+shot:fresh_thisroom_open_30s
+wait:30
+shot:fresh_thisroom_open_60s
+back
+waitwatch:15
+clickifwatch:381,1000
+wait:6
+clickifwatch:1245,1008
+shot:fresh_thisroom_reopened_2s
+wait:8
+shot:fresh_thisroom_reopened_10s
+shot:fresh_thisroom_for_leave
+click:LEAVE_X,LEAVE_Y
+wait:13
+shot:leave_15s
+wait:45
+shot:leave_60s_dorm
+front
+tap:TAB
+wait:10
+shot:rejoin_watch_home
+waitwatch:20
+clickifwatch:381,1000
+wait:8
+shot:rejoin_home_before_tile
+click:1542,332
+wait:13
+shot:rejoin_room_detail_15s
+waitjoin:45
+shot:rejoin_clicked_2s
+wait:13
+shot:rejoin_15s
+wait:45
+shot:rejoin_60s
+wait:60
+shot:rejoin_120s
+drillmark:p1_set4_done

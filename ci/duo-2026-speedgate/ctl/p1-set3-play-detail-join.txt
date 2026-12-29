@@ -1,0 +1,48 @@
+# p1 SET3 Play detail + JOIN RecCenter. Tile 1542,332 on Home is the
+# proven RecCenter tile (proof.ps1 leader route + p2 baseline set3).
+# Detail shots BEFORE waitjoin; waitjoin pixel-gates the JOIN button
+# (497,714) and clicks only when loaded - blank detail = soft timeout,
+# no blind click, that is product evidence.
+front
+drillmark:p1_set3_join_start
+back:2
+waitwatch:20
+clickifwatch:381,1000
+wait:8
+shot:join_home_before_tile
+click:1542,332
+wait:3
+shot:room_detail_5s
+wait:10
+shot:room_detail_15s
+wait:15
+shot:room_detail_30s
+drillmark:p1_waitjoin_45
+waitjoin:45
+shot:join_clicked_2s
+wait:13
+shot:join_15s
+wait:45
+shot:join_60s
+wait:60
+shot:join_120s
+shot:in_room_before_tab
+tap:TAB
+wait:5
+shot:in_room_watch_5s
+wait:10
+shot:in_room_watch_15s
+waitwatch:20
+clickifwatch:1245,1008
+shot:thisroom_inroom_2s
+wait:3
+shot:thisroom_inroom_5s
+wait:5
+shot:thisroom_inroom_10s
+shot:thisroom_inroom_for_leave_coords
+back
+waitwatch:15
+clickifwatch:381,1000
+wait:6
+shot:in_room_home
+drillmark:p1_set3_join_done_stay_in_room
