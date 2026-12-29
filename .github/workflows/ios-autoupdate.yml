@@ -35,7 +35,7 @@ jobs:
             ver="${ver#ripo-team-launcher-v}"
           fi
           echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
-          build="$(date -u +%Y%m%d)01"
+          build=$(python3 -c 'import json,datetime; print(max(int(json.load(open("ios-version.json"))["buildVersion"])+1,int(datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d01"))))')
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           echo "build=$build" >> "$GITHUB_OUTPUT"
       - name: Build iOS runtime dylib

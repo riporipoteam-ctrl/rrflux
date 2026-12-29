@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           git fetch origin main
           git show origin/main:.github/scripts/android_updater_prepare.py > /tmp/android_updater_prepare.py
-          python3 /tmp/android_updater_prepare.py 1.1.92
+          python3 /tmp/android_updater_prepare.py 1.1.96
       - name: Execute transformed budget204 steps
         run: |
           set -euo pipefail
@@ -96,25 +96,25 @@ jobs:
           set -euo pipefail
           apk=$(find art -name '*.apk' | head -1); test -n "$apk"; ls -lh "$apk"
           so=$(find art -name '*.so' | head -1); test -n "$so"; ls -lh "$so"
-          cp "$so" FluxRec-Android-patch-1.1.92.so
-          patch_sha=$(sha256sum FluxRec-Android-patch-1.1.92.so | cut -d' ' -f1)
-          GH_TOKEN=$AUTH gh release upload ripo-team-launcher-v1.1.92 FluxRec-Android-patch-1.1.92.so --clobber || true
-          patch_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/ripo-team-launcher-v1.1.92/FluxRec-Android-patch-1.1.92.so"
+          cp "$so" FluxRec-Android-patch-1.1.96.so
+          patch_sha=$(sha256sum FluxRec-Android-patch-1.1.96.so | cut -d' ' -f1)
+          GH_TOKEN=$AUTH gh release upload ripo-team-launcher-v1.1.96 FluxRec-Android-patch-1.1.96.so --clobber
+          patch_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/ripo-team-launcher-v1.1.96/FluxRec-Android-patch-1.1.96.so"
           server=$(curl -fsSL https://api.gofile.io/servers | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["servers"][0]["name"])')
           apk_url=$(curl -fsSL -F "file=@$apk" "https://${server}.gofile.io/contents/uploadfile" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["data"]["downloadPage"])')
           test -n "$apk_url"
           apk_sha=$(sha256sum "$apk" | cut -d' ' -f1)
           python3 - "$apk_url" "$apk_sha" "$patch_url" "$patch_sha" <<'MJ'
           import json,sys,pathlib,datetime
-          m={"version":"1.1.92","versionCode":1001093,"minSupportedVersion":"1.1.90","patchCoversGap":True,
+          m={"version":"1.1.96","versionCode":1001096,"minSupportedVersion":"1.1.90","patchCoversGap":True,
              "patchUrl":sys.argv[3],"patchSha256":sys.argv[4],"apkUrl":sys.argv[1],"apkSha256":sys.argv[2],
-             "notes":"Flux Rec Android 1.1.92 auto-update build (silent hook patches, in-place APK update)",
+             "notes":"Flux Rec Android 1.1.96 auto-update build (silent hook patches, in-place APK update)",
              "publishedAt":datetime.datetime.now(datetime.timezone.utc).isoformat()}
           pathlib.Path('android-version.json').write_text(json.dumps(m,indent=2)+'\n')
-          pathlib.Path('gofile-android205.txt').write_text(f"FluxRec Android 1.1.92 auto-update build\nAPK: {sys.argv[1]}\nsha256: {sys.argv[2]}\nPatch: {sys.argv[3]}\npatchSha256: {sys.argv[4]}\n")
+          pathlib.Path('gofile-android205.txt').write_text(f"FluxRec Android 1.1.96 auto-update build\nAPK: {sys.argv[1]}\nsha256: {sys.argv[2]}\nPatch: {sys.argv[3]}\npatchSha256: {sys.argv[4]}\n")
           MJ
           cat android-version.json gofile-android205.txt
           git config user.name github-actions; git config user.email actions@github.com
           git add android-version.json gofile-android205.txt
-          git commit -m 'android: 1.1.92 auto-update build manifest' || echo nothing
+          git commit -m 'android: 1.1.96 auto-update build manifest' || echo nothing
           git push origin HEAD:main
