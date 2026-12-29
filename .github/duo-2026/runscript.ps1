@@ -64,6 +64,26 @@ param([int]$ProcId, [string]$Script, [string]$ShotDir = 'D:\out\shots')
 #               click ONLY if watch/profile predicate holds right
 #               now; else log clickif<name> skipped_not_open, no
 #               click. Cursor parked 960,540 before the test.
+#   statecheck:LABEL log+shot state_<LABEL>: watch_open/home/black/
+#               summer_retry/orange_retry/account_card/search_ready.
+#               Run before every stage (rerun2: no driver idle gaps).
+#   recoverwatch:N state-aware soft recovery, max 3 attempts in N s:
+#               retry screen -> RETRY click; account card -> PLAY+TOS;
+#               watch open -> home; modal/watch-closed -> back then
+#               TAB once only while watch predicate is false; black
+#               -> wait+TAB once. Logs every attempt, never aborts.
+#   waitshard:N,MODE poll MATCH_API shard for MY_ID/OTHER_ID every
+#               10s up to N: mein|otherin|same|meout|otherout (i<N>
+#               shard = in a room instance). Shot every 60s as
+#               keepalive/evidence. Soft timeout, logs both shards.
+#               In-script rendezvous: YAML shard poll cannot run
+#               while a ctl set is executing.
+#   opensearch:N poll for Play/Explore SEARCH ROOMS button (watch
+#               open + orange header 700,62 + cream button 1380,40/
+#               1600,85; validated vs Dec25 explore + gzip home/
+#               people/play-blank/store shots), click 1492,62 ONLY
+#               then + field 700,155. On Home 1492,62 is the
+#               currency bar (gzip harness fail) - never click blind.
 # Unknown verbs log unknown_verb to drill-log (phase0 semantics).
 New-Item -ItemType Directory $ShotDir -Force | Out-Null
 Add-Type -AssemblyName System.Drawing
@@ -123,6 +143,15 @@ function Test-PeopleOpen { return ((Test-WatchOpen) -and (Is-RedPill (Client-Pix
 function Is-TileBg($c) { return ($c.R -ge 225 -and $c.R -le 238 -and $c.G -ge 212 -and $c.G -le 226 -and $c.B -ge 195 -and $c.B -le 210) }
 function Test-TileLoaded { return ((Test-PeopleOpen) -and (Is-TileBg (Client-Pixel 600 365)) -and (Is-TileBg (Client-Pixel 620 400)) -and (Is-Cream (Client-Pixel 470 480))) }
 function Open-TileProfile($arg) { $p=$arg -split ','; $timeout=[int]$p[0]; $soft=($p.Count -gt 1 -and $p[1].Trim() -eq 'soft'); Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); $attempts=0; while($true){ Park-Cursor; if(Test-ProfileOpen){ Drill-Log "opentileprofile found attempts=$attempts elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge $timeout){ Drill-Log "opentileprofile timeout_s=$timeout attempts=$attempts soft=$soft"; if(-not $soft){ Abort-Sequence 'profile' }; return }; if(Test-TileLoaded){ $attempts++; Drill-Log "opentileprofile tile_loaded attempt=$attempts clicking_420_365"; $o=Client-Origin; Mouse-Click ($o.X+420) ($o.Y+365); Start-Sleep -Seconds 6 } else { Start-Sleep -Seconds 2 } } }
+function Is-BlackPixel($c) { return ($c.R -lt 20 -and $c.G -lt 20 -and $c.B -lt 20) }
+function Test-BlackScreen { return ((Is-BlackPixel (Client-Pixel 200 200)) -and (Is-BlackPixel (Client-Pixel 960 540)) -and (Is-BlackPixel (Client-Pixel 1700 800))) }
+function Test-AccountCard { return ((Is-OrangeBtn (Client-Pixel 1308 621)) -and (Is-Cream (Client-Pixel 960 540)) -and (-not (Test-WatchOpen))) }
+function Test-SearchRoomsReady { return ((Test-WatchOpen) -and (Is-HeaderOrange (Client-Pixel 700 62)) -and (Is-CreamText (Client-Pixel 1380 40)) -and (Is-CreamText (Client-Pixel 1600 85))) }
+function State-Check($label) { Focus-Game; Park-Cursor; $wo=Test-WatchOpen; $wh=if($wo){Test-WatchHome}else{$false}; Drill-Log "statecheck label=$label watch_open=$wo watch_home=$wh black=$(Test-BlackScreen) summer_retry=$(Test-SummerRetry) orange_retry=$(Test-OrangeRetry) account_card=$(Test-AccountCard) search_ready=$(Test-SearchRoomsReady)"; Shot "state_$label" }
+function Recover-Watch($timeout) { Focus-Game; Park-Cursor; $sw=[System.Diagnostics.Stopwatch]::StartNew(); for($attempt=1; $attempt -le 3; $attempt++){ if($sw.Elapsed.TotalSeconds -ge [double]$timeout){ Drill-Log "recoverwatch timeout_s=$timeout attempt=$attempt soft_continue"; return }; if(Test-WatchOpen){ Drill-Log "recoverwatch attempt=$attempt watch_open_clicking_home"; $o=Client-Origin; Mouse-Click ($o.X+381) ($o.Y+1000); Start-Sleep -Seconds 6; Drill-Log "recoverwatch recovered_home attempt=$attempt elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if((Test-SummerRetry) -or (Test-OrangeRetry)){ Drill-Log "recoverwatch attempt=$attempt retry_screen_clicking_retry"; $o=Client-Origin; Mouse-Click ($o.X+960) ($o.Y+865); Start-Sleep -Seconds 15; continue }; if(Test-AccountCard){ Drill-Log "recoverwatch attempt=$attempt account_card_clicking_play"; $o=Client-Origin; Mouse-Click ($o.X+1308) ($o.Y+621); Start-Sleep -Seconds 18; Mouse-Click ($o.X+1360) ($o.Y+748); Start-Sleep -Seconds 8; Mouse-Click ($o.X+1360) ($o.Y+748); Start-Sleep -Seconds 20; continue }; if(Test-BlackScreen){ Drill-Log "recoverwatch attempt=$attempt black_screen_wait_tab_once"; Start-Sleep -Seconds 10; Hold-Key 'TAB' 0.15; Start-Sleep -Seconds 8; continue }; Drill-Log "recoverwatch attempt=$attempt watch_closed_back_then_tab_once"; $o=Client-Origin; Mouse-Click ($o.X+185) ($o.Y+65); Start-Sleep -Seconds 4; if(Test-WatchOpen){ continue }; Hold-Key 'TAB' 0.15; Start-Sleep -Seconds 8 }; Drill-Log "recoverwatch unrecovered_after_3_attempts soft_continue elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; Shot 'recoverwatch_unrecovered' }
+function Get-Shard($id) { try { $r=Invoke-RestMethod "$env:MATCH_API/tachyon/shard?id=$id" -TimeoutSec 15; return [string]$r.shard } catch { return "ERR" } }
+function Wait-Shard($arg) { $p=$arg -split ','; $timeout=[int]$p[0]; $mode=$p[1].Trim(); if(-not $env:MATCH_API -or -not $env:MY_ID -or -not $env:OTHER_ID){ Drill-Log "waitshard mode=$mode unavailable_env soft_continue"; return }; Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); $last=''; $nextShot=60; while($true){ $mine=Get-Shard $env:MY_ID; $other=Get-Shard $env:OTHER_ID; $pair="me=$mine other=$other"; if($pair -ne $last){ Drill-Log "waitshard mode=$mode $pair elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; $last=$pair }; $ok=$false; if($mode -eq 'mein'){ $ok=($mine -like 'i*') } elseif($mode -eq 'otherin'){ $ok=($other -like 'i*') } elseif($mode -eq 'same'){ $ok=(($mine -like 'i*') -and ($mine -eq $other)) } elseif($mode -eq 'meout'){ $ok=(($mine -ne 'ERR') -and ($mine -notlike 'i*')) } elseif($mode -eq 'otherout'){ $ok=(($other -ne 'ERR') -and ($other -notlike 'i*')) }; if($ok){ Drill-Log "waitshard found mode=$mode $pair elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge $timeout){ Drill-Log "waitshard timeout mode=$mode $pair timeout_s=$timeout soft_continue"; Shot "waitshard_${mode}_timeout"; return }; if($sw.Elapsed.TotalSeconds -ge $nextShot){ Shot "waitshard_${mode}_$([int]$sw.Elapsed.TotalSeconds)s"; $nextShot+=60 }; Focus-Game; Park-Cursor; Start-Sleep -Seconds 10 } }
+function Open-Search($timeout) { Focus-Game; Park-Cursor; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($true){ if(Test-SearchRoomsReady){ Drill-Log "opensearch found elapsed_s=$([int]$sw.Elapsed.TotalSeconds) clicking_search_rooms_1492_62"; $o=Client-Origin; Mouse-Click ($o.X+1492) ($o.Y+62); Start-Sleep -Seconds 5; Mouse-Click ($o.X+700) ($o.Y+155); Start-Sleep -Seconds 2; Drill-Log "opensearch field_clicked_700_155"; return }; if($sw.Elapsed.TotalSeconds -ge [double]$timeout){ Drill-Log "opensearch timeout_s=$timeout search_button_not_ready_no_click"; Shot 'opensearch_timeout'; return }; Start-Sleep -Seconds 2 } }
 function Abort-Sequence($name) { Shot "gate_fail_$name"; if($script:CfBlocked){ $hosts="$env:WINDIR\System32\drivers\etc\hosts"; $keep=Get-Content $hosts | Where-Object { $_ -notmatch 'FLUX-LANE-B-DRILL' }; Set-Content -Path $hosts -Value $keep; ipconfig /flushdns | Out-Null; $script:CfBlocked=$false; Drill-Log "gate_abort_cleanup unblockcf_hosts_removed" }; $script:Aborted=$true; Drill-Log "gate_abort $name sequence_ended_remaining_actions_skipped" }
 function Gate-Poll($name,[scriptblock]$test,$timeout) { Focus-Game; Park-Cursor; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($true){ if(& $test){ Drill-Log "gate$name found elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge [double]$timeout){ Drill-Log "gate$name timeout_s=$timeout no_click"; Abort-Sequence $name; return }; Start-Sleep -Seconds 2 } }
 function Open-Watch($timeout) { Focus-Game; Park-Cursor; if(Test-WatchOpen){ Drill-Log "openwatch already_open"; return }; Hold-Key 'TAB' 0.15; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($true){ if(Test-WatchOpen){ Drill-Log "openwatch found elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge [double]$timeout){ Drill-Log "openwatch timeout_soft_s=$timeout no_abort_sequence_continues"; Shot 'gate_soft_watch'; return }; Start-Sleep -Seconds 2 } }
@@ -181,6 +210,10 @@ foreach($action in ($Script -split "[;`n]")){ if($script:Aborted){ Write-Host "s
 'opentileprofile'{Open-TileProfile $arg}
 'clickifwatch'{$xy=$arg -split ',';Click-If 'watch' {Test-WatchOpen} $xy[0].Trim() $xy[1].Trim()}
 'clickifprofile'{$xy=$arg -split ',';Click-If 'profile' {Test-ProfileOpen} $xy[0].Trim() $xy[1].Trim()}
+'statecheck'{State-Check $arg.Trim()}
+'recoverwatch'{Recover-Watch $arg}
+'waitshard'{Wait-Shard $arg}
+'opensearch'{Open-Search $arg}
 'back'{$bn=1; if($arg.Trim()){$bn=[int]$arg.Trim()}; for($bi=0;$bi -lt $bn;$bi++){ $o=Client-Origin; Mouse-Click ($o.X+185) ($o.Y+65); Start-Sleep -Seconds 4 }; Drill-Log "back clicks=$bn at_185_65"}
 'shot'{Shot $arg.Trim()}
 'front'{Focus-Game}

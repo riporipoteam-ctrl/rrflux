@@ -1,138 +1,103 @@
-# Speed-gate duo rerun — Step2+gzip harness (2026-12-29)
+# Speed-gate duo rerun2 — tightened harness (2026-12-29, after gzip run 52564457127)
 
-## Injection (configurable SHA placeholder, fail-closed)
+## Why rerun2 differs (gzip run failure modes)
+Idle approval gaps (10m + 14m cards) degraded both clients: p2 set2
+invalid (dorm-reload/disconnect), p1 set3 black, join failed both,
+set5 freshness/leave/rejoin never ran, Search never opened (clicked
+1492,62 on Home = currency bar; SEARCH ROOMS exists only on
+Play/Explore). Rerun2 fixes the drive, not the product:
+- **Queue upfront / no idle:** 3 stages per player, all staged before
+  dispatch. Driver pushes stage N+1 ~3 min after stage N push (runner
+  poll cycle is ~15s, so stage N is captured), so the approval card
+  for N+1 overlaps stage N execution. Never wait for a stage to finish
+  before pushing the next. Total taps: dispatch + 3 ctl pushes.
+- **Join early while healthy:** stage1 is join + freshness, before any
+  page ladder. Pages (stage2, in-room watch) and warmcliff +
+  leave/rejoin (stage3) follow.
+- **State-check + recovery in-script:** every stage starts
+  `statecheck` + `recoverwatch:45` + `statecheck`. Recovery (retry
+  screen / account card / modal / watch-closed / black) is automatic
+  and soft; driver never pushes a recovery set.
+- **Shard rendezvous in-script:** `waitshard` polls MATCH_API every
+  10s (YAML shard poll cannot run while a ctl set executes). p2 joins
+  only after p1 is in a room instance; p1 holds This Room open while
+  p2 arrives (freshness in-place), then reopen + People comparison.
+- **Search coords fix:** Play nav -> Explore tab 468,65 ->
+  `opensearch:60` polls watch-open + orange header 700,62 + cream
+  SEARCH ROOMS button 1380,40/1600,85, only then clicks 1492,62 +
+  field 700,155, type RecCenter + ENTER, Cancel 1645,157 to close.
+  Predicate validated on Dec25 explore / gzip home / people /
+  play-blank / store shots. Timeout = no click, harness label.
 
-`patch-inject.ps1` builds a patch-2026 commit on each runner and swaps
-it in before first login (Validate-step detached build, login-step
-synchronous swap + direct Injector/RecRoom relaunch, never the
-launcher — launcher launch re-syncs the embedded v96 DLL over any
-swap). **CONFIGURE BEFORE DISPATCH:** `$Patch2026Sha` at the top of
-`patch-inject.ps1` is a clearly marked PLACEHOLDER, default
-`c72e8511ef54342ebd86b2afa9aad9842c793a61` (Step2-only). Replace it
-with the Step2+gzip SHA when the gzip lane lands it (or set runner env
-`PATCH2026_SHA`, 40-hex, validated). Fail-closed: build/swap/relaunch
-failure kills the game and fails the login step; never a silent v96
-run under a patch label. First check on BOTH out branches:
-`speed-gate-identity.txt` must say
-`patch_verdict=INSTALLED DLL IS PATCH-2026 BUILD FROM <sha7>` with the
-configured SHA, plus `patch-build.log` clone HEAD == configured SHA.
-Built hashes may differ per player/from CI (MSVC not reproducible).
-`first_launch_to_window` is the v96 install launch, NOT patch startup;
-patch startup sample is `relaunch_to_window_seconds` in
-`patch-identity.txt` (direct launch, label honestly). Ini
-`EnableTracing=true` is set by the swap for `[Budget]`/gzip evidence.
-Proof counters on every collect: `speed-digest.txt` ends with
-`budget_replay_stale_count=` + `gzip_proof_line_count=`, and
-`gzip-digest.txt` carries every `[Gzip]`/gzip/Content-Encoding/
-Accept-Encoding/decompress line (zero is written explicitly).
+## Injection (new SHA required, fail-closed)
+`patch-inject.ps1` `$Patch2026Sha` is the already-tested gzip SHA
+49d5988 as a placeholder with a hard guard: dispatch on it throws.
+Set the NEW patch-2026 SHA from lanes A/B before dispatch (prep
+script in REPORT-RERUN2.md). First check on BOTH out branches at
+ctl_ready: `patch_verdict=INSTALLED DLL IS PATCH-2026 BUILD FROM
+<new-sha7>` + patch-build.log HEAD == new SHA. Wrong = stop, label
+old-code, do not push stage1. Collect counters every publish:
+`budget_replay_stale_count=` + `gzip_proof_line_count=` in
+speed-digest.txt, gzip-digest.txt explicit zero if none. If lanes
+A/B changed the gzip log tag, add it to collect.ps1 patterns before
+dispatch. EnableTracing=true set by swap. No publish/release, ever.
 
-## Harness fixes vs run 52542085075 (do not regress)
+## Stages (ctl/ copies; driver pushes ctl-push/stageN/p{1,2}.txt)
+1. **Join+freshness (~10-12m):** p1 direct tile 1542,332 ladder
+   5/15/30/60, waitshard mein, TAB, This Room cold, hold open
+   waitshard same (p2 arrival in-place shots), reopen warm, People.
+   p2 waitshard otherin (keepalive shots), join ladder, waitshard
+   same, This Room cold/warm + leave-coords shots, People.
+2. **Every page cold/warm (~22-26m, in-room watch):** p1 Watch warm,
+   Profile own cold/warm/stale90/stale170, People cold60/warm +
+   other profile cold/warm, Play cold/warm, Search cold/warm,
+   Backpack/Events/Clubs cold/warm. p2 Watch cold/warm/stale90/170,
+   Store cold+scroll/warm/stale90/170, Challenges/Create/Customize/
+   Chat/Notifications/Settings cold/warm, Profile own cold/warm.
+   Cold 2/5/10/30, warm 2/5 (stale 2/5/10); warm/stale labels are
+   targets, actuals from drill-log. Location delta vs gzip dorm
+   pages: in-room; label it in the report.
+3. **Warmcliff+leave/rejoin+stop (~13-16m):** every assigned page
+   reopened 2/5 (Search via Play/Explore again), This Room pre-leave,
+   LEAVE click (driver-filled, below), dorm ladder, waitshard meout,
+   This Room dorm cold/warm, rejoin tile ladder 5/15/30/60/120,
+   waitshard mein, This Room rejoined, final statecheck, `#stop`
+   in-file. No separate stop push.
 
-- `back` verb clicks **185,65** (inside watch panel, store arrow).
-  The old outside-panel click closed the watch after the first modal
-  page and invalidated every warm ladder. All sets use `back`.
-- No `openwatch` reliance in login/ctl sets: `tap:TAB` ONCE + shot.
-  `openwatch` itself no longer re-TABs (re-TAB closed a watch that had
-  reopened to a nav-less modal). Recovery split: `recovery.txt`
-  (watch open, back+home, no TAB) vs `recovery-tab.txt` (watch
-  closed, TAB once) vs `recovery-play.txt` (account card). Driver
-  reads the last shot and picks; never push a TAB set twice blindly.
-- Login PLAY shot-gate+retry: shot before PLAY 1308,621, shots at
-  +10/+20s, retry click, load shot, TOS, dorm shots (p1 PLAY miss
-  left it on the account card through two sets last run).
-- Direct join: RecCenter tile 1542,332 joins DIRECTLY, no detail/JOIN
-  page on this route. No `waitjoin` anywhere; ladder shots
-  5/15/30/60/120s from tile click, then TAB once + This Room in room.
-- Warm ladders run BEFORE join on both players; join is set4.
+Coverage union cold+warm+warmcliff: Watch Home, Store, Profile
+own+other, People, Search, Backpack, Play, Events, Clubs,
+Challenges, Create, Customize, This Room (in-room + dorm + rejoined),
+Chat, Notifications, Settings. Join + rejoin + freshness in CTL75:
+nominal total ~48m + 2 collect/publish boundaries; worst-case verb
+timeouts (waitshard/opensearch/opentileprofile) still < 68m budget.
 
-## Workflow-edit 403 workaround (no YAML change)
-
-- `proof.ps1` read-only no-op (no pre-join/pre-warm/Ultra toggle),
-  honest dummy `public-target.json` + `ui-checks.json` pass.
-- `config.env` `CTL_MINUTES=75` (YAML step cap 80; driver stops by
-  ctl_ready+68).
-- `runscript.ps1`: per-action timestamp drill-log (type/key redacted);
-  `waitwatch` soft, `clickifwatch` skips logged on modal/no-nav;
-  gate verbs abort — ctl sets must not use them.
-- `collect.ps1`: extras (winter logo, convergence probes) OFF unless
-  `SPEEDGATE_COLLECT_EXTRAS=1`; identity + speed/gzip digests above.
-- Landing these files under `.github/duo-2026/**` on `ci/duo-2026`
-  IS the dispatch (push trigger). Concurrency group queues
-  (`cancel-in-progress: false`): a stray push delays the real run
-  ~100 min. Do not dispatch until the gzip SHA is set above.
-
-## Ctl sets (push to ci/duo-ctl p1.txt / p2.txt during run)
-
-Read-only: no subscribe/favorite/purchase/settings-toggle/chat-send/
-create. Mutation freshness = presence only (join/leave changing This
-Room/People in place + reopen comparison). Modal rule: `back` +
-`waitwatch` + `clickifwatch:381,1000` home between pages.
-Cold ladder 2/5/10/30s (click sleeps 2s, first shot is +2), warm
-2/5/10s. Warm labels are TARGETS after previous close; stale90/170
-are targets after the FIRST cold click/TAB of that page. Report
-actual seconds from drill-log timestamps for every warm/stale shot;
-expect `[Budget] replay stale` lines at stale90/170 reopens.
-
-Order (p1/p2 set1s in parallel, then set2s, set3s, joins, set5s):
-1. p1-set1-watch-profile-people-search — Watch warm20 reopen; Profile
-   own cold/warm20/stale90/stale170; People cold60/warm + other
-   profile cold/warm (opentileprofile soft); Search cold/warm20.
-   (p1 Watch cold ladder is in login p1.txt.)
-2. p2-set1-watch-store-stale — Watch cold/warm20/stale90/stale170;
-   Store cold+scroll/warm20/stale90/stale170(=warm60target)/warm180.
-3. p1-set2-backpack-play-events-clubs — cold+warm20 each.
-4. p2-set2-challenges-create-customize-thisroom-chat-notifications-
-   settings — cold+warm20 each (Create list only, Chat open only,
-   Settings change nothing, This Room in dorm).
-5. p1-set3-warmcliff-reopen / p2-set3-warmcliff-reopen — every
-   assigned page reopened 2/5s past TTL/stale windows (p2 set3 also
-   Profile own cold+warm20 second sample). Before join.
-6. p1-set4-direct-join — direct-join ladder, stay in room. Then
-   p2-set4-direct-join after p1 shard confirmed in shard-poll;
-   same-shard >=2 polls = same-room proof.
-7. p1-set5/p2-set5 freshness-leave-rejoin TEMPLATEs — driver fills
-   LEAVE_X,LEAVE_Y from set4 This Room shot first, never push as-is.
-   Open This Room page must update in place while the other player
-   joins/leaves; then People + reopen comparison, leave to dorm,
-   direct rejoin ladder (room-load repeat). Different-shard p2 uses
-   its set5 once as the retry before calling it product.
-8. recovery / recovery-tab / recovery-play as needed; stop.txt final.
-
-Page coverage union: Watch Home, Store, Profile own+other, People,
-Search, Backpack, Play, Events, Clubs, Challenges, Create, Customize,
-This Room (dorm + in-room), Chat, Notifications, Settings — cold and
-warm each, split across players to fit CTL75.
-
-## Dispatch sequence (once gzip SHA known)
-
-1. Set `$Patch2026Sha` in patch-inject.ps1 to the Step2+gzip SHA.
-   Confirm no duo run queued/running; recheck ci/duo-2026 head.
-2. ONE batched push-files of this tree to `ci/duo-2026` under
-   `.github/duo-2026/` (exact command in REPORT-HARNESS.md).
-   Push = dispatch. Record commit SHA.
-3. Monitor out-p1/-p2 ctl-status.txt. FIRST check patch_verdict +
-   configured SHA on both. Wrong/missing = stop, label old-code,
-   do not drive pages as patch evidence.
-4. Drive sets in order above. Budget from ctl_ready: set1s by +15,
-   set2s by +30, set3s by +40, joins by +50, freshness/rejoin by
-   +63, stop by +68. Each ctl push needs an approval tap (~11 taps:
-   1 dispatch + 5 sets x2 players, batched per push where the driver
-   combines p1+p2 in one push; plus any recovery/template fill).
-5. Collect out branches + artifacts. Verdict per page:
-   `PAGE | cold first/full | warm actuals | stale90/170 | evidence |
-   product/harness`. Pass bar ~2s usable, no blank stall, no crash.
+## Drive protocol (exact, no idle)
+1. Dispatch push (tap 1). Record commit + run id.
+2. On both ctl_ready publishes: verify patch_verdict new SHA both
+   (fast, pre-staged check), then push stage1 p1+p2 in ONE push to
+   ci/duo-ctl (tap 2). This is the only fresh-dorm idle; tap fast.
+3. ~3 min after stage1 push lands: push stage2 (tap 3). Approval
+   overlaps stage1. Do NOT wait for stage1 publish first.
+4. When stage1 publish lands (during stage2): read LEAVE coords off
+   p1/p2 This Room leave-coords shots, fill LEAVE_X,LEAVE_Y in
+   ctl-push/stage3/p{1,2}.txt. If no leave button is readable, edit
+   stage3 to click Home 381,1000 before the leave click and fill
+   1542,332 (Dorm/Leave tile slot), label attempt; waitshard meout
+   decides. Push stage3 (tap 4) as soon as filled — approval
+   overlaps stage2 (~25m). Never push stage3 with placeholders.
+5. No more pushes. Stage3 ends with #stop. Collect out branches +
+   artifacts. Verdict per page: `PAGE | cold first/full | warm
+   actuals | stale/warmcliff | evidence | product/harness`.
    Check budget_replay_stale_count + gzip_proof_line_count > 0.
-   No publish of the game from this run, ever.
 
 ## Harness vs product
-
-Harness: install/launcher timeout, login/PLAY coords miss (play_gate
-shots), clickifwatch skip logged, waitwatch timeout with shot showing
-watch closed, TAB toggled wrong way (closed/open shots prove),
-ctl set never picked up, publish failure, LEAVE coords unread.
-Product: click proven by before shot + drill-log, then blank/
-spinner/empty across the ladder; search unfiltered; friends empty
-60s+; join load >120s or never same shard after one rejoin retry;
-freshness list stale on open page and reopen; stale reopen with no
-[Budget] replay line and full reload stall; gzip count zero on a
-gzip build with tracing on.
+Harness: identity mismatch, opensearch timeout (button never ready
+while Play header shot shows it), clickifwatch skip, waitshard
+unavailable_env, stage skipped (drillmark order), LEAVE unread.
+Product: click proven by before shot + drill-log, then
+blank/spinner/empty across ladder; search unfiltered; friends empty
+60s+; join/rejoin >120s or never same shard; freshness stale on open
+page and fresh on reopen; stale reopen full-reload stall; gzip
+count zero on a gzip build with tracing on. Black/summer states:
+statecheck lines timestamp degradation vs stage boundaries — if they
+recur with no idle gaps, that is product, not drive.

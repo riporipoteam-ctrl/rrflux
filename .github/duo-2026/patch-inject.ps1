@@ -42,15 +42,16 @@ param([ValidateSet('Build','Swap')][string]$Phase)
 # so the run can never silently continue as v96 labelled as the patch build.
 $ErrorActionPreference = 'Continue'
 # === CONFIGURE BEFORE DISPATCH (gzip lane) ===========================
-# PLACEHOLDER: replace with the Step2+gzip patch-2026 commit SHA when
-# the gzip lane lands it. Default below is Step2-only c72e851 (full
-# c72e8511ef54342ebd86b2afa9aad9842c793a61) so an unedited dispatch
-# still builds a known commit and identity verdicts name it honestly.
+# RERUN2 PLACEHOLDER: value below is the ALREADY-TESTED gzip SHA
+# 49d5988 (run 52564457127). Dispatch is BLOCKED by the guard below
+# until lanes A/B land a NEW patch-2026 SHA and it is set here (or
+# via PATCH2026_SHA env). Never dispatch rerun2 on the old build.
 # Env override PATCH2026_SHA (40-hex) wins when set on the runner.
-$Patch2026Sha = '49d598889ef43dbc577449af4edb9c76e7cad4db'
+$Patch2026Sha = 'a2f50217f061ba41c30585ce61f28a21d54626eb'
 if ($env:PATCH2026_SHA) { $Patch2026Sha = $env:PATCH2026_SHA.Trim() }
 if ($Patch2026Sha -notmatch '^[0-9a-fA-F]{40}$') { throw "PATCH2026_SHA placeholder/config is not a 40-hex commit SHA: $Patch2026Sha" }
 $Patch2026Sha = $Patch2026Sha.ToLower()
+if ($Patch2026Sha -eq '49d598889ef43dbc577449af4edb9c76e7cad4db') { throw 'rerun2 placeholder SHA (already-tested gzip 49d5988) - set NEW patch-2026 SHA from lanes A/B before dispatch' }
 # =====================================================================
 $Patch2026Repo = 'https://github.com/riporipoteam-ctrl/patch-2026.git'
 $BaselineDllHash = '517619ee41361a94652ba92c3314306f368f69bbd1bc4274bbf4c486e73036dd'

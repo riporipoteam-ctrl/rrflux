@@ -188,7 +188,7 @@ try {
   foreach ($lf in @((Join-Path $dst 'FluxRec_2026patch.log'), (Join-Path $dst 'FluxRec_Diagnostics_Player.log'))) {
     if (Test-Path $lf) {
       $dig += "== $lf"
-      $dig += (Select-String -Path $lf -Pattern '\[Timing\]|\[Budget\]|\[Endpoint\]|\[Build\]|\[Gzip\]|gzip|Content-Encoding|Accept-Encoding|decompress|gameconfigs|Initial Room Load|Player joined|SafeLoadSceneAsync' |
+      $dig += (Select-String -Path $lf -Pattern '\[Timing\]|\[Budget\]|\[Endpoint\]|\[Poll\]|\[Build\]|\[Gzip\]|gzip|Content-Encoding|Accept-Encoding|decompress|gameconfigs|Initial Room Load|Player joined|SafeLoadSceneAsync' |
         ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) })
     }
   }
@@ -199,7 +199,11 @@ try {
   foreach ($lf2 in @((Join-Path $dst 'FluxRec_2026patch.log'), (Join-Path $dst 'FluxRec_Diagnostics_Player.log'))) {
     if (Test-Path $lf2) { $allLogText += (Get-Content $lf2 -Raw -ErrorAction SilentlyContinue) }
   }
-  $budgetReplay = ([regex]::Matches($allLogText, '\[Budget\] replay stale')).Count
+  $budgetReplay = ([regex]::Matches($allLogText, '\[Budget\] replay age_ms=\d+ stale=1')).Count
+  $budgetReplayAge = ([regex]::Matches($allLogText, '\[Budget\] replay age_ms=')).Count
+  $budgetReplayedTotal = 0
+  foreach ($m in [regex]::Matches($allLogText, '\[Budget\] replayed (\d+) requests')) { $budgetReplayedTotal = [int]$m.Groups[1].Value }
+  $pollLines = ([regex]::Matches($allLogText, '\[Poll\]')).Count
   $gzipLines = @()
   foreach ($lf3 in @((Join-Path $dst 'FluxRec_2026patch.log'), (Join-Path $dst 'FluxRec_Diagnostics_Player.log'))) {
     if (Test-Path $lf3) {
@@ -208,12 +212,18 @@ try {
     }
   }
   $dig += "budget_replay_stale_count=$budgetReplay"
+  $dig += "budget_replay_age_count=$budgetReplayAge"
+  $dig += "budget_replayed_total=$budgetReplayedTotal"
+  $dig += "poll_line_count=$pollLines"
   $dig += "gzip_proof_line_count=$($gzipLines.Count)"
   if ($dig.Count -le 4) { $dig += 'no [Timing]/[Budget]/[Endpoint]/gzip lines in collected logs (ladder shots + drill-log timestamps are the timing evidence)' }
   $dig | Set-Content (Join-Path $env:OUT 'speed-digest.txt')
   $gz = @("collected_utc=$((Get-Date).ToUniversalTime().ToString('o')) run=$env:GITHUB_RUN_ID player=$env:PLAYER",
           "gzip_proof_line_count=$($gzipLines.Count)",
-          "budget_replay_stale_count=$budgetReplay")
+          "budget_replay_stale_count=$budgetReplay",
+          "budget_replay_age_count=$budgetReplayAge",
+          "budget_replayed_total=$budgetReplayedTotal",
+          "poll_line_count=$pollLines")
   if ($gzipLines.Count -gt 0) { $gz += $gzipLines }
   else { $gz += 'no gzip/Content-Encoding/decompress lines in collected logs - gzip proof NOT captured (check EnableTracing + gzip lane log tag)' }
   $gz | Set-Content (Join-Path $env:OUT 'gzip-digest.txt')
