@@ -1,0 +1,4 @@
+front
+shot:final_state
+drillmark:speedgate_stop
+#stop

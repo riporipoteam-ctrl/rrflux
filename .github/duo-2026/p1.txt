@@ -1,4 +1,6 @@
-# Speed-gate baseline p1 v1.1.96 (2026-12-28): read-only login -> dorm -> Watch home cold ladder. No writes.
+# Speed-gate p1 login -> dorm -> Watch home cold ladder. Read-only, no writes.
+# openwatch is SOFT since 2026-12-29: timeout logs + shots, never aborts.
+drillmark:speedgate_p1_login_start
 wait:30
 shot:pick_p1
 click:1618,235
@@ -35,3 +37,4 @@ wait:8
 shot:p1_watch_home_10s
 wait:20
 shot:p1_watch_home_30s
+drillmark:speedgate_p1_login_done_ctl_next

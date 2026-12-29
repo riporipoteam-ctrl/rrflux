@@ -1,4 +1,5 @@
-# Speed-gate baseline p2 v1.1.96 (2026-12-28): read-only login -> dorm idle, ctl drives join later.
+# Speed-gate p2 login -> dorm idle. Read-only. Watch/room driven via ctl sets.
+drillmark:speedgate_p2_login_start
 wait:30
 shot:pick_p2
 click:1618,235
@@ -30,3 +31,4 @@ wait:30
 shot:dorm_60s_p2
 front
 shot:p2_dorm_idle
+drillmark:speedgate_p2_login_done_ctl_next

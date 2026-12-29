@@ -62,13 +62,16 @@ if ($Summary) { Get-Content (Join-Path $env:OUT 'radio-digest.txt') | Select-Obj
 
 
 # --- Winter logo bundle extraction (2026-12-24, player 1) ---
+# Speed gate 2026-12-29: OFF unless SPEEDGATE_COLLECT_EXTRAS=1. It ran
+# pip install + a bundle scan inside collect, which the ctl loop calls
+# after every command set - pure ctl-window loss for a speed run.
 # Scan installed Addressables bundles for RecRoomLogo_WinterWonderland_Sprite,
 # patch it with the BLUE SNOW Flux Rec logo (assets/fluxrec-winter-logo.png.b64,
 # bd869a2b on main; fluxrec-icon.png does not exist on ci/duo-2026), publish
 # filename/md5/size + base64 gzip to out-p1 (winter-logo.txt / winter-logo.b64).
 # No pre-set once-marker: retry on every collect until outputs exist.
 try {
-  if ($env:PLAYER -eq '1' -and -not (Test-Path (Join-Path $env:OUT 'winter-logo.b64'))) {
+  if ($env:SPEEDGATE_COLLECT_EXTRAS -eq '1' -and $env:PLAYER -eq '1' -and -not (Test-Path (Join-Path $env:OUT 'winter-logo.b64'))) {
     $pyExe = (Get-Command python -ErrorAction SilentlyContinue).Source
     if (-not $pyExe) { $pyExe = (Get-Command py -ErrorAction SilentlyContinue).Source }
     & $pyExe -m pip install --quiet "UnityPy==1.25.4" etcpak pillow 2>&1 | Select-Object -Last 2 | Write-Host
@@ -114,6 +117,7 @@ print('winter done', found[0].name, hashlib.md5(raw).hexdigest(), len(raw), flus
 
 # --- Lane B outage-drill convergence evidence (2026-12-25) ---
 try {
+  if ($env:SPEEDGATE_COLLECT_EXTRAS -ne '1') { throw 'skipped_speed_gate' }
   $stamp = (Get-Date).ToUniversalTime().ToString('o')
   $hostsBlocked = [bool](Select-String -Path "$env:WINDIR\System32\drivers\etc\hosts" -Pattern 'FLUX-LANE-B-DRILL' -ErrorAction SilentlyContinue)
   $iniLine = ''
@@ -122,7 +126,7 @@ try {
   $cfSub = ''; try { $cfSub = (Invoke-WebRequest 'https://clubs.ripo-ripoteam.workers.dev/subscription/subscriberCount/23' -TimeoutSec 15 -UseBasicParsing).Content } catch { $cfSub = "ERR $($_.Exception.Message)" }
   $cmoSub = ''; try { $cmoSub = (Invoke-WebRequest 'https://vm-server.madebycmo.com/subscription/subscriberCount/23' -TimeoutSec 15 -UseBasicParsing).Content } catch { $cmoSub = "ERR $($_.Exception.Message)" }
   "$stamp collect hosts_blocked=$hostsBlocked ini=[$iniLine] cmo_health=$cmo cf_subscriberCount23=$cfSub cmo_subscriberCount23=$cmoSub" | Add-Content (Join-Path $env:OUT 'drill-convergence.txt')
-} catch { Write-Host "drill convergence collect failed: $_" }
+} catch { if ("$_" -ne 'skipped_speed_gate') { Write-Host "drill convergence collect failed: $_" } }
 
 # --- Lane B failover/plugin digest (2026-12-25 retry) ---
 try {
@@ -138,3 +142,54 @@ try {
   if ($all) { $all | Set-Content (Join-Path $env:OUT 'failover-digest.txt') }
   else { 'no [FAILOVER] lines in collected logs (plugin failover not proven / not in build)' | Set-Content (Join-Path $env:OUT 'failover-digest.txt') }
 } catch { "failover digest failed: $_" | Set-Content (Join-Path $env:OUT 'failover-digest.txt') }
+
+# --- Speed-gate identity + timing digest (2026-12-29) ---
+# Workflow file cannot be edited (GitHub App lacks workflows permission,
+# 403 on baseline push), so launcher_tag stays at the workflow default
+# and the launcher auto-updates. Version proof therefore comes from the
+# installed files themselves, recorded here on every collect: DLL hash
+# is the build identity. Baseline v1.1.96/v1.1.94 DLL (run 52390265060,
+# both players): sha256=517619ee41361a94652ba92c3314306f368f69bbd1bc4274bbf4c486e73036dd
+# bytes=536064. A different hash means a different build - label the run
+# by the hash, never by the intended version.
+try {
+  $lines = @()
+  $lines += "collected_utc=$((Get-Date).ToUniversalTime().ToString('o')) run=$env:GITHUB_RUN_ID player=$env:PLAYER user=$env:DUO_USER"
+  foreach ($f in '2026patch.dll','RipoTeamLauncher.exe','RecRoom.exe','Injector.exe') {
+    $fp = Join-Path $env:GAME_DIR $f
+    if (Test-Path $fp) { $lines += "$f sha256=$((Get-FileHash $fp -Algorithm SHA256).Hash.ToLower()) bytes=$((Get-Item $fp).Length)" }
+    else { $lines += "$f MISSING" }
+  }
+  $dllHash = ''
+  if (Test-Path (Join-Path $env:GAME_DIR '2026patch.dll')) { $dllHash = (Get-FileHash (Join-Path $env:GAME_DIR '2026patch.dll') -Algorithm SHA256).Hash.ToLower() }
+  if ($dllHash -eq '517619ee41361a94652ba92c3314306f368f69bbd1bc4274bbf4c486e73036dd') { $lines += 'dll_verdict=MATCHES baseline v1.1.96/v1.1.94 DLL (run 52390265060)' }
+  elseif ($dllHash) { $lines += 'dll_verdict=DIFFERS from baseline v1.1.96/v1.1.94 DLL - this run is a different build, label by hash' }
+  # Step2 injection identity (2026-12-29): installed hash must equal the
+  # hash built on this runner from patch-2026 c72e851 (step2-inject.ps1).
+  if (Test-Path 'D:\step2\step2-build.json') {
+    try {
+      $s2 = Get-Content 'D:\step2\step2-build.json' -Raw | ConvertFrom-Json
+      $lines += "step2_source_sha=$($s2.source_sha) step2_built_dll_sha256=$($s2.dll_sha256)"
+      if ($dllHash -eq $s2.dll_sha256) { $lines += 'step2_verdict=INSTALLED DLL IS THE STEP2 BUILD FROM c72e851' }
+      else { $lines += 'step2_verdict=MISMATCH installed DLL is NOT the Step2 build - do not label this run Step2' }
+    } catch { $lines += "step2_verdict=UNREADABLE step2-build.json: $_" }
+  } else { $lines += 'step2_verdict=NO STEP2 BUILD ON THIS RUNNER - old-client run' }
+  if (Test-Path 'D:\step2\step2-identity.txt') { $lines += (Get-Content 'D:\step2\step2-identity.txt') }
+  $lt = Join-Path $env:OUT 'launch-timing.txt'
+  if (Test-Path $lt) { $lines += (Get-Content $lt) }
+  $ini2 = Join-Path $env:GAME_DIR '2026patch.ini'
+  if (Test-Path $ini2) { $lines += (Select-String -Path $ini2 -Pattern 'ApiHost|ServerDomain|Version' | ForEach-Object { "ini: $($_.Line)" }) }
+  $lines | Set-Content (Join-Path $env:OUT 'speed-gate-identity.txt')
+} catch { Write-Host "speed-gate identity failed: $_" }
+try {
+  $dig = @()
+  foreach ($lf in @((Join-Path $dst 'FluxRec_2026patch.log'), (Join-Path $dst 'FluxRec_Diagnostics_Player.log'))) {
+    if (Test-Path $lf) {
+      $dig += "== $lf"
+      $dig += (Select-String -Path $lf -Pattern '\[Timing\]|\[Budget\]|\[Endpoint\]|\[Build\]|gameconfigs|Initial Room Load|Player joined|SafeLoadSceneAsync' |
+        ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) })
+    }
+  }
+  if ($dig.Count -le 2) { $dig += 'no [Timing]/[Budget]/[Endpoint] lines in collected logs (expected on v1.1.96; ladder shots + drill-log timestamps are the timing evidence)' }
+  $dig | Set-Content (Join-Path $env:OUT 'speed-digest.txt')
+} catch { Write-Host "speed digest failed: $_" }
