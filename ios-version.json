@@ -1,11 +1,11 @@
 {
-  "version": "1.1.94",
-  "buildVersion": "2026122801",
+  "version": "1.1.96",
+  "buildVersion": "2026122901",
   "minSupportedVersion": "1.1.90",
-  "downloadURL": "https://github.com/riporipoteam-ctrl/rrflux/releases/download/ios-1.1.94/FluxRec-iOS-1.1.94.ipa",
+  "downloadURL": "https://github.com/riporipoteam-ctrl/rrflux/releases/download/ios-1.1.96/FluxRec-iOS-1.1.96.ipa",
   "sourceURL": "https://flux.sitey.my/ios/source.json",
-  "ipaSha256": "2e2960156bf332899aefabbfb05a84ddf708d5484daaaf2f675f971ac259d65a",
-  "sizeBytes": 1441005417,
+  "ipaSha256": "07fc51c4055e777e2723038ecbbd21111216509f4cd59bd1a8a00c613fc66cc7",
+  "sizeBytes": 1441005414,
   "notes": "Latest servers, TLS fixes and in-game update prompt",
-  "publishedAt": "2026-12-28T15:13:45.851730+00:00"
+  "publishedAt": "2026-12-29T13:01:04.960113+00:00"
 }
