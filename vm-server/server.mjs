@@ -2186,7 +2186,8 @@ const server = http.createServer(async (req, res) => {
       const { skip, take } = pageOf(u);
       const sliced = u.searchParams.has('take') || u.searchParams.has('skip')
         ? items.slice(skip, skip + take) : items;
-      return json(res, 200, { StorefrontId: mm2[1], StoreItems: sliced, items: sliced });
+      return json(res, 200, { StorefrontId: mm2[1], StoreItems: sliced, items: sliced },
+        { 'cache-control': 'public, max-age=300, stale-while-revalidate=300' });
     }
     if (p === '/api/storefronts/v1/purchasableitems' && m === 'POST') {
       const b = await body(req);
