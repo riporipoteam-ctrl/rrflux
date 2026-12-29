@@ -164,17 +164,19 @@ try {
   if (Test-Path (Join-Path $env:GAME_DIR '2026patch.dll')) { $dllHash = (Get-FileHash (Join-Path $env:GAME_DIR '2026patch.dll') -Algorithm SHA256).Hash.ToLower() }
   if ($dllHash -eq '517619ee41361a94652ba92c3314306f368f69bbd1bc4274bbf4c486e73036dd') { $lines += 'dll_verdict=MATCHES baseline v1.1.96/v1.1.94 DLL (run 52390265060)' }
   elseif ($dllHash) { $lines += 'dll_verdict=DIFFERS from baseline v1.1.96/v1.1.94 DLL - this run is a different build, label by hash' }
-  # Step2 injection identity (2026-12-29): installed hash must equal the
-  # hash built on this runner from patch-2026 c72e851 (step2-inject.ps1).
-  if (Test-Path 'D:\step2\step2-build.json') {
+  # Patch injection identity (2026-12-29, generic): installed hash must
+  # equal the hash built on this runner from the configured patch-2026
+  # SHA (patch-inject.ps1 $Patch2026Sha placeholder, default c72e851).
+  if (Test-Path 'D:\patchbuild\patch-build.json') {
     try {
-      $s2 = Get-Content 'D:\step2\step2-build.json' -Raw | ConvertFrom-Json
-      $lines += "step2_source_sha=$($s2.source_sha) step2_built_dll_sha256=$($s2.dll_sha256)"
-      if ($dllHash -eq $s2.dll_sha256) { $lines += 'step2_verdict=INSTALLED DLL IS THE STEP2 BUILD FROM c72e851' }
-      else { $lines += 'step2_verdict=MISMATCH installed DLL is NOT the Step2 build - do not label this run Step2' }
-    } catch { $lines += "step2_verdict=UNREADABLE step2-build.json: $_" }
-  } else { $lines += 'step2_verdict=NO STEP2 BUILD ON THIS RUNNER - old-client run' }
-  if (Test-Path 'D:\step2\step2-identity.txt') { $lines += (Get-Content 'D:\step2\step2-identity.txt') }
+      $pb = Get-Content 'D:\patchbuild\patch-build.json' -Raw | ConvertFrom-Json
+      $lines += "patch_source_sha=$($pb.source_sha) patch_built_dll_sha256=$($pb.dll_sha256)"
+      $shortSha = ([string]$pb.source_sha).Substring(0, [Math]::Min(7, ([string]$pb.source_sha).Length))
+      if ($dllHash -eq $pb.dll_sha256) { $lines += "patch_verdict=INSTALLED DLL IS PATCH-2026 BUILD FROM $shortSha" }
+      else { $lines += 'patch_verdict=MISMATCH installed DLL is NOT the patch build - do not label this run with the configured SHA' }
+    } catch { $lines += "patch_verdict=UNREADABLE patch-build.json: $_" }
+  } else { $lines += 'patch_verdict=NO PATCH BUILD ON THIS RUNNER - old-client run' }
+  if (Test-Path 'D:\patchbuild\patch-identity.txt') { $lines += (Get-Content 'D:\patchbuild\patch-identity.txt') }
   $lt = Join-Path $env:OUT 'launch-timing.txt'
   if (Test-Path $lt) { $lines += (Get-Content $lt) }
   $ini2 = Join-Path $env:GAME_DIR '2026patch.ini'
@@ -186,10 +188,33 @@ try {
   foreach ($lf in @((Join-Path $dst 'FluxRec_2026patch.log'), (Join-Path $dst 'FluxRec_Diagnostics_Player.log'))) {
     if (Test-Path $lf) {
       $dig += "== $lf"
-      $dig += (Select-String -Path $lf -Pattern '\[Timing\]|\[Budget\]|\[Endpoint\]|\[Build\]|gameconfigs|Initial Room Load|Player joined|SafeLoadSceneAsync' |
+      $dig += (Select-String -Path $lf -Pattern '\[Timing\]|\[Budget\]|\[Endpoint\]|\[Build\]|\[Gzip\]|gzip|Content-Encoding|Accept-Encoding|decompress|gameconfigs|Initial Room Load|Player joined|SafeLoadSceneAsync' |
         ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) })
     }
   }
-  if ($dig.Count -le 2) { $dig += 'no [Timing]/[Budget]/[Endpoint] lines in collected logs (expected on v1.1.96; ladder shots + drill-log timestamps are the timing evidence)' }
+  # Explicit proof counters (Step2 stale replay + gzip lane): zero is a
+  # finding, never silently absent. Lines themselves are in $dig above
+  # and in gzip-digest.txt below.
+  $allLogText = ''
+  foreach ($lf2 in @((Join-Path $dst 'FluxRec_2026patch.log'), (Join-Path $dst 'FluxRec_Diagnostics_Player.log'))) {
+    if (Test-Path $lf2) { $allLogText += (Get-Content $lf2 -Raw -ErrorAction SilentlyContinue) }
+  }
+  $budgetReplay = ([regex]::Matches($allLogText, '\[Budget\] replay stale')).Count
+  $gzipLines = @()
+  foreach ($lf3 in @((Join-Path $dst 'FluxRec_2026patch.log'), (Join-Path $dst 'FluxRec_Diagnostics_Player.log'))) {
+    if (Test-Path $lf3) {
+      $gzipLines += (Select-String -Path $lf3 -Pattern '\[Gzip\]|gzip|Content-Encoding|Accept-Encoding|decompress' |
+        ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) })
+    }
+  }
+  $dig += "budget_replay_stale_count=$budgetReplay"
+  $dig += "gzip_proof_line_count=$($gzipLines.Count)"
+  if ($dig.Count -le 4) { $dig += 'no [Timing]/[Budget]/[Endpoint]/gzip lines in collected logs (ladder shots + drill-log timestamps are the timing evidence)' }
   $dig | Set-Content (Join-Path $env:OUT 'speed-digest.txt')
+  $gz = @("collected_utc=$((Get-Date).ToUniversalTime().ToString('o')) run=$env:GITHUB_RUN_ID player=$env:PLAYER",
+          "gzip_proof_line_count=$($gzipLines.Count)",
+          "budget_replay_stale_count=$budgetReplay")
+  if ($gzipLines.Count -gt 0) { $gz += $gzipLines }
+  else { $gz += 'no gzip/Content-Encoding/decompress lines in collected logs - gzip proof NOT captured (check EnableTracing + gzip lane log tag)' }
+  $gz | Set-Content (Join-Path $env:OUT 'gzip-digest.txt')
 } catch { Write-Host "speed digest failed: $_" }

@@ -40,13 +40,14 @@ param([int]$ProcId, [string]$Script, [string]$ShotDir = 'D:\out\shots')
 #               Predicates validated on 81 shots: see PREDICATES.md
 #               in lane-b-duo-v4-prepared (v4, 2026-12-25).
 #   openwatch:N if watch already open log already_open (no TAB, so an
-#               open watch is never toggled shut); else TAB + poll 2s,
-#               one re-TAB at N/2; timeout is SOFT (2026-12-29 speed
+#               open watch is never toggled shut); else TAB ONCE + poll
+#               2s, NEVER re-TAB (2026-12-29: re-TAB closed a watch that
+#               had reopened to a nav-less modal); timeout is SOFT (speed
 #               gate): shot gate_soft_watch, log, sequence CONTINUES.
 #               Baseline run 52390265060 lost its set tail to the old
 #               abort. gatewatch/gatepeople/gateprofile still abort
 #               (drill write protection) - ctl sets must not use them.
-#   back[:N]    click modal back arrow 90,65 N times (default 1),
+#   back[:N]    click modal back arrow 185,65 (inside watch panel; proven 2026-12-29) N times (default 1),
 #               4s settle each. Store/Customize/Profile/Search are
 #               modals with NO bottom nav: always back + waitwatch +
 #               clickifwatch home between pages, never blind nav click.
@@ -124,36 +125,36 @@ function Test-TileLoaded { return ((Test-PeopleOpen) -and (Is-TileBg (Client-Pix
 function Open-TileProfile($arg) { $p=$arg -split ','; $timeout=[int]$p[0]; $soft=($p.Count -gt 1 -and $p[1].Trim() -eq 'soft'); Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); $attempts=0; while($true){ Park-Cursor; if(Test-ProfileOpen){ Drill-Log "opentileprofile found attempts=$attempts elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge $timeout){ Drill-Log "opentileprofile timeout_s=$timeout attempts=$attempts soft=$soft"; if(-not $soft){ Abort-Sequence 'profile' }; return }; if(Test-TileLoaded){ $attempts++; Drill-Log "opentileprofile tile_loaded attempt=$attempts clicking_420_365"; $o=Client-Origin; Mouse-Click ($o.X+420) ($o.Y+365); Start-Sleep -Seconds 6 } else { Start-Sleep -Seconds 2 } } }
 function Abort-Sequence($name) { Shot "gate_fail_$name"; if($script:CfBlocked){ $hosts="$env:WINDIR\System32\drivers\etc\hosts"; $keep=Get-Content $hosts | Where-Object { $_ -notmatch 'FLUX-LANE-B-DRILL' }; Set-Content -Path $hosts -Value $keep; ipconfig /flushdns | Out-Null; $script:CfBlocked=$false; Drill-Log "gate_abort_cleanup unblockcf_hosts_removed" }; $script:Aborted=$true; Drill-Log "gate_abort $name sequence_ended_remaining_actions_skipped" }
 function Gate-Poll($name,[scriptblock]$test,$timeout) { Focus-Game; Park-Cursor; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($true){ if(& $test){ Drill-Log "gate$name found elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge [double]$timeout){ Drill-Log "gate$name timeout_s=$timeout no_click"; Abort-Sequence $name; return }; Start-Sleep -Seconds 2 } }
-function Open-Watch($timeout) { Focus-Game; Park-Cursor; if(Test-WatchOpen){ Drill-Log "openwatch already_open"; return }; Hold-Key 'TAB' 0.15; $sw=[System.Diagnostics.Stopwatch]::StartNew(); $retab=$false; while($true){ if(Test-WatchOpen){ Drill-Log "openwatch found elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge [double]$timeout){ Drill-Log "openwatch timeout_soft_s=$timeout no_abort_sequence_continues"; Shot 'gate_soft_watch'; return }; if(-not $retab -and $sw.Elapsed.TotalSeconds -ge ([double]$timeout/2)){ Drill-Log "openwatch retab"; Hold-Key 'TAB' 0.15; $retab=$true }; Start-Sleep -Seconds 2 } }
+function Open-Watch($timeout) { Focus-Game; Park-Cursor; if(Test-WatchOpen){ Drill-Log "openwatch already_open"; return }; Hold-Key 'TAB' 0.15; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($true){ if(Test-WatchOpen){ Drill-Log "openwatch found elapsed_s=$([int]$sw.Elapsed.TotalSeconds)"; return }; if($sw.Elapsed.TotalSeconds -ge [double]$timeout){ Drill-Log "openwatch timeout_soft_s=$timeout no_abort_sequence_continues"; Shot 'gate_soft_watch'; return }; Start-Sleep -Seconds 2 } }
 function Click-If($name,[scriptblock]$test,$x,$y) { Focus-Game; Park-Cursor; if(& $test){ Drill-Log "clickif$name fired x=$x y=$y"; $o=Client-Origin; Mouse-Click ($o.X+[int]$x) ($o.Y+[int]$y) } else { Drill-Log "clickif$name skipped_not_open x=$x y=$y no_click" }; Start-Sleep -Seconds 2 }
 $script:Aborted=$false; $script:CfBlocked=$false
-# --- Step2 injection hooks (2026-12-29, see step2-inject.ps1 header) ---
-# Validate step (pre-install, ProcId 0, ocr_preflight): spawn the Step2
+# --- Patch-2026 injection hooks (2026-12-29, see patch-inject.ps1 header) ---
+# Validate step (pre-install, ProcId 0, ocr_preflight): spawn the patch-2026
 # source build detached so it overlaps install + first launch. Never
 # break validation if the spawn itself fails; Swap retries synchronously.
 if ($ProcId -eq 0 -and $Script -match 'ocr_preflight') {
   try {
-    $inject = Join-Path $PSScriptRoot 'step2-inject.ps1'
+    $inject = Join-Path $PSScriptRoot 'patch-inject.ps1'
     $shellExe = (Get-Command pwsh -ErrorAction SilentlyContinue).Source
     if (-not $shellExe) { $shellExe = (Get-Command powershell.exe -ErrorAction SilentlyContinue).Source }
     Start-Process $shellExe -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',$inject,'-Phase','Build' | Out-Null
-    Write-Host 'step2: background build spawned'
-  } catch { Write-Host "step2: background build spawn failed (Swap will retry): $_" }
+    Write-Host 'patch: background build spawned'
+  } catch { Write-Host "patch: background build spawn failed (Swap will retry): $_" }
 }
 # Login step (p<N>.txt drillmark speedgate_p<N>_login_start): swap the
-# v96 DLL for the Step2 build and relaunch directly BEFORE any login
-# action, then drive the new pid. Fail-closed: step2-inject.ps1 kills
+# v96 DLL for the patch build and relaunch directly BEFORE any login
+# action, then drive the new pid. Fail-closed: patch-inject.ps1 kills
 # the game and throws on failure, so this login step fails instead of
-# testing the old client under a Step2 label.
+# testing the old client under a patch label.
 if ($Script -match 'speedgate_p[12]_login_start') {
-  $inject = Join-Path $PSScriptRoot 'step2-inject.ps1'
-  Drill-Log "step2_swap_start old_pid=$ProcId"
+  $inject = Join-Path $PSScriptRoot 'patch-inject.ps1'
+  Drill-Log "patch_swap_start old_pid=$ProcId"
   $swapOut = & $inject -Phase Swap
   $swapOut | Write-Host
-  $pidLine = $swapOut | Where-Object { $_ -match '^STEP2_NEW_PID=(\d+)$' } | Select-Object -Last 1
-  if (-not $pidLine) { throw 'step2 swap did not report a new game pid' }
-  $ProcId = [int]($pidLine -replace '^STEP2_NEW_PID=','')
-  Drill-Log "step2_swap_done new_pid=$ProcId login_proceeds_on_step2"
+  $pidLine = $swapOut | Where-Object { $_ -match '^PATCH_NEW_PID=(\d+)$' } | Select-Object -Last 1
+  if (-not $pidLine) { throw 'patch swap did not report a new game pid' }
+  $ProcId = [int]($pidLine -replace '^PATCH_NEW_PID=','')
+  Drill-Log "patch_swap_done new_pid=$ProcId login_proceeds_on_patch"
 }
 foreach($action in ($Script -split "[;`n]")){ if($script:Aborted){ Write-Host "sequence aborted by gate; skipping remaining actions"; break }; $action=$action.Trim();if(-not $action -or $action.StartsWith('#')){continue};$parts=$action -split ':',2;$verb=$parts[0].Trim();$arg=if($parts.Count -gt 1){$parts[1]}else{''};$arg=$arg.Replace('{USER}',[string]$env:DUO_USER).Replace('{PASS}',[string]$env:DUO_PASS);if ($verb -eq 'type' -or $verb -eq 'key') { Write-Host ">> $verb : [redacted]"; Drill-Log "action $verb [redacted]" } else { Write-Host ">> $verb : $arg"; Drill-Log "action $verb $arg" };switch($verb){
 'click'{$xy=$arg -split ',';$o=Client-Origin;Mouse-Click ($o.X+[int]$xy[0]) ($o.Y+[int]$xy[1]);Start-Sleep -Seconds 2}
@@ -180,7 +181,7 @@ foreach($action in ($Script -split "[;`n]")){ if($script:Aborted){ Write-Host "s
 'opentileprofile'{Open-TileProfile $arg}
 'clickifwatch'{$xy=$arg -split ',';Click-If 'watch' {Test-WatchOpen} $xy[0].Trim() $xy[1].Trim()}
 'clickifprofile'{$xy=$arg -split ',';Click-If 'profile' {Test-ProfileOpen} $xy[0].Trim() $xy[1].Trim()}
-'back'{$bn=1; if($arg.Trim()){$bn=[int]$arg.Trim()}; for($bi=0;$bi -lt $bn;$bi++){ $o=Client-Origin; Mouse-Click ($o.X+90) ($o.Y+65); Start-Sleep -Seconds 4 }; Drill-Log "back clicks=$bn at_90_65"}
+'back'{$bn=1; if($arg.Trim()){$bn=[int]$arg.Trim()}; for($bi=0;$bi -lt $bn;$bi++){ $o=Client-Origin; Mouse-Click ($o.X+185) ($o.Y+65); Start-Sleep -Seconds 4 }; Drill-Log "back clicks=$bn at_185_65"}
 'shot'{Shot $arg.Trim()}
 'front'{Focus-Game}
 'blockcf'{$hosts="$env:WINDIR\System32\drivers\etc\hosts"; $names=@('ns','api','auth','rooms','match','econ','clubs','cards','www','fluxrec-api','ai','api-dev','img') | ForEach-Object { "$_.ripo-ripoteam.workers.dev" }; $lines=$names | ForEach-Object { "127.0.0.1 $_ #FLUX-LANE-B-DRILL" }; Add-Content -Path $hosts -Value $lines; ipconfig /flushdns | Out-Null; $ini=''; try{$ini=(Select-String -Path "$env:GAME_DIR\2026patch.ini" -Pattern 'ApiHost|ServerDomain' | ForEach-Object {$_.Line}) -join ' '}catch{}; "$((Get-Date).ToUniversalTime().ToString('o')) blockcf hosts_added=$($lines.Count) game_alive=$([bool](GameProc)) ini=[$ini]" | Tee-Object -FilePath "$env:OUT\drill-log.txt" -Append | Write-Host; Start-Sleep -Seconds 2; $script:CfBlocked=$true}

@@ -1,0 +1,30 @@
+# Recovery (still on account card, PLAY missed): shot-gate + retry.
+# PLAY 1308,621, shots at 10/20s, retry click, TOS, dorm, TAB once.
+front
+drillmark:recovery_play_start
+shot:recovery_play_account_card_before
+click:1308,621
+wait:10
+shot:recovery_play_gate_10s
+wait:10
+shot:recovery_play_gate_20s
+click:1308,621
+wait:18
+shot:recovery_play_load_38s
+click:1360,748
+wait:8
+click:1360,748
+shot:recovery_play_after_tos
+wait:30
+shot:recovery_play_dorm_30s
+wait:30
+shot:recovery_play_dorm_60s
+front
+tap:TAB
+wait:5
+shot:recovery_play_watch_home_5s
+wait:10
+shot:recovery_play_watch_home_15s
+wait:15
+shot:recovery_play_watch_home_30s
+drillmark:recovery_play_done

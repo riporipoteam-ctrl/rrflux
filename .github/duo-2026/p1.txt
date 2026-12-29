@@ -1,5 +1,8 @@
-# Speed-gate p1 login -> dorm -> Watch home cold ladder. Read-only, no writes.
-# openwatch is SOFT since 2026-12-29: timeout logs + shots, never aborts.
+# Speed-gate p1 login -> dorm -> Watch Home cold ladder.
+# PLAY shot-gate+retry (2026-12-29 p1 PLAY miss): shot before PLAY,
+# shots 10/20s after, unconditional retry click 1308,621 (harmless
+# on loading/TOS screens, rescues a missed first click), load shot.
+# No openwatch: TAB once + shots only. Read-only, no writes.
 drillmark:speedgate_p1_login_start
 wait:30
 shot:pick_p1
@@ -17,11 +20,16 @@ wait:10
 shot:account_card_10s_p1
 wait:10
 shot:account_card_20s_p1
+shot:play_gate_before_p1
 click:1308,621
-wait:28
-shot:load_30s_p1
-wait:30
-shot:load_60s_p1
+wait:10
+shot:play_gate_10s_p1
+wait:10
+shot:play_gate_20s_p1
+drillmark:speedgate_p1_play_retry_click
+click:1308,621
+wait:18
+shot:load_38s_p1
 click:1360,748
 wait:8
 click:1360,748
@@ -31,10 +39,13 @@ shot:dorm_30s_p1
 wait:30
 shot:dorm_60s_p1
 front
-openwatch:60
-shot:p1_watch_home_cold
-wait:8
-shot:p1_watch_home_10s
+tap:TAB
+wait:2
+shot:p1_watch_home_cold_2s
+wait:3
+shot:p1_watch_home_cold_5s
+wait:5
+shot:p1_watch_home_cold_10s
 wait:20
-shot:p1_watch_home_30s
+shot:p1_watch_home_cold_30s
 drillmark:speedgate_p1_login_done_ctl_next

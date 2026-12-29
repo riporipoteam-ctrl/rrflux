@@ -1,4 +1,8 @@
-# Speed-gate p2 login -> dorm idle. Read-only. Watch/room driven via ctl sets.
+# Speed-gate p2 login -> dorm idle (Watch cold in ctl set1).
+# PLAY shot-gate+retry (2026-12-29 p1 PLAY miss): shot before PLAY,
+# shots 10/20s after, unconditional retry click 1308,621 (harmless
+# on loading/TOS screens, rescues a missed first click), load shot.
+# No openwatch: TAB once + shots only. Read-only, no writes.
 drillmark:speedgate_p2_login_start
 wait:30
 shot:pick_p2
@@ -16,11 +20,16 @@ wait:10
 shot:account_card_10s_p2
 wait:10
 shot:account_card_20s_p2
+shot:play_gate_before_p2
 click:1308,621
-wait:28
-shot:load_30s_p2
-wait:30
-shot:load_60s_p2
+wait:10
+shot:play_gate_10s_p2
+wait:10
+shot:play_gate_20s_p2
+drillmark:speedgate_p2_play_retry_click
+click:1308,621
+wait:18
+shot:load_38s_p2
 click:1360,748
 wait:8
 click:1360,748

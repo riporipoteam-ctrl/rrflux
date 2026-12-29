@@ -1,18 +1,14 @@
-# Recovery set (either player, stuck modal / watch closed / account card).
-# Shots prove state at each step; soft gates never abort the set.
+# Recovery (watch OPEN but modal/page stuck): back 185,65 + home.
+# No TAB here - TAB would close an open watch. Read last shot first.
 front
 drillmark:recovery_start
 shot:recovery_state_before
 back
-shot:recovery_after_back1
+shot:recovery_after_back185_1
 back
-shot:recovery_after_back2
+shot:recovery_after_back185_2
 waitwatch:15
 shot:recovery_watch_check
-tap:TAB
-wait:8
-shot:recovery_after_tab
-waitwatch:20
 clickifwatch:381,1000
 wait:8
 shot:recovery_home

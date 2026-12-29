@@ -1,0 +1,91 @@
+# p1 SET5 TEMPLATE - DO NOT PUSH AS-IS. Driver fills LEAVE_X,LEAVE_Y
+# from p1_thisroom_inroom_for_leave_coords shot (set4) first; if no
+# leave button is visible there, read coords off the fresh_thisroom
+# shot in this set and push leave/rejoin as a follow-up set instead.
+# Freshness (presence only, no account writes) + leave to dorm +
+# direct rejoin ladder 5/15/30/60/120 (room-load repeat sample).
+front
+drillmark:p1_set5_freshness_start
+wait:30
+shot:p1_fresh_wait_room_30s
+tap:TAB
+wait:5
+shot:p1_fresh_in_room_watch_5s
+waitwatch:15
+clickifwatch:1245,1008
+shot:p1_fresh_thisroom_before_p2_change
+wait:30
+shot:p1_fresh_thisroom_open_30s
+wait:30
+shot:p1_fresh_thisroom_open_60s
+# Driver: during the two waits above, push the other player's join/
+# leave so this SAME open page must update in place (presence
+# mutation only). Stale list here + fresh on reopen = freshness bug.
+back
+shot:p1_fresh_thisroom_after_back185
+waitwatch:15
+clickifwatch:381,1000
+wait:6
+shot:home_after_p1_fresh_thisroom
+clickifwatch:1105,1008
+shot:p1_fresh_people_2s
+wait:8
+shot:p1_fresh_people_10s
+back
+shot:p1_fresh_people_after_back185
+waitwatch:15
+clickifwatch:381,1000
+wait:6
+shot:home_after_p1_fresh_people
+clickifwatch:1245,1008
+shot:p1_fresh_thisroom_reopened_2s
+wait:8
+shot:p1_fresh_thisroom_reopened_10s
+shot:p1_fresh_thisroom_for_leave_coords
+click:LEAVE_X,LEAVE_Y
+wait:3
+shot:p1_leave_direct_5s
+wait:10
+shot:p1_leave_direct_15s
+wait:15
+shot:p1_leave_direct_30s
+wait:30
+shot:p1_leave_direct_60s_dorm
+front
+tap:TAB
+wait:5
+shot:p1_rejoin_watch_home_5s
+wait:10
+shot:p1_rejoin_watch_home_15s
+waitwatch:15
+clickifwatch:381,1000
+wait:8
+shot:p1_rejoin_home_before_tile
+drillmark:p1_rejoin_direct_tile_click_next
+click:1542,332
+wait:3
+shot:p1_rejoin_direct_5s
+wait:10
+shot:p1_rejoin_direct_15s
+wait:15
+shot:p1_rejoin_direct_30s
+wait:30
+shot:p1_rejoin_direct_60s
+wait:60
+shot:p1_rejoin_direct_120s
+tap:TAB
+wait:5
+shot:p1_rejoin_in_room_watch_5s
+waitwatch:15
+clickifwatch:1245,1008
+shot:p1_rejoin_thisroom_2s
+wait:8
+shot:p1_rejoin_thisroom_10s
+back
+shot:p1_rejoin_thisroom_after_back185
+waitwatch:15
+clickifwatch:381,1000
+wait:6
+shot:home_after_p1_rejoin_thisroom
+shot:p1_rejoin_in_room_home
+drillmark:p1_set5_freshness_rejoin_done

@@ -1,0 +1,13 @@
+# Recovery (watch CLOSED, in dorm/room): TAB ONCE + shot, then home.
+# Never push twice blindly; second TAB closes the watch again.
+front
+drillmark:recovery_tab_start
+shot:recovery_tab_state_before
+tap:TAB
+wait:8
+shot:recovery_tab_after_tab_once
+waitwatch:15
+clickifwatch:381,1000
+wait:8
+shot:recovery_tab_home
+drillmark:recovery_tab_done
