@@ -25,8 +25,9 @@ const PROGRESSION_REWARD_MAP_KEY = 'Lifecycle.PSF.Progression.RewardMap'
 
 // Cache policy: config blobs are static per deploy, so let the client/edge
 // reuse them instead of refetching on every startup/screen. The installer
-// version stays short so a new launcher release is seen quickly, and
-// gameconfigs varies by the caller's token build, so it is private + Vary.
+// version stays short so a new launcher release is seen quickly. Gameconfigs
+// is the same static 2026 catalog for every caller (no per-build selection),
+// so it is public like the rest (see its route below).
 const STATIC_CACHE = 'public, max-age=3600, stale-while-revalidate=86400'
 const CONFIG_CACHE = 'public, max-age=3600, stale-while-revalidate=86400'
 
@@ -71,10 +72,27 @@ const gameConfigsV1All2026Served = withWinterWonderland(gameConfigsV1All2026)
 // ---- Config / version ------------------------------------------------------
 export const configRoutes = new Hono<App>({ strict: false })
 	// Default: static config, cacheable. Routes below override where the
-	// answer is per-caller (gameconfigs) or must stay fresh (installer).
+	// answer must stay fresher (installer, gameconfigs). Path-guarded, NOT
+	// an unguarded '*': Hono flattens sub-app middleware, so a blanket here
+	// would label every later-mounted controller's header-less GET 200 —
+	// including per-user reads (outfits/me, inventions/mine, gifts) —
+	// public-3600, and the URL-keyed edge cache would share them.
 	.use('*', async (c, next) => {
 		await next()
-		if (c.req.method === 'GET' && c.res.status === 200 && !c.res.headers.has('Cache-Control')) {
+		const path = c.req.path
+		const configOwned =
+			path.startsWith('/api/config/') ||
+			path.startsWith('/api/versioncheck/') ||
+			path.startsWith('/api/gameconfigs/') ||
+			path === '/statsigUserProperties' ||
+			path.startsWith('/voice/') ||
+			path.startsWith('/api/installer/')
+		if (
+			configOwned &&
+			c.req.method === 'GET' &&
+			c.res.status === 200 &&
+			!c.res.headers.has('Cache-Control')
+		) {
 			c.res.headers.set('Cache-Control', STATIC_CACHE)
 		}
 	})

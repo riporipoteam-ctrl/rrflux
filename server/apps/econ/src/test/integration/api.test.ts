@@ -2782,7 +2782,10 @@ describe('econ endpoints', () => {
 	test('GET /api/storefronts/v3/giftdropstore/3 returns the storefront catalog', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/storefronts/v3/giftdropstore/3`)
 		expect(res.status).toBe(200)
-		expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
+		expect(res.headers.get('Cache-Control')).toBe(
+			'public, max-age=300, stale-while-revalidate=300'
+		)
+		expect(res.headers.get('Vary') ?? '').not.toContain('Authorization')
 		const catalog = (await res.json()) as { StoreItems?: unknown[] }
 		expect(catalog.StoreItems?.length).toBeGreaterThan(3000)
 	})

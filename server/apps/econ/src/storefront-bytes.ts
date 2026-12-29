@@ -8,15 +8,16 @@
  * normalized catalog came straight out of the Cache API. Serving the
  * already-serialized bytes removes both.
  *
- * This is NOT a shared HTTP cache: bodies stay `private` on the wire and
- * the memo key (built in econ.app.ts) encodes every input the catalog
- * varies by — release, catalog file (build variant), 2026-client class,
+ * This is NOT itself a shared HTTP cache (the scoped edge cache in
+ * econ.app.ts is that layer; bodies are `public, max-age=300` on the
+ * wire now): the memo key (built in econ.app.ts) encodes every input
+ * the catalog varies by — release, catalog file, 2026-client class,
  * weekend pricing, and the pagination/view slice. Identity never enters
  * the key because the catalog does not vary by identity; balances and
  * ownership are separate endpoints and are never memoized here.
  *
- * TTL matches the existing storefront policy (private, max-age=60):
- * a price/catalog change is visible within 60s, same as before.
+ * Memo TTL stays 60s — fresher than the 300s wire policy, so a
+ * price/catalog change is visible from this layer within 60s.
  */
 export interface StorefrontBytesOptions {
 	ttlMs?: number

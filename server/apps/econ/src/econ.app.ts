@@ -22,7 +22,14 @@ import {
 	randomizedLevelReward,
 	setOutfit,
 } from '@repo/domain'
-import { intVar, logger, withCleanSpec, withNotFound, withOnError } from '@repo/hono-helpers'
+import {
+	intVar,
+	logger,
+	withCleanSpec,
+	withNotFound,
+	withOnError,
+	withPublicEdgeCache,
+} from '@repo/hono-helpers'
 import { validateAndGetAccountId, validateAndGetPlus, validateServiceScope, cachedSecret } from '@repo/jwt'
 
 import {
@@ -3967,23 +3974,23 @@ async function ownershipSingle(c: Context<App>, kind: 'avatar' | 'equipment'): P
     return c.json(owned)
 }
 
-// Store catalog cache policy: the catalog a caller gets depends on their
-// client build (token rn.ver / rn.ver header) and weekend pricing, and the
-// URL does not encode either — so it must never sit in a shared cache under
-// a bare URL. Private + Vary lets the player's own client reuse it for
-// 5 minutes (repeat Store opens skip the Worker — free-quota saving)
-// without serving another build's catalog. Weekend-price flips can lag
-// up to 5 min on an already-open client.
+// Store catalog cache policy: the body is caller-independent — identity
+// and client build are not inputs (storefrontAssetPath always serves the
+// 2026 catalog; balances/ownership/Plus are separate endpoints, never in
+// this body). The only variance is the storefront id + query slice, both
+// in the URL, and weekend pricing, whose flip is bounded by the same
+// 300s + SWR window clients already accepted. So the catalog is public:
+// repeat Store opens across players can be served from the shared edge
+// cache (scoped below) instead of re-parsing/enriching megabytes per open.
 // Balances are realtime: no-store, always.
-const STOREFRONT_CACHE = 'private, max-age=300, stale-while-revalidate=300'
+const STOREFRONT_CACHE = 'public, max-age=300, stale-while-revalidate=300'
 function storefrontCacheHeaders(c: Context<App>) {
 	c.header('Cache-Control', STOREFRONT_CACHE)
-	c.header('Vary', 'Authorization, rn.ver')
 }
 
 // strict: false so trailing-slash routes (e.g. `/gifts/consume/`, which the client
 // posts with a trailing slash) match either form. Mirrors the `api` worker.
-const app = new Hono<App>({ strict: false })
+const app: Hono<App> = new Hono<App>({ strict: false })
 	.use(
 		'*',
 		// middleware
@@ -3992,6 +3999,24 @@ const app = new Hono<App>({ strict: false })
 				environment: c.env.ENVIRONMENT,
 				release: c.env.SENTRY_RELEASE,
 			})(c, next)
+	)
+	// Shared edge cache, scoped to the caller-independent storefront
+	// catalog reads ONLY. Econ mixes those with per-player money/progress
+	// reads (balance, buyInvention, challenge rotation — public only when
+	// unauthenticated, per-player statuses when authed — adcarousel,
+	// consumables), so this must never widen to a global '*': a URL-keyed
+	// shared entry for any of those would serve one player's body to
+	// another. The middleware additionally only stores GET 200s that
+	// declare `public`.
+	.use(
+		'*',
+		withPublicEdgeCache({
+			fetchSelf: (request, env, ctx) => app.fetch(request, env as never, ctx as never),
+			shouldCache: (c) =>
+				/^\/api\/storefronts\/(v3\/giftdropstore\/[^/]+|v3\/(?!buyInvention$)[^/]+|v4\/room\/[^/]+)$/.test(
+					c.req.path
+				),
+		})
 	)
 
 	.onError(withOnError())
@@ -6561,7 +6586,6 @@ const app = new Hono<App>({ strict: false })
 				return new Response(response.body, {
 					headers: {
 						'Cache-Control': STOREFRONT_CACHE,
-						Vary: 'Authorization',
 						'Content-Type': 'application/json',
 					},
 				})
@@ -6765,7 +6789,7 @@ app.get(
 		// Serve serialized bytes from the in-isolate memo when the catalog
 		// variant is cacheable; only a memo miss parses the catalog (for
 		// view/pagination slices) or reads it from the Cache API (full).
-		// Wire headers stay private/build-varying via storefrontCacheHeaders.
+		// Wire headers are the public catalog policy via storefrontCacheHeaders.
 		const variant = await storefrontCacheVariant(c, storefrontType)
 		const notFound = () => c.json({ success: false, error: { message: 'not found' } }, 404)
 		const serveBody = (body: string) =>
@@ -6921,7 +6945,6 @@ app
 				return new Response(response.body, {
 					headers: {
 						'Cache-Control': STOREFRONT_CACHE,
-						Vary: 'Authorization',
 						'Content-Type': 'application/json',
 					},
 				})

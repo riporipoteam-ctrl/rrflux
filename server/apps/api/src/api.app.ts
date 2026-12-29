@@ -74,6 +74,21 @@ app.use(
 	})
 )
 
+// Outermost default: anything that declared no Cache-Control is
+// caller-dependent until proven otherwise, so it must not be stored by
+// the client or any shared cache. Registered before the controllers so
+// it runs last on the way out and only fills gaps — handlers/middleware
+// that deliberately declare a public (or their own private) policy keep
+// it. This preserves the safety the old social/config '*' blankets
+// accidentally provided to every later-mounted controller, without
+// clobbering intended public headers.
+app.use('*', async (c, next) => {
+	await next()
+	if (!c.res.headers.has('Cache-Control')) {
+		c.res.headers.set('Cache-Control', 'private, no-store, max-age=0')
+	}
+})
+
 app.onError(withOnError())
 app.notFound(withNotFound())
 

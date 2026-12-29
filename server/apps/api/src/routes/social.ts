@@ -335,11 +335,22 @@ function flagToggle(summary: string, description: string) {
 export const socialRoutes = new Hono<App>({ strict: false })
 	// Every social response is caller-dependent state (relationships, inbox,
 	// subscription status) or a mutation of it — several mutations are GETs the
-	// client sends. No-store everywhere here so no layer (client HTTP cache, edge)
+	// client sends. No-store on those paths so no layer (client HTTP cache, edge)
 	// can serve the pre-press state back and leave the UI stale until re-entry.
+	// Path-guarded, NOT '*': Hono flattens sub-app middleware, so a blanket '*'
+	// here leaked into every controller mounted after social in api.app.ts and
+	// clobbered their intended public Cache-Control (e.g. customAvatarItems
+	// search, events/images feeds) with no-store.
 	.use('*', async (c, next) => {
 		await next()
-		c.res.headers.set('Cache-Control', 'private, no-store, max-age=0')
+		const path = c.req.path
+		if (
+			path.startsWith('/api/relationships/') ||
+			path.startsWith('/api/messages/') ||
+			/^\/api\/players\/v1\/[^/]+\/(subscribe|unsubscribe|subscription)$/.test(path)
+		) {
+			c.res.headers.set('Cache-Control', 'private, no-store, max-age=0')
+		}
 	})
 	// The authed player's relationships, projected from their point of view — a bare
 	// array of RelationshipResponse. Auth-gated.

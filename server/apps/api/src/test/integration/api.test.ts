@@ -505,6 +505,84 @@ describe('public endpoints', () => {
 		expect(await res.json()).toEqual([])
 	})
 
+	// Lane B cache-header regression: the social/config '*' blankets used to
+	// leak across Hono sub-app mounts — social clobbered intended public
+	// headers on later controllers, and scoping social alone would have let
+	// config label per-user GETs public-3600 for the URL-keyed edge cache.
+	test('cache headers: public catalogs survive, per-user reads stay no-store', async () => {
+		const PUBLIC_CATALOG = 'public, max-age=300, stale-while-revalidate=1800'
+		const NO_STORE = 'private, no-store, max-age=0'
+		for (const path of [
+			'/api/customAvatarItems/v1/search',
+			'/api/customAvatarItems/v1/hot',
+			'/api/customAvatarItems/v1/featured',
+		]) {
+			const res = await exports.default.fetch(`${ORIGIN}${path}`)
+			expect(res.status, path).toBe(200)
+			expect(res.headers.get('Cache-Control'), path).toBe(PUBLIC_CATALOG)
+		}
+		// Viewer-dependent shelf: explicit no-store must win over the
+		// customAvatarItems public fill, for creator and other viewers alike.
+		for (const headers of [{}, await bearer('205'), await bearer('9')]) {
+			const res = await exports.default.fetch(
+				`${ORIGIN}/api/customAvatarItems/v2/fromCreator/205`,
+				{ headers }
+			)
+			expect(res.status).toBe(200)
+			expect(res.headers.get('Cache-Control')).toBe(NO_STORE)
+		}
+		// Social paths keep their no-store. (player_subscription is not in
+		// this suite's DDL set; the subscribe test creates it later.)
+		await env.DB.prepare(
+			`CREATE TABLE IF NOT EXISTS player_subscription (
+				subscriber_id INTEGER NOT NULL,
+				subscribed_to_id INTEGER NOT NULL,
+				created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+				PRIMARY KEY (subscriber_id, subscribed_to_id)
+			)`
+		).run()
+		for (const path of [
+			'/api/relationships/v2/get',
+			'/api/messages/v2/get',
+			'/api/players/v1/42/subscription',
+		]) {
+			const res = await exports.default.fetch(`${ORIGIN}${path}`, {
+				headers: await bearer('99999'),
+			})
+			expect(res.status, path).toBe(200)
+			expect(res.headers.get('Cache-Control'), path).toBe(NO_STORE)
+		}
+		// Per-user avatar read with no declared policy: the outermost
+		// default must fill no-store (config-leak regression).
+		const outfits = await exports.default.fetch(`${ORIGIN}/outfits/me`, {
+			headers: await bearer('77'),
+		})
+		expect(outfits.status).toBe(200)
+		expect(outfits.headers.get('Cache-Control')).toBe(NO_STORE)
+		// Config-owned public policies unchanged.
+		const gameconfigs = await exports.default.fetch(`${ORIGIN}/api/gameconfigs/v1/all`)
+		expect(gameconfigs.status).toBe(200)
+		expect(gameconfigs.headers.get('Cache-Control')).toBe(
+			'public, max-age=1800, stale-while-revalidate=3600'
+		)
+		const amplitude = await exports.default.fetch(`${ORIGIN}/api/config/v1/amplitude`)
+		expect(amplitude.status).toBe(200)
+		expect(amplitude.headers.get('Cache-Control')).toBe(
+			'public, max-age=3600, stale-while-revalidate=86400'
+		)
+		// Intended public feeds mounted after social are no longer clobbered.
+		const events = await exports.default.fetch(`${ORIGIN}/api/playerevents/v1`)
+		expect(events.status).toBe(200)
+		expect(events.headers.get('Cache-Control')).toBe(
+			'public, max-age=15, stale-while-revalidate=60'
+		)
+		const images = await exports.default.fetch(`${ORIGIN}/api/images/v4/player/42`)
+		expect(images.status).toBe(200)
+		expect(images.headers.get('Cache-Control')).toBe(
+			'public, max-age=30, stale-while-revalidate=120'
+		)
+	})
+
 	test('GET /api/playerReputation/v1/:id echoes the id', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/playerReputation/v1/99`)
 		expect(await res.json()).toMatchObject({ AccountId: 99, CheerCredit: 20 })
