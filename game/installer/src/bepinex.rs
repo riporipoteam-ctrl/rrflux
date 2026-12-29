@@ -385,12 +385,15 @@ mod tests {
         assert_eq!(armed.matches("FailoverHost=").count(), 1);
         assert_eq!(armed.matches("MidSessionFailover=").count(), 1);
         // CMO route: single origin as ApiHost+ServerDomain, Roomie
-        // stays on Cloudflare; no invented madebycmo.com subdomains,
-        // and no failover target (already on CMO).
+        // blank (the native patch rejects a RoomieRealtimeHost outside
+        // ServerDomain; writing the Cloudflare ai. host here killed
+        // every CMO-failover launch in v1.1.96); no invented
+        // madebycmo.com subdomains, and no failover target (already
+        // on CMO).
         let cmo = render_2026patch_ini_routed(
             "vm-server.madebycmo.com",
             "vm-server.madebycmo.com",
-            "ai.ripo-ripoteam.workers.dev",
+            "",
             "",
             None,
         );
@@ -398,7 +401,8 @@ mod tests {
         assert!(cmo.contains("ServerDomain=vm-server.madebycmo.com\n"));
         assert!(cmo.contains("FailoverHost=\n"));
         assert!(cmo.contains("MidSessionFailover=false\n"));
-        assert!(cmo.contains("RoomieRealtimeHost=ai.ripo-ripoteam.workers.dev\n"));
+        assert!(cmo.contains("RoomieRealtimeHost=\n"));
+        assert!(!cmo.contains("ai.ripo-ripoteam.workers.dev"));
         assert!(!cmo.contains("ai.madebycmo.com"));
         assert!(!cmo.contains("ServerDomain=madebycmo.com"));
     }

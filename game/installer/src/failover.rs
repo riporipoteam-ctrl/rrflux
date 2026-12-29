@@ -315,11 +315,17 @@ pub(crate) fn cf_game_route_with_failover(
 /// CMO route: the single vm-server origin is both ApiHost and service
 /// domain (its discovery document names that exact origin for every
 /// label; vm-server routes services by path). Roomie realtime has no
-/// CMO equivalent, so it stays on the Cloudflare `ai.` host.
-fn cmo_game_route(cf_ns_host: &str, cmo_base: &str) -> GameNsRoute {
+/// CMO equivalent, so it is left blank: the native patch requires
+/// RoomieRealtimeHost to sit inside ServerDomain and rejects the
+/// whole ini otherwise (v1.1.96 wrote the Cloudflare `ai.` host here,
+/// so every CMO-failover launch died in the injector before the game
+/// window appeared). Blank disables the Roomie redirect only; the
+/// game launches on CMO and Roomie realtime stays degraded while
+/// Cloudflare is down.
+fn cmo_game_route(_cf_ns_host: &str, cmo_base: &str) -> GameNsRoute {
     let host = bare_host(cmo_base);
     GameNsRoute {
-        roomie_host: cf_game_route(cf_ns_host).roomie_host,
+        roomie_host: String::new(),
         service_domain: host.clone(),
         api_host: host,
         via_cmo: true,
@@ -661,10 +667,12 @@ mod tests {
         assert_eq!(cf.failover_host, "");
         let cmo = cmo_game_route("ns.ripo-ripoteam.workers.dev", DEFAULT_CMO_API_BASE);
         assert_eq!(cmo.api_host, "vm-server.madebycmo.com");
-        // Single origin: domain is the host itself, never madebycmo.com,
-        // and Roomie stays on the Cloudflare ai. host.
+        // Single origin: domain is the host itself, never madebycmo.com.
+        // Roomie is blank, never the Cloudflare ai. host: the native
+        // patch rejects a RoomieRealtimeHost outside ServerDomain, and
+        // that rejection killed every CMO-failover launch in v1.1.96.
         assert_eq!(cmo.service_domain, "vm-server.madebycmo.com");
-        assert_eq!(cmo.roomie_host, "ai.ripo-ripoteam.workers.dev");
+        assert_eq!(cmo.roomie_host, "");
         assert!(cmo.via_cmo);
         assert_eq!(cmo.failover_host, "");
         assert!(is_cmo_host("vm-server.madebycmo.com", Some(DEFAULT_CMO_API_BASE)));

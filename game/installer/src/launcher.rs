@@ -357,11 +357,15 @@ pub fn run_launcher(
         progress.set_status("Waiting for local room server…", 92);
         let _ = server.join();
     }
-    launch_game(dir, &progress);
+    // A failed launch (e.g. the injector rejecting 2026patch.ini) must
+    // exit nonzero: exiting 0 here masked the v1.1.96 CMO-failover
+    // rejection as success and left automation waiting on a game
+    // window that was never going to appear.
+    let launched = launch_game(dir, &progress);
     progress.done();
     std::thread::sleep(Duration::from_millis(500));
     let _ = gui_thread.join();
-    std::process::exit(0);
+    std::process::exit(if launched { 0 } else { 1 });
 }
 
 /// Start the downloaded setup with `--updated --dir <dir>` and detach it.
@@ -695,7 +699,7 @@ fn compact_render_profile() -> bool { false }
 /// with no 2025patch.log). If Injector.exe / 2025Patch.dll / 2025patch.ini
 /// is missing (e.g. antivirus quarantine), say so plainly instead of
 /// launching into that guaranteed failure. Re-running setup restores them.
-pub fn launch_game(dir: &Path, progress: &Progress) {
+pub fn launch_game(dir: &Path, progress: &Progress) -> bool {
     launch_game_with_overlay(dir, None, progress)
 }
 
@@ -703,7 +707,7 @@ pub fn launch_game(dir: &Path, progress: &Progress) {
 /// explicit `<client-folder> <overlay dll>` arguments so the patch (and the
 /// 2026patch.ini beside it) load from the dev overlay folder. Nothing in `dir`
 /// is written for a dev launch; `None` is the unchanged public launch.
-pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress: &Progress) {
+pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress: &Progress) -> bool {
     // v1.1.76 ran ensure_radio_pack here, BEFORE the injector/game started.
     // On clients without the 9 local MP3s that downloads ~200 MB (or waits on
     // slow/rate-limited GitHub) before the game opens, which made laptops look
@@ -723,7 +727,7 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
                 eprintln!("[launcher] {msg}");
                 progress.set_status(msg, 100);
                 std::thread::sleep(Duration::from_secs(10));
-                return;
+                return false;
             } else {
                 let injector = dir.join("Injector.exe");
                 if !injector.is_file() {
@@ -731,7 +735,7 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
                     eprintln!("[launcher] {msg}");
                     progress.set_status(msg, 100);
                     std::thread::sleep(Duration::from_secs(6));
-                    return;
+                    return false;
                 }
                 progress.set_status("Launching game\u{2026}", 100);
                 let injector_path = injector.to_string_lossy();
@@ -750,7 +754,7 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
                     Ok(child) => child,
                     Err(_) => {
                         progress.set_status("Could not start the 2026 patch injector.", 100);
-                        return;
+                        return false;
                     }
                 };
                 // v1.1.71: low-end/HDD laptops can take longer than 20 s to
@@ -763,8 +767,9 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
                     Err(message) => {
                         let _ = injector_child.kill();
                         let _ = injector_child.wait();
+                        eprintln!("[launcher] launch failed: {message}");
                         progress.set_status(&message, 100);
-                        return;
+                        return false;
                     }
                 }
                 // The 2026 archive also contains Recroom_Release.exe, a
@@ -772,7 +777,7 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
                 // starting the wrapper here can leave it waiting forever.
                 let Some(game_exe) = game_exe_for_launch(dir, true) else {
                     progress.set_status("2026 game executable is missing. Verify files.", 100);
-                    return;
+                    return false;
                 };
                 let log = diagnostic_log_path(dir);
                 let mut args = vec!["+forcemode:screen", "-force-d3d11"];
@@ -819,15 +824,17 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
                     println!("[launcher] compact laptop render profile: 1280x720 windowed");
                 }
                 crate::stealth::launch_hidden(&game_exe, &args);
-                return;
+                return true;
             }
             println!("[launcher] starting game: {}", exe.display());
             crate::stealth::launch_hidden(&exe, &["+forcemode:screen"]);
             std::thread::sleep(Duration::from_secs(3));
+            true
         }
         None => {
             progress.set_status("Game files not found \u{2014} please reinstall.", 100);
             std::thread::sleep(Duration::from_secs(5));
+            false
         }
     }
 }

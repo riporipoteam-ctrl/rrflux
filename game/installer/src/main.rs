@@ -3300,6 +3300,7 @@ fn main() {
         let _ = gui_thread.join();
         std::process::exit(1);
     }
+    let mut launch_failed = false;
     if updated_mode {
         // Spawned by the launcher for an update: the update is fully
         // installed now, so launch the game before exiting.
@@ -3310,13 +3311,19 @@ fn main() {
         // run_install wrote the Cloudflare route; re-choose it here so an
         // update launched into a Cloudflare/D1 outage still fails over.
         rt.block_on(bepinex::sync_plugin_from_mirror(&dir, &ns_host, &progress));
-        launcher::launch_game(&dir, &progress);
+        launch_failed = !launcher::launch_game(&dir, &progress);
     } else {
         progress.set_status("Install complete!", 100);
         std::thread::sleep(Duration::from_secs(2));
     }
     progress.done();
     let _ = gui_thread.join();
+    if launch_failed {
+        // Never report DONE/exit 0 when the game did not launch (the
+        // v1.1.96 CMO-failover ini rejection was masked exactly here).
+        eprintln!("ERROR: Flux Rec did not launch. See the launcher status above.");
+        std::process::exit(1);
+    }
     // On the first interactive install, finish in the Ripo Team game store.
     // Silent and auto-update runs stay headless / return to their caller.
     if !updated_mode && !silent_mode && !had_game_install {
