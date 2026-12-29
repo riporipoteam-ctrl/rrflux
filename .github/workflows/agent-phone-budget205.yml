@@ -2,7 +2,9 @@ name: agent-phone-budget205
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/agent-phone-budget205.yml']
+    paths:
+      - '.github/workflows/agent-phone-budget205.yml'
+      - '.github/workflows/agent-phone-budget204.yml'
   workflow_dispatch:
 permissions:
   contents: write
