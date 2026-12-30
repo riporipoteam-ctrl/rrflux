@@ -785,6 +785,30 @@ describe('econ endpoints', () => {
 		expect(body.isCompleted).toBe(false)
 	})
 
+	test('POST /api/objectives/v1/completegroup actually credits the 500 tokens it promises, once', async () => {
+		for (const stmt of OBJECTIVE_STATUS_SCHEMA_DDL.split(';').map((part) => part.trim()).filter(Boolean)) {
+			await env.DB.prepare(stmt).run()
+		}
+		// my-progress.json's only group/objective: group 0, index 2.
+		await env.DB.prepare(
+			'INSERT OR REPLACE INTO objective_status (account_id, objective_group, objective_index, progress, is_completed, has_claimed_reward, updated_at) VALUES (84, 0, 2, 1, 1, 0, ?)'
+		).bind('2026-01-01T00:00:00Z').run()
+		const before = await getBalance(env.DB, 84, CurrencyType.RecCenterTokens, DEFAULT_STARTING_TOKENS)
+		const claim = async () =>
+			exports.default.fetch(`${ORIGIN}/api/objectives/v1/completegroup`, {
+				method: 'POST',
+				headers: { ...(await bearer('84')), 'content-type': 'application/json' },
+				body: JSON.stringify({ Group: 0 }),
+			})
+		const res = await claim()
+		expect(res.status).toBe(200)
+		expect(await res.json()).toMatchObject({ isCompleted: true, rewardGranted: true, rewardTokens: 500 })
+		expect(await getBalance(env.DB, 84, CurrencyType.RecCenterTokens, DEFAULT_STARTING_TOKENS)).toBe(before + 500)
+		// Second claim same day: no second payout.
+		expect(await (await claim()).json()).toMatchObject({ rewardGranted: false })
+		expect(await getBalance(env.DB, 84, CurrencyType.RecCenterTokens, DEFAULT_STARTING_TOKENS)).toBe(before + 500)
+	})
+
 	test('GET /api/checklist/v1|v2/current 401s without a token, serves the NUX list with one', async () => {
 		const expected = [
 			{ Order: 0, Objective: 38, Count: 1, CreditAmount: 25 },
@@ -6394,10 +6418,16 @@ describe('econ endpoints', () => {
 			NotificationType.StorefrontBalanceUpdate
 		)
 
-		// Anticheat: an unknown giftContext pays nothing (context rotation farm).
+		// An unknown giftContext (Bowling, Crescendo — no quest-rewards.json
+		// table) pays the plain XP box under the shared empty-context cooldown,
+		// not nothing; a second invented context inside the hour pays no more,
+		// so context rotation still cannot farm.
 		const boxesBefore = (await giftBoxes('83')).length
 		expect((await request('rewardType=PostGameActivity&giftContext=Bowling')).status).toBe(200)
-		expect((await giftBoxes('83')).length).toBe(boxesBefore)
+		expect((await giftBoxes('83')).length).toBeGreaterThan(boxesBefore)
+		const boxesAfterUnknown = (await giftBoxes('83')).length
+		expect((await request('rewardType=PostGameActivity&giftContext=Quest_Vampire_S')).status).toBe(200)
+		expect((await giftBoxes('83')).length).toBe(boxesAfterUnknown)
 
 		// A reward the player already owns is never drawn again: Dodgeball has three rows, so
 		// three claims hand over all three, and a fourth — nothing left to give — pays the

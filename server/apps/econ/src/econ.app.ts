@@ -4474,13 +4474,21 @@ const app: Hono<App> = new Hono<App>({ strict: false })
 					message: 'Group already completed',
 				})
 			}
-			// Grant a reward: a gift box with tokens or an item
-			// For dailies, grant a 2-star box (200 tokens value) as the reward
 			try {
-				// Use the existing gift grant system — grant a consumable box
-				// For now, grant tokens directly as the daily reward
 				const rewardTokens = 500 // Daily completion bonus
-				// TODO: Integrate with actual gift box granting when catalog is ready
+				// Actually credit the tokens this response promises. Seed the signup
+				// grant first so a never-touched balance keeps it (same rule as the
+				// game-reward currency path), then push the new total.
+				const startingTokens = intVar(c.env.STARTING_TOKENS, DEFAULT_STARTING_TOKENS)
+				await ensureStartingBalances(c.env.DB, accountId, startingTokens)
+				const balance = await creditCurrency(
+					c.env.DB,
+					accountId,
+					CurrencyType.RecCenterTokens,
+					rewardTokens,
+					startingTokens
+				)
+				await pushBalanceUpdate(c, accountId, CurrencyType.RecCenterTokens, balance)
 				return c.json({
 					group,
 					isCompleted: true,
@@ -7854,11 +7862,17 @@ app
 			if (id === null) return unauthorized(c)
 			const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>)
 			const rewardType = typeof body.rewardType === 'string' ? body.rewardType : ''
-			// Anticheat allowlists: unknown types/contexts pay nothing.
+			// Anticheat: unknown reward TYPES pay nothing. An unknown giftContext
+			// (e.g. Crescendo, which has no quest-rewards.json table yet, or any
+			// activity the table never captured) is normalised to the empty
+			// context instead of paying nothing: it earns the plain XP box the
+			// handler comment promises, under the SAME shared cooldown key as a
+			// contextless ask — so rotating invented context strings cannot farm
+			// extra claims (the global slot + daily cap still apply on top).
 			const KNOWN_REWARD_TYPES = new Set(['FirstActivityOfDay', 'PostGameActivity'])
 			if (!KNOWN_REWARD_TYPES.has(rewardType)) return c.json([])
-			const giftContext = typeof body.giftContext === 'string' ? body.giftContext : ''
-			if (giftContext !== '' && !(giftContext in questRewards)) return c.json([])
+			const postedContext = typeof body.giftContext === 'string' ? body.giftContext : ''
+			const giftContext = postedContext in questRewards ? postedContext : ''
 			const slot = await claimRewardSlot(
 				c.env.DB, id, rewardType, giftContext,
 				intVar(c.env.ANTICHEAT_REWARD_GLOBAL_COOLDOWN_MS, 10 * 60 * 1000)
