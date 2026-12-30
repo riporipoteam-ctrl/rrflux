@@ -693,6 +693,41 @@ describe('img endpoints', () => {
 		expect(resized.height).toBeCloseTo(Math.round((original.height / original.width) * 512), -0.5)
 	})
 
+	it('serves a 4K sharecamera photo at full size on ?width=3840, tile size bare', async () => {
+		// A real 3840x2160 JPEG, as the 4K client capture uploads it.
+		const rgba = new Uint8Array(3840 * 2160 * 4)
+		for (let i = 0; i < rgba.length; i += 4) {
+			rgba[i] = 40
+			rgba[i + 1] = 90
+			rgba[i + 2] = 160
+			rgba[i + 3] = 255
+		}
+		const src = new PhotonImage(rgba, 3840, 2160)
+		const photo = src.get_bytes_jpeg(95)
+		src.free()
+		const key = 'sharecamera/2026-12-31/4k-photo.jpg'
+		await putBlob(env, 'IMAGES', key, photo.buffer as ArrayBuffer, { contentType: 'image/jpeg' })
+
+		// Bare fetch stays the 512px tile (Watch grids must not stream 4K).
+		const tile = await unsignedFetch(`${ORIGIN}/${key}`)
+		expect(jpegSize(new Uint8Array(await tile.arrayBuffer())).width).toBe(512)
+
+		// Explicit full width serves the stored original byte-for-byte.
+		const full = await unsignedFetch(`${ORIGIN}/${key}?width=3840`)
+		expect(full.status).toBe(200)
+		const fullBytes = new Uint8Array(await full.arrayBuffer())
+		expect(fullBytes).toEqual(photo)
+		expect(jpegSize(fullBytes)).toEqual({ width: 3840, height: 2160 })
+
+		// An unlisted large width snaps up to 3840, not down to 2048.
+		const snapped = await unsignedFetch(`${ORIGIN}/${key}?width=3000`)
+		expect(new Uint8Array(await snapped.arrayBuffer())).toEqual(photo)
+
+		// A mid-size explicit width still resizes (photo-quality re-encode).
+		const mid = await unsignedFetch(`${ORIGIN}/${key}?width=1024`)
+		expect(jpegSize(new Uint8Array(await mid.arrayBuffer())).width).toBe(1024)
+	}, 30_000)
+
 	it('serves the bundled RecHolidayMarket holiday thumbnail as a real JPEG', async () => {
 		// v88 Lane 2: RoomId 47's ImageName is RecHolidayMarket.jpg; it must
 		// resolve from the bundled room-image map, not the 1x1 fallback.

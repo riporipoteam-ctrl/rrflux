@@ -129,18 +129,33 @@ const CACHE_CONTROL = `public, max-age=${86400 * 30}, immutable, stale-while-rev
  *
  * v3: the 87 Flavor Cake preview was replaced — the old file showed a single
  * slice, the item is a whole cake — so cached copies of the slice must die.
+ * v7: 4K share-camera photos — 3840 joins the allowed dimensions and large
+ * photo variants re-encode at quality 92 instead of 82, so cached q82
+ * full-view variants must die.
  */
-const CACHE_VERSION = 6
+const CACHE_VERSION = 7
 
 /**
  * Allowed output dimensions. Restricting resizes to a small fixed set caps the
  * number of distinct variants an attacker can request, so they can't blow past
  * the edge cache and force the (expensive) WASM resize on every hit.
  */
-const ALLOWED_DIMENSIONS = [128, 256, 512, 1024, 2048]
+// 3840 is the share-camera 4K original width: an explicit ?width=3840 (the
+// in-game full-photo view after the client rewrite, the website fullUrl)
+// covers the stored photo, so resizeImage serves the original bytes
+// untouched instead of snapping down to 2048 and re-encoding.
+const ALLOWED_DIMENSIONS = [128, 256, 512, 1024, 2048, 3840]
 
-/** JPEG quality used when re-encoding a resized image. */
+/** JPEG quality used when re-encoding a resized tile/thumbnail. */
 const RESIZE_JPEG_QUALITY = 82
+
+/**
+ * JPEG quality for large photo variants (requested width/height >= 1024):
+ * a full-view photo re-encoded at tile quality 82 is visibly mushy, and
+ * these variants are one-per-photo-view, not per-tile, so the extra bytes
+ * do not tax Watch/store grids.
+ */
+const PHOTO_RESIZE_JPEG_QUALITY = 92
 
 /** The eight-byte PNG signature. */
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
@@ -272,12 +287,16 @@ function resizeImage(input: Uint8Array, transform: Transform, forceJpeg = false)
 	let img = PhotonImage.new_from_byteslice(input)
 	// Already at/under the requested size and no crop: serve the stored bytes
 	// untouched. Re-encoding a native 256px backpack PNG at width=256 only
-	// burned Photon CPU and made the file bigger (33KB -> 36KB live).
+	// burned Photon CPU and made the file bigger (33KB -> 36KB live). The
+	// same applies to a JPEG photo asked at ?width=3840: forceJpeg exists to
+	// convert PNG photo sources for tiles, not to re-encode a JPEG original
+	// that already fits — that re-encode was quietly degrading every
+	// full-size photo view. A PNG source with forceJpeg still converts.
 	if (
 		!transform.cropSquare &&
 		(transform.width === undefined || img.get_width() <= transform.width) &&
 		(transform.height === undefined || img.get_height() <= transform.height) &&
-		!forceJpeg
+		(!forceJpeg || !isPng(input))
 	) {
 		img.free()
 		return null
@@ -313,7 +332,14 @@ function resizeImage(input: Uint8Array, transform: Transform, forceJpeg = false)
 
 		return png
 			? { bytes: img.get_bytes(), contentType: 'image/png' }
-			: { bytes: img.get_bytes_jpeg(RESIZE_JPEG_QUALITY), contentType: 'image/jpeg' }
+			: {
+					bytes: img.get_bytes_jpeg(
+						(transform.width ?? 0) >= 1024 || (transform.height ?? 0) >= 1024
+							? PHOTO_RESIZE_JPEG_QUALITY
+							: RESIZE_JPEG_QUALITY
+					),
+					contentType: 'image/jpeg',
+				}
 	} finally {
 		for (const image of owned) image.free()
 	}
@@ -780,10 +806,15 @@ app.get(
 		// still wins. Every path below uses the effective transform, so a
 		// thumbnail is small whether it comes from static assets, the canonical
 		// host, or the blob store.
-		// Loading screens are full-screen: never downscale, even if the
-		// client asks for a thumbnail width (that made them blurry).
+		// Loading screens are full-screen: never downscale below 2048px,
+		// even if the client asks for a thumbnail width (that made them
+		// blurry). But the published PNGs are 1.6-3.3 MB (measured live
+		// 2026-12-31) and ride every room join, so re-encode them as
+		// same-dimension JPEG (forceJpeg below): identical pixels at
+		// display size, a fraction of the bytes. Explicit ?width= is
+		// still ignored for these keys, exactly as before.
 		const effectiveTransform = key.startsWith('loading-screens/')
-			? null
+			? { width: 2048, height: undefined, cropSquare: false }
 			: (transform ??
 			(STORE_THUMBNAIL_KEY.test(key) || PROFILE_THUMBNAIL_KEY.test(key)
 				? { width: STORE_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
@@ -794,7 +825,8 @@ app.get(
 					: null))
 		const forceJpeg =
 			effectiveTransform !== null &&
-			(PHOTO_KEY.test(key) || key in BUNDLED_ROOM_IMAGES || /\.jpe?g$/i.test(key)) &&
+			(key.startsWith('loading-screens/') || PHOTO_KEY.test(key) ||
+				key in BUNDLED_ROOM_IMAGES || /\.jpe?g$/i.test(key)) &&
 			!STORE_THUMBNAIL_KEY.test(key)
 
 		// Room catalog thumbnails are immutable upstream assets. Keep the small
@@ -1041,7 +1073,7 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 		reqUrl.searchParams.get('cropSquare') ?? undefined
 	)
 	const eff = keyPath.startsWith('loading-screens/')
-		? null
+		? { width: 2048, height: undefined, cropSquare: false }
 		: (asked ??
 			(STORE_THUMBNAIL_KEY.test(keyPath) || PROFILE_THUMBNAIL_KEY.test(keyPath)
 				? { width: STORE_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
