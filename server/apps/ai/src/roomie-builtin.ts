@@ -19,21 +19,50 @@
 import { replyFromRipoBot } from './ripobot'
 
 /**
- * Workers AI chat with model fallback. The plain llama-3.1-8b-instruct id was delisted
- * from the free catalog, so the still-listed fp8 variant goes first.
+ * Workers AI chat with model fallback.
+ *
+ * Live 2026-12-31: Roomie answered every turn with `reply_failed` while STT
+ * still transcribed fine. Root cause: Cloudflare removed
+ * `@cf/meta/llama-3.1-8b-instruct-fp8`, `@cf/meta/llama-3.2-3b-instruct`
+ * (and earlier the plain 8b id) from Workers AI on 2026-11-20 — requests to
+ * removed ids fail with HTTP 410 / error 5028, so all three old fallbacks
+ * died instantly and the Hugging Face path alone could not carry chat.
+ * The ids below are the current catalog's cheap general-chat models
+ * (verified against the live Workers AI catalog 2026-12-31); keep several
+ * vendors in the list so the next single-model retirement cannot silence
+ * Roomie again. Cheapest first to protect the free daily neuron budget.
  */
-const CF_CHAT_MODELS = [
-	'@cf/meta/llama-3.1-8b-instruct-fp8',
-	'@cf/meta/llama-3.2-3b-instruct',
-	'@cf/meta/llama-3.1-8b-instruct',
+export const CF_CHAT_MODELS = [
+	'@cf/google/gemma-4-26b-a4b-it',
+	'@cf/meta/llama-4-scout-17b-16e-instruct',
+	'@cf/openai/gpt-oss-20b',
+	'@cf/meta/llama-3.3-70b-instruct-fp8-fast',
 ]
+
+/** Chat text from either Workers AI shape: `{response}` or OpenAI-style choices. */
+export function chatResponseText(d: unknown): string {
+	if (!d || typeof d !== 'object') return ''
+	const flat = (d as { response?: unknown }).response
+	if (typeof flat === 'string' && flat.trim()) return flat.trim()
+	const choices = (d as { choices?: Array<{ message?: { content?: unknown }; text?: unknown }> }).choices
+	const content = choices?.[0]?.message?.content ?? choices?.[0]?.text
+	return typeof content === 'string' ? content.trim() : ''
+}
+
 export async function runChatModel(ai: { run: (model: never, input: never) => Promise<unknown> }, input: unknown): Promise<unknown> {
+	// Cap output: Roomie replies are 1-3 sentences, and uncapped generation
+	// burns the free daily neuron budget several times faster.
+	const capped = input && typeof input === 'object' && !Array.isArray(input)
+		? { max_tokens: 256, ...(input as Record<string, unknown>) }
+		: input
 	let last: unknown = null
 	for (const model of CF_CHAT_MODELS) {
 		try {
-			const d = (await ai.run(model as never, input as never)) as { response?: string }
-			if (d && typeof d.response === 'string' && d.response.trim()) return d
+			const d = await ai.run(model as never, capped as never)
+			const text = chatResponseText(d)
+			if (text) return { response: text }
 			last = d
+			console.warn('roomie workers-ai model empty', model, JSON.stringify(d)?.slice(0, 200))
 		} catch (err) {
 			last = err
 			console.warn('roomie workers-ai model failed', model, String(err))
@@ -61,7 +90,8 @@ export type RoomieBuiltinEnv = {
 
 const VLMS = ['Qwen/Qwen2.5-VL-7B-Instruct', 'google/gemma-3-27b-it']
 /** Workers AI vision models, tried in order when Hugging Face cannot answer. */
-const CF_VLMS = ['@cf/meta/llama-3.2-11b-vision-instruct', '@cf/llava-hf/llava-1.5-7b-hf']
+// llava-1.5-7b-hf was removed from the catalog with the 2026-11-20 retirements.
+const CF_VLMS = ['@cf/meta/llama-3.2-11b-vision-instruct']
 const STT_URL = 'https://router.huggingface.co/hf-inference/models/openai/whisper-large-v3-turbo'
 /** Largest remote snapshot the vision fallback will download (bytes). */
 const MAX_REMOTE_IMAGE = 6 * 1024 * 1024
@@ -241,7 +271,6 @@ async function handleBuiltin(env: RoomieBuiltinEnv, path: string, req: Request):
 			for (const [model, input] of [
 				['@cf/openai/whisper-large-v3-turbo', { audio: b64(audio) }],
 				['@cf/openai/whisper', { audio: Array.from(audio) }],
-				['@cf/openai/whisper-tiny-en', { audio: Array.from(audio) }],
 				['@cf/deepgram/nova-3', { audio: { body: b64(audio), contentType: 'audio/wav' } }],
 			] as const) {
 				try {

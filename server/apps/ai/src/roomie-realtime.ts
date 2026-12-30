@@ -200,11 +200,13 @@ export class RoomieRealtime {
 					if (generation !== this.generation) return []
 					if (!reply?.trim()) return this.error('reply_failed', 'Roomie could not generate a reply right now.')
 					const text = reply.trim().slice(0, 500)
-					const pcm = await this.providers.synthesize(text)
+					const pcm = await this.providers.synthesize(text).catch(() => null)
 					if (generation !== this.generation) return []
-					if (!pcm?.length || pcm.length % 2 || pcm.length > MAX_OUTPUT_BYTES) {
-						return this.error('voice_failed', 'Roomie voice is unavailable right now.')
-					}
+					// Voice down must not swallow a good reply: deliver the turn
+					// text-only (transcript events, no audio deltas) instead of
+					// erroring the whole response as "Roomie unavailable".
+					const audio = pcm?.length && pcm.length % 2 === 0 && pcm.length <= MAX_OUTPUT_BYTES ? pcm : null
+					if (!audio) console.warn('roomie voice unavailable; replying text-only')
 					this.messages.push({ role: 'assistant', content: text })
 					this.messages = this.messages.slice(-MAX_HISTORY)
 					const outputItem = { id: itemId, object: 'realtime.item', type: 'message', role: 'assistant', status: 'completed',
@@ -215,10 +217,10 @@ export class RoomieRealtime {
 						{ type: 'response.content_part.added', event_id: eventId(), response_id: responseId, item_id: itemId, output_index: 0, content_index: 0, part: { type: 'audio', transcript: '' } },
 						{ type: 'response.output_audio_transcript.delta', event_id: eventId(), response_id: responseId, item_id: itemId, output_index: 0, content_index: 0, delta: text },
 					]
-					for (let offset = 0; offset < pcm.length; offset += AUDIO_CHUNK_BYTES) {
+					for (let offset = 0; audio && offset < audio.length; offset += AUDIO_CHUNK_BYTES) {
 						if (generation !== this.generation) return []
 						output.push({ type: 'response.output_audio.delta', event_id: eventId(), response_id: responseId,
-							item_id: itemId, output_index: 0, content_index: 0, delta: b64(pcm.subarray(offset, Math.min(offset + AUDIO_CHUNK_BYTES, pcm.length))) })
+							item_id: itemId, output_index: 0, content_index: 0, delta: b64(audio.subarray(offset, Math.min(offset + AUDIO_CHUNK_BYTES, audio.length))) })
 					}
 					output.push(
 						{ type: 'response.output_audio_transcript.done', event_id: eventId(), response_id: responseId, item_id: itemId, output_index: 0, content_index: 0, transcript: text },

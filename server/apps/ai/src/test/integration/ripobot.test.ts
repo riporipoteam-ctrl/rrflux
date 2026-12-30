@@ -19,11 +19,16 @@ describe('RipoBot text provider', () => {
 		expect(JSON.parse(options.body as string).model).toBe('echoxr/ripobot-model')
 	})
 
-	it('returns no reply on provider errors; callers do not switch to another model', async () => {
+	it('falls back to other Hugging Face models when the configured one errors, then gives up', async () => {
 		const badResponse = vi.fn(async () => new Response('', { status: 503 }))
 		const networkError = vi.fn(async () => { throw new Error('offline') })
 		expect(await replyFromRipoBot('token', [], badResponse as unknown as typeof fetch)).toBeNull()
+		expect(badResponse.mock.calls.length).toBeGreaterThan(1)
 		expect(await replyFromRipoBot('token', [], networkError as unknown as typeof fetch)).toBeNull()
+		const flaky = vi.fn()
+			.mockResolvedValueOnce(new Response('', { status: 410 }))
+			.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: 'fallback hi' } }] }))
+		expect(await replyFromRipoBot('token', [], flaky as unknown as typeof fetch)).toBe('fallback hi')
 	})
 
 	it('does not call any model when the Hugging Face credential is empty', async () => {

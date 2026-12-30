@@ -26,13 +26,20 @@ describe('experimental Roomie realtime bridge', () => {
 		])
 		expect(events.find(event => event.type === 'response.output_audio.delta')?.delta).toBe(btoa('\x07\x00'))
 	})
-	it('rejects malformed data and does not send fabricated audio when a provider fails', async () => {
+	it('rejects malformed data and replies text-only (no fabricated audio) when voice fails', async () => {
 		const session = new RoomieRealtime({ transcribe: async () => 'hi', reply: async () => 'hi', synthesize: async () => null })
 		expect(await session.handle({ type: 'input_audio_buffer.append', audio: '%%%' })).toMatchObject([{ type: 'error' }])
 		expect(await session.handle({ type: 'input_audio_buffer.commit' })).toMatchObject([{ type: 'error' }])
 		await session.handle({ type: 'input_audio_buffer.append', audio: btoa('\x01\x00') })
 		await session.handle({ type: 'input_audio_buffer.commit' })
-		expect(await session.handle({ type: 'response.create' })).toMatchObject([{ type: 'error', error: { code: 'voice_failed' } }])
+		const events = await session.handle({ type: 'response.create' })
+		expect(events.map(event => event.type)).toEqual([
+			'response.created', 'response.output_item.added', 'response.content_part.added',
+			'response.output_audio_transcript.delta',
+			'response.output_audio_transcript.done', 'response.output_audio.done',
+			'response.content_part.done', 'response.output_item.done', 'response.done',
+		])
+		expect(events.find(event => event.type === 'response.output_audio_transcript.delta')?.delta).toBe('hi')
 	})
 	it('does not emit a reply after cancellation during inference', async () => {
 		let finish!: (value: string) => void
