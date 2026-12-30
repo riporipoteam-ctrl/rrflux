@@ -197,6 +197,54 @@ async function createBanProposalsTable(db: D1Database) {
 		status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, reviewed_at TEXT)`).run()
 }
 
+
+// ---- Gift-everyone batches (tokens / Flux Rec+ for every account) --------
+// One row per real (non-dry-run) batch, keyed by the caller's idempotency
+// key. The audit INSERT and the grant statements run in ONE D1 batch, so a
+// retried request (double tap, network retry, CMO fallback replay) hits the
+// primary key, the whole batch rolls back, and the stored result is returned
+// instead of granting twice. Dry runs never write a row.
+let giftBatchesEnsured: Promise<void> | null = null
+function ensureGiftBatches(db: D1Database): Promise<void> {
+	if (!giftBatchesEnsured) {
+		giftBatchesEnsured = db
+			.prepare(
+				`CREATE TABLE IF NOT EXISTS admin_gift_batches (
+					idempotency_key TEXT PRIMARY KEY,
+					kind TEXT NOT NULL,
+					amount INTEGER,
+					duration_days INTEGER,
+					accounts INTEGER NOT NULL,
+					actor TEXT NOT NULL,
+					created_at TEXT NOT NULL,
+					result_json TEXT NOT NULL
+				)`
+			)
+			.run()
+			.then(() => undefined)
+			.catch((e) => {
+				giftBatchesEnsured = null
+				throw e
+			})
+	}
+	return giftBatchesEnsured
+}
+
+interface GiftBatchRow {
+	idempotency_key: string
+	kind: string
+	amount: number | null
+	duration_days: number | null
+	accounts: number
+	actor: string
+	created_at: string
+	result_json: string
+}
+
+const GIFT_CONFIRM_PHRASE = 'GIFT EVERYONE'
+const MAX_PLUS_MONTHS = 120
+const MAX_PLUS_DAYS = 3650
+
 /** Accounts allowed to use the admin tools from inside the game. */
 const OWNER_USERNAMES = new Set(['ripo6000', 'fluxrec'])
 
@@ -1339,6 +1387,231 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			})
 		}
 	)
+
+
+	// ---- Gift everyone (tokens or Flux Rec+ for every account) -------------
+	// The safe bulk path behind the Flux social admin "Gift everyone" panel.
+	// Owner/admin gated exactly like every other admin route (admin key, owner
+	// game token, or owner website session). A real run requires the typed
+	// confirm phrase AND a caller idempotency key; dry_run only counts.
+	// Plus extends from a still-active expiry (never shortens anyone) and
+	// keeps an active member's original plusSince.
+	.post(
+		'/api/admin/v1/gift/everyone',
+		describeRoute({
+			tags: ['Admin'],
+			summary: 'Gift tokens or Flux Rec+ to every account',
+			description: [
+				'Bulk gift to EVERY account: `kind:"tokens"` with `amount`, or `kind:"plus"`',
+				'with `duration_months` (30 days each, 0 = never expires) or `duration_days`.',
+				'`dry_run:true` returns the account count and totals without writing anything.',
+				'A real run requires `confirm:"GIFT EVERYONE"` and an `idempotency_key`; replaying',
+				'the same key returns the stored batch result and grants nothing twice. Every real',
+				'batch is recorded in the admin_gift_batches audit table. Admin/owner only.',
+			].join(' '),
+			requestBody: jsonBody(
+				z
+					.object({
+						kind: z.enum(['tokens', 'plus']).describe('What to gift everyone'),
+						amount: z.number().int().positive().max(MAX_TOKEN_GRANT).optional().describe('Tokens per account (kind=tokens)'),
+						duration_months: z.number().int().min(0).max(MAX_PLUS_MONTHS).optional().describe('Months of Plus per account, 0 = never expires (kind=plus)'),
+						duration_days: z.number().int().positive().max(MAX_PLUS_DAYS).optional().describe('Days of Plus per account instead of months (kind=plus)'),
+						dry_run: z.boolean().optional().describe('Count only, write nothing'),
+						confirm: z.string().optional().describe('Must be "GIFT EVERYONE" for a real run'),
+						idempotency_key: z.string().optional().describe('Unique key per batch; required for a real run, replay-safe'),
+					})
+					.describe('The bulk gift to preview or apply'),
+				'Gift kind, size, and safety gates'
+			),
+			responses: {
+				200: json(
+					z.object({
+						success: z.literal(true),
+						dryRun: z.boolean(),
+						duplicate: z.boolean(),
+						kind: z.enum(['tokens', 'plus']),
+						accounts: z.number(),
+						amount: z.number().nullable(),
+						durationDays: z.number().nullable(),
+						totalTokens: z.number().nullable(),
+						alreadyPlus: z.number().nullable(),
+						idempotencyKey: z.string().nullable(),
+						actor: z.string(),
+						createdAt: z.string(),
+						note: z.string(),
+					}),
+					'The previewed or applied batch'
+				),
+				400: json(AdminError, 'Bad kind, size, confirm phrase, or idempotency key'),
+				401: json(AdminError, 'Missing or wrong admin key'),
+			},
+		}),
+		async (c) => {
+			const denied = await requireAdminKey(c)
+			if (denied) return denied
+			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+			const kind = body.kind
+			const dryRun = body.dry_run === true
+			if (kind !== 'tokens' && kind !== 'plus') {
+				return c.json({ success: false as const, error: 'kind must be "tokens" or "plus"' }, 400)
+			}
+			let amount: number | null = null
+			let durationDays: number | null = null
+			if (kind === 'tokens') {
+				if (typeof body.amount !== 'number' || !Number.isInteger(body.amount) || body.amount <= 0 || body.amount > MAX_TOKEN_GRANT) {
+					return c.json({ success: false as const, error: `amount must be a positive integer up to ${MAX_TOKEN_GRANT}` }, 400)
+				}
+				amount = body.amount
+			} else {
+				const hasMonths = body.duration_months !== undefined
+				const hasDays = body.duration_days !== undefined
+				if (hasMonths === hasDays) {
+					return c.json({ success: false as const, error: 'give exactly one of duration_months or duration_days' }, 400)
+				}
+				if (hasMonths) {
+					if (typeof body.duration_months !== 'number' || !Number.isInteger(body.duration_months) || body.duration_months < 0 || body.duration_months > MAX_PLUS_MONTHS) {
+						return c.json({ success: false as const, error: `duration_months must be an integer 0-${MAX_PLUS_MONTHS} (0 = never expires)` }, 400)
+					}
+					durationDays = body.duration_months * 30
+				} else {
+					if (typeof body.duration_days !== 'number' || !Number.isInteger(body.duration_days) || body.duration_days <= 0 || body.duration_days > MAX_PLUS_DAYS) {
+						return c.json({ success: false as const, error: `duration_days must be an integer 1-${MAX_PLUS_DAYS}` }, 400)
+					}
+					durationDays = body.duration_days
+				}
+			}
+			const idempotencyKey = typeof body.idempotency_key === 'string' ? body.idempotency_key.trim() : ''
+			if (!dryRun) {
+				if (body.confirm !== GIFT_CONFIRM_PHRASE) {
+					return c.json({ success: false as const, error: `confirm must be "${GIFT_CONFIRM_PHRASE}" for a real gift run` }, 400)
+				}
+				if (!/^[A-Za-z0-9_-]{8,128}$/.test(idempotencyKey)) {
+					return c.json({ success: false as const, error: 'idempotency_key is required (8-128 chars: letters, digits, - or _)' }, 400)
+				}
+			}
+			const now = new Date()
+			const nowIso = now.toISOString()
+			const counts = await c.env.DB.prepare(
+				`SELECT COUNT(*) AS n,
+					SUM(CASE WHEN json_extract(data, '$.hasPlus') = 1 AND json_extract(data, '$.plusUntil') > ?1 THEN 1 ELSE 0 END) AS plus_active
+				 FROM account`
+			)
+				.bind(nowIso)
+				.first<{ n: number; plus_active: number | null }>()
+			const accounts = counts?.n ?? 0
+			const alreadyPlus = kind === 'plus' ? (counts?.plus_active ?? 0) : null
+			const caller = await callerAccount(c).catch(() => null)
+			const actor = caller?.username ?? 'admin-key'
+			const result = {
+				success: true as const,
+				dryRun,
+				duplicate: false,
+				kind,
+				accounts,
+				amount,
+				durationDays,
+				totalTokens: kind === 'tokens' && amount !== null ? amount * accounts : null,
+				alreadyPlus,
+				idempotencyKey: dryRun ? null : idempotencyKey,
+				actor,
+				createdAt: nowIso,
+				note:
+					kind === 'plus'
+						? 'Plus takes effect on each player’s next login; active members are extended, never shortened.'
+						: 'Tokens land in the same balance the storefront and client read.',
+			}
+			if (dryRun) return c.json(result)
+
+			await ensureGiftBatches(c.env.DB)
+			const existing = await c.env.DB.prepare(
+				'SELECT * FROM admin_gift_batches WHERE idempotency_key = ?1'
+			)
+				.bind(idempotencyKey)
+				.first<GiftBatchRow>()
+				.catch(() => null)
+			if (existing) {
+				return c.json({ ...JSON.parse(existing.result_json), dryRun: false, duplicate: true })
+			}
+			const statements: D1PreparedStatement[] = [
+				c.env.DB.prepare(
+					'INSERT INTO admin_gift_batches (idempotency_key, kind, amount, duration_days, accounts, actor, created_at, result_json) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)'
+				).bind(idempotencyKey, kind, amount, durationDays, accounts, actor, nowIso, JSON.stringify(result)),
+			]
+			if (kind === 'tokens' && amount !== null) {
+				const startingTokens = intVar(c.env.STARTING_TOKENS, DEFAULT_STARTING_TOKENS)
+				statements.push(
+					c.env.DB.prepare(
+						'INSERT OR IGNORE INTO balance (account_id, currency_type, amount) SELECT account_id, ?1, ?2 FROM account'
+					).bind(CurrencyType.RecCenterTokens, startingTokens),
+					// Scoped to live accounts: an orphan balance row must not be credited.
+					c.env.DB.prepare(
+						'UPDATE balance SET amount = amount + ?1 WHERE currency_type = ?2 AND account_id IN (SELECT account_id FROM account)'
+					).bind(amount, CurrencyType.RecCenterTokens)
+				)
+			} else if (durationDays !== null) {
+				if (durationDays === 0) {
+					statements.push(
+						c.env.DB.prepare(
+							`UPDATE account SET data = json_set(data, '$.hasPlus', json('true'),
+								'$.plusSince', COALESCE(CASE WHEN json_extract(data, '$.hasPlus') = 1 AND json_extract(data, '$.plusUntil') > ?1 THEN json_extract(data, '$.plusSince') END, ?1),
+								'$.plusUntil', ?2)`
+						).bind(nowIso, NEVER_EXPIRES_ISO)
+					)
+				} else {
+					statements.push(
+						c.env.DB.prepare(
+							`UPDATE account SET data = json_set(data, '$.hasPlus', json('true'),
+								'$.plusSince', COALESCE(CASE WHEN json_extract(data, '$.hasPlus') = 1 AND json_extract(data, '$.plusUntil') > ?1 THEN json_extract(data, '$.plusSince') END, ?1),
+								'$.plusUntil', CASE
+									WHEN json_extract(data, '$.hasPlus') = 1 AND json_extract(data, '$.plusUntil') >= '9999-01-01' THEN json_extract(data, '$.plusUntil')
+									ELSE strftime('%Y-%m-%dT%H:%M:%fZ',
+										CASE WHEN json_extract(data, '$.hasPlus') = 1 AND json_extract(data, '$.plusUntil') > ?1 THEN json_extract(data, '$.plusUntil') ELSE ?1 END,
+										'+' || ?2 || ' days')
+								END)`
+						).bind(nowIso, durationDays)
+					)
+				}
+			}
+			try {
+				await c.env.DB.batch(statements)
+			} catch (e) {
+				// Lost a race with the same idempotency key: the batch rolled back
+				// (no double grant), so answer with the winner's stored result.
+				const winner = await c.env.DB.prepare(
+					'SELECT * FROM admin_gift_batches WHERE idempotency_key = ?1'
+				)
+					.bind(idempotencyKey)
+					.first<GiftBatchRow>()
+					.catch(() => null)
+				if (winner) {
+					return c.json({ ...JSON.parse(winner.result_json), dryRun: false, duplicate: true })
+				}
+				throw e
+			}
+			logger.info('admin gift everyone applied', { kind, amount, durationDays, accounts, actor, idempotencyKey })
+			return c.json(result)
+		}
+	)
+	.get('/api/admin/v1/gift/everyone/history', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		await ensureGiftBatches(c.env.DB)
+		const rows = await c.env.DB.prepare(
+			'SELECT idempotency_key, kind, amount, duration_days, accounts, actor, created_at FROM admin_gift_batches ORDER BY created_at DESC LIMIT 20'
+		).all<Omit<GiftBatchRow, 'result_json'>>()
+		return c.json({
+			success: true as const,
+			batches: (rows.results ?? []).map((r) => ({
+				idempotencyKey: r.idempotency_key,
+				kind: r.kind,
+				amount: r.amount,
+				durationDays: r.duration_days,
+				accounts: r.accounts,
+				actor: r.actor,
+				createdAt: r.created_at,
+			})),
+		})
+	})
 
 	// ---- Online players ---------------------------------------------------------
 	// Live presence: one row per account, expiring on a TTL. Lobby (null-instance)

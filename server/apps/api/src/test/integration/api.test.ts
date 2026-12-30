@@ -10340,3 +10340,134 @@ describe('admin verification badge', () => {
 		expect(await removed.json()).toMatchObject({ success: true, isVerified: false })
 	})
 })
+
+describe('admin gift everyone', () => {
+	test('dry-run counts without writing, real runs are confirm+key gated and idempotent, Plus extends', async () => {
+		env.ADMIN_API_KEY = 'test-admin-key'
+		await env.DB.prepare(
+			`CREATE TABLE IF NOT EXISTS balance (
+				account_id INTEGER NOT NULL,
+				currency_type INTEGER NOT NULL,
+				amount INTEGER NOT NULL DEFAULT 0,
+				PRIMARY KEY (account_id, currency_type)
+			)`
+		).run()
+		const seed = (data: Record<string, unknown>) =>
+			env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
+				.bind(JSON.stringify(data))
+				.run()
+		await seed({ accountId: 920401, username: 'GiftTargetA', profileImage: 'DefaultProfileImage.jpg' })
+		await seed({
+			accountId: 920402,
+			username: 'GiftTargetB',
+			profileImage: 'DefaultProfileImage.jpg',
+			hasPlus: true,
+			plusSince: '2026-01-01T00:00:00.000Z',
+			plusUntil: '2027-06-01T00:00:00.000Z',
+		})
+		await env.DB.prepare(
+			'INSERT OR REPLACE INTO balance (account_id, currency_type, amount) VALUES (920401, 2, 100)'
+		).run()
+		await env.DB.prepare('DELETE FROM balance WHERE account_id = 920402 AND currency_type = 2').run()
+
+		const gift = (body: Record<string, unknown>, key?: string) =>
+			exports.default.fetch(`${ORIGIN}/api/admin/v1/gift/everyone`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					...(key ? { 'X-Admin-Key': key } : {}),
+				},
+				body: JSON.stringify(body),
+			})
+		const balanceOf = async (id: number) =>
+			(
+				await env.DB.prepare(
+					'SELECT amount FROM balance WHERE account_id = ?1 AND currency_type = 2'
+				)
+					.bind(id)
+					.first<{ amount: number }>()
+			)?.amount ?? null
+
+		// Unauthenticated and malformed requests never write.
+		expect((await gift({ kind: 'tokens', amount: 500, dry_run: true })).status).toBe(401)
+		expect((await gift({ kind: 'nope' }, 'test-admin-key')).status).toBe(400)
+		expect((await gift({ kind: 'tokens', amount: 0, dry_run: true }, 'test-admin-key')).status).toBe(400)
+		expect(
+			(await gift({ kind: 'plus', duration_months: 1, duration_days: 30, dry_run: true }, 'test-admin-key')).status
+		).toBe(400)
+
+		// Dry run: counts + totals, balances untouched, no audit row needed.
+		const dry = await gift({ kind: 'tokens', amount: 500, dry_run: true }, 'test-admin-key')
+		expect(dry.status).toBe(200)
+		const dryBody = (await dry.json()) as { dryRun: boolean; accounts: number; totalTokens: number }
+		expect(dryBody.dryRun).toBe(true)
+		expect(dryBody.accounts).toBeGreaterThanOrEqual(3)
+		expect(dryBody.totalTokens).toBe(500 * dryBody.accounts)
+		expect(await balanceOf(920401)).toBe(100)
+		expect(await balanceOf(920402)).toBeNull()
+
+		// Real run gates: typed confirm and an idempotency key are both required.
+		expect(
+			(await gift({ kind: 'tokens', amount: 500, idempotency_key: 'gift-test-tokens-1' }, 'test-admin-key')).status
+		).toBe(400)
+		expect(
+			(await gift({ kind: 'tokens', amount: 500, confirm: 'GIFT EVERYONE' }, 'test-admin-key')).status
+		).toBe(400)
+		expect(await balanceOf(920401)).toBe(100)
+
+		const applied = await gift(
+			{ kind: 'tokens', amount: 500, confirm: 'GIFT EVERYONE', idempotency_key: 'gift-test-tokens-1' },
+			'test-admin-key'
+		)
+		expect(applied.status).toBe(200)
+		expect(await applied.json()).toMatchObject({ success: true, dryRun: false, duplicate: false, kind: 'tokens', amount: 500 })
+		// Existing balance credited; fresh account keeps its signup grant plus the gift.
+		expect(await balanceOf(920401)).toBe(600)
+		expect((await balanceOf(920402)) ?? 0).toBeGreaterThan(500)
+
+		// Replay with the same key: stored result, no second grant.
+		const replay = await gift(
+			{ kind: 'tokens', amount: 500, confirm: 'GIFT EVERYONE', idempotency_key: 'gift-test-tokens-1' },
+			'test-admin-key'
+		)
+		expect(await replay.json()).toMatchObject({ success: true, duplicate: true })
+		expect(await balanceOf(920401)).toBe(600)
+
+		// Plus: new members start now, active members extend from their expiry.
+		const plusDry = await gift({ kind: 'plus', duration_days: 30, dry_run: true }, 'test-admin-key')
+		expect(((await plusDry.json()) as { alreadyPlus: number }).alreadyPlus).toBeGreaterThanOrEqual(1)
+		const plus = await gift(
+			{ kind: 'plus', duration_days: 30, confirm: 'GIFT EVERYONE', idempotency_key: 'gift-test-plus-1' },
+			'test-admin-key'
+		)
+		expect(plus.status).toBe(200)
+		const rowOf = async (id: number) =>
+			env.DB.prepare(
+				`SELECT json_extract(data, '$.hasPlus') AS hasPlus,
+					json_extract(data, '$.plusSince') AS plusSince,
+					json_extract(data, '$.plusUntil') AS plusUntil
+				 FROM account WHERE account_id = ?1`
+			)
+				.bind(id)
+				.first<{ hasPlus: number; plusSince: string; plusUntil: string }>()
+		const a = await rowOf(920401)
+		expect(a?.hasPlus).toBe(1)
+		const aDays = (Date.parse(a!.plusUntil) - Date.now()) / 86_400_000
+		expect(aDays).toBeGreaterThan(29)
+		expect(aDays).toBeLessThan(31)
+		const b = await rowOf(920402)
+		expect(b?.plusSince).toBe('2026-01-01T00:00:00.000Z')
+		expect(b?.plusUntil).toBe('2027-07-01T00:00:00.000Z')
+
+		// Audit history lists both batches and stays admin-gated.
+		expect((await exports.default.fetch(`${ORIGIN}/api/admin/v1/gift/everyone/history`)).status).toBe(401)
+		const history = await exports.default.fetch(`${ORIGIN}/api/admin/v1/gift/everyone/history`, {
+			headers: { 'X-Admin-Key': 'test-admin-key' },
+		})
+		expect(history.status).toBe(200)
+		const { batches } = (await history.json()) as { batches: Array<{ idempotencyKey: string; kind: string }> }
+		expect(batches.map((x) => x.idempotencyKey)).toEqual(
+			expect.arrayContaining(['gift-test-tokens-1', 'gift-test-plus-1'])
+		)
+	})
+})
