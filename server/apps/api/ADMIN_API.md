@@ -73,6 +73,22 @@ signup grant — the everyone-grant never swallows it.
 Response (single): `{ "success": true, "grantedTo": "<username>", "accountId", "amount", "newBalance" }`
 Response (everyone): `{ "success": true, "grantedTo": "everyone", "accounts": <n>, "amount" }`
 
+### Gift everyone (tokens or Flux Rec+)
+`POST /api/admin/v1/gift/everyone`
+```json
+{ "kind": "tokens", "amount": 1000, "dry_run": true }
+{ "kind": "plus", "duration_months": 1, "confirm": "GIFT EVERYONE", "idempotency_key": "launch-gift-2026-12-30" }
+```
+Bulk gift to **every** account, behind the Flux social admin panel.
+`kind:"tokens"` takes `amount` per account; `kind:"plus"` takes exactly one of
+`duration_months` (30 days each, `0` = never expires) or `duration_days`.
+Active Plus members are **extended** from their current expiry, never shortened.
+`dry_run:true` only counts (accounts, total tokens, already-Plus) and writes
+nothing. A real run requires `confirm:"GIFT EVERYONE"` and a unique
+`idempotency_key` — replaying the same key returns the stored result with
+`duplicate:true` and grants nothing twice. Each real batch is audited in
+`admin_gift_batches`; `GET /api/admin/v1/gift/everyone/history` lists the last 20.
+
 ### Online players
 `GET /api/admin/v1/players/online`
 Response: `{ "success": true, "count": 3, "players": [
