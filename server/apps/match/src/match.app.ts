@@ -1051,7 +1051,10 @@ function batchPlayerRouteSpec(source: 'query' | 'body'): DescribeRouteOptions {
 			'Returns each requested player’s presence. `id` is repeated once per player',
 			'(`?id=2&id=155&id=153`, or the same fields in a form-urlencoded body) — one value',
 			'each, not comma-separated. With no ids, serves a single default (online) player.',
+			'Authenticated: presence (online state, platform, build) is not public, so an',
+			'unauthenticated lookup is a 401 rather than an enumerable presence oracle.',
 		].join(' '),
+		security: AUTHED,
 		...(source === 'query'
 			? {
 					parameters: [
@@ -1065,7 +1068,10 @@ function batchPlayerRouteSpec(source: 'query' | 'body'): DescribeRouteOptions {
 					],
 				}
 			: { requestBody: form(BatchPlayerIdsRequest, 'Repeated `id` fields') }),
-		responses: { 200: json(PlayerDto.array(), 'One entry per requested player') },
+		responses: {
+			200: json(PlayerDto.array(), 'One entry per requested player'),
+			401: UNAUTHORIZED_RESPONSE,
+		},
 	}
 }
 
@@ -1076,6 +1082,13 @@ function batchPlayerRouteSpec(source: 'query' | 'body'): DescribeRouteOptions {
  * an entry or waste a bound parameter.
  */
 async function batchPlayers(c: Context<App>) {
+	// Presence is per-player state, not public data: without this gate anyone
+	// could enumerate who is online (and on what platform/build) for every
+	// account id, no token needed (confirmed live 2026-12-30). The client
+	// only asks about its friends list after login, with its bearer token —
+	// the same token /player/heartbeat already requires.
+	const callerId = await authedId(c)
+	if (callerId === null) return unauthorized(c)
 	// `readRequestFields` serves the v2 client's JSON too, where an id is a real number
 	// rather than a form field's string — coerce rather than filtering those away.
 	const body = c.req.method === 'POST' ? await readRequestFields(c) : {}

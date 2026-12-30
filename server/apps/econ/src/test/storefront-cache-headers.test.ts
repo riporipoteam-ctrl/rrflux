@@ -92,6 +92,33 @@ describe('storefront cache headers', () => {
 		}
 	})
 
+	test('sf3 carries a strong ETag and answers If-None-Match with 304, no body', async () => {
+		// 4.4MB / 4006 items: a revalidation must not re-download the catalog.
+		const first = await exports.default.fetch(`${ORIGIN}/api/storefronts/v3/3`)
+		expect(first.status).toBe(200)
+		const etag = first.headers.get('ETag')
+		expect(etag).toMatch(/^"[0-9a-f]{64}"$/)
+		await first.arrayBuffer()
+
+		const conditional = await exports.default.fetch(`${ORIGIN}/api/storefronts/v3/3`, {
+			headers: { 'If-None-Match': etag as string },
+		})
+		expect(conditional.status).toBe(304)
+		expect(conditional.headers.get('ETag')).toBe(etag)
+		expect(await conditional.text()).toBe('')
+
+		// Weak form matches too; a different tag gets the full catalog.
+		const weak = await exports.default.fetch(`${ORIGIN}/api/storefronts/v3/3`, {
+			headers: { 'If-None-Match': `W/${etag}` },
+		})
+		expect(weak.status).toBe(304)
+		const stale = await exports.default.fetch(`${ORIGIN}/api/storefronts/v3/3?take=1`, {
+			headers: { 'If-None-Match': '"0000"' },
+		})
+		expect(stale.status).toBe(200)
+		await stale.arrayBuffer()
+	})
+
 	test('balance stays private no-store', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/storefronts/v4/balance/2`, {
 			headers: await bearer('42'),

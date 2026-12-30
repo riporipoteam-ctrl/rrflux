@@ -5,6 +5,8 @@ import announcements from '../../static/announcements.json'
 import charadesAprilWords from '../../static/charades-april.json'
 import charadesWords from '../../static/charades.json'
 import communityBoard from '../../static/community-board.json'
+import { logger } from '@repo/hono-helpers'
+
 import { authedId, unauthorized } from '../http'
 import {
 	AUTHED,
@@ -330,8 +332,14 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 						AnnouncementId: clientAnnouncementId(Number(row.AnnouncementId)),
 					}))
 				return c.json([...dynamic, ...announcements])
-			} catch {
-				// If the table doesn't exist yet, just serve static.
+			} catch (error) {
+				// Serve static so the home screen never breaks, but LOG it:
+				// swallowing this silently made a broken dynamic merge
+				// indistinguishable from "no custom announcements exist"
+				// (2026-12-30 audit: only the 3 static items ever served).
+				logger.error('announcement dynamic merge failed; serving static announcements', {
+					error: error instanceof Error ? error.message : String(error),
+				})
 				return c.json(announcements)
 			}
 		}

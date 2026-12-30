@@ -337,7 +337,9 @@ describe('public endpoints', () => {
 	})
 
 	test('GET /player?id=N synthesizes a player payload for that id', async () => {
-		const res = await exports.default.fetch(`${ORIGIN}/player?id=99`)
+		const res = await exports.default.fetch(`${ORIGIN}/player?id=99`, {
+			headers: await bearer('99'),
+		})
 		expect(res.status).toBe(200)
 		// The full presence shape the client deserializes — including the connection
 		// fields, which only ever carry values in a matchmaking response.
@@ -512,7 +514,9 @@ describe('public endpoints', () => {
 	})
 
 	test('GET /player?id=&id= returns one payload per id, in order', async () => {
-		const res = await exports.default.fetch(`${ORIGIN}/player?id=1070&id=1380`)
+		const res = await exports.default.fetch(`${ORIGIN}/player?id=1070&id=1380`, {
+			headers: await bearer('1070'),
+		})
 		const players = (await res.json()) as Array<{ playerId: number; isOnline: boolean }>
 		expect(players.map((p) => p.playerId)).toEqual([1070, 1380])
 		// Neither has presence → both offline.
@@ -524,7 +528,7 @@ describe('public endpoints', () => {
 		// form-urlencoded body, not the query string. GET-only left it a 404.
 		const res = await exports.default.fetch(`${ORIGIN}/player`, {
 			method: 'POST',
-			headers: { 'content-type': 'application/x-www-form-urlencoded' },
+			headers: { ...(await bearer('1070')), 'content-type': 'application/x-www-form-urlencoded' },
 			body: 'id=1070&id=1380&id=1070',
 		})
 		expect(res.status).toBe(200)
@@ -539,7 +543,7 @@ describe('public endpoints', () => {
 		const ids = Array.from({ length: 250 }, (_, i) => 4000 + i)
 		const res = await exports.default.fetch(`${ORIGIN}/player`, {
 			method: 'POST',
-			headers: { 'content-type': 'application/x-www-form-urlencoded' },
+			headers: { ...(await bearer('4000')), 'content-type': 'application/x-www-form-urlencoded' },
 			body: ids.map((id) => `id=${id}`).join('&'),
 		})
 		expect(res.status).toBe(200)
@@ -548,7 +552,10 @@ describe('public endpoints', () => {
 	})
 
 	test('POST /player without an id returns the default payload', async () => {
-		const res = await exports.default.fetch(`${ORIGIN}/player`, { method: 'POST' })
+		const res = await exports.default.fetch(`${ORIGIN}/player`, {
+			method: 'POST',
+			headers: await bearer('1'),
+		})
 		expect(res.status).toBe(200)
 		const players = (await res.json()) as Array<{ playerId: number; isOnline: boolean }>
 		expect(players[0]).toMatchObject({
@@ -559,7 +566,9 @@ describe('public endpoints', () => {
 	})
 
 	test('GET /player without an id returns the default payload', async () => {
-		const res = await exports.default.fetch(`${ORIGIN}/player`)
+		const res = await exports.default.fetch(`${ORIGIN}/player`, {
+			headers: await bearer('1'),
+		})
 		expect(res.status).toBe(200)
 		const players = (await res.json()) as Array<{ playerId: number; isOnline: boolean }>
 		expect(players[0]).toMatchObject({
@@ -567,6 +576,26 @@ describe('public endpoints', () => {
 			isOnline: true,
 			appVersion: CURRENT_GAME_VERSION,
 		})
+	})
+
+	test('GET and POST /player 401 without a token (presence is not public)', async () => {
+		// Unauthenticated, this was an enumerable presence oracle: online
+		// state/platform/build for any account id, no token needed.
+		expect((await exports.default.fetch(`${ORIGIN}/player?id=1`)).status).toBe(401)
+		expect(
+			(
+				await exports.default.fetch(`${ORIGIN}/player`, {
+					method: 'POST',
+					headers: { 'content-type': 'application/x-www-form-urlencoded' },
+					body: 'id=1',
+				})
+			).status
+		).toBe(401)
+		// The same lookup with a token still answers.
+		const res = await exports.default.fetch(`${ORIGIN}/player?id=1`, {
+			headers: await bearer('1'),
+		})
+		expect(res.status).toBe(200)
 	})
 
 	// The "avoid juniors" preference lives in the playersettings KV map, not in presence.
@@ -1985,7 +2014,9 @@ describe('auth-gated endpoints', () => {
 		})
 		// The seeded row is live, so everyone else (and the online count) sees them.
 		const [player] = (await (
-			await exports.default.fetch(`${ORIGIN}/player?id=7`)
+			await exports.default.fetch(`${ORIGIN}/player?id=7`, {
+				headers: await bearer('7'),
+			})
 		).json()) as Array<{ isOnline: boolean; roomInstance: unknown }>
 		expect(player.isOnline).toBe(true)
 		expect(player.roomInstance).toBeNull()
@@ -2067,7 +2098,9 @@ describe('auth-gated endpoints', () => {
 
 		// And it is what everyone else sees of them, since it was written to the row.
 		const [player] = (await (
-			await exports.default.fetch(`${ORIGIN}/player?id=9710`)
+			await exports.default.fetch(`${ORIGIN}/player?id=9710`, {
+				headers: await bearer('9710'),
+			})
 		).json()) as Array<{ appVersion: string }>
 		expect(player.appVersion).toBe('20250718.01')
 	})
@@ -2090,7 +2123,9 @@ describe('auth-gated endpoints', () => {
 		expect(hb.appVersion).toBe('20250718.01')
 
 		const [player] = (await (
-			await exports.default.fetch(`${ORIGIN}/player?id=9711`)
+			await exports.default.fetch(`${ORIGIN}/player?id=9711`, {
+				headers: await bearer('9711'),
+			})
 		).json()) as Array<{ appVersion: string }>
 		expect(player.appVersion).toBe('20250718.01')
 	})
@@ -2556,7 +2591,9 @@ describe('auth-gated endpoints', () => {
 			method: 'POST',
 			headers: await bearer('55'),
 		})
-		const res = await exports.default.fetch(`${ORIGIN}/player?id=55`)
+		const res = await exports.default.fetch(`${ORIGIN}/player?id=55`, {
+			headers: await bearer('55'),
+		})
 		expect(res.status).toBe(200)
 		const players = (await res.json()) as Array<{ playerId: number; isOnline: boolean }>
 		expect(players[0]).toMatchObject({ playerId: 55, isOnline: true })

@@ -61,6 +61,12 @@ describe('public edge cache middleware', () => {
 			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
 			return c.json({ calls })
 		})
+		app.get('/etag-feed', (c) => {
+			calls++
+			c.header('Cache-Control', 'public, max-age=120, stale-while-revalidate=600')
+			c.header('ETag', '"catalog-v1"')
+			return c.json({ calls })
+		})
 		app.get('/mine', (c) => {
 			calls++
 			c.header('Cache-Control', 'private, no-store, max-age=0')
@@ -123,6 +129,27 @@ describe('public edge cache middleware', () => {
 		expect(await a.json()).toEqual({ calls: 1 })
 		expect(await b.json()).toEqual({ calls: 1 })
 		expect(calls()).toBe(1)
+	})
+
+	it('answers If-None-Match on a hit with 304 instead of the full body', async () => {
+		const { request, calls } = harness()
+		const first = await request('/etag-feed?case=conditional')
+		expect(first.headers.get('etag')).toBe('"catalog-v1"')
+		await first.json()
+		// Revalidation against the stored entry: 304, no body, handler not re-run.
+		const conditional = await request('/etag-feed?case=conditional', {
+			headers: { 'If-None-Match': '"catalog-v1"' },
+		})
+		expect(conditional.status).toBe(304)
+		expect(conditional.headers.get('etag')).toBe('"catalog-v1"')
+		expect(await conditional.text()).toBe('')
+		expect(calls()).toBe(1)
+		// A non-matching tag still gets the stored body.
+		const stale = await request('/etag-feed?case=conditional', {
+			headers: { 'If-None-Match': '"catalog-v0"' },
+		})
+		expect(stale.status).toBe(200)
+		expect(await stale.json()).toEqual({ calls: 1 })
 	})
 
 	it('honours an explicit no-cache request and replaces the entry', async () => {

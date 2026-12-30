@@ -3988,6 +3988,52 @@ function storefrontCacheHeaders(c: Context<App>) {
 	c.header('Cache-Control', STOREFRONT_CACHE)
 }
 
+/**
+ * Strong ETag for a serialized storefront body (SHA-256 of the exact bytes).
+ * The main store catalog (sf3) is 4.4MB / 4006 items: without a validator,
+ * every revalidation after the 300s freshness window re-downloads and
+ * re-parses the whole catalog even when nothing changed. With one, a
+ * conditional GET (`If-None-Match`) answers 304 with no body.
+ *
+ * Memoized on the body string itself (the in-isolate bytes memo hands back
+ * the same string for repeat opens, so the identity/equality check is the
+ * cheap path); only the last few bodies are kept, matching the bytes memo's
+ * handful of live variants. A content hash — not release/weekend keying —
+ * so a catalog change under the same release can never 304 a stale client.
+ */
+const storefrontEtags: Array<{ body: string; etag: string }> = []
+async function storefrontEtag(body: string): Promise<string> {
+	const hit = storefrontEtags.find((entry) => entry.body === body)
+	if (hit) return hit.etag
+	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))
+	const etag = `"${Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, '0')).join('')}"`
+	storefrontEtags.unshift({ body, etag })
+	if (storefrontEtags.length > 4) storefrontEtags.pop()
+	return etag
+}
+
+/** Weak comparison of an `If-None-Match` header against a strong ETag (RFC 9110 §13.1.2). */
+function ifNoneMatchMatches(c: Context<App>, etag: string): boolean {
+	const header = c.req.header('if-none-match')
+	if (!header) return false
+	return header
+		.split(',')
+		.map((tag) => tag.trim().replace(/^W\//, ''))
+		.some((tag) => tag === '*' || tag === etag)
+}
+
+/**
+ * Serve a serialized storefront body with its ETag, answering a matching
+ * conditional GET with 304 instead of re-sending megabytes the caller
+ * already holds. Cache-Control is the caller's `storefrontCacheHeaders`.
+ */
+async function serveStorefrontBody(c: Context<App>, body: string) {
+	const etag = await storefrontEtag(body)
+	c.header('ETag', etag)
+	if (ifNoneMatchMatches(c, etag)) return c.body(null, 304)
+	return c.body(body, 200, { 'Content-Type': 'application/json' })
+}
+
 // strict: false so trailing-slash routes (e.g. `/gifts/consume/`, which the client
 // posts with a trailing slash) match either form. Mirrors the `api` worker.
 const app: Hono<App> = new Hono<App>({ strict: false })
@@ -6781,6 +6827,7 @@ app.get(
 		],
 		responses: {
 			200: json(JsonObject, 'The storefront catalog'),
+			304: { description: '`If-None-Match` matched the catalog ETag (no body)' },
 			404: { description: 'No storefront for this id' },
 		},
 	}),
@@ -6800,8 +6847,7 @@ app.get(
 		// Wire headers are the public catalog policy via storefrontCacheHeaders.
 		const variant = await storefrontCacheVariant(c, storefrontType)
 		const notFound = () => c.json({ success: false, error: { message: 'not found' } }, 404)
-		const serveBody = (body: string) =>
-			c.body(body, 200, { 'Content-Type': 'application/json' })
+		const serveBody = (body: string) => serveStorefrontBody(c, body)
 		if (c.req.query('view') === 'web') {
 			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '0', 10) || 0)
 			const takeRaw = Number.parseInt(c.req.query('take') ?? '', 10)
