@@ -1491,9 +1491,10 @@ const app: Hono<App> = new Hono<App>()
 			}
 
 			const tag =
-				slug === 'foryou' || slug === 'hot' ? '' :
-				slug === 'rro' ? 'rro' :
+				slug === 'foryou' || slug === 'hot' || slug === 'featured' ? '' :
+				slug === 'rro' || slug === 'recroomoriginal' ? 'rro' :
 				slug === 'new' ? 'new' :
+				slug === 'quest' || slug === 'quests' ? 'quest' :
 				categoryTags[slug]
 			if (tag === undefined) return c.notFound()
 			const page = await getHotRooms(c.env.DB, tag, skip, take, listOpts(c))

@@ -2393,6 +2393,35 @@ describe('public endpoints', () => {
 		expect(Date.parse(body.EndTime)).toBeGreaterThan(Date.parse(body.StartTime))
 	})
 
+	test('GET /api/progressionEvents/event/0 echoes id 0 with a current window (coherent zero)', async () => {
+		// /active answers 0, but the 2026 client still fetches event/0 + record/0.
+		// Answering as event 7000 with an expired 2020 window made it re-ask
+		// record/0 ~2x/s for the whole session (duo rerun4 flood).
+		const res = await exports.default.fetch(`${ORIGIN}/api/progressionEvents/event/0`)
+		expect(res.status).toBe(200)
+		expect(res.headers.get('cache-control')).toContain('public')
+		const body = (await res.json()) as {
+			ProgressionEventId: number
+			StartTime: string
+			EndTime: string
+		}
+		expect(body.ProgressionEventId).toBe(0)
+		expect(Date.parse(body.StartTime)).toBeLessThanOrEqual(Date.now())
+		expect(Date.parse(body.EndTime)).toBeGreaterThan(Date.now())
+
+		const record = await exports.default.fetch(`${ORIGIN}/api/progressionEvents/record/0`, {
+			headers: await bearer('42'),
+		})
+		expect(record.status).toBe(200)
+		expect(record.headers.get('cache-control')).toContain('private')
+		expect(await record.json()).toMatchObject({
+			AccountId: 42,
+			ProgressionEventId: 0,
+			Xp: 0,
+			RewardsCollected: 0,
+		})
+	})
+
 	test('GET /api/players/v1/progression/xpEarnedToday is a bare integer', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/players/v1/progression/xpEarnedToday`, {
 			headers: await bearer('1', ['gameClient'], '20260323.14'),
