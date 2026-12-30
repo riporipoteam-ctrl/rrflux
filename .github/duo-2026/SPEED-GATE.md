@@ -1,3 +1,5 @@
+# Speed-gate duo rerun5 progression A/B Dec30 2026 — server coherent-zero progressionEvents fix LIVE (event/0 id0), same patch a2f5021, compare flood/api-n/join/pages vs rerun4 run 52762269473
+
 # Speed-gate duo rerun2 — tightened harness (2026-12-29, after gzip run 52564457127)
 
 ## Why rerun2 differs (gzip run failure modes)
