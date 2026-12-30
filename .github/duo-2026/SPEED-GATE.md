@@ -104,3 +104,6 @@ recur with no idle gaps, that is product, not drive.
 
 ## Rerun3 marker 2026-12-29
 Redispatch of a2f5021 (PR #22) after Cloudflare Workers quota reset (00:00 UTC) or CMO auth parity, whichever first. Lane-E harness (shard CMO fallback, widened ini identity) included. Stages unchanged: stage1 join/freshness early, stage2 every page cold/warm, stage3 warmcliff leave/rejoin/stop. Publish only on full proof.
+
+## Rerun4 marker 2026-12-30 14:35 CET
+Fresh dispatch a2f5021, CF quota reset + CMO auth live, dorm-after-Play + every page, publish only proof.
