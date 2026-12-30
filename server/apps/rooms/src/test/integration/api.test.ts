@@ -3512,6 +3512,71 @@ describe('rooms endpoints', () => {
 		expect(await screensOf()).toEqual([{ ImageName: 'second.jpg', Title: '', Subtitle: '' }])
 	})
 
+	it('published loading screens rotate into slot 0 (client renders only slot 0)', async () => {
+		// Two active screens + one inactive + one expired. Regression: the
+		// rooms worker served them in fixed (oldest-first) order on the
+		// assumption the client rotates, but the client only renders
+		// LoadScreens[0], so the newer screen never appeared for anyone.
+		await env.DB.prepare(
+			`CREATE TABLE IF NOT EXISTS loading_screens (
+				id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at TEXT NOT NULL)`
+		).run()
+		const insert = env.DB.prepare(
+			'INSERT INTO loading_screens (id, data, created_at) VALUES (?1, ?2, ?3)'
+		)
+		const screen = (id: string, title: string, extra: Record<string, unknown> = {}) =>
+			insert.bind(
+				id,
+				JSON.stringify({
+					id,
+					title,
+					description: `${title} subtitle`,
+					imageName: `loading-screens/${id}.png`,
+					active: true,
+					createdAt: '2026-12-20T00:00:00.000Z',
+					expiresAt: null,
+					...extra,
+				}),
+				'2026-12-20T00:00:00.000Z'
+			)
+		await env.DB.batch([
+			screen('first', 'First screen'),
+			screen('second', 'Second screen'),
+			screen('off', 'Inactive screen', { active: false }),
+			screen('gone', 'Expired screen', { expiresAt: '2020-01-01T00:00:00.000Z' }),
+		])
+
+		// Authed detail reads bypass the shared edge cache and no-cache
+		// bypasses the 15s screens memo, so each fetch re-rolls slot 0.
+		const headers = { ...(await bearer('1')), 'Cache-Control': 'no-cache' }
+		const slot0 = new Set<string>()
+		for (let i = 0; i < 40; i++) {
+			const room = (await (
+				await SELF.fetch(`${ORIGIN}/rooms?id=2`, { headers })
+			).json()) as { LoadScreens?: Array<{ Title: string }> }
+			const titles = (room.LoadScreens ?? []).map((entry) => entry.Title)
+			// Exactly the two active, unexpired screens, in some rotation.
+			expect([...titles].sort()).toEqual(['First screen', 'Second screen'])
+			slot0.add(titles[0])
+		}
+		// Both screens reach the only slot the client renders.
+		expect(slot0).toEqual(new Set(['First screen', 'Second screen']))
+
+		// Bulk answers rotate per room, so rooms in one response differ in
+		// slot 0 (20 rooms: all-same would be a 1-in-500k coin flip, and the
+		// assertion holds even if the bulk answer is edge-cached).
+		const ids = Array.from({ length: 20 }, (_, i) => `id=${i + 1}`).join('&')
+		const rooms = (await (
+			await SELF.fetch(`${ORIGIN}/rooms/bulk?${ids}`, {
+				headers: { 'Cache-Control': 'no-cache' },
+			})
+		).json()) as Array<{ LoadScreens?: Array<{ Title: string }> }>
+		const bulkSlot0 = new Set(
+			rooms.map((room) => room.LoadScreens?.[0]?.Title).filter(Boolean)
+		)
+		expect(bulkSlot0).toEqual(new Set(['First screen', 'Second screen']))
+	})
+
 	it('PUT /rooms/:id/accessibility sets the room-level Accessibility (auth-gated, owner/co-owner-only)', async () => {
 		// No token → 401; a valid token with no role → 403.
 		expect((await putForm('/rooms/2/accessibility', { accessibility: '1' })).status).toBe(401)

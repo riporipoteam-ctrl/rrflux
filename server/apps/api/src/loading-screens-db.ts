@@ -1,7 +1,9 @@
 /**
  * Published loading screens (operator promos shown while switching rooms).
  * Multiple entries rotate: the rooms worker serves every active screen in
- * the room's `LoadScreens` array and the client picks between them.
+ * the room's `LoadScreens` array, rotated per room/response — the client
+ * only renders slot 0, so the server rotation is what makes every active
+ * screen appear (a fixed order left newer screens unreachable).
  * Lazy DDL — prod schema drift has bitten before; never rely on a migration
  * having run.
  */

@@ -890,8 +890,12 @@ interface GlobalLoadScreen {
 
 /**
  * The operator's published loading screens, or null when none is active.
- * Every active screen is served; the client rotates between them while
- * switching rooms. Falls back to the legacy singleton row.
+ * Every active screen is served in `LoadScreens`, but the client only ever
+ * renders slot 0 (see the loadscreen route below) — it does NOT rotate
+ * between array entries. Rotation therefore happens here, server-side:
+ * {@link applyGlobalLoadingScreens} rotates the array per room per response
+ * so each active screen lands in slot 0 equally often. Falls back to the
+ * legacy singleton row.
  *
  * ONE query for both tables (they used to be read sequentially — screens,
  * then the singleton when that came back empty — after the room read, on
@@ -905,9 +909,12 @@ interface GlobalLoadScreen {
 // 15s bounds publish delay; in-flight requests share one query.
 let loadingScreensMemo: { at: number; value: Promise<GlobalLoadScreen[] | null> } | null = null
 
-function globalLoadingScreens(db: D1Database): Promise<GlobalLoadScreen[] | null> {
+function globalLoadingScreens(
+	db: D1Database,
+	bypassMemo = false
+): Promise<GlobalLoadScreen[] | null> {
 	const now = Date.now()
-	if (loadingScreensMemo && now - loadingScreensMemo.at < 15_000) {
+	if (!bypassMemo && loadingScreensMemo && now - loadingScreensMemo.at < 15_000) {
 		return loadingScreensMemo.value
 	}
 	const value = readGlobalLoadingScreens(db)
@@ -919,9 +926,10 @@ async function readGlobalLoadingScreens(db: D1Database): Promise<GlobalLoadScree
 	try {
 		const rows = await db
 			.prepare(
-				`SELECT data, 0 AS legacy FROM loading_screens
+				`SELECT data, 0 AS legacy, created_at AS sort_key FROM loading_screens
 				 UNION ALL
-				 SELECT data, 1 AS legacy FROM global_loading_screen WHERE id = 1`
+				 SELECT data, 1 AS legacy, '' AS sort_key FROM global_loading_screen WHERE id = 1
+				 ORDER BY legacy, sort_key`
 			)
 			.all<{ data: string; legacy: number }>()
 		const now = Date.now()
@@ -988,13 +996,33 @@ async function readGlobalLoadingScreens(db: D1Database): Promise<GlobalLoadScree
 	}
 }
 
-/** Stamp published loading screens onto room(s) without changing room saves. */
+/**
+ * Rotate the screens so a uniformly random one lands in slot 0 — the only
+ * slot the client renders. Cyclic rotation (not a shuffle) keeps the
+ * relative order stable while giving every active screen an equal share
+ * of slot 0. Without this, the oldest published screen sat in slot 0
+ * forever and every newer screen was unreachable.
+ */
+function rotateLoadScreens(screens: GlobalLoadScreen[]): GlobalLoadScreen[] {
+	if (screens.length <= 1) return screens
+	const offset = Math.floor(Math.random() * screens.length)
+	return offset === 0 ? screens : [...screens.slice(offset), ...screens.slice(0, offset)]
+}
+
+/**
+ * Stamp published loading screens onto room(s) without changing room saves.
+ * Each room gets its OWN rotation: in a bulk response the rooms then differ
+ * in slot 0, so joining different rooms shows different screens even when
+ * the bulk answer itself is served from the shared edge/bulk cache (the
+ * cached order re-rolls on revalidation). Authed room-detail reads bypass
+ * the shared cache, so the join path re-rolls per request.
+ */
 function applyGlobalLoadingScreens<T extends object>(
 	rooms: T[],
 	screens: GlobalLoadScreen[] | null
 ): T[] {
 	if (!screens || screens.length === 0) return rooms
-	return rooms.map((room) => ({ ...room, LoadScreens: screens }) as T)
+	return rooms.map((room) => ({ ...room, LoadScreens: rotateLoadScreens(screens) }) as T)
 }
 
 /**
@@ -1244,7 +1272,7 @@ const app: Hono<App> = new Hono<App>()
 				return c.json("Either 'id' or 'name' query parameter is required", 400)
 			}
 			// Room + loading screens + requester in one wave (join resolves rooms here).
-			const screensPromise = globalLoadingScreens(c.env.DB)
+			const screensPromise = globalLoadingScreens(c.env.DB, listOpts(c).bypassCache)
 			const accountPromise = requesterAccountId(c)
 			const id = idParam ? firstId(idParam) : undefined
 			const room = idParam
@@ -1660,7 +1688,7 @@ const app: Hono<App> = new Hono<App>()
 				if (ids.length > MAX_BULK_ROOM_IDS) return tooManyIds(c)
 				const [rooms, screens] = await Promise.all([
 					getRoomsByIds(c.env.DB, ids),
-					globalLoadingScreens(c.env.DB),
+					globalLoadingScreens(c.env.DB, listOpts(c).bypassCache),
 				])
 				const visible = excludePrivateRooms(c.req.query('excludePrivateRooms'))
 					? rooms.filter((r) => r.Accessibility === 1)
@@ -1669,7 +1697,7 @@ const app: Hono<App> = new Hono<App>()
 			}
 			const [room, screens] = await Promise.all([
 				lookupRoomByName(c.env.DB, nameParam ?? ''),
-				globalLoadingScreens(c.env.DB),
+				globalLoadingScreens(c.env.DB, listOpts(c).bypassCache),
 			])
 			return c.json(room ? applyGlobalLoadingScreens([room], screens) : [])
 		}
@@ -1733,7 +1761,7 @@ const app: Hono<App> = new Hono<App>()
 				async () => {
 					const [rooms, screens] = await Promise.all([
 						getRoomsByIds(c.env.DB, ids),
-						globalLoadingScreens(c.env.DB),
+						globalLoadingScreens(c.env.DB, listOpts(c).bypassCache),
 					])
 					const visible = excludePrivate
 						? rooms.filter((r) => r.Accessibility === 1)
@@ -4571,7 +4599,7 @@ const app: Hono<App> = new Hono<App>()
 			c.header('Cache-Control', roomDetailCacheControl(c))
 			const [room, screens, accountId] = await Promise.all([
 				getRoomById(c.env.DB, Number.parseInt(c.req.param('roomId'), 10)),
-				globalLoadingScreens(c.env.DB),
+				globalLoadingScreens(c.env.DB, listOpts(c).bypassCache),
 				requesterAccountId(c),
 			])
 			return room
