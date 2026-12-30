@@ -95,6 +95,28 @@ export function refreshAfterMs(cacheControl: string): number {
 	return 900_000
 }
 
+/**
+ * A 304 for a conditional GET whose `If-None-Match` matches the stored
+ * entry's ETag, or null to serve the body. Without this, the edge hit path
+ * re-sent the full body (the sf3 catalog is 4.4MB) to a caller revalidating
+ * a copy it already held, and the handler's own conditional handling never
+ * ran because the hit short-circuits it. Weak comparison per RFC 9110.
+ * Entries stored without an ETag simply never match.
+ */
+function notModified(c: Context, hit: Response, originalCc: string): Response | null {
+	const etag = hit.headers.get('etag')
+	const header = c.req.header('if-none-match')
+	if (!etag || !header) return null
+	const matches = header
+		.split(',')
+		.map((tag) => tag.trim().replace(/^W\//, ''))
+		.some((tag) => tag === '*' || tag === etag)
+	if (!matches) return null
+	const headers = new Headers({ etag })
+	if (originalCc) headers.set('cache-control', originalCc)
+	return new Response(null, { status: 304, headers })
+}
+
 function directiveSeconds(cacheControl: string, name: string): number | null {
 	const match = new RegExp(`(?:^|,)\\s*${name}=(\\d+)`).exec(cacheControl.toLowerCase())
 	return match === null ? null : Number.parseInt(match[1]!, 10)
@@ -190,6 +212,8 @@ export function withPublicEdgeCache(options: PublicEdgeCacheOptions) {
 					}
 				}
 			}
+			const conditional = notModified(c, hit, originalCc)
+			if (conditional) return conditional
 			// Strip bookkeeping, restore the handler's own Cache-Control:
 			// the extended stored s-maxage is not wire contract.
 			const served = new Response(hit.body, hit)
@@ -214,6 +238,8 @@ export function withPublicEdgeCache(options: PublicEdgeCacheOptions) {
 					if (filled) {
 						const originalCc =
 							filled.headers.get(ORIGINAL_CC_HEADER) ?? filled.headers.get('cache-control') ?? ''
+						const conditional = notModified(c, filled, originalCc)
+						if (conditional) return conditional
 						const served = new Response(filled.body, filled)
 						served.headers.delete(CACHED_AT_HEADER)
 						served.headers.delete(ORIGINAL_CC_HEADER)
