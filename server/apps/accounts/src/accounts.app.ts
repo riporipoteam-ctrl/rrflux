@@ -1867,7 +1867,9 @@ const app: Hono<App> = new Hono<App>()
 			for (const r of presence.results ?? []) {
 				try { const d = JSON.parse(r.data); if (typeof d.accountId === 'number') onlineIds.add(d.accountId) } catch {}
 			}
-			c.header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60')
+			// Presence is near-live: short cache so "online now" moves within
+			// seconds (was max-age=15 + stale-while-revalidate=60).
+			c.header('Cache-Control', 'public, max-age=5, stale-while-revalidate=10')
 			return c.json({ playersOnline: onlineIds.size, accounts: total?.n ?? 0 })
 		}
 	)
