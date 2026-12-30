@@ -974,6 +974,7 @@ imageRoutes
 					id: img.Id,
 					imageName: img.ImageName as string,
 					url: `${imgBase}/${img.ImageName as string}`,
+					fullUrl: `${imgBase}/${img.ImageName as string}?width=3840`,
 					takenAt: img.CreatedAt,
 					visibility:
 						img.Accessibility === 1 ? 'public' : img.Accessibility === 2 ? 'friends' : 'private',
@@ -1032,6 +1033,7 @@ imageRoutes
 				id: updated.Id,
 				imageName: updated.ImageName,
 				url: `https://img.${domain}/${updated.ImageName}`,
+				fullUrl: `https://img.${domain}/${updated.ImageName}?width=3840`,
 				takenAt: updated.CreatedAt,
 				visibility:
 					updated.Accessibility === 1 ? 'public' : updated.Accessibility === 2 ? 'friends' : 'private',
@@ -1093,6 +1095,7 @@ imageRoutes
 				id: updated.Id,
 				imageName: updated.ImageName,
 				url: `https://img.${domain}/${updated.ImageName}`,
+				fullUrl: `https://img.${domain}/${updated.ImageName}?width=3840`,
 				takenAt: updated.CreatedAt,
 				visibility:
 					updated.Accessibility === 1 ? 'public' : updated.Accessibility === 2 ? 'friends' : 'private',
@@ -1136,6 +1139,7 @@ imageRoutes
 					id: img.SavedImageId,
 					imageName: img.ImageName,
 					url: `https://img.${domain}/${img.ImageName}`,
+					fullUrl: `https://img.${domain}/${img.ImageName}?width=3840`,
 					takenAt: img.CreatedAt,
 					visibility:
 						img.Accessibility === 1 ? 'public' : img.Accessibility === 2 ? 'friends' : 'private',

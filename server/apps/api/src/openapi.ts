@@ -1661,7 +1661,16 @@ export const UploadImageResponse = z.object({
 export const SocialPhotoDto = z.object({
 	id: z.int().describe('Saved image id'),
 	imageName: z.string().describe('The bucket key the img worker serves it back by'),
-	url: z.string().describe('Full img-worker URL for the photo'),
+	url: z
+		.string()
+		.describe(
+			'Img-worker URL for the photo; a bare sharecamera fetch serves the 512px tile variant, so use this for grids'
+		),
+	fullUrl: z
+		.string()
+		.describe(
+			'Full-resolution img-worker URL (?width=3840): the stored 4K original untouched. Use for the opened photo/download, never for grids'
+		),
 	takenAt: z.string().describe('ISO timestamp of the upload'),
 	visibility: z.enum(['public', 'friends', 'private']),
 	roomId: z.int().nullable().describe('The room the photo was taken in, if any'),
