@@ -259,7 +259,27 @@ const EVENT_NAMES = [
 ]
 
 function progressionEventById(id: number): { id: number; name: string; start: Date; end: Date } {
-	const week = Math.max(0, id - EVENT_ID_BASE)
+	// Ids below the base are not real events: 0 is what /active answers
+	// (limited-time event removed) and small ids are stale/cached client
+	// state. The 2026 client still fetches event/0 + record/0 after
+	// /active=0 and re-asks record ~2x/s (duo rerun4: count=2000+ in one
+	// stage, saturating its connection slots). Clamping 0 up to event
+	// 7000 answered with a mismatched id and a Jan-2020 expired window --
+	// exactly the shape a client discards and retries. Echo the requested
+	// id with the CURRENT weekly window instead, so the answer is
+	// coherent (id matches, not expired) while /active stays 0 and no
+	// limited-time tab is built.
+	if (id < EVENT_ID_BASE) {
+		const week = Math.max(0, Math.floor((Date.now() - EVENT_EPOCH_MS) / EVENT_WEEK_MS))
+		const start = new Date(EVENT_EPOCH_MS + week * EVENT_WEEK_MS)
+		return {
+			id,
+			name: EVENT_NAMES[week % EVENT_NAMES.length]!,
+			start,
+			end: new Date(start.getTime() + EVENT_WEEK_MS),
+		}
+	}
+	const week = id - EVENT_ID_BASE
 	const start = new Date(EVENT_EPOCH_MS + week * EVENT_WEEK_MS)
 	return {
 		id: EVENT_ID_BASE + week,
@@ -637,6 +657,9 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 		}),
 		(c) => {
 			const event = progressionEventById(Number(c.req.param('eventId')))
+			// Immutable per id within its week; let any client/edge cache
+			// that honours Cache-Control stop re-asking.
+			c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600')
 			return c.json({
 				ProgressionEventId: event.id,
 				Name: event.name,
@@ -682,7 +705,11 @@ export const progressionRoutes = new Hono<App>({ strict: false })
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 			const event = progressionEventById(Number(c.req.param('eventId')))
-			const row = await c.env.DB.prepare(
+			// A non-event id (0 = removed) has no XP record; answering 0
+			// without the D1 SUM also removes the per-flood-request query.
+			// private max-age lets a cache-honouring client throttle itself.
+			c.header('Cache-Control', 'private, max-age=60')
+			const row = event.id < EVENT_ID_BASE ? null : await c.env.DB.prepare(
 				`SELECT COALESCE(SUM(xp_delta), 0) AS total FROM xp_history
 				 WHERE account_id = ?1 AND created_at >= ?2 AND created_at < ?3`
 			)

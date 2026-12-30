@@ -3030,11 +3030,27 @@ async function searchRoomsUncached(
 	// replacing them, so `#community horror` is still a name search within player-made rooms.
 	if (communityOnly) rooms = rooms.filter(isPlayerMade)
 
-	// The plain terms still match in memory: they are substring matches on the name, which
-	// no index helps with.
+	// The plain terms still match in memory. A plain term matches the room name
+	// (substring) OR an exact tag (aliases included): the Play categories send
+	// bare ServerSearch terms (`Quest`, `PVP`, `Horror`, `Art` in the published
+	// PlayCategories layout) and the pinned filter chips are bare tag names
+	// (`recroomoriginal`, `quest`, ...), so name-only matching returned an
+	// empty Quests/Originals page for rooms that exist and are tagged.
+	// `#community`/`community` keep their pseudo-tag meaning (player-made).
 	for (const term of terms) {
 		if (term.startsWith('#')) continue
-		rooms = rooms.filter((r) => typeof r.Name === 'string' && r.Name.toLowerCase().includes(term))
+		if (term === COMMUNITY_TAG) {
+			rooms = rooms.filter(isPlayerMade)
+			continue
+		}
+		const tagSet = new Set([term, ...(TAG_ALIASES[term] ?? [])])
+		const wantRro = tagSet.has('rro')
+		rooms = rooms.filter(
+			(r) =>
+				(typeof r.Name === 'string' && r.Name.toLowerCase().includes(term)) ||
+				roomHasAnyTag(r, tagSet) ||
+				(wantRro && isRRO(r))
+		)
 	}
 
 	return {

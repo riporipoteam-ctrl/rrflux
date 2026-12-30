@@ -753,6 +753,24 @@ describe('rooms endpoints', () => {
 		expect(aliased.TotalResults).toBeGreaterThan(0)
 	})
 
+	it('GET /rooms/search bare category terms match tags (Quest / recroomoriginal)', async () => {
+		// PlayCategories sends bare ServerSearch terms and the pinned chips are
+		// bare tag names; name-only matching returned an empty Quests/Originals
+		// page for rooms that exist and are tagged.
+		const total = async (query: string) =>
+			(
+				(await (
+					await SELF.fetch(`${ORIGIN}/rooms/search?query=${encodeURIComponent(query)}&take=100`)
+				).json()) as { TotalResults: number }
+			).TotalResults
+
+		expect(await total('Quest')).toBeGreaterThanOrEqual(await total('#quest'))
+		expect(await total('Quest')).toBeGreaterThan(0)
+		expect(await total('recroomoriginal')).toBeGreaterThanOrEqual(await total('#rro'))
+		expect(await total('recroomoriginal')).toBeGreaterThan(0)
+		expect(await total('PVP')).toBeGreaterThanOrEqual(await total('#pvp'))
+	})
+
 	it('GET /rooms/search?query=#community serves rooms the Coach account did not create', async () => {
 		// The browse chip's word reaches search as a tag term, but no room CARRIES a
 		// `community` tag — it is the same pseudo-tag `/rooms/hot?tag=community` applies, so it
@@ -1158,6 +1176,11 @@ describe('rooms endpoints', () => {
 			'earnroomcurrency_algo',
 			'recentlyupdated',
 		]) {
+			expect((await read(slug)).status, slug).toBe(200)
+		}
+		// Chip-name aliases: the filter chips name these carousels by tag, not
+		// by the algoendpoint slug — they used to 404.
+		for (const slug of ['quest', 'quests', 'recroomoriginal', 'featured']) {
 			expect((await read(slug)).status, slug).toBe(200)
 		}
 		expect((await read('not-a-carousel')).status).toBe(404)
