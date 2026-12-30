@@ -34,6 +34,17 @@ import {
 	DEFAULT_STARTING_TOKENS,
 } from '../../../econ/src/balance-db'
 import { grantConsumable, ROOM_BOOST_DESC } from '../../../econ/src/consumables-db'
+import {
+	clearStoreDiscount,
+	discountCoversItem,
+	getStoreDiscount,
+	isStoreDiscountActive,
+	listStoreDiscountAudit,
+	parseStoreDiscountInput,
+	setStoreDiscount,
+	STORE_DISCOUNT_CATEGORIES,
+} from '../../../econ/src/store-discount'
+import type { StoreDiscount } from '../../../econ/src/store-discount'
 import { json, jsonBody } from '../openapi'
 import {
 	createLoadingScreen,
@@ -2873,3 +2884,101 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		const updatedAt = await storeClientScreenshot(c.env.DB, id, image.replace(/\s+/g, ''))
 		return c.json({ success: true as const, updatedAt })
 	})
+	// ---- Store discounts --------------------------------------------------
+	// Operator percent-off for the game store. The config lives in the shared
+	// D1 (econ/src/store-discount.ts); econ applies it inside applyPricePolicy
+	// so storefront, purchasableitems and the buyItem price check all serve
+	// the discounted price — this is not a display-only label.
+	.get('/api/admin/v1/store-discount', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const discount = await getStoreDiscount(c.env.DB)
+		return c.json({
+			success: true as const,
+			discount,
+			active: isStoreDiscountActive(discount),
+			categories: [...STORE_DISCOUNT_CATEGORIES],
+			audit: await listStoreDiscountAudit(c.env.DB, 20),
+		})
+	})
+	.post('/api/admin/v1/store-discount/preview', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const parsed = parseStoreDiscountInput(await c.req.json().catch(() => null))
+		if (!parsed.ok) return c.json({ success: false as const, error: parsed.error }, 400)
+		const preview = await previewStoreDiscount(c, parsed.value)
+		return c.json({ success: true as const, ...preview })
+	})
+	.post('/api/admin/v1/store-discount/set', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const parsed = parseStoreDiscountInput(await c.req.json().catch(() => null))
+		if (!parsed.ok) return c.json({ success: false as const, error: parsed.error }, 400)
+		const actor = (await callerAccount(c))?.username ?? 'admin-key'
+		const discount = await setStoreDiscount(c.env.DB, parsed.value, actor)
+		const preview = await previewStoreDiscount(c, parsed.value)
+		logger.info('admin store discount set', {
+			actor,
+			percent: discount.percent,
+			scope: discount.scope,
+			category: discount.category,
+			itemCount: discount.itemIds.length,
+		})
+		return c.json({
+			success: true as const,
+			discount,
+			active: isStoreDiscountActive(discount),
+			...preview,
+		})
+	})
+	.post('/api/admin/v1/store-discount/clear', async (c) => {
+		const denied = await requireAdminKey(c)
+		if (denied) return denied
+		const actor = (await callerAccount(c))?.username ?? 'admin-key'
+		const { cleared, previous } = await clearStoreDiscount(c.env.DB, actor)
+		logger.info('admin store discount cleared', { actor, cleared })
+		return c.json({ success: true as const, cleared, previous, discount: null, active: false })
+	})
+
+/**
+ * Affected-item preview against the live main store (storefront 3, the
+ * Watch-menu catalog), read through the ECON service binding. Admin-only and
+ * low volume, so one full-catalog read is fine; econ serves it from its
+ * bytes memo / edge cache. Best-effort: if econ cannot answer, the count is
+ * null rather than a guessed number.
+ */
+async function previewStoreDiscount(
+	c: Context<App>,
+	input: Omit<StoreDiscount, 'updatedAt' | 'updatedBy'>
+): Promise<{
+	affectedCount: number | null
+	totalItems: number | null
+	examples: Array<{ id: number; name: string; currentPrice: number | null }>
+}> {
+	try {
+		const res = await c.env.ECON.fetch('https://econ/api/storefronts/v3/3')
+		if (!res.ok) return { affectedCount: null, totalItems: null, examples: [] }
+		const catalog = (await res.json()) as {
+			StoreItems?: Array<{
+				PurchasableItemId: number
+				Prices?: Array<{ CurrencyType?: number; Price?: number }>
+				GiftDrop?: { FriendlyName?: string; [key: string]: unknown }
+			}>
+		}
+		const items = Array.isArray(catalog.StoreItems) ? catalog.StoreItems : []
+		const probe: StoreDiscount = { ...input, updatedAt: '', updatedBy: '' }
+		const affected = items.filter((item) => discountCoversItem(probe, item))
+		return {
+			affectedCount: affected.length,
+			totalItems: items.length,
+			examples: affected.slice(0, 5).map((item) => ({
+				id: item.PurchasableItemId,
+				name: item.GiftDrop?.FriendlyName ?? '',
+				currentPrice:
+					item.Prices?.find((price) => price.CurrencyType === 2)?.Price ?? null,
+			})),
+		}
+	} catch {
+		return { affectedCount: null, totalItems: null, examples: [] }
+	}
+}

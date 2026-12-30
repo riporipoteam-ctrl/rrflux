@@ -226,6 +226,7 @@ import {
 } from './room-currency-db'
 import { buildRecCenterStorefront, repriceDeadCurrencyItems } from './storefront-rotation'
 import { applyPricePolicy, isWeekendUtc } from './pricing'
+import { getStoreDiscountCached, storeDiscountFingerprint } from './store-discount'
 import {
 	addToWishlist,
 	getWishlist,
@@ -1768,13 +1769,16 @@ async function loadStorefront(
 	// films, KO icons, and the daily picks.
 	if (storefrontType === 2) {
 		const catalog = buildRecCenterStorefront() as unknown as Storefront
+		const discount = await getStoreDiscountCached(c.env.DB)
 		return Array.isArray(catalog.StoreItems)
 			? {
 					...catalog,
 					StoreItems: applyPricePolicy(
 						with2026CustomAvatarItemIds(
 							removeUnrenderable2026Items(enrichWithThumbnails(catalog.StoreItems, true))
-						)
+						),
+						Date.now(),
+						discount
 					),
 				}
 			: null
@@ -1801,11 +1805,15 @@ async function storefrontCacheVariant(
 	// must not be memoized.
 	if (storefrontType === 2) return null
 	const path = storefrontAssetPath(String(storefrontType))
+	// The operator discount is a catalog input: its fingerprint is in the key
+	// so setting/clearing a discount never serves pre-change bytes.
+	const discount = await getStoreDiscountCached(c.env.DB)
 	const key = [
 		encodeURIComponent(c.env.SENTRY_RELEASE),
 		path,
 		'2026',
 		isWeekendUtc() ? 'weekend' : 'weekday',
+		encodeURIComponent(storeDiscountFingerprint(discount)),
 	].join('/')
 	return { key, path }
 }
@@ -1842,9 +1850,10 @@ async function loadCachedStorefrontResponse(
 	// cannot parse; shown, they render as the "Update your game" shirt.
 	// Bump this segment when storefront enrichment changes so a deployment cannot keep
 	// serving a cached pre-fix catalog under the same SENTRY_RELEASE value.
+	const discount = await getStoreDiscountCached(c.env.DB)
 	const cacheKey = new Request(
 		new URL(
-			`/__storefront-cache/v7/${encodeURIComponent(c.env.SENTRY_RELEASE)}/2026/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(path)}`,
+			`/__storefront-cache/v7/${encodeURIComponent(c.env.SENTRY_RELEASE)}/2026/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(storeDiscountFingerprint(discount))}/${encodeURIComponent(path)}`,
 			c.req.url
 		),
 		{ method: 'GET' }
@@ -1883,7 +1892,7 @@ async function loadCachedStorefrontResponse(
 		)
 		// Price policy last, so every enrichment above (boost packs, RRO items,
 		// catalog wearables) is cut/saled the same way browse and buy see it.
-		catalog.StoreItems = applyPricePolicy(catalog.StoreItems)
+		catalog.StoreItems = applyPricePolicy(catalog.StoreItems, Date.now(), discount)
 	}
 	const response = new Response(JSON.stringify(catalog), {
 		headers: {
@@ -1913,14 +1922,16 @@ async function loadCachedStorefrontResponse(
 	return response
 }
 
-function recCenterFallbackItems(): StoreItem[] {
+function recCenterFallbackItems(
+	discount?: Awaited<ReturnType<typeof getStoreDiscountCached>>
+): StoreItem[] {
 	// Buy-by-id fallback only: keep the consumables the clothing storefront no
 	// longer lists, so a food-court purchase naming storefront 2 still resolves.
 	const catalog = buildRecCenterStorefront(Date.now(), {
 		includeConsumables: true,
 	}) as unknown as Storefront
 	return Array.isArray(catalog.StoreItems)
-		? applyPricePolicy(enrichWithThumbnails(catalog.StoreItems, true))
+		? applyPricePolicy(enrichWithThumbnails(catalog.StoreItems, true), Date.now(), discount)
 		: []
 }
 
@@ -1939,7 +1950,7 @@ async function findStoreItem(
 		storefront?.StoreItems.find((it) => it.PurchasableItemId === purchasableItemId) ?? null
 	if (item !== null || storefrontType !== 2) return item
 	return (
-		recCenterFallbackItems().find(
+		recCenterFallbackItems(await getStoreDiscountCached(c.env.DB)).find(
 			(it) => it.PurchasableItemId === purchasableItemId
 		) ?? null
 	)
@@ -6334,7 +6345,7 @@ const app: Hono<App> = new Hono<App>({ strict: false })
 				})
 			)
 			if (missingRecCenterIds.size > 0) {
-				for (const item of recCenterFallbackItems()) {
+				for (const item of recCenterFallbackItems(await getStoreDiscountCached(c.env.DB))) {
 					if (missingRecCenterIds.has(item.PurchasableItemId)) {
 						storeById.set(item.PurchasableItemId, item)
 					}
@@ -7234,7 +7245,12 @@ app
 			const bagCatalog: Storefront | null =
 				catalogItems.length === 0
 					? storefront
-					: { StoreItems: [...(storefront?.StoreItems ?? []), ...applyPricePolicy(catalogItems)] }
+					: {
+						StoreItems: [
+							...(storefront?.StoreItems ?? []),
+							...applyPricePolicy(catalogItems, Date.now(), await getStoreDiscountCached(c.env.DB)),
+						],
+					}
 			// The bag may also name CUSTOM avatar items — a line whose id is a `Guid`, the item's
 			// `CustomAvatarItemId` — which resolve against the `custom_avatar_item` table rather than
 			// the catalog. One read for the items the bag names and one for which of them the buyer

@@ -10,7 +10,17 @@
  * (PurchasableItemId % 3 === 0) get a further 25% off, stamped into
  * StorefrontSaleData so the client draws the sale pip. Deterministic per item
  * id, so every player sees the same sale and it needs no storage.
+ *
+ * Operator discount: the Flux social admin can set a percent off all items,
+ * one category, or specific item ids (see store-discount.ts). It applies on
+ * top of the 60% cut and does NOT stack with the weekend sale — an item gets
+ * whichever of the two is larger, stamped as one StorefrontSaleData, so the
+ * pip percent always matches the price actually charged.
  */
+
+import { discountCoversItem, isStoreDiscountActive } from './store-discount'
+
+import type { StoreDiscount } from './store-discount'
 
 interface PriceEntry {
 	CurrencyType?: unknown
@@ -23,6 +33,14 @@ interface PricedItem {
 	PurchasableItemId: number
 	Prices: unknown
 	SubscriberPrices?: unknown
+	GiftDrop?: {
+		AvatarItemDesc?: unknown
+		CustomAvatarItemId?: unknown
+		ConsumableItemDesc?: unknown
+		EquipmentPrefabName?: unknown
+		EquipmentModificationGuid?: unknown
+		Rarity?: unknown
+	} | null
 }
 
 /** RecCenterTokens. Other currencies (quest tickets etc.) keep captured prices. */
@@ -59,26 +77,27 @@ function weekendWindow(nowMs: number): { start: string; end: string } {
 	return { start: start.toISOString(), end: end.toISOString() }
 }
 
-function mapPrices(
-	prices: unknown,
-	sale: boolean,
-	nowMs: number
-): unknown {
+interface SaleTerms {
+	percent: number
+	start: string | null
+	end: string | null
+}
+
+function mapPrices(prices: unknown, sale: SaleTerms | null): unknown {
 	if (!Array.isArray(prices)) return prices
 	return prices.map((entry) => {
 		const p = entry as PriceEntry | null
 		if (!p || p.CurrencyType !== TOKEN_CURRENCY || typeof p.Price !== 'number') return entry
 		let price = cutPrice(p.Price)
-		if (sale && price > 0) {
-			price = Math.max(10, Math.round((price * (100 - WEEKEND_SALE_PERCENT)) / 100 / 10) * 10)
-			const { start, end } = weekendWindow(nowMs)
+		if (sale && sale.percent > 0 && price > 0) {
+			price = Math.max(10, Math.round((price * (100 - sale.percent)) / 100 / 10) * 10)
 			return {
 				...p,
 				Price: price,
 				StorefrontSaleData: {
-					SalePercent: WEEKEND_SALE_PERCENT,
-					SaleStartDate: start,
-					SaleEndDate: end,
+					SalePercent: sale.percent,
+					SaleStartDate: sale.start,
+					SaleEndDate: sale.end,
 				},
 			}
 		}
@@ -87,19 +106,32 @@ function mapPrices(
 }
 
 /**
- * Apply the price cut (+ weekend sale) to a catalog's items. Returns new item
- * objects only where a price changed; input items are never mutated (the
- * rotation pools and cached catalogs are shared).
+ * Apply the price cut (+ weekend sale / operator discount) to a catalog's
+ * items. Returns new item objects only where a price changed; input items
+ * are never mutated (the rotation pools and cached catalogs are shared).
+ * `discount` is the stored operator config (or null); window/scope checks
+ * happen here so every caller agrees on what is live.
  */
-export function applyPricePolicy<T extends PricedItem>(items: T[], nowMs: number = Date.now()): T[] {
+export function applyPricePolicy<T extends PricedItem>(
+	items: T[],
+	nowMs: number = Date.now(),
+	discount?: StoreDiscount | null
+): T[] {
 	const weekend = isWeekendUtc(nowMs)
+	const live = isStoreDiscountActive(discount, nowMs) ? discount : null
 	return items.map((item) => {
-		const sale = weekend && isWeekendSaleItem(item.PurchasableItemId)
-		const prices = mapPrices(item.Prices, sale, nowMs)
+		const weekendSale = weekend && isWeekendSaleItem(item.PurchasableItemId)
+		const adminPercent = live && discountCoversItem(live, item) ? live.percent : 0
+		let sale: SaleTerms | null = null
+		if (adminPercent > 0 && adminPercent >= (weekendSale ? WEEKEND_SALE_PERCENT : 0)) {
+			sale = { percent: adminPercent, start: live?.startsAt ?? null, end: live?.endsAt ?? null }
+		} else if (weekendSale) {
+			const { start, end } = weekendWindow(nowMs)
+			sale = { percent: WEEKEND_SALE_PERCENT, start, end }
+		}
+		const prices = mapPrices(item.Prices, sale)
 		const subscriberPrices =
-			item.SubscriberPrices === undefined
-				? undefined
-				: mapPrices(item.SubscriberPrices, sale, nowMs)
+			item.SubscriberPrices === undefined ? undefined : mapPrices(item.SubscriberPrices, sale)
 		if (prices === item.Prices && subscriberPrices === item.SubscriberPrices) return item
 		return {
 			...item,
