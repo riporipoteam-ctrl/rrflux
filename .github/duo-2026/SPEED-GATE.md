@@ -1,3 +1,4 @@
+# Duo proof RERUN2 Dec31 2026 - same combined patch c8c74f6, CTL70 inside workflow ctl step timeout 80 (App cannot push workflows, 403 - timeout NOT raised), front-load: set1 join-early rendezvous, set2 Backpack Items explore, set3 Roomie spawn/chat/despawn, set4 ShareCamera photo, set5 speed pages if clock allows, stop. Stage2 every-page NOT first. HOLD client publish: proof only, no release.
 # Duo proof Dec31 2026 - combined camera4K+speed-step5 patch c8c74f6, Roomie server fix live, CTL120, clickifwatch in-room predicate fix (nav R220), camera observe env hook (OBSERVE=0 normal run), stages 1-2-3(no stop)-4 Roomie-5 ShareCamera-stop. HOLD client publish: proof only, no release.
 # Speed-gate duo rerun5 progression A/B Dec30 2026 — server coherent-zero progressionEvents fix LIVE (event/0 id0), same patch a2f5021, compare flood/api-n/join/pages vs rerun4 run 52762269473
 
