@@ -10476,6 +10476,110 @@ describe('admin gift everyone', () => {
 	})
 })
 
+describe('admin levels', () => {
+	test('set level 1-50 is admin-gated, audited, resets XP-in-level, and add_levels is relative', async () => {
+		env.ADMIN_API_KEY = 'test-admin-key'
+		await env.DB.prepare(
+			`CREATE TABLE IF NOT EXISTS progression (
+				account_id INTEGER PRIMARY KEY,
+				level INTEGER NOT NULL DEFAULT 1,
+				xp INTEGER NOT NULL DEFAULT 0
+			)`
+		).run()
+		await env.DB.prepare(
+			'INSERT OR IGNORE INTO account (data) VALUES (?1)'
+		)
+			.bind(
+				JSON.stringify({
+					accountId: 920501,
+					username: 'LevelTarget',
+					profileImage: 'DefaultProfileImage.jpg',
+				})
+			)
+			.run()
+		await env.DB.prepare(
+			'INSERT OR REPLACE INTO progression (account_id, level, xp) VALUES (920501, 3, 7)'
+		).run()
+		await env.DB.prepare('DELETE FROM admin_level_sets WHERE account_id = 920501')
+			.run()
+			.catch(() => undefined)
+
+		const setLevel = (body: Record<string, unknown>, key?: string) =>
+			exports.default.fetch(`${ORIGIN}/api/admin/v1/progression/set`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					...(key ? { 'X-Admin-Key': key } : {}),
+				},
+				body: JSON.stringify(body),
+			})
+		const stored = async () =>
+			env.DB.prepare('SELECT level, xp FROM progression WHERE account_id = 920501').first<{
+				level: number
+				xp: number
+			}>()
+
+		// Unauthenticated and out-of-range requests never write.
+		expect((await setLevel({ username: 'LevelTarget', level: 50 })).status).toBe(401)
+		expect((await setLevel({ username: 'LevelTarget', level: 0 }, 'test-admin-key')).status).toBe(400)
+		expect((await setLevel({ username: 'LevelTarget', level: 51 }, 'test-admin-key')).status).toBe(400)
+		expect((await setLevel({ username: 'LevelTarget', level: 2.5 }, 'test-admin-key')).status).toBe(400)
+		expect((await setLevel({ username: 'NoSuchLevelUser', level: 10 }, 'test-admin-key')).status).toBe(404)
+		expect(await stored()).toEqual({ level: 3, xp: 7 })
+
+		// Set to the cap: XP-in-level resets to the level threshold (0).
+		const capped = await setLevel({ username: 'leveltarget', level: 50 }, 'test-admin-key')
+		expect(capped.status).toBe(200)
+		expect(await capped.json()).toMatchObject({
+			success: true,
+			username: 'LevelTarget',
+			previousLevel: 3,
+			previousXp: 7,
+			level: 50,
+			xp: 0,
+		})
+		expect(await stored()).toEqual({ level: 50, xp: 0 })
+
+		// The in-game progression read reflects the set immediately.
+		const read = await exports.default.fetch(`${ORIGIN}/api/players/v1/progression/920501`)
+		expect(read.status).toBe(200)
+		expect(await read.json()).toMatchObject({ PlayerId: 920501, Level: 50, XP: 0 })
+
+		// add_levels is relative to the CURRENT level (regression: it once read
+		// a lowercase field and always landed on 1 + add_levels).
+		const lowered = await setLevel({ username: 'LevelTarget', level: 10 }, 'test-admin-key')
+		expect(lowered.status).toBe(200)
+		const added = await setLevel({ username: 'LevelTarget', add_levels: 5 }, 'test-admin-key')
+		expect(await added.json()).toMatchObject({ previousLevel: 10, level: 15 })
+		expect(await stored()).toEqual({ level: 15, xp: 0 })
+
+		// Current-level lookup + audit history are admin-gated and complete.
+		expect(
+			(await exports.default.fetch(`${ORIGIN}/api/admin/v1/progression?username=LevelTarget`))
+				.status
+		).toBe(401)
+		const current = await exports.default.fetch(
+			`${ORIGIN}/api/admin/v1/progression?username=LevelTarget`,
+			{ headers: { 'X-Admin-Key': 'test-admin-key' } }
+		)
+		expect(await current.json()).toMatchObject({ level: 15, xp: 0, maxLevel: 50 })
+
+		expect(
+			(await exports.default.fetch(`${ORIGIN}/api/admin/v1/progression/history`)).status
+		).toBe(401)
+		const history = await exports.default.fetch(`${ORIGIN}/api/admin/v1/progression/history`, {
+			headers: { 'X-Admin-Key': 'test-admin-key' },
+		})
+		expect(history.status).toBe(200)
+		const { sets } = (await history.json()) as {
+			sets: Array<{ username: string; previousLevel: number; level: number; actor: string }>
+		}
+		const mine = sets.filter((x) => x.username === 'LevelTarget')
+		expect(mine.map((x) => x.level)).toEqual(expect.arrayContaining([50, 10, 15]))
+		expect(mine.every((x) => x.actor === 'admin-key')).toBe(true)
+	})
+})
+
 describe('admin Plus expiry date + instant delivery', () => {
 	test('membership/set exact expiry, extend-never-shorten, pushes; tokens push balance', async () => {
 		env.ADMIN_API_KEY = 'test-admin-key'

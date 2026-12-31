@@ -63,6 +63,26 @@ Response: `{ "success": true, "username", "accountId", "reportId", "permanent",
 Response: `{ "success": true, "username", "accountId", "lifted": true }`
 (`lifted: false` if the player wasn't banned.)
 
+### Set a player's level (Levels)
+`POST /api/admin/v1/progression/set`
+```json
+{ "username": "Ripo6000", "level": 50 }
+```
+`level` is an integer 1–50 (the progression cap). Sets the stored level and
+resets XP within that level to 0 — level is stored with XP-in-level, not
+lifetime XP, so this is exactly the threshold for that level. Pushes a
+`PlayerProgressionLevelUpdate` frame so an online player's level bar moves
+immediately; profile/bulk progression reads reflect it on next read. Every
+set is recorded in the `admin_level_sets` audit table (same D1 batch as the
+write). No `xp_history` row is written, so XP-earned-today and
+progression-event records are untouched, and no level reward box is minted.
+In-game owner tools may instead send `{ "username", "add_levels": 5 }` for a
+relative change (clamped to 1–50).
+Response: `{ "success": true, "username", "accountId", "previousLevel", "previousXp", "level", "xp": 0 }`
+
+`GET /api/admin/v1/progression?username=Ripo6000` — current `{ level, xp, maxLevel }`.
+`GET /api/admin/v1/progression/history` — last 20 audited level sets.
+
 ### Grant tokens
 `POST /api/admin/v1/tokens/grant`
 ```json
