@@ -1,2 +1,2 @@
-77a08ebe7555b7f54b107a68cfa8337cdff1e58f
-# v1.2.0 camera 4K + speed Step 5
+c61cd9af5821e4781c5ad2d2c79da04630c7d119
+# v1.2.2 Step 6 laptop join data-timeout (patch-2026 PR #25, 1dd1cc6)
