@@ -132,14 +132,21 @@ patch=chr(10).join([
 '    new_lho = fout.tell()',
 "    align = 16384 if (method == 0 and name.endswith(b'.so')) else 4",
 "    pad = b''",
-'    if method == 0:',
-'        data_off = new_lho + 30 + lnlen + len(lextra) + len(z64)',
-'        rem = data_off % align',
-'        if rem:',
-'            need = align - rem',
-'            if need < 4:',
-'                need += align',
-"            pad = struct.pack('<HH', 0xd935, need - 4) + b'\\0' * (need - 4)",
+    # ROOT FIX (unaligned META-INF/stored after signing): apksigner inserts
+    # deflated META-INF v1 files before the input entries, shifting every
+    # stored entry. It only re-pads an entry when its local 0xd935 extra
+    # carries the alignment multiple as the first uint16 of the body
+    # (apksig getInputJarEntryDataAlignmentMultiple); a zero-filled body
+    # reads as alignment 0 = never re-pad, and no extra at all falls back
+    # to 4096 for .so (not 16384). So EVERY stored entry gets a proper
+    # 0xd935 extra (>=6 bytes: id,size,alignment,padding), even if the
+    # data is already aligned at the pre-sign offset.
+    '    if method == 0:',
+    '        data_off = new_lho + 30 + lnlen + len(lextra) + len(z64)',
+    '        need = (-data_off) % align',
+    '        while need < 6:',
+    '            need += align',
+    "        pad = struct.pack('<HHH', 0xd935, need - 4, align) + b'\\0' * (need - 6)",
 '    extra = lextra + z64 + pad',
 "    ver = max(struct.unpack('<H', lh[4:6])[0], 45 if need64 else 0)",
 "    flags = struct.unpack('<H', lh[6:8])[0] & ~0x08  # no data descriptor",
@@ -214,6 +221,19 @@ patch=chr(10).join([
 '        if off % align:',
 '            bad += 1',
 "            if bad <= 5: print('UNALIGNED', name, off % align)",
+        # Gate the root cause, not just the offset: apksigner re-pads after
+        # inserting META-INF only if the local 0xd935 extra body starts
+        # with the alignment multiple. Zero/missing extra = post-sign
+        # unaligned stored entries, so fail here pre-sign instead.
+ '        f.seek(lho + 30 + lnlen); lex = f.read(lelen); aval = 0; q = 0',
+ '        while q + 4 <= len(lex):',
+ "            hid, hlen = struct.unpack('<HH', lex[q:q+4])",
+ '            if hid == 0xd935 and hlen >= 2:',
+ "                aval = struct.unpack('<H', lex[q+4:q+6])[0]",
+ '            q += 4 + hlen',
+ '        if aval != align:',
+ '            bad += 1',
+ "            if bad <= 5: print('BADALIGNEXTRA', name, aval, align)",
 '    p += 46 + nlen + elen + clen',
 "print(f'stored={stored} unaligned={bad}')",
 'sys.exit(1 if bad else 0)',
