@@ -73,63 +73,57 @@ enum View {
     Library,
 	Store,
 	Downloads,
-    Detail, // v1.0.4: game detail view with screenshot carousel
+    Detail, // game detail view with owner-album gallery
     Account,
     Settings,
     Working, // PLAY was clicked; showing progress
 }
 
-// v1.0.4: embedded screenshots for the detail carousel.
-#[cfg(windows)]
-const SCREENSHOTS: &[&[u8]] = &[
-    include_bytes!("../assets/screenshots/rec-center-1.jpg"),
-    include_bytes!("../assets/screenshots/rec-center-2.jpg"),
-    include_bytes!("../assets/screenshots/rec-center-3.jpg"),
-    include_bytes!("../assets/screenshots/rec-center-4.jpg"),
-    include_bytes!("../assets/screenshots/dorm-room.jpg"),
-    include_bytes!("../assets/screenshots/paintball.jpg"),
-];
-
-#[cfg(windows)]
-const SCREENSHOT_NAMES: &[&str] = &[
-    "Rec Center",
-    "Rec Center Stage",
-    "Rec Center Marquee",
-    "Rec Center Avatar",
-    "Dorm Room",
-    "Paintball",
-];
-
 // Owner-provided real images ONLY. The AI-generated blue-art album scenes
-// (scene-1..8) were removed 2026-12-30 on the owner's order. Every file
-// below is a real in-game capture he provided / that predates the AI art:
-// frame-01/02/05/06 trailer captures, his own sent screenshots
-// (boombox dorm, knight challenge, dorm robot), and the repo's original
+// (scene-1..8) were removed 2026-12-30 on the owner's order, and the six
+// embedded screenshots (assets/screenshots/rec-center-1..4, dorm-room,
+// paintball) were removed 2026-12-31 on his order too: no screenshot
+// images anywhere in the launcher UI any more. Every file below is a
+// real in-game capture he provided / that predates the AI art:
+// frame-01/02/05/06 trailer captures, his own sent captures (boombox
+// dorm, knight challenge, dorm robot), and the repo's original
 // slide3/4/5 game shots. No generated or lookalike art anywhere.
-// Console gallery index space: 0..6 screenshots above, 6..16 owner below.
-// Every console slot owns a distinct index — no image repeats.
+// Gallery index space is exactly this array (0..10), ordered by decode
+// priority: hero/fullscreen backgrounds first, small hub-card art last.
 #[cfg(windows)]
 const OWNER: &[&[u8]] = &[
-    include_bytes!("../assets/owner/buggy.jpg"),
-    include_bytes!("../assets/owner/stage.jpg"),
-    include_bytes!("../assets/owner/boombox-dorm.jpg"),
-    include_bytes!("../assets/owner/knight.jpg"),
-    include_bytes!("../assets/owner/welcome.jpg"),
-    include_bytes!("../assets/owner/recroom-sign.jpg"),
-    include_bytes!("../assets/owner/paintball-field.jpg"),
-    include_bytes!("../assets/owner/dorm-robot.jpg"),
-    include_bytes!("../assets/owner/quest-trophy.jpg"),
-    include_bytes!("../assets/owner/avatar.jpg"),
+    include_bytes!("../assets/owner/boombox-dorm.jpg"), // 0: 1920x1077 native
+    include_bytes!("../assets/owner/knight.jpg"),       // 1: 1818x1054 native
+    include_bytes!("../assets/owner/dorm-robot.jpg"),   // 2: 1913x1091 native
+    include_bytes!("../assets/owner/stage.jpg"),        // 3: 1280x720 native
+    include_bytes!("../assets/owner/buggy.jpg"),        // 4: 1280x720 native
+    include_bytes!("../assets/owner/welcome.jpg"),      // 5: 1280x720 native
+    include_bytes!("../assets/owner/recroom-sign.jpg"), // 6: 1280x720 native
+    include_bytes!("../assets/owner/paintball-field.jpg"), // 7: 800x450 native
+    include_bytes!("../assets/owner/quest-trophy.jpg"), // 8: 800x450 native
+    include_bytes!("../assets/owner/avatar.jpg"),       // 9: 800x450 native
 ];
-/// Native pixel size of each OWNER image (decode at native, never upscale).
+/// Decoded bitmap size of each OWNER image. The eight fullscreen/hero
+/// images (0..8) decode Lanczos-scaled to 1920 wide: the console
+/// backdrop is 1500 logical px, i.e. 1875-2250 physical px at
+/// 125-150% DPI, so the old native 1280x720 / 800x450 bitmaps were
+/// GDI-stretched 1.5-2.8x fullscreen and read as pixelated. A Lanczos
+/// upscale done once at decode (on the background decode thread) is
+/// smooth where GDI HALFTONE/AlphaBlend upscaling is blocky; it cannot
+/// invent detail the 800px source never had, it just stops the blocks.
+/// The two hub-card-only images (8, 9) stay native: their frames are
+/// ~300 logical px, so 800px is already a downscale.
 #[cfg(windows)]
 const OWNER_DIMS: [(i32, i32); 10] = [
-    (1280, 720), (1280, 720), (1920, 1077), (1818, 1054), (1280, 720),
-    (1280, 720), (800, 450), (1913, 1091), (800, 450), (800, 450),
+    (1920, 1077), (1920, 1113), (1920, 1095), (1920, 1080), (1920, 1080),
+    (1920, 1080), (1920, 1080), (1920, 1080), (800, 450), (800, 450),
 ];
-/// Gallery index of OWNER[0].
+/// Gallery captions for the Detail view, parallel to OWNER.
 #[cfg(windows)]
-const OWNER_BASE: usize = 6;
+const OWNER_NAMES: &[&str] = &[
+    "Dorm Room", "Knight Challenge", "Dorm Robot", "Rec Center Stage",
+    "Buggy", "Welcome", "Rec Center", "Paintball", "Daily Quest", "Avatar",
+];
 
 // The exact owner-supplied Flux Rec winter snow logo (1024x1024 master,
 // embedded byte-for-byte; never a redrawn/upscaled lookalike). Decoded
@@ -141,13 +135,6 @@ const FLUXREC_LOGO_PNG: &[u8] = include_bytes!("../assets/fluxrec-snow-logo.png"
 const LOGO_SRC_PX: i32 = 256;
 #[cfg(windows)]
 const TEAM_SRC_PX: i32 = 128;
-/// Carousel screenshots are decoded at this size (source masters are
-/// 1920x1080) so the ~1180px-wide hero is a downscale, not the old
-/// 640x360 bitmap stretched ~2x that read as pixelated.
-#[cfg(windows)]
-const SHOT_W: i32 = 1600;
-#[cfg(windows)]
-const SHOT_H: i32 = 900;
 #[cfg(windows)]
 const RIPO_TEAM_LOGO_PNG: &[u8] = include_bytes!("../assets/ripo-team-logo.png");
 
@@ -202,8 +189,8 @@ pub fn run_splash_gui(theme: Theme, rx: Receiver<()>) {
 mod imp {
     use super::{
         display_update_version, premultiply_channel, LaunchMode, LibraryConfig, Theme, View,
-        OWNER, OWNER_BASE, OWNER_DIMS, FLUXREC_LOGO_PNG, LOGO_SRC_PX, SCREENSHOTS,
-        SCREENSHOT_NAMES, SHOT_H, SHOT_W, TEAM_SRC_PX, RIPO_TEAM_LOGO_PNG,
+        OWNER, OWNER_DIMS, OWNER_NAMES, FLUXREC_LOGO_PNG, LOGO_SRC_PX,
+        TEAM_SRC_PX, RIPO_TEAM_LOGO_PNG,
     };
     use crate::CLIENT_BUILD;
     use crate::library::{LibCmd, LibMsg};
@@ -336,7 +323,11 @@ mod imp {
     const SPLASH_H: i32 = 428;
 
     const TIMER_ID: usize = 1;
-    const TIMER_MS: u32 = 33;
+    // 16ms (~60fps) animation/input tick. Repaints stay gated on
+    // actual motion below, so an idle/settled window still does not
+    // redraw; the faster tick only makes tile/hub/fade motion and
+    // controller polling step at display rate instead of 30fps.
+    const TIMER_MS: u32 = 16;
 
     thread_local! {
         /// Logical-to-physical scale from the display DPI (1.0 at 96 DPI).
@@ -586,9 +577,8 @@ mod imp {
         hover: Hot,
         anim_t: u32,        // ticks for animations
         progress_anim: f32, // smoothed progress 0..100
-        // v1.0.4: detail view carousel
+        // Detail/Library album gallery (owner images only)
         carousel_idx: usize,
-        carousel_bitmaps: Vec<HBITMAP>, // decoded screenshots
         carousel_tick: u32,             // for auto-advance
         // v1.0.5: real Flux Rec logo bitmap
         logo_bitmap: HBITMAP,
@@ -609,9 +599,6 @@ mod imp {
         back_bmp: HBITMAP,
         back_w: i32,
         back_h: i32,
-        // v1.1.71: screenshot carousel decoded lazily on timer ticks so the
-        // window shows up before any image work runs.
-        carousel_next: usize,
         // v1.1.71: static backdrop (canvas, glow, rail, brand) rendered once
         // per window size + theme and blitted on each repaint.
         chrome_mem: HDC,
@@ -634,11 +621,13 @@ mod imp {
         ps_hub_t: f32,
         ps_card: usize,
         ps_title_t: f32,
-        // Album art bitmaps (console mode only; decoded lazily after the
-        // first console entry so the normal launcher never pays for them).
+        // Owner album bitmaps, pre-sized to OWNER.len() (invalid until
+        // decoded). JPEG decode + Lanczos scaling runs on a background
+        // thread (see spawn_owner_decode); the timer only turns finished
+        // RGBA frames into DIBs, so a 1920px decode never blocks a
+        // 16ms animation frame on the UI thread.
         owner_bitmaps: Vec<HBITMAP>,
-        owner_next: usize,
-        ps_seen: bool,
+        owner_rx: Receiver<(usize, Option<image::RgbaImage>)>,
         // Settled console backdrop (fullscreen art + scrims) composited
         // once per background/size and blitted on each repaint, instead
         // of re-running the HALFTONE stretch and four fullscreen GDI+
@@ -654,6 +643,16 @@ mod imp {
         launch_mode: LaunchMode,
         sfx_on: bool,
         last_hover_sfx_ms: u64,
+        // Controller (XInput) navigation state; see pad_poll.
+        pad_connected: [bool; 4],
+        pad_prev_buttons: u16,
+        pad_prev_triggers: u8,
+        pad_dir: i8,
+        pad_dir_next: u32,
+        pad_vert: i8,
+        pad_popup_yes: bool,
+        pad_seen: bool,
+        last_tick_ms: u64,
         // Game session: launcher stays open while Flux Rec runs.
         playing: bool,
         playing_since_epoch: u64,
@@ -786,7 +785,6 @@ mod imp {
                 anim_t: 0,
                 progress_anim: 0.0,
                 carousel_idx: 0,
-                carousel_bitmaps: Vec::new(),
                 carousel_tick: 0,
                 logo_bitmap: HBITMAP(std::ptr::null_mut()),
                 team_logo_bitmap: HBITMAP(std::ptr::null_mut()),
@@ -801,7 +799,6 @@ mod imp {
                 back_bmp: HBITMAP(std::ptr::null_mut()),
                 back_w: 0,
                 back_h: 0,
-                carousel_next: 0,
                 chrome_mem: HDC(std::ptr::null_mut()),
                 chrome_bmp: HBITMAP(std::ptr::null_mut()),
                 chrome_w: 0,
@@ -809,8 +806,8 @@ mod imp {
                 chrome_theme: 255,
                 ps_mode: config.launch_mode == LaunchMode::Console && !config.show_onboarding,
                 ps_focus: 1,
-                ps_bg: OWNER_BASE,
-                ps_bg_prev: OWNER_BASE,
+                ps_bg: 4, // buggy: Flux Rec tile background (initial focus)
+                ps_bg_prev: 4,
                 ps_fade: 1.0,
                 ps_age: 0,
                 ps_music_on: config.music_on,
@@ -821,9 +818,8 @@ mod imp {
                 ps_hub_t: 0.0,
                 ps_card: 0,
                 ps_title_t: 1.0,
-                owner_bitmaps: Vec::new(),
-                owner_next: 0,
-                ps_seen: config.launch_mode == LaunchMode::Console && !config.show_onboarding,
+                owner_bitmaps: vec![HBITMAP(std::ptr::null_mut()); OWNER.len()],
+                owner_rx: spawn_owner_decode(),
                 ps_bg_cache_mem: HDC(std::ptr::null_mut()),
                 ps_bg_cache_bmp: HBITMAP(std::ptr::null_mut()),
                 ps_bg_cache_w: 0,
@@ -833,14 +829,23 @@ mod imp {
                 launch_mode: config.launch_mode,
                 sfx_on: config.sfx_on,
                 last_hover_sfx_ms: 0,
+                pad_connected: [false; 4],
+                pad_prev_buttons: 0,
+                pad_prev_triggers: 0,
+                pad_dir: 0,
+                pad_dir_next: 0,
+                pad_vert: 0,
+                pad_popup_yes: false,
+                pad_seen: false,
+                last_tick_ms: 0,
                 playing: false,
                 playing_since_epoch: 0,
                 close_game_popup: false,
             });
 
-            // v1.1.71: carousel screenshots are decoded one per timer tick
-            // after the window is on screen (see WM_TIMER); startup no longer
-            // blocks on JPEG decoding before the first paint.
+            // Owner album images decode on a background thread (spawned
+            // with the State above); startup never blocks on JPEG work
+            // before the first paint, and art fades in as frames land.
             // v1.0.5: decode the real Flux Rec logo (128x128).
             state.logo_bitmap = png_to_bitmap(FLUXREC_LOGO_PNG, LOGO_SRC_PX, LOGO_SRC_PX);
             state.team_logo_bitmap = png_to_bitmap(RIPO_TEAM_LOGO_PNG, TEAM_SRC_PX, TEAM_SRC_PX);
@@ -870,9 +875,6 @@ mod imp {
                     if !bitmap.is_invalid() {
                         let _ = DeleteObject(bitmap);
                     }
-                }
-                for bitmap in failed_state.carousel_bitmaps {
-                    let _ = DeleteObject(bitmap);
                 }
                 for bitmap in failed_state.owner_bitmaps {
                     let _ = DeleteObject(bitmap);
@@ -1000,12 +1002,26 @@ mod imp {
                                     // Launcher stays open in whichever mode
                                     // launched the game.
                                     if !st.ps_mode { st.set_view(View::Store); }
-                                    if st.ps_mode && st.ps_music_on { ps_music_start(); }
+                                    // Menu music stops the moment the game
+                                    // has actually launched (GameStarted is
+                                    // the success signal; a failed launch
+                                    // never silences the console). It
+                                    // resumes on GameExited below if the
+                                    // user is back in console mode with
+                                    // music on. music_stop resets the
+                                    // waveOut stream, so this is immediate,
+                                    // not at the end of the loop buffer.
+                                    ps_music_stop();
                                 }
                                 LibMsg::GameExited => {
                                     st.playing = false;
                                     st.close_game_popup = false;
                                     st.play_stats = crate::playtime::load();
+                                    // Back from the game: resume the menu
+                                    // loop (from the top, with its fade-in)
+                                    // only where it belongs — console mode
+                                    // with music enabled.
+                                    ps_music_sync(st);
                                 }
                                 LibMsg::LaunchFailed(message) => {
                                     st.playing = false;
@@ -1069,10 +1085,9 @@ mod imp {
                 theme,
                 t: 0,
                 logo_bitmap: png_to_bitmap(FLUXREC_LOGO_PNG, LOGO_SRC_PX, LOGO_SRC_PX),
-                art_bitmap: SCREENSHOTS
-                    .first()
-                    .map(|jpeg| jpeg_to_bitmap(jpeg, SPLASH_W * 2, SPLASH_H * 2))
-                    .unwrap_or(HBITMAP(std::ptr::null_mut())),
+                // Owner album art (boombox dorm, 1920px native) Lanczos-
+                // downscaled to 2x splash size; screenshots are gone.
+                art_bitmap: jpeg_to_bitmap(OWNER[0], SPLASH_W * 2, SPLASH_H * 2),
                 back_mem: HDC(std::ptr::null_mut()),
                 back_bmp: HBITMAP(std::ptr::null_mut()),
             });
@@ -1509,13 +1524,49 @@ mod imp {
         Ok(())
     }
 
+    /// Decode an embedded JPEG and Lanczos-scale it to the target size.
+    /// Pure CPU work on static bytes: safe (and intended) to run on the
+    /// background decode thread, never on the UI thread.
+    fn decode_jpeg_scaled(jpeg_bytes: &[u8], target_w: i32, target_h: i32) -> Option<image::RgbaImage> {
+        let img = image::load_from_memory_with_format(jpeg_bytes, image::ImageFormat::Jpeg)
+            .ok()?
+            .to_rgba8();
+        if img.width() as i32 == target_w && img.height() as i32 == target_h {
+            Some(img)
+        } else {
+            Some(image::imageops::resize(
+                &img,
+                target_w as u32,
+                target_h as u32,
+                image::imageops::FilterType::Lanczos3,
+            ))
+        }
+    }
+
+    /// Decode the whole owner album on one background thread, in OWNER
+    /// order (hero/fullscreen art first), sending finished RGBA frames
+    /// to the UI thread. Sequential on purpose: one core of JPEG work
+    /// at startup, not ten threads fighting the update check. If the
+    /// window closes first, sends fail and the thread exits.
+    fn spawn_owner_decode() -> Receiver<(usize, Option<image::RgbaImage>)> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for (i, jpeg) in OWNER.iter().enumerate() {
+                let (w, h) = OWNER_DIMS[i];
+                if tx.send((i, decode_jpeg_scaled(jpeg, w, h))).is_err() {
+                    return;
+                }
+            }
+        });
+        rx
+    }
+
     /// Decode an embedded JPEG to an HBITMAP (32-bit). Returns invalid on failure.
     unsafe fn jpeg_to_bitmap(jpeg_bytes: &[u8], target_w: i32, target_h: i32) -> HBITMAP {
-        let img = match image::load_from_memory_with_format(jpeg_bytes, image::ImageFormat::Jpeg) {
-            Ok(i) => i.to_rgba8(),
-            Err(_) => return HBITMAP(std::ptr::null_mut()),
-        };
-        rgba_to_bitmap(&img, target_w, target_h)
+        match decode_jpeg_scaled(jpeg_bytes, target_w, target_h) {
+            Some(img) => rgba_to_bitmap(&img, target_w, target_h),
+            None => HBITMAP(std::ptr::null_mut()),
+        }
     }
 
     /// Decode an embedded PNG to an HBITMAP (32-bit). Returns invalid on failure.
@@ -1534,20 +1585,19 @@ mod imp {
         if sw <= 0 || sh <= 0 {
             return HBITMAP(std::ptr::null_mut());
         }
-        // Scale to target. Skip the Lanczos pass when the source is
-        // already the target size (owner photos decode at native
-        // size): a same-size Lanczos resize is a full multi-megapixel
-        // convolution that changes nothing and blocked the UI thread
-        // for each of the 10 owner images on entering console mode.
+        // Scale to target. Skip the Lanczos pass (and the old full-frame
+        // clone) when the source is already the target size, which is
+        // the normal path now: the decode thread pre-scales to
+        // OWNER_DIMS, so the UI thread only copies into the DIB.
         let scaled = if sw == target_w && sh == target_h {
-            img.clone()
+            std::borrow::Cow::Borrowed(img)
         } else {
-            image::imageops::resize(
+            std::borrow::Cow::Owned(image::imageops::resize(
                 img,
                 target_w as u32,
                 target_h as u32,
                 image::imageops::FilterType::Lanczos3,
-            )
+            ))
         };
         let (w, h) = (scaled.width() as i32, scaled.height() as i32);
 
@@ -1708,7 +1758,7 @@ mod imp {
                 right: carousel_left + carousel_width,
                 bottom: carousel_bottom,
             },
-            SCREENSHOTS.len(),
+            OWNER.len(),
         );
         let thumb_bottom = thumbs.last().map(|r| r.bottom).unwrap_or(carousel_bottom);
         let detail_info = if detail_panel_w > 0 {
@@ -2373,6 +2423,7 @@ mod imp {
         draw_close_game_popup(mem, st, p)?;
 
         set_paint_transform(mem, false);
+        crate::gui_aa::flush_surface(mem);
         BitBlt(hdc, 0, 0, paint_w, paint_h, mem, 0, 0, SRCCOPY);
         EndPaint(hwnd, &ps);
         Ok(())
@@ -2646,7 +2697,7 @@ mod imp {
         let _ = crate::gui_aa::round_fill(hdc, &sh, radius, COLORREF(0x000E0A07), 90);
         round_rect_path(hdc, r, radius, if hover { COLORREF(0x00FFFFFF) } else { COLORREF(0x00FCF8F4) })?;
         // Dark edge so the near-white button stays visible on bright
-        // artwork (it read as missing/invisible on light screenshots).
+        // artwork (it read as missing/invisible on light art).
         let _ = crate::gui_aa::round_outline(hdc, r, radius, COLORREF(0x00140E08), 70);
         // Measured fit: long labels ("Install Flux Rec", "Playing
         // Now") shrink instead of running past the button edge; the
@@ -2696,7 +2747,7 @@ mod imp {
     }
 
     unsafe fn draw_status_pulse(hdc: HDC, x: i32, y: i32, tick: u32, color: COLORREF) -> Silent {
-        let phase = (tick % 24) as i32;
+        let phase = ((tick / 2) % 24) as i32; // /2: 16ms tick, same pulse period
         let radius = 5 + phase / 6;
         let fade = (120 - phase * 5).clamp(0, 120) as u8;
         if crate::gui_aa::ellipse_fill(hdc, x - radius, y - radius, x + radius, y + radius, color, fade / 2)
@@ -2734,22 +2785,15 @@ mod imp {
         Ok(())
     }
 
-    /// Decoded bitmap + pixel size for a gallery index (0..6 screenshots,
-    /// 6..16 owner photos). `None` while that image is still decoding — callers
-    /// paint their gradient instead of wrapping to a different image, so a
-    /// slot never flashes another slot's picture.
+    /// Decoded bitmap + pixel size for an owner-album index (0..10).
+    /// `None` while that image is still decoding — callers paint their
+    /// gradient instead of wrapping to a different image, so a slot
+    /// never flashes another slot's picture.
     fn gallery_bitmap(st: &State, index: usize) -> Option<(HBITMAP, i32, i32)> {
-        if index < OWNER_BASE {
-            let bitmap = *st.carousel_bitmaps.get(index)?;
-            if bitmap.is_invalid() { return None; }
-            Some((bitmap, SHOT_W, SHOT_H))
-        } else {
-            let owner_index = index - OWNER_BASE;
-            let bitmap = *st.owner_bitmaps.get(owner_index)?;
-            if bitmap.is_invalid() { return None; }
-            let (w, h) = *OWNER_DIMS.get(owner_index)?;
-            Some((bitmap, w, h))
-        }
+        let bitmap = *st.owner_bitmaps.get(index)?;
+        if bitmap.is_invalid() { return None; }
+        let (w, h) = *OWNER_DIMS.get(index)?;
+        Some((bitmap, w, h))
     }
 
     thread_local! {
@@ -2767,7 +2811,7 @@ mod imp {
             RefCell::new(Vec::new());
     }
 
-    /// Cover a media frame with one gallery image (real screenshot/photo).
+    /// Cover a media frame with one owner-album image.
     unsafe fn draw_gallery_image(hdc: HDC, st: &State, index: usize, frame: &RECT, p: &Palette) -> Silent {
         let width = frame.right - frame.left;
         let height = frame.bottom - frame.top;
@@ -2786,14 +2830,20 @@ mod imp {
             let crop_w = (src_h as f32 * target_ratio) as i32;
             ((src_w - crop_w) / 2, 0, crop_w, src_h)
         };
-        // Small frames (console tiles/cards/strip) blit a cached
+        // Small frames (console tiles/cards, store tiles) blit a cached
         // pre-scaled thumbnail; see GALLERY_THUMBS. The thumbnail is
         // rendered once with HALFTONE at bucket size (cover crop for
         // the bucket aspect, which matches the frame aspect to <16px),
-        // then stretched near 1:1 with COLORONCOLOR per frame.
+        // then stretched near 1:1 with COLORONCOLOR per frame. The
+        // bucket is in PHYSICAL pixels: paint runs under the DPI world
+        // transform, so a logical-size bucket was stretched 1.25-1.5x
+        // by GDI on scaled displays and tiles/cards read as pixelated
+        // even though the source art is 1920px. Physical buckets blit
+        // ~1:1 at any DPI (a DPI change just makes new buckets; the
+        // bounded cache evicts the old ones).
         if width <= 420 && height <= 300 {
-            let bw = ((width + 15) / 16 * 16).max(16);
-            let bh = ((height + 15) / 16 * 16).max(16);
+            let bw = phys(((width + 15) / 16 * 16).max(16));
+            let bh = phys(((height + 15) / 16 * 16).max(16));
             let key = (index, bw, bh);
             let cached = GALLERY_THUMBS.with(|c| {
                 c.borrow().iter().find(|e| e.0 == key).map(|e| e.1)
@@ -2876,7 +2926,7 @@ mod imp {
         let panel = RECT { left: panel_left, top, right, bottom };
         let art = RECT { left, top, right: left + art_w, bottom };
 
-        draw_gallery_image(hdc, st, 0, &art, p)?;
+        draw_gallery_image(hdc, st, 5, &art, p)?; // owner: welcome
         let overlay = RECT { left: art.left, top: art.bottom - 230, right: art.right, bottom: art.bottom };
         draw_art_scrim(hdc, &overlay, 215)?;
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
@@ -2923,7 +2973,7 @@ mod imp {
         let art = RECT { left, top, right: left + art_w, bottom };
         let panel = RECT { left: panel_left, top, right, bottom };
 
-        draw_gallery_image(hdc, st, 4, &art, p)?;
+        draw_gallery_image(hdc, st, 0, &art, p)?; // owner: boombox dorm
         let overlay = RECT { left: art.left, top: art.bottom - 225, right: art.right, bottom: art.bottom };
         draw_art_scrim(hdc, &overlay, 215)?;
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
@@ -3047,7 +3097,7 @@ mod imp {
         let content_w = hero.right - hero.left;
 
         // One big piece of artwork. No chips, no cards on top of it.
-        draw_gallery_image(hdc, st, 2, hero, p)?; // rec-center-3: cleanest composition
+        draw_gallery_image(hdc, st, 0, hero, p)?; // owner: boombox dorm (1920px)
         let scrim_w = ((content_w * 58) / 100).max(440);
         let left_scrim = RECT { left: hero.left, top: hero.top, right: hero.left + scrim_w, bottom: hero.bottom };
         let _ = crate::gui_aa::gradient_h(hdc, &left_scrim, COLORREF(0x000E0A07), 205, COLORREF(0x000E0A07), 0);
@@ -3097,9 +3147,9 @@ mod imp {
         let tile_top = hero.bottom + 28;
         let tile_h = (st.win_h - tile_top - 62).clamp(90, 190);
         let scenes = [
-            (3usize, "Meet up", "Find a room and say hello"),
-            (4usize, "Make", "Build a space of your own"),
-            (1usize, "Play", "Jump into a game together"),
+            (5usize, "Meet up", "Find a room and say hello"),   // owner: welcome
+            (2usize, "Make", "Build a space of your own"),      // owner: dorm robot
+            (1usize, "Play", "Jump into a game together"),      // owner: knight
         ];
         for (i, (shot, title, sub)) in scenes.iter().enumerate() {
             let tx = content_x + i as i32 * (tile_w + gap);
@@ -3171,40 +3221,10 @@ mod imp {
             right: card.right - 2,
             bottom: card.top + 242,
         };
+        // Owner album art (buggy), cover-cropped by the gallery path.
         let banner_w = banner.right - banner.left;
-        let banner_h = banner.bottom - banner.top;
-        if !st.carousel_bitmaps.is_empty() {
-            let hbmp = st.carousel_bitmaps[0];
-            let mem_dc = scratch_dc(hdc);
-            if !mem_dc.is_invalid() {
-                let old = SelectObject(mem_dc, hbmp);
-                let source_h = ((SHOT_W * banner_h) / banner_w).clamp(1, SHOT_H);
-                let source_y = (SHOT_H - source_h) / 2;
-                // HALFTONE: default COLORONCOLOR dropped pixels and made
-                // the banner look crunchy/pixelated.
-                let old_mode = SetStretchBltMode(hdc, HALFTONE);
-                let _ = StretchBlt(
-                    hdc,
-                    banner.left,
-                    banner.top,
-                    banner_w,
-                    banner_h,
-                    mem_dc,
-                    0,
-                    source_y,
-                    SHOT_W,
-                    source_h,
-                    SRCCOPY,
-                );
-                if old_mode != 0 {
-                    let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(old_mode));
-                }
-                let _ = SelectObject(mem_dc, old);
-            }
-        } else {
-            fill_gradient(hdc, &banner, p.banner_top, p.banner_bot)?;
-        }
-        // Solid brand bars keep the title readable over varied screenshots.
+        draw_gallery_image(hdc, st, 4, &banner, p)?;
+        // Solid brand bars keep the title readable over varied art.
         fill_rect(
             hdc,
             &RECT {
@@ -3479,7 +3499,7 @@ mod imp {
             (
                 &rects.details,
                 "Game details",
-                "Screenshots and overview",
+                "Gallery and overview",
                 Hot::Details,
             ),
             (
@@ -3536,8 +3556,9 @@ mod imp {
     unsafe fn draw_library_installed(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
         let card = &rects.library_card;
 
-        // The single game leads the page as one large artwork card.
-        draw_gallery_image(hdc, st, st.carousel_idx, card, p)?;
+        // The single game leads the page as one large artwork card,
+        // rotating through the owner album.
+        draw_gallery_image(hdc, st, st.carousel_idx % OWNER.len(), card, p)?;
         let scrim_w = (((card.right - card.left) * 62) / 100).max(440);
         let left_scrim = RECT { left: card.left, top: card.top, right: card.left + scrim_w, bottom: card.bottom };
         let _ = crate::gui_aa::gradient_h(hdc, &left_scrim, COLORREF(0x000E0A07), 220, COLORREF(0x000E0A07), 0);
@@ -3652,50 +3673,15 @@ mod imp {
         )?;
         round_rect_path(hdc, card, 20, p.bg_card)?;
 
-        // Banner (v1.0.9): screenshot background.
+        // Banner: owner album background (stage).
         let banner = RECT {
             left: card.left + 2,
             top: card.top + 2,
             right: card.right - 2,
             bottom: card.top + 190,
         };
-        let banner_w = banner.right - banner.left;
-        let banner_h = banner.bottom - banner.top;
-        // Draw screenshot background (use first carousel image).
-        if !st.carousel_bitmaps.is_empty() {
-            let hbmp = st.carousel_bitmaps[0];
-            let mem_dc = scratch_dc(hdc);
-            if !mem_dc.is_invalid() {
-                let old = SelectObject(mem_dc, hbmp);
-                // Crop the 16:9 screenshot to fill the wide banner without
-                // distorting the artwork.
-                let source_h = ((SHOT_W * banner_h) / banner_w).clamp(1, SHOT_H);
-                let source_y = (SHOT_H - source_h) / 2;
-                // HALFTONE: default COLORONCOLOR dropped pixels and made
-                // the banner look crunchy/pixelated.
-                let old_mode = SetStretchBltMode(hdc, HALFTONE);
-                let _ = StretchBlt(
-                    hdc,
-                    banner.left,
-                    banner.top,
-                    banner_w,
-                    banner_h,
-                    mem_dc,
-                    0,
-                    source_y,
-                    SHOT_W,
-                    source_h,
-                    SRCCOPY,
-                );
-                if old_mode != 0 {
-                    let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(old_mode));
-                }
-                SelectObject(mem_dc, old);
-            }
-        } else {
-            fill_gradient(hdc, &banner, p.banner_top, p.banner_bot)?;
-        }
-        // Note: text drawn below uses shadow for readability on the screenshot.
+        draw_gallery_image(hdc, st, 3, &banner, p)?;
+        // Note: text drawn below uses shadow for readability on the art.
         // Big logo on banner; fall back to a drawn mark if decoding failed.
         if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, banner.left + 36, banner.top + 44, 96).is_err() {
             draw_logo(
@@ -3937,13 +3923,13 @@ mod imp {
             bottom: car.bottom + 4,
         };
         round_rect_path(hdc, &media_shadow, 14, p.shadow)?;
-        let idx = if st.carousel_bitmaps.is_empty() { 0 } else { st.carousel_idx % st.carousel_bitmaps.len() };
+        let idx = st.carousel_idx % OWNER.len();
         draw_gallery_image(hdc, st, idx, car, p)?;
         let media_footer = RECT { left: car.left, top: car.bottom - 48, right: car.right, bottom: car.bottom };
         draw_art_scrim(hdc, &media_footer, 215)?;
         let screen_title = RECT { left: car.left + 18, top: car.bottom - 37, right: car.left + 280, bottom: car.bottom - 10 };
         draw_pill(hdc, &screen_title, "Flux Rec", p.game_accent, COLORREF(0x00FFFFFF))?;
-        draw_text_ellipsis(hdc, SCREENSHOT_NAMES.get(idx).copied().unwrap_or("Flux Rec"), car.left + 304, car.bottom - 38, car.right - car.left - 330, 22, COLORREF(0x00FFFFFF), 11)?;
+        draw_text_ellipsis(hdc, OWNER_NAMES.get(idx).copied().unwrap_or("Flux Rec"), car.left + 304, car.bottom - 38, car.right - car.left - 330, 22, COLORREF(0x00FFFFFF), 11)?;
         round_rect_outline(hdc, car, 14, p.border)?;
 
         for (r, label, hot) in [
@@ -3954,7 +3940,7 @@ mod imp {
             round_rect_outline(hdc, r, 20, if st.hover == hot { p.accent } else { p.border })?;
             draw_text(hdc, label, r.left, r.top + 1, r.right - r.left, r.bottom - r.top, if st.hover == hot { COLORREF(0x00FFFFFF) } else { p.text }, 22, true, true)?;
         }
-        let count = st.carousel_bitmaps.len();
+        let count = OWNER.len();
         let thumbnails = carousel_thumbnail_rects(car, count);
         let thumb_h = thumbnails
             .first()
@@ -3975,14 +3961,10 @@ mod imp {
             };
             round_rect_outline(hdc, thumb, 7, outline)?;
         }
-        let screenshot_name = SCREENSHOT_NAMES.get(idx).copied().unwrap_or("Game screenshot");
+        let album_name = OWNER_NAMES.get(idx).copied().unwrap_or("Flux Rec");
         let gallery_y = thumb_bottom + 11;
-        let gallery_label = if count > 0 {
-            format!("{}  ·  {} / {}", screenshot_name.to_uppercase(), idx + 1, count)
-        } else {
-            "NO SCREENSHOTS AVAILABLE".to_string()
-        };
-        draw_text(hdc, "SCREENSHOTS", car.left, gallery_y, 118, 18, p.game_accent, 9, true, false)?;
+        let gallery_label = format!("{}  ·  {} / {}", album_name.to_uppercase(), idx + 1, count);
+        draw_text(hdc, "GALLERY", car.left, gallery_y, 118, 18, p.game_accent, 9, true, false)?;
         draw_text_ellipsis(
             hdc,
             &gallery_label,
@@ -4349,7 +4331,7 @@ mod imp {
         round_rect_path(hdc, card, 16, p.bg_card)?;
         round_rect_outline(hdc, card, 16, p.border)?;
         let art = RECT { left: card.left + 1, top: card.top + 1, right: card.left + 368, bottom: card.top + 208 };
-        draw_gallery_image(hdc, st, 0, &art, p)?;
+        draw_gallery_image(hdc, st, 4, &art, p)?; // owner: buggy
         let art_scrim = RECT { left: art.left, top: art.bottom - 58, right: art.right, bottom: art.bottom };
         fill_rect(hdc, &art_scrim, COLORREF(0x00221914))?;
         if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, art.left + 14, art.bottom - 49, 38).is_err() {
@@ -4517,7 +4499,7 @@ mod imp {
         let art_w = (width * 42 / 100).clamp(340, 520);
         let art = RECT { left, top, right: left + art_w, bottom };
         let panel = RECT { left: art.right + 20, top, right, bottom };
-        draw_gallery_image(hdc, st, st.carousel_idx, &art, p)?;
+        draw_gallery_image(hdc, st, st.carousel_idx % OWNER.len(), &art, p)?;
         let art_overlay = RECT { left: art.left, top: art.bottom - 220, right: art.right, bottom: art.bottom };
         draw_art_scrim(hdc, &art_overlay, 215)?;
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 26, p.bg);
@@ -4666,6 +4648,7 @@ mod imp {
         }
 
         set_paint_transform(mem, false);
+        crate::gui_aa::flush_surface(mem);
         BitBlt(hdc, 0, 0, phys(SPLASH_W), phys(SPLASH_H), mem, 0, 0, SRCCOPY);
         EndPaint(hwnd, &ps);
         Ok(())
@@ -4712,33 +4695,30 @@ mod imp {
     // Tiles: (name, subtitle, bg gallery index, face gallery index, kind)
     // kind: 0 explore icon, 1 logo, 2 scene image, 3 library icon,
     // 4 downloads icon, 5 settings icon.
-    // Gallery indices: 0-5 screenshots, 6-15 owner photos
-    // (buggy, stage, boombox, knight, welcome, recroom-sign,
-    // paintball-field, dorm-robot, quest-trophy, avatar). The 8 tile backgrounds, 4 hub cards and
-    // 4 hub strip thumbs below use all 16 indices exactly once — no image
-    // repeats anywhere in console mode. Tile faces (kind 2) show their own
-    // room screenshot, always different from that tile's background.
+    // Gallery indices are OWNER indices (0 boombox, 1 knight,
+    // 2 dorm-robot, 3 stage, 4 buggy, 5 welcome, 6 recroom-sign,
+    // 7 paintball-field, 8 quest-trophy, 9 avatar). Screenshots are
+    // removed, so the 8 fullscreen tile backgrounds are the 8
+    // highest-resolution owner images (all decode at 1920 wide; the
+    // 800px quest/avatar stay on small hub cards). Tile faces (kind 2)
+    // always differ from that tile's background. With 10 images for
+    // 8 backgrounds + 3 faces + 4 cards, hub cards necessarily reuse
+    // background art — the hub panel covers the backdrop while open.
     const PS_TILES: [(&str, &str, usize, usize, u8); 8] = [
-        ("Explore", "News, events and what is new in Flux Rec.", 7, 7, 0),
-        ("Flux Rec", "Meet friends. Explore rooms. Build your own.", 6, 6, 1),
-        ("Rec Center", "The heart of Flux Rec. Hang out, play, meet people.", 11, 0, 2),
-        ("Dorm Room", "Your own space. Decorate it your way.", 8, 4, 2),
-        ("Paintball", "Team up and take the field.", 12, 5, 2),
-        ("Library", "Your installed games and updates.", 9, 9, 3),
-        ("Downloads", "Installs, updates and files.", 10, 10, 4),
-        ("Settings", "Theme, install location and tools.", 13, 13, 5),
+        ("Explore", "News, events and what is new in Flux Rec.", 3, 3, 0),
+        ("Flux Rec", "Meet friends. Explore rooms. Build your own.", 4, 4, 1),
+        ("Rec Center", "The heart of Flux Rec. Hang out, play, meet people.", 6, 5, 2),
+        ("Dorm Room", "Your own space. Decorate it your way.", 0, 2, 2),
+        ("Paintball", "Team up and take the field.", 1, 7, 2),
+        ("Library", "Your installed games and updates.", 5, 5, 3),
+        ("Downloads", "Installs, updates and files.", 2, 2, 4),
+        ("Settings", "Theme, install location and tools.", 7, 7, 5),
     ];
     const PS_CARDS: [(&str, &str, &str, usize); 4] = [
-        ("Continue", "Jump back into the Rec Center", "Resume", 1),
-        ("Daily Quest", "Golden Trophy and today's objectives", "Play quest", 14),
-        ("Winter Event", "Snow UI, winter logo and holiday rooms", "Jump in", 3),
-        ("What's New", "Faster loading and Discord Rich Presence", "See details", 15),
-    ];
-    const PS_STRIP: [(usize, &str); 4] = [
-        (0, "Rec Center"),
-        (2, "Rec Center Marquee"),
-        (4, "Dorm Room"),
-        (5, "Paintball"),
+        ("Continue", "Jump back into the Rec Center", "Resume", 6),
+        ("Daily Quest", "Golden Trophy and today's objectives", "Play quest", 8),
+        ("Winter Event", "Snow UI, winter logo and holiday rooms", "Jump in", 0),
+        ("What's New", "Faster loading and Discord Rich Presence", "See details", 9),
     ];
     const PS_MUSIC_WAV: &[u8] = include_bytes!("../assets/flux-menu-loop.wav");
 
@@ -4860,6 +4840,18 @@ mod imp {
 
     fn ps_music_start() { crate::gui_audio::music_start(PS_MUSIC_WAV); }
     fn ps_music_stop() { crate::gui_audio::music_stop(); }
+    /// The one place that decides whether menu music should be audible:
+    /// console mode + music enabled + game NOT running. Every toggle,
+    /// mode switch and game-exit path goes through here so music can
+    /// never restart over a running game (e.g. toggling music on, or
+    /// re-entering console mode, while Flux Rec is playing).
+    fn ps_music_sync(st: &State) {
+        if st.ps_mode && st.ps_music_on && !st.playing {
+            ps_music_start();
+        } else {
+            ps_music_stop();
+        }
+    }
     fn sfx(st: &State, kind: crate::gui_audio::Sfx) {
         if st.sfx_on { crate::gui_audio::sfx(kind); }
     }
@@ -4918,10 +4910,12 @@ mod imp {
         for (r, label, primary, hot) in [(&yes, "Yes, close game", true, Hot::CloseGameYes), (&no, "No, keep playing", false, Hot::CloseGameNo)] {
             draw_action_button(hdc, r, label, st.hover == hot, primary, p)?;
         }
-        // Default focus ring on "No" (safe choice), keyboard hint below.
-        let ring = RECT { left: no.left - 3, top: no.top - 3, right: no.right + 3, bottom: no.bottom + 3 };
+        // Focus ring on the controller/keyboard choice; it starts on
+        // "No" (safe choice) every time the popup opens.
+        let chosen = if st.pad_popup_yes { &yes } else { &no };
+        let ring = RECT { left: chosen.left - 3, top: chosen.top - 3, right: chosen.right + 3, bottom: chosen.bottom + 3 };
         let _ = crate::gui_aa::round_outline(hdc, &ring, 20, p.accent, 255);
-        draw_text(hdc, "Y  Yes      N / Esc  Keep playing", card.left + 36, card.bottom - 24, card.right - card.left - 72, 16, p.text_dim, 11, false, true)?;
+        draw_text(hdc, "\u{2190} \u{2192}  Choose     A  Select     B / Esc  Keep playing", card.left + 36, card.bottom - 24, card.right - card.left - 72, 16, p.text_dim, 11, false, true)?;
         Ok(())
     }
 
@@ -4969,9 +4963,9 @@ mod imp {
         if alpha == 0 { return; }
         // No modulo wrap: an undecoded background stays the previous art /
         // dim scrim rather than flashing a different slot's image. The
-        // incoming owner photo, so this AlphaBlend
-        // runs at native-ish size (its downscale is poor; the opaque path
-        // uses HALFTONE StretchBlt instead).
+        // incoming owner photo decodes at 1920 wide, so this AlphaBlend
+        // runs near 1:1 against the physical window (its downscale is
+        // poor; the opaque path uses HALFTONE StretchBlt instead).
         let Some((bitmap, src_w, src_h)) = gallery_bitmap(st, index) else { return };
         let mem = scratch_dc(hdc);
         if mem.is_invalid() { return; }
@@ -5123,7 +5117,7 @@ mod imp {
         let _ = crate::gui_aa::round_outline_f(hdc, 40.0, top_f, panel_w, panel_h, 72.0, 1.0, COLORREF(0x00FFFFFF), 40);
         let open = st.ps_hub_t > 0.5;
         draw_text(hdc, "Activity", 88, top + 18, 300, 26, COLORREF(0x00FFFFFF), 18, true, false)?;
-        let hint = if open { "↑  Back to home" } else { "↓  Activity, screenshots and details" };
+        let hint = if open { "↑  Back to home" } else { "↓  Activity and details" };
         let hw = text_px_width(hdc, hint, 13, false);
         draw_text(hdc, hint, st.win_w - 88 - hw, top + 20, hw + 4, 22, COLORREF(0x00CFC4B8), 13, false, false)?;
         // Hub fully closed: only the Activity bar above is on screen.
@@ -5160,24 +5154,12 @@ mod imp {
             }
         }
         if st.ps_hub_t < 0.35 { return Ok(()); }
-        // Screenshots strip (own images, distinct from cards/backgrounds).
-        // Skip it entirely when it cannot fit above the panel bottom
-        // (short windows) rather than painting over the edge.
-        let sy = top + 224;
-        if sy + 190 > st.win_h - 28 { return Ok(()); }
-        draw_text(hdc, "Screenshots", 88, sy, 300, 26, COLORREF(0x00FFFFFF), 18, true, false)?;
-        let gap = 18;
-        let w = (st.win_w - 128 - gap * 3) / 4;
-        for (i, (shot, name)) in PS_STRIP.iter().enumerate() {
-            let left = 64 + i as i32 * (w + gap);
-            let thumb = RECT { left: left + 24, top: sy + 34, right: left + w - 24, bottom: sy + 34 + 128 };
-            draw_gallery_image(hdc, st, *shot, &thumb, p)?;
-            let _ = crate::gui_aa::round_corners_mask(hdc, &thumb, 40, COLORREF(0x00140E08));
-            let _ = crate::gui_aa::round_outline(hdc, &thumb, 40, COLORREF(0x00FFFFFF), 40);
-            draw_text(hdc, name, thumb.left + 4, thumb.bottom + 8, w - 56, 20, COLORREF(0x00CFC4B8), 12, false, false)?;
-        }
+        // The screenshots strip that used to sit here is removed
+        // (owner's order, 2026-12-31); details columns take its place
+        // directly under the cards, which also removes 4 image
+        // stretches + masks from every hub animation frame.
         // Details columns
-        let dy = sy + 198;
+        let dy = top + 224;
         if dy + 185 > st.win_h - 28 { return Ok(()); }
         let col_w = (st.win_w - 176) / 3;
         draw_text(hdc, "About", 88, dy, col_w, 24, COLORREF(0x00FFFFFF), 16, true, false)?;
@@ -5230,15 +5212,23 @@ mod imp {
             let frame = RECT { left: -zoom, top: -zoom * 2 / 3, right: st.win_w + zoom, bottom: st.win_h + zoom * 2 / 3 };
             draw_gallery_alpha(hdc, st, st.ps_bg, &frame, (ease * 255.0) as u8);
         }
-        // Scrims: top, left, bottom + flat dim for text legibility.
-        let _ = crate::gui_aa::round_fill(hdc, &full, 0, COLORREF(0x00080604), 46);
-        let top_s = RECT { left: 0, top: 0, right: st.win_w, bottom: 280 };
-        let _ = crate::gui_aa::gradient_v(hdc, &top_s, COLORREF(0x00080604), 185, COLORREF(0x00080604), 0);
-        let left_s = RECT { left: 0, top: 0, right: 900, bottom: st.win_h };
-        let _ = crate::gui_aa::gradient_h(hdc, &left_s, COLORREF(0x00080604), 150, COLORREF(0x00080604), 0);
-        let bot_s = RECT { left: 0, top: st.win_h - 460, right: st.win_w, bottom: st.win_h };
-        let _ = crate::gui_aa::gradient_v(hdc, &bot_s, COLORREF(0x00080604), 0, COLORREF(0x00080604), 225);
+        draw_ps_scrims(hdc, st, 1.0);
         Ok(())
+    }
+
+    /// Console backdrop scrims: top, left, bottom + flat dim for text
+    /// legibility. `scale` fades the whole scrim stack in during a
+    /// cached-backdrop crossfade (see draw_ps_view).
+    unsafe fn draw_ps_scrims(hdc: HDC, st: &State, scale: f32) {
+        let a = |v: u8| (v as f32 * scale).round() as u8;
+        let full = RECT { left: 0, top: 0, right: st.win_w, bottom: st.win_h };
+        let _ = crate::gui_aa::round_fill(hdc, &full, 0, COLORREF(0x00080604), a(46));
+        let top_s = RECT { left: 0, top: 0, right: st.win_w, bottom: 280 };
+        let _ = crate::gui_aa::gradient_v(hdc, &top_s, COLORREF(0x00080604), a(185), COLORREF(0x00080604), 0);
+        let left_s = RECT { left: 0, top: 0, right: 900, bottom: st.win_h };
+        let _ = crate::gui_aa::gradient_h(hdc, &left_s, COLORREF(0x00080604), a(150), COLORREF(0x00080604), 0);
+        let bot_s = RECT { left: 0, top: st.win_h - 460, right: st.win_w, bottom: st.win_h };
+        let _ = crate::gui_aa::gradient_v(hdc, &bot_s, COLORREF(0x00080604), 0, COLORREF(0x00080604), a(225));
     }
 
     unsafe fn draw_ps_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
@@ -5313,6 +5303,35 @@ mod imp {
                 set_paint_transform(hdc, true);
                 backdrop_done = true;
             }
+        }
+        if !backdrop_done && st.ps_fade < 1.0 && st.ps_bg != st.ps_bg_prev
+            && !st.ps_bg_cache_mem.is_invalid()
+            && !st.ps_bg_cache_bmp.is_invalid()
+            && st.ps_bg_cache_w == cache_w
+            && st.ps_bg_cache_h == cache_h
+            && st.ps_bg_cache_idx == st.ps_bg_prev
+            && gallery_bitmap(st, st.ps_bg).is_some()
+        {
+            // Crossfade fast path: the settled cache already holds the
+            // outgoing backdrop (art + scrims) at physical size, so blit
+            // it 1:1 instead of re-running a fullscreen HALFTONE stretch
+            // of the outgoing art every fade frame (the heaviest part of
+            // the old fade at 60fps). Incoming art AlphaBlends over it
+            // and the scrims fade back in with the same ease, so at
+            // ease=1 the result matches the settled cache exactly; the
+            // outgoing art is briefly double-scrimmed as it fades out,
+            // which reads as a normal crossfade dip. Rapid focus
+            // surfing (cache holds an older background) falls through
+            // to the direct path below.
+            let ease = ps_ease(st.ps_fade);
+            set_paint_transform(hdc, false);
+            let _ = BitBlt(hdc, 0, 0, cache_w, cache_h, st.ps_bg_cache_mem, 0, 0, SRCCOPY);
+            set_paint_transform(hdc, true);
+            let zoom = ((1.0 - ease) * 36.0) as i32;
+            let frame = RECT { left: -zoom, top: -zoom * 2 / 3, right: st.win_w + zoom, bottom: st.win_h + zoom * 2 / 3 };
+            draw_gallery_alpha(hdc, st, st.ps_bg, &frame, (ease * 255.0) as u8);
+            draw_ps_scrims(hdc, st, ease);
+            backdrop_done = true;
         }
         if !backdrop_done {
             draw_ps_backdrop(hdc, st, p)?;
@@ -5445,10 +5464,266 @@ mod imp {
 
         draw_ps_hub(hdc, st, p)?;
 
-        let hints = if st.ps_hub { "← →  Cards     Enter  Select     ↑  Home     M  Music" } else { "← →  Move     ↓  Activity & details     Enter  Select     M  Music     Esc  Exit" };
+        let hints = if st.pad_seen {
+            if st.ps_hub { "D-pad  Cards     A  Select     B  Home     X  Music" } else { "D-pad / Stick  Move     A  Select     Y  Activity     X  Music     B  PC mode" }
+        } else if st.ps_hub { "← →  Cards     Enter  Select     ↑  Home     M  Music" } else { "← →  Move     ↓  Activity & details     Enter  Select     M  Music     Esc  Exit" };
         let hw = text_px_width(hdc, hints, 12, false);
         draw_text(hdc, hints, st.win_w - 64 - hw, if st.ps_hub { st.win_h - 24 } else { st.win_h - 148 }, hw + 4, 16, COLORREF(0x008A7F74), 12, false, false)?;
         Ok(())
+    }
+
+
+    // ---------- Controller (XInput) navigation, v1.2.3 ----------
+    // Xbox-style pads via xinput*.dll loaded dynamically at runtime:
+    // no new crate, no import-library/link dependency, and a machine
+    // without XInput (or without a pad) simply never navigates by
+    // controller. Mouse and keyboard paths are untouched. Polled on
+    // the existing WM_TIMER, only while this window is foreground, so
+    // a pad driving the game behind the launcher cannot also drive
+    // the launcher. Disconnected slots are re-scanned only ~1x/sec
+    // (staggered): XInputGetState on an empty slot can stall on
+    // device enumeration, so it must not run every 16ms tick.
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    struct XInputGamepad {
+        buttons: u16,
+        left_trigger: u8,
+        right_trigger: u8,
+        thumb_lx: i16,
+        thumb_ly: i16,
+        thumb_rx: i16,
+        thumb_ry: i16,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    struct XInputState {
+        packet: u32,
+        gamepad: XInputGamepad,
+    }
+    type XInputGetStateFn = unsafe extern "system" fn(u32, *mut XInputState) -> u32;
+    const PAD_DPAD_UP: u16 = 0x0001;
+    const PAD_DPAD_DOWN: u16 = 0x0002;
+    const PAD_DPAD_LEFT: u16 = 0x0004;
+    const PAD_DPAD_RIGHT: u16 = 0x0008;
+    const PAD_START: u16 = 0x0010;
+    const PAD_LB: u16 = 0x0100;
+    const PAD_RB: u16 = 0x0200;
+    const PAD_A: u16 = 0x1000;
+    const PAD_B: u16 = 0x2000;
+    const PAD_X: u16 = 0x4000;
+    const PAD_Y: u16 = 0x8000;
+    /// Stick deflection that counts as a direction (~52% travel).
+    /// High enough that a resting/worn stick never drifts the focus.
+    const PAD_STICK_ON: i32 = 17000;
+
+    thread_local! {
+        /// Resolved XInputGetState: 0 = not tried yet, 1 = unavailable.
+        static PAD_GET_STATE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    unsafe fn pad_get_state_fn() -> Option<XInputGetStateFn> {
+        let cached = PAD_GET_STATE.with(|c| c.get());
+        if cached == 1 {
+            return None;
+        }
+        if cached != 0 {
+            return Some(std::mem::transmute::<usize, XInputGetStateFn>(cached));
+        }
+        unsafe extern "system" {
+            fn LoadLibraryW(name: *const u16) -> *mut c_void;
+            fn GetProcAddress(module: *mut c_void, name: *const u8) -> *mut c_void;
+        }
+        // 1_4 ships with Windows 8+; 1_3 / 9_1_0 cover older installs
+        // and the DirectX redistributable. First hit wins.
+        for dll in ["xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll"] {
+            let wide: Vec<u16> = dll.encode_utf16().chain([0]).collect();
+            let module = LoadLibraryW(wide.as_ptr());
+            if module.is_null() {
+                continue;
+            }
+            let proc = GetProcAddress(module, b"XInputGetState\0".as_ptr());
+            if !proc.is_null() {
+                PAD_GET_STATE.with(|c| c.set(proc as usize));
+                return Some(std::mem::transmute::<usize, XInputGetStateFn>(proc as usize));
+            }
+        }
+        PAD_GET_STATE.with(|c| c.set(1));
+        None
+    }
+
+    /// One horizontal step (dir = -1/+1) in console mode / the popup.
+    /// Same targets and clamping as the arrow keys: tiles clamp at
+    /// the ends, hub cards wrap, the popup choice moves Yes/No.
+    unsafe fn pad_step(st: &mut State, dir: i8) {
+        if st.close_game_popup {
+            st.pad_popup_yes = dir < 0;
+            sfx(st, crate::gui_audio::Sfx::Hover);
+        } else if st.ps_mode {
+            sfx(st, crate::gui_audio::Sfx::Hover);
+            if st.ps_hub {
+                st.ps_card = (st.ps_card as i32 + dir as i32).rem_euclid(4) as usize;
+            } else if dir < 0 {
+                ps_set_focus(st, st.ps_focus.saturating_sub(1));
+            } else {
+                ps_set_focus(st, (st.ps_focus + 1).min(PS_TILES.len() - 1));
+            }
+        }
+    }
+
+    /// Poll every pad once; returns true when anything changed and
+    /// the window should repaint. Mapping (console mode):
+    /// D-pad / either stick move, Down opens Activity, Up/B go back,
+    /// A select, Y Activity, X music, LB/RB + LT/RT prev/next,
+    /// Start (Menu) toggles Console/PC. In PC mode only Start acts
+    /// (enter Console); the close-game popup takes Left/Right + A/B.
+    unsafe fn pad_poll(hwnd: HWND, st: &mut State) -> bool {
+        unsafe extern "system" { fn GetForegroundWindow() -> HWND; }
+        if GetForegroundWindow() != hwnd {
+            // Never steal input from the game / another app, and drop
+            // held state so returning cannot fire a stale press.
+            st.pad_prev_buttons = 0;
+            st.pad_prev_triggers = 0;
+            st.pad_dir = 0;
+            st.pad_vert = 0;
+            return false;
+        }
+        let Some(get_state) = pad_get_state_fn() else { return false };
+        let mut buttons: u16 = 0;
+        let mut triggers: u8 = 0;
+        let (mut lx, mut ly, mut rx) = (0i32, 0i32, 0i32);
+        let mut any_connected = false;
+        for slot in 0..4u32 {
+            if !st.pad_connected[slot as usize]
+                && (st.anim_t.wrapping_add(slot * 15)) % 60 != 0
+            {
+                continue; // empty slot: re-scan ~1x/sec, staggered
+            }
+            let mut state = XInputState::default();
+            // ERROR_SUCCESS (0) = pad present in this slot.
+            if get_state(slot, &mut state) == 0 {
+                st.pad_connected[slot as usize] = true;
+                any_connected = true;
+                buttons |= state.gamepad.buttons;
+                if state.gamepad.left_trigger > 180 { triggers |= 1; }
+                if state.gamepad.right_trigger > 180 { triggers |= 2; }
+                if (state.gamepad.thumb_lx as i32).abs() > lx.abs() {
+                    lx = state.gamepad.thumb_lx as i32;
+                }
+                if (state.gamepad.thumb_ly as i32).abs() > ly.abs() {
+                    ly = state.gamepad.thumb_ly as i32;
+                }
+                if (state.gamepad.thumb_rx as i32).abs() > rx.abs() {
+                    rx = state.gamepad.thumb_rx as i32;
+                }
+            } else {
+                st.pad_connected[slot as usize] = false;
+            }
+        }
+        if !any_connected {
+            st.pad_prev_buttons = 0;
+            st.pad_prev_triggers = 0;
+            st.pad_dir = 0;
+            st.pad_vert = 0;
+            return false;
+        }
+        let pressed = buttons & !st.pad_prev_buttons;
+        let trig_pressed = triggers & !st.pad_prev_triggers;
+        st.pad_prev_buttons = buttons;
+        st.pad_prev_triggers = triggers;
+        let mut changed = false;
+        // Horizontal: D-pad or either stick, with key-style repeat
+        // (first step at once, then after ~380ms every ~140ms).
+        let left = buttons & PAD_DPAD_LEFT != 0 || lx < -PAD_STICK_ON || rx < -PAD_STICK_ON;
+        let right = buttons & PAD_DPAD_RIGHT != 0 || lx > PAD_STICK_ON || rx > PAD_STICK_ON;
+        let dir: i8 = if left == right { 0 } else if left { -1 } else { 1 };
+        if dir != 0 && (st.ps_mode || st.close_game_popup) {
+            if dir != st.pad_dir {
+                pad_step(st, dir);
+                st.pad_dir = dir;
+                st.pad_dir_next = st.anim_t.wrapping_add(24);
+                changed = true;
+            } else if st.anim_t.wrapping_sub(st.pad_dir_next) < 1_000_000 {
+                pad_step(st, dir);
+                st.pad_dir_next = st.anim_t.wrapping_add(9);
+                changed = true;
+            }
+        } else {
+            st.pad_dir = 0;
+        }
+        // Vertical: edge-triggered only (hub open/close, no repeat).
+        let up = buttons & PAD_DPAD_UP != 0 || ly > PAD_STICK_ON;
+        let down = buttons & PAD_DPAD_DOWN != 0 || ly < -PAD_STICK_ON;
+        let vert: i8 = if up == down { 0 } else if up { -1 } else { 1 };
+        if vert != 0 && vert != st.pad_vert && st.ps_mode && !st.close_game_popup {
+            if vert > 0 && !st.ps_hub {
+                sfx(st, crate::gui_audio::Sfx::Hub);
+                st.ps_hub = true;
+                changed = true;
+            } else if vert < 0 && st.ps_hub {
+                sfx(st, crate::gui_audio::Sfx::Back);
+                st.ps_hub = false;
+                changed = true;
+            }
+        }
+        st.pad_vert = vert;
+        // Bumpers / triggers: prev/next tile or card.
+        if st.ps_mode && !st.close_game_popup {
+            if pressed & PAD_LB != 0 || trig_pressed & 1 != 0 {
+                pad_step(st, -1);
+                changed = true;
+            }
+            if pressed & PAD_RB != 0 || trig_pressed & 2 != 0 {
+                pad_step(st, 1);
+                changed = true;
+            }
+        }
+        let rects = compute_rects(st.win_w, st.win_h);
+        if pressed & PAD_A != 0 {
+            if st.close_game_popup {
+                handle_click(hwnd, st, if st.pad_popup_yes { Hot::CloseGameYes } else { Hot::CloseGameNo }, &rects);
+                changed = true;
+            } else if st.ps_mode {
+                handle_click(hwnd, st, if st.ps_hub { Hot::PsCard(st.ps_card) } else { Hot::PsPlay }, &rects);
+                changed = true;
+            }
+        }
+        if pressed & PAD_B != 0 {
+            if st.close_game_popup {
+                handle_click(hwnd, st, Hot::CloseGameNo, &rects);
+                changed = true;
+            } else if st.ps_mode && st.ps_hub {
+                sfx(st, crate::gui_audio::Sfx::Back);
+                st.ps_hub = false;
+                changed = true;
+            } else if st.ps_mode {
+                handle_click(hwnd, st, Hot::PsToggle, &rects);
+                changed = true;
+            }
+        }
+        if pressed & PAD_Y != 0 && st.ps_mode && !st.close_game_popup {
+            st.ps_hub = !st.ps_hub;
+            sfx(st, if st.ps_hub { crate::gui_audio::Sfx::Hub } else { crate::gui_audio::Sfx::Back });
+            changed = true;
+        }
+        if pressed & PAD_X != 0 && st.ps_mode && !st.close_game_popup {
+            handle_click(hwnd, st, Hot::PsMusic, &rects);
+            changed = true;
+        }
+        if pressed & PAD_START != 0
+            && !st.close_game_popup
+            && !matches!(st.view, View::Welcome | View::Onboarding)
+        {
+            handle_click(hwnd, st, Hot::PsToggle, &rects);
+            changed = true;
+        }
+        if changed {
+            // The pad owns the highlight now: clear any stale mouse
+            // hover so two controls never look focused at once. The
+            // next real mouse move reclaims hover as before.
+            st.hover = Hot::None;
+            st.pad_seen = true;
+        }
+        changed
     }
 
     unsafe extern "system" fn wnd_proc(
@@ -5472,12 +5747,28 @@ mod imp {
                 if !ptr.is_null() {
                     let st = &mut *ptr;
                     st.anim_t = st.anim_t.wrapping_add(1);
+                    // Real elapsed time for animation easing: motion
+                    // keeps the same speed at 60fps, at 30fps, and
+                    // under paint load, instead of stepping a fixed
+                    // fraction per timer tick (which juddered and
+                    // slowed whenever a frame ran long).
+                    unsafe extern "system" { fn GetTickCount64() -> u64; }
+                    let now_ms = GetTickCount64();
+                    let dt_ms = if st.last_tick_ms == 0 {
+                        16.0
+                    } else {
+                        (now_ms.saturating_sub(st.last_tick_ms) as f32).clamp(1.0, 50.0)
+                    };
+                    st.last_tick_ms = now_ms;
+                    // Controller input rides the same tick; a pad
+                    // action repaints immediately like a key press.
+                    let pad_changed = pad_poll(hwnd, st);
+                    let _ = dt_ms; // consumed by console easing below
                     if st.view_age < 5 {
                         st.view_age = st.view_age.saturating_add(1);
                     }
-                    // v1.1.71: decode one carousel screenshot per tick after
-                    // the window is visible; keeps startup instant and spreads
-                    // the JPEG work out on slow laptops.
+                    // Album art decodes on a background thread (drained
+                    // below); startup stays instant on slow laptops.
                     //
                     // Repaint only while something on screen is actually
                     // moving. This timer also wakes the message loop to
@@ -5498,21 +5789,44 @@ mod imp {
                         // ticks), so ~5fps is plenty until new progress
                         // arrives and invalidates on its own.
                         && ((st.progress_anim - st.percent as f32).abs() >= 0.5
-                            || st.anim_t % 6 == 0);
+                            || st.anim_t % 12 == 0);
+                    let mut repaint = repaint || pad_changed;
+                    // Playtime stats are written by other processes (the
+                    // detached watcher, a desktop-shortcut / post-update
+                    // launch), so reload about once a second instead of
+                    // only at startup / GameStarted / GameExited. Without
+                    // this the hero/hub kept showing the stale snapshot —
+                    // "Not played yet on this PC" after a shortcut launch,
+                    // frozen hours while the watcher accumulated, and the
+                    // pre-final-tick total after the close-game popup.
+                    // One small file read per second; repaint only when
+                    // the numbers actually changed.
+                    if st.anim_t % 60 == 0 {
+                        let fresh = crate::playtime::load();
+                        if fresh != st.play_stats {
+                            st.play_stats = fresh;
+                            repaint = true;
+                        }
+                    }
                     if st.ps_mode {
                         st.ps_age = st.ps_age.saturating_add(1);
-                        if st.ps_fade < 1.0 { st.ps_fade = (st.ps_fade + 0.14).min(1.0); } // ~8 ticks: backdrop is uncached during fade
-                        if st.ps_title_t < 1.0 { st.ps_title_t = (st.ps_title_t + 0.16).min(1.0); }
+                        // Same rates as the old per-33ms steps
+                        // (0.14 / 0.16 per tick), now per real second.
+                        if st.ps_fade < 1.0 { st.ps_fade = (st.ps_fade + dt_ms * 0.00424).min(1.0); }
+                        if st.ps_title_t < 1.0 { st.ps_title_t = (st.ps_title_t + dt_ms * 0.00485).min(1.0); }
                         let hub_target = if st.ps_hub { 1.0 } else { 0.0 };
-                        st.ps_hub_t += (hub_target - st.ps_hub_t) * 0.24;
+                        // Exponential ease with the old time constant
+                        // (0.24 per 33ms), sampled by real dt.
+                        st.ps_hub_t += (hub_target - st.ps_hub_t) * (1.0 - (-dt_ms / 120.0).exp());
                         if (hub_target - st.ps_hub_t).abs() < 0.002 { st.ps_hub_t = hub_target; }
                         // Snap the exponential easings once they are within
                         // a sub-pixel step of the target; without this they
                         // approach forever and the animation never settles.
                         let mut tiles_moving = false;
+                        let tile_k = 1.0 - (-dt_ms / 85.0).exp(); // was 0.32 per 33ms
                         for i in 0..8 {
                             let target = if i == st.ps_focus { 1.0 } else { 0.0 };
-                            st.ps_tile_anim[i] += (target - st.ps_tile_anim[i]) * 0.32;
+                            st.ps_tile_anim[i] += (target - st.ps_tile_anim[i]) * tile_k;
                             if (target - st.ps_tile_anim[i]).abs() < 0.002 {
                                 st.ps_tile_anim[i] = target;
                             } else {
@@ -5520,7 +5834,7 @@ mod imp {
                             }
                         }
                         let row_target = ps_row_target(st.ps_focus, &st.ps_tile_anim, st.win_w);
-                        st.ps_row_x += (row_target - st.ps_row_x) * 0.30;
+                        st.ps_row_x += (row_target - st.ps_row_x) * (1.0 - (-dt_ms / 92.0).exp()); // was 0.30 per 33ms
                         if (row_target - st.ps_row_x).abs() < 0.05 {
                             st.ps_row_x = row_target;
                         }
@@ -5532,42 +5846,41 @@ mod imp {
                         // Settled console mode still repaints ~1x/sec so
                         // the clock (and Playing Now elapsed time) stays
                         // current without a 30fps full redraw.
-                        if animating || st.anim_t % 30 == 0 {
+                        if animating || st.anim_t % 60 == 0 {
                             repaint = true;
                         }
                     }
-                    if st.carousel_next < SCREENSHOTS.len() {
-                        let bmp = jpeg_to_bitmap(SCREENSHOTS[st.carousel_next], SHOT_W, SHOT_H);
-                        st.carousel_next += 1;
-                        let decoded = !bmp.is_invalid();
-                        st.carousel_bitmaps.push(bmp);
-                        if decoded && (st.ps_mode || matches!(st.view, View::Library | View::Detail)) {
-                            repaint = true;
-                        }
-                    } else if st.ps_seen && st.owner_next < OWNER.len() {
-                        // Album art: one decode per tick, only once console
-                        // mode has been entered. Scenes at 1920x1080 so the
-                        // fullscreen background is never upscaled; the two
-                        // card shots at native 800x450.
-                        let i = st.owner_next;
-                        let (w, h) = OWNER_DIMS[i];
-                        let bmp = jpeg_to_bitmap(OWNER[i], w, h);
-                        st.owner_next += 1;
-                        let decoded = !bmp.is_invalid();
-                        st.owner_bitmaps.push(bmp);
-                        if decoded && st.ps_mode {
-                            repaint = true;
+                    // Owner album frames arrive from the background
+                    // decode thread; turning one into a DIB is a single
+                    // 1920px copy, so drain at most 2 per tick to keep
+                    // any one frame cheap. (The old path decoded JPEGs
+                    // on this UI thread, one per 2 ticks: each decode
+                    // blocked input/animation for its whole duration.)
+                    for _ in 0..2 {
+                        match st.owner_rx.try_recv() {
+                            Ok((i, Some(img))) => {
+                                let (w, h) = OWNER_DIMS[i];
+                                let bmp = rgba_to_bitmap(&img, w, h);
+                                if !bmp.is_invalid() {
+                                    if let Some(slot) = st.owner_bitmaps.get_mut(i) {
+                                        *slot = bmp;
+                                    }
+                                    repaint = true;
+                                }
+                            }
+                            Ok((_, None)) => {}
+                            Err(_) => break,
                         }
                     }
                     // Only animated views repaint continuously. The Store and the
                     // other pages repaint on hover/click/state change, so a slow
                     // laptop is not drawing the whole window ten times a second
                     // while the user is just moving between pages.
-                    if st.view == View::Library && !st.carousel_bitmaps.is_empty() {
+                    if st.view == View::Library && !st.ps_mode {
                         st.carousel_tick += 1;
-                        if st.carousel_tick >= 80 {
+                        if st.carousel_tick >= 160 { // 16ms tick: same ~2.6s
                             st.carousel_tick = 0;
-                            st.carousel_idx = (st.carousel_idx + 1) % st.carousel_bitmaps.len();
+                            st.carousel_idx = (st.carousel_idx + 1) % OWNER.len();
                             repaint = true;
                         }
                     }
@@ -5622,7 +5935,7 @@ mod imp {
                     let x = (((lparam.0 & 0xFFFF) as i16 as i32) as f32 / ui_scale()) as i32;
                     let y = ((((lparam.0 >> 16) & 0xFFFF) as i16 as i32) as f32 / ui_scale()) as i32;
                     let rects = compute_rects(st.win_w, st.win_h);
-                    let mut hot = hit_test_ps(&rects, st.view, x, y, st.carousel_bitmaps.len(), st.ps_mode, st.ps_focus, st.win_w, st.win_h, st.ps_hub, &st.ps_tile_anim, st.ps_row_x);
+                    let mut hot = hit_test_ps(&rects, st.view, x, y, OWNER.len(), st.ps_mode, st.ps_focus, st.win_w, st.win_h, st.ps_hub, &st.ps_tile_anim, st.ps_row_x);
                     if hot == Hot::DevPlay && (!st.dev_visible() || st.install_required) {
                         hot = Hot::None;
                     }
@@ -5635,8 +5948,8 @@ mod imp {
                         // tiles/cards + toggle + popup buttons), throttled.
                         let tick = matches!(hot, Hot::PsTile(_) | Hot::PsCard(_) | Hot::PsToggle | Hot::PsPlay | Hot::CloseGameYes | Hot::CloseGameNo);
                         if tick && st.sfx_on {
-                            // anim_t ticks ~33ms; use it as the throttle clock.
-                            let t = st.anim_t as u64 * 33;
+                            // anim_t ticks ~16ms; use it as the throttle clock.
+                            let t = st.anim_t as u64 * 16;
                             if t.saturating_sub(st.last_hover_sfx_ms) >= 90 || st.last_hover_sfx_ms == 0 {
                                 st.last_hover_sfx_ms = t.max(1);
                                 crate::gui_audio::sfx(crate::gui_audio::Sfx::Hover);
@@ -5654,18 +5967,21 @@ mod imp {
                     let key = wparam.0 as u32;
                     if st.close_game_popup {
                         match key {
-                            0x59 | 0x0D => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, Hot::CloseGameYes, &r); }
+                            0x59 => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, Hot::CloseGameYes, &r); }
                             0x4E | 0x1B => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, Hot::CloseGameNo, &r); }
+                            0x25 => { st.pad_popup_yes = true; }
+                            0x27 => { st.pad_popup_yes = false; }
+                            0x0D | 0x20 => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, if st.pad_popup_yes { Hot::CloseGameYes } else { Hot::CloseGameNo }, &r); }
                             _ => {}
                         }
                         let _ = InvalidateRect(hwnd, None, false);
                     } else if st.ps_mode {
                         match key {
-                            0x25 => { sfx(st, crate::gui_audio::Sfx::Hover); if st.ps_hub { st.ps_card = (st.ps_card + 3) % 4; } else { ps_set_focus(st, st.ps_focus.saturating_sub(1)); } }
-                            0x27 => { sfx(st, crate::gui_audio::Sfx::Hover); if st.ps_hub { st.ps_card = (st.ps_card + 1) % 4; } else { ps_set_focus(st, (st.ps_focus + 1).min(PS_TILES.len() - 1)); } }
-                            0x28 => { if !st.ps_hub { sfx(st, crate::gui_audio::Sfx::Hub); } st.ps_hub = true; }
-                            0x26 => { if st.ps_hub { sfx(st, crate::gui_audio::Sfx::Back); } st.ps_hub = false; }
-                            0x0D => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, if st.ps_hub { Hot::PsCard(st.ps_card) } else { Hot::PsPlay }, &r); }
+                            0x25 | 0x41 => { sfx(st, crate::gui_audio::Sfx::Hover); if st.ps_hub { st.ps_card = (st.ps_card + 3) % 4; } else { ps_set_focus(st, st.ps_focus.saturating_sub(1)); } }
+                            0x27 | 0x44 => { sfx(st, crate::gui_audio::Sfx::Hover); if st.ps_hub { st.ps_card = (st.ps_card + 1) % 4; } else { ps_set_focus(st, (st.ps_focus + 1).min(PS_TILES.len() - 1)); } }
+                            0x28 | 0x53 => { if !st.ps_hub { sfx(st, crate::gui_audio::Sfx::Hub); } st.ps_hub = true; }
+                            0x26 | 0x57 => { if st.ps_hub { sfx(st, crate::gui_audio::Sfx::Back); } st.ps_hub = false; }
+                            0x0D | 0x20 => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, if st.ps_hub { Hot::PsCard(st.ps_card) } else { Hot::PsPlay }, &r); }
                             0x1B => { if st.ps_hub { st.ps_hub = false; } else { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, Hot::PsToggle, &r); } }
                             0x4D => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, Hot::PsMusic, &r); }
                             _ => {}
@@ -5703,7 +6019,7 @@ mod imp {
                         let (_card, yes, no) = close_popup_rects(st.win_w, st.win_h);
                         if pt_in(&yes, x, y) { Hot::CloseGameYes } else if pt_in(&no, x, y) { Hot::CloseGameNo } else { Hot::None }
                     } else {
-                        hit_test_ps(&rects, st.view, x, y, st.carousel_bitmaps.len(), st.ps_mode, st.ps_focus, st.win_w, st.win_h, st.ps_hub, &st.ps_tile_anim, st.ps_row_x)
+                        hit_test_ps(&rects, st.view, x, y, OWNER.len(), st.ps_mode, st.ps_focus, st.win_w, st.win_h, st.ps_hub, &st.ps_tile_anim, st.ps_row_x)
                     };
                     handle_click(hwnd, st, hot, &rects);
                 }
@@ -5791,10 +6107,6 @@ mod imp {
                         (*ptr).ps_bg_cache_bmp = HBITMAP(std::ptr::null_mut());
                         (*ptr).ps_bg_cache_idx = usize::MAX;
                     }
-                    // v1.0.4: free carousel bitmaps.
-                    for hbmp in (*ptr).carousel_bitmaps.drain(..) {
-                        let _ = DeleteObject(hbmp);
-                    }
                     for hbmp in (*ptr).owner_bitmaps.drain(..) {
                         let _ = DeleteObject(hbmp);
                     }
@@ -5830,6 +6142,7 @@ mod imp {
     unsafe fn start_play(hwnd: HWND, st: &mut State) {
         if st.playing {
             st.close_game_popup = true;
+            st.pad_popup_yes = false;
             sfx(st, crate::gui_audio::Sfx::Hub);
             let _ = InvalidateRect(hwnd, None, false);
             return;
@@ -5955,23 +6268,23 @@ mod imp {
                 }
             }
             Hot::CarouselPrev => {
-                if matches!(st.view, View::Library | View::Detail) && !st.carousel_bitmaps.is_empty() {
-                    let n = st.carousel_bitmaps.len();
+                if matches!(st.view, View::Library | View::Detail) {
+                    let n = OWNER.len();
                     st.carousel_idx = (st.carousel_idx + n - 1) % n;
                     st.carousel_tick = 0;
                     let _ = InvalidateRect(hwnd, None, false);
                 }
             }
             Hot::CarouselNext => {
-                if matches!(st.view, View::Library | View::Detail) && !st.carousel_bitmaps.is_empty() {
-                    let n = st.carousel_bitmaps.len();
+                if matches!(st.view, View::Library | View::Detail) {
+                    let n = OWNER.len();
                     st.carousel_idx = (st.carousel_idx + 1) % n;
                     st.carousel_tick = 0;
                     let _ = InvalidateRect(hwnd, None, false);
                 }
             }
             Hot::CarouselSelect(index) => {
-                if st.view == View::Detail && index < st.carousel_bitmaps.len() {
+                if st.view == View::Detail && index < OWNER.len() {
                     st.carousel_idx = index;
                     st.carousel_tick = 0;
                     let _ = InvalidateRect(hwnd, None, false);
@@ -6039,20 +6352,19 @@ mod imp {
             }
             Hot::PsToggle => {
                 st.ps_mode = !st.ps_mode;
-                if st.ps_mode { st.ps_seen = true; }
                 st.ps_hub = false;
                 st.ps_age = 0;
                 st.ps_fade = 0.0;
                 st.ps_bg_prev = st.ps_bg;
                 sfx(st, if st.ps_mode { crate::gui_audio::Sfx::ToggleOn } else { crate::gui_audio::Sfx::ToggleOff });
-                if st.ps_mode && st.ps_music_on { ps_music_start(); } else { ps_music_stop(); }
+                ps_music_sync(st);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::PsMusic => {
                 st.ps_music_on = !st.ps_music_on;
                 let _ = st.cmd_tx.send(LibCmd::SetMusic(st.ps_music_on));
                 sfx(st, crate::gui_audio::Sfx::Select);
-                if st.ps_mode && st.ps_music_on { ps_music_start(); } else { ps_music_stop(); }
+                ps_music_sync(st);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::LaunchPc | Hot::LaunchConsole => {
@@ -6074,11 +6386,12 @@ mod imp {
                 st.ps_music_on = !st.ps_music_on;
                 let _ = st.cmd_tx.send(LibCmd::SetMusic(st.ps_music_on));
                 sfx(st, crate::gui_audio::Sfx::Select);
-                if st.ps_mode && st.ps_music_on { ps_music_start(); } else { ps_music_stop(); }
+                ps_music_sync(st);
                 let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::PlayingNow => {
                 st.close_game_popup = true;
+                st.pad_popup_yes = false;
                 sfx(st, crate::gui_audio::Sfx::Hub);
                 let _ = InvalidateRect(hwnd, None, false);
             }

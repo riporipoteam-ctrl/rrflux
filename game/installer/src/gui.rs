@@ -4,7 +4,7 @@
 // - Borderless, rounded windows with a custom draggable title bar.
 // - Setup pairs real Flux Rec artwork with an install timeline and live status.
 // - The automatic update window uses the same product frame before the game opens.
-// - Embedded logos and screenshots keep the UI self-contained and work offline.
+// - Embedded logos and owner album art keep the UI self-contained and work offline.
 //
 // Design rules:
 //   * Raw Win32 only (no GUI framework) so the binary stays tiny.
@@ -334,10 +334,14 @@ mod imp {
                 s.team_logo_bmp = team_bmp;
                 s.team_logo_w = team_w;
                 s.team_logo_h = team_h;
+                // Owner album art (boombox dorm, 1920px native), not a
+                // screenshot: screenshots were removed from the launcher
+                // UI on the owner's order (2026-12-31). Capped at 1920
+                // so the fullscreen splash art is never upscaled.
                 let (art_bmp, art_w, art_h) = create_png_dib_capped(
                     dc,
-                    include_bytes!("../assets/screenshots/rec-center-1.jpg"),
-                    1600,
+                    include_bytes!("../assets/owner/boombox-dorm.jpg"),
+                    1920,
                 );
                 s.game_art_bmp = art_bmp;
                 s.game_art_w = art_w;
@@ -694,6 +698,7 @@ mod imp {
                     let hdc = BeginPaint(hwnd, &mut ps);
                     if !hdc.is_invalid() {
                         draw_all(hdc, s);
+                        crate::gui_aa::flush_surface(hdc);
                         let _ = EndPaint(hwnd, &ps);
                     }
                 }
@@ -890,7 +895,7 @@ mod imp {
         let _ = DeleteDC(mem);
     }
 
-    /// Fill a product artwork frame from an embedded game screenshot.
+    /// Fill a product artwork frame from the embedded owner album art.
     unsafe fn draw_game_art(hdc: HDC, s: &GuiState, x: i32, y: i32, w: i32, h: i32) {
         if s.game_art_bmp.is_invalid() || s.game_art_w <= 0 || s.game_art_h <= 0 || w <= 0 || h <= 0 {
             rr_fill(hdc, x, y, w, h, 0, BG_SIDE);
@@ -902,7 +907,7 @@ mod imp {
         }
         let old = SelectObject(mem, s.game_art_bmp);
         let previous_mode = SetStretchBltMode(hdc, HALFTONE);
-        // Crop to fill while preserving the source screenshot's aspect ratio.
+        // Crop to fill while preserving the source art's aspect ratio.
         // Stretching a 16:9 game image into a portrait panel made avatars and
         // rooms look visibly squashed in the previous setup/updater UI.
         let target_ratio = w as f64 / h as f64;
@@ -1743,7 +1748,7 @@ mod imp {
         draw_game_art(hdc, s, 0, 0, s.win_w, s.win_h);
 
         // Darken the lower third so identity/progress stay readable on
-        // any screenshot, without hiding the in-game picture.
+        // any artwork, without hiding the in-game picture.
         let shade_top = s.win_h - 190;
         if !crate::gui_aa::gradient_v(
             hdc,

@@ -1,8 +1,11 @@
 //! Local playtime tracking for the launcher (console-mode hub / hero meta).
 //!
 //! Honest by construction: a fresh install has no stats file and shows
-//! "Not played yet". Nothing is estimated or backfilled. When Play actually
-//! launches the game, the launcher records the launch (count + last-played
+//! "Not played yet". Nothing is estimated or backfilled. When the game is
+//! actually launched (library Play, the desktop `--launch-game` shortcut,
+//! or the post-update auto-launch — all funnel through
+//! `launcher::launch_game_with_overlay`, the single recording point), the
+//! launcher records the launch (count + last-played
 //! timestamp) and spawns a detached copy of itself with
 //! `--track-playtime <session-start-epoch>`; that watcher polls for the game
 //! process and accumulates real elapsed seconds into the same stats file
@@ -67,7 +70,22 @@ pub fn save(stats: &PlayStats) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let _ = std::fs::write(path, serialize(stats));
+    // Write-then-rename, never truncate in place: the GUI reloads this
+    // file about once a second and a second launch can read it while the
+    // watcher writes. A reader that caught a truncated/partial file used
+    // to parse zeroes, and the next save from that state wiped the real
+    // totals. Rename replaces atomically (MoveFileEx REPLACE_EXISTING on
+    // Windows via std), so readers only ever see a complete file. The
+    // pid suffix keeps the watcher and a launching process from sharing
+    // one temp file.
+    let tmp = path.with_extension(format!("txt.tmp{}", std::process::id()));
+    if std::fs::write(&tmp, serialize(stats)).is_ok() {
+        if std::fs::rename(&tmp, &path).is_err() {
+            // Fall back to a direct write rather than losing the update.
+            let _ = std::fs::write(&path, serialize(stats));
+            let _ = std::fs::remove_file(&tmp);
+        }
+    }
 }
 
 pub fn parse(text: &str) -> PlayStats {
@@ -194,7 +212,11 @@ pub fn record_launch_and_watch() {
 /// closes. If the game never appears within the grace period (launch died
 /// after spawn), exit without crediting anything.
 pub fn watch_session(session_start: u64) {
-    const TICK: std::time::Duration = std::time::Duration::from_secs(20);
+    // 5s, not 20s: with a 20s tick a short session (open the game, check
+    // something, close) credited 0 seconds, and the final partial tick of
+    // every session was lost. One tasklist poll per 5s is negligible next
+    // to the game (the library's Playing Now poll already runs every 3s).
+    const TICK: std::time::Duration = std::time::Duration::from_secs(5);
     const GRACE_SECONDS: u64 = 180;
     let mut last_tick = now_epoch().max(session_start);
     let mut seen_running = false;
@@ -218,7 +240,21 @@ pub fn watch_session(session_start: u64) {
                 now.saturating_sub(session_start),
             );
             save(&stats);
-        } else if seen_running || now.saturating_sub(session_start) > GRACE_SECONDS {
+        } else if seen_running {
+            // Game just closed: credit the final partial tick (capped at
+            // one tick, since exit is only observed at this poll) instead
+            // of dropping up to a tick of real play every session.
+            let mut stats = load();
+            if stats.session_start_epoch == session_start {
+                accumulate_tick(
+                    &mut stats,
+                    now.saturating_sub(last_tick).min(TICK.as_secs()),
+                    now.saturating_sub(session_start),
+                );
+                save(&stats);
+            }
+            break;
+        } else if now.saturating_sub(session_start) > GRACE_SECONDS {
             break;
         }
         last_tick = now;
@@ -230,15 +266,26 @@ pub fn watch_session(session_start: u64) {
     }
 }
 
+/// Does `tasklist /NH` output show the game? Both process names count:
+/// `RecRoom.exe` is the 2026 client, `Recroom_Release.exe` is the wrapper
+/// name the close-game popup also kills (library::CloseGame) — watching
+/// only the first meant a session running under the second name never
+/// accumulated a second. Case-insensitive: tasklist echoes the image
+/// name as stored on disk, which is not guaranteed to match our casing.
+pub(crate) fn tasklist_shows_game(output: &str) -> bool {
+    let lower = output.to_ascii_lowercase();
+    lower.contains("recroom.exe") || lower.contains("recroom_release.exe")
+}
+
 #[cfg(windows)]
 pub(crate) fn game_running() -> bool {
-    // The 2026 client process. tasklist is present on every supported
-    // Windows; polling it every 20s is negligible next to the game itself.
+    // tasklist is present on every supported Windows; one unfiltered
+    // poll per watcher tick is negligible next to the game itself.
     let output = crate::stealth::hidden_command("tasklist.exe")
-        .args(["/FI", "IMAGENAME eq RecRoom.exe", "/NH"])
+        .arg("/NH")
         .output();
     match output {
-        Ok(out) => String::from_utf8_lossy(&out.stdout).contains("RecRoom.exe"),
+        Ok(out) => tasklist_shows_game(&String::from_utf8_lossy(&out.stdout)),
         Err(_) => false,
     }
 }
@@ -299,6 +346,16 @@ mod tests {
         // Past the 24h session cap nothing more is credited.
         accumulate_tick(&mut stats, 20, MAX_SESSION_SECONDS + 1);
         assert_eq!(stats.total_seconds, 20 + MAX_TICK_SECONDS);
+    }
+
+    #[test]
+    fn tasklist_matches_both_game_process_names_any_case() {
+        assert!(tasklist_shows_game("RecRoom.exe  1234 Console  1  500,000 K"));
+        assert!(tasklist_shows_game("Recroom_Release.exe  1234 Console"));
+        assert!(tasklist_shows_game("RECROOM.EXE  1234 Console"));
+        assert!(!tasklist_shows_game("explorer.exe  1234 Console"));
+        assert!(!tasklist_shows_game("INFO: No tasks are running"));
+        assert!(!tasklist_shows_game(""));
     }
 
     #[test]

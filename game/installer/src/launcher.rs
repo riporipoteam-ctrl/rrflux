@@ -824,6 +824,15 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
                     println!("[launcher] compact laptop render profile: 1280x720 windowed");
                 }
                 crate::stealth::launch_hidden(&game_exe, &args);
+                // Record the launch + start the playtime watcher HERE, at
+                // the one choke point every launch route funnels through:
+                // library Play / PlayDev, the desktop shortcut
+                // (--launch-game -> run_launcher) and the post-update
+                // auto-launch (--updated in main). Recording only in the
+                // library (the old code) meant shortcut and post-update
+                // sessions never counted, so the console hero kept saying
+                // "Not played yet on this PC" after real play.
+                crate::playtime::record_launch_and_watch();
                 return true;
             }
             println!("[launcher] starting game: {}", exe.display());

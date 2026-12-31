@@ -133,9 +133,27 @@ mod imp {
         if (scale - 1.0).abs() > f32::EPSILON {
             let _ = GdipScaleWorldTransform(g, scale, scale, MatrixOrderPrepend);
         }
-        let out = f(g);
-        let _ = GdipFlush(g, FlushIntentionSync);
-        Some(out)
+        // No per-shape GdipFlush: a synchronous flush after every
+        // shape (100+ per console frame) drained the GDI+ pipeline
+        // 100+ times per frame and was a large share of the frame
+        // cost. Callers flush once per frame via flush_surface()
+        // before blitting/ending paint; GDI text and blits drawn
+        // between shapes on the same memory DC stay ordered because
+        // GDI+ renders into that DC synchronously on this thread.
+        Some(f(g))
+    }
+
+    /// Flush the cached GDI+ context for `hdc` once, at frame end
+    /// (before BitBlt / EndPaint). No-op when nothing drew via GDI+.
+    pub(crate) unsafe fn flush_surface(hdc: HDC) {
+        if hdc.is_invalid() {
+            return;
+        }
+        let key = hdc.0 as usize;
+        let g = SURFACES.with(|s| s.borrow().iter().find(|e| e.0 == key).map(|e| e.1));
+        if let Some(g) = g {
+            let _ = GdipFlush(g, FlushIntentionSync);
+        }
     }
 
     /// Drop the cached GDI+ context bound to `hdc`. Call before `DeleteDC`:

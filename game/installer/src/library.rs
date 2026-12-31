@@ -1277,8 +1277,10 @@ fn do_play(
         match overlay {
             Ok(dll) => {
                 send(95, "Launching Flux Rec Dev…");
+                // Playtime is recorded inside launch_game_with_overlay
+                // (the choke point shared with --launch-game/--updated);
+                // recording here too would double-count library launches.
                 let launched = crate::launcher::launch_game_with_overlay(dir, Some(dll.as_path()), &splash_progress);
-                if launched { crate::playtime::record_launch_and_watch(); }
                 return launched;
             }
             Err(message) => {
@@ -1290,11 +1292,7 @@ fn do_play(
     } else {
         send(95, "Launching Flux Rec…");
         let launched = crate::launcher::launch_game(dir, &splash_progress);
-        if launched {
-            // Only a launch that actually started the game counts; the
-            // watcher accumulates real session time from here.
-            crate::playtime::record_launch_and_watch();
-        } else {
+        if !launched {
             let _ = gui_tx.send(LibMsg::LaunchFailed("Flux Rec could not be launched.".to_string()));
         }
         // Launcher stays open (both modes) showing Playing Now.
