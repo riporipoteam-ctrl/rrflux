@@ -1,0 +1,12 @@
+{
+  "built_utc": "2026-12-31T12:48:13.9050646Z",
+  "dll_sha256": "b0ff6d7f3d2e00a392deab7b66fa16c716ad1d5b93107987e97b9680f90b45e0",
+  "player": "2",
+  "source_repo": "https://github.com/riporipoteam-ctrl/patch-2026.git",
+  "source_sha": "c8c74f6e9c07f39667f12a8787da78280843246d",
+  "run": "52967311657",
+  "dll_bytes": 582144,
+  "baseline_v96_dll_sha256": "517619ee41361a94652ba92c3314306f368f69bbd1bc4274bbf4c486e73036dd",
+  "note": "rebuilt on duo runner from exact commit; hash may differ from any CI artifact for the same commit because MSVC builds are not bit-reproducible",
+  "source_head_verified": "c8c74f6e9c07f39667f12a8787da78280843246d"
+}

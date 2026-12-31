@@ -1,0 +1,11 @@
+>> front : 
+2026-12-31T13:48:47.2319581Z action front  game_alive=True
+>> shot : final_state_p2
+2026-12-31T13:48:49.0172857Z action shot final_state_p2 game_alive=True
+>> statecheck : p2_final
+2026-12-31T13:48:56.1126136Z action statecheck p2_final game_alive=True
+2026-12-31T13:48:58.2095090Z statecheck label=p2_final watch_open=False watch_home=False black=False summer_retry=False orange_retry=False account_card=False search_ready=False game_alive=True
+>> drillmark : duo_rerun3_stop_p2_20261231
+2026-12-31T13:49:05.4008948Z action drillmark duo_rerun3_stop_p2_20261231 game_alive=True
+2026-12-31T13:49:05.4026389Z drillmark duo_rerun3_stop_p2_20261231 game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=ripo-ripoteam.workers.dev]
+script done for pid 364

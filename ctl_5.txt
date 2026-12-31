@@ -1,0 +1,18 @@
+>> front : 
+2026-12-31T13:42:21.7039234Z action front  game_alive=True
+>> drillmark : p2_rerun3_set5_witness
+2026-12-31T13:42:23.3812507Z action drillmark p2_rerun3_set5_witness game_alive=True
+2026-12-31T13:42:23.3835118Z drillmark p2_rerun3_set5_witness game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=ripo-ripoteam.workers.dev]
+>> shot : r3s5_p2_before
+2026-12-31T13:42:23.3852737Z action shot r3s5_p2_before game_alive=True
+>> wait : 45
+2026-12-31T13:42:30.9107671Z action wait 45 game_alive=True
+>> shot : r3s5_p2_witness
+2026-12-31T13:43:16.0276451Z action shot r3s5_p2_witness game_alive=True
+>> statecheck : p2_rerun3_set5_end
+2026-12-31T13:43:22.2378085Z action statecheck p2_rerun3_set5_end game_alive=True
+2026-12-31T13:43:24.3687167Z statecheck label=p2_rerun3_set5_end watch_open=False watch_home=False black=False summer_retry=False orange_retry=False account_card=False search_ready=False game_alive=True
+>> drillmark : p2_rerun3_set5_done
+2026-12-31T13:43:34.3535051Z action drillmark p2_rerun3_set5_done game_alive=True
+2026-12-31T13:43:34.3549847Z drillmark p2_rerun3_set5_done game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=ripo-ripoteam.workers.dev]
+script done for pid 364

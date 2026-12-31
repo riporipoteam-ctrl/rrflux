@@ -1,0 +1,25 @@
+collected_utc=2026-12-31T13:54:44.7867498Z run=52967311657 player=2 user=FluxTester44
+2026patch.dll sha256=b0ff6d7f3d2e00a392deab7b66fa16c716ad1d5b93107987e97b9680f90b45e0 bytes=582144
+RipoTeamLauncher.exe sha256=9497884a113238560a6bdae465639fc6ce868dc5bab90f984eee9fb5ed3222b5 bytes=24281088
+RecRoom.exe sha256=3bfddbd82167a7fd3042abaddd39b6ecaf2b7149407df606eb6af0e798a57a70 bytes=672800
+Injector.exe sha256=ea53a92faf31ed0d887f7cc5434b4d5b75679219b6636d43cea9517a38eb5b7b bytes=296448
+dll_verdict=DIFFERS from baseline v1.1.96/v1.1.94 DLL - this run is a different build, label by hash
+patch_source_sha=c8c74f6e9c07f39667f12a8787da78280843246d patch_built_dll_sha256=b0ff6d7f3d2e00a392deab7b66fa16c716ad1d5b93107987e97b9680f90b45e0
+patch_verdict=INSTALLED DLL IS PATCH-2026 BUILD FROM c8c74f6
+patch_injection=ok player=2 run=52967311657 utc=2026-12-31T12:50:53.5286217Z
+source_repo=https://github.com/riporipoteam-ctrl/patch-2026.git
+source_sha=c8c74f6e9c07f39667f12a8787da78280843246d
+built_dll_sha256=b0ff6d7f3d2e00a392deab7b66fa16c716ad1d5b93107987e97b9680f90b45e0 bytes=582144
+pre_swap_installed_dll_sha256=fb81497a1b060c91aea9013cad00e080ce3341e3cda6c0baf7ffc76d0e9321b7
+post_swap_installed_dll_sha256=b0ff6d7f3d2e00a392deab7b66fa16c716ad1d5b93107987e97b9680f90b45e0
+baseline_v96_dll_sha256=517619ee41361a94652ba92c3314306f368f69bbd1bc4274bbf4c486e73036dd
+relaunch_to_window_seconds=15.002 (direct Injector+RecRoom launch, no launcher update/sync; NOT comparable to first_launch_to_window which includes install)
+ini_enable_tracing=true
+unity_disk_cache_cleared=true
+first_launch_to_window_seconds=50.7177521
+ini: ApiHost=ns.ripo-ripoteam.workers.dev
+ini: ServerDomain=ripo-ripoteam.workers.dev
+ini: CachedServerDomain=ripo-ripoteam.workers.dev
+ini: FailoverHost=vm-server.madebycmo.com
+ini: MidSessionFailover=true
+ini: RoomieRealtimeHost=ai.ripo-ripoteam.workers.dev
