@@ -1,17 +1,55 @@
-# MEGA45 p2: witness Roomie summon + hold as photo subject + stop.
+# RERUN2 Dec31 2026 front-loaded proof (run 52934853154 fix). HOLD publish.
+# SET1 p2 JOIN: wait p1 in-room, then join same RecCenter tile.
+# P2 WATCH RECOVERY (run 52934853154: recoverwatch 3 attempts failed,
+# 29 clickifwatch skipped): double state-aware recoverwatch:90 here
+# (runscript now allows 6 attempts each) + statecheck shots between.
+# Safe if watch already open: recoverwatch just clicks Home.
 front
-drillmark:p2_mega45_start
-statecheck:p2_mega45_before
-shot:p2_roomie_witness_0s
+drillmark:p2_rerun_set1_join_start
+statecheck:p2_rerun_set1_before
+shot:p2_rerun_set1_before_recovery
+recoverwatch:90
+statecheck:p2_rerun_set1_recovered1
+recoverwatch:90
+statecheck:p2_rerun_set1_recovered2
+waitwatch:15
+clickifwatch:381,1000
+wait:6
+shot:p2_rerun_watch_home_prejoin
+drillmark:p2_rerun_wait_p1_in_room
+waitshard:300,otherin
+statecheck:p2_rerun_prejoin
+recoverwatch:90
+statecheck:p2_rerun_prejoin_recovered
+waitwatch:15
+clickifwatch:381,1000
+wait:6
+shot:p2_rerun_join_home_before_tile
+drillmark:p2_rerun_direct_join_tile_click_next
+click:1542,332
+wait:3
+shot:p2_rerun_join_direct_5s
+wait:10
+shot:p2_rerun_join_direct_15s
+wait:15
+shot:p2_rerun_join_direct_30s
+waitshard:180,same
+shot:p2_rerun_in_room_before_tab
+tap:TAB
+wait:5
+shot:p2_rerun_in_room_watch_5s
+statecheck:p2_rerun_set1_end
+drillmark:p2_rerun_set1_done_stay_in_room_same_shard_proof
+# RERUN2 Dec31 2026 front-loaded proof (run 52934853154 fix). HOLD publish.
+# SET2 p2: witness hold in room (photo subject later). No watch
+# dependence. waitshard same = rendezvous still holding proof.
+front
+drillmark:p2_rerun_set2_witness_start
+statecheck:p2_rerun_set2_before
+shot:p2_rerun_set2_room_view
 wait:30
-shot:p2_roomie_witness_30s
-wait:30
-shot:p2_roomie_witness_60s
-wait:30
-shot:p2_roomie_witness_90s
-wait:30
-shot:p2_mega45_120s
-statecheck:p2_mega45_end
-drillmark:p2_mega45_done
-shot:final_state_p2
-#stop
+shot:p2_rerun_set2_room_view_30s
+waitshard:60,same
+shot:p2_rerun_set2_room_view_after_waitshard
+statecheck:p2_rerun_set2_end
+drillmark:p2_rerun_set2_done
