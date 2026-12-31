@@ -1,0 +1,27 @@
+# STAGE5a ShareCamera EXPLORE (p1): backpack -> tools grid shots.
+# No equip click yet: driver reads ShareCamera tile coords off
+# camera_tools_grid shots, fills stage5b placeholders, pushes 5b.
+# Same proven entry as stage4a (backpack 1255,255, tools 696,152).
+front
+drillmark:p1_stage5a_camera_explore_start
+statecheck:p1_stage5a_before
+recoverwatch:45
+statecheck:p1_stage5a_recovered
+waitwatch:15
+clickifwatch:381,1000
+wait:6
+shot:camera_home_before_backpack
+click:1255,255
+wait:8
+shot:camera_backpack_grid_8s
+click:696,152
+wait:5
+shot:camera_tools_grid_5s
+scroll:960,540,6
+wait:4
+shot:camera_tools_grid_scrolled
+scroll:960,540,-6
+wait:4
+shot:camera_tools_grid_top_again
+statecheck:p1_stage5a_end
+drillmark:p1_stage5a_done_driver_read_sharecamera_tile_coords

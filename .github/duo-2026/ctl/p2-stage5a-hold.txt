@@ -1,0 +1,10 @@
+# STAGE5a p2: hold position (photo subject), witness shots.
+front
+drillmark:p2_stage5a_hold_start
+statecheck:p2_stage5a_before
+shot:p2_stage5a_room_view
+wait:30
+shot:p2_stage5a_room_view_30s
+waitshard:60,same
+statecheck:p2_stage5a_end
+drillmark:p2_stage5a_done

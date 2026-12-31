@@ -119,7 +119,7 @@ function Is-HeaderOrange($c) { return ($c.R -gt 200 -and $c.G -ge 120 -and $c.G 
 function Is-RetryBlue($c) { return ($c.R -ge 140 -and $c.R -le 200 -and $c.G -ge 175 -and $c.G -le 220 -and $c.B -ge 190 -and $c.B -le 230) }
 function Drill-Log($msg) { "$((Get-Date).ToUniversalTime().ToString('o')) $msg game_alive=$([bool](GameProc))" | Tee-Object -FilePath "$env:OUT\drill-log.txt" -Append | Write-Host }
 function Wait-Join($timeout) { Focus-Game; $sw=[System.Diagnostics.Stopwatch]::StartNew(); while($sw.Elapsed.TotalSeconds -lt [int]$timeout){ if((Is-HeaderOrange (Client-Pixel 1000 60)) -and (Is-OrangeBtn (Client-Pixel 497 714))){ Drill-Log "waitjoin found elapsed_s=$([int]$sw.Elapsed.TotalSeconds) clicking_join_497_714"; $o=Client-Origin; Mouse-Click ($o.X+497) ($o.Y+714); Start-Sleep -Seconds 2; return }; Start-Sleep -Seconds 5 }; Drill-Log "waitjoin timeout_s=$timeout join_not_visible_no_click" }
-function Is-NavOrange($c) { return ($c.R -gt 230 -and $c.G -ge 85 -and $c.G -le 135 -and $c.B -ge 40 -and $c.B -le 70) }
+function Is-NavOrange($c) { return ($c.R -ge 205 -and $c.G -ge 80 -and $c.G -le 145 -and $c.B -ge 30 -and $c.B -le 80) }
 function Is-SelectedPill($c) { return ($c.R -ge 180 -and $c.R -le 215 -and $c.G -ge 75 -and $c.G -le 110 -and $c.B -ge 40 -and $c.B -le 65) }
 function Is-RedPill($c) { return ($c.R -ge 200 -and $c.R -le 235 -and $c.G -ge 45 -and $c.G -le 80 -and $c.B -ge 25 -and $c.B -le 55) }
 function Is-NavyBody($c) { return ($c.R -lt 70 -and $c.G -lt 70 -and $c.B -ge 50 -and $c.B -le 90 -and $c.B -gt ($c.R + 10)) }

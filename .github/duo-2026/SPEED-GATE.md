@@ -1,3 +1,4 @@
+# Duo proof Dec31 2026 - combined camera4K+speed-step5 patch c8c74f6, Roomie server fix live, CTL120, clickifwatch in-room predicate fix (nav R220), camera observe env hook (OBSERVE=0 normal run), stages 1-2-3(no stop)-4 Roomie-5 ShareCamera-stop. HOLD client publish: proof only, no release.
 # Speed-gate duo rerun5 progression A/B Dec30 2026 — server coherent-zero progressionEvents fix LIVE (event/0 id0), same patch a2f5021, compare flood/api-n/join/pages vs rerun4 run 52762269473
 
 # Speed-gate duo rerun2 — tightened harness (2026-12-29, after gzip run 52564457127)

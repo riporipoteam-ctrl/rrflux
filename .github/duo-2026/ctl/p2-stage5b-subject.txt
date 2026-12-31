@@ -1,0 +1,14 @@
+# STAGE5b p2: stay in frame as photo subject, witness shots.
+front
+drillmark:p2_stage5b_subject_start
+statecheck:p2_stage5b_before
+shot:p2_camera_subject_0s
+wait:30
+shot:p2_camera_subject_30s
+wait:30
+shot:p2_camera_subject_60s
+wait:30
+shot:p2_camera_subject_90s
+waitshard:60,same
+statecheck:p2_stage5b_end
+drillmark:p2_stage5b_done

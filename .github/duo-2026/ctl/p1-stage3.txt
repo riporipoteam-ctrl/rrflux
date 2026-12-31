@@ -223,7 +223,4 @@ wait:6
 shot:home_after_thisroom_rejoined
 statecheck:p1_stage3_end
 drillmark:p1_stage3_done
-front
-shot:final_state
-drillmark:speedgate_stop
-#stop
+drillmark:p1_stage3_done_ctl_stays_open_for_stage4_roomie

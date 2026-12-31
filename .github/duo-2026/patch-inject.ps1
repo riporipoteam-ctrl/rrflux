@@ -47,7 +47,7 @@ $ErrorActionPreference = 'Continue'
 # until lanes A/B land a NEW patch-2026 SHA and it is set here (or
 # via PATCH2026_SHA env). Never dispatch rerun2 on the old build.
 # Env override PATCH2026_SHA (40-hex) wins when set on the runner.
-$Patch2026Sha = 'a2f50217f061ba41c30585ce61f28a21d54626eb'
+$Patch2026Sha = 'c8c74f6e9c07f39667f12a8787da78280843246d'
 if ($env:PATCH2026_SHA) { $Patch2026Sha = $env:PATCH2026_SHA.Trim() }
 if ($Patch2026Sha -notmatch '^[0-9a-fA-F]{40}$') { throw "PATCH2026_SHA placeholder/config is not a 40-hex commit SHA: $Patch2026Sha" }
 $Patch2026Sha = $Patch2026Sha.ToLower()

@@ -188,7 +188,7 @@ try {
   foreach ($lf in @((Join-Path $dst 'FluxRec_2026patch.log'), (Join-Path $dst 'FluxRec_Diagnostics_Player.log'))) {
     if (Test-Path $lf) {
       $dig += "== $lf"
-      $dig += (Select-String -Path $lf -Pattern '\[Timing\]|\[Budget\]|\[Endpoint\]|\[Poll\]|\[Build\]|\[Gzip\]|gzip|Content-Encoding|Accept-Encoding|decompress|gameconfigs|Initial Room Load|Player joined|SafeLoadSceneAsync' |
+      $dig += (Select-String -Path $lf -Pattern '\[Timing\]|\[Budget\]|\[Endpoint\]|\[Poll\]|\[Build\]|\[Gzip\]|gzip|Content-Encoding|Accept-Encoding|decompress|gameconfigs|Initial Room Load|Player joined|SafeLoadSceneAsync|\[Camera4K\]|EncodeToJPG|EncodeToPNG|sharecamera|roomie|Roomie|v1/realtime' |
         ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) })
     }
   }

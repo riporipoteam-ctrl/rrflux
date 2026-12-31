@@ -1,0 +1,31 @@
+# STAGE4a Roomie EXPLORE (p1): open backpack -> tools grid, shots only.
+# No summon click yet: driver reads Roomie tile coords off
+# roomie_tools_grid shots, adjusts stage4b, then pushes stage4b.
+# Coords: backpack icon 1255,255 (stage2 pattern), tools tab
+# 696,152 (take27 Dec12). Exploratory - screenshots decide.
+front
+drillmark:p1_stage4a_roomie_explore_start
+statecheck:p1_stage4a_before
+recoverwatch:45
+statecheck:p1_stage4a_recovered
+waitwatch:15
+clickifwatch:381,1000
+wait:6
+shot:roomie_home_before_backpack
+click:1255,255
+wait:8
+shot:roomie_backpack_grid_8s
+click:696,152
+wait:5
+shot:roomie_tools_grid_5s
+click:696,152
+wait:8
+shot:roomie_tools_grid_again_8s
+scroll:960,540,6
+wait:4
+shot:roomie_tools_grid_scrolled
+scroll:960,540,-6
+wait:4
+shot:roomie_tools_grid_top_again
+statecheck:p1_stage4a_end
+drillmark:p1_stage4a_done_driver_read_roomie_tile_coords

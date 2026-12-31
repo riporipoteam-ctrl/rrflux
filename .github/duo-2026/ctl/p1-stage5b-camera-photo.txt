@@ -1,0 +1,43 @@
+# STAGE5b ShareCamera PHOTO (p1). DRIVER MUST FILL placeholders
+# from stage5a shots before pushing - do not push with literal
+# CAMERA_X / SHARE_X text (click would fail/derail):
+#   CAMERA_X,CAMERA_Y = ShareCamera tile in tools grid
+#   SHARE_X,SHARE_Y   = share/confirm button in photo preview
+#     (unknown until first preview shot; if unknown, push 5b with
+#      the share click commented out, read preview shot, then
+#      push a small share-only correction set)
+# Assumes stage5a left tools grid open, camera tile visible.
+# Proof is the log line [Camera4K] EncodeToJPG tex=3840x2160
+# quality=Q->95 + uploaded sharecamera object dimensions, NOT
+# these screenshots alone. OBSERVE=0 normal run (config.env).
+front
+drillmark:p1_stage5b_camera_photo_start
+statecheck:p1_stage5b_before
+shot:camera_before_equip_click
+click:CAMERA_X,CAMERA_Y
+wait:8
+shot:camera_equipped_8s
+wait:7
+shot:camera_equipped_15s
+# Close Watch if still open so viewfinder/trigger is in-room.
+# statecheck after TAB proves watch state either way.
+tap:TAB
+wait:5
+shot:camera_viewfinder_5s
+statecheck:p1_stage5b_after_tab
+wait:10
+shot:camera_viewfinder_15s
+# Trigger: centre click = fire/equip-use on desktop client.
+# Best-effort; preview shot decides if it took the photo.
+click:960,540
+wait:5
+shot:camera_photo_preview_5s
+wait:10
+shot:camera_photo_preview_15s
+click:SHARE_X,SHARE_Y
+wait:10
+shot:camera_after_share_10s
+wait:20
+shot:camera_after_share_30s
+statecheck:p1_stage5b_end
+drillmark:p1_stage5b_done_grep_logs_camera4k_encode_sharecamera

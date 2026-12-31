@@ -1,0 +1,43 @@
+# STAGE4b Roomie SUMMON (p1). DRIVER: first set ROOMIE_X,ROOMIE_Y
+# below from stage4a roomie_tools_grid shots. Default 1105,756 is
+# the take27 (Dec12) Roomie tile - unverified in current UI.
+# Assumes stage4a left backpack/tools grid open. If 4a shots show
+# watch closed instead, prepend recoverwatch+home+backpack+tools
+# clicks from stage4a before the summon click.
+front
+drillmark:p1_stage4b_roomie_summon_start
+statecheck:p1_stage4b_before
+shot:roomie_before_summon_click
+click:1105,756
+wait:5
+shot:roomie_summon_5s
+wait:10
+shot:roomie_summon_15s
+wait:15
+shot:roomie_summon_30s
+wait:30
+shot:roomie_summon_60s
+# Close Watch to see Roomie in the room (TAB toggles; statecheck
+# after proves which way it went - if watch_open=True in
+# state_p1_stage4b_after_tab, Roomie shots above are still valid,
+# driver decides whether to push a TAB-only correction set).
+tap:TAB
+wait:5
+shot:roomie_in_room_5s
+statecheck:p1_stage4b_after_tab
+wait:20
+shot:roomie_in_room_25s
+# OPTIONAL greeting (driver: uncomment only if 4b shots show a
+# chat/input affordance; ENTER may open room chat - public bubble
+# on test accounts, acceptable, but do not type blind):
+#key:{ENTER}
+#wait:3
+#shot:roomie_chat_input_open
+#type:Hi Roomie, can you hear me?
+#key:{ENTER}
+#wait:10
+#shot:roomie_reply_10s
+#wait:20
+#shot:roomie_reply_30s
+statecheck:p1_stage4b_end
+drillmark:p1_stage4b_done_grep_logs_roomieai_realtime

@@ -1,0 +1,14 @@
+# STAGE4b p2: witness Roomie summon from second client.
+front
+drillmark:p2_stage4b_witness_start
+statecheck:p2_stage4b_before
+shot:p2_roomie_witness_0s
+wait:30
+shot:p2_roomie_witness_30s
+wait:30
+shot:p2_roomie_witness_60s
+wait:30
+shot:p2_roomie_witness_90s
+waitshard:60,same
+statecheck:p2_stage4b_end
+drillmark:p2_stage4b_done
