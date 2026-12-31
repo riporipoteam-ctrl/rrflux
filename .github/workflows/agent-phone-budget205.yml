@@ -97,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           apk=$(find art -name '*.apk' | head -1); test -n "$apk"; ls -lh "$apk"
-          cur=$(python3-c 'import json;print(json.load(open("android-version.json"))["versionCode"])');if [ "$cur" -ge 1001096 ];then echo "skip downgrade $cur";exit 0;fi
+          cur=$(python3 -c 'import json;print(json.load(open("android-version.json"))["versionCode"])');if [ "$cur" -ge 1001096 ];then echo "skip downgrade $cur";exit 0;fi
           so=$(find art -name '*.so' | head -1); test -n "$so"; ls -lh "$so"
           cp "$so" FluxRec-Android-patch-1.1.96.so
           patch_sha=$(sha256sum FluxRec-Android-patch-1.1.96.so | cut -d' ' -f1)
