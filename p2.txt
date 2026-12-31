@@ -1,11 +1,17 @@
-# STAGE4a p2: hold position in room, keepalive + witness shots.
+# MEGA45 p2: witness Roomie summon + hold as photo subject + stop.
 front
-drillmark:p2_stage4a_hold_start
-statecheck:p2_stage4a_before
-shot:p2_stage4a_room_view
+drillmark:p2_mega45_start
+statecheck:p2_mega45_before
+shot:p2_roomie_witness_0s
 wait:30
-shot:p2_stage4a_room_view_30s
-waitshard:60,same
-shot:p2_stage4a_room_view_after_waitshard
-statecheck:p2_stage4a_end
-drillmark:p2_stage4a_done
+shot:p2_roomie_witness_30s
+wait:30
+shot:p2_roomie_witness_60s
+wait:30
+shot:p2_roomie_witness_90s
+wait:30
+shot:p2_mega45_120s
+statecheck:p2_mega45_end
+drillmark:p2_mega45_done
+shot:final_state_p2
+#stop

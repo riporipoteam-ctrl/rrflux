@@ -1,31 +1,42 @@
-# STAGE4a Roomie EXPLORE (p1): open backpack -> tools grid, shots only.
-# No summon click yet: driver reads Roomie tile coords off
-# roomie_tools_grid shots, adjusts stage4b, then pushes stage4b.
-# Coords: backpack icon 1255,255 (stage2 pattern), tools tab
-# 696,152 (take27 Dec12). Exploratory - screenshots decide.
+# MEGA45 p1: Roomie summon (default tile 1105,756, grid left open by stage4a)
+# + ShareCamera tools-grid explore + stop. CTL ends ~11:02Z, approval latency
+# ate stage3/4b/5a/5b separation; this single set is the fit.
 front
-drillmark:p1_stage4a_roomie_explore_start
-statecheck:p1_stage4a_before
+drillmark:p1_mega45_start
+statecheck:p1_mega45_before
+shot:roomie_tools_grid_as_left
+shot:roomie_before_summon_click
+click:1105,756
+wait:5
+shot:roomie_summon_5s
+wait:10
+shot:roomie_summon_15s
+wait:15
+shot:roomie_summon_30s
+tap:TAB
+wait:5
+shot:roomie_in_room_5s
+statecheck:p1_mega45_after_tab
+wait:15
+shot:roomie_in_room_20s
 recoverwatch:45
-statecheck:p1_stage4a_recovered
 waitwatch:15
 clickifwatch:381,1000
 wait:6
-shot:roomie_home_before_backpack
+shot:camera_home_before_backpack
 click:1255,255
 wait:8
-shot:roomie_backpack_grid_8s
+shot:camera_backpack_grid_8s
 click:696,152
 wait:5
-shot:roomie_tools_grid_5s
-click:696,152
-wait:8
-shot:roomie_tools_grid_again_8s
+shot:camera_tools_grid_5s
 scroll:960,540,6
 wait:4
-shot:roomie_tools_grid_scrolled
+shot:camera_tools_grid_scrolled
 scroll:960,540,-6
 wait:4
-shot:roomie_tools_grid_top_again
-statecheck:p1_stage4a_end
-drillmark:p1_stage4a_done_driver_read_roomie_tile_coords
+shot:camera_tools_grid_top_again
+statecheck:p1_mega45_end
+drillmark:p1_mega45_done_grep_roomieai_realtime_camera4k
+shot:final_state_p1
+#stop
