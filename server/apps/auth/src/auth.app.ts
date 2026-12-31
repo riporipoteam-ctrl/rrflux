@@ -1369,9 +1369,11 @@ const app = new Hono<App>()
 				// Rec Room Plus, off the same account read as the roles above — `econ` decides the
 				// CampusCard and the subscriber discount from this claim alone, so it never has to
 				// load the account. It therefore refreshes on every login and every refresh_token
-				// grant, and only then: a player who claims Plus on the website keeps a token that
-				// says otherwise until they sign in again.
-				roleAccount?.hasPlus === true
+				// grant, and only then: econ reads the account row, so a grant applies instantly;
+				// this claim refresh keeps claim-only surfaces in step.
+				// Expiry-aware: an expired membership must not stamp rn.plus.
+				roleAccount?.hasPlus === true &&
+					(!roleAccount.plusUntil || Date.parse(roleAccount.plusUntil) > Date.now())
 			)
 			// Issue a fresh, persisted refresh token (single-use; the client redeems it via
 			// grant_type=refresh_token). A refresh grant thus rotates its token.

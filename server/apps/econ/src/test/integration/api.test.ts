@@ -6834,7 +6834,8 @@ describe('econ endpoints', () => {
 		})
 	})
 
-	test('POST /api/CampusCard/v1/UpdateAndGetSubscription gives a developer a Gold year', async () => {
+	test('POST /api/CampusCard/v1/UpdateAndGetSubscription honours a claim-only caller', async () => {
+		// No account row for 205: the rn.plus claim is the only evidence.
 		const res = await getSubscription(await bearer('205', ['gameClient'], undefined, true))
 		expect(res.status).toBe(200)
 		const body = (await res.json()) as {
@@ -6844,26 +6845,72 @@ describe('econ endpoints', () => {
 		expect(body.PlatformAccountSubscribedPlayerId).toBeNull()
 		expect(body.Subscription).toMatchObject({
 			SubscriptionId: 1,
-			// The subscribed player is the caller, not a fixed id.
 			RecNetPlayerId: 205,
-			// -1 All: no store sold this. 0 = Gold (1 is Platinum), 1 = Year.
+			// -1 All: no store sold this. 0 = Gold (1 is Platinum), 0 = Month.
 			PlatformType: -1,
 			PlatformId: '',
 			PlatformPurchaseId: '',
 			Level: 0,
-			Period: 1,
-			IsAutoRenewing: true,
+			Period: 0,
+			IsAutoRenewing: false,
+			ExpirationDate: '9999-12-31T23:59:59.000Z',
+		})
+	})
+
+	test('admin-granted Plus applies without the rn.plus claim, expiry lapses free', async () => {
+		const seed = (data: Record<string, unknown>) =>
+			env.DB.prepare('INSERT OR REPLACE INTO account (data) VALUES (?1)')
+				.bind(JSON.stringify(data))
+				.run()
+		// Granted while online: token has NO rn.plus, account row does.
+		await seed({
+			accountId: 920601,
+			username: 'GrantedOnline',
+			displayName: 'GrantedOnline',
+			hasPlus: true,
+			plusSince: '2026-12-31T00:00:00.000Z',
+			plusUntil: '2027-01-31T23:59:59.000Z',
+		})
+		const granted = await getSubscription(await bearer('920601', ['gameClient']))
+		expect(granted.status).toBe(200)
+		expect(((await granted.json()) as { Subscription: Record<string, unknown> }).Subscription).toMatchObject({
+			RecNetPlayerId: 920601,
+			CreatedAt: '2026-12-31T00:00:00.000Z',
+			ExpirationDate: '2027-01-31T23:59:59.000Z',
+			IsAutoRenewing: false,
 		})
 
-		// The subscription runs a year from the call rather than to a hard-coded date, so it
-		// cannot lapse on a day nobody is expecting.
-		const created = new Date(body.Subscription.CreatedAt as string)
-		const expires = new Date(body.Subscription.ExpirationDate as string)
-		expect(body.Subscription.ModifiedAt).toBe(body.Subscription.CreatedAt)
-		expect(expires.getTime()).toBeGreaterThan(Date.now())
-		expect(expires.getUTCFullYear()).toBe(created.getUTCFullYear() + 1)
-		expect(expires.getUTCMonth()).toBe(created.getUTCMonth())
-		expect(expires.getUTCDate()).toBe(created.getUTCDate())
+		// Legacy dateless grant (Discord claim): active, never charged/removed.
+		await seed({
+			accountId: 920602,
+			username: 'LegacyPlus',
+			displayName: 'LegacyPlus',
+			hasPlus: true,
+		})
+		const legacy = await getSubscription(await bearer('920602', ['gameClient']))
+		expect(
+			((await legacy.json()) as { Subscription: Record<string, unknown> }).Subscription
+		).toMatchObject({ ExpirationDate: '9999-12-31T23:59:59.000Z' })
+
+		// Expired: {} even though the token still claims rn.plus, and no
+		// renewal charge is taken from the balance.
+		await seed({
+			accountId: 920603,
+			username: 'ExpiredPlus',
+			displayName: 'ExpiredPlus',
+			hasPlus: true,
+			plusSince: '2026-01-01T00:00:00.000Z',
+			plusUntil: '2026-02-01T00:00:00.000Z',
+		})
+		await env.DB.prepare(
+			'INSERT OR REPLACE INTO balance (account_id, currency_type, amount) VALUES (920603, 2, 10000)'
+		).run()
+		const expired = await getSubscription(await bearer('920603', ['gameClient'], undefined, true))
+		expect(await expired.json()).toEqual({})
+		const bal = await env.DB.prepare(
+			'SELECT amount FROM balance WHERE account_id = 920603 AND currency_type = 2'
+		).first<{ amount: number }>()
+		expect(bal?.amount).toBe(10000)
 	})
 
 	test('POST /api/CampusCard/v1/UpdateAndGetSubscription is {} without the developer role', async () => {
@@ -6877,9 +6924,9 @@ describe('econ endpoints', () => {
 		expect(await anon.json()).toEqual({})
 	})
 
-	// Plus reaches this worker as the token's `rn.plus` claim, which `auth` stamps from
-	// `account.hasPlus` at login. Nothing here reads the account, so this is the whole
-	// mechanism — and the reason a player who claims on the website has to sign in again.
+	// Claim fallback: with no account row, the token's `rn.plus` claim (stamped
+	// by auth at login) is the only evidence. With a row, the row wins — see
+	// the admin-grant test above.
 	//
 	// The token carries only `gameClient`, exactly as a game client's does.
 	test('POST /api/CampusCard/v1/UpdateAndGetSubscription honours the rn.plus claim', async () => {
@@ -6891,8 +6938,8 @@ describe('econ endpoints', () => {
 			RecNetPlayerId: 9208,
 			PlatformType: -1,
 			Level: 0,
-			Period: 1,
-			IsAutoRenewing: true,
+			Period: 0,
+			IsAutoRenewing: false,
 		})
 	})
 
