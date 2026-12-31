@@ -46,7 +46,7 @@
  * an inbox rather than an archive, and a player returning to a screenful of them is served no
  * better by the one below it.
  */
-export const MAX_NOTIFICATIONS_PER_PLAYER = 20
+export const MAX_NOTIFICATIONS_PER_PLAYER = 50
 
 /** Schema DDL (mirror of apps/api/migrations/0019_notification.sql). */
 export const NOTIFICATION_SCHEMA_DDL: string[] = [
@@ -93,9 +93,20 @@ export interface StoredNotification {
 	/** ISO-8601 UTC. */
 	SentTime: string
 	Type: number
-	Data: string | null
-	RoomId: number | null
-	PlayerEventId: number | null
+	/**
+	 * Always a string on the wire ('' when the type carries no payload) and the
+	 * ids below always numbers (0 = none). The inbox JSON and the hub frame must
+	 * be the SAME shape: the hub drops null-valued keys when it builds a frame,
+	 * so a stored null reached the client absent live but as an explicit null
+	 * in `GET /api/messages/v2/get` — and a Message formatter with non-nullable
+	 * string/int fields rejects the whole inbox array over one such row, which
+	 * renders as empty General/Friends notification pages. Normalising here, at
+	 * the one mapping every read goes through, also repairs rows already stored
+	 * with nulls.
+	 */
+	Data: string
+	RoomId: number
+	PlayerEventId: number
 }
 
 /** What a sender supplies; the rest of a {@link StoredNotification} is minted here. */
@@ -127,9 +138,9 @@ const toNotification = (row: NotificationRow): StoredNotification => ({
 	ToPlayerId: row.to_player_id,
 	SentTime: row.sent_time,
 	Type: row.type,
-	Data: row.data,
-	RoomId: row.room_id,
-	PlayerEventId: row.player_event_id,
+	Data: row.data ?? '',
+	RoomId: row.room_id ?? 0,
+	PlayerEventId: row.player_event_id ?? 0,
 })
 
 /**

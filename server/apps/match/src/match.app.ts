@@ -7,6 +7,7 @@ import {
 	areFriends,
 	canManageRoom,
 	countOnlinePlayers,
+	createNotification,
 	createRoomInstance,
 	createRoomInvite,
 	CURRENT_GAME_VERSION,
@@ -690,6 +691,40 @@ async function notifyFriendsPresence(
 }
 
 /**
+ * Push a `FriendStatusOnline` (MessageType 20) `MessageReceived` frame to each
+ * friend of a player who just came online. Only connected friends receive it
+ * (ephemeral send, never queued): the notification means "online NOW".
+ * Best-effort, like {@link notifyFriendsPresence}.
+ */
+async function notifyFriendsOnline(c: Context<App>, playerId: number): Promise<void> {
+	try {
+		const friendIds = await getFriendIds(c.env.DB, playerId)
+		const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+		await Promise.all(
+			friendIds.map((friendId) =>
+				hub
+					.notifyPlayerEphemeral(friendId, NotificationType.MessageReceived, {
+						Id: nextLiveMessageId(),
+						FromPlayerId: playerId,
+						ToPlayerId: friendId,
+						Type: MessageType.FriendStatusOnline,
+						Data: '',
+						SentTime: new Date().toISOString(),
+						RoomId: 0,
+						PlayerEventId: 0,
+					})
+					.catch(() => null)
+			)
+		)
+	} catch (err) {
+		logger.error('failed to push FriendStatusOnline to friends', {
+			playerId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
+}
+
+/**
  * Store the room instance the player just matchmade into, preserving status, and count
  * the visit against the room.
  *
@@ -728,6 +763,13 @@ async function enterRoom(c: Context<App>, id: number, roomInstance: RoomInstance
 		loginLock,
 		loginSessions,
 	})
+
+	// Offline -> online transition (no live presence before this matchmake):
+	// tell online friends with a FriendStatusOnline message, the entry the
+	// client's Friends notifications page lists. Ephemeral by design — an
+	// offline friend has no use for "was online" later, and storing one row
+	// per login in every friend's bounded inbox would trim real invites.
+	if (!prev) defer(c, notifyFriendsOnline(c, id))
 
 	const leftId = prev?.roomInstance?.roomInstanceId
 	// Everything below is best-effort follow-up, so it runs after the response
@@ -890,14 +932,39 @@ async function sendGameInvite(
 	target: GameInviteTarget,
 	type: MessageType
 ): Promise<void> {
-	const message = {
-		Id: nextLiveMessageId(),
-		FromPlayerId: fromId,
-		ToPlayerId: toId,
-		Type: type,
-		Data: gameInviteData(type, target),
-		SentTime: new Date().toISOString(),
-		RoomId: target.roomId,
+	// STORED first, like every other inbox message: a game invite that only
+	// ever existed as a hub frame never appeared on the invitee's
+	// notifications page (which reads GET /api/messages/v2/get), and was lost
+	// entirely when their socket was a ghost the hub counted as delivered.
+	// The frame is built from the stored row so both carry the same Id. If
+	// the store fails, fall back to the live-only frame rather than dropping
+	// the invite.
+	let message: Record<string, unknown>
+	try {
+		const stored = await createNotification(c.env.DB, {
+			FromPlayerId: fromId,
+			ToPlayerId: toId,
+			Type: type,
+			Data: gameInviteData(type, target),
+			RoomId: target.roomId,
+		})
+		message = { ...stored }
+	} catch (err) {
+		logger.error('failed to store game-invite notification, pushing live-only', {
+			fromPlayerId: fromId,
+			toPlayerId: toId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+		message = {
+			Id: nextLiveMessageId(),
+			FromPlayerId: fromId,
+			ToPlayerId: toId,
+			Type: type,
+			Data: gameInviteData(type, target),
+			SentTime: new Date().toISOString(),
+			RoomId: target.roomId ?? 0,
+			PlayerEventId: 0,
+		}
 	}
 	try {
 		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(

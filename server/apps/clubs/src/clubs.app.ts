@@ -9,6 +9,7 @@ import {
 	ClubVisibility,
 	countClubsByCreator,
 	createClub,
+	createNotification,
 	createClubAnnouncement,
 	deleteClubAnnouncement,
 	deleteClub,
@@ -25,6 +26,7 @@ import {
 	getClubsByMember,
 	getHomeClub,
 	getMembership,
+	MessageType,
 	glyphLength,
 	joinClub,
 	leaveClub,
@@ -288,6 +290,49 @@ async function pushSubscriptionUpdate(
 		logger.error('failed to push subscription update notifications', {
 			subscriberId,
 			targetId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
+}
+
+/**
+ * Store and push the club-invite MESSAGE (ClubMemberInvited 200 /
+ * ClubModeratorInvited 201 / ClubCoownerInvited 202 by tier) — the entry the
+ * invited player's notifications page lists. The ClubMembershipUpdate frame
+ * alone only refreshed club UI; nothing ever landed in their inbox, so a club
+ * invite was invisible there. `Data` carries the club id as a string (the
+ * Message model has no ClubId field). Best-effort: the membership write has
+ * already committed, so a store/push failure is logged, never fatal.
+ */
+async function pushClubInviteMessage(
+	c: Context<App>,
+	fromAccountId: number,
+	toAccountId: number,
+	clubId: number,
+	membershipType: number
+): Promise<void> {
+	const type =
+		membershipType >= ClubMembershipType.Coowner
+			? MessageType.ClubCoownerInvited
+			: membershipType >= ClubMembershipType.Moderator
+				? MessageType.ClubModeratorInvited
+				: MessageType.ClubMemberInvited
+	try {
+		const stored = await createNotification(c.env.DB, {
+			FromPlayerId: fromAccountId,
+			ToPlayerId: toAccountId,
+			Type: type,
+			Data: String(clubId),
+		})
+		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(
+			toAccountId,
+			NotificationType.MessageReceived,
+			{ ...stored }
+		)
+	} catch (err) {
+		logger.error('failed to store/push club invite message', {
+			clubId,
+			toAccountId,
 			error: err instanceof Error ? err.message : String(err),
 		})
 	}
@@ -2098,10 +2143,16 @@ const app: Hono<App> = new Hono<App>()
 				return clubError(c, 'You can’t change the club’s creator.')
 			}
 
+			const previousType = await getMembership(c.env.DB, clubId, accountId)
 			const updated = await setMemberType(c.env.DB, clubId, accountId, membershipType)
 			if (updated === null) return c.notFound()
-			// The invited/promoted player hears their new tier live.
+			// The invited/promoted player hears their new tier live, and gets
+			// the invite in their notifications inbox — only on an actual tier
+			// change, so re-saving the same tier doesn't spam their inbox.
 			await pushClubMembership(c, accountId, clubId, membershipType)
+			if (previousType !== membershipType && accountId !== id) {
+				await pushClubInviteMessage(c, id, accountId, clubId, membershipType)
+			}
 			return c.json({
 				error: '',
 				success: true,

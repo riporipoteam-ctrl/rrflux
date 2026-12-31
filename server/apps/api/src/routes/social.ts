@@ -210,9 +210,10 @@ async function notifySubscription(
  * actually surfaces — the request in their inbox with accept/decline, the "accepted your
  * request" line — is a Message of the right {@link MessageType} delivered as
  * `MessageReceived`, and stored so it's still there in `GET /api/messages/v2/get` for a
- * player who was offline. `Data` is NULL for both — the client's Message DTO carries
- * `"Data": null` on a FriendInvite (a payload-less type, unlike a DM's empty string); the
- * sender id is the whole payload.
+ * player who was offline. `Data` is the empty string for both — the sender id is the
+ * whole payload, and a null here made the inbox row's shape differ from the hub
+ * frame's (which drops null keys), risking the client's Message formatter
+ * rejecting the whole inbox over one friend request.
  * Delivery failure is logged by `pushMessage`; the row is committed either way.
  */
 async function pushFriendMessage(
@@ -227,7 +228,7 @@ async function pushFriendMessage(
 			FromPlayerId: fromPlayerId,
 			ToPlayerId: toPlayerId,
 			Type: type,
-			Data: null,
+			Data: '',
 		})
 	)
 }

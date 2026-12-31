@@ -7867,7 +7867,7 @@ describe('relationships', () => {
 		])
 		expect(sent[4]?.playerId).toBe(771)
 		expect(sent[4]?.notificationType).toBe(2) // NotificationType.MessageReceived
-		expect(sent[4]?.data).toMatchObject({ FromPlayerId: 770, ToPlayerId: 771, Type: 4, Data: null })
+		expect(sent[4]?.data).toMatchObject({ FromPlayerId: 770, ToPlayerId: 771, Type: 4, Data: '' })
 
 		// The message is stored under the same id, so an offline target finds it on login.
 		const frameId = (sent[4]?.data as unknown as { Id: number }).Id
@@ -7905,7 +7905,7 @@ describe('relationships', () => {
 		// The requester also gets the acceptance as a FriendRequestAccepted (40) message.
 		expect(all[4]?.playerId).toBe(780)
 		expect(all[4]?.notificationType).toBe(2) // NotificationType.MessageReceived
-		expect(all[4]?.data).toMatchObject({ FromPlayerId: 781, ToPlayerId: 780, Type: 40, Data: null })
+		expect(all[4]?.data).toMatchObject({ FromPlayerId: 781, ToPlayerId: 780, Type: 40, Data: '' })
 		const sent = all.slice(0, 2)
 		// Friend (3) is symmetric, so both sides see the same type, each pointing at the other.
 		expect(sent).toEqual(
@@ -8123,8 +8123,8 @@ describe('messages', () => {
 			ToPlayerId: 2,
 			Type: 10,
 			Data: '',
-			RoomId: null,
-			PlayerEventId: null,
+			RoomId: 0,
+			PlayerEventId: 0,
 		})
 		const frameId = sent[0]!.data.Id
 		expect(frameId).toBeGreaterThan(0)
@@ -9349,20 +9349,24 @@ describe('player events', () => {
 			data: Record<string, Record<string, unknown>>
 		}>
 
-		// One frame, to the one player who gained a row. 43 kept their answer, so nothing
-		// changed for them and nothing is pushed.
-		expect(sent).toHaveLength(1)
+		// Two frames, both to the one player who gained a row: the stored
+		// PlayerEventInvitation (81) inbox message, then the 83 refresh. 43 kept
+		// their answer, so nothing changed for them and nothing is pushed.
+		expect(sent).toHaveLength(2)
 		expect(sent[0]!.playerId).toBe(2)
-		expect(sent[0]!.notificationType).toBe(83) // PlayerEventResponseChanged
+		expect(sent[0]!.notificationType).toBe(2) // MessageReceived
+		expect(sent[0]!.data).toMatchObject({ ToPlayerId: 2, Type: 81, PlayerEventId: id })
+		expect(sent[1]!.playerId).toBe(2)
+		expect(sent[1]!.notificationType).toBe(83) // PlayerEventResponseChanged
 
 		// BOTH nested objects are present — the client dereferences them without a null
 		// guard, so a missing one is a NullReferenceException rather than a blank field.
-		expect(sent[0]!.data.PlayerEvent).toMatchObject({
+		expect(sent[1]!.data.PlayerEvent).toMatchObject({
 			playerEventId: id,
 			name: 'Invite Frames',
 			attendeeCount: 2,
 		})
-		expect(sent[0]!.data.PlayerEventResponse).toEqual({
+		expect(sent[1]!.data.PlayerEventResponse).toEqual({
 			PlayerEventResponseId: expect.any(Number),
 			PlayerEventId: id,
 			PlayerId: 2,

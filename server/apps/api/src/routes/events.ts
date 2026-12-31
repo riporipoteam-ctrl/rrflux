@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { describeRoute } from 'hono-openapi'
 
-import { Accessibility } from '@repo/domain'
+import { Accessibility, createNotification, MessageType } from '@repo/domain'
 import { logger, serveCachedBulkJson } from '@repo/hono-helpers'
 
 // The notification-type ids the hub carries (owned by the `notify` worker). Imported
@@ -177,12 +177,36 @@ async function notifyEventCreated(
  */
 async function notifyInvited(
 	c: Context<App>,
+	inviterId: number,
 	event: PlayerEvent,
 	added: EventAttendeeRow[]
 ): Promise<void> {
 	const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
 	const PlayerEvent = { ...toEventNotification(event) }
 	for (const row of added) {
+		// The invite as an inbox MESSAGE (PlayerEventInvitation 81) too: the
+		// 83 frame below only refreshes event UI, so without this row an event
+		// invite never appeared on the invitee's notifications page. Stored
+		// first, pushed from the stored record; best-effort like the 83 push.
+		try {
+			const stored = await createNotification(c.env.DB, {
+				FromPlayerId: inviterId,
+				ToPlayerId: row.player_id,
+				Type: MessageType.PlayerEventInvitation,
+				Data: String(event.PlayerEventId),
+				RoomId: event.RoomId > 0 ? event.RoomId : null,
+				PlayerEventId: event.PlayerEventId,
+			})
+			await withHubTimeout(() =>
+				hub.notifyPlayer(row.player_id, NotificationType.MessageReceived, { ...stored })
+			)
+		} catch (err) {
+			logger.error('failed to store/push PlayerEventInvitation message', {
+				playerEventId: event.PlayerEventId,
+				playerId: row.player_id,
+				error: err instanceof Error ? err.message : String(err),
+			})
+		}
 		const payload = {
 			PlayerEvent,
 			PlayerEventResponse: { ...toEventResponse(row) },
@@ -771,7 +795,7 @@ export const eventRoutes = new Hono<App>({ strict: false })
 			]
 			const result = await inviteToEvent(c.env.DB, eventId, invited)
 			// inviteToEvent only returns null when the row vanished, which the read above rules out.
-			await notifyInvited(c, result!.event, result!.added)
+			await notifyInvited(c, id, result!.event, result!.added)
 			return c.json(await eventResult(c, result!.event, await getEventTags(c.env.DB, eventId)))
 		}
 	)

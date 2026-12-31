@@ -246,9 +246,9 @@ export const MessageDto = z.object({
 	ToPlayerId: z.int(),
 	SentTime: z.string().describe('ISO-8601 UTC'),
 	Type: z.int().describe('The Message-model type (a different enum from `NotificationType`)'),
-	Data: z.string().nullable().describe('Null on the types carrying no payload of their own'),
-	RoomId: z.int().nullable(),
-	PlayerEventId: z.int().nullable(),
+	Data: z.string().describe('Empty on the types carrying no payload of their own; never null'),
+	RoomId: z.int().describe('0 when the message names no room'),
+	PlayerEventId: z.int().describe('0 when the message names no event'),
 })
 
 /**
