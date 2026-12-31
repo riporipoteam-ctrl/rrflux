@@ -1,4 +1,4 @@
-PASS  size>=2.2GB (fused packs present): 2465637008 bytes
+PASS  size>=2.2GB (fused packs present): 2465088144 bytes
 PASS  entries>=15000: 15567 entries
 PASS  bundles>=2600: 2730 bundles
 PASS  catalog bundles missing<=100: 57 of 2787 catalog bundles missing
