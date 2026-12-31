@@ -73,7 +73,7 @@ with zipfile.ZipFile(apk) as z:
 if len(targets) < 20:
     raise SystemExit(f"branding targets too few: {len(targets)} {sorted(targets)}")
 
-with tempfile.TemporaryDirectory() as td:
+with tempfile.TemporaryDirectory(dir=".") as td:
     for n, base in sorted(targets.items()):
         size = sizes[n]
         if base in ("app_icon.png", "app_icon_round.png"):
