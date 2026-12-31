@@ -39,6 +39,16 @@ async function sha256Hex(text: string): Promise<string> {
 export interface BulkCacheOptions {
 	/** Seconds a hit is served without a background refresh. */
 	freshSeconds: number
+	/**
+	 * Optional per-serve transform applied to the parsed body on BOTH hit
+	 * and miss, after the cache lookup. For fields that must re-roll per
+	 * request even though the bulk of the body is shared-cached (rooms
+	 * loading-screen slot 0): the cached copy may carry a stale value, the
+	 * transform overwrites it fresh on every serve. Costs a JSON
+	 * parse+stringify of the cached body per hit — only pass it where the
+	 * per-request freshness is worth that.
+	 */
+	transform?: (parsed: unknown) => Promise<unknown> | unknown
 }
 
 export async function serveCachedBulkJson(
@@ -56,7 +66,9 @@ export async function serveCachedBulkJson(
 		String(env?.ENVIRONMENT ?? '').toLowerCase() === 'vitest' ||
 		Boolean(c.req.header('cookie'))
 	if (bypass) {
-		return c.json((await produce()) as never, 200, { 'Cache-Control': wireCc })
+		const produced = await produce()
+		const body = options.transform ? await options.transform(produced) : produced
+		return c.json(body as never, 200, { 'Cache-Control': wireCc })
 	}
 
 	const key = new Request(`https://bulk-cache.invalid/${await sha256Hex(keyMaterial)}`, {
@@ -108,6 +120,17 @@ export async function serveCachedBulkJson(
 					// No executionCtx: the refresh still runs detached.
 				}
 			}
+			if (options.transform) {
+				try {
+					const parsed: unknown = await hit.clone().json()
+					const body = JSON.stringify(await options.transform(parsed))
+					return new Response(body, {
+						headers: { 'content-type': 'application/json', 'Cache-Control': wireCc },
+					})
+				} catch {
+					// Unparseable cached body: fall through to the raw hit.
+				}
+			}
 			const served = new Response(hit.body, hit)
 			served.headers.delete(CACHED_AT_HEADER)
 			served.headers.set('cache-control', wireCc)
@@ -115,13 +138,17 @@ export async function serveCachedBulkJson(
 		}
 	}
 
-	const body = JSON.stringify(await produce())
+	const produced = await produce()
+	const body = JSON.stringify(produced)
 	try {
 		c.executionCtx.waitUntil(store(body))
 	} catch {
 		void store(body)
 	}
-	return new Response(body, {
+	const servedBody = options.transform
+		? JSON.stringify(await options.transform(produced))
+		: body
+	return new Response(servedBody, {
 		headers: { 'content-type': 'application/json', 'Cache-Control': wireCc },
 	})
 }

@@ -3597,6 +3597,78 @@ describe('rooms endpoints', () => {
 		expect(bulkSlot0).toEqual(new Set(['First screen', 'Second screen']))
 	})
 
+	it('newest published loading screen dominates slot 0 (recency weighting)', async () => {
+		// Equal rotation left the oldest screen in slot 0 a full share of
+		// joins, so a just-published admin screen felt rare. Weights halve
+		// per older screen: with the three screens below newest (plus the
+		// two older ones from the test above) the newest should take
+		// roughly half of slot 0, clearly ahead of the next screen.
+		const insert = env.DB.prepare(
+			'INSERT INTO loading_screens (id, data, created_at) VALUES (?1, ?2, ?3)'
+		)
+		const screen = (id: string, title: string, createdAt: string) =>
+			insert.bind(
+				id,
+				JSON.stringify({
+					id,
+					title,
+					description: `${title} subtitle`,
+					imageName: `loading-screens/${id}.png`,
+					active: true,
+					createdAt,
+					expiresAt: null,
+				}),
+				createdAt
+			)
+		await env.DB.batch([
+			screen('weighted-old', 'Weighted old', '2026-12-28T00:00:00.000Z'),
+			screen('weighted-mid', 'Weighted mid', '2026-12-29T00:00:00.000Z'),
+			screen('weighted-new', 'Weighted new', '2026-12-30T00:00:00.000Z'),
+		])
+		try {
+			const headers = { ...(await bearer('1')), 'Cache-Control': 'no-cache' }
+			const counts = new Map<string, number>()
+			const n = 240
+			for (let i = 0; i < n; i++) {
+				const room = (await (
+					await SELF.fetch(`${ORIGIN}/rooms?id=2`, { headers })
+				).json()) as { LoadScreens?: Array<{ Title: string }> }
+				const title = room.LoadScreens?.[0]?.Title ?? '<none>'
+				counts.set(title, (counts.get(title) ?? 0) + 1)
+			}
+			const newest = counts.get('Weighted new') ?? 0
+			const mid = counts.get('Weighted mid') ?? 0
+			const old = counts.get('Weighted old') ?? 0
+			// Expected ≈52% / 26% / 13%; bounds are many sigma wide.
+			expect(newest / n).toBeGreaterThan(0.4)
+			expect(newest).toBeGreaterThan(mid)
+			expect(mid).toBeGreaterThan(old)
+
+			// Bulk POST re-rolls slot 0 on every serve (its shared cache
+			// entry must not freeze one screen for every join).
+			const bulkSlot0 = new Set<string>()
+			for (let i = 0; i < 30; i++) {
+				const rooms = (await (
+					await SELF.fetch(`${ORIGIN}/rooms/bulk`, {
+						method: 'POST',
+						headers: {
+							'Content-Type': 'application/x-www-form-urlencoded',
+							'Cache-Control': 'no-cache',
+						},
+						body: new URLSearchParams({ id: '2' }).toString(),
+					})
+				).json()) as Array<{ LoadScreens?: Array<{ Title: string }> }>
+				const title = rooms[0]?.LoadScreens?.[0]?.Title
+				if (title) bulkSlot0.add(title)
+			}
+			expect(bulkSlot0.size).toBeGreaterThan(1)
+		} finally {
+			await env.DB.prepare(
+				"DELETE FROM loading_screens WHERE id LIKE 'weighted-%'"
+			).run()
+		}
+	})
+
 	it('PUT /rooms/:id/accessibility sets the room-level Accessibility (auth-gated, owner/co-owner-only)', async () => {
 		// No token → 401; a valid token with no role → 403.
 		expect((await putForm('/rooms/2/accessibility', { accessibility: '1' })).status).toBe(401)
