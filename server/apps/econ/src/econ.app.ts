@@ -10,6 +10,7 @@ import {
 	consumeGift,
 	createGift,
 	getAccount,
+	getAccountByUsername,
 	getGift,
 	getOutfits,
 	getPendingGifts,
@@ -112,6 +113,12 @@ import {
 	grantConsumable,
 	grantConsumableStatement,
 } from './consumables-db'
+import {
+	getActiveCreatorSupport,
+	payCreatorSupportShare,
+	removeCreatorSupport,
+	setCreatorSupport,
+} from './creator-support'
 import {
 	getEquipment,
 	grantEquipment,
@@ -225,7 +232,7 @@ import {
 	updateRoomCurrency,
 } from './room-currency-db'
 import { buildRecCenterStorefront, repriceDeadCurrencyItems } from './storefront-rotation'
-import { applyPricePolicy, isWeekendUtc } from './pricing'
+import { applyPricePolicy, customItemSalePrice, isWeekendUtc } from './pricing'
 import { getStoreDiscountCached, storeDiscountFingerprint } from './store-discount'
 import {
 	addToWishlist,
@@ -263,6 +270,7 @@ import type { Equipment } from './equipment-db'
 import type { AvatarItem } from './inventory-db'
 import type { RoomConsumable } from './room-consumable-db'
 import type { RoomCurrency, RoomCurrencyPurchaseOffer } from './room-currency-db'
+import type { StoreDiscount } from './store-discount'
 
 const consumableDefinitionsByDesc = new Map(
 	consumableDefinitions.map((definition) => [definition.ConsumableItemDesc, definition])
@@ -857,21 +865,96 @@ async function pushBalancePurchase(
 }
 
 /**
- * Influencer partner tiers. The verification badge IS the influencer partner
- * badge here: an account with `isVerified` on its blob is tier 1, everyone
- * else tier 0 ("not an influencer"). The tier is the whole body of both
- * `/api/influencerpartnerprogram/influencer` and `…/myinfluencer`, served as
- * a bare number rather than wrapped in anything. Read live from the account
- * blob on every call — no token claim — so an admin grant/removal applies on
- * the client's next influencer-list refresh, not at next login.
+ * Support a verified creator (the influencer partner program). The
+ * verification badge IS the partner badge here: an account with
+ * `isVerified` on its blob can be supported, everyone else cannot.
+ *
+ * Wire shapes (recovered from the client): `influencers` answers
+ * `{ InfluencerIds }`; `influencer` and `myinfluencer` answer a BARE
+ * account id, 0 for none — the client's converter maps 0 to null and any
+ * other value to that influencer, so `myinfluencer` is the caller's
+ * SUPPORTED creator (what the Support button state reads), not a tier.
+ * `influencer?accountId=N` answers N when N is verified, else 0;
+ * `influencer?username=X` resolves a support code / username the same way.
+ * `support` / `remove` are fire-and-forget POSTs (form fields
+ * `influencerAccountId` / `username`); the client checks success only.
+ *
+ * Support lasts 45 days; while it is live the creator earns 7.5% of the
+ * supporter's token store spend (see creator-support.ts). Read live from
+ * the account blob on every call — no token claim — so an admin
+ * grant/removal of the badge applies on the next refresh, not next login.
  */
-const NOT_AN_INFLUENCER = 0
-const VERIFIED_INFLUENCER = 1
+const NO_INFLUENCER = 0
 
-/** One account's influencer partner tier: 1 when verified, else 0. */
-async function influencerTier(db: D1Database, accountId: number): Promise<number> {
+/** A verified creator's account id, or 0 when the account is not verified. */
+async function verifiedCreatorId(db: D1Database, accountId: number): Promise<number> {
 	const account = await getAccount(db, accountId)
-	return account?.isVerified === true ? VERIFIED_INFLUENCER : NOT_AN_INFLUENCER
+	return account?.isVerified === true ? accountId : NO_INFLUENCER
+}
+
+/** Push InfluencerSupportedUpdate so the caller's Support button re-renders. Best-effort. */
+async function pushInfluencerSupported(
+	c: Context<App>,
+	accountId: number,
+	supportedInfluencerId: number | null
+): Promise<void> {
+	try {
+		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(
+			accountId,
+			NotificationType.InfluencerSupportedUpdate,
+			{ SupportedInfluencerId: supportedInfluencerId }
+		)
+	} catch (err) {
+		logger.error('failed to push InfluencerSupportedUpdate notification', {
+			accountId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
+}
+
+/**
+ * Pay the buyer's supported creator their 7.5% for one token store
+ * purchase, exactly once per `purchaseKey`, and push their new balance.
+ * No-ops for non-token spends, no/expired support, a creator who is no
+ * longer verified, or self-support. Best-effort as a whole: the purchase
+ * has already committed, so a payout failure is logged, never surfaced
+ * as a failed buy — the payout ledger row (or its absence) is the audit.
+ */
+async function paySupportedCreator(
+	c: Context<App>,
+	buyerId: number,
+	currencyType: number,
+	grossTokens: number,
+	purchaseKey: string,
+	source: string,
+	itemRef: string | null,
+	startingTokens: number
+): Promise<void> {
+	if (currencyType !== CurrencyType.RecCenterTokens || grossTokens <= 0) return
+	try {
+		const support = await getActiveCreatorSupport(c.env.DB, buyerId)
+		if (!support || support.creatorAccountId === buyerId) return
+		if ((await verifiedCreatorId(c.env.DB, support.creatorAccountId)) === NO_INFLUENCER) return
+		const payout = await payCreatorSupportShare(c.env.DB, {
+			purchaseKey,
+			supporterAccountId: buyerId,
+			creatorAccountId: support.creatorAccountId,
+			currencyType,
+			grossTokens,
+			source,
+			itemRef,
+			startingTokens,
+		})
+		if (payout?.applied && payout.shareTokens > 0 && payout.creatorBalance !== null) {
+			await pushBalanceUpdate(c, payout.creatorAccountId, currencyType, payout.creatorBalance)
+		}
+	} catch (err) {
+		logger.error('creator support payout failed', {
+			buyerId,
+			purchaseKey,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
 }
 
 /**
@@ -1086,6 +1169,11 @@ interface StoreGiftDrop {
 interface StorePrice {
 	CurrencyType: number
 	Price: number
+	StorefrontSaleData?: {
+		SalePercent: number
+		SaleStartDate: string | null
+		SaleEndDate: string | null
+	} | null
 }
 /**
  * Thumbnail image keys by normalized FriendlyName, built from the captured avatar-item
@@ -2007,8 +2095,10 @@ const PURCHASE_METHOD_TYPE_GUID = 1
  *    scheduled listing here, so `AvailableUntil` is null: on sale until the creator pulls it.
  *  - `NewUntil` is null rather than derived from `CreatedAt`: nothing has ever defined how long
  *    “new” lasts here, and guessing draws the pip on items that are not.
- *  - `StorefrontSaleData` is a zero-percent sale rather than null, since nothing discounts UGC
- *    items yet and a present-but-empty sale is the shape the client always gets to read.
+ *  - `StorefrontSaleData` carries the operator discount when one covers the item
+ *    (scope all / category avatar — see `customItemSalePrice`), else a zero-percent
+ *    sale rather than null: a present-but-empty sale is the shape the client reads.
+ *    The price beside it is the discounted price bulkpurchase charges.
  *  - `SubscribersOnly`/`CanApplySubscriberDiscount` are false: subscriber pricing is a
  *    storefront-catalog feature (`sf{N}.json`'s `SubscriberPrices`) and no UGC item has one.
  *  - `IsFeatured` is the row's own flag, the same one the featured feed reads.
@@ -2017,7 +2107,11 @@ const PURCHASE_METHOD_TYPE_GUID = 1
  * buys a custom avatar item yet, gift or otherwise, so the button it draws leads nowhere until
  * that exists. It is the flag to flip if a dead gift button is worse than a missing one.
  */
-function toItemPurchaseInfo(item: CustomAvatarItem): ItemPurchaseInfo {
+function toItemPurchaseInfo(
+	item: CustomAvatarItem,
+	discount?: StoreDiscount | null
+): ItemPurchaseInfo {
+	const sale = customItemSalePrice(item.Price, discount)
 	return {
 		ItemId: { itemType: UGC_ITEM_TYPE_CUSTOM_AVATAR_ITEM, itemId: item.CustomAvatarItemId },
 		PurchaseMethodId: {
@@ -2028,8 +2122,12 @@ function toItemPurchaseInfo(item: CustomAvatarItem): ItemPurchaseInfo {
 		Prices: [
 			{
 				CurrencyType: CurrencyType.RecCenterTokens,
-				Price: item.Price,
-				StorefrontSaleData: { SalePercent: 0, SaleStartDate: null, SaleEndDate: null },
+				Price: sale.price,
+				StorefrontSaleData: {
+					SalePercent: sale.salePercent,
+					SaleStartDate: sale.saleStartDate,
+					SaleEndDate: sale.saleEndDate,
+				},
 			},
 		],
 		NewUntil: null,
@@ -2059,11 +2157,13 @@ function toStorefrontItemPurchaseInfo(
 			NumberId: item.PurchasableItemId,
 			Guid: null,
 		},
+		// Carry the catalog's sale stamp through: applyPricePolicy already
+		// discounted Price and stamped the percent, and dropping it here is
+		// why store rows showed full price while the boxes showed the sale.
 		Prices: item.Prices.map((price) => ({
 			CurrencyType: price.CurrencyType,
 			Price: price.Price,
-			// The committed catalog deliberately has no StorefrontSaleData; no sale is active here.
-			StorefrontSaleData: null,
+			StorefrontSaleData: price.StorefrontSaleData ?? null,
 		})),
 		NewUntil: item.NewUntil ?? null,
 		AvailableAt: item.AvailableAt ?? null,
@@ -3264,6 +3364,8 @@ interface CustomBagContext {
 	buyerId: number
 	items: Map<string, CustomAvatarItem>
 	owned: Set<string>
+	/** The live operator discount, read once for the bag (see customItemSalePrice). */
+	discount: StoreDiscount | null
 }
 
 /**
@@ -3271,7 +3373,9 @@ interface CustomBagContext {
  * carry. The rules are buyInvention's, per line: the item must exist and be published
  * (`Accessibility` 0 is a draft, visible to its creator alone), the buyer must not be its
  * creator (who owns it already — and would be paying themself) nor own it already, and the
- * posted `RequestedPrice` must be the item's `Price` — no subscriber band, since a custom
+ * posted `RequestedPrice` must be the item's effective price (its `Price` with any
+ * covering operator discount off — the same number purchaseInfos showed) — no
+ * subscriber band, since a custom
  * item has no `SubscriberPrices`. Custom items are priced in RecCenterTokens only, as the
  * store lists them, so a bag in another currency cannot buy one. Owned once, so a count above
  * one is refused as it is for an avatar item; and not giftable, since a custom item is granted
@@ -3320,7 +3424,8 @@ function resolveCustomLine(
 			error: 'Custom avatar items cannot be gifted',
 		}
 	}
-	if (line.RequestedPrice !== item.Price) {
+	const effectivePrice = customItemSalePrice(item.Price, custom.discount).price
+	if (line.RequestedPrice !== effectivePrice) {
 		return {
 			method,
 			code: UpdateResponse.RequestedPriceDoesNotMatch,
@@ -3329,7 +3434,10 @@ function resolveCustomLine(
 				: 'Price has changed',
 		}
 	}
-	return { kind: 'custom', method, custom: item, price: item.Price, count: 1, gift: null }
+	// The creator is paid the effective (discounted) price the buyer paid —
+	// paying the full list price on a discounted sale would mint the
+	// difference on every alt-account purchase.
+	return { kind: 'custom', method, custom: item, price: effectivePrice, count: 1, gift: null }
 }
 
 /** Whether a resolved line is buyable or is already a failure. */
@@ -6322,7 +6430,16 @@ const app: Hono<App> = new Hono<App>({ strict: false })
 					: []
 			})
 			const items = await getCustomAvatarItems(c.env.DB, ids)
-			return c.json(items.map((item) => toUgcPurchasable(item, roomId)))
+			// The displayed price is the effective price: an operator discount
+			// covering custom items comes off here too, or this surface would
+			// quote full price for an item purchaseInfos sells discounted.
+			const discount = await getStoreDiscountCached(c.env.DB)
+			return c.json(
+				items.map((item) => ({
+					...toUgcPurchasable(item, roomId),
+					Price: customItemSalePrice(item.Price, discount).price,
+				}))
+			)
 		}
 	)
 
@@ -6398,10 +6515,11 @@ const app: Hono<App> = new Hono<App>({ strict: false })
 				}
 			}
 
+			const discount = customIds.length ? await getStoreDiscountCached(c.env.DB) : null
 			const purchaseInfos = refs.flatMap((ref) => {
 				if (ref.itemType === UGC_ITEM_TYPE_CUSTOM_AVATAR_ITEM) {
 					const item = customById.get(ref.itemId)
-					return item ? [toItemPurchaseInfo(item)] : []
+					return item ? [toItemPurchaseInfo(item, discount)] : []
 				}
 				if (ref.itemType === 0) {
 					const id = Number(ref.itemId)
@@ -6681,7 +6799,11 @@ interface PurchasableItemMaps {
 let purchasableMapsCache: { key: string; expiresAt: number; maps: PurchasableItemMaps } | null = null
 
 async function purchasableItemMaps(c: Context<App>): Promise<PurchasableItemMaps | null> {
-	const key = `${c.env.SENTRY_RELEASE}/2026/${isWeekendUtc() ? 'weekend' : 'weekday'}`
+	// The operator discount is a price input: without its fingerprint in the
+	// key, setting/clearing a sale served pre-change prices from this memo
+	// for up to a minute while every other surface had already moved.
+	const discount = await getStoreDiscountCached(c.env.DB)
+	const key = `${c.env.SENTRY_RELEASE}/2026/${isWeekendUtc() ? 'weekend' : 'weekday'}/${storeDiscountFingerprint(discount)}`
 	if (purchasableMapsCache?.key === key && purchasableMapsCache.expiresAt > Date.now()) {
 		return purchasableMapsCache.maps
 	}
@@ -7172,6 +7294,20 @@ app
 			const newBalance = await getBalance(c.env.DB, id, currencyType as number, startingTokens)
 			await pushBalancePurchase(c, id, currencyType as number, -price, newBalance)
 
+			// Support a verified creator: 7.5% of the token price to the
+			// buyer's supported creator. The gift box id is minted once per
+			// purchase, so it is the payout's idempotency key.
+			await paySupportedCreator(
+				c,
+				id,
+				currencyType as number,
+				price,
+				`buyItem:${granted.id}`,
+				'buyItem',
+				String(purchasableItemId),
+				startingTokens
+			)
+
 			// The response mirrors a captured real buyItem: `Balance` is the change applied (the
 			// negated price), not the resulting balance (the client reads its new total from
 			// `GET /balance/:type`); `BalanceType` is -2 (account-wide, all platforms).
@@ -7288,13 +7424,14 @@ app
 					return numberId !== null && numberId >= CATALOG_ID_BASE ? [numberId] : []
 				})
 			)
+			const discount = await getStoreDiscountCached(c.env.DB)
 			const bagCatalog: Storefront | null =
 				catalogItems.length === 0
 					? storefront
 					: {
 						StoreItems: [
 							...(storefront?.StoreItems ?? []),
-							...applyPricePolicy(catalogItems, Date.now(), await getStoreDiscountCached(c.env.DB)),
+							...applyPricePolicy(catalogItems, Date.now(), discount),
 						],
 					}
 			// The bag may also name CUSTOM avatar items — a line whose id is a `Guid`, the item's
@@ -7316,6 +7453,7 @@ app
 					])
 				),
 				owned: await ownedCustomAvatarItemIds(c.env.DB, id, guids),
+				discount,
 			}
 			const subscriber = await isSubscriber(c)
 			const resolved = lines.map((line) =>
@@ -7497,6 +7635,25 @@ app
 				newBalance = await getBalance(c.env.DB, id, currencyType as number, startingTokens)
 				await pushBalancePurchase(c, id, currencyType as number, -total, newBalance)
 			}
+			// Support a verified creator: 7.5% of the bag's token total.
+			// The key is minted once for this checkout, so the share is paid
+			// once per bag — a second checkout is a second purchase.
+			await paySupportedCreator(
+				c,
+				id,
+				currencyType as number,
+				total,
+				`bulk:${crypto.randomUUID()}`,
+				'bulkpurchase',
+				affordable
+					.map((line) =>
+						line.kind === 'custom'
+							? line.custom.CustomAvatarItemId
+							: String(line.item.PurchasableItemId)
+					)
+					.join(','),
+				startingTokens
+			)
 			return c.json({
 				Success: true,
 				Error: null,
@@ -8395,7 +8552,7 @@ app
 	//
 	// Membership is the verification badge: every account with `isVerified` on its blob
 	// (granted via admin `POST /api/admin/v1/verified/set`), read live. This is the LIST
-	// counterpart of the single-account tier check below — a 200 carrying the id list
+	// counterpart of the single-creator resolve below — a 200 carrying the id list
 	// (empty when nobody is verified), because "nobody is" is a complete answer to "who is?".
 	//
 	// `take` caps how many ids come back (ascending account id); absent/invalid means all.
@@ -8433,26 +8590,20 @@ app
 		}
 	)
 
-	// One account's standing in the influencer partner program: tier `1` when that
-	// account carries the verification badge (`isVerified`), else the literal `0` — the
-	// "not an influencer" tier. Unknown/missing `accountId` also answers `0`.
-	//
-	// A BARE NUMBER is the whole body, like `…/makerai/checkfreetrialeligibility`'s bare
-	// `false`, not a number wrapped in an object. This used to answer 404 with an empty body;
-	// the tier is what the client actually reads.
-	//
-	// `accountId` names the account being asked about — the caller's own standing is
-	// `…/myinfluencer` below.
+	// Resolve one verified creator: `accountId` answers that id when the
+	// account carries the verification badge, else 0; `username` (the support
+	// code flow) resolves the name the same way. A BARE NUMBER is the whole
+	// body — the client's converter maps 0 to null, anything else to that
+	// influencer — not a number wrapped in an object.
 	.get(
 		'/api/influencerpartnerprogram/influencer',
 		describeRoute({
 			tags: ['Econ'],
-			summary: 'An account’s influencer partner program tier',
+			summary: 'Resolve a verified creator',
 			description: [
-				'The partner tier of the account named by `accountId`, as a BARE NUMBER — the whole',
-				'body is `1` or `0`, not an object around it. Tier 1 is the verification badge',
-				'(`isVerified` on the account); everyone else is 0. Auth-gated; a missing or',
-				'invalid token is a 401.',
+				'The verified creator named by `accountId` or `username`, as a BARE NUMBER —',
+				'their account id when they carry the verification badge (`isVerified`),',
+				'else `0`. Auth-gated; a missing or invalid token is a 401.',
 			].join(' '),
 			security: AUTHED,
 			parameters: [
@@ -8460,50 +8611,150 @@ app
 					name: 'accountId',
 					in: 'query',
 					required: false,
-					description: 'The account being asked about. Verified accounts answer 1, others 0.',
+					description:
+						'The account being asked about. Verified accounts answer their id, others 0.',
 					schema: { type: 'integer' },
+				},
+				{
+					name: 'username',
+					in: 'query',
+					required: false,
+					description: 'A support code / username to resolve to a verified creator id, or 0.',
+					schema: { type: 'string' },
 				},
 			],
 			responses: {
-				200: json(InfluencerTierResponse, 'The account’s tier — 1 if verified, else 0'),
+				200: json(InfluencerTierResponse, 'The verified creator id, or 0'),
 				401: UNAUTHORIZED_RESPONSE,
 			},
 		}),
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
+			const username = c.req.query('username')
+			if (username) {
+				const account = await getAccountByUsername(c.env.DB, username)
+				return c.json(account?.isVerified === true ? account.accountId : NO_INFLUENCER)
+			}
 			const accountId = Number.parseInt(c.req.query('accountId') ?? '', 10)
-			if (!Number.isInteger(accountId) || accountId <= 0) return c.json(NOT_AN_INFLUENCER)
-			return c.json(await influencerTier(c.env.DB, accountId))
+			if (!Number.isInteger(accountId) || accountId <= 0) return c.json(NO_INFLUENCER)
+			return c.json(await verifiedCreatorId(c.env.DB, accountId))
 		}
 	)
 
-	// The same question about the CALLER — the `my` form, which names no account because the
-	// token already does. Same bare tier: `1` when the caller is verified, else `0`.
-	//
-	// Its own route rather than an alias of the one above, because the two differ in who they
-	// are about.
+	// The caller's SUPPORTED creator — what the Support button state reads.
+	// A bare account id, 0 when they support nobody or the 45 days ran out.
+	// A creator who lost the badge also reads 0: support of an unverified
+	// account earns nothing and must not render as live.
 	.get(
 		'/api/influencerpartnerprogram/myinfluencer',
 		describeRoute({
 			tags: ['Econ'],
-			summary: 'The caller’s influencer partner program tier',
+			summary: 'The caller’s supported creator',
 			description: [
-				'The caller’s own partner tier — the `my` form of the route above, taking the account',
-				'from the token rather than a query parameter. A BARE NUMBER: `1` when the caller',
-				'carries the verification badge (`isVerified`), else `0`. Auth-gated; a missing or',
-				'invalid token is a 401.',
+				'The account id of the verified creator the caller currently supports',
+				'(45 days from when they last pressed Support), as a BARE NUMBER.',
+				'`0` when they support nobody, it expired, or the creator lost the badge.',
 			].join(' '),
 			security: AUTHED,
 			responses: {
-				200: json(InfluencerTierResponse, 'The caller’s tier — 1 if verified, else 0'),
+				200: json(InfluencerTierResponse, 'The supported creator id, or 0'),
 				401: UNAUTHORIZED_RESPONSE,
 			},
 		}),
 		async (c) => {
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
-			return c.json(await influencerTier(c.env.DB, id))
+			const support = await getActiveCreatorSupport(c.env.DB, id)
+			if (!support) return c.json(NO_INFLUENCER)
+			return c.json(await verifiedCreatorId(c.env.DB, support.creatorAccountId))
+		}
+	)
+
+	// Support a verified creator for 45 days. The client posts form fields
+	// (`influencerAccountId`, or `username` from the support-code flow) and
+	// only checks success; JSON and query spellings are accepted too so a
+	// build that sends either still lands. Renewing restarts the 45 days;
+	// supporting someone else switches. Only verified creators can be
+	// supported, and never yourself — both would mint the 7.5% share.
+	.post(
+		'/api/influencerpartnerprogram/support',
+		describeRoute({
+			tags: ['Econ'],
+			summary: 'Support a verified creator',
+			description: [
+				'Support the verified creator named by form field `influencerAccountId`',
+				'or `username` for 45 days. While live, the creator earns 7.5% of the',
+				'caller’s token store spend. 404 when the creator does not exist or is',
+				'not verified; 400 for self-support.',
+			].join(' '),
+			security: AUTHED,
+			responses: {
+				200: json(JsonObject, 'The support now live, with its expiry'),
+				400: json(ErrorResponse, 'Self-support, or no creator named'),
+				401: UNAUTHORIZED_RESPONSE,
+				404: json(ErrorResponse, 'No such verified creator'),
+			},
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return unauthorized(c)
+			const fields = await wishlistFields(c)
+			const field = (name: string): unknown => fields[name] ?? c.req.query(name)
+			const rawId =
+				field('influencerAccountId') ?? field('InfluencerAccountId') ?? field('accountId')
+			const username = field('username') ?? field('Username') ?? field('code')
+			let creator = null
+			const creatorId =
+				typeof rawId === 'number'
+					? rawId
+					: typeof rawId === 'string'
+						? Number.parseInt(rawId, 10)
+						: Number.NaN
+			if (Number.isInteger(creatorId) && creatorId > 0) {
+				creator = await getAccount(c.env.DB, creatorId)
+			} else if (typeof username === 'string' && username !== '') {
+				creator = await getAccountByUsername(c.env.DB, username)
+			} else {
+				return c.json({ error: 'influencerAccountId or username is required' }, 400)
+			}
+			if (!creator || creator.isVerified !== true) {
+				return c.json({ error: 'No such verified creator' }, 404)
+			}
+			if (creator.accountId === id) {
+				return c.json({ error: 'You cannot support yourself' }, 400)
+			}
+			const support = await setCreatorSupport(c.env.DB, id, creator.accountId)
+			await pushInfluencerSupported(c, id, creator.accountId)
+			return c.json({
+				Success: true,
+				Influencer: creator.accountId,
+				SupportedInfluencerId: creator.accountId,
+				ExpiresAt: support.expiresAt,
+			})
+		}
+	)
+
+	// Stop supporting. Idempotent — removing with nothing set still succeeds,
+	// which is what a fire-and-forget client button needs.
+	.post(
+		'/api/influencerpartnerprogram/remove',
+		describeRoute({
+			tags: ['Econ'],
+			summary: 'Stop supporting a creator',
+			description: 'Ends the caller’s creator support immediately. Idempotent.',
+			security: AUTHED,
+			responses: {
+				200: json(JsonObject, 'Support removed'),
+				401: UNAUTHORIZED_RESPONSE,
+			},
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return unauthorized(c)
+			await removeCreatorSupport(c.env.DB, id)
+			await pushInfluencerSupported(c, id, null)
+			return c.json({ Success: true, SupportedInfluencerId: null })
 		}
 	)
 

@@ -123,6 +123,15 @@ internal static class Program
         /// <summary>v17: cached (Photon 4/5) proxied events held back by the load gate,
         /// delivered in order once this peer is scene-ready instead of being dropped.</summary>
         public List<byte[]> PendingCached = new();
+        /// <summary>v29: non-cached proxied events held for this peer while it (or
+        /// their sender) is still loading. v28 dropped them at the scene-ready
+        /// gate, so a grab raised during the other player's load never reached
+        /// them and a held sword looked free to steal. Bounded + per-pair capped
+        /// (see OwnershipSync.cs); delivered in order once both are scene-ready.</summary>
+        public HeldProxiedQueue<VoiceSession> HeldProxied = new();
+        /// <summary>v29: proxied/room-data events dropped because this session had
+        /// not joined the room (ghost/left sender). Logged first + every 100th.</summary>
+        public int JoinedDropCount;
         /// <summary>v18: room-data (kind 5->6) messages held while this peer or their sender was
         /// still loading (v17 dropped them: a joiner's first player-property update never
         /// reached the master). Delivered in order once both are scene-ready.</summary>
@@ -674,6 +683,24 @@ internal static class Program
         // encrypted response can be decrypted on the first receive callback.
         _encryptLayer.SetKey(new IPEndPoint(peer.Address, peer.Port), outcome.SessionKey);
         session.Approved = true;
+        // v29: one account, one body. A second approved session for the same
+        // account (reconnect ghost, second device) shared the per-account
+        // presence shard, so both bodies landed in one instance and held-tool
+        // ownership could split/duplicate. Kick the old session through the
+        // normal release path (PlayerLeft + new master + cache trim).
+        if (KickDuplicateAccount && !string.IsNullOrEmpty(session.AccountId))
+        {
+            foreach (var old in Sessions.Values
+                         .Where(s => s.Approved && !ReferenceEquals(s, session) && s.AccountId == session.AccountId)
+                         .ToList())
+            {
+                Log($"[own] duplicate session for account {session.AccountId}: kicking client {old.ClientId} in '{old.InstanceId}' (new client {session.ClientId})");
+                NotifyRoomMemberLeft(old, old.InstanceId, "duplicate account session");
+                ForgetOrTrimInstance(old.InstanceId, old.ClientId, "duplicate account session");
+                Sessions.TryRemove(old.Peer, out _);
+                try { old.Peer.Disconnect(); } catch { /* already gone */ }
+            }
+        }
 
         int approvalIndex = NgoMessages.FindTypeIndex(req.Versions, "ConnectionApprovedMessage");
         if (approvalIndex < 0)
@@ -800,6 +827,16 @@ internal static class Program
             }
             case NgoMessages.NamedRRClientToServerProxied:
             {
+                // v29: only a joined member may raise room events. A session
+                // that sent RR_Leave (or never joined) could still inject
+                // targeted/cached grab/ownership events into the instance.
+                if (RequireJoinedSender && session.JoinedPlayerData == null)
+                {
+                    session.JoinedDropCount++;
+                    if (session.JoinedDropCount == 1 || session.JoinedDropCount % 100 == 0)
+                        Log($"[own] dropped proxied event from unjoined/left client {session.ClientId} account={session.AccountId} instance='{session.InstanceId}' (#{session.JoinedDropCount})");
+                    break;
+                }
                 // v7 proxied relay (kind 3 -> 4), per the patch-2026
                 // maintainers' measured contract (their AGENTS.md,
                 // "Transport fields and approval observations"): kinds 3/4
@@ -860,19 +897,25 @@ internal static class Program
                 TryMarkRoomSceneReady(session, eventByte, norm.Length);
                 // v17: Photon EventCaching byte (header byte 2) — keep what a late joiner needs.
                 byte caching = norm.Length >= 3 ? norm[2] : (byte)0;
-                bool cached = caching is 4 or 5;
+                // v29: full Photon EventCaching (1 Merge, 2 Replace, 7
+                // RemoveForActorsLeft were live-only in v28, so late joiners
+                // missed that state), and targeted events never enter the
+                // room cache (Photon caches Others/All only; replaying one
+                // player's addressed state sync to every joiner dupes it).
+                bool cached = OwnershipSync.ShouldCache(caching, targets != null);
                 if (cached)
                 {
                     Cache.AddEvent(session.InstanceId, new RoomCache.Entry
                     {
                         SenderClientId = session.ClientId,
                         EventCode = eventByte,
-                        Global = caching == 5,
+                        Global = OwnershipSync.IsGlobal(caching),
+                        Caching = caching,
                         Payload = norm.Length > 5 ? norm[5..] : Array.Empty<byte>(),
                         ServerToClientBody = fwdBody,
                     });
                 }
-                else if (caching is 6 or 3)
+                else if (OwnershipSync.IsRemovalFilter(caching))
                 {
                     int removed = Cache.Remove(session.InstanceId, eventByte, session.ClientId,
                         norm.Length > 5 ? norm[5..] : Array.Empty<byte>());
@@ -881,6 +924,14 @@ internal static class Program
                 }
                 int proxiedSent = 0;
                 int proxiedHeld = 0;
+                // v29: cache-removal filters edit the cache only, on every
+                // path. v28 stopped delivering them untargeted; targeted
+                // filters still reached their target as garbage payloads.
+                if (OwnershipSync.IsRemovalFilter(caching))
+                {
+                    Log($"[room] event {eventByte} cache-removal filter from client {session.ClientId} not delivered (caching={caching}{(targets != null ? ", targeted" : "")})");
+                    break;
+                }
                 if (targets != null)
                 {
                     // Explicitly addressed (an RPC to the master, or the master's reply / state
@@ -907,11 +958,6 @@ internal static class Program
                 // ({2:oid} only, caching=6) back to the sender, and CreationOps read key 3 from it:
                 // KeyNotFoundException 'key 3' twice per room load (duo 48177946166), so the
                 // Maker Pen palette never filled. Removal filters only edit the cache.
-                if (caching is 6 or 3)
-                {
-                    Log($"[room] event {eventByte} cache-removal filter from client {session.ClientId} not delivered (caching={caching})");
-                    break;
-                }
                 // v26: header byte 4 is Photon's ReceiverGroup (0 Others, 1 All, 2 MasterClient).
                 // Every event the client sends with All (22, 23, 24, 27, 31, 34: b4=1) expects the
                 // server's echo back to the SENDER too, exactly like the proven event-22 loopback.
@@ -957,6 +1003,17 @@ internal static class Program
                         // loading screen in every room except the dorm/RecCenter (live log
                         // 2026-12-04 15:38, accounts 121+28, i1000010).
                         if (cached && other.JoinedPlayerData != null) { SendMessage(other, fwdBody); proxiedSent++; proxiedHeld++; }
+                        else if (HeldProxiedEnabled && other.JoinedPlayerData != null &&
+                                 OwnershipSync.ShouldHoldForLoadingPeer(eventByte))
+                        {
+                            // v29: hold, do not drop. Dropping here is the
+                            // steal: the loading peer never learns the sword
+                            // was grabbed, so it still looks free on their
+                            // client. Delivered in order by FlushPendingCached
+                            // once both peers are scene-ready.
+                            other.HeldProxied.Add(session, eventByte, fwdBody);
+                            proxiedHeld++;
+                        }
                         continue;
                     }
                     SendMessage(other, fwdBody);
@@ -1016,6 +1073,7 @@ internal static class Program
                     session.RoomSceneReady = false;
                     session.JoinRequestUtc = DateTime.UtcNow;
                     session.PendingCached.Clear();
+                    session.HeldProxied.Clear();
                     session.PendingRoomData.Clear();
                     session.PlayerUpdates.Clear();
                     if (!string.Equals(previousInstance, session.InstanceId, StringComparison.Ordinal))
@@ -1114,6 +1172,15 @@ internal static class Program
                     NotifyRoomMemberLeft(session, session.InstanceId, "RR_Leave");
                     ForgetOrTrimInstance(session.InstanceId, session.ClientId, "member sent RR_Leave");
                     return;
+                }
+                // v29: same joined-sender rule as the proxied lane (ops
+                // 100 Join / 102 RoomUpdate / 106 Leave are handled above).
+                if (RequireJoinedSender && session.JoinedPlayerData == null)
+                {
+                    session.JoinedDropCount++;
+                    if (session.JoinedDropCount == 1 || session.JoinedDropCount % 100 == 0)
+                        Log($"[own] dropped room-data op {(rest.Length > 0 ? rest[0] : -1)} from unjoined/left client {session.ClientId} account={session.AccountId} (#{session.JoinedDropCount})");
+                    break;
                 }
                 if (rest.Length > 0)
                     TryMarkRoomSceneReady(session, rest[0], rest.Length);
@@ -1252,6 +1319,20 @@ internal static class Program
     {
         foreach (var s in Sessions.Values)
         {
+            // v29: held proxied events (grab/drop/ownership raised while a
+            // peer was loading), in order, once both peers may exchange.
+            // Entries from a sender who left/was kicked are dropped: their
+            // PlayerLeft already released whatever they held.
+            if (s.HeldProxied.Count > 0 && s.Approved && s.JoinedPlayerData != null)
+            {
+                var (heldDelivered, heldDropped) = s.HeldProxied.Flush(
+                    from => RoomPeersMayExchange(from, s),
+                    from => !from.Approved || from.JoinedPlayerData == null ||
+                            from.InstanceId != s.InstanceId || !Sessions.ContainsKey(from.Peer),
+                    body => SendMessage(s, body));
+                if (heldDelivered > 0 || heldDropped > 0)
+                    Log($"[own] delivered {heldDelivered} held proxied event(s) to account={s.AccountId} client={s.ClientId} ({heldDropped} dropped: sender gone, {s.HeldProxied.Count} still held)");
+            }
             if (s.PendingRoomData.Count > 0 && s.Approved)
             {
                 int delivered = 0, dropped = 0;
@@ -1288,6 +1369,16 @@ internal static class Program
     private static readonly bool LeaveNotifyEnabled =
         !string.Equals(Environment.GetEnvironmentVariable("TACHYON_LEAVE_NOTIFY"), "off", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>v29 kill switches (default on). TACHYON_REQUIRE_JOINED=off restores
+    /// v28 ghost-sender behaviour; TACHYON_KICK_DUPLICATE_ACCOUNT=off allows two
+    /// sessions for one account; TACHYON_HELD_PROXIED=off restores gate drops.</summary>
+    private static readonly bool RequireJoinedSender =
+        !string.Equals(Environment.GetEnvironmentVariable("TACHYON_REQUIRE_JOINED"), "off", StringComparison.OrdinalIgnoreCase);
+    private static readonly bool KickDuplicateAccount =
+        !string.Equals(Environment.GetEnvironmentVariable("TACHYON_KICK_DUPLICATE_ACCOUNT"), "off", StringComparison.OrdinalIgnoreCase);
+    private static readonly bool HeldProxiedEnabled =
+        !string.Equals(Environment.GetEnvironmentVariable("TACHYON_HELD_PROXIED"), "off", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>v20: fields-mask byte after the clientId in RR_PlayerLeft (env TACHYON_LEAVE_MASK, default 0).</summary>
     private static readonly byte LeaveMaskByte =
         byte.TryParse(Environment.GetEnvironmentVariable("TACHYON_LEAVE_MASK"), out var lm) ? lm : (byte)0;
@@ -1304,8 +1395,13 @@ internal static class Program
         leaver.JoinedPlayerData = null;
         leaver.PlayerUpdates.Clear();
         leaver.PendingCached.Clear();
+        leaver.HeldProxied.Clear();
         leaver.PendingRoomData.Clear();
-        foreach (var s in remaining) s.PendingRoomData.RemoveAll(p => ReferenceEquals(p.From, leaver));
+        foreach (var s in remaining)
+        {
+            s.PendingRoomData.RemoveAll(p => ReferenceEquals(p.From, leaver));
+            s.HeldProxied.RemoveFrom(leaver);
+        }
         if (remaining.Count == 0 || !LeaveNotifyEnabled)
         {
             Log($"[room] member left account={leaver.AccountId} client={leaver.ClientId} instance='{instance}' ({why}) — {remaining.Count} remaining, notify {(LeaveNotifyEnabled ? "not needed" : "DISABLED")}");

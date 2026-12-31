@@ -1136,3 +1136,28 @@ Verify live: two real players talk; look for `[voice] ServerRelayUnreliable #n .
 - UNTESTED (no duo run): Light/Dark themes + crash hardening, logo in-game, Flux Rec Plus token buy, troll menu, Roomie Workers AI, Create Room JSON fix.
 - NOT DONE: Maker Pen palette/props empty; Watch built-in dark mode; RR+ client strings in patches.rs; open items listed above.
 - Note: build-recflare-installer.yml has no workflow_dispatch and skips .github/patch-2026-target.txt; bump its trigger comment to rebuild.
+
+
+## v29 — ownership/grab sync hardening (2026-12-30, sword-steal report)
+
+Root: no Tool/grab/ownership code exists in patch-2026 or this relay;
+held-tool state is native logic on opaque proxied events, so the relay
+must preserve Photon RaiseEvent delivery/cache semantics exactly. v28
+broke them five ways (see OwnershipSync.cs header): scene-ready gate
+dropped non-cached proxied events to loading peers (grab during load
+never arrived -> held sword looked free -> steal); EventCaching 1/2/7
+(Merge/Replace/RemoveForActorsLeft) never cached (late joiner missed
+state); targeted events entered the room cache and replayed to every
+joiner (dupe), targeted removal filters were delivered; left/unjoined
+sessions could still inject targeted/cached events (ghost steal);
+duplicate same-account sessions were never kicked (two bodies, split
+ownership). v29 fixes all five, holds gate-blocked proxied events
+(bounded, per sender+code capped, event 28 stream excluded) and
+delivers them in order when both peers are scene-ready. Release paths
+unchanged: drop event (now held, not dropped), native death,
+disconnect/leave/duplicate-kick -> RR_PlayerLeft + cache trim.
+Kill switches: TACHYON_REQUIRE_JOINED=off, TACHYON_KICK_DUPLICATE_ACCOUNT=off,
+TACHYON_HELD_PROXIED=off. Proof owed: CI build + duo (grab while peer
+loads, late joiner sees held sword, leave/kick releases, no dupe).
+A relay-side per-object ownership lock still needs a duo capture naming
+the grab event code + oid key; do not invent it blind.

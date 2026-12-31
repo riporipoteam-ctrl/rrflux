@@ -267,16 +267,16 @@ export const InfluencerIdsResponse = z.object({
 })
 
 /**
- * `GET /api/influencerpartnerprogram/influencer` and `…/myinfluencer` — one account's
- * standing in the partner program.
- *
- * A BARE NUMBER, not an object: `1` when the account carries the verification badge
- * (`isVerified` — the badge IS the influencer partner badge here), else the literal `0`,
- * the "not an influencer" tier.
+ * `GET /api/influencerpartnerprogram/influencer` and `…/myinfluencer` — a verified
+ * creator's account id (`influencer`: the one named; `myinfluencer`: the one the
+ * caller supports), as a BARE NUMBER, not an object. `0` means none: unverified,
+ * unknown, not supporting anyone, or support expired. The client's converter maps
+ * 0 to null and any other value to that influencer.
  */
 export const InfluencerTierResponse = z
-	.union([z.literal(0), z.literal(1)])
-	.describe('The account’s partner tier. 1 if verified, else 0')
+	.int()
+	.min(0)
+	.describe('A verified creator account id, or 0 for none')
 
 /**
  * `GET /api/incentivizedreferrals/progress` — how far the caller has got with the

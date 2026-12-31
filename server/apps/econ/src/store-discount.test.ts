@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { applyPricePolicy } from './pricing'
+import { applyPricePolicy, customItemSalePrice } from './pricing'
 import {
 	discountCoversItem,
 	isStoreDiscountActive,
@@ -88,12 +88,7 @@ describe('scope matching', () => {
 
 	it('covers all / category / specific ids only', () => {
 		expect(discountCoversItem(discount({ scope: 'all' }), item(7, 100))).toBe(true)
-		expect(
-			discountCoversItem(
-				discount({ scope: 'items', itemIds: [7] }),
-				item(8, 100)
-			)
-		).toBe(false)
+		expect(discountCoversItem(discount({ scope: 'items', itemIds: [7] }), item(8, 100))).toBe(false)
 	})
 })
 
@@ -154,17 +149,59 @@ describe('applyPricePolicy with operator discount', () => {
 		expect(tokenPrice(smaller).StorefrontSaleData?.SalePercent).toBe(25)
 	})
 
-	it('leaves free and non-token prices alone, and expired discounts do nothing', () => {
+	it('leaves free prices alone, and expired discounts do nothing', () => {
 		const free = { ...item(11, 0), Prices: [{ CurrencyType: 2, Price: 0 }] }
-		const other = { ...item(11, 1000), Prices: [{ CurrencyType: 7, Price: 1000 }] }
-		const [freeOut, otherOut] = applyPricePolicy([free, other], WED, discount({}))
+		const [freeOut] = applyPricePolicy([free], WED, discount({}))
 		expect(tokenPrice(freeOut).Price).toBe(0)
-		expect(tokenPrice(otherOut).Price).toBe(1000)
 		const [expired] = applyPricePolicy(
 			[item(11, 1000)],
 			WED,
 			discount({ endsAt: new Date(WED - 1000).toISOString() })
 		)
 		expect(tokenPrice(expired).Price).toBe(400)
+	})
+
+	it('scope all discounts non-token prices too (no 60% cut, sale pip stamped)', () => {
+		// "30% off everything" left quest-ticket prices full — read as broken.
+		const other = { ...item(11, 1000), Prices: [{ CurrencyType: 400, Price: 200 }] }
+		const [out] = applyPricePolicy([other], WED, discount({ percent: 30 }))
+		expect(tokenPrice(out).Price).toBe(140)
+		expect(tokenPrice(out).StorefrontSaleData?.SalePercent).toBe(30)
+		// The weekend sale stays token-only, as it always was.
+		const weekendItem = { ...item(12, 1000), Prices: [{ CurrencyType: 400, Price: 200 }] }
+		const [weekendOut] = applyPricePolicy([weekendItem], SAT, null)
+		expect(tokenPrice(weekendOut).Price).toBe(200)
+		expect(tokenPrice(weekendOut).StorefrontSaleData).toBeUndefined()
+	})
+})
+
+describe('customItemSalePrice', () => {
+	it('discounts custom avatar items under scope all and category avatar', () => {
+		// The hoodie/shoes rows: guid-keyed, never in a catalog file.
+		expect(customItemSalePrice(1000, discount({ percent: 30 }), WED)).toMatchObject({
+			price: 700,
+			salePercent: 30,
+		})
+		expect(
+			customItemSalePrice(
+				1000,
+				discount({ percent: 30, scope: 'category', category: 'avatar' }),
+				WED
+			).price
+		).toBe(700)
+	})
+
+	it('does not discount under other scopes, expired, or no discount', () => {
+		expect(
+			customItemSalePrice(1000, discount({ scope: 'category', category: 'consumable' }), WED)
+		).toMatchObject({ price: 1000, salePercent: 0 })
+		expect(customItemSalePrice(1000, discount({ scope: 'items', itemIds: [11] }), WED).price).toBe(
+			1000
+		)
+		expect(
+			customItemSalePrice(1000, discount({ endsAt: new Date(WED - 1000).toISOString() }), WED).price
+		).toBe(1000)
+		expect(customItemSalePrice(1000, null, WED)).toMatchObject({ price: 1000, salePercent: 0 })
+		expect(customItemSalePrice(0, discount({ percent: 30 }), WED).price).toBe(0)
 	})
 })
