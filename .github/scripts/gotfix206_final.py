@@ -439,3 +439,41 @@ if "gotfix208" not in s:
 
 open(p, "w").write(s)
 print("gotfix206 applied")
+# ---- gotfix209 (2027-01-01): https first, http latch ----
+# gotfix208 kept TLS unconditionally; budget205 run 30 redroid gate then
+# never reached Login (app process gone, publish skipped). Keep https as
+# the first choice, but after 3 consecutive transport failures (status<=0)
+# on workers.dev https requests, latch the session to the pre-208 http/ws
+# downgrade so a broken TLS path cannot brick login. HTTP-level errors
+# (status>=400) do not count: they prove TLS works.
+if "gotfix209" not in s:
+    rep("#include <atomic>\n",
+        "#include <atomic>\n"
+        "static std::atomic<int> flux_https_fail_streak{0};  // gotfix209\n"
+        "static std::atomic<bool> flux_http_latched{false};  // gotfix209 https first, http latch\n")
+    rep('url = scheme + "://" + label +  // gotfix208 keep https/wss',
+        'url = (flux_http_latched.load() && scheme == "https" ? std::string("http") : flux_http_latched.load() && scheme == "wss" ? std::string("ws") : scheme) + "://" + label +  // gotfix209 https first, http latch')
+    rep("""        return true;  // gotfix208: ns stays https""",
+        """        if (flux_http_latched.load() && url.compare(0, 8, "https://") == 0) url.replace(0, 8, "http://");  // gotfix209
+        return true;  // gotfix209: ns https first, http latch""")
+    rep("""    if (url.compare(0, 8, "https://") == 0 && url.find("ripo-ripoteam.workers.dev") != std::string::npos) {
+        if (url.find("/outfits/me") != std::string::npos && url.find('?') == std::string::npos) {""",
+        """    if (flux_http_latched.load() && url.compare(0, 6, "wss://") == 0 && url.find("ripo-ripoteam.workers.dev") != std::string::npos) {
+        url.replace(0, 6, "ws://");  // gotfix209 http latch
+        return true;
+    }
+    if (url.compare(0, 8, "https://") == 0 && url.find("ripo-ripoteam.workers.dev") != std::string::npos) {
+        if (flux_http_latched.load()) url.replace(0, 8, "http://");  // gotfix209 http latch
+        if (url.find("/outfits/me") != std::string::npos && url.find('?') == std::string::npos) {""")
+    rep("""    const int status = response ? flux_response_status(response) : 0;
+if (status <= 0 || status >= 400) {""",
+        """    const int status = response ? flux_response_status(response) : 0;
+    if (status > 0 && status < 400) flux_https_fail_streak.store(0);  // gotfix209
+if (status <= 0 || status >= 400) {""")
+    rep('LOGE("fluxrec: [RECNET] request failed status=%d url=[%s]",',
+        'if (status <= 0 && !flux_http_latched.load() && flux_fo_last_url.compare(0, 8, "https://") == 0 && flux_fo_last_url.find("ripo-ripoteam.workers.dev") != std::string::npos && ++flux_https_fail_streak >= 3) { flux_http_latched.store(true); LOGE("fluxrec: [RECNET] gotfix209 https transport failed 3x, latching http fallback"); }\n'
+        'LOGE("fluxrec: [RECNET] request failed status=%d url=[%s]",')
+    print("gotfix209 applied")
+
+open(p, "w").write(s)
+print("gotfix209 written")
