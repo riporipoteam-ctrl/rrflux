@@ -30,6 +30,8 @@ import {
 	removeBlockedCharacters,
 } from '../sanitize'
 import { circuitChipList } from './circuit-chip-lists'
+import { markAnnouncementsViewed, viewedAnnouncementIds } from '@repo/domain/src/official-messages'
+
 import { clientAnnouncementId, ensureAnnouncementTable, parseTargetAccountIds } from '../announcements-db'
 
 import type { Context } from 'hono'
@@ -322,7 +324,14 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 					)
 					.all<Record<string, unknown>>()
 				const [callerId, rows] = await Promise.all([callerPromise, rowsPromise])
+				// Viewed announcements do not show again as home banners; they
+				// stay in Notifications -> Official until an admin removes them.
+				const viewed =
+					callerId === null
+						? new Set<number>()
+						: await viewedAnnouncementIds(db, callerId).catch(() => new Set<number>())
 				const dynamic = (rows.results || [])
+					.filter((row) => !viewed.has(Number(row.AnnouncementId)))
 					.filter((row) => {
 						const targets = parseTargetAccountIds(row.TargetAccountIds)
 						return targets === null || (callerId !== null && targets.includes(callerId))
@@ -405,6 +414,33 @@ export const gameplayRoutes = new Hono<App>({ strict: false })
 			})
 		}
 	)
+
+	// Mark announcements viewed for the caller (explicit dismissal path; the
+	// Official channel also records viewed on serve). Accepts stored ids and
+	// the int32 client-mapped ids the banner list serves.
+	.post('/api/announcement/v1/viewed', async (c) => {
+		const id = await authedId(c)
+		if (id === null) return unauthorized(c)
+		const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+		const raw = Array.isArray(body.ids)
+			? body.ids
+			: [body.id ?? body.AnnouncementId ?? body.announcementId]
+		const wanted = raw.map((v) => Number(v)).filter((v) => Number.isInteger(v) && v > 0)
+		if (wanted.length === 0) return c.json({ success: false, error: 'ids_required' }, 400)
+		try {
+			await ensureAnnouncementTable(c.env.DB)
+			const rows = await c.env.DB.prepare('SELECT announcement_id FROM announcement LIMIT 500').all<{
+				announcement_id: number
+			}>()
+			const stored = (rows.results ?? [])
+				.map((r) => Number(r.announcement_id))
+				.filter((sid) => wanted.includes(sid) || wanted.includes(clientAnnouncementId(sid)))
+			await markAnnouncementsViewed(c.env.DB, id, stored)
+			return c.json({ success: true, viewed: stored.length })
+		} catch {
+			return c.json({ success: false, error: 'db_error' }, 500)
+		}
+	})
 
 	// GameSight attribution/analytics event sink. Accept and ack without persisting.
 	.post(

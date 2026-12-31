@@ -1,6 +1,8 @@
 import { adminSecretsStore, env } from 'cloudflare:test'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { resetAnnouncementViewTableCache } from '@repo/domain/src/official-messages'
+
 import app from '../../cards.app'
 
 import type { Env } from '../../context'
@@ -14,6 +16,8 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
+	resetAnnouncementViewTableCache()
+	await env.DB.prepare('DROP TABLE IF EXISTS announcement_view').run()
 	await env.DB.prepare('DROP TABLE IF EXISTS announcement').run()
 	await env.DB.prepare(
 		`CREATE TABLE announcement (
@@ -102,6 +106,39 @@ describe('Official IAM channel', () => {
 		await seed(2, '[42]')
 		expect(((await (await read(await bearer(42))).json()) as unknown[]).length).toBe(2)
 		expect(((await (await read(await bearer(43))).json()) as unknown[]).length).toBe(1)
+	})
+
+	it('viewed announcements stay listed in Official but stop showing as unread', async () => {
+		await seed(11)
+		await seed(12)
+		const auth = await bearer(42)
+		const first = (await (await read(auth)).json()) as Array<{ MessageId: string; IsRead: boolean }>
+		expect(first).toHaveLength(2)
+		expect(first.every((m) => m.IsRead === false)).toBe(true)
+		// Second serve: still in Official, now read — no re-popup/re-badge.
+		const second = (await (await read(auth)).json()) as Array<{ MessageId: string; IsRead: boolean }>
+		expect(second.map((m) => m.MessageId).sort()).toEqual(['11', '12'])
+		expect(second.every((m) => m.IsRead === true)).toBe(true)
+		// Another player has not viewed them yet.
+		const other = (await (await read(await bearer(43))).json()) as Array<{ IsRead: boolean }>
+		expect(other.every((m) => m.IsRead === false)).toBe(true)
+		// Admin removal: gone from Official entirely.
+		await env.DB.prepare('DELETE FROM announcement WHERE announcement_id = 11').run()
+		const afterDelete = (await (await read(auth)).json()) as Array<{ MessageId: string }>
+		expect(afterDelete.map((m) => m.MessageId)).toEqual(['12'])
+	})
+
+	it('explicit mark-read records viewed state', async () => {
+		await seed(21)
+		const auth = await bearer(42)
+		const res = await app.request(
+			'/iam/me/messages/21/read',
+			{ method: 'POST', headers: { Authorization: auth } },
+			env
+		)
+		expect(res.status).toBe(200)
+		const rows = (await (await read(auth)).json()) as Array<{ IsRead: boolean }>
+		expect(rows[0]!.IsRead).toBe(true)
 	})
 
 	it('keeps unknown channels empty', async () => {

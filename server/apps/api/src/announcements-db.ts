@@ -152,6 +152,13 @@ export async function deleteAnnouncement(
 			target_account_ids: string | null
 		}>()
 	await primaryDb(db).prepare('DELETE FROM announcement WHERE announcement_id = ?1').bind(announcementId).run()
+	// Admin removal removes it everywhere, including per-player viewed rows,
+	// so a later announcement can never inherit stale viewed state.
+	await primaryDb(db)
+		.prepare('DELETE FROM announcement_view WHERE announcement_id = ?1')
+		.bind(announcementId)
+		.run()
+		.catch(() => {})
 	if (!row) return { announcementId, title: '', body: '', imageName: '', createdBy: 0, createdAt: '', targetAccountIds: null }
 	return {
 		announcementId: row.announcement_id,

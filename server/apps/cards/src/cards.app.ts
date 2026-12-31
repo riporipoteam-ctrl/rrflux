@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { useWorkersLogger } from 'workers-tagged-logger'
 
-import { officialMessages } from '@repo/domain/src/official-messages'
+import { markAnnouncementsViewed, officialMessages } from '@repo/domain/src/official-messages'
 import { withNotFound, withOnError } from '@repo/hono-helpers'
 import { validateAndGetAccountId, cachedSecret } from '@repo/jwt'
 
@@ -28,6 +28,17 @@ const app = new Hono<App>()
 		const id = await (async () =>
 			validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))().catch(() => null)
 		return c.json(await officialMessages(c.env.DB, id))
+	})
+
+	.on(['POST', 'PUT'], '/iam/me/messages/:messageId/read', async (c) => {
+		const id = await (async () =>
+			validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))().catch(() => null)
+		if (id === null) return c.json({ success: false, error: 'unauthorized' }, 401)
+		const messageId = Number(c.req.param('messageId'))
+		if (!Number.isInteger(messageId) || messageId <= 0)
+			return c.json({ success: false, error: 'bad_message_id' }, 400)
+		await markAnnouncementsViewed(c.env.DB, id, [messageId]).catch(() => {})
+		return c.json({ success: true })
 	})
 
 	.get('/', async (c) => {

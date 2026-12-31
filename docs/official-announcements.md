@@ -65,10 +65,16 @@ banner surface still uses its existing int32 mapping.
 
 The adapter selects active D1 rows only, filters targeted rows using the JWT
 account id, emits JSON text for Content, and sets private/no-store on both
-hosts. Unknown channels and unavailable/missing storage return `[]`. It executes
-no DDL or writes. Read-state/dismiss persistence is not introduced: IsRead is
-false on each fetch. No socket IAM update format has been invented; reopening
-Official fetches the current list.
+hosts. Unknown channels and unavailable/missing storage return `[]`.
+
+Read state (2026-12-31): per-player `announcement_view` rows. Serving the
+Official channel to a signed-in player records the served announcements as
+viewed; the first serve reports `IsRead: false`, later serves `IsRead: true`,
+and the announcement stays listed in Official until an admin deletes it
+(delete clears view rows too). Home banners (`/api/announcement/v1/get`)
+exclude viewed announcements. Explicit dismissal: `POST
+/api/announcement/v1/viewed` (api) and `POST|PUT /iam/me/messages/:id/read`
+(api + cards). Anonymous reads create nothing.
 
 ## Production evidence before this adapter deploy
 
