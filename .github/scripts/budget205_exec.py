@@ -45,12 +45,16 @@ patch=chr(10).join([
  "git fetch origin main || true",
  "git show origin/main:.github/scripts/android_brand_apk.py > /tmp/android_brand_apk.py",
  "git show origin/main:game/installer/assets/fluxrec-winter-logo.png.b64 | base64 -d > /tmp/fluxrec-snow-logo.png",
- "python3 -m pip install -q pillow || pip install -q pillow",
+ "python3 -m pip install -q 'pillow==13.0.0' || pip install -q 'pillow==13.0.0'",
  "python3 /tmp/android_brand_apk.py merged-raw.apk /tmp/fluxrec-snow-logo.png | tee /tmp/branding.log",
  "grep -q BRANDING_OK /tmp/branding.log",
+ # Pre-patched logo bundles (2026-12-31 root fix): UnityPy native deps
+ # segfaulted in CI runs #21-#25 despite codec removal/pins/retries, so
+ # bundles are patched once locally and applied here with stdlib only.
  "git show origin/main:.github/scripts/android_patch_logo_bundles.py > /tmp/android_patch_logo_bundles.py",
- "python3 -m pip install -q 'UnityPy==1.26.2' 'pillow==13.0.0' || pip install -q 'UnityPy==1.26.2' 'pillow==13.0.0'",  # pinned to locally-proven versions; no etcpak
- "set -o pipefail; OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 /tmp/android_patch_logo_bundles.py merged-raw.apk /tmp/fluxrec-snow-logo.png | tee /tmp/logo-bundles.log",
+ "mkdir -p /tmp/logo-bundles",
+ "for p in 6f30dd6f3c79b440aa7d68c3cb041eef.bundle.xz.b64.part00 f124b399caea956fb2ae85b8413c07d2.bundle.xz.b64.part00 f124b399caea956fb2ae85b8413c07d2.bundle.xz.b64.part01 f124b399caea956fb2ae85b8413c07d2.bundle.xz.b64.part02 f124b399caea956fb2ae85b8413c07d2.bundle.xz.b64.part03 f124b399caea956fb2ae85b8413c07d2.bundle.xz.b64.part04; do git show origin/main:.github/scripts/logo-bundles/$p > /tmp/logo-bundles/$p || exit 1; done; ls -l /tmp/logo-bundles",
+ "set -o pipefail; python3 /tmp/android_patch_logo_bundles.py merged-raw.apk /tmp/fluxrec-snow-logo.png | tee /tmp/logo-bundles.log",
  "grep -q LOGO_BUNDLES_OK /tmp/logo-bundles.log",
  # APKEditor merge output is NOT zipaligned and build-tools zipalign
  # cannot open >2GiB APKs, so align with the streaming python aligner
