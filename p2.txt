@@ -1,8 +1,6 @@
-# RERUN3 set6 p2 witness. HOLD publish.
+# RERUN3 Dec31 2026 front-loaded proof (run 52934853154 fix). HOLD publish.
 front
-drillmark:p2_rerun3_set6_witness
-shot:r3s6_p2_before
-wait:45
-shot:r3s6_p2_witness
-statecheck:p2_rerun3_set6_end
-drillmark:p2_rerun3_set6_done
+drillmark:p2_rerun3_stop
+statecheck:p2_rerun3_final
+shot:final_state_p2_rerun3
+#stop
