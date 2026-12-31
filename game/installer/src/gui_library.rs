@@ -201,7 +201,7 @@ pub fn run_splash_gui(theme: Theme, rx: Receiver<()>) {
 #[cfg(windows)]
 mod imp {
     use super::{
-        display_update_version, premultiply_channel, LibraryConfig, Theme, View, OWNER,
+        display_update_version, premultiply_channel, LaunchMode, LibraryConfig, Theme, View,
         OWNER, OWNER_BASE, OWNER_DIMS, FLUXREC_LOGO_PNG, LOGO_SRC_PX, SCREENSHOTS,
         SCREENSHOT_NAMES, SHOT_H, SHOT_W, TEAM_SRC_PX, RIPO_TEAM_LOGO_PNG,
     };
