@@ -1,8 +1,8 @@
-# RERUN3 set4 p2 witness. HOLD publish.
+# RERUN3 set5 p2 witness. HOLD publish.
 front
-drillmark:p2_rerun3_set4_witness
-shot:r3s4_p2_before
+drillmark:p2_rerun3_set5_witness
+shot:r3s5_p2_before
 wait:45
-shot:r3s4_p2_witness_45s
-statecheck:p2_rerun3_set4_end
-drillmark:p2_rerun3_set4_done
+shot:r3s5_p2_witness
+statecheck:p2_rerun3_set5_end
+drillmark:p2_rerun3_set5_done

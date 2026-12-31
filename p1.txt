@@ -1,23 +1,24 @@
-# RERUN3 set4 Roomie USE 1105,756 Tools page. HOLD publish.
+# RERUN3 set5 Roomie P page + Y chat. HOLD publish.
 front
-drillmark:p1_rerun3_set4_roomie_start
-shot:r3s4_before_roomie_use
-click:1105,756
+drillmark:p1_rerun3_set5_start
+shot:r3s5_before
+tap:P
 wait:8
-shot:r3s4_roomie_use_8s
+shot:r3s5_roomie_p_page_8s
 wait:10
-shot:r3s4_roomie_use_18s
-tap:TAB
+shot:r3s5_roomie_p_page_18s
+tap:Y
 wait:8
-shot:r3s4_roomie_in_room_8s
-wait:15
-shot:r3s4_roomie_in_room_23s
-recoverwatch:90
-waitwatch:15
-clickifwatch:1390,1008
-wait:8
-shot:r3s4_chat_page_8s
-wait:5
-shot:r3s4_chat_page_13s
-statecheck:p1_rerun3_set4_end
-drillmark:p1_rerun3_set4_done_read_chat_input
+shot:r3s5_chat_y_8s
+type:Hi Roomie, can you hear me?
+wait:3
+shot:r3s5_chat_typed
+key:{ENTER}
+wait:10
+shot:r3s5_chat_reply_10s
+wait:20
+shot:r3s5_chat_reply_30s
+wait:30
+shot:r3s5_chat_reply_60s
+statecheck:p1_rerun3_set5_end
+drillmark:p1_rerun3_set5_done
