@@ -4911,6 +4911,23 @@ describe('Friendotron free gifts', () => {
 	test('accepts form-encoded recipient ids while keeping auth, persistence, and the daily cap', async () => {
 		const senderId = 910001
 		const recipientId = 910002
+		// Recipients must be real accounts (a box for nobody is refused), and
+		// opening the box credits the balance table.
+		for (const accountId of [recipientId, 910003, 910004, 910005, 910006, 910007]) {
+			await env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
+				.bind(
+					JSON.stringify({
+						accountId,
+						username: `friendotron${accountId}`,
+						displayName: `friendotron${accountId}`,
+					})
+				)
+				.run()
+		}
+		await env.DB.prepare(
+			'CREATE TABLE IF NOT EXISTS balance (account_id INTEGER NOT NULL, currency_type INTEGER NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY (account_id, currency_type))'
+		).run()
+		await env.DB.prepare('DELETE FROM balance WHERE account_id = ?1').bind(recipientId).run()
 		await env.DB.prepare(
 			"DELETE FROM received_gift WHERE account_id = ?1 OR (json_extract(data, '$.FromPlayerId') = ?2 AND json_extract(data, '$.GiftContext') = 9999)"
 		)
@@ -4952,14 +4969,35 @@ describe('Friendotron free gifts', () => {
 			.bind(giftId)
 			.first<{ account_id: number; data: string }>()
 		expect(stored?.account_id).toBe(recipientId)
+		// A REAL box: 100 tokens granted on open, not the old empty shell.
 		expect(JSON.parse(stored?.data ?? '{}')).toMatchObject({
 			FromPlayerId: senderId,
 			FriendlyName: 'Friendotron Gift',
 			Message: 'Friendotron contract test',
-			Currency: 0,
+			Currency: 100,
+			CurrencyType: 2,
+			GrantOnOpen: true,
 			Xp: 0,
 			GiftContext: 9999,
 		})
+
+		// Opening it pays the recipient exactly once. (The daily cap below
+		// must still trip even though opening deleted the box row.)
+		const open = await exports.default.fetch(`${ORIGIN}/api/avatar/v2/gifts/consume`, {
+			method: 'POST',
+			headers: {
+				...(await bearer(String(recipientId))),
+				'content-type': 'application/x-www-form-urlencoded',
+			},
+			body: new URLSearchParams({ Id: String(giftId) }).toString(),
+		})
+		expect(open.status).toBe(200)
+		const balanceRow = await env.DB.prepare(
+			'SELECT amount FROM balance WHERE account_id = ?1 AND currency_type = 2'
+		)
+			.bind(recipientId)
+			.first<{ amount: number }>()
+		expect(balanceRow?.amount).toBe(100)
 
 		const overCap = await exports.default.fetch(endpoint, {
 			method: 'POST',

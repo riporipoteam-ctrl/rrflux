@@ -1957,7 +1957,7 @@ async function loadCachedStorefrontResponse(
 	const discount = await getStoreDiscountCached(c.env.DB)
 	const cacheKey = new Request(
 		new URL(
-			`/__storefront-cache/v7/${encodeURIComponent(c.env.SENTRY_RELEASE)}/2026/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(storeDiscountFingerprint(discount))}/${encodeURIComponent(path)}`,
+			`/__storefront-cache/v8/${encodeURIComponent(c.env.SENTRY_RELEASE)}/2026/${isWeekendUtc() ? 'weekend' : 'weekday'}/${encodeURIComponent(storeDiscountFingerprint(discount))}/${encodeURIComponent(path)}`,
 			c.req.url
 		),
 		{ method: 'GET' }
@@ -2120,9 +2120,9 @@ const PURCHASE_METHOD_TYPE_GUID = 1
  *    storefront-catalog feature (`sf{N}.json`'s `SubscriberPrices`) and no UGC item has one.
  *  - `IsFeatured` is the row's own flag, the same one the featured feed reads.
  *
- * `CanBeGifted` is true because the reference let players gift UGC items — but nothing here
- * buys a custom avatar item yet, gift or otherwise, so the button it draws leads nowhere until
- * that exists. It is the flag to flip if a dead gift button is worse than a missing one.
+ * `CanBeGifted` is true and the bulk-purchase path honours it (Dec 31, 2026): a guid line
+ * carrying a `Gift` block grants the item to the recipient, boxes it, and pushes the
+ * arrival notification, exactly like a catalog gift.
  */
 function toItemPurchaseInfo(
 	item: CustomAvatarItem,
@@ -2185,7 +2185,9 @@ function toStorefrontItemPurchaseInfo(
 		NewUntil: item.NewUntil ?? null,
 		AvailableAt: item.AvailableAt ?? null,
 		AvailableUntil: item.AvailableUntil ?? null,
-		CanBeGifted: item.CanBeGifted ?? false,
+		// All items/clothing are giftable (see applyPricePolicy); never echo a
+		// capture's missing/false flag back as a hidden gift button.
+		CanBeGifted: true,
 		CanApplySubscriberDiscount: canApplySubscriberDiscount,
 		SubscribersOnly: item.GiftDrop.SubscribersOnly ?? false,
 		IsFeatured: item.IsFeatured ?? false,
@@ -3136,7 +3138,8 @@ interface BulkCustomLine {
 	custom: CustomAvatarItem
 	price: number
 	count: 1
-	gift: null
+	/** The line's `Gift` block when buying it for another player, else null. */
+	gift: GiftRequest | null
 }
 
 /** A line that resolved to something buyable. */
@@ -3278,6 +3281,7 @@ async function catalogStoreItems(db: D1Database, catalogIds: number[]): Promise<
 				SubscriberPrices: [
 					{ CurrencyType: CurrencyType.RecCenterTokens, Price: subscriberPriceFor(price) },
 				],
+				CanBeGifted: true,
 				PurchasableItemId: row.catalog_id as number,
 			}
 		})
@@ -3380,7 +3384,15 @@ function resolveBulkLine(
 interface CustomBagContext {
 	buyerId: number
 	items: Map<string, CustomAvatarItem>
-	owned: Set<string>
+	/**
+	 * Which of the bag's custom items each relevant account already owns, keyed
+	 * by account id: the buyer AND every recipient a guid line's `Gift` block
+	 * names. Ownership is checked against whoever will RECEIVE the item — the
+	 * giver already owning it must never block gifting it (Dec 31, 2026).
+	 */
+	ownedByAccount: Map<number, Set<string>>
+	/** `guid:recipientId` pairs already resolved in this bag (owned once — a second line would double-charge for one grant). */
+	seenCustom: Set<string>
 	/** The live operator discount, read once for the bag (see customItemSalePrice). */
 	discount: StoreDiscount | null
 }
@@ -3395,8 +3407,17 @@ interface CustomBagContext {
  * subscriber band, since a custom
  * item has no `SubscriberPrices`. Custom items are priced in RecCenterTokens only, as the
  * store lists them, so a bag in another currency cannot buy one. Owned once, so a count above
- * one is refused as it is for an avatar item; and not giftable, since a custom item is granted
- * without a box and a gift here would land on the receiver unannounced.
+ * one is refused as it is for an avatar item.
+ *
+ * Giftable like everything else (Dec 31, 2026): a `Gift` block routes the grant (and its
+ * box + arrival push) to the named recipient while the buyer pays and the creator is still
+ * paid. The ownership/creator checks therefore run against the RECIPIENT, never the giver:
+ * owning the item yourself is the normal reason to gift it, and refusing that was the
+ * "Already owned" error players hit. A recipient who already owns it (or created it) fails
+ * just this line with AlreadyOwned — with AllowPartialSuccess the rest of the bag still
+ * sells, and the line is never charged. The one self-dealing case left is the creator
+ * gifting their own item: debit and creator payout cancel out, so it is a free gift of
+ * their own work, which is allowed on purpose.
  */
 function resolveCustomLine(
 	line: PurchaseItemRequest,
@@ -3410,15 +3431,38 @@ function resolveCustomLine(
 	if (guid === null || item === undefined || item.Accessibility === 0) {
 		return { method, code: UpdateResponse.NoItemAvailable, error: 'Item not found' }
 	}
-	if (item.CreatorAccountId === custom.buyerId) {
+	const gift = typeof line.Gift === 'object' && line.Gift !== null ? line.Gift : null
+	const recipientId = Number.isInteger(gift?.ToPlayerId)
+		? (gift?.ToPlayerId as number)
+		: custom.buyerId
+	const gifting = recipientId !== custom.buyerId
+	if (item.CreatorAccountId === recipientId) {
+		return gifting
+			? {
+				method,
+				code: UpdateResponse.AlreadyOwned,
+				error: 'Recipient already owns this item',
+			}
+			: {
+				method,
+				code: UpdateResponse.PlayerNotEligible,
+				error: 'Cannot buy your own item',
+			}
+	}
+	const seenKey = `${guid}:${recipientId}`
+	if (custom.seenCustom.has(seenKey)) {
 		return {
 			method,
-			code: UpdateResponse.PlayerNotEligible,
-			error: 'Cannot buy your own item',
+			code: UpdateResponse.AlreadyOwned,
+			error: gifting ? 'Recipient already owns this item' : 'Already owned',
 		}
 	}
-	if (custom.owned.has(guid)) {
-		return { method, code: UpdateResponse.AlreadyOwned, error: 'Already owned' }
+	if (custom.ownedByAccount.get(recipientId)?.has(guid)) {
+		return {
+			method,
+			code: UpdateResponse.AlreadyOwned,
+			error: gifting ? 'Recipient already owns this item' : 'Already owned',
+		}
 	}
 	if (currencyType !== CurrencyType.RecCenterTokens) {
 		return {
@@ -3434,13 +3478,6 @@ function resolveCustomLine(
 			error: 'This item can only be bought once per line',
 		}
 	}
-	if (typeof line.Gift === 'object' && line.Gift !== null) {
-		return {
-			method,
-			code: UpdateResponse.PlayerNotEligible,
-			error: 'Custom avatar items cannot be gifted',
-		}
-	}
 	const effectivePrice = customItemSalePrice(item.Price, custom.discount).price
 	if (line.RequestedPrice !== effectivePrice) {
 		return {
@@ -3454,7 +3491,8 @@ function resolveCustomLine(
 	// The creator is paid the effective (discounted) price the buyer paid —
 	// paying the full list price on a discounted sale would mint the
 	// difference on every alt-account purchase.
-	return { kind: 'custom', method, custom: item, price: effectivePrice, count: 1, gift: null }
+	custom.seenCustom.add(seenKey)
+	return { kind: 'custom', method, custom: item, price: effectivePrice, count: 1, gift }
 }
 
 /** Whether a resolved line is buyable or is already a failure. */
@@ -6955,7 +6993,9 @@ app.post(
 					AvailableAt: item?.AvailableAt ?? null,
 					AvailableUntil: item?.AvailableUntil ?? null,
 					NewUntil: item?.NewUntil ?? null,
-					CanBeGifted: item?.CanBeGifted ?? false,
+					// Known item: giftable like everything else. Unknown id: the
+					// fallback row is not a real item, so it stays un-giftable.
+					CanBeGifted: item !== undefined,
 					OnlyAvailableThroughCv2: item?.OnlyAvailableThroughCv2 ?? false,
 				}
 			})
@@ -7381,9 +7421,10 @@ app
 				'line’s `RequestedPrice` still matches, debits the total in ONE atomic spend, grants',
 				'what sold, and answers the `{ Success, Error, error_id, Value }` envelope. A custom',
 				'item is a sale between players: its price is paid to its creator (pushed to them as',
-				'a balance update), ownership lands in `inventory_custom` with no gift box, and the',
-				'entry’s `CustomAvatarItem` carries the item itself. A custom line fails with',
-				'AlreadyOwned on a re-buy, PlayerNotEligible for its own creator or when gifted, and',
+				'a balance update), ownership lands in `inventory_custom` for the buyer — or, on a',
+				'gifted line, for the recipient, who also gets a gift box and the arrival push —',
+				'and the entry’s `CustomAvatarItem` carries the item itself. A custom line fails with',
+				'AlreadyOwned on a re-buy (or when the gift recipient already owns it),',
 				'NoItemAvailable for a draft, an unknown id or a currency other than RecCenterTokens.',
 				'`Value.Balance` is the RESULTING total (not buyItem’s change) in the',
 				'`Platform` bucket named beside it, and `BalanceUpdates` carries one entry per',
@@ -7463,8 +7504,9 @@ app
 					}
 			// The bag may also name CUSTOM avatar items — a line whose id is a `Guid`, the item's
 			// `CustomAvatarItemId` — which resolve against the `custom_avatar_item` table rather than
-			// the catalog. One read for the items the bag names and one for which of them the buyer
-			// already owns, so each line still resolves in memory.
+			// the catalog. One read for the items the bag names, plus one owned-read per
+			// account that will RECEIVE one (buyer + named gift recipients), so each line
+			// still resolves in memory and ownership is never checked against the giver.
 			const guids = lines.flatMap((line) => {
 				const method = toPurchaseMethodId(line.ItemPurchaseMethodId)
 				return method.Type === PURCHASE_METHOD_TYPE_GUID && method.Guid !== null
@@ -7479,7 +7521,21 @@ app
 						item,
 					])
 				),
-				owned: await ownedCustomAvatarItemIds(c.env.DB, id, guids),
+				ownedByAccount: new Map(
+					await Promise.all(
+						[
+							id,
+							...lines.flatMap((line) => {
+								const to = line.Gift?.ToPlayerId
+								return Number.isInteger(to) ? [to as number] : []
+							}),
+						].filter((accountId, i, all) => all.indexOf(accountId) === i).map(
+							async (accountId) =>
+								[accountId, await ownedCustomAvatarItemIds(c.env.DB, accountId, guids)] as const
+						)
+					)
+				),
+				seenCustom: new Set(),
 				discount,
 			}
 			const subscriber = await isSubscriber(c)
@@ -7570,7 +7626,11 @@ app
 					// different, probably-online player with no response to read, so the sale is
 					// pushed as a plain update carrying their RESULTING total (what `creditCurrency`
 					// returns) — sending the payout would set their whole balance to it.
-					await grantCustomAvatarItem(c.env.DB, id, line.custom.CustomAvatarItemId)
+					const gift = line.gift
+					const receiverId: number = Number.isInteger(gift?.ToPlayerId)
+						? (gift?.ToPlayerId as number)
+						: id
+					await grantCustomAvatarItem(c.env.DB, receiverId, line.custom.CustomAvatarItemId)
 					if (line.price > 0) {
 						const creatorId = line.custom.CreatorAccountId
 						await ensureStartingBalances(c.env.DB, creatorId, startingTokens)
@@ -7583,9 +7643,50 @@ app
 						)
 						await pushBalanceUpdate(c, creatorId, currencyType as number, creatorBalance)
 					}
-					// No box: the item is in the buyer's inventory outright, and the entry below
-					// carries the item itself for the client to render.
-					packages.set(line, null)
+					if (receiverId === id || skipGiftBox) {
+						// Self-buy (or packages bypassed): no box, the item is in the
+						// recipient's inventory outright, and the entry below carries
+						// the item itself for the client to render.
+						packages.set(line, null)
+						continue
+					}
+					// Gifted: ownership already landed above (instant, wearable before
+					// the box is opened — the same CAI-first grant catalog drops do),
+					// and the box is the announcement: it carries the item's guid so
+					// the client renders the clothing, opening it grants nothing
+					// twice (no GrantedAvatarItem/currency/XP on it), and the arrival
+					// push pops it for the recipient now instead of next login.
+					const fromPlayerId =
+						gift !== null && gift.Anonymous !== true ? id : COACH_ACCOUNT_ID
+					const message = giftMessage(gift)
+					const giftContext = Number.isInteger(gift?.GiftContext)
+						? (gift?.GiftContext as number)
+						: null
+					const drop: StoreGiftDrop = {
+						FriendlyName: line.custom.Name,
+						Tooltip: line.custom.Description ?? '',
+						ConsumableItemDesc: '',
+						AvatarItemDesc: '',
+						CustomAvatarItemId: line.custom.CustomAvatarItemId,
+						AvatarItemType: line.custom.OutfitType ?? 0,
+						EquipmentPrefabName: '',
+						EquipmentModificationGuid: '',
+						Rarity: 20,
+						CurrencyType: 0,
+						Currency: 0,
+						Context: giftContext ?? 0,
+					}
+					const { id: giftId } = await createGift(
+						c.env.DB,
+						receiverId,
+						toGiftContent(drop, message, 0, null, null, fromPlayerId, giftContext)
+					)
+					const granted: GrantedGift = { id: giftId, drop }
+					await pushGiftReceived(c, receiverId, granted, message, fromPlayerId, giftContext)
+					packages.set(
+						line,
+						toGiftPackage(granted, receiverId, fromPlayerId, message, giftContext)
+					)
 					continue
 				}
 				// Same routing as buyItem: a Gift block sends the item (and its box) to another

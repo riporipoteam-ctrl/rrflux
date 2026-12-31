@@ -4961,10 +4961,6 @@ describe('econ endpoints', () => {
 				customLine(priced.CustomAvatarItemId, 200),
 				// Owned once: no stacking.
 				customLine(priced.CustomAvatarItemId, 300, { DuplicateItemCount: 2 }),
-				// Not giftable: a custom item comes without a box to announce it with.
-				customLine(priced.CustomAvatarItemId, 300, {
-					Gift: { ToPlayerId: 626, Anonymous: false, Message: 'hi' },
-				}),
 				// And the one good line, which the partial bag still buys.
 				customLine(priced.CustomAvatarItemId, 300),
 			],
@@ -4972,11 +4968,11 @@ describe('econ endpoints', () => {
 		const body = (await res.json()) as BulkBody
 		expect(body.Success).toBe(true)
 		// 4 NoItemAvailable, 4, 8 PlayerNotEligible, 6 RequestedPriceDoesNotMatch,
-		// 7 RequestedAmountNotAllowed, 8, 0 OK.
-		expect(codes(body)).toEqual([4, 4, 8, 6, 7, 8, 0])
+		// 7 RequestedAmountNotAllowed, 0 OK.
+		expect(codes(body)).toEqual([4, 4, 8, 6, 7, 0])
 		expect(body.Value!.Balance).toBe(DEFAULT_STARTING_TOKENS - 300)
 		expect(
-			body.Value!.BalanceUpdates.slice(0, 6).every((u) => u.Data.CustomAvatarItem === null)
+			body.Value!.BalanceUpdates.slice(0, 5).every((u) => u.Data.CustomAvatarItem === null)
 		).toBe(true)
 		expect(await tokens(625)).toBe(DEFAULT_STARTING_TOKENS + 300)
 
@@ -5002,6 +4998,128 @@ describe('econ endpoints', () => {
 		const wrongBody = (await wrongCurrency.json()) as BulkBody
 		expect(wrongBody.Success).toBe(false)
 		expect(wrongBody.Error).toBe('Currency type not available for this item')
+	})
+
+	test('POST /api/items/bulkpurchase gifts a custom avatar item: giver owning it never blocks, recipient gets item + box + push', async () => {
+		await seedAccount(642, 'CustomGiftReceiver')
+		await creditCurrency(env.DB, 641, CurrencyType.RecCenterTokens, 10000, DEFAULT_STARTING_TOKENS)
+		const item = await customItem(640, 300)
+		// The giver buys (and owns) the item first — the exact state that used
+		// to make gifting it fail with "Already owned".
+		const bought = await bulkPurchase('641', {
+			PurchaseItemRequests: [customLine(item.CustomAvatarItemId, 300)],
+		})
+		expect(codes((await bought.json()) as BulkBody)).toEqual([0])
+		await drainFrames()
+
+		const res = await bulkPurchase('641', {
+			PurchaseItemRequests: [
+				customLine(item.CustomAvatarItemId, 300, {
+					Gift: { ToPlayerId: 642, Anonymous: false, Message: 'for you', GiftContext: 500 },
+				}),
+			],
+		})
+		expect(res.status).toBe(200)
+		const body = (await res.json()) as BulkBody
+		expect(body.Success).toBe(true)
+		expect(codes(body)).toEqual([0])
+		// Giver charged for both copies; creator paid for both sales.
+		expect(body.Value!.Balance).toBe(10000 - 600)
+		expect(await tokens(640)).toBe(DEFAULT_STARTING_TOKENS + 600)
+		// The entry carries the recipient's box, naming the item by guid.
+		const pkg = body.Value!.BalanceUpdates[0].Data.GiftPackage as Record<string, unknown>
+		expect(pkg).toMatchObject({
+			PlayerId: 642,
+			FromPlayerId: 641,
+			CustomAvatarItemId: item.CustomAvatarItemId,
+			Message: 'for you',
+		})
+		// Recipient owns it instantly (before opening) and has the box waiting.
+		const owned = await exports.default.fetch(`${ORIGIN}/econ/customAvatarItems/v1/owned`, {
+			headers: await bearer('642'),
+		})
+		expect(((await owned.json()) as { TotalResults: number }).TotalResults).toBe(1)
+		const [box] = await pendingGifts('642')
+		expect(box).toMatchObject({
+			Id: pkg.Id,
+			FromPlayerId: 641,
+			CustomAvatarItemId: item.CustomAvatarItemId,
+			Message: 'for you',
+		})
+		expect(await pendingGifts('641')).toEqual([])
+		// Arrival pushed to the recipient now, not at next login.
+		const received = (await drainFrames()).find(
+			(f) => f.notificationType === NotificationType.GiftPackageReceivedImmediate
+		)
+		expect(received?.accountId).toBe(642)
+		expect(received?.payload).toMatchObject({
+			Id: pkg.Id,
+			FromPlayerId: 641,
+			CustomAvatarItemId: item.CustomAvatarItemId,
+		})
+		// Opening the box is safe and grants nothing twice.
+		expect((await openGiftBox('642', pkg.Id as number)).status).toBe(200)
+		expect(await pendingGifts('642')).toEqual([])
+	})
+
+	test('POST /api/items/bulkpurchase: recipient already owning a custom item fails only that line, uncharged', async () => {
+		await seedAccount(652, 'AlreadyOwnsReceiver')
+		await creditCurrency(env.DB, 651, CurrencyType.RecCenterTokens, 10000, DEFAULT_STARTING_TOKENS)
+		await creditCurrency(env.DB, 652, CurrencyType.RecCenterTokens, 10000, DEFAULT_STARTING_TOKENS)
+		const item = await customItem(650, 300)
+		const own = await bulkPurchase('652', {
+			PurchaseItemRequests: [customLine(item.CustomAvatarItemId, 300)],
+		})
+		expect(codes((await own.json()) as BulkBody)).toEqual([0])
+		await drainFrames()
+		const creatorBefore = await tokens(650)
+
+		// Partial bag: the already-owned gift line fails, the catalog line sells.
+		const res = await bulkPurchase('651', {
+			PurchaseItemRequests: [
+				customLine(item.CustomAvatarItemId, 300, {
+					Gift: { ToPlayerId: 652, Anonymous: false, Message: 'dup' },
+				}),
+				line(SF3_CHEAP.id, SF3_CHEAP.price),
+			],
+		})
+		expect(res.status).toBe(200)
+		const body = (await res.json()) as BulkBody
+		expect(body.Success).toBe(true)
+		// 3 AlreadyOwned for the gift line, 0 OK for the catalog line.
+		expect(codes(body)).toEqual([3, 0])
+		// Only the catalog line was charged; creator not paid for the refused gift.
+		expect(body.Value!.Balance).toBe(10000 - SF3_CHEAP.price)
+		expect(await tokens(650)).toBe(creatorBefore)
+		expect(await pendingGifts('652')).toEqual([])
+
+		// Strict bag: clear message, nothing charged.
+		const strict = await bulkPurchase('651', {
+			PurchaseItemRequests: [
+				customLine(item.CustomAvatarItemId, 300, {
+					Gift: { ToPlayerId: 652, Anonymous: false, Message: 'dup' },
+				}),
+			],
+			AllowPartialSuccess: false,
+		})
+		const strictBody = (await strict.json()) as BulkBody
+		expect(strictBody.Success).toBe(false)
+		expect(strictBody.Error).toBe('Recipient already owns this item')
+		expect(await tokens(651)).toBe(10000 - SF3_CHEAP.price)
+	})
+
+	test('every storefront item is giftable, including room/quest catalogs that omit the flag', async () => {
+		for (const id of [2, 3, 100, 102, 300, 400, 500, 600]) {
+			const res = await exports.default.fetch(
+				`${ORIGIN}/api/storefronts/v3/giftdropstore/${id}`
+			)
+			expect(res.status).toBe(200)
+			const catalog = (await res.json()) as {
+				StoreItems: Array<{ CanBeGifted?: boolean }>
+			}
+			expect(catalog.StoreItems.length).toBeGreaterThan(0)
+			expect(catalog.StoreItems.every((item) => item.CanBeGifted === true)).toBe(true)
+		}
 	})
 
 	test('POST /api/items/bulkpurchase 404s a bag gifting to a player that does not exist', async () => {
