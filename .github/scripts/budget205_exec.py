@@ -49,7 +49,7 @@ patch=chr(10).join([
  "python3 /tmp/android_brand_apk.py merged-raw.apk /tmp/fluxrec-snow-logo.png | tee /tmp/branding.log",
  "grep -q BRANDING_OK /tmp/branding.log",
  "git show origin/main:.github/scripts/android_patch_logo_bundles.py > /tmp/android_patch_logo_bundles.py",
- "python3 -m pip install -q UnityPy etcpak || pip install -q UnityPy etcpak",
+ "python3 -m pip install -q UnityPy || pip install -q UnityPy",  # no etcpak: logo patch is pure-Python RGBA32, native codecs segfault
  "python3 /tmp/android_patch_logo_bundles.py merged-raw.apk /tmp/fluxrec-snow-logo.png | tee /tmp/logo-bundles.log",
  "grep -q LOGO_BUNDLES_OK /tmp/logo-bundles.log",
  # APKEditor merge output is NOT zipaligned and build-tools zipalign

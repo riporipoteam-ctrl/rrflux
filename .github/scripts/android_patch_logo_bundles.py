@@ -12,7 +12,22 @@ Usage: android_patch_logo_bundles.py <merged-raw.apk> <snow-logo.png>
 Patches both textures in their Android Addressables bundles inside the
 APK (zip update, entry count unchanged), verifies every other object in
 each bundle is byte-identical, and fails loudly if a texture is missing.
-Requires UnityPy, etcpak, Pillow (CI installs them).
+Requires UnityPy, Pillow (CI installs them).
+
+SIGSEGV fix (2026-12-31): the stock textures are ASTC_RGB_8x8
+(format 51). Decoding them (tex.image) and re-encoding via
+tex.set_image() both call the native astc_encoder module, which
+segfaults (proven locally: decoding both bundles in one process dies
+with SIGSEGV at interpreter shutdown; CI died in this step). This
+script therefore never touches a native codec:
+- original logo placement is the measured alpha bbox below, hardcoded
+  as fractions so the original texture is never decoded;
+- the replacement is written as uncompressed RGBA32 (format 4) by
+  hand (vertical flip + raw RGBA bytes, exactly what UnityPy's
+  converter does for RGBA32) instead of set_image(), so
+  Texture2DConverter/astc_encoder/etcpak are never imported.
+RGBA32 also keeps the snow logo's alpha, which ASTC_RGB would drop.
+The bundle packer (lz4) still compresses the raw pixels on disk.
 """
 import os
 import subprocess
@@ -20,26 +35,33 @@ import sys
 import tempfile
 import zipfile
 
-import UnityPy
 from PIL import Image
 
-UnityPy.config.FALLBACK_UNITY_VERSION = "6000.0.27f1"
+RGBA32 = 4
 
+# entry -> {texture name: alpha bbox of the stock logo as
+# (x0, y0, x1, y1) fractions of the 1024x1024 texture, measured
+# 2026-12-31 from the stock bundles}
 TARGETS = {
-    "assets/aa/Android/6f30dd6f3c79b440aa7d68c3cb041eef.bundle": [
-        "RecRoomLogo_WinterWonderland_Sprite"
-    ],
-    "assets/aa/Android/f124b399caea956fb2ae85b8413c07d2.bundle": [
-        "RecRoomLogo_Sprite"
-    ],
+    "assets/aa/Android/6f30dd6f3c79b440aa7d68c3cb041eef.bundle": {
+        "RecRoomLogo_WinterWonderland_Sprite": (8 / 1024, 80 / 1024, 1002 / 1024, 933 / 1024),
+    },
+    "assets/aa/Android/f124b399caea956fb2ae85b8413c07d2.bundle": {
+        "RecRoomLogo_Sprite": (0.0, 0.0, 1008 / 1024, 1.0),
+    },
 }
 
 
-def patch_bundle(data, texture_names, snow_image):
+def patch_bundle(data, textures, snow_image):
+    # Imported here, not at module level, so the parent process that
+    # only spawns per-bundle children never loads UnityPy/native libs.
+    import UnityPy
+
+    UnityPy.config.FALLBACK_UNITY_VERSION = "6000.0.27f1"
     env = UnityPy.load(data)
     original = {o.path_id: o.get_raw_data() for o in env.objects}
     patched_ids = set()
-    for name in texture_names:
+    for name, bbox_frac in textures.items():
         targets = []
         for obj in env.objects:
             if obj.type.name != "Texture2D":
@@ -55,17 +77,14 @@ def patch_bundle(data, texture_names, snow_image):
         obj, tex = targets[0]
         width, height = tex.m_Width, tex.m_Height
         print(f"texture {name}: {width}x{height} format={tex.m_TextureFormat} mips={tex.m_MipCount}", flush=True)
-        bbox = None
-        try:
-            bbox = tex.image.convert("RGBA").getchannel("A").getbbox()
-        except Exception as exc:
-            print(f"original texture unreadable ({exc}); using 0.70 fit box", flush=True)
-        if bbox:
-            box_w, box_h = bbox[2] - bbox[0], bbox[3] - bbox[1]
-            centre = ((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2)
-        else:
-            box_w, box_h = width * 0.70, height * 0.70
-            centre = (width / 2, height / 2)
+        bbox = (
+            bbox_frac[0] * width,
+            bbox_frac[1] * height,
+            bbox_frac[2] * width,
+            bbox_frac[3] * height,
+        )
+        box_w, box_h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        centre = ((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2)
         snow = snow_image.convert("RGBA")
         snow_bbox = snow.getchannel("A").getbbox()
         if snow_bbox:
@@ -77,7 +96,21 @@ def patch_bundle(data, texture_names, snow_image):
             snow.resize(new_size, Image.LANCZOS),
             (round(centre[0] - new_size[0] / 2), round(centre[1] - new_size[1] / 2)),
         )
-        tex.set_image(canvas, mipmap_count=tex.m_MipCount)
+        # Write RGBA32 by hand: Unity texture data is bottom-up, so
+        # flip vertically, then raw RGBA bytes. No native codec.
+        raw = canvas.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes("raw", "RGBA")
+        assert len(raw) == width * height * 4
+        tex.image_data = raw
+        tex.m_TextureFormat = RGBA32
+        tex.m_CompleteImageSize = len(raw)
+        if tex.m_MipMap is not None:
+            tex.m_MipMap = False
+        if tex.m_MipCount is not None:
+            tex.m_MipCount = 1
+        if tex.m_StreamData is not None:
+            tex.m_StreamData.path = ""
+            tex.m_StreamData.offset = 0
+            tex.m_StreamData.size = 0
         tex.save()
         patched_ids.add(obj.path_id)
     result = env.file.save(packer="lz4")
@@ -96,8 +129,9 @@ def main():
     with zipfile.ZipFile(apk) as z:
         names = z.namelist()
         bundles = {n: z.read(n) for n in TARGETS}
-    # One subprocess per bundle: patching both in-process segfaults
-    # (UnityPy/etcpak native state, proven locally 2026-12-31).
+    # One subprocess per bundle: belt-and-braces isolation so a native
+    # crash in one bundle can never take the other (or the parent)
+    # with it, and the failing bundle is named by the traceback.
     if len(sys.argv) > 3 and sys.argv[3] == "--one":
         entry = sys.argv[4]
         patched = patch_bundle(bundles[entry], TARGETS[entry], snow)
@@ -107,20 +141,15 @@ def main():
         sys.stdout.flush()
         os._exit(0)
     with tempfile.TemporaryDirectory(dir=".") as td:
-        for entry, textures in TARGETS.items():
-            dest0 = os.path.join(td, entry)
-            os.makedirs(os.path.dirname(dest0), exist_ok=True)
-            subprocess.run(
-                [sys.executable, os.path.abspath(__file__), apk, logo_path,
-                 "--one", entry, dest0],
-                check=True,
-            )
-            patched = open(dest0, "rb").read()
+        for entry in TARGETS:
             dest = os.path.join(td, entry)
             os.makedirs(os.path.dirname(dest), exist_ok=True)
-            with open(dest, "wb") as f:
-                f.write(patched)
-            print(f"patched {entry} {len(bundles[entry])} -> {len(patched)}", flush=True)
+            subprocess.run(
+                [sys.executable, os.path.abspath(__file__), apk, logo_path,
+                 "--one", entry, dest],
+                check=True,
+            )
+            print(f"patched {entry} {len(bundles[entry])} -> {os.path.getsize(dest)}", flush=True)
         subprocess.run(
             ["zip", "-q", "-D", os.path.abspath(apk), "-r", "assets"],
             cwd=td,
@@ -130,8 +159,6 @@ def main():
         after = z.namelist()
     assert len(after) == len(names), (len(names), len(after))
     print(f"LOGO_BUNDLES_OK bundles={len(TARGETS)} entries={len(after)}", flush=True)
-    # UnityPy/etcpak can segfault during interpreter shutdown after all
-    # work is done and verified; exit hard so CI sees the real result.
     sys.stdout.flush()
     os._exit(0)
 
