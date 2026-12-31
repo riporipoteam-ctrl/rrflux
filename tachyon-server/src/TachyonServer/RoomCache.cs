@@ -42,6 +42,7 @@ internal sealed class RoomCache
         public bool Global;
         public byte[] Payload = Array.Empty<byte>();   // tagged payload after the 5-byte header
         public byte[] ServerToClientBody = Array.Empty<byte>(); // ready-to-send named body
+        public byte Caching; // v29: Photon EventCaching byte that raised this entry
     }
 
     private sealed class InstanceState
@@ -80,8 +81,26 @@ internal sealed class RoomCache
     public void AddEvent(string instance, Entry e)
     {
         var s = State(instance);
+        // v29 Photon cache granularity: ReplaceCache (2) keeps only the
+        // latest event per (code, sender); MergeCache (1) keeps an ordered
+        // sequence per (code, sender) capped so a merge stream cannot
+        // evict other senders' state. Without this, object/tool state
+        // raised with caching 1/2/7 never reached late joiners at all.
+        if (e.Caching == OwnershipSync.CacheReplace)
+        {
+            s.Events.RemoveAll(x => x.EventCode == e.EventCode && x.SenderClientId == e.SenderClientId);
+        }
+        else if (e.Caching == OwnershipSync.CacheMerge)
+        {
+            var samePair = s.Events.Where(x => x.EventCode == e.EventCode && x.SenderClientId == e.SenderClientId).ToList();
+            while (samePair.Count >= 64)
+            {
+                s.Events.Remove(samePair[0]);
+                samePair.RemoveAt(0);
+            }
+        }
         s.Events.Add(e);
-        s.Bytes += e.ServerToClientBody.Length;
+        s.Bytes = s.Events.Sum(x => (long)x.ServerToClientBody.Length);
         while ((s.Bytes > MaxBytesPerInstance || s.Events.Count > MaxEventsPerInstance) && s.Events.Count > 0)
         {
             s.Bytes -= s.Events[0].ServerToClientBody.Length;

@@ -15,7 +15,12 @@
  * one category, or specific item ids (see store-discount.ts). It applies on
  * top of the 60% cut and does NOT stack with the weekend sale — an item gets
  * whichever of the two is larger, stamped as one StorefrontSaleData, so the
- * pip percent always matches the price actually charged.
+ * pip percent always matches the price actually charged. "All" means all:
+ * the operator percent also comes off non-token prices (quest tickets and
+ * the like keep their captured base — no 60% cut — but a 30%-off-everything
+ * sale that left them full price read as broken), and off custom avatar
+ * items sold through purchaseInfos / bulkpurchase (see
+ * {@link customItemSalePrice}), which never pass through a catalog file.
  */
 
 import { discountCoversItem, isStoreDiscountActive } from './store-discount'
@@ -81,16 +86,26 @@ interface SaleTerms {
 	percent: number
 	start: string | null
 	end: string | null
+	/** Operator discount: every currency. Weekend sale: tokens only, as always. */
+	allCurrencies: boolean
+}
+
+/** One price with `percent` off: nearest 10, floor 10. Free stays free. */
+export function salePrice(price: number, percent: number): number {
+	if (!Number.isFinite(price) || price <= 0 || percent <= 0) return price
+	return Math.max(10, Math.round((price * (100 - percent)) / 100 / 10) * 10)
 }
 
 function mapPrices(prices: unknown, sale: SaleTerms | null): unknown {
 	if (!Array.isArray(prices)) return prices
 	return prices.map((entry) => {
 		const p = entry as PriceEntry | null
-		if (!p || p.CurrencyType !== TOKEN_CURRENCY || typeof p.Price !== 'number') return entry
-		let price = cutPrice(p.Price)
-		if (sale && sale.percent > 0 && price > 0) {
-			price = Math.max(10, Math.round((price * (100 - sale.percent)) / 100 / 10) * 10)
+		if (!p || typeof p.Price !== 'number' || typeof p.CurrencyType !== 'number') return entry
+		const isToken = p.CurrencyType === TOKEN_CURRENCY
+		// The 60% cut is token-only; non-token prices keep their captured base.
+		let price = isToken ? cutPrice(p.Price) : p.Price
+		if (sale && sale.percent > 0 && price > 0 && (isToken || sale.allCurrencies)) {
+			price = salePrice(price, sale.percent)
 			return {
 				...p,
 				Price: price,
@@ -103,6 +118,42 @@ function mapPrices(prices: unknown, sale: SaleTerms | null): unknown {
 		}
 		return price === p.Price ? entry : { ...p, Price: price }
 	})
+}
+
+/**
+ * The operator discount as it lands on a CUSTOM avatar item — sold by guid
+ * through purchaseInfos / bulkpurchase, never through a catalog file, so
+ * `applyPricePolicy` never sees it. That gap is why a 30%-off-everything
+ * sale discounted the boxes but not the hoodie/shoes rows: those rows are
+ * custom items. Scope `all` and category `avatar` cover them (a custom
+ * avatar item IS an avatar item); scope `items` names PurchasableItemIds,
+ * which a guid-keyed item does not have, so it cannot cover one. No 60%
+ * cut — a creator's price is not a captured Rec Room price — and no weekend
+ * sale, which is keyed on PurchasableItemId.
+ */
+export function customItemSalePrice(
+	price: number,
+	discount: StoreDiscount | null | undefined,
+	nowMs: number = Date.now()
+): {
+	price: number
+	salePercent: number
+	saleStartDate: string | null
+	saleEndDate: string | null
+} {
+	const live = isStoreDiscountActive(discount, nowMs) ? discount : null
+	const covers =
+		live !== null &&
+		(live.scope === 'all' || (live.scope === 'category' && live.category === 'avatar'))
+	if (!covers || price <= 0) {
+		return { price, salePercent: 0, saleStartDate: null, saleEndDate: null }
+	}
+	return {
+		price: salePrice(price, live.percent),
+		salePercent: live.percent,
+		saleStartDate: live.startsAt,
+		saleEndDate: live.endsAt,
+	}
 }
 
 /**
@@ -124,10 +175,15 @@ export function applyPricePolicy<T extends PricedItem>(
 		const adminPercent = live && discountCoversItem(live, item) ? live.percent : 0
 		let sale: SaleTerms | null = null
 		if (adminPercent > 0 && adminPercent >= (weekendSale ? WEEKEND_SALE_PERCENT : 0)) {
-			sale = { percent: adminPercent, start: live?.startsAt ?? null, end: live?.endsAt ?? null }
+			sale = {
+				percent: adminPercent,
+				start: live?.startsAt ?? null,
+				end: live?.endsAt ?? null,
+				allCurrencies: true,
+			}
 		} else if (weekendSale) {
 			const { start, end } = weekendWindow(nowMs)
-			sale = { percent: WEEKEND_SALE_PERCENT, start, end }
+			sale = { percent: WEEKEND_SALE_PERCENT, start, end, allCurrencies: false }
 		}
 		const prices = mapPrices(item.Prices, sale)
 		const subscriberPrices =

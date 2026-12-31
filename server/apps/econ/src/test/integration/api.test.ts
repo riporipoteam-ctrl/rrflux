@@ -6546,7 +6546,7 @@ describe('econ endpoints', () => {
 		)
 		expect(res.status).toBe(200)
 		// An object around the list, not a bare array — unlike its single-account siblings
-		// below, whose whole body is a bare tier number.
+		// below, whose whole body is a bare creator id (0 for none).
 		expect(await res.json()).toEqual({ InfluencerIds: [] })
 	})
 
@@ -6561,8 +6561,8 @@ describe('econ endpoints', () => {
 			{ headers: await bearer('206') }
 		)
 		expect(res.status).toBe(200)
-		// The tier is the WHOLE body — a bare number, not `{ Tier: 0 }` or a string. 0 is
-		// "not an influencer" — account 220 carries no verification badge.
+		// The id is the WHOLE body — a bare number, not an object or a string. 0 is
+		// "no such verified creator" — account 220 carries no verification badge.
 		expect(res.headers.get('content-type')).toContain('application/json')
 		expect(await res.text()).toBe('0')
 
@@ -6575,8 +6575,8 @@ describe('econ endpoints', () => {
 	})
 
 	test('GET /api/influencerpartnerprogram/myinfluencer answers a bare 0', async () => {
-		// The `my` form takes the account from the token instead of a query parameter, and
-		// answers the same tier in the same shape.
+		// The `my` form answers the caller's SUPPORTED creator id; account 206
+		// supports nobody, so the bare 0 the client maps to null.
 		const res = await exports.default.fetch(`${ORIGIN}/api/influencerpartnerprogram/myinfluencer`, {
 			headers: await bearer('206'),
 		})
@@ -6584,9 +6584,9 @@ describe('econ endpoints', () => {
 		expect(await res.text()).toBe('0')
 	})
 
-	test('the influencer tier routes 401 without a bearer token', async () => {
+	test('the influencer routes 401 without a bearer token', async () => {
 		// Auth is checked before anything is answered, so an unauthenticated caller is told
-		// that rather than handed a tier.
+		// that rather than handed a creator id.
 		for (const path of ['influencer', 'myinfluencer']) {
 			const res = await exports.default.fetch(`${ORIGIN}/api/influencerpartnerprogram/${path}`)
 			expect(res.status, path).toBe(401)
@@ -6594,7 +6594,7 @@ describe('econ endpoints', () => {
 		}
 	})
 
-	test('verified accounts are the influencers: list, tier 1, myinfluencer, live removal', async () => {
+	test('verified accounts are the influencers: list, resolve id, live removal', async () => {
 		// The verification badge IS the influencer partner badge: seed two verified
 		// accounts (unique ids, cleaned up below so later tests see nobody verified).
 		const seedVerified = async (accountId: number, username: string) => {
@@ -6625,17 +6625,19 @@ describe('econ endpoints', () => {
 			)
 			expect(((await capped.json()) as { InfluencerIds: number[] }).InfluencerIds).toHaveLength(1)
 
-			const tier = await exports.default.fetch(
+			const resolved = await exports.default.fetch(
 				`${ORIGIN}/api/influencerpartnerprogram/influencer?accountId=920101`,
 				{ headers: await bearer('207') }
 			)
-			expect(await tier.text()).toBe('1')
+			expect(await resolved.text()).toBe('920101')
 
+			// myinfluencer is the SUPPORTED creator, not own standing: a
+			// verified account supporting nobody still reads 0.
 			const mine = await exports.default.fetch(
 				`${ORIGIN}/api/influencerpartnerprogram/myinfluencer`,
 				{ headers: await bearer('920102') }
 			)
-			expect(await mine.text()).toBe('1')
+			expect(await mine.text()).toBe('0')
 
 			// Removal is live: no token claim, the blob flag is read per call.
 			await env.DB.prepare(
@@ -6903,6 +6905,8 @@ describe('econ endpoints', () => {
 			'POST /api/equipment/v1/update',
 			'POST /api/fluxsocial/credit-tokens',
 			'POST /api/gamerewards/v1/request',
+			'POST /api/influencerpartnerprogram/remove',
+			'POST /api/influencerpartnerprogram/support',
 			'POST /api/items/bulkpurchase',
 			'POST /api/items/purchaseInfos',
 			'POST /api/objectives/v1/cleargroup',
