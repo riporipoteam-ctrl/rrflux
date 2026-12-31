@@ -82,14 +82,33 @@ mod imp {
                 // Highest-quality rasterisation GDI+ offers. The plain
                 // SmoothingModeAntiAlias pass left visible stair-steps on
                 // tile/button curves (owner report, console mode); the
-                // HighQuality modes run the full 8x8 supersampling filter,
-                // gamma-corrected compositing and bicubic image scaling.
-                // PixelOffsetModeHalf stays: it centres the sampling grid
-                // on pixel centres, which is what keeps 1px outlines and
-                // float-positioned shapes from shimmering between frames.
+                // HighQuality smoothing runs the full 8x8 supersampling
+                // filter. PixelOffsetModeHalf stays: it centres the
+                // sampling grid on pixel centres, which is what keeps 1px
+                // outlines and float-positioned shapes from shimmering
+                // between frames.
+                //
+                // Compositing must NOT be gamma-corrected here. Every
+                // surface these helpers draw on is a GDI-painted 32bpp
+                // bitmap (backbuffer/chrome/splash, or the window DC in
+                // gui.rs): GDI fills, BitBlt/StretchBlt photo blits and
+                // DrawText write RGB but leave the fourth byte undefined
+                // (uninitialised on a fresh compatible bitmap, zeroed or
+                // stale from the previous frame's scrims after that).
+                // CompositingQualityHighQuality/GammaCorrected treats the
+                // destination as premultiplied sRGB and un-premultiplies
+                // it by that garbage alpha before blending, so each
+                // pixel of a translucent scrim/gradient over the hero or
+                // console background was modulated by a random alpha —
+                // the red/green/blue speckle seen wherever scrims
+                // overlap the artwork, compounding where several scrims
+                // stack. AssumeLinear blends the stored RGB directly
+                // (source-over in premultiplied space never needs the
+                // destination alpha for the colour result), so the
+                // undefined byte cannot tint the output.
                 let _ = GdipSetSmoothingMode(g, SmoothingModeHighQuality);
                 let _ = GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
-                let _ = GdipSetCompositingQuality(g, CompositingQualityHighQuality);
+                let _ = GdipSetCompositingQuality(g, CompositingQualityAssumeLinear);
                 let _ = GdipSetInterpolationMode(g, InterpolationModeHighQualityBicubic);
                 let _ = GdipSetTextRenderingHint(g, TextRenderingHintAntiAliasGridFit);
                 SURFACES.with(|s| {

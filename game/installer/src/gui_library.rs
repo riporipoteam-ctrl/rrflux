@@ -341,12 +341,23 @@ mod imp {
     thread_local! {
         /// Logical-to-physical scale from the display DPI (1.0 at 96 DPI).
         /// All layout/paint code works in logical pixels; the window and
-        /// backbuffer are physical, bridged by a GDI world transform (and
-        /// the matching GDI+ transform in gui_aa). At 100% scaling this is
-        /// an exact no-op, so the proven layout cannot regress there; at
-        /// 125%/150% Windows scaling the whole UI grows crisply instead of
-        /// staying tiny (the manifest is PerMonitorV2, so Windows does not
-        /// bitmap-stretch us — without this the UI just shrank).
+        /// backbuffer are physical, bridged by a GDI world transform. At
+        /// 100% scaling this is an exact no-op, so the proven layout cannot
+        /// regress there; at 125%/150% Windows scaling the whole UI grows
+        /// crisply instead of staying tiny (the manifest is PerMonitorV2,
+        /// so Windows does not bitmap-stretch us — without this the UI
+        /// just shrank).
+        ///
+        /// GDI+ shapes (gui_aa) must NOT apply this scale a second time:
+        /// a Graphics created from an HDC snapshots that HDC's world
+        /// transform as its device transform, and every gui_aa caller
+        /// here paints under `set_paint_transform(.., true)`, so the
+        /// shapes are already scaled once. Passing the scale through
+        /// scaled them twice (scale^2) while text/images scaled once —
+        /// at 125% the Library nav pill slid over Downloads, the
+        /// Console pill and status dot overflowed the right edge, the
+        /// Play button dropped below the hero, and console tiles grew
+        /// over their labels/icons.
         static UI_SCALE: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
     }
 
@@ -357,7 +368,12 @@ mod imp {
     fn set_ui_scale(scale: f32) {
         let scale = scale.clamp(1.0, 1.75);
         UI_SCALE.with(|s| s.set(scale));
-        crate::gui_aa::set_scale(scale);
+        // Deliberately 1.0, not `scale`: see UI_SCALE above. The HDC
+        // world transform already scales GDI+ shapes; gui_aa applying
+        // it again double-scales every pill/tile/icon. (The installer
+        // window in gui.rs paints in physical pixels with no transform,
+        // so 1.0 is also correct there.)
+        crate::gui_aa::set_scale(1.0);
     }
 
     /// Current display scale from the screen DC (LOGPIXELSX / 96).
@@ -623,6 +639,16 @@ mod imp {
         owner_bitmaps: Vec<HBITMAP>,
         owner_next: usize,
         ps_seen: bool,
+        // Settled console backdrop (fullscreen art + scrims) composited
+        // once per background/size and blitted on each repaint, instead
+        // of re-running the HALFTONE stretch and four fullscreen GDI+
+        // gradients every frame. `ps_bg_cache_idx` is the gallery index
+        // the cache was rendered for (usize::MAX = empty).
+        ps_bg_cache_mem: HDC,
+        ps_bg_cache_bmp: HBITMAP,
+        ps_bg_cache_w: i32,
+        ps_bg_cache_h: i32,
+        ps_bg_cache_idx: usize,
         // Local tracked playtime (see crate::playtime).
         play_stats: crate::playtime::PlayStats,
         launch_mode: LaunchMode,
@@ -798,6 +824,11 @@ mod imp {
                 owner_bitmaps: Vec::new(),
                 owner_next: 0,
                 ps_seen: config.launch_mode == LaunchMode::Console && !config.show_onboarding,
+                ps_bg_cache_mem: HDC(std::ptr::null_mut()),
+                ps_bg_cache_bmp: HBITMAP(std::ptr::null_mut()),
+                ps_bg_cache_w: 0,
+                ps_bg_cache_h: 0,
+                ps_bg_cache_idx: usize::MAX,
                 play_stats: crate::playtime::load(),
                 launch_mode: config.launch_mode,
                 sfx_on: config.sfx_on,
@@ -1042,6 +1073,8 @@ mod imp {
                     .first()
                     .map(|jpeg| jpeg_to_bitmap(jpeg, SPLASH_W * 2, SPLASH_H * 2))
                     .unwrap_or(HBITMAP(std::ptr::null_mut())),
+                back_mem: HDC(std::ptr::null_mut()),
+                back_bmp: HBITMAP(std::ptr::null_mut()),
             });
             let ptr = Box::into_raw(st);
 
@@ -1112,6 +1145,11 @@ mod imp {
         t: u32,
         logo_bitmap: HBITMAP,
         art_bitmap: HBITMAP,
+        // Persistent backbuffer: the splash repaints at 20fps for the
+        // progress bar, so reuse the DC/bitmap instead of allocating a
+        // fresh full-window surface (and re-zeroing it) every frame.
+        back_mem: HDC,
+        back_bmp: HBITMAP,
     }
 
     // ------------------------------------------------------------------
@@ -1171,13 +1209,54 @@ mod imp {
         })
     }
 
+    thread_local! {
+        /// Solid brushes by COLORREF. The palette is a small finite set,
+        /// so cache them for the process lifetime (like UI_FONTS) instead
+        /// of creating/deleting a GDI brush for every fill.
+        static UI_BRUSHES: RefCell<HashMap<u32, usize>> = RefCell::new(HashMap::new());
+        /// One reusable memory DC for bitmap blit sources. Every image
+        /// draw used to CreateCompatibleDC/DeleteDC around a single
+        /// StretchBlt/AlphaBlend — dozens of DC create/teardown cycles
+        /// per console-mode frame (background, tiles, cards, logos).
+        /// Callers select their bitmap in, blit, and select the old
+        /// bitmap back out; uses never nest. Never deleted, so no
+        /// gui_aa::release_surface is needed for it (nothing draws
+        /// GDI+ into it; it is only ever a blit source).
+        static SCRATCH_DC: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    unsafe fn cached_brush(color: COLORREF) -> HBRUSH {
+        UI_BRUSHES.with(|brushes| {
+            let mut brushes = brushes.borrow_mut();
+            if let Some(br) = brushes.get(&color.0) {
+                return HBRUSH(*br as *mut c_void);
+            }
+            let br = CreateSolidBrush(color);
+            if !br.is_invalid() && brushes.len() < 64 {
+                brushes.insert(color.0, br.0 as usize);
+            }
+            br
+        })
+    }
+
+    unsafe fn scratch_dc(hdc: HDC) -> HDC {
+        let cached = SCRATCH_DC.with(|dc| dc.get());
+        if cached != 0 {
+            return HDC(cached as *mut c_void);
+        }
+        let dc = CreateCompatibleDC(hdc);
+        if !dc.is_invalid() {
+            SCRATCH_DC.with(|cell| cell.set(dc.0 as usize));
+        }
+        dc
+    }
+
     unsafe fn fill_rect(hdc: HDC, r: &RECT, color: COLORREF) -> Silent {
-        let br = CreateSolidBrush(color);
+        let br = cached_brush(color);
         if br.is_invalid() {
             return Err(());
         }
         FillRect(hdc, r, br);
-        DeleteObject(br);
         Ok(())
     }
 
@@ -1325,7 +1404,7 @@ mod imp {
         if bitmap.is_invalid() || size <= 0 {
             return Err(());
         }
-        let mem_dc = CreateCompatibleDC(hdc);
+        let mem_dc = scratch_dc(hdc);
         if mem_dc.is_invalid() {
             return Err(());
         }
@@ -1338,8 +1417,6 @@ mod imp {
         };
         let _ = AlphaBlend(hdc, x, y, size, size, mem_dc, 0, 0, src_px, src_px, blend);
         SelectObject(mem_dc, old);
-        crate::gui_aa::release_surface(mem_dc);
-        let _ = DeleteDC(mem_dc);
         Ok(())
     }
 
@@ -1477,10 +1554,22 @@ mod imp {
         let content_x = content_left(win_w);
         let content_right = win_w - 48;
         let content_w = (content_right - content_x).max(420);
-        // Top-bar navigation: five quiet text items, centred.
-        let nav_item_w = 118;
+        // Top-bar navigation: five quiet text items, centred in the
+        // space between the brand (ends ~300) and the right-hand
+        // cluster. The Console pill starts at win_w - 260 and the
+        // status dot + label sit just left of it, so reserve that
+        // strip first and shrink the items on narrower windows
+        // instead of letting Settings slide under the status text /
+        // Console pill (at 1248 logical px the fixed 118px items
+        // ended at 913, right where the status dot landed).
+        // 170 = longest status label ("Checking for updates") + dot.
+        let status_reserve = if win_w >= 1180 { 170 } else { 0 };
+        let nav_region_right = win_w - 284 - status_reserve;
+        let nav_item_w = ((nav_region_right - 300) / 5).clamp(84, 118);
         let nav_total = nav_item_w * 5;
-        let nav_left = ((win_w - nav_total) / 2).max(300);
+        let nav_left = ((win_w - nav_total) / 2)
+            .min(nav_region_right - nav_total)
+            .max(300);
         let nav_item_h = 40;
         let nav_top = 18;
         // v1.0.99: the Store hero and Library card are full-width artwork with
@@ -1976,6 +2065,50 @@ mod imp {
         Ok(())
     }
 
+    /// Full-window paint surface as a 32bpp top-down DIB section,
+    /// initialised to opaque black. `CreateCompatibleBitmap` leaves the
+    /// pixels (including the alpha byte GDI never writes) uninitialised,
+    /// so any pixel the frame's opaque base does not cover — and the
+    /// destination alpha under every translucent GDI+ scrim — started as
+    /// recycled memory, which showed up as RGB speckle over the hero /
+    /// console artwork. A DIB section lets us pin every pixel to a known
+    /// opaque value up front; GDI/GDI+ draw into it exactly as they did
+    /// into the compatible bitmap.
+    unsafe fn create_opaque_surface(hdc: HDC, w: i32, h: i32) -> HBITMAP {
+        if w <= 0 || h <= 0 {
+            return HBITMAP(std::ptr::null_mut());
+        }
+        let bmi = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: w,
+                biHeight: -h, // negative = top-down
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0 as u32,
+                biSizeImage: 0,
+                biXPelsPerMeter: 0,
+                biYPelsPerMeter: 0,
+                biClrUsed: 0,
+                biClrImportant: 0,
+            },
+            bmiColors: [RGBQUAD::default()],
+        };
+        let mut bits: *mut c_void = std::ptr::null_mut();
+        let hbmp = match CreateDIBSection(hdc, &bmi, DIB_RGB_COLORS, &mut bits, None, 0) {
+            Ok(hbmp) => hbmp,
+            Err(_) => return HBITMAP(std::ptr::null_mut()),
+        };
+        if bits.is_null() {
+            let _ = DeleteObject(hbmp);
+            return HBITMAP(std::ptr::null_mut());
+        }
+        // BGRA little-endian u32: alpha 0xFF, RGB black.
+        let pixels = std::slice::from_raw_parts_mut(bits as *mut u32, (w * h) as usize);
+        pixels.fill(0xFF00_0000);
+        hbmp
+    }
+
     unsafe fn on_paint(hwnd: HWND, st: &mut State) -> Silent {
         let p = pal(st.theme);
         let rects = compute_rects(st.win_w, st.win_h);
@@ -2010,7 +2143,7 @@ mod imp {
                 EndPaint(hwnd, &ps);
                 return Err(());
             }
-            st.back_bmp = CreateCompatibleBitmap(hdc, paint_w, paint_h);
+            st.back_bmp = create_opaque_surface(hdc, paint_w, paint_h);
             if st.back_bmp.is_invalid() {
                 let _ = DeleteDC(st.back_mem);
                 st.back_mem = HDC(std::ptr::null_mut());
@@ -2043,7 +2176,7 @@ mod imp {
             }
             st.chrome_mem = CreateCompatibleDC(hdc);
             if !st.chrome_mem.is_invalid() {
-                st.chrome_bmp = CreateCompatibleBitmap(hdc, paint_w, paint_h);
+                st.chrome_bmp = create_opaque_surface(hdc, paint_w, paint_h);
                 if !st.chrome_bmp.is_invalid() {
                     let _ = SelectObject(st.chrome_mem, st.chrome_bmp);
                     // Chrome is painted in logical coordinates into the
@@ -2114,9 +2247,16 @@ mod imp {
         if !st.ps_mode && st.win_w >= 1180 && !matches!(st.view, View::Welcome | View::Onboarding) {
             let attention = st.update_available || st.install_required;
             let label_w = text_px_width(mem, live_label, 12, true);
-            let dot_x = st.win_w - 276 - label_w - 18;
-            draw_status_pulse(mem, dot_x, 36, st.anim_t, if attention { p.accent } else if st.check_error.is_empty() { p.success } else { p.text_dim })?;
-            draw_text(mem, live_label, dot_x + 12, 27, label_w + 4, 20, if attention { p.accent_dark } else { p.text_dim }, 12, true, false)?;
+            // Anchor to the Console pill: label ends 16px left of it,
+            // dot 12px left of the label. Only draw when the dot's
+            // pulse halo (radius <= 8) also clears the nav — on a
+            // narrow window the status yields instead of overlapping
+            // Settings or overflowing into the pill.
+            let dot_x = rects.ps_toggle.left - 32 - label_w;
+            if label_w > 0 && dot_x - 8 >= rects.nav_settings.right + 8 {
+                draw_status_pulse(mem, dot_x, 36, st.anim_t, if attention { p.accent } else if st.check_error.is_empty() { p.success } else { p.text_dim })?;
+                draw_text(mem, live_label, dot_x + 12, 27, label_w + 12, 20, if attention { p.accent_dark } else { p.text_dim }, 12, true, false)?;
+            }
         }
 
         draw_ps_toggle(mem, st, &rects, p)?;
@@ -2157,12 +2297,15 @@ mod imp {
         } else if hover {
             let _ = crate::gui_aa::round_fill(hdc, r, 20, p.bg_hover, 160);
         }
+        // Narrow windows shrink the nav items (see compute_rects);
+        // drop a point so "Downloads" never ellipsises in its pill.
+        let size = if r.right - r.left < 100 { 13 } else { 14 };
         draw_text_centered_line(
             hdc,
             label,
             r,
             if active { p.text } else if hover { p.text } else { p.nav_text_dim },
-            14,
+            size,
             active,
         )
     }
@@ -2408,6 +2551,9 @@ mod imp {
         let sh = RECT { left: r.left, top: r.top + 4, right: r.right, bottom: r.bottom + 6 };
         let _ = crate::gui_aa::round_fill(hdc, &sh, radius, COLORREF(0x000E0A07), 90);
         round_rect_path(hdc, r, radius, if hover { COLORREF(0x00FFFFFF) } else { COLORREF(0x00FCF8F4) })?;
+        // Dark edge so the near-white button stays visible on bright
+        // artwork (it read as missing/invisible on light screenshots).
+        let _ = crate::gui_aa::round_outline(hdc, r, radius, COLORREF(0x00140E08), 70);
         let size = 16;
         let text_w = text_px_width(hdc, label, size, true);
         let total = 14 + 10 + text_w;
@@ -2519,7 +2665,7 @@ mod imp {
         let Some((bitmap, src_w, src_h)) = gallery_bitmap(st, index) else {
             return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
         };
-        let mem = CreateCompatibleDC(hdc);
+        let mem = scratch_dc(hdc);
         if mem.is_invalid() {
             return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
         }
@@ -2543,8 +2689,6 @@ mod imp {
             let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(old_mode));
         }
         let _ = SelectObject(mem, old);
-        crate::gui_aa::release_surface(mem);
-        let _ = DeleteDC(mem);
         Ok(())
     }
 
@@ -2859,7 +3003,7 @@ mod imp {
         let banner_h = banner.bottom - banner.top;
         if !st.carousel_bitmaps.is_empty() {
             let hbmp = st.carousel_bitmaps[0];
-            let mem_dc = CreateCompatibleDC(hdc);
+            let mem_dc = scratch_dc(hdc);
             if !mem_dc.is_invalid() {
                 let old = SelectObject(mem_dc, hbmp);
                 let source_h = ((SHOT_W * banner_h) / banner_w).clamp(1, SHOT_H);
@@ -2884,8 +3028,6 @@ mod imp {
                     let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(old_mode));
                 }
                 let _ = SelectObject(mem_dc, old);
-                crate::gui_aa::release_surface(mem_dc);
-                let _ = DeleteDC(mem_dc);
             }
         } else {
             fill_gradient(hdc, &banner, p.banner_top, p.banner_bot)?;
@@ -3350,7 +3492,7 @@ mod imp {
         // Draw screenshot background (use first carousel image).
         if !st.carousel_bitmaps.is_empty() {
             let hbmp = st.carousel_bitmaps[0];
-            let mem_dc = CreateCompatibleDC(hdc);
+            let mem_dc = scratch_dc(hdc);
             if !mem_dc.is_invalid() {
                 let old = SelectObject(mem_dc, hbmp);
                 // Crop the 16:9 screenshot to fill the wide banner without
@@ -3377,8 +3519,6 @@ mod imp {
                     let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(old_mode));
                 }
                 SelectObject(mem_dc, old);
-                crate::gui_aa::release_surface(mem_dc);
-                DeleteDC(mem_dc);
             }
         } else {
             fill_gradient(hdc, &banner, p.banner_top, p.banner_bot)?;
@@ -4275,19 +4415,28 @@ mod imp {
         if hdc.is_invalid() {
             return Err(());
         }
-        let mem = CreateCompatibleDC(hdc);
-        if mem.is_invalid() {
-            EndPaint(hwnd, &ps);
-            return Err(());
+        if st.back_mem.is_invalid() || st.back_bmp.is_invalid() {
+            if !st.back_mem.is_invalid() {
+                crate::gui_aa::release_surface(st.back_mem);
+                let _ = DeleteDC(st.back_mem);
+                st.back_mem = HDC(std::ptr::null_mut());
+            }
+            st.back_mem = CreateCompatibleDC(hdc);
+            if st.back_mem.is_invalid() {
+                EndPaint(hwnd, &ps);
+                return Err(());
+            }
+            st.back_bmp = create_opaque_surface(hdc, phys(SPLASH_W), phys(SPLASH_H));
+            if st.back_bmp.is_invalid() {
+                crate::gui_aa::release_surface(st.back_mem);
+                DeleteDC(st.back_mem);
+                st.back_mem = HDC(std::ptr::null_mut());
+                EndPaint(hwnd, &ps);
+                return Err(());
+            }
+            let _ = SelectObject(st.back_mem, st.back_bmp);
         }
-        let bmp = CreateCompatibleBitmap(hdc, phys(SPLASH_W), phys(SPLASH_H));
-        if bmp.is_invalid() {
-            crate::gui_aa::release_surface(mem);
-            DeleteDC(mem);
-            EndPaint(hwnd, &ps);
-            return Err(());
-        }
-        let old = SelectObject(mem, bmp);
+        let mem = st.back_mem;
         set_paint_transform(mem, true);
         let white = COLORREF(0x00FFFFFF);
 
@@ -4295,7 +4444,7 @@ mod imp {
         let full = RECT { left: 0, top: 0, right: SPLASH_W, bottom: SPLASH_H };
         fill_gradient(mem, &full, p.banner_top, p.bg)?;
         if !st.art_bitmap.is_invalid() {
-            let art_dc = CreateCompatibleDC(mem);
+            let art_dc = scratch_dc(mem);
             if !art_dc.is_invalid() {
                 let old_art = SelectObject(art_dc, st.art_bitmap);
                 let old_mode = SetStretchBltMode(mem, HALFTONE);
@@ -4304,8 +4453,6 @@ mod imp {
                     let _ = SetStretchBltMode(mem, STRETCH_BLT_MODE(old_mode));
                 }
                 SelectObject(art_dc, old_art);
-                crate::gui_aa::release_surface(art_dc);
-                DeleteDC(art_dc);
             }
         }
         // Lower shade for readable identity/progress over the picture.
@@ -4348,10 +4495,6 @@ mod imp {
 
         set_paint_transform(mem, false);
         BitBlt(hdc, 0, 0, phys(SPLASH_W), phys(SPLASH_H), mem, 0, 0, SRCCOPY);
-        SelectObject(mem, old);
-        DeleteObject(bmp);
-        crate::gui_aa::release_surface(mem);
-        DeleteDC(mem);
         EndPaint(hwnd, &ps);
         Ok(())
     }
@@ -4432,6 +4575,15 @@ mod imp {
 
     fn ps_name_w(i: usize) -> f32 { 34.0 + PS_TILES[i].0.len() as f32 * 13.5 }
 
+    // Tile row geometry. 132/84 (was 150/92): the old row plus the
+    // focused name ran ~1125px wide and the tiles read oversized
+    // against the hero block below, especially on shorter windows
+    // where the hero title starts at win_h - 380.
+    const PS_TILE_FOCUSED: f32 = 132.0;
+    const PS_TILE_SMALL: f32 = 84.0;
+    const PS_TILE_GAP: f32 = 12.0;
+    const PS_TILE_TOP: f32 = 92.0;
+
     /// Animated tile geometry at true fractional position (x, y, size).
     /// Painting from this — instead of truncating to an integer RECT every
     /// frame — is what stops tile edges/curves stair-stepping while the
@@ -4439,11 +4591,11 @@ mod imp {
     fn ps_tile_rect_anim_f(i: usize, focus: usize, anim: &[f32; 8], row_x: f32) -> (f32, f32, f32) {
         let mut x = 64.0 + row_x;
         for j in 0..i {
-            x += ps_lerp(92.0, 150.0, ps_ease(anim[j])) + 14.0;
+            x += ps_lerp(PS_TILE_SMALL, PS_TILE_FOCUSED, ps_ease(anim[j])) + PS_TILE_GAP;
             if j == focus { x += ps_name_w(j) * ps_ease(anim[j]); }
         }
-        let size = ps_lerp(92.0, 150.0, ps_ease(anim[i]));
-        let top = 96.0 + (150.0 - size) / 2.0;
+        let size = ps_lerp(PS_TILE_SMALL, PS_TILE_FOCUSED, ps_ease(anim[i]));
+        let top = PS_TILE_TOP + (PS_TILE_FOCUSED - size) / 2.0;
         (x, top, size)
     }
 
@@ -4594,8 +4746,12 @@ mod imp {
         } else {
             draw_controller_glyph(hdc, start_x + 15, cy, fg)?;
         }
-        let text_r = RECT { left: start_x + 40, top: r.top, right: r.right - 12, bottom: r.bottom };
-        draw_text_centered_line(hdc, label, &RECT { left: text_r.left, top: r.top, right: text_r.left + text_w + 4, bottom: r.bottom }, fg, 13, true)?;
+        // Left-align in the space remaining in the pill, not in a box
+        // exactly `text_w + 4` wide: any under-measurement (semibold
+        // metrics, DPI rounding) ellipsised the label to "Consol.."
+        // even though the pill had room. The group stays centred via
+        // start_x; the wider box only removes the clip.
+        draw_text(hdc, label, start_x + 40, r.top + 12, r.right - 12 - (start_x + 40), 20, fg, 13, true, false)?;
         if on {
             let m = &rects.ps_music;
             let _ = crate::gui_aa::round_fill(hdc, m, 40, COLORREF(0x00140E08), 150);
@@ -4613,7 +4769,7 @@ mod imp {
         // runs at native-ish size (its downscale is poor; the opaque path
         // uses HALFTONE StretchBlt instead).
         let Some((bitmap, src_w, src_h)) = gallery_bitmap(st, index) else { return };
-        let mem = CreateCompatibleDC(hdc);
+        let mem = scratch_dc(hdc);
         if mem.is_invalid() { return; }
         let old = SelectObject(mem, bitmap);
         let width = frame.right - frame.left;
@@ -4630,8 +4786,6 @@ mod imp {
         let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: alpha, AlphaFormat: 0 };
         let _ = AlphaBlend(hdc, frame.left, frame.top, width, height, mem, sx, sy, sw.max(1), sh.max(1), blend);
         let _ = SelectObject(mem, old);
-        crate::gui_aa::release_surface(mem);
-        let _ = DeleteDC(mem);
     }
 
     // Vector icon centred in rect, drawn at ~46% of tile size. White on colour.
@@ -4849,7 +5003,9 @@ mod imp {
         Ok(())
     }
 
-    unsafe fn draw_ps_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
+    /// Console backdrop: fullscreen art (with crossfade) + scrims.
+    /// Painted in logical coordinates under the caller's transform.
+    unsafe fn draw_ps_backdrop(hdc: HDC, st: &State, p: &Palette) -> Silent {
         let full = RECT { left: 0, top: 0, right: st.win_w, bottom: st.win_h };
         fill_rect(hdc, &full, COLORREF(0x00140E08))?;
         // Background crossfade with slight zoom-out on the incoming art.
@@ -4868,6 +5024,85 @@ mod imp {
         let _ = crate::gui_aa::gradient_h(hdc, &left_s, COLORREF(0x00080604), 150, COLORREF(0x00080604), 0);
         let bot_s = RECT { left: 0, top: st.win_h - 460, right: st.win_w, bottom: st.win_h };
         let _ = crate::gui_aa::gradient_v(hdc, &bot_s, COLORREF(0x00080604), 0, COLORREF(0x00080604), 225);
+        Ok(())
+    }
+
+    unsafe fn draw_ps_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
+        // Once the crossfade has settled, the backdrop is static until
+        // the focus (background) or window size changes, so composite it
+        // once and blit it 1:1 on later repaints. That removes the
+        // fullscreen HALFTONE stretch, the AlphaBlend pass and four
+        // fullscreen GDI+ gradients from every tile/hub animation frame
+        // and hover repaint. During the crossfade itself, and until the
+        // background bitmap has decoded, paint it directly as before.
+        let cache_w = phys(st.win_w);
+        let cache_h = phys(st.win_h);
+        let cacheable = st.ps_fade >= 1.0
+            && cache_w == st.back_w
+            && cache_h == st.back_h
+            && gallery_bitmap(st, st.ps_bg).is_some();
+        let mut backdrop_done = false;
+        if cacheable {
+            let cache_ready = !st.ps_bg_cache_mem.is_invalid()
+                && !st.ps_bg_cache_bmp.is_invalid()
+                && st.ps_bg_cache_w == cache_w
+                && st.ps_bg_cache_h == cache_h
+                && st.ps_bg_cache_idx == st.ps_bg;
+            if !cache_ready {
+                if !st.ps_bg_cache_mem.is_invalid()
+                    && (st.ps_bg_cache_w != cache_w || st.ps_bg_cache_h != cache_h)
+                {
+                    crate::gui_aa::release_surface(st.ps_bg_cache_mem);
+                    if !st.ps_bg_cache_bmp.is_invalid() {
+                        let _ = DeleteObject(st.ps_bg_cache_bmp);
+                    }
+                    let _ = DeleteDC(st.ps_bg_cache_mem);
+                    st.ps_bg_cache_mem = HDC(std::ptr::null_mut());
+                    st.ps_bg_cache_bmp = HBITMAP(std::ptr::null_mut());
+                    st.ps_bg_cache_idx = usize::MAX;
+                }
+                if st.ps_bg_cache_mem.is_invalid() {
+                    st.ps_bg_cache_mem = CreateCompatibleDC(hdc);
+                    if !st.ps_bg_cache_mem.is_invalid() {
+                        st.ps_bg_cache_bmp = create_opaque_surface(hdc, cache_w, cache_h);
+                        if st.ps_bg_cache_bmp.is_invalid() {
+                            let _ = DeleteDC(st.ps_bg_cache_mem);
+                            st.ps_bg_cache_mem = HDC(std::ptr::null_mut());
+                        } else {
+                            let _ = SelectObject(st.ps_bg_cache_mem, st.ps_bg_cache_bmp);
+                        }
+                    }
+                }
+                if !st.ps_bg_cache_mem.is_invalid() && !st.ps_bg_cache_bmp.is_invalid() {
+                    // Same logical-coordinate render as the direct path,
+                    // into the physical-size cache under the DPI
+                    // transform (mirrors the chrome cache in on_paint).
+                    set_paint_transform(st.ps_bg_cache_mem, true);
+                    let rendered = draw_ps_backdrop(st.ps_bg_cache_mem, st, p).is_ok();
+                    set_paint_transform(st.ps_bg_cache_mem, false);
+                    if rendered {
+                        st.ps_bg_cache_w = cache_w;
+                        st.ps_bg_cache_h = cache_h;
+                        st.ps_bg_cache_idx = st.ps_bg;
+                    }
+                }
+            }
+            if !st.ps_bg_cache_mem.is_invalid()
+                && !st.ps_bg_cache_bmp.is_invalid()
+                && st.ps_bg_cache_w == cache_w
+                && st.ps_bg_cache_h == cache_h
+                && st.ps_bg_cache_idx == st.ps_bg
+            {
+                // 1:1 physical blit, transform off (as with chrome).
+                set_paint_transform(hdc, false);
+                let _ = BitBlt(hdc, 0, 0, cache_w, cache_h, st.ps_bg_cache_mem, 0, 0, SRCCOPY);
+                set_paint_transform(hdc, true);
+                backdrop_done = true;
+            }
+        }
+        if !backdrop_done {
+            draw_ps_backdrop(hdc, st, p)?;
+        }
 
         let hub_e = ps_ease(st.ps_hub_t);
         // Home content rises as the hub opens. Kept fractional: shapes
@@ -4958,6 +5193,7 @@ mod imp {
             let hover = st.hover == Hot::PsPlay;
             let play_w = (play.right - play.left) as f32;
             let _ = crate::gui_aa::round_fill_f(hdc, play.left as f32, play_y, play_w, play_h, play_h, COLORREF(0x00FFFFFF), if hover { 255 } else { 238 });
+            let _ = crate::gui_aa::round_outline_f(hdc, play.left as f32, play_y, play_w, play_h, play_h, 1.0, COLORREF(0x00140E08), 70);
             let tri_cx = play.left as f32 + 44.0;
             let tri_cy = play_y + play_h / 2.0;
             if st.playing && matches!(st.ps_focus, 1..=4) {
@@ -5011,7 +5247,27 @@ mod imp {
                     // v1.1.71: decode one carousel screenshot per tick after
                     // the window is visible; keeps startup instant and spreads
                     // the JPEG work out on slow laptops.
-                    let mut repaint = matches!(st.view, View::Working) || st.view_age < 5;
+                    //
+                    // Repaint only while something on screen is actually
+                    // moving. This timer also wakes the message loop to
+                    // drain LibMsg, so it keeps ticking at 33ms, but a
+                    // settled window must not redraw the full surface
+                    // 30x/sec: console mode used to repaint unconditionally
+                    // (fullscreen art + scrims + tiles every frame, even
+                    // idle and even while the game was running behind it),
+                    // which burned a CPU core and queued input behind
+                    // paints. Hover/click/key/LibMsg/decode completions
+                    // still invalidate immediately below and in their own
+                    // handlers.
+                    let mut repaint = !st.ps_mode
+                        && st.view == View::Working
+                        // Progress smoothing runs in the paint; once it has
+                        // settled on the reported percent the only motion
+                        // left is the status pulse (radius steps every 6
+                        // ticks), so ~5fps is plenty until new progress
+                        // arrives and invalidates on its own.
+                        && ((st.progress_anim - st.percent as f32).abs() >= 0.5
+                            || st.anim_t % 6 == 0);
                     if st.ps_mode {
                         st.ps_age = st.ps_age.saturating_add(1);
                         if st.ps_fade < 1.0 { st.ps_fade = (st.ps_fade + 0.075).min(1.0); }
@@ -5019,13 +5275,35 @@ mod imp {
                         let hub_target = if st.ps_hub { 1.0 } else { 0.0 };
                         st.ps_hub_t += (hub_target - st.ps_hub_t) * 0.16;
                         if (hub_target - st.ps_hub_t).abs() < 0.002 { st.ps_hub_t = hub_target; }
+                        // Snap the exponential easings once they are within
+                        // a sub-pixel step of the target; without this they
+                        // approach forever and the animation never settles.
+                        let mut tiles_moving = false;
                         for i in 0..8 {
                             let target = if i == st.ps_focus { 1.0 } else { 0.0 };
                             st.ps_tile_anim[i] += (target - st.ps_tile_anim[i]) * 0.22;
+                            if (target - st.ps_tile_anim[i]).abs() < 0.002 {
+                                st.ps_tile_anim[i] = target;
+                            } else {
+                                tiles_moving = true;
+                            }
                         }
                         let row_target = ps_row_target(st.ps_focus, &st.ps_tile_anim, st.win_w);
                         st.ps_row_x += (row_target - st.ps_row_x) * 0.18;
-                        repaint = true;
+                        if (row_target - st.ps_row_x).abs() < 0.05 {
+                            st.ps_row_x = row_target;
+                        }
+                        let animating = st.ps_fade < 1.0
+                            || st.ps_title_t < 1.0
+                            || st.ps_hub_t != hub_target
+                            || tiles_moving
+                            || st.ps_row_x != row_target;
+                        // Settled console mode still repaints ~1x/sec so
+                        // the clock (and Playing Now elapsed time) stays
+                        // current without a 30fps full redraw.
+                        if animating || st.anim_t % 30 == 0 {
+                            repaint = true;
+                        }
                     }
                     if st.carousel_next < SCREENSHOTS.len() {
                         let bmp = jpeg_to_bitmap(SCREENSHOTS[st.carousel_next], SHOT_W, SHOT_H);
@@ -5208,6 +5486,18 @@ mod imp {
                 if dpi > 0 {
                     set_ui_scale(dpi as f32 / 96.0);
                 }
+                // Force the paint surfaces to rebuild even if the
+                // physical size happens not to change: the cached GDI+
+                // Graphics snapshot the HDC world transform at creation
+                // (see UI_SCALE), so a stale surface would keep drawing
+                // shapes at the old scale while text uses the new one.
+                let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut State;
+                if !ptr.is_null() {
+                    (*ptr).back_w = 0;
+                    (*ptr).back_h = 0;
+                    (*ptr).chrome_w = 0;
+                    (*ptr).chrome_h = 0;
+                }
                 let suggested = lparam.0 as *const RECT;
                 if !suggested.is_null() {
                     let r = &*suggested;
@@ -5258,6 +5548,17 @@ mod imp {
                         let _ = DeleteDC((*ptr).chrome_mem);
                         (*ptr).chrome_mem = HDC(std::ptr::null_mut());
                         (*ptr).chrome_bmp = HBITMAP(std::ptr::null_mut());
+                    }
+                    // Drop the cached console backdrop.
+                    if !(*ptr).ps_bg_cache_mem.is_invalid() {
+                        crate::gui_aa::release_surface((*ptr).ps_bg_cache_mem);
+                        if !(*ptr).ps_bg_cache_bmp.is_invalid() {
+                            let _ = DeleteObject((*ptr).ps_bg_cache_bmp);
+                        }
+                        let _ = DeleteDC((*ptr).ps_bg_cache_mem);
+                        (*ptr).ps_bg_cache_mem = HDC(std::ptr::null_mut());
+                        (*ptr).ps_bg_cache_bmp = HBITMAP(std::ptr::null_mut());
+                        (*ptr).ps_bg_cache_idx = usize::MAX;
                     }
                     // v1.0.4: free carousel bitmaps.
                     for hbmp in (*ptr).carousel_bitmaps.drain(..) {
@@ -5638,9 +5939,24 @@ mod imp {
             }
             WM_DESTROY => {
                 let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut SplashState;
-                if !ptr.is_null() && !(*ptr).logo_bitmap.is_invalid() {
-                    let _ = DeleteObject((*ptr).logo_bitmap);
-                    (*ptr).logo_bitmap = HBITMAP(std::ptr::null_mut());
+                if !ptr.is_null() {
+                    if !(*ptr).logo_bitmap.is_invalid() {
+                        let _ = DeleteObject((*ptr).logo_bitmap);
+                        (*ptr).logo_bitmap = HBITMAP(std::ptr::null_mut());
+                    }
+                    if !(*ptr).art_bitmap.is_invalid() {
+                        let _ = DeleteObject((*ptr).art_bitmap);
+                        (*ptr).art_bitmap = HBITMAP(std::ptr::null_mut());
+                    }
+                    if !(*ptr).back_mem.is_invalid() {
+                        crate::gui_aa::release_surface((*ptr).back_mem);
+                        if !(*ptr).back_bmp.is_invalid() {
+                            let _ = DeleteObject((*ptr).back_bmp);
+                        }
+                        let _ = DeleteDC((*ptr).back_mem);
+                        (*ptr).back_mem = HDC(std::ptr::null_mut());
+                        (*ptr).back_bmp = HBITMAP(std::ptr::null_mut());
+                    }
                 }
                 PostQuitMessage(0);
                 LRESULT(0)
