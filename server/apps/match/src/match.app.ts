@@ -1536,7 +1536,10 @@ async function resolveRoomInstance(
 	roomKey: string,
 	isPrivate: boolean,
 	ownerId: number,
-	requestedSubRoomId?: number
+	requestedSubRoomId?: number,
+	// Seats the incoming group needs (leader + party); a reused public instance
+	// must have room for ALL of them — see getJoinableInstance's minFreeSlots.
+	partySize = 1
 ): Promise<ResolvedInstance> {
 	const id = Number.parseInt(roomKey, 10)
 	const isSocialOrientation =
@@ -1590,7 +1593,14 @@ async function resolveRoomInstance(
 	// to join.
 	let instance = isPrivate
 		? null
-		: await getJoinableInstance(c.env.DB, f.roomId, gameVersion, f.subRoomId, currentInstanceId)
+		: await getJoinableInstance(
+				c.env.DB,
+				f.roomId,
+				gameVersion,
+				f.subRoomId,
+				currentInstanceId,
+				partySize
+			)
 	if (!instance) {
 		instance = await createRoomInstance(c.env.DB, {
 			ownerAccountId: ownerId,
@@ -1640,7 +1650,8 @@ async function matchmakeIntoRoom(c: Context<App>) {
 		c.req.param('roomId') ?? '',
 		joinMode === 2,
 		id,
-		subRoomId
+		subRoomId,
+		1 + additionalPlayerIds.filter((pid) => pid !== id).length
 	)
 	if (!instance) return matchmakeResult(c, errorCode, null)
 	await enterRoom(c, id, instance)
@@ -2501,7 +2512,8 @@ const app = new Hono<App>()
 				String(event.RoomId),
 				joinMode === 2,
 				id,
-				event.SubRoomId ?? undefined
+				event.SubRoomId ?? undefined,
+				1 + additionalPlayerIds.filter((pid) => pid !== id).length
 			)
 			if (!instance) return matchmakeResult(c, errorCode, null)
 			await enterRoom(c, id, instance)
@@ -2634,8 +2646,8 @@ const app = new Hono<App>()
 				'Answers 40',
 				'(RoomInviteExpired) when no invite stands (expiry deletes rows, so “never invited” and',
 				'“expired” are one answer), 2 (PlayerNotOnline) when the target isn’t in a room, 17',
-				'(AlreadyInTargetInstance) when the caller is already standing there, 3',
-				'(InsufficientSpace) when it filled up, and 55 (BannedFromRoom) when the caller is',
+				'(AlreadyInTargetInstance) when the caller is already standing there,',
+				'and 55 (BannedFromRoom) when the caller is',
 				'banned from that room.',
 				'',
 				'2025-client route: it answers the PascalCase `ErrorCode`/`RoomInstance` envelope, as',
@@ -2715,16 +2727,11 @@ const app = new Hono<App>()
 				return matchmakeResult(c, refusal, null)
 			}
 
-			// Fullness read fresh, like the invite path: joins off an invite cluster exactly
-			// when a nearly-full instance is still filling. Null means a synthetic instance
-			// with no row (a dorm), which has no head-count to check.
-			if ((await refreshInstanceFullness(c.env.DB, instance.roomInstanceId)) === true) {
-				logger.info('v2 player matchmake refused: instance is full', {
-					roomInstanceId: instance.roomInstanceId,
-					id,
-				})
-				return matchmakeResult(c, MatchmakingErrorCode.InsufficientSpace, null)
-			}
+			// No fullness refusal on an invite-gated redeem: the inviter is already
+			// inside expecting this player, seat selection at party matchmake time
+			// (minFreeSlots) is where capacity is honoured, and a refusal here leaves
+			// the party member's client retrying on the loading screen instead of
+			// joining (reported 2026-12-31). Public matchmake still enforces capacity.
 
 			// Same instance, same Photon room, stored as the caller's presence so their
 			// heartbeat replays it and their own friend fan-out fires.
@@ -2771,7 +2778,7 @@ const app = new Hono<App>()
 				'ungated form of this would be a way into any private instance. Answers 40',
 				'(RoomInviteExpired) for an invite that isn’t there any more, 2 (PlayerNotOnline) when',
 				'the inviter isn’t in a room, 17 (AlreadyInTargetInstance) when the caller is already',
-				'standing in it, 3 (InsufficientSpace) when it filled up, and 55 (BannedFromRoom) when',
+				'standing in it, and 55 (BannedFromRoom) when',
 				'the caller is banned from the room they’d be joining.',
 				'',
 				'2025-client route: it answers the PascalCase `ErrorCode`/`RoomInstance` envelope, as',
@@ -2868,17 +2875,11 @@ const app = new Hono<App>()
 				return matchmakeResult(c, refusal, null)
 			}
 
-			// Fullness read fresh rather than off the stored flag, which is only as current as
-			// the last person to move: an invite is usually redeemed seconds after it's sent,
-			// which is exactly when a nearly-full instance is still filling. Null means a
-			// synthetic instance with no row (a dorm), which has no head-count to check.
-			if ((await refreshInstanceFullness(c.env.DB, instance.roomInstanceId)) === true) {
-				logger.info('invite matchmake refused: instance is full', {
-					roomInstanceId: instance.roomInstanceId,
-					id,
-				})
-				return matchmakeResult(c, MatchmakingErrorCode.InsufficientSpace, null)
-			}
+			// No fullness refusal on an invite-gated redeem: the inviter is already
+			// inside expecting this player, seat selection at party matchmake time
+			// (minFreeSlots) is where capacity is honoured, and a refusal here leaves
+			// the party member's client retrying on the loading screen instead of
+			// joining (reported 2026-12-31). Public matchmake still enforces capacity.
 
 			// Same instance, same Photon room, stored as the caller's presence so their
 			// heartbeat replays it and their own friend fan-out fires.
@@ -3409,13 +3410,19 @@ const app = new Hono<App>()
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 
-			const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>)
-			const str = (v: unknown) => (typeof v === 'string' ? v : '')
-			const toPlayerId = Number.parseInt(str(body.playerId), 10)
+			// Form (older client) or JSON with real numbers (2026 client), either
+			// casing — the same dual encoding readMatchmakeBody accepts. A form-only
+			// read saw an EMPTY body on a JSON invite and 400'd it, so "invite
+			// everyone from party" sent nothing the members could redeem and their
+			// join never resolved (reported 2026-12-31).
+			const body = await readRequestFields(c)
+			const toPlayerId = fieldInt(body, 'playerId') ?? Number.NaN
 			// A missing or zero target is a bad request (mirrors the reference's guard).
 			if (Number.isNaN(toPlayerId) || toPlayerId === 0) return c.body(null, 400)
 
-			const roomInstanceIdStr = str(body.roomInstanceId)
+			const roomInstanceIdValue = fieldInt(body, 'roomInstanceId')
+			const roomInstanceIdStr =
+				roomInstanceIdValue === undefined ? '' : String(roomInstanceIdValue)
 			const roomInstanceId = Number.parseInt(roomInstanceIdStr, 10)
 
 			// Resolve the instance to stamp the invite's RoomId — the client reads it to know

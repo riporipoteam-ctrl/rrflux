@@ -3448,6 +3448,106 @@ describe('auth-gated endpoints', () => {
 		expect(bySender.ErrorCode).toBe(0)
 	})
 
+	test('a party matchmake skips a public instance without room for the whole party', async () => {
+		// Two-seat room, one seat taken: "not full" but only ONE free slot. A leader
+		// pulling one party member must not land there — they would take the last seat
+		// and the member would be left retrying on the loading screen (2026-12-31).
+		await seedRoomWithSubRooms(env.DB, {
+			RoomId: 78,
+			Name: 'PartyRoom',
+			IsDorm: false,
+			Accessibility: 1,
+			SubRooms: [{ SubRoomId: 78, UnitySceneId: RECCENTER_SCENE, MaxPlayers: 2 }],
+		} as Record<string, unknown>)
+		const nearFull = await createRoomInstance(env.DB, {
+			ownerAccountId: 9873,
+			roomId: 78,
+			subRoomId: 78,
+			photonRoomId: crypto.randomUUID(),
+			name: '^PartyRoom',
+			maxCapacity: 2,
+			gameVersion: GAME_VERSION,
+		})
+		await setPresence(env.DB, {
+			accountId: 9873,
+			roomInstance: nearFull,
+			statusVisibility: 0,
+			deviceClass: 0,
+			vrMovementMode: 1,
+			platform: 0,
+			appVersion: GAME_VERSION,
+		})
+		const join = async (sub: string, body: string) =>
+			(await (
+				await exports.default.fetch(`${ORIGIN}/matchmake/room/78`, {
+					method: 'POST',
+					headers: {
+						...(await bearer(sub)),
+						'Content-Type': 'application/x-www-form-urlencoded',
+					},
+					body,
+				})
+			).json()) as { errorCode: number; roomInstance: { roomInstanceId: number } }
+
+		const party = await join('9870', 'JoinMode=0&AdditionalPlayerIds=9871')
+		expect(party.errorCode).toBe(0)
+		expect(party.roomInstance.roomInstanceId).not.toBe(nearFull.roomInstanceId)
+
+		const solo = await join('9872', 'JoinMode=0')
+		expect(solo.errorCode).toBe(0)
+		expect(solo.roomInstance.roomInstanceId).toBe(nearFull.roomInstanceId)
+	})
+
+	test('POST /invite accepts a JSON body with numeric ids', async () => {
+		// The 2026 client posts JSON; a form-only read saw an empty body and 400'd,
+		// so "invite everyone from party" never reached the members (2026-12-31).
+		const res = await exports.default.fetch(`${ORIGIN}/invite`, {
+			method: 'POST',
+			headers: { ...(await bearer('9880')), 'Content-Type': 'application/json' },
+			body: JSON.stringify({ playerId: 9881, roomInstanceId: 999999 }),
+		})
+		expect(res.status).toBe(200)
+		expect(await res.json()).toMatchObject({ FromPlayerId: 9880, ToPlayerId: 9881 })
+	})
+
+	test('an invited party member joins even when the instance filled up', async () => {
+		// Capacity is honoured when the party's instance is chosen; an invite redeem
+		// must resolve, not refuse — a refusal strands the member on the loading screen.
+		const instance = await createRoomInstance(env.DB, {
+			ownerAccountId: 9890,
+			roomId: 2,
+			subRoomId: 2,
+			photonRoomId: crypto.randomUUID(),
+			name: '^RecCenter',
+			maxCapacity: 1,
+			gameVersion: GAME_VERSION,
+		})
+		await setPresence(env.DB, {
+			accountId: 9890,
+			roomInstance: instance,
+			statusVisibility: 0,
+			deviceClass: 0,
+			vrMovementMode: 1,
+			platform: 0,
+			appVersion: GAME_VERSION,
+		})
+		const invite = (await (
+			await exports.default.fetch(`${ORIGIN}/invite`, {
+				method: 'POST',
+				headers: { ...(await bearer('9890')), 'Content-Type': 'application/json' },
+				body: JSON.stringify({ playerId: 9891, roomInstanceId: instance.roomInstanceId }),
+			})
+		).json()) as { RoomInviteId: number }
+		const joined = (await (
+			await exports.default.fetch(`${ORIGIN}/matchmake/invite/${invite.RoomInviteId}`, {
+				method: 'POST',
+				headers: await bearer('9891'),
+			})
+		).json()) as { ErrorCode: number; RoomInstance: { RoomInstanceId: number } | null }
+		expect(joined.ErrorCode).toBe(0)
+		expect(joined.RoomInstance?.RoomInstanceId).toBe(instance.roomInstanceId)
+	})
+
 	test('POST /matchmake/invite/:id lands the invitee in the inviter’s instance', async () => {
 		// 8801 invites 8802. The invite row is what POST /invite answers with.
 		const instance = await createRoomInstance(env.DB, {

@@ -401,13 +401,22 @@ export async function deleteEmptyRoomInstances(
  * only instance of a room they're already in must skip it and fall through to a
  * fresh instance rather than hand back the same id. A no-op when they're not in this
  * room; instance ids are globally unique.
+ *
+ * `minFreeSlots` is how many seats the whole incoming group needs — 1 solo, the
+ * party size when the leader pulls `AdditionalPlayerIds` along. Merely "not full"
+ * is not joinable by a party: the leader takes a last seat, invites fan out, and
+ * members past capacity are refused on redeem while their client sits on the
+ * loading screen retrying an instance it can never enter (reported 2026-12-31).
+ * Occupancy is counted from live presence, not the `is_full` flag alone, which
+ * only says "at capacity", not "room for N more". Capacity 0 = unbounded.
  */
 export async function getJoinableInstance(
 	db: D1Database,
 	roomId: number,
 	gameVersion: string,
 	subRoomId?: number,
-	excludeInstanceId?: number
+	excludeInstanceId?: number,
+	minFreeSlots = 1
 ): Promise<RoomInstanceDto | null> {
 	const binds: Array<number | string> = [roomId, gameVersion]
 	const filters: string[] = []
@@ -419,12 +428,23 @@ export async function getJoinableInstance(
 		binds.push(excludeInstanceId)
 		filters.push(`AND id != ?${binds.length}`)
 	}
+	binds.push(Math.floor(Date.now() / 1000), Math.max(1, Math.trunc(minFreeSlots)))
+	const nowParam = binds.length - 1
+	const slotsParam = binds.length
 	const row = await db
 		.prepare(
 			`SELECT data FROM room_instance
 			 WHERE room_id = ?1 AND game_version = ?2
 			   AND is_private = 0 AND is_full = 0 AND join_disabled = 0
 			   AND is_in_progress = 0 ${filters.join(' ')}
+			   AND (
+			     COALESCE(max_capacity, 0) <= 0
+			     OR (
+			       SELECT COUNT(*) FROM presence
+			       WHERE presence.room_instance_id = room_instance.id
+			         AND presence.expires_at > ?${nowParam}
+			     ) + ?${slotsParam} <= max_capacity
+			   )
 			 ORDER BY id LIMIT 1`
 		)
 		.bind(...binds)
