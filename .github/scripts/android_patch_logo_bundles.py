@@ -20,6 +20,16 @@ Chunk files are read from /tmp/logo-bundles/ (budget205_exec.py
 fetches them from origin/main) or, when run from a checkout, from
 logo-bundles/ next to this script.
 
+2026-12-31 crop fix: the f124 bundle now patches FOUR textures like PC
+(apply_fluxrec_logo.py + apply_fluxrec_tiling.py): RecRoomLogo_Sprite,
+RecRoomLogo_Sprite_Shadow, rr_tiling_logo and the login background
+Graphic_RRLogoTilingBackground_16x9_Beige. The snow logo is fitted
+inside the sprite's m_RD.textureRect window (20,161)-(1004,863), NOT
+the texture alpha bbox: the stock mark's faint glow makes the alpha
+bbox full-height (1024) while the UI only samples the 984x702 window,
+which cropped the top/bottom of the logo on the phone. Regenerate with
+make_android_logo_bundles.py; never fit to the alpha bbox.
+
 Fails loudly if a stock bundle hash differs from the one the
 pre-patched bundle was derived from, so a future game update can
 never silently ship a stale bundle.
@@ -42,8 +52,8 @@ TARGETS = {
     ),
     "assets/aa/Android/f124b399caea956fb2ae85b8413c07d2.bundle": (
         "378b0dc8a051ea5938a6f950fa622bc1314c0b4e712d0294a4b416ac0ceea415",
-        "fc1b8b034ea52b7fe0ea803e05585330778381dc7f4b0c16761f931b6b305265",
-        32777501,
+        "1c3c55b151b15d18f19c9da63302b9bccb32b4ce20ecc4e0739131b5ea4e5851",
+        29152789,
     ),
 }
 
