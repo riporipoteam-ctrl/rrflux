@@ -1,24 +1,6 @@
-# RERUN3 set5 Roomie P page + Y chat. HOLD publish.
+# RERUN3 stop on Ripoyt order: testers leave now. HOLD publish.
 front
-drillmark:p1_rerun3_set5_start
-shot:r3s5_before
-tap:P
-wait:8
-shot:r3s5_roomie_p_page_8s
-wait:10
-shot:r3s5_roomie_p_page_18s
-tap:Y
-wait:8
-shot:r3s5_chat_y_8s
-type:Hi Roomie, can you hear me?
-wait:3
-shot:r3s5_chat_typed
-key:{ENTER}
-wait:10
-shot:r3s5_chat_reply_10s
-wait:20
-shot:r3s5_chat_reply_30s
-wait:30
-shot:r3s5_chat_reply_60s
-statecheck:p1_rerun3_set5_end
-drillmark:p1_rerun3_set5_done
+shot:final_state_p1
+statecheck:p1_final
+drillmark:duo_rerun3_stop_p1_20261231
+#stop
