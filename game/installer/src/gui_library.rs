@@ -41,6 +41,13 @@ pub enum Theme {
     Dark,
 }
 
+/// Which shell the launcher opens in (Settings -> Launch mode).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum LaunchMode {
+    Pc,
+    Console,
+}
+
 /// Config for the library window.
 pub struct LibraryConfig {
     /// First paint completed; dropping this sender also releases failed startup.
@@ -53,6 +60,9 @@ pub struct LibraryConfig {
     pub cmd_tx: Sender<crate::library::LibCmd>,
     /// v1.1.80: launcher account signed in at startup (username only).
     pub account_user: Option<String>,
+    pub launch_mode: LaunchMode,
+    pub sfx_on: bool,
+    pub music_on: bool,
 }
 
 /// Which view the library window is showing.
@@ -90,11 +100,54 @@ const SCREENSHOT_NAMES: &[&str] = &[
     "Paintball",
 ];
 
-// v1.0.5: the real Flux Rec logo (not the drawn approximation).
+// Owner-provided real images ONLY. The AI-generated blue-art album scenes
+// (scene-1..8) were removed 2026-12-30 on the owner's order. Every file
+// below is a real in-game capture he provided / that predates the AI art:
+// frame-01/02/05/06 trailer captures, his own sent screenshots
+// (boombox dorm, knight challenge, dorm robot), and the repo's original
+// slide3/4/5 game shots. No generated or lookalike art anywhere.
+// Console gallery index space: 0..6 screenshots above, 6..16 owner below.
+// Every console slot owns a distinct index — no image repeats.
 #[cfg(windows)]
-// A 32-bit PNG with real alpha. Keep the launcher mark usable over either light
-// or dark cards instead of drawing the previous opaque black square.
-const FLUXREC_LOGO_PNG: &[u8] = include_bytes!("../assets/fluxrec-logo-transparent-v2.png");
+const OWNER: &[&[u8]] = &[
+    include_bytes!("../assets/owner/buggy.jpg"),
+    include_bytes!("../assets/owner/stage.jpg"),
+    include_bytes!("../assets/owner/boombox-dorm.jpg"),
+    include_bytes!("../assets/owner/knight.jpg"),
+    include_bytes!("../assets/owner/welcome.jpg"),
+    include_bytes!("../assets/owner/recroom-sign.jpg"),
+    include_bytes!("../assets/owner/paintball-field.jpg"),
+    include_bytes!("../assets/owner/dorm-robot.jpg"),
+    include_bytes!("../assets/owner/quest-trophy.jpg"),
+    include_bytes!("../assets/owner/avatar.jpg"),
+];
+/// Native pixel size of each OWNER image (decode at native, never upscale).
+#[cfg(windows)]
+const OWNER_DIMS: [(i32, i32); 10] = [
+    (1280, 720), (1280, 720), (1920, 1077), (1818, 1054), (1280, 720),
+    (1280, 720), (800, 450), (1913, 1091), (800, 450), (800, 450),
+];
+/// Gallery index of OWNER[0].
+#[cfg(windows)]
+const OWNER_BASE: usize = 6;
+
+// The exact owner-supplied Flux Rec winter snow logo (1024x1024 master,
+// embedded byte-for-byte; never a redrawn/upscaled lookalike). Decoded
+// down to LOGO_SRC_PX with Lanczos so every on-screen size is a clean
+// downscale of the master, never an upscale of a small bitmap.
+#[cfg(windows)]
+const FLUXREC_LOGO_PNG: &[u8] = include_bytes!("../assets/fluxrec-snow-logo.png");
+#[cfg(windows)]
+const LOGO_SRC_PX: i32 = 256;
+#[cfg(windows)]
+const TEAM_SRC_PX: i32 = 128;
+/// Carousel screenshots are decoded at this size (source masters are
+/// 1920x1080) so the ~1180px-wide hero is a downscale, not the old
+/// 640x360 bitmap stretched ~2x that read as pixelated.
+#[cfg(windows)]
+const SHOT_W: i32 = 1600;
+#[cfg(windows)]
+const SHOT_H: i32 = 900;
 #[cfg(windows)]
 const RIPO_TEAM_LOGO_PNG: &[u8] = include_bytes!("../assets/ripo-team-logo.png");
 
@@ -148,8 +201,9 @@ pub fn run_splash_gui(theme: Theme, rx: Receiver<()>) {
 #[cfg(windows)]
 mod imp {
     use super::{
-        display_update_version, premultiply_channel, LibraryConfig, Theme, View, FLUXREC_LOGO_PNG,
-        SCREENSHOTS, SCREENSHOT_NAMES, RIPO_TEAM_LOGO_PNG,
+        display_update_version, premultiply_channel, LibraryConfig, Theme, View, OWNER,
+        OWNER, OWNER_BASE, OWNER_DIMS, FLUXREC_LOGO_PNG, LOGO_SRC_PX, SCREENSHOTS,
+        SCREENSHOT_NAMES, SHOT_H, SHOT_W, TEAM_SRC_PX, RIPO_TEAM_LOGO_PNG,
     };
     use crate::CLIENT_BUILD;
     use crate::library::{LibCmd, LibMsg};
@@ -267,19 +321,78 @@ mod imp {
     const WIN_W: i32 = 1500;
     const WIN_H: i32 = 920;
     // Flux Arena shell: floating navigation rail, airy content canvas.
-    const TITLE_H: i32 = 84;
-    const SIDE_W: i32 = 244;
-    const CORNER: i32 = 30;
+    // Premium redesign (2026-12-30, owner rejected the sidebar shell):
+    // no rail, no boxes-in-boxes. One quiet top bar, full-width canvas,
+    // artwork does the talking.
+    const TITLE_H: i32 = 76;
+    const SIDE_W: i32 = 0;
+    const CORNER: i32 = 28;
 
     fn content_left(_win_w: i32) -> i32 {
-        SIDE_W + 28
+        48
     }
 
     const SPLASH_W: i32 = 760;
     const SPLASH_H: i32 = 428;
 
     const TIMER_ID: usize = 1;
-    const TIMER_MS: u32 = 100;
+    const TIMER_MS: u32 = 33;
+
+    thread_local! {
+        /// Logical-to-physical scale from the display DPI (1.0 at 96 DPI).
+        /// All layout/paint code works in logical pixels; the window and
+        /// backbuffer are physical, bridged by a GDI world transform (and
+        /// the matching GDI+ transform in gui_aa). At 100% scaling this is
+        /// an exact no-op, so the proven layout cannot regress there; at
+        /// 125%/150% Windows scaling the whole UI grows crisply instead of
+        /// staying tiny (the manifest is PerMonitorV2, so Windows does not
+        /// bitmap-stretch us — without this the UI just shrank).
+        static UI_SCALE: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
+    }
+
+    fn ui_scale() -> f32 {
+        UI_SCALE.with(|s| s.get())
+    }
+
+    fn set_ui_scale(scale: f32) {
+        let scale = scale.clamp(1.0, 1.75);
+        UI_SCALE.with(|s| s.set(scale));
+        crate::gui_aa::set_scale(scale);
+    }
+
+    /// Current display scale from the screen DC (LOGPIXELSX / 96).
+    unsafe fn display_scale() -> f32 {
+        let dc = GetDC(None);
+        if dc.is_invalid() {
+            return 1.0;
+        }
+        let dpi = GetDeviceCaps(dc, LOGPIXELSX);
+        ReleaseDC(None, dc);
+        if dpi <= 0 {
+            1.0
+        } else {
+            (dpi as f32 / 96.0).clamp(1.0, 1.75)
+        }
+    }
+
+    /// Apply (or clear) the logical->physical transform on a paint DC.
+    unsafe fn set_paint_transform(hdc: HDC, on: bool) {
+        let scale = if on { ui_scale() } else { 1.0 };
+        let _ = SetGraphicsMode(hdc, GM_ADVANCED);
+        let xform = XFORM {
+            eM11: scale,
+            eM12: 0.0,
+            eM21: 0.0,
+            eM22: scale,
+            eDx: 0.0,
+            eDy: 0.0,
+        };
+        let _ = SetWorldTransform(hdc, &xform);
+    }
+
+    fn phys(logical: i32) -> i32 {
+        (logical as f32 * ui_scale()).round() as i32
+    }
 
     // ---- Palettes (COLORREF = 0x00BBGGRR) ----
     struct Palette {
@@ -311,53 +424,53 @@ mod imp {
     // accent. Light = crisp sky canvas with a deep navy rail; Dark = midnight
     // blue-black with glass navy cards and blue glow. COLORREF is 0x00BBGGRR.
     const LIGHT: Palette = Palette {
-        bg: COLORREF(0x00FAF5F1),        // #F1F5FA
-        bg_title: COLORREF(0x00FAF5F1),
-        bg_side: COLORREF(0x002D1B0F),   // #0F1B2D navy rail
+        bg: COLORREF(0x00FCF8F4),        // #F4F8FC frost
+        bg_title: COLORREF(0x00FCF8F4),
+        bg_side: COLORREF(0x00FCF8F4),
         bg_card: COLORREF(0x00FFFFFF),
-        bg_alt: COLORREF(0x00F8F0E9),    // #E9F0F8
-        bg_hover: COLORREF(0x00F5E8DC),  // #DCE8F5
-        text: COLORREF(0x002B1A0E),      // #0E1A2B
-        text_dim: COLORREF(0x00856F5D),  // #5D6F85
-        nav_text: COLORREF(0x00FFF9F5),
-        nav_text_dim: COLORREF(0x00C8B09D), // #9DB0C8
-        nav_card: COLORREF(0x0058351B),  // #1B3558 active rail item
+        bg_alt: COLORREF(0x00F6EFE7),    // #E7EFF6
+        bg_hover: COLORREF(0x00F2E6DA),  // #DAE6F2
+        text: COLORREF(0x0028160A),      // #0A1628 ink
+        text_dim: COLORREF(0x00907A64),  // #647A90
+        nav_text: COLORREF(0x0028160A),
+        nav_text_dim: COLORREF(0x00907A64),
+        nav_card: COLORREF(0x00FFFFFF),
         accent: COLORREF(0x00F09B1D),    // #1D9BF0 Flux blue
-        accent_dark: COLORREF(0x00D67B0B), // #0B7BD6
+        accent_dark: COLORREF(0x00C46A08), // #086AC4
         accent_soft: COLORREF(0x00FCEBD6), // #D6EBFC
-        game_accent: COLORREF(0x00C9810A), // #0A81C9
-        game_accent_soft: COLORREF(0x00FBEEDB),
-        success: COLORREF(0x00539B16),   // #169B53
-        shadow: COLORREF(0x00F0E3D8),
-        track: COLORREF(0x00F3E7DC),
-        border: COLORREF(0x00EEDFD2),    // #D2DFEE
-        banner_top: COLORREF(0x00F09B1D), // #1D9BF0
-        banner_bot: COLORREF(0x00A55F0B), // #0B5FA5
+        game_accent: COLORREF(0x00C46A08),
+        game_accent_soft: COLORREF(0x00FCEBD6),
+        success: COLORREF(0x00539B16),
+        shadow: COLORREF(0x00E8D8C8),
+        track: COLORREF(0x00F2E6DA),
+        border: COLORREF(0x00EBDFD3),    // #D3DFEB hairline
+        banner_top: COLORREF(0x00F09B1D),
+        banner_bot: COLORREF(0x00A55F0B),
     };
 
     const DARK: Palette = Palette {
-        bg: COLORREF(0x00140B05),        // #050B14
-        bg_title: COLORREF(0x00140B05),
-        bg_side: COLORREF(0x00100904),   // #040910
-        bg_card: COLORREF(0x00321C0D),   // #0D1C32 glass navy
-        bg_alt: COLORREF(0x003E2410),    // #10243E
-        bg_hover: COLORREF(0x004E2F16),  // #162F4E
-        text: COLORREF(0x00F9F5F2),      // #F2F5F9
-        text_dim: COLORREF(0x00B8A38F),  // #8FA3B8
-        nav_text: COLORREF(0x00F9F5F2),
-        nav_text_dim: COLORREF(0x00A8917C), // #7C91A8
-        nav_card: COLORREF(0x00472A0E),  // #0E2A47 active rail item
-        accent: COLORREF(0x00F09B1D),    // #1D9BF0 Flux blue
-        accent_dark: COLORREF(0x00D67F0F), // #0F7FD6
-        accent_soft: COLORREF(0x00452B0C), // #0C2B45
-        game_accent: COLORREF(0x00F9C063), // #63C0F9
+        bg: COLORREF(0x00180D07),        // #070D18 glacier night
+        bg_title: COLORREF(0x00180D07),
+        bg_side: COLORREF(0x00180D07),
+        bg_card: COLORREF(0x0026180E),   // #0E1826
+        bg_alt: COLORREF(0x00322014),    // #142032
+        bg_hover: COLORREF(0x00402A1A),  // #1A2A40
+        text: COLORREF(0x00FCF8F4),
+        text_dim: COLORREF(0x00B09A84),  // #849AB0
+        nav_text: COLORREF(0x00FCF8F4),
+        nav_text_dim: COLORREF(0x00B09A84),
+        nav_card: COLORREF(0x00322014),
+        accent: COLORREF(0x00F09B1D),
+        accent_dark: COLORREF(0x00D67F0F),
+        accent_soft: COLORREF(0x00452B0C),
+        game_accent: COLORREF(0x00F9C063),
         game_accent_soft: COLORREF(0x00452B0C),
-        success: COLORREF(0x0099D334),   // #34D399
+        success: COLORREF(0x0099D334),
         shadow: COLORREF(0x000C0602),
-        track: COLORREF(0x003F2813),
-        border: COLORREF(0x005C3A1F),    // #1F3A5C
-        banner_top: COLORREF(0x00F09B1D), // #1D9BF0
-        banner_bot: COLORREF(0x00C46A08), // #086AC4
+        track: COLORREF(0x00322014),
+        border: COLORREF(0x003A2A1C),    // #1C2A3A
+        banner_top: COLORREF(0x00F09B1D),
+        banner_bot: COLORREF(0x00C46A08),
     };
 
     fn pal(theme: Theme) -> &'static Palette {
@@ -405,6 +518,23 @@ mod imp {
         DevPlay, // v1.1.80: owner-only Flux Rec Dev entry
         BackToWelcome,
         VerifyFiles,
+        PsToggle,
+        PsMusic,
+        PsTile(usize),
+        PsPlay,
+        PsCard(usize),
+        PsHub,
+        PsMedia,
+        PsGear,
+        PsAvatar,
+        PsDots,
+        LaunchPc,
+        LaunchConsole,
+        SfxToggle,
+        MusicToggle,
+        PlayingNow,
+        CloseGameYes,
+        CloseGameNo,
     }
 
     struct State {
@@ -473,6 +603,35 @@ mod imp {
         chrome_w: i32,
         chrome_h: i32,
         chrome_theme: u8,
+        // Console (PS-style) mode
+        ps_mode: bool,
+        ps_focus: usize,
+        ps_bg: usize,
+        ps_bg_prev: usize,
+        ps_fade: f32,
+        ps_age: u32,
+        ps_music_on: bool,
+        ps_dwell: u32,
+        ps_tile_anim: [f32; 8],
+        ps_row_x: f32,
+        ps_hub: bool,
+        ps_hub_t: f32,
+        ps_card: usize,
+        ps_title_t: f32,
+        // Album art bitmaps (console mode only; decoded lazily after the
+        // first console entry so the normal launcher never pays for them).
+        owner_bitmaps: Vec<HBITMAP>,
+        owner_next: usize,
+        ps_seen: bool,
+        // Local tracked playtime (see crate::playtime).
+        play_stats: crate::playtime::PlayStats,
+        launch_mode: LaunchMode,
+        sfx_on: bool,
+        last_hover_sfx_ms: u64,
+        // Game session: launcher stays open while Flux Rec runs.
+        playing: bool,
+        playing_since_epoch: u64,
+        close_game_popup: bool,
     }
 
     impl State {
@@ -533,6 +692,13 @@ mod imp {
         account_flux_settings: RECT,
         account_back: RECT,
         verify_files: RECT,
+        ps_toggle: RECT,
+        ps_music: RECT,
+        ps_play: RECT,
+        launch_pc: RECT,
+        launch_console: RECT,
+        sfx_toggle: RECT,
+        music_toggle: RECT,
     }
 
     pub(super) fn run_library(config: LibraryConfig, rx: Receiver<LibMsg>) -> Silent {
@@ -540,8 +706,13 @@ mod imp {
             let hinst = GetModuleHandleW(None).map_err(|_| ())?;
             let sw = GetSystemMetrics(SM_CXSCREEN);
             let sh = GetSystemMetrics(SM_CYSCREEN);
-            let window_w = WIN_W.min((sw - 48).max(1024));
-            let window_h = WIN_H.min((sh - 80).max(660));
+            set_ui_scale(display_scale());
+            // Logical layout size (what all paint/hit-test code uses);
+            // the actual window is created at physical size below.
+            let window_w = WIN_W.min((((sw - 48) as f32 / ui_scale()) as i32).max(1024));
+            let window_h = WIN_H.min((((sh - 80) as f32 / ui_scale()) as i32).max(660));
+            let physical_w = phys(window_w);
+            let physical_h = phys(window_h);
 
             let cls = w!("RipoTeamLauncherLib");
             let wc = WNDCLASSW {
@@ -610,19 +781,43 @@ mod imp {
                 chrome_w: 0,
                 chrome_h: 0,
                 chrome_theme: 255,
+                ps_mode: config.launch_mode == LaunchMode::Console && !config.show_onboarding,
+                ps_focus: 1,
+                ps_bg: OWNER_BASE,
+                ps_bg_prev: OWNER_BASE,
+                ps_fade: 1.0,
+                ps_age: 0,
+                ps_music_on: config.music_on,
+                ps_dwell: 0,
+                ps_tile_anim: [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                ps_row_x: 0.0,
+                ps_hub: false,
+                ps_hub_t: 0.0,
+                ps_card: 0,
+                ps_title_t: 1.0,
+                owner_bitmaps: Vec::new(),
+                owner_next: 0,
+                ps_seen: config.launch_mode == LaunchMode::Console && !config.show_onboarding,
+                play_stats: crate::playtime::load(),
+                launch_mode: config.launch_mode,
+                sfx_on: config.sfx_on,
+                last_hover_sfx_ms: 0,
+                playing: false,
+                playing_since_epoch: 0,
+                close_game_popup: false,
             });
 
             // v1.1.71: carousel screenshots are decoded one per timer tick
             // after the window is on screen (see WM_TIMER); startup no longer
             // blocks on JPEG decoding before the first paint.
             // v1.0.5: decode the real Flux Rec logo (128x128).
-            state.logo_bitmap = png_to_bitmap(FLUXREC_LOGO_PNG, 128, 128);
-            state.team_logo_bitmap = png_to_bitmap(RIPO_TEAM_LOGO_PNG, 128, 128);
+            state.logo_bitmap = png_to_bitmap(FLUXREC_LOGO_PNG, LOGO_SRC_PX, LOGO_SRC_PX);
+            state.team_logo_bitmap = png_to_bitmap(RIPO_TEAM_LOGO_PNG, TEAM_SRC_PX, TEAM_SRC_PX);
             let state_ptr = Box::into_raw(state);
 
-            // Center on screen.
-            let x = (sw - window_w) / 2;
-            let y = (sh - window_h) / 2;
+            // Center on screen (physical pixels).
+            let x = (sw - physical_w) / 2;
+            let y = (sh - physical_h) / 2;
 
             let hwnd = CreateWindowExW(
                 WS_EX_APPWINDOW,
@@ -631,8 +826,8 @@ mod imp {
                 WS_POPUP | WS_VISIBLE,
                 x,
                 y,
-                window_w,
-                window_h,
+                physical_w,
+                physical_h,
                 None,
                 None,
                 hinst,
@@ -648,10 +843,13 @@ mod imp {
                 for bitmap in failed_state.carousel_bitmaps {
                     let _ = DeleteObject(bitmap);
                 }
+                for bitmap in failed_state.owner_bitmaps {
+                    let _ = DeleteObject(bitmap);
+                }
             })?;
 
             // Rounded corners.
-            let rgn = CreateRoundRectRgn(0, 0, window_w + 1, window_h + 1, CORNER, CORNER);
+            let rgn = CreateRoundRectRgn(0, 0, physical_w + 1, physical_h + 1, phys(CORNER), phys(CORNER));
             if !rgn.is_invalid() {
                 SetWindowRgn(hwnd, rgn, true);
             }
@@ -659,6 +857,7 @@ mod imp {
             SetTimer(hwnd, TIMER_ID, TIMER_MS, None);
 
             let _ = UpdateWindow(hwnd);
+            if (*state_ptr).ps_mode && (*state_ptr).ps_music_on { ps_music_start(); }
             let _ = config.ready.send(());
 
             // Pump LibMsg on the timer; run the message loop.
@@ -753,7 +952,7 @@ mod imp {
                                     stage,
                                     detail,
                                 } => {
-                                    if !st.verifying_files {
+                                    if !st.verifying_files && !st.ps_mode {
                                         st.set_view(View::Working);
                                     }
                                     st.percent = percent;
@@ -761,6 +960,26 @@ mod imp {
                                         st.stage = stage;
                                     }
                                     st.detail = detail;
+                                }
+                                LibMsg::GameStarted => {
+                                    st.playing = true;
+                                    st.playing_since_epoch = crate::playtime::now_epoch();
+                                    st.close_game_popup = false;
+                                    st.play_stats = crate::playtime::load();
+                                    // Launcher stays open in whichever mode
+                                    // launched the game.
+                                    if !st.ps_mode { st.set_view(View::Store); }
+                                    if st.ps_mode && st.ps_music_on { ps_music_start(); }
+                                }
+                                LibMsg::GameExited => {
+                                    st.playing = false;
+                                    st.close_game_popup = false;
+                                    st.play_stats = crate::playtime::load();
+                                }
+                                LibMsg::LaunchFailed(message) => {
+                                    st.playing = false;
+                                    st.stage = message;
+                                    if !st.ps_mode { st.set_view(View::Store); }
                                 }
                                 LibMsg::CloseGui => {
                                     KillTimer(hwnd, TIMER_ID);
@@ -818,25 +1037,26 @@ mod imp {
             let st = Box::new(SplashState {
                 theme,
                 t: 0,
-                logo_bitmap: png_to_bitmap(FLUXREC_LOGO_PNG, 128, 128),
+                logo_bitmap: png_to_bitmap(FLUXREC_LOGO_PNG, LOGO_SRC_PX, LOGO_SRC_PX),
                 art_bitmap: SCREENSHOTS
                     .first()
-                    .map(|jpeg| jpeg_to_bitmap(jpeg, SPLASH_W, SPLASH_H))
+                    .map(|jpeg| jpeg_to_bitmap(jpeg, SPLASH_W * 2, SPLASH_H * 2))
                     .unwrap_or(HBITMAP(std::ptr::null_mut())),
             });
             let ptr = Box::into_raw(st);
 
             let sw = GetSystemMetrics(SM_CXSCREEN);
             let sh = GetSystemMetrics(SM_CYSCREEN);
+            set_ui_scale(display_scale());
             let hwnd = CreateWindowExW(
                 WS_EX_APPWINDOW | WS_EX_TOPMOST,
                 cls,
                 w!("Launching Flux Rec"),
                 WS_POPUP | WS_VISIBLE,
-                (sw - SPLASH_W) / 2,
-                (sh - SPLASH_H) / 2,
-                SPLASH_W,
-                SPLASH_H,
+                (sw - phys(SPLASH_W)) / 2,
+                (sh - phys(SPLASH_H)) / 2,
+                phys(SPLASH_W),
+                phys(SPLASH_H),
                 None,
                 None,
                 hinst,
@@ -849,7 +1069,7 @@ mod imp {
                 }
             })?;
 
-            let rgn = CreateRoundRectRgn(0, 0, SPLASH_W + 1, SPLASH_H + 1, 24, 24);
+            let rgn = CreateRoundRectRgn(0, 0, phys(SPLASH_W) + 1, phys(SPLASH_H) + 1, phys(24), phys(24));
             if !rgn.is_invalid() {
                 SetWindowRgn(hwnd, rgn, true);
             }
@@ -987,7 +1207,7 @@ mod imp {
             right: x + w,
             bottom: y + h,
         };
-        let fmt = DT_WORDBREAK | DT_NOPREFIX | if center { DT_CENTER } else { DT_LEFT };
+        let fmt = if h >= 34 { DT_WORDBREAK } else { DT_SINGLELINE | DT_END_ELLIPSIS } | DT_NOPREFIX | if center { DT_CENTER } else { DT_LEFT };
         DrawTextW(hdc, &mut wide, &mut r, fmt);
         SelectObject(hdc, old);
         Ok(())
@@ -1027,8 +1247,12 @@ mod imp {
         Ok(())
     }
 
-    /// Vertical gradient fill.
+    /// Vertical gradient fill. Smooth GDI+ gradient; the old 4px GDI
+    /// strips banded visibly on the hero/rail washes.
     unsafe fn fill_gradient(hdc: HDC, r: &RECT, top: COLORREF, bot: COLORREF) -> Silent {
+        if crate::gui_aa::gradient_v(hdc, r, top, 255, bot, 255) {
+            return Ok(());
+        }
         let h = (r.bottom - r.top).max(1);
         // Extract RGB (COLORREF is 0x00BBGGRR).
         let tr = (top.0 & 0xFF) as i32;
@@ -1037,7 +1261,7 @@ mod imp {
         let br = (bot.0 & 0xFF) as i32;
         let bg = ((bot.0 >> 8) & 0xFF) as i32;
         let bb = ((bot.0 >> 16) & 0xFF) as i32;
-        // Draw in strips of 4px for speed.
+        // Fallback: 1px strips (no visible banding).
         let mut y = r.top;
         while y < r.bottom {
             let t = (y - r.top) as f32 / h as f32;
@@ -1050,12 +1274,12 @@ mod imp {
                     left: r.left,
                     top: y,
                     right: r.right,
-                    bottom: (y + 4).min(r.bottom),
+                    bottom: (y + 1).min(r.bottom),
                 };
                 FillRect(hdc, &strip, brush);
                 DeleteObject(brush);
             }
-            y += 4;
+            y += 1;
         }
         Ok(())
     }
@@ -1097,7 +1321,7 @@ mod imp {
         Ok(())
     }
 
-    unsafe fn draw_logo_bitmap(hdc: HDC, bitmap: HBITMAP, x: i32, y: i32, size: i32) -> Silent {
+    unsafe fn draw_logo_bitmap(hdc: HDC, bitmap: HBITMAP, src_px: i32, x: i32, y: i32, size: i32) -> Silent {
         if bitmap.is_invalid() || size <= 0 {
             return Err(());
         }
@@ -1112,7 +1336,7 @@ mod imp {
             SourceConstantAlpha: 255,
             AlphaFormat: AC_SRC_ALPHA as u8,
         };
-        let _ = AlphaBlend(hdc, x, y, size, size, mem_dc, 0, 0, 128, 128, blend);
+        let _ = AlphaBlend(hdc, x, y, size, size, mem_dc, 0, 0, src_px, src_px, blend);
         SelectObject(mem_dc, old);
         crate::gui_aa::release_surface(mem_dc);
         let _ = DeleteDC(mem_dc);
@@ -1149,7 +1373,7 @@ mod imp {
             img,
             target_w as u32,
             target_h as u32,
-            image::imageops::FilterType::Triangle,
+            image::imageops::FilterType::Lanczos3,
         );
         let (w, h) = (scaled.width() as i32, scaled.height() as i32);
 
@@ -1208,71 +1432,62 @@ mod imp {
         round_rect_path(hdc, &r, size / 5, accent)?;
         // Keep the face readable at the sidebar size as well as on the larger
         // game card. The old geometric "R" did not match the desktop shortcut.
+        // All face shapes go through the AA helpers: plain GDI
+        // RoundRect/Ellipse/LineTo here were a visible source of jagged
+        // curves in the normal launcher chrome.
         let white = COLORREF(0x00FFFFFF);
-        let pen = CreatePen(PS_SOLID, (size / 18).max(1), white);
-        if pen.is_invalid() {
-            return Err(());
-        }
-        let old = SelectObject(hdc, pen);
-        let old_brush = SelectObject(hdc, GetStockObject(NULL_BRUSH));
         let s = size as f32;
-        let px = |fx: f32| x + (s * fx) as i32;
-        let py = |fy: f32| y + (s * fy) as i32;
-        let face = RECT {
-            left: px(0.22),
-            top: py(0.19),
-            right: px(0.78),
-            bottom: py(0.81),
-        };
-        let _ = RoundRect(
+        let px = |fx: f32| x as f32 + s * fx;
+        let py = |fy: f32| y as f32 + s * fy;
+        let stroke = (s / 18.0).max(1.0);
+        let _ = crate::gui_aa::round_outline_f(
             hdc,
-            face.left,
-            face.top,
-            face.right,
-            face.bottom,
-            (size / 5).max(3),
-            (size / 5).max(3),
+            px(0.22),
+            py(0.19),
+            s * 0.56,
+            s * 0.62,
+            (s / 5.0).max(3.0),
+            stroke,
+            white,
+            255,
         );
-
-        let white_brush = CreateSolidBrush(white);
-        if !white_brush.is_invalid() {
-            let previous_brush = SelectObject(hdc, white_brush);
-            let eye = (size / 11).max(2);
-            let _ = Ellipse(hdc, px(0.36), py(0.36), px(0.36) + eye, py(0.36) + eye);
-            let _ = Ellipse(hdc, px(0.59), py(0.36), px(0.59) + eye, py(0.36) + eye);
-            let _ = SelectObject(hdc, previous_brush);
-            let _ = DeleteObject(white_brush);
+        let eye = (s / 11.0).max(2.0);
+        let _ = crate::gui_aa::ellipse_fill_f(hdc, px(0.36), py(0.36), eye, eye, white, 255);
+        let _ = crate::gui_aa::ellipse_fill_f(hdc, px(0.59), py(0.36), eye, eye, white, 255);
+        // A short, rounded U-shaped smile made from AA line segments.
+        let smile = [(0.36, 0.55), (0.41, 0.63), (0.49, 0.67), (0.57, 0.63), (0.63, 0.55)];
+        for pair in smile.windows(2) {
+            let _ = crate::gui_aa::line_f(
+                hdc,
+                px(pair[0].0),
+                py(pair[0].1),
+                px(pair[1].0),
+                py(pair[1].1),
+                stroke,
+                white,
+                255,
+            );
         }
-
-        // A short, rounded U-shaped smile made from simple line segments.
-        MoveToEx(hdc, px(0.36), py(0.55), None);
-        LineTo(hdc, px(0.41), py(0.63));
-        LineTo(hdc, px(0.49), py(0.67));
-        LineTo(hdc, px(0.57), py(0.63));
-        LineTo(hdc, px(0.63), py(0.55));
-        SelectObject(hdc, old_brush);
-        SelectObject(hdc, old);
-        DeleteObject(pen);
         Ok(())
     }
-
     // ------------------------------------------------------------------
     // Layout: compute button rects.
     // ------------------------------------------------------------------
     fn compute_rects(win_w: i32, win_h: i32) -> Rects {
-        let content_x = content_left(win_w) + 2;
-        let content_right = win_w - 42;
+        let content_x = content_left(win_w);
+        let content_right = win_w - 48;
         let content_w = (content_right - content_x).max(420);
-        let nav_left = 14;
-        let nav_right = SIDE_W - 14;
-        let nav_item_h = 50;
-        let nav_gap = 8;
-        let nav_top = TITLE_H + 92;
+        // Top-bar navigation: five quiet text items, centred.
+        let nav_item_w = 118;
+        let nav_total = nav_item_w * 5;
+        let nav_left = ((win_w - nav_total) / 2).max(300);
+        let nav_item_h = 40;
+        let nav_top = 18;
         // v1.0.99: the Store hero and Library card are full-width artwork with
         // the primary action anchored bottom-left on the art.
         let hero_top = TITLE_H + 4;
-        let hero_bottom = hero_top + ((win_h - TITLE_H) * 58 / 100).clamp(330, 500);
-        let hero_play_w = 236;
+        let hero_bottom = hero_top + ((win_h - TITLE_H) * 64 / 100).clamp(350, 560);
+        let hero_play_w = 220;
         let hero_btn_h = 56;
         let hero_btn_top = hero_bottom - 32 - hero_btn_h;
         let library_top = TITLE_H + 4;
@@ -1350,12 +1565,12 @@ mod imp {
         let account_card_w = ((account_right - account_left - 24) / 2).max(240);
         let account_button_w = ((account_card_w - 48) / 2).clamp(112, 250);
         let nav_row = |row: i32| {
-            let top = nav_top + row * (nav_item_h + nav_gap);
+            let left = nav_left + row * nav_item_w;
             RECT {
-                left: nav_left,
-                top,
-                right: nav_right,
-                bottom: top + nav_item_h,
+                left,
+                top: nav_top,
+                right: left + nav_item_w - 6,
+                bottom: nav_top + nav_item_h,
             }
         };
         Rects {
@@ -1404,7 +1619,7 @@ mod imp {
             details: RECT {
                 left: content_x + 36 + hero_play_w + 12,
                 top: hero_btn_top,
-                right: content_x + 36 + hero_play_w + 12 + 176,
+                right: content_x + 36 + hero_play_w + 14 + 150,
                 bottom: hero_btn_top + hero_btn_h,
             },
             // Settings view
@@ -1523,6 +1738,13 @@ mod imp {
             account_signup: RECT { left: account_left + 32 + account_button_w + 16, top: account_top + 176, right: account_left + 32 + account_button_w * 2 + 16, bottom: account_top + 228 },
             account_flux_settings: RECT { left: account_right - account_button_w - 32, top: win_h - 108, right: account_right - 32, bottom: win_h - 56 },
             account_back: RECT { left: account_left + 2, top: TITLE_H + 16, right: account_left + 140, bottom: TITLE_H + 50 },
+            ps_toggle: RECT { left: win_w - 260, top: 20, right: win_w - 108, bottom: 60 },
+            ps_music: RECT { left: win_w - 310, top: 20, right: win_w - 270, bottom: 60 },
+            ps_play: RECT { left: 64, top: win_h - 196, right: 336, bottom: win_h - 132 },
+            launch_pc: RECT { left: settings_left, top: settings_tools_y + 112, right: settings_left + settings_action_w, bottom: settings_tools_y + 160 },
+            launch_console: RECT { left: settings_left + settings_action_w + settings_gap, top: settings_tools_y + 112, right: settings_right, bottom: settings_tools_y + 160 },
+            sfx_toggle: RECT { left: settings_left, top: settings_tools_y + 168, right: settings_left + settings_action_w, bottom: settings_tools_y + 216 },
+            music_toggle: RECT { left: settings_left + settings_action_w + settings_gap, top: settings_tools_y + 168, right: settings_right, bottom: settings_tools_y + 216 },
         }
     }
 
@@ -1558,12 +1780,40 @@ mod imp {
             .collect()
     }
 
-    fn hit_test(rects: &Rects, view: View, x: i32, y: i32, carousel_count: usize) -> Hot {
+    fn hit_test(rects: &Rects, view: View, x: i32, y: i32, carousel_count: usize) -> Hot { hit_test_ps(rects, view, x, y, carousel_count, false, 0, 1500, 920, false, &[0.0; 8], 0.0) }
+    fn hit_test_ps(rects: &Rects, view: View, x: i32, y: i32, carousel_count: usize, ps_mode: bool, ps_focus: usize, win_w: i32, win_h: i32, ps_hub: bool, ps_anim: &[f32; 8], ps_row_x: f32) -> Hot {
         if pt_in(&rects.close, x, y) {
             return Hot::Close;
         }
         if pt_in(&rects.minimize, x, y) {
             return Hot::Minimize;
+        }
+        if pt_in(&rects.ps_toggle, x, y) {
+            return Hot::PsToggle;
+        }
+        if ps_mode {
+            if pt_in(&rects.ps_music, x, y) { return Hot::PsMusic; }
+            if ps_hub {
+                for i in 0..4 {
+                    if pt_in(&ps_card_rect(i, win_w, win_h, 1.0), x, y) { return Hot::PsCard(i); }
+                }
+                if y < 250 { return Hot::PsHub; }
+                return Hot::None;
+            }
+            if pt_in(&rects.ps_play, x, y) { return Hot::PsPlay; }
+            let dots = RECT { left: rects.ps_play.right + 16, top: rects.ps_play.top, right: rects.ps_play.right + 80, bottom: rects.ps_play.bottom };
+            if pt_in(&dots, x, y) { return Hot::PsDots; }
+            let media = RECT { left: 150, top: 24, right: 226, bottom: 56 };
+            if pt_in(&media, x, y) { return Hot::PsMedia; }
+            let gear = RECT { left: win_w - 404, top: 20, right: win_w - 364, bottom: 60 };
+            if pt_in(&gear, x, y) { return Hot::PsGear; }
+            let avatar = RECT { left: win_w - 354, top: 20, right: win_w - 314, bottom: 60 };
+            if pt_in(&avatar, x, y) { return Hot::PsAvatar; }
+            for i in 0..PS_TILES.len() {
+                if pt_in(&ps_tile_rect_anim(i, ps_focus, ps_anim, ps_row_x), x, y) { return Hot::PsTile(i); }
+            }
+            if y > win_h - 122 { return Hot::PsHub; }
+            return Hot::None;
         }
         let onboarding_screen = matches!(view, View::Welcome | View::Onboarding);
         if !onboarding_screen && pt_in(&rects.nav_store, x, y) {
@@ -1671,6 +1921,10 @@ mod imp {
                 if pt_in(&rects.theme_dark, x, y) {
                     return Hot::ThemeDark;
                 }
+                if pt_in(&rects.launch_pc, x, y) { return Hot::LaunchPc; }
+                if pt_in(&rects.launch_console, x, y) { return Hot::LaunchConsole; }
+                if pt_in(&rects.sfx_toggle, x, y) { return Hot::SfxToggle; }
+                if pt_in(&rects.music_toggle, x, y) { return Hot::MusicToggle; }
                 if pt_in(&rects.check_updates, x, y) {
                     return Hot::CheckForUpdates;
                 }
@@ -1713,32 +1967,12 @@ mod imp {
     unsafe fn render_chrome(hdc: HDC, paint_w: i32, paint_h: i32, logo: HBITMAP, p: &Palette) -> Silent {
         let full = RECT { left: 0, top: 0, right: paint_w, bottom: paint_h };
         fill_rect(hdc, &full, p.bg)?;
-        let wash = RECT { left: SIDE_W, top: 0, right: paint_w, bottom: 320 };
-        let _ = crate::gui_aa::gradient_v(hdc, &wash, p.accent_soft, 70, p.bg, 0);
-        let glow_r = 280;
-        let _ = crate::gui_aa::ellipse_fill(
-            hdc,
-            paint_w - glow_r,
-            -glow_r,
-            paint_w + glow_r / 2,
-            glow_r / 2 + 120,
-            p.accent,
-            16,
-        );
-
-        // Floating navigation rail with rounded corners and a soft shadow.
-        let rail = RECT { left: 12, top: 12, right: SIDE_W - 12, bottom: paint_h - 12 };
-        let rail_shadow = RECT { left: rail.left + 2, top: rail.top + 5, right: rail.right + 4, bottom: rail.bottom + 6 };
-        let _ = crate::gui_aa::round_fill(hdc, &rail_shadow, 26, p.shadow, 90);
-        round_rect_path(hdc, &rail, 26, p.bg_side)?;
-        let _ = crate::gui_aa::round_outline(hdc, &rail, 26, p.accent, 44);
-        if draw_logo_bitmap(hdc, logo, 28, 24, 46).is_err() {
-            draw_text(hdc, "RT", 28, 34, 46, 26, p.accent, 17, true, true)?;
+        // Brand, top-left: exact snow logo + wordmark, nothing else.
+        if draw_logo_bitmap(hdc, logo, TEAM_SRC_PX, 48, 20, 36).is_err() {
+            draw_text(hdc, "FR", 48, 28, 36, 22, p.accent, 15, true, true)?;
         }
-        draw_text(hdc, "Ripo Team", 84, 24, SIDE_W - 100, 24, p.nav_text, 17, true, false)?;
-        draw_text(hdc, "", 85, 49, SIDE_W - 100, 16, p.accent, 10, true, false)?;
-        let brand_line = RECT { left: 26, top: 82, right: SIDE_W - 26, bottom: 84 };
-        fill_gradient(hdc, &brand_line, p.accent, p.game_accent)?;
+        draw_text(hdc, "FLUX REC", 96, 24, 220, 24, p.text, 16, true, false)?;
+        draw_text(hdc, "by Ripo Team", 97, 46, 220, 16, p.text_dim, 11, false, false)?;
         Ok(())
     }
 
@@ -1812,7 +2046,12 @@ mod imp {
                 st.chrome_bmp = CreateCompatibleBitmap(hdc, paint_w, paint_h);
                 if !st.chrome_bmp.is_invalid() {
                     let _ = SelectObject(st.chrome_mem, st.chrome_bmp);
-                    if render_chrome(st.chrome_mem, paint_w, paint_h, st.team_logo_bitmap, p).is_ok() {
+                    // Chrome is painted in logical coordinates into the
+                    // physical-size cache bitmap under the DPI transform.
+                    set_paint_transform(st.chrome_mem, true);
+                    let chrome_ok = render_chrome(st.chrome_mem, st.win_w, st.win_h, st.team_logo_bitmap, p).is_ok();
+                    set_paint_transform(st.chrome_mem, false);
+                    if chrome_ok {
                         st.chrome_w = paint_w;
                         st.chrome_h = paint_h;
                         st.chrome_theme = theme_ix;
@@ -1825,15 +2064,21 @@ mod imp {
             && st.chrome_w == paint_w
             && st.chrome_h == paint_h
             && st.chrome_theme == theme_ix;
-        if chrome_ready {
+        if chrome_ready && !st.ps_mode {
+            // 1:1 physical blit before the transform goes on.
             let _ = BitBlt(mem, 0, 0, paint_w, paint_h, st.chrome_mem, 0, 0, SRCCOPY);
-        } else {
-            let _ = render_chrome(mem, paint_w, paint_h, st.team_logo_bitmap, p);
+        } else if !st.ps_mode {
+            set_paint_transform(mem, true);
+            let _ = render_chrome(mem, st.win_w, st.win_h, st.logo_bitmap, p);
+            set_paint_transform(mem, false);
         }
-        if !matches!(st.view, View::Welcome | View::Onboarding) {
-            draw_text(mem, "NAVIGATION", 30, TITLE_H + 58, SIDE_W - 60, 16, p.nav_text_dim, 10, true, false)?;
+        // Dynamic content paints in logical coordinates.
+        set_paint_transform(mem, true);
+        if st.ps_mode {
+            draw_ps_view(mem, st, &rects, p)?;
+        } else if !matches!(st.view, View::Welcome | View::Onboarding) {
             for (rect, label, active, hot) in [
-                (&rects.nav_store, "Store", matches!(st.view, View::Store | View::Detail), Hot::NavStore),
+                (&rects.nav_store, "Home", matches!(st.view, View::Store | View::Detail), Hot::NavStore),
                 (&rects.nav_library, "Library", st.view == View::Library, Hot::NavLibrary),
                 (&rects.nav_downloads, "Downloads", st.view == View::Downloads, Hot::NavDownloads),
                 (&rects.nav_account, "Account", st.view == View::Account, Hot::NavAccount),
@@ -1841,57 +2086,7 @@ mod imp {
             ] {
                 draw_nav(mem, rect, label, active, st.hover == hot, p, st.anim_t)?;
             }
-        } else {
-            draw_text(mem, "WELCOME", 30, TITLE_H + 58, SIDE_W - 60, 16, p.nav_text_dim, 10, true, false)?;
-            draw_text(
-                mem,
-                "Your games, installs and updates in one calm place.",
-                30,
-                TITLE_H + 82,
-                SIDE_W - 64,
-                54,
-                p.nav_text_dim,
-                12,
-                false,
-                false,
-            )?;
         }
-
-        // Rail footer: frosted game-state card with a live pulse.
-        let game_state = if st.install_required {
-            "Flux Rec not installed"
-        } else if st.update_available {
-            "Update ready"
-        } else if st.checking {
-            "Checking for updates"
-        } else if !st.check_error.is_empty() {
-            "Update check will retry"
-        } else {
-            "Flux Rec ready"
-        };
-        let rail_card = RECT { left: 24, top: paint_h - 104, right: SIDE_W - 24, bottom: paint_h - 28 };
-        let _ = crate::gui_aa::round_fill(mem, &rail_card, 18, p.nav_card, 230);
-        let _ = crate::gui_aa::round_outline(mem, &rail_card, 18, p.accent, 70);
-        draw_status_pulse(
-            mem,
-            rail_card.left + 22,
-            rail_card.top + 24,
-            st.anim_t,
-            if st.update_available || st.install_required { p.accent } else if st.check_error.is_empty() { p.success } else { p.nav_text_dim },
-        )?;
-        draw_text_ellipsis(mem, game_state, rail_card.left + 38, rail_card.top + 13, rail_card.right - rail_card.left - 50, 24, p.nav_text, 12)?;
-        draw_text(
-            mem,
-            &format!("v{}  ·  auto-updates on", st.version.trim_start_matches('v')),
-            rail_card.left + 18,
-            rail_card.top + 42,
-            rail_card.right - rail_card.left - 30,
-            18,
-            p.nav_text_dim,
-            11,
-            false,
-            false,
-        )?;
 
         // Window buttons (top right of the content area).
         let close_hover = st.hover == Hot::Close;
@@ -1904,7 +2099,7 @@ mod imp {
         draw_window_glyph(mem, &rects.close, true, if close_hover { COLORREF(0x00FFFFFF) } else { p.text_dim })?;
         draw_window_glyph(mem, &rects.minimize, false, if st.hover == Hot::Minimize { p.text } else { p.text_dim })?;
 
-        // Compact, truthful update status chip beside the window buttons.
+        // Quiet status text beside the window buttons. No pill, no box.
         let live_label = if st.checking {
             "Checking for updates"
         } else if st.update_available {
@@ -1916,26 +2111,17 @@ mod imp {
         } else {
             "Up to date"
         };
-        if paint_w >= 1180 && !matches!(st.view, View::Welcome | View::Onboarding) {
-            let top_status = RECT { left: paint_w - 340, top: 18, right: paint_w - 116, bottom: 54 };
+        if !st.ps_mode && st.win_w >= 1180 && !matches!(st.view, View::Welcome | View::Onboarding) {
             let attention = st.update_available || st.install_required;
-            let _ = crate::gui_aa::round_fill(mem, &top_status, 18, if attention { p.accent_soft } else { p.bg_card }, 255);
-            round_rect_outline(mem, &top_status, 18, if attention { p.accent } else { p.border })?;
-            draw_status_pulse(mem, top_status.left + 22, top_status.top + 18, st.anim_t, if attention { p.accent } else if st.check_error.is_empty() { p.success } else { p.text_dim })?;
-            draw_text_ellipsis(mem, live_label, top_status.left + 38, top_status.top + 8, top_status.right - top_status.left - 50, 22, if attention { p.accent_dark } else { p.text }, 12)?;
+            let label_w = text_px_width(mem, live_label, 12, true);
+            let dot_x = st.win_w - 276 - label_w - 18;
+            draw_status_pulse(mem, dot_x, 36, st.anim_t, if attention { p.accent } else if st.check_error.is_empty() { p.success } else { p.text_dim })?;
+            draw_text(mem, live_label, dot_x + 12, 27, label_w + 4, 20, if attention { p.accent_dark } else { p.text_dim }, 12, true, false)?;
         }
 
-        // Page-change sweep: a blue streak glides across the top edge.
-        if st.view_age < 5 {
-            let total = (paint_w - SIDE_W - 36).max(1);
-            let frac = (5 - st.view_age.min(5)) as f32 / 5.0;
-            let sweep_w = (total as f32 * (1.0 - frac * frac)) as i32;
-            let sweep = RECT { left: SIDE_W + 20, top: 0, right: SIDE_W + 20 + sweep_w.max(1), bottom: 3 };
-            fill_gradient(mem, &sweep, p.accent, p.game_accent)?;
-        }
-
+        draw_ps_toggle(mem, st, &rects, p)?;
         // Content.
-        match st.view {
+        if !st.ps_mode { match st.view {
             View::Welcome => draw_welcome_view(mem, st, &rects, p)?,
             View::Onboarding => draw_onboarding_view(mem, st, &rects, p)?,
             View::Store => draw_store_view(mem, st, &rects, p)?,
@@ -1945,8 +2131,10 @@ mod imp {
             View::Account => draw_account_view(mem, st, &rects, p)?,
             View::Settings => draw_settings_console(mem, st, &rects, p)?,
             View::Working => draw_working_view(mem, st, &rects, p)?,
-        }
+        } }
+        draw_close_game_popup(mem, st, p)?;
 
+        set_paint_transform(mem, false);
         BitBlt(hdc, 0, 0, paint_w, paint_h, mem, 0, 0, SRCCOPY);
         EndPaint(hwnd, &ps);
         Ok(())
@@ -1959,45 +2147,24 @@ mod imp {
         active: bool,
         hover: bool,
         p: &Palette,
-        tick: u32,
+        _tick: u32,
     ) -> Silent {
-        let h = r.bottom - r.top;
         if active {
-            let _ = crate::gui_aa::round_fill(hdc, r, 16, p.nav_card, 255);
-            let _ = crate::gui_aa::round_outline(hdc, r, 16, p.accent, 95);
-            let pulse = (160u32 + (tick % 20) * 4).min(235) as u8;
-            let marker = RECT { left: r.left + 4, top: r.top + 12, right: r.left + 8, bottom: r.bottom - 12 };
-            if !crate::gui_aa::round_fill(hdc, &marker, 2, p.accent, pulse) {
-                round_rect_path(hdc, &marker, 2, p.accent)?;
-            }
+            let sh = RECT { left: r.left, top: r.top + 2, right: r.right, bottom: r.bottom + 3 };
+            let _ = crate::gui_aa::round_fill(hdc, &sh, 20, p.shadow, 110);
+            round_rect_path(hdc, r, 20, p.nav_card)?;
+            round_rect_outline(hdc, r, 20, p.border)?;
         } else if hover {
-            lets_fallback(hdc, r, p)?;
+            let _ = crate::gui_aa::round_fill(hdc, r, 20, p.bg_hover, 160);
         }
-        let tile = RECT {
-            left: r.left + 18,
-            top: r.top + (h - 30) / 2,
-            right: r.left + 48,
-            bottom: r.top + (h - 30) / 2 + 30,
-        };
-        let tile_alpha = if active { 60 } else if hover { 28 } else { 0 };
-        if tile_alpha > 0 {
-            let _ = crate::gui_aa::round_fill(hdc, &tile, 10, p.accent, tile_alpha);
-        }
-        let icon_color = if active { p.accent } else if hover { p.nav_text } else { p.nav_text_dim };
-        draw_nav_icon(hdc, label, tile.left + 5, tile.top + 5, icon_color)?;
-        draw_text(
+        draw_text_centered_line(
             hdc,
             label,
-            r.left + 60,
-            r.top + (h - 22) / 2,
-            r.right - r.left - 68,
-            22,
-            if active || hover { p.nav_text } else { p.nav_text_dim },
+            r,
+            if active { p.text } else if hover { p.text } else { p.nav_text_dim },
             14,
             active,
-            false,
-        )?;
-        Ok(())
+        )
     }
 
     unsafe fn lets_fallback(hdc: HDC, r: &RECT, p: &Palette) -> Silent {
@@ -2145,16 +2312,10 @@ mod imp {
     }
 
     unsafe fn draw_surface(hdc: HDC, r: &RECT, p: &Palette, radius: i32) -> Silent {
-        // Two-step soft shadow, then the card and a hairline edge.
-        let sh_far = RECT { left: r.left - 2, top: r.top + 6, right: r.right + 2, bottom: r.bottom + 8 };
-        let _ = crate::gui_aa::round_fill(hdc, &sh_far, radius + 2, p.shadow, 55);
-        let sh_near = RECT { left: r.left, top: r.top + 2, right: r.right, bottom: r.bottom + 3 };
-        let _ = crate::gui_aa::round_fill(hdc, &sh_near, radius, p.shadow, 120);
+        let sh = RECT { left: r.left, top: r.top + 3, right: r.right, bottom: r.bottom + 4 };
+        let _ = crate::gui_aa::round_fill(hdc, &sh, radius, p.shadow, 70);
         round_rect_path(hdc, r, radius, p.bg_card)?;
         round_rect_outline(hdc, r, radius, p.border)?;
-        // Blue accent line that fades across the top edge.
-        let hi = RECT { left: r.left + radius / 2, top: r.top, right: r.right - radius / 2, bottom: r.top + 1 };
-        let _ = crate::gui_aa::gradient_h(hdc, &hi, p.accent, 55, p.accent, 0);
         Ok(())
     }
 
@@ -2224,17 +2385,11 @@ mod imp {
         primary: bool,
         p: &Palette,
     ) -> Silent {
-        let radius = ((r.bottom - r.top) / 4).clamp(10, 16);
+        let radius = 14;
         if primary {
-            if hover {
-                let glow = RECT { left: r.left - 2, top: r.top - 2, right: r.right + 2, bottom: r.bottom + 2 };
-                let _ = crate::gui_aa::round_fill(hdc, &glow, radius + 2, p.accent, 50);
-            }
             round_rect_path(hdc, r, radius, if hover { p.accent } else { p.accent_dark })?;
-            let hi = RECT { left: r.left + radius, top: r.top + 1, right: r.right - radius, bottom: r.top + 2 };
-            let _ = crate::gui_aa::round_fill(hdc, &hi, 1, COLORREF(0x00FFFFFF), 60);
         } else {
-            let _ = crate::gui_aa::round_fill(hdc, r, radius, if hover { p.accent_soft } else { p.bg_alt }, 255);
+            let _ = crate::gui_aa::round_fill(hdc, r, radius, if hover { p.accent_soft } else { p.bg_card }, 255);
             round_rect_outline(hdc, r, radius, if hover { p.accent } else { p.border })?;
         }
         draw_text_centered_line(
@@ -2249,76 +2404,33 @@ mod imp {
 
     /// The hero call to action: a large accent button with a play glyph.
     unsafe fn draw_play_button(hdc: HDC, r: &RECT, label: &str, hover: bool, p: &Palette) -> Silent {
-        let radius = (r.bottom - r.top) / 2;
-        if hover {
-            let glow = RECT { left: r.left - 5, top: r.top - 5, right: r.right + 5, bottom: r.bottom + 5 };
-            let _ = crate::gui_aa::round_fill(hdc, &glow, radius + 5, p.accent, 58);
-        }
-        let shadow = RECT { left: r.left, top: r.top + 5, right: r.right, bottom: r.bottom + 7 };
-        let _ = crate::gui_aa::round_fill(hdc, &shadow, radius, p.shadow, 90);
-        round_rect_path(hdc, r, radius, if hover { p.accent } else { p.accent_dark })?;
-        let hi = RECT { left: r.left + radius / 2, top: r.top + 1, right: r.right - radius / 2, bottom: r.top + 2 };
-        let _ = crate::gui_aa::round_fill(hdc, &hi, 1, COLORREF(0x00FFFFFF), 75);
-
-        let size = 17;
+        let radius = 16;
+        let sh = RECT { left: r.left, top: r.top + 4, right: r.right, bottom: r.bottom + 6 };
+        let _ = crate::gui_aa::round_fill(hdc, &sh, radius, COLORREF(0x000E0A07), 90);
+        round_rect_path(hdc, r, radius, if hover { COLORREF(0x00FFFFFF) } else { COLORREF(0x00FCF8F4) })?;
+        let size = 16;
         let text_w = text_px_width(hdc, label, size, true);
-        let badge = 30;
-        let gap = 12;
-        let total = badge + gap + text_w;
+        let total = 14 + 10 + text_w;
         let start = (r.left + r.right) / 2 - total / 2;
         let cy = (r.top + r.bottom) / 2;
-        let circle = RECT { left: start, top: cy - badge / 2, right: start + badge, bottom: cy + badge / 2 };
-        round_rect_path(hdc, &circle, badge / 2, COLORREF(0x00FFFFFF))?;
         let icon_ok = if label.to_lowercase().contains("install") {
-            let stem = RECT { left: start + 13, top: cy - 8, right: start + 17, bottom: cy + 2 };
-            let mut ok = crate::gui_aa::round_fill(hdc, &stem, 2, p.accent, 255);
-            ok = ok
-                && crate::gui_aa::polygon_fill(
-                    hdc,
-                    &[
-                        (start as f32 + 9.0, cy as f32 + 1.0),
-                        (start as f32 + 21.0, cy as f32 + 1.0),
-                        (start as f32 + 15.0, cy as f32 + 9.0),
-                    ],
-                    p.accent,
-                    255,
-                );
+            let stem = RECT { left: start + 5, top: cy - 8, right: start + 9, bottom: cy + 2 };
+            let mut ok = crate::gui_aa::round_fill(hdc, &stem, 2, p.accent_dark, 255);
+            ok = ok && crate::gui_aa::polygon_fill(hdc, &[(start as f32 + 1.0, cy as f32 + 1.0), (start as f32 + 13.0, cy as f32 + 1.0), (start as f32 + 7.0, cy as f32 + 9.0)], p.accent_dark, 255);
             ok
         } else {
-            crate::gui_aa::polygon_fill(
-                hdc,
-                &[
-                    (start as f32 + 12.0, cy as f32 - 7.0),
-                    (start as f32 + 21.0, cy as f32),
-                    (start as f32 + 12.0, cy as f32 + 7.0),
-                ],
-                p.accent,
-                255,
-            )
+            crate::gui_aa::polygon_fill(hdc, &[(start as f32 + 3.0, cy as f32 - 7.0), (start as f32 + 13.0, cy as f32), (start as f32 + 3.0, cy as f32 + 7.0)], p.accent_dark, 255)
         };
         if !icon_ok {
-            draw_text(
-                hdc,
-                if label.to_lowercase().contains("install") { "⬇" } else { "▶" },
-                start + 4,
-                cy - 10,
-                24,
-                20,
-                p.accent,
-                12,
-                false,
-                true,
-            )?;
+            draw_text(hdc, if label.to_lowercase().contains("install") { "\u{2193}" } else { "\u{25b6}" }, start, cy - 10, 20, 20, p.accent_dark, 12, false, true)?;
         }
-        let text_r = RECT { left: start + badge + gap, top: r.top, right: r.right - 12, bottom: r.bottom };
+        let text_r = RECT { left: start + 24, top: r.top, right: r.right - 10, bottom: r.bottom };
         let mut wide: Vec<u16> = label.encode_utf16().chain(std::iter::once(0)).collect();
         let font = cached_font(size, true);
-        if font.is_invalid() {
-            return Err(());
-        }
+        if font.is_invalid() { return Err(()); }
         let old = SelectObject(hdc, font);
         SetBkMode(hdc, TRANSPARENT);
-        SetTextColor(hdc, COLORREF(0x00FFFFFF));
+        SetTextColor(hdc, COLORREF(0x0028160A));
         let mut rc = text_r;
         DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
         SelectObject(hdc, old);
@@ -2327,11 +2439,8 @@ mod imp {
 
     /// Secondary button that sits on top of artwork (translucent glass).
     unsafe fn draw_glass_button(hdc: HDC, r: &RECT, label: &str, hover: bool) -> Silent {
-        let radius = (r.bottom - r.top) / 2;
-        if !crate::gui_aa::round_fill(hdc, r, radius, COLORREF(0x00FFFFFF), if hover { 72 } else { 38 }) {
-            round_rect_path(hdc, r, radius, COLORREF(0x00463A30))?;
-        }
-        let _ = crate::gui_aa::round_outline(hdc, r, radius, COLORREF(0x00FFFFFF), if hover { 130 } else { 76 });
+        let _ = crate::gui_aa::round_fill(hdc, r, 16, COLORREF(0x000E0A07), if hover { 120 } else { 70 });
+        let _ = crate::gui_aa::round_outline(hdc, r, 16, COLORREF(0x00FFFFFF), if hover { 150 } else { 90 });
         draw_text_centered_line(hdc, label, r, COLORREF(0x00FFFFFF), 14, true)
     }
 
@@ -2382,32 +2491,53 @@ mod imp {
         Ok(())
     }
 
-    /// Cover a media frame with one of the embedded 16:9 game screenshots.
+    /// Decoded bitmap + pixel size for a gallery index (0..6 screenshots,
+    /// 6..16 owner photos). `None` while that image is still decoding — callers
+    /// paint their gradient instead of wrapping to a different image, so a
+    /// slot never flashes another slot's picture.
+    fn gallery_bitmap(st: &State, index: usize) -> Option<(HBITMAP, i32, i32)> {
+        if index < OWNER_BASE {
+            let bitmap = *st.carousel_bitmaps.get(index)?;
+            if bitmap.is_invalid() { return None; }
+            Some((bitmap, SHOT_W, SHOT_H))
+        } else {
+            let owner_index = index - OWNER_BASE;
+            let bitmap = *st.owner_bitmaps.get(owner_index)?;
+            if bitmap.is_invalid() { return None; }
+            let (w, h) = *OWNER_DIMS.get(owner_index)?;
+            Some((bitmap, w, h))
+        }
+    }
+
+    /// Cover a media frame with one gallery image (real screenshot/photo).
     unsafe fn draw_gallery_image(hdc: HDC, st: &State, index: usize, frame: &RECT, p: &Palette) -> Silent {
         let width = frame.right - frame.left;
         let height = frame.bottom - frame.top;
-        if width <= 0 || height <= 0 || st.carousel_bitmaps.is_empty() {
+        if width <= 0 || height <= 0 {
             return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
         }
-        let bitmap = st.carousel_bitmaps[index % st.carousel_bitmaps.len()];
-        if bitmap.is_invalid() {
+        let Some((bitmap, src_w, src_h)) = gallery_bitmap(st, index) else {
             return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
-        }
+        };
         let mem = CreateCompatibleDC(hdc);
         if mem.is_invalid() {
             return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
         }
         let old = SelectObject(mem, bitmap);
-        let source_ratio = 16.0f32 / 9.0;
+        let source_ratio = src_w as f32 / src_h as f32;
         let target_ratio = width as f32 / height as f32;
         let (sx, sy, sw, sh) = if target_ratio > source_ratio {
-            let crop_h = (640.0 / target_ratio) as i32;
-            (0, (360 - crop_h) / 2, 640, crop_h)
+            let crop_h = (src_w as f32 / target_ratio) as i32;
+            (0, (src_h - crop_h) / 2, src_w, crop_h)
         } else {
-            let crop_w = (360.0 * target_ratio) as i32;
-            ((640 - crop_w) / 2, 0, crop_w, 360)
+            let crop_w = (src_h as f32 * target_ratio) as i32;
+            ((src_w - crop_w) / 2, 0, crop_w, src_h)
         };
+        // HALFTONE is the only StretchBlt mode that averages source pixels
+        // on downscale; the default dropped pixels and made artwork look
+        // pixelated. Brush origin must be reset for halftone alignment.
         let old_mode = SetStretchBltMode(hdc, HALFTONE);
+        let _ = SetBrushOrgEx(hdc, 0, 0, None);
         let _ = StretchBlt(hdc, frame.left, frame.top, width, height, mem, sx, sy, sw.max(1), sh.max(1), SRCCOPY);
         if old_mode != 0 {
             let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(old_mode));
@@ -2436,7 +2566,7 @@ mod imp {
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
         let feature = RECT { left: art.left + 24, top: art.top + 24, right: art.left + 190, bottom: art.top + 54 };
         draw_pill(hdc, &feature, "WELCOME", p.game_accent, COLORREF(0x00FFFFFF))?;
-        if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, art.bottom - 151, 68).is_err() {
+        if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, art.left + 28, art.bottom - 151, 68).is_err() {
             draw_logo(hdc, art.left + 28, art.bottom - 151, 68, COLORREF(0x00FFFFFF))?;
         }
         draw_text(hdc, "FLUX REC", art.left + 108, art.bottom - 151, art_w - 136, 40, COLORREF(0x00FFFFFF), 29, true, false)?;
@@ -2483,7 +2613,7 @@ mod imp {
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
         let step = RECT { left: art.left + 24, top: art.top + 24, right: art.left + 152, bottom: art.top + 54 };
         draw_pill(hdc, &step, "", p.game_accent, COLORREF(0x00FFFFFF))?;
-        if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, art.bottom - 149, 66).is_err() {
+        if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, art.left + 28, art.bottom - 149, 66).is_err() {
             draw_logo(hdc, art.left + 28, art.bottom - 149, 66, COLORREF(0x00FFFFFF))?;
         }
         draw_text(hdc, "", art.left + 108, art.bottom - 145, art_w - 136, 35, COLORREF(0x00FFFFFF), 23, true, false)?;
@@ -2532,13 +2662,12 @@ mod imp {
         if st.onboarding_pending {
             draw_text(hdc, "‹  Back to welcome", rects.account_back.left + 6, rects.account_back.top + 6, 150, 22, p.text_dim, 11, true, false)?;
         } else {
-            draw_text(hdc, "Account", content_left(st.win_w) + 2, 18, 360, 40, p.text, 30, true, false)?;
             draw_text(hdc, "Sign in, create a Flux account or link your game profile.", left, TITLE_H + 26, right - left, 22, p.text_dim, 14, false, false)?;
         }
 
         let account_card = RECT { left, top, right: middle - 12, bottom: st.win_h - 34 };
         draw_surface(hdc, &account_card, p, 18)?;
-        if draw_logo_bitmap(hdc, st.team_logo_bitmap, account_card.left + 24, account_card.top + 24, 62).is_err() {
+        if draw_logo_bitmap(hdc, st.team_logo_bitmap, TEAM_SRC_PX, account_card.left + 24, account_card.top + 24, 62).is_err() {
             draw_text(hdc, "RT", account_card.left + 24, account_card.top + 34, 62, 38, p.accent, 25, true, true)?;
         }
         draw_text(hdc, "", account_card.left + 104, account_card.top + 25, account_card.right - account_card.left - 128, 18, p.game_accent, 10, true, false)?;
@@ -2600,127 +2729,69 @@ mod imp {
         let hero = &rects.card;
         let content_x = hero.left;
         let content_w = hero.right - hero.left;
-        draw_text(hdc, "Store", content_x, 18, 360, 40, p.text, 30, true, false)?;
 
-        // Full-bleed hero artwork, darkened on the left and bottom so the
-        // title, status and actions stay readable over any screenshot.
-        draw_gallery_image(hdc, st, st.carousel_idx, hero, p)?;
-        let scrim_w = ((content_w * 64) / 100).max(440);
+        // One big piece of artwork. No chips, no cards on top of it.
+        draw_gallery_image(hdc, st, 2, hero, p)?; // rec-center-3: cleanest composition
+        let scrim_w = ((content_w * 58) / 100).max(440);
         let left_scrim = RECT { left: hero.left, top: hero.top, right: hero.left + scrim_w, bottom: hero.bottom };
-        let _ = crate::gui_aa::gradient_h(hdc, &left_scrim, COLORREF(0x000E0A07), 225, COLORREF(0x000E0A07), 0);
-        let bottom_scrim = RECT { left: hero.left, top: hero.bottom - 230, right: hero.right, bottom: hero.bottom };
-        draw_art_scrim(hdc, &bottom_scrim, 200)?;
-        // Moving blue sheen over the key art.
-        let span = (content_w + 360).max(1);
-        let sweep = ((st.anim_t as i32).wrapping_mul(26) % span) - 180;
-        let sheen = RECT { left: hero.left + sweep, top: hero.top, right: hero.left + sweep + 180, bottom: hero.bottom };
-        let _ = crate::gui_aa::gradient_h(hdc, &sheen, COLORREF(0x00FFFFFF), 0, COLORREF(0x00FFFFFF), 24);
-        let _ = crate::gui_aa::round_corners_mask(hdc, hero, 26, p.bg);
-        round_rect_outline(hdc, hero, 26, p.border)?;
+        let _ = crate::gui_aa::gradient_h(hdc, &left_scrim, COLORREF(0x000E0A07), 205, COLORREF(0x000E0A07), 0);
+        let bottom_scrim = RECT { left: hero.left, top: hero.bottom - 260, right: hero.right, bottom: hero.bottom };
+        draw_art_scrim(hdc, &bottom_scrim, 185)?;
+        let _ = crate::gui_aa::round_corners_mask(hdc, hero, 28, p.bg);
 
-        let x = hero.left + 36;
-        let chip = RECT { left: x, top: hero.top + 30, right: x + 150, bottom: hero.top + 58 };
-        draw_pill(hdc, &chip, "FEATURED GAME", p.accent, COLORREF(0x00FFFFFF))?;
-
+        let x = hero.left + 48;
         let play = &rects.play;
-        let text_w = (scrim_w - 72).max(320);
-        let logo_y = play.top - 176;
-        if draw_logo_bitmap(hdc, st.logo_bitmap, x, logo_y, 58).is_err() {
-            draw_logo(hdc, x, logo_y, 58, COLORREF(0x00FFFFFF))?;
-        }
-        draw_text(hdc, "FLUX REC", x + 74, logo_y + 4, text_w - 74, 52, COLORREF(0x00FFFFFF), 42, true, false)?;
-        draw_text(
-            hdc,
-            "Meet friends, explore thousands of rooms and build your own.",
-            x,
-            logo_y + 70,
-            text_w,
-            24,
-            COLORREF(0x00EFE8E2),
-            16,
-            false,
-            false,
-        )?;
+        // Eyebrow + huge title + one line. That is all.
+        draw_text(hdc, "WINTER  ·  FREE TO PLAY", x, play.top - 196, 520, 18, COLORREF(0x00F9C063), 11, true, false)?;
+        draw_text(hdc, "Flux Rec", x - 2, play.top - 172, 640, 76, COLORREF(0x00FFFFFF), 64, true, false)?;
+        draw_text(hdc, "Meet friends. Explore rooms. Build your own.", x, play.top - 92, 640, 26, COLORREF(0x00F4EDE6), 17, false, false)?;
 
-        // Status + players row.
-        let (status, dot) = if st.checking {
-            ("Checking for updates", p.text_dim)
+        // One quiet status line (real state + real player count only).
+        let status = if st.checking {
+            "Checking for updates".to_string()
         } else if st.install_required {
-            ("Ready to install", p.accent)
+            format!("Free download  ·  {}", crate::progress::format_bytes(crate::CLIENT_ZIP_SIZE))
         } else if st.update_available {
-            ("Update available", p.accent)
-        } else if !st.check_error.is_empty() {
-            ("Update check will retry", p.text_dim)
-        } else {
-            ("Ready to play", p.success)
-        };
-        let meta_y = logo_y + 108;
-        let status_w = text_px_width(hdc, status, 12, true) + 64;
-        let status_chip = RECT { left: x, top: meta_y, right: x + status_w, bottom: meta_y + 30 };
-        draw_glass_pill(hdc, &status_chip, status, dot)?;
-        let players = match (st.players, st.player_count_pending) {
-            (Some(count), _) => format!("{count} players online"),
-            (None, true) => "Checking who is online".to_string(),
-            (None, false) => "Online count unavailable".to_string(),
-        };
-        let players_w = text_px_width(hdc, &players, 12, true) + 64;
-        let players_chip = RECT { left: status_chip.right + 10, top: meta_y, right: status_chip.right + 10 + players_w, bottom: meta_y + 30 };
-        draw_glass_pill(hdc, &players_chip, &players, p.success)?;
-
-        let play_label = if st.install_required { "Install" } else if st.update_available { "Update & Play" } else { "Play" };
-        draw_play_button(hdc, play, play_label, st.hover == Hot::Play, p)?;
-        draw_glass_button(hdc, &rects.details, "Game details", st.hover == Hot::Details)?;
-
-        // Download facts in a glass card on the right of wide heroes.
-        if content_w >= 900 {
-            let card = RECT { left: hero.right - 32 - 300, top: hero.bottom - 32 - 104, right: hero.right - 32, bottom: hero.bottom - 32 };
-            if !crate::gui_aa::round_fill(hdc, &card, 18, COLORREF(0x00140F0B), 190) {
-                round_rect_path(hdc, &card, 18, COLORREF(0x00140F0B))?;
+            match st.update_size_bytes {
+                Some(bytes) => format!("Update {} ready  ·  {}", display_update_version(&st.update_version), crate::progress::format_bytes(bytes)),
+                None => format!("Update {} ready", display_update_version(&st.update_version)),
             }
-            let _ = crate::gui_aa::round_outline(hdc, &card, 18, COLORREF(0x00FFFFFF), 40);
-            let (head, body) = if st.update_available {
-                (
-                    format!("Update {}", display_update_version(&st.update_version)),
-                    st.update_size_bytes
-                        .map(|bytes| format!("{} download · installs before launch", crate::progress::format_bytes(bytes)))
-                        .unwrap_or_else(|| "Installs automatically before launch".to_string()),
-                )
-            } else if st.install_required {
-                (
-                    "Free download".to_string(),
-                    format!("{} · Windows · multiplayer", crate::progress::format_bytes(crate::CLIENT_ZIP_SIZE)),
-                )
-            } else {
-                ("Installed".to_string(), "Flux Rec 2026 build · Windows".to_string())
-            };
-            draw_text(hdc, "DOWNLOAD", card.left + 20, card.top + 16, 260, 16, COLORREF(0x00F9C063), 11, true, false)?;
-            draw_text_ellipsis(hdc, &head, card.left + 20, card.top + 36, 262, 26, COLORREF(0x00FFFFFF), 18)?;
-            draw_text_ellipsis(hdc, &body, card.left + 20, card.top + 66, 262, 20, COLORREF(0x00D9D2CC), 12)?;
-        }
+        } else if !st.check_error.is_empty() {
+            "Update check will retry".to_string()
+        } else {
+            match st.players {
+                Some(count) => format!("Ready to play  ·  {count} online"),
+                None => "Ready to play".to_string(),
+            }
+        };
+        draw_text(hdc, &status, x, play.top - 56, 640, 22, COLORREF(0x00D9D2CC), 13, true, false)?;
 
-        // "Step inside" gallery row.
-        let section_y = hero.bottom + 26;
-        draw_text(hdc, "Step inside", content_x, section_y, 430, 28, p.text, 20, true, false)?;
-        draw_text(hdc, "A first look at what is waiting in Flux Rec.", content_x + text_px_width(hdc, "Step inside", 20, true) + 16, section_y + 6, 520, 20, p.text_dim, 13, false, false)?;
-        let gap = 16;
+        let play_label = if st.playing { "\u{25cf} Playing Now" } else if st.checking && !st.ready { "Checking\u{2026}" } else if st.install_required { "Install Flux Rec" } else if st.update_available { "Update & Play" } else { "Play" };
+        draw_play_button(hdc, play, play_label, st.hover == Hot::Play, p)?;
+        draw_glass_button(hdc, &rects.details, "Details", st.hover == Hot::Details)?;
+
+        // Version, bottom-right, whisper-quiet.
+        let ver = format!("v{}  ·  auto-updates on", st.version.trim_start_matches('v'));
+        let ver_w = text_px_width(hdc, &ver, 11, false);
+        draw_text(hdc, &ver, hero.right - 40 - ver_w, hero.bottom - 34, ver_w + 4, 18, COLORREF(0x00CFC4B8), 11, false, false)?;
+
+        // Below: three clean images, captions underneath on the canvas.
+        let gap = 20;
         let tile_w = (content_w - gap * 2) / 3;
-        let tile_top = section_y + 42;
-        let tile_h = (st.win_h - tile_top - 28).clamp(96, 210);
+        let tile_top = hero.bottom + 28;
+        let tile_h = (st.win_h - tile_top - 62).clamp(90, 190);
         let scenes = [
-            (0usize, "Meet up", "Find a room and say hello"),
+            (3usize, "Meet up", "Find a room and say hello"),
             (4usize, "Make", "Build a space of your own"),
-            (5usize, "Play", "Jump into a game together"),
+            (1usize, "Play", "Jump into a game together"),
         ];
         for (i, (shot, title, sub)) in scenes.iter().enumerate() {
             let tx = content_x + i as i32 * (tile_w + gap);
             let tile = RECT { left: tx, top: tile_top, right: tx + tile_w, bottom: tile_top + tile_h };
             draw_gallery_image(hdc, st, *shot, &tile, p)?;
-            let scrim = RECT { left: tile.left, top: tile.bottom - 90.min(tile_h), right: tile.right, bottom: tile.bottom };
-            draw_art_scrim(hdc, &scrim, 220)?;
-            let _ = crate::gui_aa::round_corners_mask(hdc, &tile, 18, p.bg);
-            round_rect_outline(hdc, &tile, 18, p.border)?;
-            draw_text(hdc, title, tile.left + 18, tile.bottom - 54, tile_w - 36, 24, COLORREF(0x00FFFFFF), 17, true, false)?;
-            draw_text_ellipsis(hdc, sub, tile.left + 18, tile.bottom - 30, tile_w - 36, 18, COLORREF(0x00D9D2CC), 12)?;
+            let _ = crate::gui_aa::round_corners_mask(hdc, &tile, 20, p.bg);
+            draw_text(hdc, title, tx + 2, tile.bottom + 12, tile_w - 4, 22, p.text, 15, true, false)?;
+            draw_text_ellipsis(hdc, sub, tx + 2, tile.bottom + 34, tile_w - 4, 18, p.text_dim, 12)?;
         }
         Ok(())
     }
@@ -2791,8 +2862,11 @@ mod imp {
             let mem_dc = CreateCompatibleDC(hdc);
             if !mem_dc.is_invalid() {
                 let old = SelectObject(mem_dc, hbmp);
-                let source_h = ((640 * banner_h) / banner_w).clamp(1, 360);
-                let source_y = (360 - source_h) / 2;
+                let source_h = ((SHOT_W * banner_h) / banner_w).clamp(1, SHOT_H);
+                let source_y = (SHOT_H - source_h) / 2;
+                // HALFTONE: default COLORONCOLOR dropped pixels and made
+                // the banner look crunchy/pixelated.
+                let old_mode = SetStretchBltMode(hdc, HALFTONE);
                 let _ = StretchBlt(
                     hdc,
                     banner.left,
@@ -2802,10 +2876,13 @@ mod imp {
                     mem_dc,
                     0,
                     source_y,
-                    640,
+                    SHOT_W,
                     source_h,
                     SRCCOPY,
                 );
+                if old_mode != 0 {
+                    let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(old_mode));
+                }
                 let _ = SelectObject(mem_dc, old);
                 crate::gui_aa::release_surface(mem_dc);
                 let _ = DeleteDC(mem_dc);
@@ -3144,7 +3221,6 @@ mod imp {
 
     unsafe fn draw_library_installed(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
         let card = &rects.library_card;
-        draw_text(hdc, "Library", card.left, 18, 360, 40, p.text, 30, true, false)?;
 
         // The single game leads the page as one large artwork card.
         draw_gallery_image(hdc, st, st.carousel_idx, card, p)?;
@@ -3158,12 +3234,11 @@ mod imp {
 
         let x = card.left + 36;
         let tag = if st.install_required { "READY TO INSTALL" } else { "IN YOUR LIBRARY" };
-        let tag_w = text_px_width(hdc, tag, 11, true) + 32;
-        draw_pill(hdc, &RECT { left: x, top: card.top + 30, right: x + tag_w, bottom: card.top + 58 }, tag, p.accent, COLORREF(0x00FFFFFF))?;
+        draw_text(hdc, tag, x, card.top + 36, 320, 18, COLORREF(0x00F9C063), 11, true, false)?;
 
         let play = &rects.library_play;
         let identity_y = play.top - 176;
-        if draw_logo_bitmap(hdc, st.logo_bitmap, x, identity_y, 58).is_err() {
+        if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, x, identity_y, 58).is_err() {
             draw_logo(hdc, x, identity_y, 58, COLORREF(0x00FFFFFF))?;
         }
         draw_text(hdc, "FLUX REC", x + 74, identity_y + 4, scrim_w - 110, 52, COLORREF(0x00FFFFFF), 42, true, false)?;
@@ -3181,18 +3256,14 @@ mod imp {
             ("Ready to play", p.success)
         };
         let meta_y = identity_y + 108;
-        let state_w = text_px_width(hdc, state, 12, true) + 64;
-        let state_chip = RECT { left: x, top: meta_y, right: x + state_w, bottom: meta_y + 30 };
-        draw_glass_pill(hdc, &state_chip, state, dot)?;
         let players = match (st.players, st.player_count_pending) {
             (Some(count), _) => format!("{count} online"),
             (None, true) => "Checking online".to_string(),
             (None, false) => "Online count unavailable".to_string(),
         };
-        let players_w = text_px_width(hdc, &players, 12, true) + 64;
-        draw_glass_pill(hdc, &RECT { left: state_chip.right + 10, top: meta_y, right: state_chip.right + 10 + players_w, bottom: meta_y + 30 }, &players, p.success)?;
+        draw_text(hdc, &format!("{state}  \u{00b7}  {players}"), x, meta_y, 640, 22, COLORREF(0x00D9D2CC), 13, true, false)?;
 
-        let play_label = if st.install_required { "Install" } else if st.update_available { "Update & Play" } else { "Play" };
+        let play_label = if st.playing { "\u{25cf} Playing Now" } else if st.install_required { "Install" } else if st.update_available { "Update & Play" } else { "Play" };
         draw_play_button(hdc, play, play_label, st.hover == Hot::Play, p)?;
         if st.dev_visible() && !st.install_required {
             // v1.1.80: second library entry, same installed files, dev overlay.
@@ -3201,7 +3272,7 @@ mod imp {
             draw_play_button(hdc, dev, "Play Flux Rec Dev", st.hover == Hot::DevPlay, p)?;
         }
         if !st.install_required {
-            draw_glass_button(hdc, &rects.uninstall, if st.uninstall_armed { "Click again to uninstall" } else { "Uninstall" }, st.hover == Hot::Uninstall)?;
+            draw_glass_button(hdc, &rects.uninstall, if st.uninstall_armed { "Click again?" } else { "Uninstall" }, st.hover == Hot::Uninstall)?;
         }
 
         // Three quiet facts under the card.
@@ -3284,8 +3355,11 @@ mod imp {
                 let old = SelectObject(mem_dc, hbmp);
                 // Crop the 16:9 screenshot to fill the wide banner without
                 // distorting the artwork.
-                let source_h = ((640 * banner_h) / banner_w).clamp(1, 360);
-                let source_y = (360 - source_h) / 2;
+                let source_h = ((SHOT_W * banner_h) / banner_w).clamp(1, SHOT_H);
+                let source_y = (SHOT_H - source_h) / 2;
+                // HALFTONE: default COLORONCOLOR dropped pixels and made
+                // the banner look crunchy/pixelated.
+                let old_mode = SetStretchBltMode(hdc, HALFTONE);
                 let _ = StretchBlt(
                     hdc,
                     banner.left,
@@ -3295,10 +3369,13 @@ mod imp {
                     mem_dc,
                     0,
                     source_y,
-                    640,
+                    SHOT_W,
                     source_h,
                     SRCCOPY,
                 );
+                if old_mode != 0 {
+                    let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(old_mode));
+                }
                 SelectObject(mem_dc, old);
                 crate::gui_aa::release_surface(mem_dc);
                 DeleteDC(mem_dc);
@@ -3308,7 +3385,7 @@ mod imp {
         }
         // Note: text drawn below uses shadow for readability on the screenshot.
         // Big logo on banner; fall back to a drawn mark if decoding failed.
-        if draw_logo_bitmap(hdc, st.logo_bitmap, banner.left + 36, banner.top + 44, 96).is_err() {
+        if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, banner.left + 36, banner.top + 44, 96).is_err() {
             draw_logo(
                 hdc,
                 banner.left + 36,
@@ -3642,7 +3719,7 @@ mod imp {
             let right = info.right - 22;
             let width = right - left;
             draw_text(hdc, "", left, info.top + 18, width, 17, p.game_accent, 9, true, false)?;
-            if draw_logo_bitmap(hdc, st.logo_bitmap, left, info.top + 48, 58).is_err() {
+            if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, left, info.top + 48, 58).is_err() {
                 draw_logo(hdc, left, info.top + 48, 58, p.accent)?;
             }
             draw_text(hdc, "Flux Rec", left + 72, info.top + 48, width - 72, 35, p.text, 25, true, false)?;
@@ -3676,7 +3753,7 @@ mod imp {
             // live status and primary action aligned in one clean row beneath it.
             let logo_x = info.left + 16;
             let logo_y = info.top + 16;
-            if draw_logo_bitmap(hdc, st.logo_bitmap, logo_x, logo_y, 42).is_err() {
+            if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, logo_x, logo_y, 42).is_err() {
                 draw_logo(hdc, logo_x, logo_y, 42, p.accent)?;
             }
             let title_x = logo_x + 54;
@@ -3698,7 +3775,6 @@ mod imp {
         let left = content_left(st.win_w);
         let right = st.win_w - 36;
         let middle = left + (right - left) * 49 / 100;
-        draw_text(hdc, "Settings", left + 2, 18, 360, 40, p.text, 30, true, false)?;
         draw_text_ellipsis(
             hdc,
             "Personalize the launcher, manage the install and keep Flux Rec up to date.",
@@ -3717,7 +3793,7 @@ mod imp {
             bottom: TITLE_H + 258,
         };
         draw_surface(hdc, &theme_card, p, 18)?;
-        draw_card_header(hdc, &theme_card, "Look & feel", "01", p)?;
+        draw_card_header(hdc, &theme_card, "Look & feel", "Store", p)?;
         draw_text(
             hdc,
             "Pick the palette that fits your setup. Changes apply instantly.",
@@ -3797,7 +3873,7 @@ mod imp {
             bottom: TITLE_H + 258,
         };
         draw_surface(hdc, &install_card, p, 18)?;
-        draw_card_header(hdc, &install_card, "Install location", "02", p)?;
+        draw_card_header(hdc, &install_card, "Install location", "Downloads", p)?;
         draw_text_ellipsis(
             hdc,
             &st.install_dir,
@@ -3863,7 +3939,7 @@ mod imp {
             bottom: tools_bottom,
         };
         draw_surface(hdc, &tools_card, p, 18)?;
-        draw_card_header(hdc, &tools_card, "Maintenance & updates", "03", p)?;
+        draw_card_header(hdc, &tools_card, "Maintenance & updates", "Settings", p)?;
         for (r, label, hot, primary) in [
             (
                 &rects.check_updates,
@@ -3882,9 +3958,27 @@ mod imp {
             draw_action_button(hdc, r, label, hover, primary && !st.verifying_files, p)?;
         }
 
+        for (r, label, active, hot) in [
+            (&rects.launch_pc, "Launch in PC mode", st.launch_mode == LaunchMode::Pc, Hot::LaunchPc),
+            (&rects.launch_console, "Launch in Console mode", st.launch_mode == LaunchMode::Console, Hot::LaunchConsole),
+            (&rects.sfx_toggle, if st.sfx_on { "UI sounds: On" } else { "UI sounds: Off" }, st.sfx_on, Hot::SfxToggle),
+            (&rects.music_toggle, if st.ps_music_on { "Console music: On" } else { "Console music: Off" }, st.ps_music_on, Hot::MusicToggle),
+        ] {
+            let hover = st.hover == hot;
+            let _ = crate::gui_aa::round_fill(hdc, r, 12, if active { p.accent_soft } else if hover { p.bg_hover } else { p.bg_alt }, 255);
+            round_rect_outline(hdc, r, 12, if active || hover { p.accent } else { p.border })?;
+            let dot_cy = (r.top + r.bottom) / 2;
+            let dot = RECT { left: r.left + 14, top: dot_cy - 7, right: r.left + 28, bottom: dot_cy + 7 };
+            round_rect_path(hdc, &dot, 7, if active { p.accent } else { p.border })?;
+            if active {
+                let inner = RECT { left: dot.left + 4, top: dot.top + 4, right: dot.right - 4, bottom: dot.bottom - 4 };
+                round_rect_path(hdc, &inner, 4, COLORREF(0x00FFFFFF))?;
+            }
+            draw_text(hdc, label, r.left + 38, r.top + (r.bottom - r.top - 20) / 2, r.right - r.left - 50, 20, if active { p.accent_dark } else { p.text }, 13, true, false)?;
+        }
         let status = RECT {
             left: left + 20,
-            top: tools_card.top + 112,
+            top: tools_card.top + 224,
             right: right - 20,
             bottom: tools_card.bottom - 14,
         };
@@ -3938,7 +4032,6 @@ mod imp {
 
     unsafe fn draw_downloads_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
         let card = &rects.downloads_card;
-        draw_text(hdc, "Downloads", card.left, 18, 360, 40, p.text, 30, true, false)?;
         draw_text(hdc, "Install activity · one place for Flux Rec setup and updates", card.left, TITLE_H + 38, card.right - card.left, 22, p.text_dim, 14, false, false)?;
 
         round_rect_path(hdc, card, 16, p.bg_card)?;
@@ -3947,7 +4040,7 @@ mod imp {
         draw_gallery_image(hdc, st, 0, &art, p)?;
         let art_scrim = RECT { left: art.left, top: art.bottom - 58, right: art.right, bottom: art.bottom };
         fill_rect(hdc, &art_scrim, COLORREF(0x00221914))?;
-        if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 14, art.bottom - 49, 38).is_err() {
+        if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, art.left + 14, art.bottom - 49, 38).is_err() {
             draw_logo(hdc, art.left + 14, art.bottom - 49, 38, p.accent)?;
         }
         draw_text(hdc, "Flux Rec", art.left + 62, art.bottom - 46, art.right - art.left - 74, 27, COLORREF(0x00FFFFFF), 18, true, false)?;
@@ -4118,7 +4211,7 @@ mod imp {
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 26, p.bg);
         round_rect_outline(hdc, &art, 26, p.border)?;
         draw_pill(hdc, &RECT { left: art.left + 28, top: art.top + 28, right: art.left + 140, bottom: art.top + 56 }, "FLUX REC", p.accent, COLORREF(0x00FFFFFF))?;
-        if draw_logo_bitmap(hdc, st.logo_bitmap, art.left + 28, art.bottom - 112, 56).is_err() {
+        if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, art.left + 28, art.bottom - 112, 56).is_err() {
             draw_logo(hdc, art.left + 28, art.bottom - 112, 56, COLORREF(0x00FFFFFF))?;
         }
         draw_text(hdc, "FLUX REC", art.left + 98, art.bottom - 110, art_w - 120, 44, COLORREF(0x00FFFFFF), 34, true, false)?;
@@ -4187,7 +4280,7 @@ mod imp {
             EndPaint(hwnd, &ps);
             return Err(());
         }
-        let bmp = CreateCompatibleBitmap(hdc, SPLASH_W, SPLASH_H);
+        let bmp = CreateCompatibleBitmap(hdc, phys(SPLASH_W), phys(SPLASH_H));
         if bmp.is_invalid() {
             crate::gui_aa::release_surface(mem);
             DeleteDC(mem);
@@ -4195,6 +4288,7 @@ mod imp {
             return Err(());
         }
         let old = SelectObject(mem, bmp);
+        set_paint_transform(mem, true);
         let white = COLORREF(0x00FFFFFF);
 
         // In-game artwork fills the whole splash.
@@ -4204,7 +4298,11 @@ mod imp {
             let art_dc = CreateCompatibleDC(mem);
             if !art_dc.is_invalid() {
                 let old_art = SelectObject(art_dc, st.art_bitmap);
-                let _ = BitBlt(mem, 0, 0, SPLASH_W, SPLASH_H, art_dc, 0, 0, SRCCOPY);
+                let old_mode = SetStretchBltMode(mem, HALFTONE);
+                let _ = StretchBlt(mem, 0, 0, SPLASH_W, SPLASH_H, art_dc, 0, 0, SPLASH_W * 2, SPLASH_H * 2, SRCCOPY);
+                if old_mode != 0 {
+                    let _ = SetStretchBltMode(mem, STRETCH_BLT_MODE(old_mode));
+                }
                 SelectObject(art_dc, old_art);
                 crate::gui_aa::release_surface(art_dc);
                 DeleteDC(art_dc);
@@ -4216,7 +4314,7 @@ mod imp {
 
         // Flux Rec logo + name, lower-left.
         let base = SPLASH_H - 118;
-        if draw_logo_bitmap(mem, st.logo_bitmap, 34, base - 34, 72).is_err() {
+        if draw_logo_bitmap(mem, st.logo_bitmap, LOGO_SRC_PX, 34, base - 34, 72).is_err() {
             draw_logo(mem, 34, base - 34, 72, p.accent)?;
         }
         draw_text(mem, "Flux Rec", 122, base - 38, 300, 48, white, 38, true, false)?;
@@ -4248,7 +4346,8 @@ mod imp {
             round_rect_path(mem, &seg, 8, p.accent)?;
         }
 
-        BitBlt(hdc, 0, 0, SPLASH_W, SPLASH_H, mem, 0, 0, SRCCOPY);
+        set_paint_transform(mem, false);
+        BitBlt(hdc, 0, 0, phys(SPLASH_W), phys(SPLASH_H), mem, 0, 0, SRCCOPY);
         SelectObject(mem, old);
         DeleteObject(bmp);
         crate::gui_aa::release_surface(mem);
@@ -4294,6 +4393,597 @@ mod imp {
     // ------------------------------------------------------------------
     // Window procedures
     // ------------------------------------------------------------------
+    // ---------- Console mode v2 (PS5 home + game hub, Steam Big Picture) ----------
+    // Tiles: (name, subtitle, bg gallery index, face gallery index, kind)
+    // kind: 0 explore icon, 1 logo, 2 scene image, 3 library icon,
+    // 4 downloads icon, 5 settings icon.
+    // Gallery indices: 0-5 screenshots, 6-15 owner photos
+    // (buggy, stage, boombox, knight, welcome, recroom-sign,
+    // paintball-field, dorm-robot, quest-trophy, avatar). The 8 tile backgrounds, 4 hub cards and
+    // 4 hub strip thumbs below use all 16 indices exactly once — no image
+    // repeats anywhere in console mode. Tile faces (kind 2) show their own
+    // room screenshot, always different from that tile's background.
+    const PS_TILES: [(&str, &str, usize, usize, u8); 8] = [
+        ("Explore", "News, events and what is new in Flux Rec.", 7, 7, 0),
+        ("Flux Rec", "Meet friends. Explore rooms. Build your own.", 6, 6, 1),
+        ("Rec Center", "The heart of Flux Rec. Hang out, play, meet people.", 11, 0, 2),
+        ("Dorm Room", "Your own space. Decorate it your way.", 8, 4, 2),
+        ("Paintball", "Team up and take the field.", 12, 5, 2),
+        ("Library", "Your installed games and updates.", 9, 9, 3),
+        ("Downloads", "Installs, updates and files.", 10, 10, 4),
+        ("Settings", "Theme, install location and tools.", 13, 13, 5),
+    ];
+    const PS_CARDS: [(&str, &str, &str, usize); 4] = [
+        ("Continue", "Jump back into the Rec Center", "Resume", 1),
+        ("Daily Quest", "Golden Trophy and today's objectives", "Play quest", 14),
+        ("Winter Event", "Snow UI, winter logo and holiday rooms", "Jump in", 3),
+        ("What's New", "Faster loading and Discord Rich Presence", "See details", 15),
+    ];
+    const PS_STRIP: [(usize, &str); 4] = [
+        (0, "Rec Center"),
+        (2, "Rec Center Marquee"),
+        (4, "Dorm Room"),
+        (5, "Paintball"),
+    ];
+    const PS_MUSIC_WAV: &[u8] = include_bytes!("../assets/flux-menu-loop.wav");
+
+    fn ps_ease(t: f32) -> f32 { let t = t.clamp(0.0, 1.0); 1.0 - (1.0 - t).powi(3) }
+    fn ps_lerp(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+
+    fn ps_name_w(i: usize) -> f32 { 34.0 + PS_TILES[i].0.len() as f32 * 13.5 }
+
+    /// Animated tile geometry at true fractional position (x, y, size).
+    /// Painting from this — instead of truncating to an integer RECT every
+    /// frame — is what stops tile edges/curves stair-stepping while the
+    /// row expands and slides.
+    fn ps_tile_rect_anim_f(i: usize, focus: usize, anim: &[f32; 8], row_x: f32) -> (f32, f32, f32) {
+        let mut x = 64.0 + row_x;
+        for j in 0..i {
+            x += ps_lerp(92.0, 150.0, ps_ease(anim[j])) + 14.0;
+            if j == focus { x += ps_name_w(j) * ps_ease(anim[j]); }
+        }
+        let size = ps_lerp(92.0, 150.0, ps_ease(anim[i]));
+        let top = 96.0 + (150.0 - size) / 2.0;
+        (x, top, size)
+    }
+
+    fn ps_tile_rect_anim(i: usize, focus: usize, anim: &[f32; 8], row_x: f32) -> RECT {
+        let (x, y, size) = ps_tile_rect_anim_f(i, focus, anim, row_x);
+        RECT {
+            left: x as i32,
+            top: y as i32,
+            right: (x + size) as i32,
+            bottom: (y + size) as i32,
+        }
+    }
+
+    fn ps_row_target(focus: usize, anim: &[f32; 8], win_w: i32) -> f32 {
+        // Keep the focused tile + its name on screen; slide the row left
+        // only as far as needed (PS5 keeps focus near the left).
+        let r = ps_tile_rect_anim(focus, focus, anim, 0.0);
+        let need = (r.right as f32 + ps_name_w(focus)) - (win_w as f32 - 64.0);
+        if need > 0.0 { -need } else { 0.0 }
+    }
+
+    fn ps_hub_top_f(win_h: i32, hub_t: f32) -> f32 {
+        ps_lerp((win_h - 118) as f32, 252.0, ps_ease(hub_t))
+    }
+
+    /// Hub card geometry (x, y, w, h) at fractional position while the hub
+    /// slides; the integer wrapper is only for hit testing.
+    fn ps_card_rect_f(i: usize, win_w: i32, win_h: i32, hub_t: f32) -> (f32, f32, f32, f32) {
+        let top = ps_hub_top_f(win_h, hub_t) + 56.0;
+        let gap = 18.0;
+        let w = (win_w as f32 - 128.0 - gap * 3.0) / 4.0;
+        let left = 64.0 + i as f32 * (w + gap);
+        (left + 24.0, top, w - 48.0, 148.0)
+    }
+
+    fn ps_card_rect(i: usize, win_w: i32, win_h: i32, hub_t: f32) -> RECT {
+        let (x, y, w, h) = ps_card_rect_f(i, win_w, win_h, hub_t);
+        RECT {
+            left: x as i32,
+            top: y as i32,
+            right: (x + w) as i32,
+            bottom: (y + h) as i32,
+        }
+    }
+
+    fn ps_set_focus(st: &mut State, i: usize) {
+        let i = i.min(PS_TILES.len() - 1);
+        if i == st.ps_focus && st.ps_bg == PS_TILES[i].2 { return; }
+        st.ps_focus = i;
+        st.ps_title_t = 0.0;
+        let bg = PS_TILES[i].2;
+        if bg != st.ps_bg {
+            st.ps_bg_prev = st.ps_bg;
+            st.ps_bg = bg;
+            st.ps_fade = 0.0;
+        }
+    }
+
+    fn ps_music_start() { crate::gui_audio::music_start(PS_MUSIC_WAV); }
+    fn ps_music_stop() { crate::gui_audio::music_stop(); }
+    fn sfx(st: &State, kind: crate::gui_audio::Sfx) {
+        if st.sfx_on { crate::gui_audio::sfx(kind); }
+    }
+
+    /// Controller glyph: clean 2px outline family (same stroke as the
+    /// monitor glyph). The old filled blob + near-black cut-outs read as
+    /// a solid smudge on the dark PC-mode pill.
+    unsafe fn draw_controller_glyph(hdc: HDC, cx: i32, cy: i32, color: COLORREF) -> Silent {
+        use crate::gui_aa::{ellipse_fill_f, line_f, round_outline_f};
+        let (x, y) = (cx as f32, cy as f32);
+        // Body: wide rounded outline; grips implied by the corner radius.
+        let _ = round_outline_f(hdc, x - 15.0, y - 9.0, 30.0, 18.0, 18.0, 2.0, color, 255);
+        // D-pad (left).
+        line_f(hdc, x - 11.0, y, x - 5.0, y, 2.0, color, 255);
+        line_f(hdc, x - 8.0, y - 3.0, x - 8.0, y + 3.0, 2.0, color, 255);
+        // Face buttons: four small dots in a diamond (right).
+        for (dx, dy) in [(8.0, -4.0), (12.0, 0.0), (8.0, 4.0), (4.0, 0.0)] {
+            let _ = ellipse_fill_f(hdc, x + dx - 1.4, y + dy - 1.4, 2.8, 2.8, color, 255);
+        }
+        // Centre dot.
+        let _ = ellipse_fill_f(hdc, x - 1.2, y - 1.2, 2.4, 2.4, color, 200);
+        Ok(())
+    }
+
+    /// Monitor glyph, same 2px outline family. No play triangle: it
+    /// read as a video/YouTube button, not "PC mode".
+    unsafe fn draw_pc_glyph(hdc: HDC, cx: i32, cy: i32, color: COLORREF) -> Silent {
+        use crate::gui_aa::{line_f, round_fill_f, round_outline_f};
+        let (x, y) = (cx as f32, cy as f32);
+        let _ = round_outline_f(hdc, x - 14.0, y - 11.0, 28.0, 19.0, 6.0, 2.0, color, 255);
+        line_f(hdc, x, y + 8.0, x, y + 12.0, 2.0, color, 255);
+        let _ = round_fill_f(hdc, x - 8.0, y + 12.0, 16.0, 2.4, 2.4, color, 255);
+        Ok(())
+    }
+
+    fn close_popup_rects(win_w: i32, win_h: i32) -> (RECT, RECT, RECT) {
+        let (w, h) = (460, 240);
+        let card = RECT { left: (win_w - w) / 2, top: (win_h - h) / 2, right: (win_w + w) / 2, bottom: (win_h + h) / 2 };
+        let yes = RECT { left: card.left + 36, top: card.bottom - 76, right: card.left + 216, bottom: card.bottom - 28 };
+        let no = RECT { left: card.right - 216, top: card.bottom - 76, right: card.right - 36, bottom: card.bottom - 28 };
+        (card, yes, no)
+    }
+
+    unsafe fn draw_close_game_popup(hdc: HDC, st: &State, p: &Palette) -> Silent {
+        if !st.close_game_popup { return Ok(()); }
+        let full = RECT { left: 0, top: 0, right: st.win_w, bottom: st.win_h };
+        let _ = crate::gui_aa::round_fill(hdc, &full, 0, COLORREF(0x00080604), 165);
+        let (card, yes, no) = close_popup_rects(st.win_w, st.win_h);
+        let _ = crate::gui_aa::round_fill(hdc, &card, 28, p.bg_card, 255);
+        let _ = crate::gui_aa::round_outline(hdc, &card, 28, p.border, 255);
+        draw_text(hdc, "Close Flux Rec?", card.left + 36, card.top + 34, card.right - card.left - 72, 34, p.text, 24, true, false)?;
+        let mins = crate::playtime::now_epoch().saturating_sub(st.playing_since_epoch) / 60;
+        let sub = if mins == 0 { "Flux Rec is playing now. Close the game? The launcher stays open.".to_string() }
+            else { format!("Playing for {mins} min. Close the game? The launcher stays open.") };
+        draw_text(hdc, &sub, card.left + 36, card.top + 82, card.right - card.left - 72, 44, p.text_dim, 13, false, false)?;
+        for (r, label, primary, hot) in [(&yes, "Yes, close game", true, Hot::CloseGameYes), (&no, "No, keep playing", false, Hot::CloseGameNo)] {
+            draw_action_button(hdc, r, label, st.hover == hot, primary, p)?;
+        }
+        // Default focus ring on "No" (safe choice), keyboard hint below.
+        let ring = RECT { left: no.left - 3, top: no.top - 3, right: no.right + 3, bottom: no.bottom + 3 };
+        let _ = crate::gui_aa::round_outline(hdc, &ring, 20, p.accent, 255);
+        draw_text(hdc, "Y  Yes      N / Esc  Keep playing", card.left + 36, card.bottom - 24, card.right - card.left - 72, 16, p.text_dim, 11, false, true)?;
+        Ok(())
+    }
+
+    unsafe fn draw_ps_toggle(hdc: HDC, st: &State, rects: &Rects, p: &Palette) -> Silent {
+        if matches!(st.view, View::Welcome | View::Onboarding) { return Ok(()); }
+        let r = &rects.ps_toggle;
+        let on = st.ps_mode;
+        let hover = st.hover == Hot::PsToggle;
+        // The pill always shows where it TAKES you: in PC mode it offers
+        // Console (controller), in console mode it offers PC (monitor).
+        // Geometry: 152x40 pill, icon 30 + 10 gap + measured label,
+        // group centred so both labels keep >=16px side padding.
+        // (Was 104 wide with the text box ending exactly at the right
+        // edge: "PC mode"/"Console" overflowed the pill.)
+        let bg = if on { COLORREF(0x00F09B1D) } else if hover { p.bg_hover } else { p.bg_card };
+        let _ = crate::gui_aa::round_fill(hdc, r, 40, bg, if on { 255 } else { 235 });
+        let _ = crate::gui_aa::round_outline(hdc, r, 40, if on { COLORREF(0x00FFFFFF) } else { p.border }, if on { 70 } else { 255 });
+        let fg = if on { COLORREF(0x00FFFFFF) } else { p.text };
+        let label = if on { "PC mode" } else { "Console" };
+        let text_w = text_px_width(hdc, label, 13, true);
+        let group_w = 30 + 10 + text_w;
+        let start_x = (r.left + r.right) / 2 - group_w / 2;
+        let cy = (r.top + r.bottom) / 2;
+        if on {
+            draw_pc_glyph(hdc, start_x + 15, cy, fg)?;
+        } else {
+            draw_controller_glyph(hdc, start_x + 15, cy, fg)?;
+        }
+        let text_r = RECT { left: start_x + 40, top: r.top, right: r.right - 12, bottom: r.bottom };
+        draw_text_centered_line(hdc, label, &RECT { left: text_r.left, top: r.top, right: text_r.left + text_w + 4, bottom: r.bottom }, fg, 13, true)?;
+        if on {
+            let m = &rects.ps_music;
+            let _ = crate::gui_aa::round_fill(hdc, m, 40, COLORREF(0x00140E08), 150);
+            let _ = crate::gui_aa::round_outline(hdc, m, 40, COLORREF(0x00FFFFFF), 70);
+            draw_text_centered_line(hdc, if st.ps_music_on { "\u{266a}" } else { "\u{2014}" }, m, COLORREF(0x00FFFFFF), 16, true)?;
+        }
+        Ok(())
+    }
+
+    unsafe fn draw_gallery_alpha(hdc: HDC, st: &State, index: usize, frame: &RECT, alpha: u8) {
+        if alpha == 0 { return; }
+        // No modulo wrap: an undecoded background stays the previous art /
+        // dim scrim rather than flashing a different slot's image. The
+        // incoming owner photo, so this AlphaBlend
+        // runs at native-ish size (its downscale is poor; the opaque path
+        // uses HALFTONE StretchBlt instead).
+        let Some((bitmap, src_w, src_h)) = gallery_bitmap(st, index) else { return };
+        let mem = CreateCompatibleDC(hdc);
+        if mem.is_invalid() { return; }
+        let old = SelectObject(mem, bitmap);
+        let width = frame.right - frame.left;
+        let height = frame.bottom - frame.top;
+        let target_ratio = width as f32 / height.max(1) as f32;
+        let source_ratio = src_w as f32 / src_h as f32;
+        let (sx, sy, sw, sh) = if target_ratio > source_ratio {
+            let crop_h = (src_w as f32 / target_ratio) as i32;
+            (0, (src_h - crop_h) / 2, src_w, crop_h)
+        } else {
+            let crop_w = (src_h as f32 * target_ratio) as i32;
+            ((src_w - crop_w) / 2, 0, crop_w, src_h)
+        };
+        let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: alpha, AlphaFormat: 0 };
+        let _ = AlphaBlend(hdc, frame.left, frame.top, width, height, mem, sx, sy, sw.max(1), sh.max(1), blend);
+        let _ = SelectObject(mem, old);
+        crate::gui_aa::release_surface(mem);
+        let _ = DeleteDC(mem);
+    }
+
+    // Vector icon centred in rect, drawn at ~46% of tile size. White on colour.
+    unsafe fn draw_ps_icon(hdc: HDC, kind: u8, r: &RECT, color: COLORREF) {
+        use crate::gui_aa::{ellipse_fill_f, ellipse_outline_f, polygon_fill, round_fill_f};
+        let cx = (r.left + r.right) as f32 / 2.0;
+        let cy = (r.top + r.bottom) as f32 / 2.0;
+        let u = (r.right - r.left) as f32 / 100.0; // unit
+        // Float box (x, y, w, h) in icon units: truncating each shape to an
+        // integer RECT made small icons visibly pixel-stepped.
+        let bx = |l: f32, t: f32, rr_: f32, b: f32| {
+            (cx + l * u, cy + t * u, (rr_ - l) * u, (b - t) * u)
+        };
+        match kind {
+            0 => { // Explore: compass
+                let (x, y, w, h) = bx(-26.0, -26.0, 26.0, 26.0);
+                let _ = ellipse_outline_f(hdc, x, y, w, h, 4.0 * u, color, 255);
+                let _ = polygon_fill(hdc, &[(cx + 16.0 * u, cy - 16.0 * u), (cx + 4.0 * u, cy + 4.0 * u), (cx - 4.0 * u, cy - 4.0 * u)], color, 255);
+                let _ = polygon_fill(hdc, &[(cx - 16.0 * u, cy + 16.0 * u), (cx - 4.0 * u, cy - 4.0 * u), (cx + 4.0 * u, cy + 4.0 * u)], color, 150);
+                let (x, y, w, h) = bx(-4.0, -4.0, 4.0, 4.0);
+                let _ = ellipse_fill_f(hdc, x, y, w, h, color, 255);
+            }
+            3 => { // Library: 4 tiles
+                for (dx, dy, a) in [(-26.0, -26.0, 150u8), (4.0, -26.0, 255), (-26.0, 4.0, 255), (4.0, 4.0, 150)] {
+                    let (x, y, w, h) = bx(dx, dy, dx + 22.0, dy + 22.0);
+                    let _ = round_fill_f(hdc, x, y, w, h, 6.0 * u, color, a);
+                }
+            }
+            4 => { // Downloads: arrow into tray
+                let (x, y, w, h) = bx(-5.0, -28.0, 5.0, 2.0);
+                let _ = round_fill_f(hdc, x, y, w, h, 3.0 * u, color, 255);
+                let _ = polygon_fill(hdc, &[(cx - 17.0 * u, cy - 2.0 * u), (cx + 17.0 * u, cy - 2.0 * u), (cx, cy + 18.0 * u)], color, 255);
+                let (x, y, w, h) = bx(-24.0, 24.0, 24.0, 30.0);
+                let _ = round_fill_f(hdc, x, y, w, h, 3.0 * u, color, 255);
+            }
+            5 => { // Settings: gear (ring + spokes + hub)
+                for k in 0..8 {
+                    let a = k as f32 * std::f32::consts::PI / 4.0;
+                    let (sx, sy) = (cx + 24.0 * u * a.cos(), cy + 24.0 * u * a.sin());
+                    let _ = ellipse_fill_f(hdc, sx - 6.0 * u, sy - 6.0 * u, 12.0 * u, 12.0 * u, color, 255);
+                }
+                let (x, y, w, h) = bx(-22.0, -22.0, 22.0, 22.0);
+                let _ = ellipse_fill_f(hdc, x, y, w, h, color, 255);
+                let (x, y, w, h) = bx(-9.0, -9.0, 9.0, 9.0);
+                let _ = ellipse_fill_f(hdc, x, y, w, h, COLORREF(0x00261A10), 255);
+            }
+            6 => { // Search
+                let (x, y, w, h) = bx(-20.0, -20.0, 12.0, 12.0);
+                let _ = ellipse_outline_f(hdc, x, y, w, h, 5.0 * u, color, 255);
+                let _ = polygon_fill(hdc, &[(cx + 8.0 * u, cy + 10.0 * u), (cx + 24.0 * u, cy + 26.0 * u), (cx + 17.0 * u, cy + 29.0 * u), (cx + 2.0 * u, cy + 14.0 * u)], color, 255);
+            }
+            7 => { // Trophy
+                let _ = polygon_fill(hdc, &[(cx - 18.0 * u, cy - 24.0 * u), (cx + 18.0 * u, cy - 24.0 * u), (cx + 13.0 * u, cy + 4.0 * u), (cx - 13.0 * u, cy + 4.0 * u)], color, 255);
+                let (x, y, w, h) = bx(-4.0, 4.0, 4.0, 18.0);
+                let _ = round_fill_f(hdc, x, y, w, h, 2.0, color, 255);
+                let (x, y, w, h) = bx(-15.0, 18.0, 15.0, 25.0);
+                let _ = round_fill_f(hdc, x, y, w, h, 3.0 * u, color, 255);
+            }
+            8 => { // Radio / music note
+                let (x, y, w, h) = bx(-20.0, 8.0, -4.0, 22.0);
+                let _ = ellipse_fill_f(hdc, x, y, w, h, color, 255);
+                let (x, y, w, h) = bx(8.0, 4.0, 24.0, 18.0);
+                let _ = ellipse_fill_f(hdc, x, y, w, h, color, 255);
+                let (x, y, w, h) = bx(-8.0, -24.0, -4.0, 14.0);
+                let _ = round_fill_f(hdc, x, y, w, h, 2.0, color, 255);
+                let (x, y, w, h) = bx(20.0, -28.0, 24.0, 10.0);
+                let _ = round_fill_f(hdc, x, y, w, h, 2.0, color, 255);
+                let _ = polygon_fill(hdc, &[(cx - 8.0 * u, cy - 24.0 * u), (cx + 24.0 * u, cy - 28.0 * u), (cx + 24.0 * u, cy - 18.0 * u), (cx - 8.0 * u, cy - 14.0 * u)], color, 255);
+            }
+            9 => { // News / sparkle card
+                let (x, y, w, h) = bx(-22.0, -26.0, 22.0, 26.0);
+                let _ = round_fill_f(hdc, x, y, w, h, 5.0 * u, color, 255);
+                let dark = COLORREF(0x00261A10);
+                let (x, y, w, h) = bx(-14.0, -16.0, 14.0, -10.0);
+                let _ = round_fill_f(hdc, x, y, w, h, 2.0, dark, 200);
+                let (x, y, w, h) = bx(-14.0, -4.0, 14.0, 1.0);
+                let _ = round_fill_f(hdc, x, y, w, h, 2.0, dark, 140);
+                let (x, y, w, h) = bx(-14.0, 7.0, 6.0, 12.0);
+                let _ = round_fill_f(hdc, x, y, w, h, 2.0, dark, 140);
+            }
+            _ => {}
+        }
+    }
+
+    unsafe fn draw_ps_tile(hdc: HDC, st: &State, i: usize, x: f32, y: f32, size: f32, p: &Palette) -> Silent {
+        let (_name, _sub, _bg, face, kind) = PS_TILES[i];
+        let diameter = size * 0.4; // corner diameter (radius = size/5)
+        // Soft shadow, offset in float so it glides with the tile.
+        let _ = crate::gui_aa::round_fill_f(hdc, x + 2.0, y + 6.0, size, size + 2.0, diameter, COLORREF(0x00000000), 90);
+        // Image blits are integer-addressed; round the frame once and let
+        // the feathered mask + outline carry the fractional edge.
+        let frame = RECT {
+            left: x.round() as i32,
+            top: y.round() as i32,
+            right: (x + size).round() as i32,
+            bottom: (y + size).round() as i32,
+        };
+        match kind {
+            1 => { // Flux Rec: exact snow logo on deep blue
+                let _ = crate::gui_aa::gradient_v_f(hdc, x, y, size, size, COLORREF(0x00C46A08), 255, COLORREF(0x005A2E04), 255);
+                let inset = size / 8.0;
+                let _ = draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, (x + inset).round() as i32, (y + inset).round() as i32, (size - inset * 2.0).round() as i32);
+                let _ = crate::gui_aa::round_corners_mask_f(hdc, x, y, size, size, diameter, COLORREF(0x00140E08));
+            }
+            2 => { // Scene image tile (face differs from this tile's bg)
+                draw_gallery_image(hdc, st, face, &frame, p)?;
+                let _ = crate::gui_aa::round_corners_mask_f(hdc, x, y, size, size, diameter, COLORREF(0x00140E08));
+            }
+            _ => { // Icon tile on coloured glass
+                let (top_c, bot_c) = match kind {
+                    0 => (COLORREF(0x00B45A7A), COLORREF(0x00662E4A)), // explore violet
+                    3 => (COLORREF(0x004A4A4A), COLORREF(0x00222222)), // library graphite
+                    4 => (COLORREF(0x007A5A2E), COLORREF(0x004A3418)), // downloads amber-brown
+                    _ => (COLORREF(0x005A5A5A), COLORREF(0x00303030)), // settings grey
+                };
+                let _ = crate::gui_aa::gradient_v_f(hdc, x, y, size, size, top_c, 255, bot_c, 255);
+                draw_ps_icon(hdc, kind, &frame, COLORREF(0x00FFFFFF));
+                let _ = crate::gui_aa::round_corners_mask_f(hdc, x, y, size, size, diameter, COLORREF(0x00140E08));
+            }
+        }
+        let _ = crate::gui_aa::round_outline_f(hdc, x, y, size, size, diameter, 1.0, COLORREF(0x00FFFFFF), 46);
+        Ok(())
+    }
+
+    unsafe fn draw_ps_hub(hdc: HDC, st: &State, p: &Palette) -> Silent {
+        let top_f = ps_hub_top_f(st.win_h, st.ps_hub_t);
+        let top = top_f.round() as i32;
+        let panel_w = (st.win_w - 80) as f32;
+        let panel_h = st.win_h as f32 - 28.0 - top_f;
+        let _ = crate::gui_aa::round_fill_f(hdc, 40.0, top_f, panel_w, panel_h, 72.0, COLORREF(0x00140E08), 205);
+        let _ = crate::gui_aa::round_outline_f(hdc, 40.0, top_f, panel_w, panel_h, 72.0, 1.0, COLORREF(0x00FFFFFF), 40);
+        let open = st.ps_hub_t > 0.5;
+        draw_text(hdc, "Activity", 88, top + 18, 300, 26, COLORREF(0x00FFFFFF), 18, true, false)?;
+        let hint = if open { "↑  Back to home" } else { "↓  Activity, screenshots and details" };
+        let hw = text_px_width(hdc, hint, 13, false);
+        draw_text(hdc, hint, st.win_w - 88 - hw, top + 20, hw + 4, 22, COLORREF(0x00CFC4B8), 13, false, false)?;
+        // Activity cards (float geometry while the hub slides; the image
+        // frame is rounded once, mask/scrim/outline stay fractional).
+        for (i, (title, sub, action, shot)) in PS_CARDS.iter().enumerate() {
+            let (cx, mut cy, cw, ch) = ps_card_rect_f(i, st.win_w, st.win_h, st.ps_hub_t);
+            let focused = open && i == st.ps_card;
+            if focused { cy -= 6.0; }
+            let card = RECT {
+                left: cx.round() as i32,
+                top: cy.round() as i32,
+                right: (cx + cw).round() as i32,
+                bottom: (cy + ch).round() as i32,
+            };
+            draw_gallery_image(hdc, st, *shot, &card, p)?;
+            let _ = crate::gui_aa::round_corners_mask_f(hdc, cx, cy, cw, ch, 44.0, COLORREF(0x00140E08));
+            let _ = crate::gui_aa::gradient_v_f(hdc, cx, cy + ch - 78.0, cw, 78.0, COLORREF(0x00080604), 0, COLORREF(0x00080604), 225);
+            let _ = crate::gui_aa::round_corners_mask_f(hdc, cx, cy, cw, ch, 44.0, COLORREF(0x00140E08));
+            draw_ps_icon(hdc, [1, 7, 0, 9][i], &RECT { left: card.left + 10, top: card.top + 8, right: card.left + 46, bottom: card.top + 44 }, COLORREF(0x00FFFFFF));
+            draw_text(hdc, title, card.left + 16, card.bottom - 72, card.right - card.left - 32, 24, COLORREF(0x00FFFFFF), 16, true, false)?;
+            draw_text(hdc, sub, card.left + 16, card.bottom - 46, card.right - card.left - 32, 20, COLORREF(0x00E6DED4), 12, false, false)?;
+            draw_text(hdc, action, card.left + 16, card.bottom - 24, 180, 18, COLORREF(0x00F9C063), 12, true, false)?;
+            if focused {
+                let _ = crate::gui_aa::round_outline_f(hdc, cx - 3.0, cy - 3.0, cw + 6.0, ch + 6.0, 52.0, 2.0, COLORREF(0x00FFFFFF), 255);
+            } else {
+                let _ = crate::gui_aa::round_outline_f(hdc, cx, cy, cw, ch, 44.0, 1.0, COLORREF(0x00FFFFFF), 46);
+            }
+        }
+        if st.ps_hub_t < 0.35 { return Ok(()); }
+        // Screenshots strip (own images, distinct from cards/backgrounds)
+        let sy = top + 224;
+        draw_text(hdc, "Screenshots", 88, sy, 300, 26, COLORREF(0x00FFFFFF), 18, true, false)?;
+        let gap = 18;
+        let w = (st.win_w - 128 - gap * 3) / 4;
+        for (i, (shot, name)) in PS_STRIP.iter().enumerate() {
+            let left = 64 + i as i32 * (w + gap);
+            let thumb = RECT { left: left + 24, top: sy + 34, right: left + w - 24, bottom: sy + 34 + 128 };
+            draw_gallery_image(hdc, st, *shot, &thumb, p)?;
+            let _ = crate::gui_aa::round_corners_mask(hdc, &thumb, 40, COLORREF(0x00140E08));
+            let _ = crate::gui_aa::round_outline(hdc, &thumb, 40, COLORREF(0x00FFFFFF), 40);
+            draw_text(hdc, name, thumb.left + 4, thumb.bottom + 8, w - 56, 20, COLORREF(0x00CFC4B8), 12, false, false)?;
+        }
+        // Details columns
+        let dy = sy + 198;
+        if dy + 185 > st.win_h - 28 { return Ok(()); }
+        let col_w = (st.win_w - 176) / 3;
+        draw_text(hdc, "About", 88, dy, col_w, 24, COLORREF(0x00FFFFFF), 16, true, false)?;
+        draw_text(hdc, "Flux Rec is a free social game by Ripo Team. Meet friends, explore rooms, play quests and games, listen to radio and build your own rooms.", 88, dy + 30, col_w - 24, 84, COLORREF(0x00E6DED4), 13, false, false)?;
+        let fx = 88 + col_w;
+        draw_text(hdc, "Features", fx, dy, col_w, 24, COLORREF(0x00FFFFFF), 16, true, false)?;
+        let chips = ["Free to play", "Cross-play", "Custom rooms", "Quests", "Radio", "Winter snow", "Discord Rich Presence"];
+        let mut cx = fx;
+        let mut cy = dy + 32;
+        for chip in chips {
+            let cw = text_px_width(hdc, chip, 12, true) + 28;
+            if cx + cw > fx + col_w - 12 { cx = fx; cy += 40; }
+            let pill = RECT { left: cx, top: cy, right: cx + cw, bottom: cy + 32 };
+            let _ = crate::gui_aa::round_fill(hdc, &pill, 32, COLORREF(0x00FFFFFF), 34);
+            let _ = crate::gui_aa::round_outline(hdc, &pill, 32, COLORREF(0x00FFFFFF), 60);
+            draw_text_centered_line(hdc, chip, &pill, COLORREF(0x00FFFFFF), 12, true)?;
+            cx += cw + 10;
+        }
+        let ix = 88 + col_w * 2;
+        draw_text(hdc, "Info", ix, dy, col_w, 24, COLORREF(0x00FFFFFF), 16, true, false)?;
+        let players = match st.players { Some(c) => format!("{c} online now"), None => "—".to_string() };
+        let stats = &st.play_stats;
+        let rows = [
+            ("Developer", "Ripo Team".to_string()),
+            ("Version", format!("v{}", st.version.trim_start_matches('v'))),
+            ("Players", players),
+            ("Platform", "Windows".to_string()),
+            ("Played", crate::playtime::format_playtime(stats.total_seconds)),
+            ("Last played", crate::playtime::format_last_played(stats.last_played_epoch, crate::playtime::now_epoch())),
+            ("Launched", if stats.launches == 0 { "Never".to_string() } else if stats.launches == 1 { "1 time".to_string() } else { format!("{} times", stats.launches) }),
+        ];
+        for (k, (label, value)) in rows.iter().enumerate() {
+            let y = dy + 30 + k as i32 * 23;
+            draw_text(hdc, label, ix, y, 110, 20, COLORREF(0x009A8F84), 12, false, false)?;
+            draw_text(hdc, value, ix + 116, y, col_w - 128, 20, COLORREF(0x00FFFFFF), 13, true, false)?;
+        }
+        Ok(())
+    }
+
+    unsafe fn draw_ps_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
+        let full = RECT { left: 0, top: 0, right: st.win_w, bottom: st.win_h };
+        fill_rect(hdc, &full, COLORREF(0x00140E08))?;
+        // Background crossfade with slight zoom-out on the incoming art.
+        let ease = ps_ease(st.ps_fade);
+        draw_gallery_image(hdc, st, st.ps_bg_prev, &full, p)?;
+        if st.ps_bg != st.ps_bg_prev {
+            let zoom = ((1.0 - ease) * 36.0) as i32;
+            let frame = RECT { left: -zoom, top: -zoom * 2 / 3, right: st.win_w + zoom, bottom: st.win_h + zoom * 2 / 3 };
+            draw_gallery_alpha(hdc, st, st.ps_bg, &frame, (ease * 255.0) as u8);
+        }
+        // Scrims: top, left, bottom + flat dim for text legibility.
+        let _ = crate::gui_aa::round_fill(hdc, &full, 0, COLORREF(0x00080604), 46);
+        let top_s = RECT { left: 0, top: 0, right: st.win_w, bottom: 280 };
+        let _ = crate::gui_aa::gradient_v(hdc, &top_s, COLORREF(0x00080604), 185, COLORREF(0x00080604), 0);
+        let left_s = RECT { left: 0, top: 0, right: 900, bottom: st.win_h };
+        let _ = crate::gui_aa::gradient_h(hdc, &left_s, COLORREF(0x00080604), 150, COLORREF(0x00080604), 0);
+        let bot_s = RECT { left: 0, top: st.win_h - 460, right: st.win_w, bottom: st.win_h };
+        let _ = crate::gui_aa::gradient_v(hdc, &bot_s, COLORREF(0x00080604), 0, COLORREF(0x00080604), 225);
+
+        let hub_e = ps_ease(st.ps_hub_t);
+        // Home content rises as the hub opens. Kept fractional: shapes
+        // paint from the float value, only text positions round.
+        let rise_f = hub_e * 54.0;
+        let rise = rise_f.round() as i32;
+
+        // Tabs top-left (Games / Media), gear + avatar + clock top-right.
+        draw_text(hdc, "Games", 64, 28 - rise / 2, 90, 24, COLORREF(0x00FFFFFF), 17, true, false)?;
+        let _ = crate::gui_aa::round_fill(hdc, &RECT { left: 64, top: 56 - rise / 2, right: 122, bottom: 59 - rise / 2 }, 3, COLORREF(0x00FFFFFF), 255);
+        draw_text(hdc, "Media", 152, 28 - rise / 2, 90, 24, COLORREF(0x00CFC4B8), 17, false, false)?;
+        #[repr(C)]
+        struct SysTime { year: u16, month: u16, dow: u16, day: u16, hour: u16, min: u16, sec: u16, ms: u16 }
+        unsafe extern "system" { fn GetLocalTime(t: *mut SysTime); }
+        let mut now = SysTime { year: 0, month: 0, dow: 0, day: 0, hour: 0, min: 0, sec: 0, ms: 0 };
+        GetLocalTime(&mut now);
+        let clock = format!("{:02}:{:02}", now.hour, now.min);
+        let cw = text_px_width(hdc, &clock, 16, true);
+        draw_text(hdc, &clock, st.win_w - 420 - cw, 30, cw + 4, 22, COLORREF(0x00FFFFFF), 16, true, false)?;
+        // Gear + avatar circles
+        let gear = RECT { left: st.win_w - 404, top: 20, right: st.win_w - 364, bottom: 60 };
+        let _ = crate::gui_aa::ellipse_fill(hdc, gear.left, gear.top, gear.right, gear.bottom, COLORREF(0x00140E08), 130);
+        draw_ps_icon(hdc, 5, &RECT { left: gear.left + 7, top: gear.top + 7, right: gear.right - 7, bottom: gear.bottom - 7 }, COLORREF(0x00FFFFFF));
+        let avatar = RECT { left: st.win_w - 354, top: 20, right: st.win_w - 314, bottom: 60 };
+        let _ = crate::gui_aa::ellipse_fill(hdc, avatar.left, avatar.top, avatar.right, avatar.bottom, p.accent, 255);
+        let initial = st.account_user.as_ref().map(|u| u.chars().take(1).collect::<String>().to_uppercase()).unwrap_or_else(|| "G".to_string());
+        draw_text_centered_line(hdc, &initial, &avatar, COLORREF(0x00FFFFFF), 15, true)?;
+        let _ = crate::gui_aa::ellipse_outline(hdc, avatar.left, avatar.top, avatar.right, avatar.bottom, 2.0, COLORREF(0x00FFFFFF), 190);
+
+        // Icon row: animated expand, name beside focused tile, row slides.
+        // Painted at fractional positions so curves glide instead of
+        // stair-stepping through integer rects.
+        for i in 0..PS_TILES.len() {
+            let (tx, ty, size) = ps_tile_rect_anim_f(i, st.ps_focus, &st.ps_tile_anim, st.ps_row_x);
+            let ty = ty - rise_f;
+            if tx + size < 0.0 || tx > st.win_w as f32 { continue; }
+            draw_ps_tile(hdc, st, i, tx, ty, size, p)?;
+            if i == st.ps_focus {
+                let _ = crate::gui_aa::round_outline_f(hdc, tx - 7.0, ty - 7.0, size + 14.0, size + 14.0, (size / 5.0 + 12.0) * 2.0, 1.5, COLORREF(0x00FFFFFF), 70);
+                let _ = crate::gui_aa::round_outline_f(hdc, tx - 3.0, ty - 3.0, size + 6.0, size + 6.0, (size / 5.0 + 6.0) * 2.0, 2.0, COLORREF(0x00FFFFFF), 255);
+                let name_y = (ty + size / 2.0 - 16.0).round() as i32;
+                draw_text(hdc, PS_TILES[i].0, (tx + size).round() as i32 + 20, name_y, 340, 34, COLORREF(0x00FFFFFF), 25, true, false)?;
+            }
+        }
+
+        if st.ps_hub_t < 0.85 {
+            // Hero block bottom-left, slides in on focus change.
+            let (name, sub, _bg, _face, _kind) = PS_TILES[st.ps_focus];
+            let slide = ((1.0 - ps_ease(st.ps_title_t)) * 26.0) as i32;
+            let ty = st.win_h - 380 - rise; // room for the playtime meta line above the pill
+            draw_text(hdc, if st.ps_focus == 1 { "WINTER  ·  FREE TO PLAY" } else { "FLUX REC" }, 66 + slide, ty, 520, 18, COLORREF(0x00F9C063), 11, true, false)?;
+            draw_text(hdc, name, 62 + slide, ty + 22, 820, 78, COLORREF(0x00FFFFFF), 60, true, false)?;
+            draw_text(hdc, sub, 66 + slide, ty + 106, 720, 26, COLORREF(0x00F4EDE6), 17, false, false)?;
+            let status = if st.checking {
+                "Checking for updates".to_string()
+            } else if st.install_required {
+                format!("Free download  ·  {}", crate::progress::format_bytes(crate::CLIENT_ZIP_SIZE))
+            } else if st.update_available {
+                "Update ready".to_string()
+            } else if st.playing {
+                "Playing Now  ·  click Playing Now to close the game".to_string()
+            } else {
+                match st.players { Some(c) => format!("Ready to play  ·  {c} online"), None => "Ready to play".to_string() }
+            };
+            draw_text(hdc, &status, 66, ty + 138, 640, 22, COLORREF(0x00D9D2CC), 13, true, false)?;
+            // Tracked playtime meta (honest: fresh installs have no stats).
+            let stats = &st.play_stats;
+            let meta = if stats.launches == 0 {
+                "Not played yet on this PC".to_string()
+            } else {
+                format!(
+                    "{} played  ·  Last played {}  ·  Launched {}",
+                    crate::playtime::format_playtime(stats.total_seconds),
+                    crate::playtime::format_last_played(stats.last_played_epoch, crate::playtime::now_epoch()),
+                    if stats.launches == 1 { "1 time".to_string() } else { format!("{} times", stats.launches) },
+                )
+            };
+            draw_text(hdc, &meta, 66, ty + 162, 640, 20, COLORREF(0x00B8AEA2), 12, false, false)?;
+            // Play pill + dots (hub) pill, fractional while rising.
+            let play = RECT { top: rects.ps_play.top - rise, bottom: rects.ps_play.bottom - rise, ..rects.ps_play };
+            let play_y = rects.ps_play.top as f32 - rise_f;
+            let play_h = (rects.ps_play.bottom - rects.ps_play.top) as f32;
+            let label = match st.ps_focus {
+                0 => "Explore",
+                1 | 2 | 3 | 4 => if st.playing { "Playing Now" } else if st.checking && !st.ready { "Checking…" } else if st.install_required { "Install" } else if st.update_available { "Update & Play" } else { "Play" },
+                _ => "Open",
+            };
+            let hover = st.hover == Hot::PsPlay;
+            let play_w = (play.right - play.left) as f32;
+            let _ = crate::gui_aa::round_fill_f(hdc, play.left as f32, play_y, play_w, play_h, play_h, COLORREF(0x00FFFFFF), if hover { 255 } else { 238 });
+            let tri_cx = play.left as f32 + 44.0;
+            let tri_cy = play_y + play_h / 2.0;
+            if st.playing && matches!(st.ps_focus, 1..=4) {
+                // Playing Now: live dot, not a play triangle.
+                let _ = crate::gui_aa::ellipse_fill_f(hdc, tri_cx - 7.0, tri_cy - 7.0, 14.0, 14.0, COLORREF(0x0071C42E), 255);
+            } else {
+                let _ = crate::gui_aa::polygon_fill(hdc, &[(tri_cx - 7.0, tri_cy - 10.0), (tri_cx + 10.0, tri_cy), (tri_cx - 7.0, tri_cy + 10.0)], COLORREF(0x00140E08), 255);
+            }
+            draw_text(hdc, label, play.left + 68, play.top + 18, 190, 30, COLORREF(0x00140E08), 19, true, false)?;
+            let dots_x = play.right as f32 + 16.0;
+            let _ = crate::gui_aa::round_fill_f(hdc, dots_x, play_y, 64.0, play_h, play_h, COLORREF(0x00140E08), if st.hover == Hot::PsDots { 170 } else { 120 });
+            let _ = crate::gui_aa::round_outline_f(hdc, dots_x, play_y, 64.0, play_h, play_h, 1.0, COLORREF(0x00FFFFFF), 90);
+            for k in 0..3 {
+                let dx = dots_x + 17.0 + k as f32 * 12.0;
+                let _ = crate::gui_aa::ellipse_fill_f(hdc, dx, tri_cy - 3.0, 6.0, 6.0, COLORREF(0x00FFFFFF), 255);
+            }
+        }
+
+        draw_ps_hub(hdc, st, p)?;
+
+        let hints = if st.ps_hub { "← →  Cards     Enter  Select     ↑  Home     M  Music" } else { "← →  Move     ↓  Activity & details     Enter  Select     M  Music     Esc  Exit" };
+        let hw = text_px_width(hdc, hints, 12, false);
+        draw_text(hdc, hints, st.win_w - 64 - hw, if st.ps_hub { st.win_h - 24 } else { st.win_h - 148 }, hw + 4, 16, COLORREF(0x008A7F74), 12, false, false)?;
+        Ok(())
+    }
+
     unsafe extern "system" fn wnd_proc(
         hwnd: HWND,
         msg: u32,
@@ -4322,14 +5012,42 @@ mod imp {
                     // the window is visible; keeps startup instant and spreads
                     // the JPEG work out on slow laptops.
                     let mut repaint = matches!(st.view, View::Working) || st.view_age < 5;
+                    if st.ps_mode {
+                        st.ps_age = st.ps_age.saturating_add(1);
+                        if st.ps_fade < 1.0 { st.ps_fade = (st.ps_fade + 0.075).min(1.0); }
+                        if st.ps_title_t < 1.0 { st.ps_title_t = (st.ps_title_t + 0.09).min(1.0); }
+                        let hub_target = if st.ps_hub { 1.0 } else { 0.0 };
+                        st.ps_hub_t += (hub_target - st.ps_hub_t) * 0.16;
+                        if (hub_target - st.ps_hub_t).abs() < 0.002 { st.ps_hub_t = hub_target; }
+                        for i in 0..8 {
+                            let target = if i == st.ps_focus { 1.0 } else { 0.0 };
+                            st.ps_tile_anim[i] += (target - st.ps_tile_anim[i]) * 0.22;
+                        }
+                        let row_target = ps_row_target(st.ps_focus, &st.ps_tile_anim, st.win_w);
+                        st.ps_row_x += (row_target - st.ps_row_x) * 0.18;
+                        repaint = true;
+                    }
                     if st.carousel_next < SCREENSHOTS.len() {
-                        let bmp = jpeg_to_bitmap(SCREENSHOTS[st.carousel_next], 640, 360);
+                        let bmp = jpeg_to_bitmap(SCREENSHOTS[st.carousel_next], SHOT_W, SHOT_H);
                         st.carousel_next += 1;
-                        if !bmp.is_invalid() {
-                            st.carousel_bitmaps.push(bmp);
-                            if matches!(st.view, View::Library | View::Detail) {
-                                repaint = true;
-                            }
+                        let decoded = !bmp.is_invalid();
+                        st.carousel_bitmaps.push(bmp);
+                        if decoded && (st.ps_mode || matches!(st.view, View::Library | View::Detail)) {
+                            repaint = true;
+                        }
+                    } else if st.ps_seen && st.owner_next < OWNER.len() {
+                        // Album art: one decode per tick, only once console
+                        // mode has been entered. Scenes at 1920x1080 so the
+                        // fullscreen background is never upscaled; the two
+                        // card shots at native 800x450.
+                        let i = st.owner_next;
+                        let (w, h) = OWNER_DIMS[i];
+                        let bmp = jpeg_to_bitmap(OWNER[i], w, h);
+                        st.owner_next += 1;
+                        let decoded = !bmp.is_invalid();
+                        st.owner_bitmaps.push(bmp);
+                        if decoded && st.ps_mode {
+                            repaint = true;
                         }
                     }
                     // Only animated views repaint continuously. The Store and the
@@ -4369,6 +5087,8 @@ mod imp {
                 }
                 let st = &*ptr;
                 let rects = compute_rects(st.win_w, st.win_h);
+                pt.x = (pt.x as f32 / ui_scale()) as i32;
+                pt.y = (pt.y as f32 / ui_scale()) as i32;
                 if pt_in(&rects.close, pt.x, pt.y)
                     || pt_in(&rects.minimize, pt.x, pt.y)
                     || pt_in(&rects.nav_store, pt.x, pt.y)
@@ -4376,6 +5096,8 @@ mod imp {
                     || pt_in(&rects.nav_downloads, pt.x, pt.y)
                     || pt_in(&rects.nav_account, pt.x, pt.y)
                     || pt_in(&rects.nav_settings, pt.x, pt.y)
+                    || pt_in(&rects.ps_toggle, pt.x, pt.y)
+                    || pt_in(&rects.ps_music, pt.x, pt.y)
                 {
                     return LRESULT(HTCLIENT as isize);
                 }
@@ -4388,17 +5110,72 @@ mod imp {
                 let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut State;
                 if !ptr.is_null() {
                     let st = &mut *ptr;
-                    let x = (lparam.0 & 0xFFFF) as i16 as i32;
-                    let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as i32;
+                    let x = (((lparam.0 & 0xFFFF) as i16 as i32) as f32 / ui_scale()) as i32;
+                    let y = ((((lparam.0 >> 16) & 0xFFFF) as i16 as i32) as f32 / ui_scale()) as i32;
                     let rects = compute_rects(st.win_w, st.win_h);
-                    let mut hot = hit_test(&rects, st.view, x, y, st.carousel_bitmaps.len());
+                    let mut hot = hit_test_ps(&rects, st.view, x, y, st.carousel_bitmaps.len(), st.ps_mode, st.ps_focus, st.win_w, st.win_h, st.ps_hub, &st.ps_tile_anim, st.ps_row_x);
                     if hot == Hot::DevPlay && (!st.dev_visible() || st.install_required) {
                         hot = Hot::None;
                     }
+                    if let Hot::PsTile(i) = hot { if !st.ps_hub { ps_set_focus(st, i); } }
+                    if let Hot::PsCard(i) = hot { st.ps_card = i; }
                     if hot != st.hover {
+                        let _prev = st.hover;
                         st.hover = hot;
+                        // Soft PS-style tick on entering a control (console
+                        // tiles/cards + toggle + popup buttons), throttled.
+                        let tick = matches!(hot, Hot::PsTile(_) | Hot::PsCard(_) | Hot::PsToggle | Hot::PsPlay | Hot::CloseGameYes | Hot::CloseGameNo);
+                        if tick && st.sfx_on {
+                            // anim_t ticks ~33ms; use it as the throttle clock.
+                            let t = st.anim_t as u64 * 33;
+                            if t.saturating_sub(st.last_hover_sfx_ms) >= 90 || st.last_hover_sfx_ms == 0 {
+                                st.last_hover_sfx_ms = t.max(1);
+                                crate::gui_audio::sfx(crate::gui_audio::Sfx::Hover);
+                            }
+                        }
                         let _ = InvalidateRect(hwnd, None, false);
                     }
+                }
+                LRESULT(0)
+            }
+            WM_KEYDOWN => {
+                let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut State;
+                if !ptr.is_null() {
+                    let st = &mut *ptr;
+                    let key = wparam.0 as u32;
+                    if st.close_game_popup {
+                        match key {
+                            0x59 | 0x0D => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, Hot::CloseGameYes, &r); }
+                            0x4E | 0x1B => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, Hot::CloseGameNo, &r); }
+                            _ => {}
+                        }
+                        let _ = InvalidateRect(hwnd, None, false);
+                    } else if st.ps_mode {
+                        match key {
+                            0x25 => { sfx(st, crate::gui_audio::Sfx::Hover); if st.ps_hub { st.ps_card = (st.ps_card + 3) % 4; } else { ps_set_focus(st, st.ps_focus.saturating_sub(1)); } }
+                            0x27 => { sfx(st, crate::gui_audio::Sfx::Hover); if st.ps_hub { st.ps_card = (st.ps_card + 1) % 4; } else { ps_set_focus(st, (st.ps_focus + 1).min(PS_TILES.len() - 1)); } }
+                            0x28 => { if !st.ps_hub { sfx(st, crate::gui_audio::Sfx::Hub); } st.ps_hub = true; }
+                            0x26 => { if st.ps_hub { sfx(st, crate::gui_audio::Sfx::Back); } st.ps_hub = false; }
+                            0x0D => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, if st.ps_hub { Hot::PsCard(st.ps_card) } else { Hot::PsPlay }, &r); }
+                            0x1B => { if st.ps_hub { st.ps_hub = false; } else { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, Hot::PsToggle, &r); } }
+                            0x4D => { let r = compute_rects(st.win_w, st.win_h); handle_click(hwnd, st, Hot::PsMusic, &r); }
+                            _ => {}
+                        }
+                        let _ = InvalidateRect(hwnd, None, false);
+                    } else if key == 0x50 {
+                        let r = compute_rects(st.win_w, st.win_h);
+                        handle_click(hwnd, st, Hot::PsToggle, &r);
+                    }
+                }
+                LRESULT(0)
+            }
+            0x020A => {
+                // WM_MOUSEWHEEL: scroll down opens the hub, up closes it.
+                let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut State;
+                if !ptr.is_null() && (*ptr).ps_mode {
+                    let delta = ((wparam.0 >> 16) & 0xFFFF) as i16;
+                    (*ptr).ps_hub = delta < 0;
+                    let _ = InvalidateRect(hwnd, None, false);
                 }
                 LRESULT(0)
             }
@@ -4410,12 +5187,52 @@ mod imp {
                 let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut State;
                 if !ptr.is_null() {
                     let st = &mut *ptr;
-                    let x = (lparam.0 & 0xFFFF) as i16 as i32;
-                    let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as i32;
+                    let x = (((lparam.0 & 0xFFFF) as i16 as i32) as f32 / ui_scale()) as i32;
+                    let y = ((((lparam.0 >> 16) & 0xFFFF) as i16 as i32) as f32 / ui_scale()) as i32;
                     let rects = compute_rects(st.win_w, st.win_h);
-                    let hot = hit_test(&rects, st.view, x, y, st.carousel_bitmaps.len());
+                    let hot = if st.close_game_popup {
+                        let (_card, yes, no) = close_popup_rects(st.win_w, st.win_h);
+                        if pt_in(&yes, x, y) { Hot::CloseGameYes } else if pt_in(&no, x, y) { Hot::CloseGameNo } else { Hot::None }
+                    } else {
+                        hit_test_ps(&rects, st.view, x, y, st.carousel_bitmaps.len(), st.ps_mode, st.ps_focus, st.win_w, st.win_h, st.ps_hub, &st.ps_tile_anim, st.ps_row_x)
+                    };
                     handle_click(hwnd, st, hot, &rects);
                 }
+                LRESULT(0)
+            }
+            0x02E0 => {
+                // WM_DPICHANGED: moved to a monitor with different scaling.
+                // Adopt the new scale and the suggested physical rect; the
+                // logical layout stays the same and repaints crisply.
+                let dpi = (wparam.0 & 0xFFFF) as u32;
+                if dpi > 0 {
+                    set_ui_scale(dpi as f32 / 96.0);
+                }
+                let suggested = lparam.0 as *const RECT;
+                if !suggested.is_null() {
+                    let r = &*suggested;
+                    let _ = SetWindowPos(
+                        hwnd,
+                        None,
+                        r.left,
+                        r.top,
+                        r.right - r.left,
+                        r.bottom - r.top,
+                        SWP_NOZORDER | SWP_NOACTIVATE,
+                    );
+                    let rgn = CreateRoundRectRgn(
+                        0,
+                        0,
+                        r.right - r.left + 1,
+                        r.bottom - r.top + 1,
+                        phys(CORNER),
+                        phys(CORNER),
+                    );
+                    if !rgn.is_invalid() {
+                        SetWindowRgn(hwnd, rgn, true);
+                    }
+                }
+                let _ = InvalidateRect(hwnd, None, false);
                 LRESULT(0)
             }
             WM_DESTROY => {
@@ -4446,6 +5263,9 @@ mod imp {
                     for hbmp in (*ptr).carousel_bitmaps.drain(..) {
                         let _ = DeleteObject(hbmp);
                     }
+                    for hbmp in (*ptr).owner_bitmaps.drain(..) {
+                        let _ = DeleteObject(hbmp);
+                    }
                     // v1.0.5: free logo bitmap.
                     if !(*ptr).logo_bitmap.is_invalid() {
                         let _ = DeleteObject((*ptr).logo_bitmap);
@@ -4454,6 +5274,7 @@ mod imp {
                         let _ = DeleteObject((*ptr).team_logo_bitmap);
                     }
                 }
+                ps_music_stop();
                 PostQuitMessage(0);
                 LRESULT(0)
             }
@@ -4475,7 +5296,14 @@ mod imp {
     }
 
     unsafe fn start_play(hwnd: HWND, st: &mut State) {
-        st.set_view(View::Working);
+        if st.playing {
+            st.close_game_popup = true;
+            sfx(st, crate::gui_audio::Sfx::Hub);
+            let _ = InvalidateRect(hwnd, None, false);
+            return;
+        }
+        sfx(st, crate::gui_audio::Sfx::Select);
+        if !st.ps_mode { st.set_view(View::Working); }
         st.percent = 0;
         st.stage = "Starting…".to_string();
         st.detail = String::new();
@@ -4676,6 +5504,103 @@ mod imp {
                     let _ = st.cmd_tx.send(LibCmd::VerifyFiles);
                     let _ = InvalidateRect(hwnd, None, false);
                 }
+            }
+            Hot::PsToggle => {
+                st.ps_mode = !st.ps_mode;
+                if st.ps_mode { st.ps_seen = true; }
+                st.ps_hub = false;
+                st.ps_age = 0;
+                st.ps_fade = 0.0;
+                st.ps_bg_prev = st.ps_bg;
+                sfx(st, if st.ps_mode { crate::gui_audio::Sfx::ToggleOn } else { crate::gui_audio::Sfx::ToggleOff });
+                if st.ps_mode && st.ps_music_on { ps_music_start(); } else { ps_music_stop(); }
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::PsMusic => {
+                st.ps_music_on = !st.ps_music_on;
+                let _ = st.cmd_tx.send(LibCmd::SetMusic(st.ps_music_on));
+                sfx(st, crate::gui_audio::Sfx::Select);
+                if st.ps_mode && st.ps_music_on { ps_music_start(); } else { ps_music_stop(); }
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::LaunchPc | Hot::LaunchConsole => {
+                let mode = if hot == Hot::LaunchConsole { LaunchMode::Console } else { LaunchMode::Pc };
+                if st.launch_mode != mode {
+                    st.launch_mode = mode;
+                    let _ = st.cmd_tx.send(LibCmd::SetLaunchMode(mode));
+                }
+                sfx(st, crate::gui_audio::Sfx::Select);
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::SfxToggle => {
+                st.sfx_on = !st.sfx_on;
+                let _ = st.cmd_tx.send(LibCmd::SetSfx(st.sfx_on));
+                if st.sfx_on { sfx(st, crate::gui_audio::Sfx::ToggleOn); }
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::MusicToggle => {
+                st.ps_music_on = !st.ps_music_on;
+                let _ = st.cmd_tx.send(LibCmd::SetMusic(st.ps_music_on));
+                sfx(st, crate::gui_audio::Sfx::Select);
+                if st.ps_mode && st.ps_music_on { ps_music_start(); } else { ps_music_stop(); }
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::PlayingNow => {
+                st.close_game_popup = true;
+                sfx(st, crate::gui_audio::Sfx::Hub);
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::CloseGameYes => {
+                st.close_game_popup = false;
+                sfx(st, crate::gui_audio::Sfx::ToggleOff);
+                let _ = st.cmd_tx.send(LibCmd::CloseGame);
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::CloseGameNo => {
+                st.close_game_popup = false;
+                sfx(st, crate::gui_audio::Sfx::Back);
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::PsTile(i) => {
+                ps_set_focus(st, i);
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::PsPlay => {
+                match st.ps_focus {
+                    0 => { st.ps_hub = true; }
+                    1 | 2 | 3 | 4 => { st.ps_hub = false; start_play(hwnd, st); }
+                    5 => { st.ps_mode = false; st.ps_hub = false; ps_music_stop(); st.set_view(View::Library); }
+                    6 => { st.ps_mode = false; st.ps_hub = false; ps_music_stop(); st.set_view(View::Downloads); }
+                    _ => { st.ps_mode = false; st.ps_hub = false; ps_music_stop(); st.set_view(View::Settings); }
+                }
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::PsCard(i) => {
+                st.ps_card = i;
+                match i {
+                    3 => { st.ps_mode = false; st.ps_hub = false; ps_music_stop(); st.set_view(View::Detail); }
+                    _ => { st.ps_hub = false; start_play(hwnd, st); }
+                }
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::PsHub => {
+                st.ps_hub = !st.ps_hub;
+                sfx(st, if st.ps_hub { crate::gui_audio::Sfx::Hub } else { crate::gui_audio::Sfx::Back });
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::PsDots => {
+                st.ps_hub = true;
+                sfx(st, crate::gui_audio::Sfx::Hub);
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::PsMedia => {
+                st.ps_mode = false; st.ps_hub = false; ps_music_stop(); st.set_view(View::Detail);
+                let _ = InvalidateRect(hwnd, None, false);
+            }
+            Hot::PsGear => { ps_set_focus(st, 7); let _ = InvalidateRect(hwnd, None, false); }
+            Hot::PsAvatar => {
+                st.ps_mode = false; st.ps_hub = false; ps_music_stop(); st.set_view(View::Account);
+                let _ = InvalidateRect(hwnd, None, false);
             }
             Hot::None => {}
         }

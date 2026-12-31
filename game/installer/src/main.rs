@@ -39,12 +39,14 @@ mod guide; // one-time guided Windows Security exclusion setup (2026-09-25)
 pub(crate) mod gui;
 #[cfg(windows)]
 pub(crate) mod gui_auth; // v1.1.80: native sign in / sign up window
-pub(crate) mod gui_aa; // v1.0.99: anti-aliased GDI+ drawing for the redesigned launcher UI
+pub(crate) mod gui_aa;
+pub(crate) mod gui_audio; // console mode music + SFX mixer (waveOut streams) // v1.0.99: anti-aliased GDI+ drawing for the redesigned launcher UI
 pub(crate) mod gui_library; // v1.0.0: Ripo Team Launcher library UI
 pub(crate) mod icon_patch; // v1.0.3: patch game exe icon to blue Flux Rec logo
 pub(crate) mod launcher;
 pub(crate) mod library; // v1.0.0: library flow (play/settings/uninstall)
 mod patches; // Flux Rec client patches: welcome text, YouTube IDs (2026-09-24)
+pub(crate) mod playtime; // local tracked playtime (console hub / hero meta)
 pub(crate) mod progress;
 mod segmented;
 pub(crate) mod stealth;
@@ -3140,6 +3142,16 @@ fn main() {
                 silent_mode = true
             }
             "--uninstall" => uninstall_mode = true,
+            // Detached playtime watcher spawned after a successful Play
+            // launch: accumulate while the game runs, then exit. Handled
+            // before any GUI/startup work below.
+            "--track-playtime" => {
+                let start: u64 = args.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+                if start > 0 {
+                    playtime::watch_session(start);
+                }
+                return;
+            }
             _ => {}
         }
     }

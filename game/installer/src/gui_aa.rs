@@ -50,6 +50,17 @@ mod imp {
     }
 
     thread_local! {
+        /// Logical-to-physical UI scale (DPI / 96). The launcher paints in
+        /// logical coordinates under a GDI world transform; GDI+ ignores
+        /// that transform, so shapes apply the same scale here.
+        static UI_SCALE: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
+    }
+
+    pub(crate) fn set_scale(scale: f32) {
+        UI_SCALE.with(|s| s.set(scale.clamp(1.0, 2.0)));
+    }
+
+    thread_local! {
         // One GDI+ context per live target HDC. Bounded so a long-lived
         // process cannot accumulate contexts for dead DCs.
         static SURFACES: RefCell<Vec<(usize, *mut GpGraphics)>> = RefCell::new(Vec::new());
@@ -68,8 +79,19 @@ mod imp {
                 if GdipCreateFromHDC(hdc, &mut g) != Ok || g.is_null() {
                     return None;
                 }
-                let _ = GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
+                // Highest-quality rasterisation GDI+ offers. The plain
+                // SmoothingModeAntiAlias pass left visible stair-steps on
+                // tile/button curves (owner report, console mode); the
+                // HighQuality modes run the full 8x8 supersampling filter,
+                // gamma-corrected compositing and bicubic image scaling.
+                // PixelOffsetModeHalf stays: it centres the sampling grid
+                // on pixel centres, which is what keeps 1px outlines and
+                // float-positioned shapes from shimmering between frames.
+                let _ = GdipSetSmoothingMode(g, SmoothingModeHighQuality);
                 let _ = GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
+                let _ = GdipSetCompositingQuality(g, CompositingQualityHighQuality);
+                let _ = GdipSetInterpolationMode(g, InterpolationModeHighQualityBicubic);
+                let _ = GdipSetTextRenderingHint(g, TextRenderingHintAntiAliasGridFit);
                 SURFACES.with(|s| {
                     let mut v = s.borrow_mut();
                     while v.len() >= 8 {
@@ -81,6 +103,11 @@ mod imp {
                 g
             }
         };
+        let scale = UI_SCALE.with(|s| s.get());
+        let _ = GdipResetWorldTransform(g);
+        if (scale - 1.0).abs() > f32::EPSILON {
+            let _ = GdipScaleWorldTransform(g, scale, scale, MatrixOrderPrepend);
+        }
         let out = f(g);
         let _ = GdipFlush(g, FlushIntentionSync);
         Some(out)
@@ -147,15 +174,50 @@ mod imp {
         ok
     }
 
+    /// Pen with centre alignment and round joins/caps, so outlines sit
+    /// exactly on the path edge and line ends/corners never show the
+    /// square, aliased caps the default pen produces.
+    unsafe fn create_pen(color: u32, width: f32) -> *mut GpPen {
+        let mut pen: *mut GpPen = std::ptr::null_mut();
+        if GdipCreatePen1(color, width.max(0.1), UnitPixel, &mut pen) != Ok || pen.is_null() {
+            return std::ptr::null_mut();
+        }
+        let _ = GdipSetPenMode(pen, PenAlignmentCenter);
+        let _ = GdipSetPenLineJoin(pen, LineJoinRound);
+        let _ = GdipSetPenStartCap(pen, LineCapRound);
+        let _ = GdipSetPenEndCap(pen, LineCapRound);
+        pen
+    }
+
     /// Smooth filled rounded rectangle covering `r` (right/bottom exclusive).
     pub(crate) unsafe fn round_fill(hdc: HDC, r: &RECT, diameter: i32, color: COLORREF, alpha: u8) -> bool {
-        let Some(path) = Path::round_rect(
+        round_fill_f(
+            hdc,
             r.left as f32,
             r.top as f32,
             (r.right - r.left) as f32,
             (r.bottom - r.top) as f32,
             diameter as f32,
-        ) else {
+            color,
+            alpha,
+        )
+    }
+
+    /// Float-coordinate `round_fill`. Animated shapes (console tiles, hub
+    /// panel/cards, play pill) must paint at their true fractional position:
+    /// truncating to an integer RECT every frame makes edges jump in whole
+    /// pixels and the curve visibly stair-steps while it moves.
+    pub(crate) unsafe fn round_fill_f(
+        hdc: HDC,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        diameter: f32,
+        color: COLORREF,
+        alpha: u8,
+    ) -> bool {
+        let Some(path) = Path::round_rect(x, y, w, h, diameter) else {
             return true; // empty rect: nothing to draw, not a failure
         };
         match with_gfx(hdc, |g| fill_path_argb(g, &path, argb(color, alpha))) {
@@ -167,18 +229,61 @@ mod imp {
     /// Paint `bg` over the four corners outside a rounded rectangle so a
     /// square image drawn into `r` ends up with smooth rounded corners.
     pub(crate) unsafe fn round_corners_mask(hdc: HDC, r: &RECT, diameter: i32, bg: COLORREF) -> bool {
-        let w = r.right - r.left;
-        let h = r.bottom - r.top;
-        if w <= 0 || h <= 0 || diameter <= 0 {
+        round_corners_mask_f(
+            hdc,
+            r.left as f32,
+            r.top as f32,
+            (r.right - r.left) as f32,
+            (r.bottom - r.top) as f32,
+            diameter as f32,
+            bg,
+        )
+    }
+
+    /// Float-coordinate corner mask with an alpha-feathered edge. The old
+    /// opaque sliver fill ended in one hard step against the photo, which
+    /// read as a jagged pixel staircase on every rounded image corner.
+    /// After the opaque sliver, two centred strokes along the rounded edge
+    /// (decreasing alpha, increasing width) blend the last ~1.5px into the
+    /// picture instead of cutting it.
+    pub(crate) unsafe fn round_corners_mask_f(
+        hdc: HDC,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        diameter: f32,
+        bg: COLORREF,
+    ) -> bool {
+        if w <= 0.0 || h <= 0.0 || diameter <= 0.0 {
             return true;
         }
-        let Some(path) = Path::round_rect(r.left as f32, r.top as f32, w as f32, h as f32, diameter as f32) else {
+        let Some(edge) = Path::round_rect(x, y, w, h, diameter) else {
+            return true;
+        };
+        let Some(sliver) = Path::round_rect(x, y, w, h, diameter) else {
             return true;
         };
         // Outer rectangle + inner rounded rectangle with the alternate fill
         // rule leaves exactly the four corner slivers filled.
-        let _ = GdipAddPathRectangle(path.0, r.left as f32 - 1.0, r.top as f32 - 1.0, w as f32 + 2.0, h as f32 + 2.0);
-        match with_gfx(hdc, |g| fill_path_argb(g, &path, argb(bg, 255))) {
+        let _ = GdipAddPathRectangle(sliver.0, x - 1.0, y - 1.0, w + 2.0, h + 2.0);
+        match with_gfx(hdc, |g| {
+            if !fill_path_argb(g, &sliver, argb(bg, 255)) {
+                return false;
+            }
+            for (alpha, width) in [(110u8, 1.6f32), (55, 3.2)] {
+                let pen = create_pen(argb(bg, alpha), width);
+                if pen.is_null() {
+                    return false;
+                }
+                let ok = GdipDrawPath(g, pen, edge.0) == Ok;
+                let _ = GdipDeletePen(pen);
+                if !ok {
+                    return false;
+                }
+            }
+            true
+        }) {
             Some(ok) => ok,
             None => false,
         }
@@ -206,18 +311,46 @@ mod imp {
 
     /// Smooth 1px rounded outline inside `r`.
     pub(crate) unsafe fn round_outline(hdc: HDC, r: &RECT, diameter: i32, color: COLORREF, alpha: u8) -> bool {
-        let Some(path) = Path::round_rect(
-            r.left as f32 + 0.5,
-            r.top as f32 + 0.5,
-            (r.right - r.left) as f32 - 1.0,
-            (r.bottom - r.top) as f32 - 1.0,
+        round_outline_f(
+            hdc,
+            r.left as f32,
+            r.top as f32,
+            (r.right - r.left) as f32,
+            (r.bottom - r.top) as f32,
             diameter as f32,
+            1.0,
+            color,
+            alpha,
+        )
+    }
+
+    /// Float-coordinate rounded outline of `width` px, centred on the edge
+    /// of the (x, y, w, h) box inset by half the width so the stroke stays
+    /// inside the box at any fractional position.
+    pub(crate) unsafe fn round_outline_f(
+        hdc: HDC,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        diameter: f32,
+        width: f32,
+        color: COLORREF,
+        alpha: u8,
+    ) -> bool {
+        let inset = width / 2.0;
+        let Some(path) = Path::round_rect(
+            x + inset,
+            y + inset,
+            w - width,
+            h - width,
+            (diameter - width).max(0.0),
         ) else {
             return true;
         };
         match with_gfx(hdc, |g| {
-            let mut pen: *mut GpPen = std::ptr::null_mut();
-            if GdipCreatePen1(argb(color, alpha), 1.0, UnitPixel, &mut pen) != Ok || pen.is_null() {
+            let pen = create_pen(argb(color, alpha), width);
+            if pen.is_null() {
                 return false;
             }
             let ok = GdipDrawPath(g, pen, path.0) == Ok;
@@ -231,19 +364,28 @@ mod imp {
 
     /// Smooth filled circle/ellipse in the box (l, t, r, b).
     pub(crate) unsafe fn ellipse_fill(hdc: HDC, l: i32, t: i32, r: i32, b: i32, color: COLORREF, alpha: u8) -> bool {
+        ellipse_fill_f(hdc, l as f32, t as f32, (r - l) as f32, (b - t) as f32, color, alpha)
+    }
+
+    /// Float-coordinate filled ellipse in the box (x, y, w, h).
+    pub(crate) unsafe fn ellipse_fill_f(
+        hdc: HDC,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        color: COLORREF,
+        alpha: u8,
+    ) -> bool {
+        if w <= 0.0 || h <= 0.0 {
+            return true;
+        }
         match with_gfx(hdc, |g| {
             let mut brush: *mut GpSolidFill = std::ptr::null_mut();
             if GdipCreateSolidFill(argb(color, alpha), &mut brush) != Ok || brush.is_null() {
                 return false;
             }
-            let ok = GdipFillEllipse(
-                g,
-                brush as *mut GpBrush,
-                l as f32,
-                t as f32,
-                (r - l) as f32,
-                (b - t) as f32,
-            ) == Ok;
+            let ok = GdipFillEllipse(g, brush as *mut GpBrush, x, y, w, h) == Ok;
             let _ = GdipDeleteBrush(brush as *mut GpBrush);
             ok
         }) {
@@ -254,12 +396,55 @@ mod imp {
 
     /// Smooth ring (circle outline) in the box (l, t, r, b).
     pub(crate) unsafe fn ellipse_outline(hdc: HDC, l: i32, t: i32, r: i32, b: i32, width: f32, color: COLORREF, alpha: u8) -> bool {
+        ellipse_outline_f(hdc, l as f32, t as f32, (r - l) as f32, (b - t) as f32, width, color, alpha)
+    }
+
+    /// Float-coordinate ring in the box (x, y, w, h).
+    pub(crate) unsafe fn ellipse_outline_f(
+        hdc: HDC,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        width: f32,
+        color: COLORREF,
+        alpha: u8,
+    ) -> bool {
+        if w <= 0.0 || h <= 0.0 {
+            return true;
+        }
         match with_gfx(hdc, |g| {
-            let mut pen: *mut GpPen = std::ptr::null_mut();
-            if GdipCreatePen1(argb(color, alpha), width, UnitPixel, &mut pen) != Ok || pen.is_null() {
+            let pen = create_pen(argb(color, alpha), width);
+            if pen.is_null() {
                 return false;
             }
-            let ok = GdipDrawEllipse(g, pen, l as f32, t as f32, (r - l) as f32, (b - t) as f32) == Ok;
+            let ok = GdipDrawEllipse(g, pen, x, y, w, h) == Ok;
+            let _ = GdipDeletePen(pen);
+            ok
+        }) {
+            Some(ok) => ok,
+            None => false,
+        }
+    }
+
+    /// Smooth straight line with round caps (replaces plain GDI LineTo,
+    /// which is never anti-aliased, in glyphs/icons).
+    pub(crate) unsafe fn line_f(
+        hdc: HDC,
+        x1: f32,
+        y1: f32,
+        x2: f32,
+        y2: f32,
+        width: f32,
+        color: COLORREF,
+        alpha: u8,
+    ) -> bool {
+        match with_gfx(hdc, |g| {
+            let pen = create_pen(argb(color, alpha), width);
+            if pen.is_null() {
+                return false;
+            }
+            let ok = GdipDrawLine(g, pen, x1, y1, x2, y2) == Ok;
             let _ = GdipDeletePen(pen);
             ok
         }) {
@@ -278,7 +463,34 @@ mod imp {
         bottom: COLORREF,
         bottom_alpha: u8,
     ) -> bool {
-        gradient(hdc, r, top, top_alpha, bottom, bottom_alpha, false)
+        gradient_v_f(
+            hdc,
+            r.left as f32,
+            r.top as f32,
+            (r.right - r.left) as f32,
+            (r.bottom - r.top) as f32,
+            top,
+            top_alpha,
+            bottom,
+            bottom_alpha,
+        )
+    }
+
+    /// Float-coordinate vertical gradient over the box (x, y, w, h), so a
+    /// scrim travelling with an animated card/tile does not step in whole
+    /// pixels against the shape it shades.
+    pub(crate) unsafe fn gradient_v_f(
+        hdc: HDC,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        top: COLORREF,
+        top_alpha: u8,
+        bottom: COLORREF,
+        bottom_alpha: u8,
+    ) -> bool {
+        gradient(hdc, x, y, w, h, top, top_alpha, bottom, bottom_alpha, false)
     }
 
     /// Horizontal translucent gradient over `r` (left -> right).
@@ -290,37 +502,49 @@ mod imp {
         right: COLORREF,
         right_alpha: u8,
     ) -> bool {
-        gradient(hdc, r, left, left_alpha, right, right_alpha, true)
+        gradient(
+            hdc,
+            r.left as f32,
+            r.top as f32,
+            (r.right - r.left) as f32,
+            (r.bottom - r.top) as f32,
+            left,
+            left_alpha,
+            right,
+            right_alpha,
+            true,
+        )
     }
 
     unsafe fn gradient(
         hdc: HDC,
-        r: &RECT,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
         a: COLORREF,
         a_alpha: u8,
         b: COLORREF,
         b_alpha: u8,
         horizontal: bool,
     ) -> bool {
-        let w = r.right - r.left;
-        let h = r.bottom - r.top;
-        if w <= 0 || h <= 0 {
+        if w <= 0.0 || h <= 0.0 {
             return true;
         }
         // Extend the brush one pixel past each end so the end colors are exact.
         let (p1, p2) = if horizontal {
-            (Point { X: r.left - 1, Y: r.top }, Point { X: r.right + 1, Y: r.top })
+            (PointF { X: x - 1.0, Y: y }, PointF { X: x + w + 1.0, Y: y })
         } else {
-            (Point { X: r.left, Y: r.top - 1 }, Point { X: r.left, Y: r.bottom + 1 })
+            (PointF { X: x, Y: y - 1.0 }, PointF { X: x, Y: y + h + 1.0 })
         };
         match with_gfx(hdc, |g| {
             let mut brush: *mut GpLineGradient = std::ptr::null_mut();
-            if GdipCreateLineBrushI(&p1, &p2, argb(a, a_alpha), argb(b, b_alpha), WrapModeTileFlipXY, &mut brush) != Ok
+            if GdipCreateLineBrush(&p1, &p2, argb(a, a_alpha), argb(b, b_alpha), WrapModeTileFlipXY, &mut brush) != Ok
                 || brush.is_null()
             {
                 return false;
             }
-            let ok = GdipFillRectangleI(g, brush as *mut GpBrush, r.left, r.top, w, h) == Ok;
+            let ok = GdipFillRectangle(g, brush as *mut GpBrush, x, y, w, h) == Ok;
             let _ = GdipDeleteBrush(brush as *mut GpBrush);
             ok
         }) {
