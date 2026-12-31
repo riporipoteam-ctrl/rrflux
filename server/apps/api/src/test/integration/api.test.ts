@@ -10475,3 +10475,122 @@ describe('admin gift everyone', () => {
 		)
 	})
 })
+
+describe('admin Plus expiry date + instant delivery', () => {
+	test('membership/set exact expiry, extend-never-shorten, pushes; tokens push balance', async () => {
+		env.ADMIN_API_KEY = 'test-admin-key'
+		const seed = (data: Record<string, unknown>) =>
+			env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
+				.bind(JSON.stringify(data))
+				.run()
+		await seed({ accountId: 920501, username: 'PlusDateTarget', profileImage: 'DefaultProfileImage.jpg' })
+		await env.DB.prepare(
+			'CREATE TABLE IF NOT EXISTS balance (account_id INTEGER NOT NULL, currency_type INTEGER NOT NULL, amount INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (account_id, currency_type))'
+		).run()
+		await env.DB.prepare(
+			'INSERT OR REPLACE INTO balance (account_id, currency_type, amount) VALUES (920501, 2, 100)'
+		).run()
+		const hub = () => env.RECFLARE_NOTIFICATIONS_HUB.getByName('global')
+		const frames = async () =>
+			(await (await hub().fetch('http://do/all')).json()) as Array<{
+				playerId?: number
+				playerIds?: number[]
+				ephemeral?: boolean
+				notificationType: string | number
+				data: Record<string, unknown>
+			}>
+		const post = (path: string, body: Record<string, unknown>, key?: string) =>
+			exports.default.fetch(`${ORIGIN}${path}`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					...(key ? { 'X-Admin-Key': key } : {}),
+				},
+				body: JSON.stringify(body),
+			})
+
+		// Exact expiry date: end of that day UTC, reported back, pushed instantly.
+		await hub().fetch('http://do/all', { method: 'DELETE' })
+		const set = await post(
+			'/api/admin/v1/membership/set',
+			{ username: 'plusdatetarget', expiry_date: '2027-01-31' },
+			'test-admin-key'
+		)
+		expect(set.status).toBe(200)
+		expect(await set.json()).toMatchObject({
+			success: true,
+			username: 'PlusDateTarget',
+			hasPlus: true,
+			plusUntil: '2027-01-31T23:59:59.000Z',
+		})
+		const plusFrames = await frames()
+		expect(plusFrames.map((f) => f.notificationType)).toEqual([
+			'CommerceSubscriptionUpdate',
+			5, // RefreshLogin
+		])
+		expect(plusFrames.every((f) => f.ephemeral)).toBe(true)
+		expect(plusFrames[0]?.playerIds).toEqual([920501])
+
+		// Past / malformed dates and ambiguous input are refused, nothing changes.
+		expect(
+			(await post('/api/admin/v1/membership/set', { username: 'PlusDateTarget', expiry_date: '2020-01-01' }, 'test-admin-key')).status
+		).toBe(400)
+		expect(
+			(await post('/api/admin/v1/membership/set', { username: 'PlusDateTarget', expiry_date: '31/01/2027' }, 'test-admin-key')).status
+		).toBe(400)
+		expect(
+			(
+				await post(
+					'/api/admin/v1/membership/set',
+					{ username: 'PlusDateTarget', expiry_date: '2027-02-01', duration_days: 7 },
+					'test-admin-key'
+				)
+			).status
+		).toBe(400)
+
+		// A duration EXTENDS from the current expiry instead of shortening it
+		// (the old set-from-now overwrote a longer membership).
+		const extended = await post(
+			'/api/admin/v1/membership/set',
+			{ username: 'PlusDateTarget', duration_days: 30 },
+			'test-admin-key'
+		)
+		expect(await extended.json()).toMatchObject({ plusUntil: '2027-03-02T23:59:59.000Z' })
+
+		// Search reports active Plus + expiry for the admin player view.
+		const search = await exports.default.fetch(
+			`${ORIGIN}/api/admin/v1/players/search?q=PlusDateTarget`,
+			{ headers: { 'X-Admin-Key': 'test-admin-key' } }
+		)
+		const { players } = (await search.json()) as {
+			players: Array<{ hasPlus: boolean; plusUntil: string | null }>
+		}
+		expect(players[0]).toMatchObject({ hasPlus: true, plusUntil: '2027-03-02T23:59:59.000Z' })
+
+		// Token grant pushes the absolute new balance (61) instantly.
+		await hub().fetch('http://do/all', { method: 'DELETE' })
+		const grant = await post(
+			'/api/admin/v1/tokens/grant',
+			{ username: 'PlusDateTarget', amount: 250 },
+			'test-admin-key'
+		)
+		expect(grant.status).toBe(200)
+		expect(await grant.json()).toMatchObject({ newBalance: 350 })
+		const balanceFrames = await frames()
+		expect(balanceFrames).toHaveLength(1)
+		expect(balanceFrames[0]).toMatchObject({
+			playerId: 920501,
+			ephemeral: true,
+			notificationType: 61, // StorefrontBalanceUpdate
+			data: { Balance: 350, CurrencyType: 2, Platform: -2 },
+		})
+
+		// Removal clears and pushes too.
+		const removed = await post(
+			'/api/admin/v1/membership/set',
+			{ username: 'PlusDateTarget', remove: true },
+			'test-admin-key'
+		)
+		expect(await removed.json()).toMatchObject({ hasPlus: false, plusUntil: null })
+	})
+})

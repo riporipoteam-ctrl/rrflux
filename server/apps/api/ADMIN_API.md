@@ -31,10 +31,14 @@ Response: `{ "success": true, "username", "accountId", "rank", "isModerator", "i
 `POST /api/admin/v1/membership/set`
 ```json
 { "username": "Ripo6000", "duration_months": 3 }
+{ "username": "Ripo6000", "expiry_date": "2027-01-31" }
 ```
-`duration_months`: positive integer = months of Plus (30 days each);
-`0` = never expires; `-1` = **remove** membership.
-Takes effect on the player's **next login**.
+Exactly one of: `expiry_date` (`YYYY-MM-DD`, Plus runs through the end of that
+day UTC) / `expires_at` (ISO-8601 instant) for an exact expiry, `duration_days`,
+or `duration_months` (30 days each; `0` = never expires; `-1` or
+`"remove": true` = **remove** membership). Durations extend an active
+membership from its current expiry and never shorten it. Applies
+**instantly** — online players are pushed the update in-game, no relog.
 Response: `{ "success": true, "username", "accountId", "hasPlus", "plusSince", "plusUntil" }`
 (`plusUntil` is `null` when removed.)
 
@@ -81,7 +85,9 @@ Response (everyone): `{ "success": true, "grantedTo": "everyone", "accounts": <n
 ```
 Bulk gift to **every** account, behind the Flux social admin panel.
 `kind:"tokens"` takes `amount` per account; `kind:"plus"` takes exactly one of
-`duration_months` (30 days each, `0` = never expires) or `duration_days`.
+`duration_months` (30 days each, `0` = never expires), `duration_days`, or an
+exact `expiry_date`/`expires_at` (never shortens a longer active membership).
+Online players get tokens/Plus pushed in-game instantly.
 Active Plus members are **extended** from their current expiry, never shortened.
 `dry_run:true` only counts (accounts, total tokens, already-Plus) and writes
 nothing. A real run requires `confirm:"GIFT EVERYONE"` and a unique
@@ -97,8 +103,8 @@ Response: `{ "success": true, "count": 3, "players": [
 (`room` may be `null` if the player is between rooms.)
 
 ## Notes for bot commands
-- Rank and membership changes take effect on **next login** — tell the player to
-  re-log if they're online.
+- Rank changes take effect on **next login**. Membership and token grants
+  apply **instantly** (pushed to online players in-game).
 - Bans apply immediately to matchmaking (banned players can't join rooms except
   their dorm); the ban screen shows the exact `reason` text.
 - Voice bans strip the player's voice-server connection info, so they can't

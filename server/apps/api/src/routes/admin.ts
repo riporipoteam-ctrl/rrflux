@@ -21,6 +21,7 @@ import { intVar, logger } from '@repo/hono-helpers'
 
 import {
 	type AnnouncementPayload,
+	type BalanceResponsePayload,
 	KickReportCategory,
 	type ModerationKickPayload,
 } from '../../../notify/src/notification-payloads'
@@ -29,6 +30,7 @@ import { NotificationType } from '../../../notify/src/notification-types'
 // Token balances live in econ's balance table (shared `recflare` D1). Imported
 // cross-worker the same way moderation.ts imports chat/notify modules.
 import {
+	ALL_PLATFORMS,
 	creditCurrency,
 	CurrencyType,
 	DEFAULT_STARTING_TOKENS,
@@ -301,6 +303,130 @@ const MAX_TOKEN_GRANT = 1_000_000
 const MAX_ANNOUNCEMENT_IMAGE_BYTES = 4 * 1024 * 1024
 
 const HUB_INSTANCE = 'global'
+
+// ---- Flux Rec+ helpers ------------------------------------------------------
+
+/** Active = flag set and not past its expiry. No plusUntil = legacy
+ *  never-expiring grant (Discord claim / manual flag). The ONE definition the
+ *  admin surface reports, so search/detail/set can never disagree. */
+function isPlusActive(
+	account: { hasPlus?: boolean; plusUntil?: string } | null | undefined,
+	now = new Date()
+): boolean {
+	if (account?.hasPlus !== true) return false
+	if (!account.plusUntil) return true
+	const until = Date.parse(account.plusUntil)
+	return Number.isFinite(until) && until > now.getTime()
+}
+
+/**
+ * Exact-expiry input for a Plus grant: `expires_at` (ISO-8601 datetime) or
+ * `expiry_date` (`YYYY-MM-DD`, taken as the END of that day UTC so "expires
+ * Jan 31" keeps Plus through Jan 31). Returns the ISO instant, `null` when
+ * neither field was sent, or `'invalid'` when sent but unusable / not future.
+ */
+function parsePlusExpiry(body: Record<string, unknown>, now = new Date()): string | null | 'invalid' {
+	const rawAt = typeof body.expires_at === 'string' ? body.expires_at.trim() : ''
+	const rawDate = typeof body.expiry_date === 'string' ? body.expiry_date.trim() : ''
+	if (!rawAt && !rawDate) return null
+	let ms: number
+	if (rawDate) {
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return 'invalid'
+		ms = Date.parse(`${rawDate}T23:59:59.000Z`)
+	} else {
+		ms = Date.parse(rawAt)
+	}
+	if (!Number.isFinite(ms) || ms <= now.getTime()) return 'invalid'
+	// Cap at ~10 years out; forever is duration 0, not a far-future date.
+	if (ms > now.getTime() + MAX_PLUS_DAYS * 24 * 60 * 60 * 1000) return 'invalid'
+	return new Date(ms).toISOString()
+}
+
+/**
+ * Instant in-game delivery for an admin token grant: the same
+ * StorefrontBalanceUpdate (61) absolute-set frame econ pushes after its own
+ * balance changes, so an online player's Watch/store balance updates in
+ * place — no reopen, no relog. Ephemeral on purpose: an offline player reads
+ * the fresh balance on login, and a queued stale absolute total must never
+ * land after a newer one. Best-effort; the grant already committed.
+ */
+async function pushAdminBalance(c: Context<App>, accountId: number, balance: number): Promise<void> {
+	const payload = {
+		Balance: balance,
+		CurrencyType: CurrencyType.RecCenterTokens,
+		Platform: ALL_PLATFORMS,
+	} satisfies BalanceResponsePayload
+	try {
+		await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayerEphemeral(
+			accountId,
+			NotificationType.StorefrontBalanceUpdate,
+			{ ...payload }
+		)
+	} catch (err) {
+		logger.error('failed to push admin balance update', {
+			accountId,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
+}
+
+/**
+ * Instant in-game delivery for an admin Plus grant/removal. Two frames the
+ * client already subscribes to, ephemeral (online only):
+ *  - CommerceSubscriptionUpdate: the client refetches its subscription;
+ *    econ now answers from the account row, so the new Plus (or its removal)
+ *    shows in place without reopening Watch or relogging.
+ *  - RefreshLogin (PlayerPrivileges.Refresh): the client refreshes its
+ *    login, re-stamping the token's `rn.plus` claim for claim-only surfaces.
+ */
+async function pushAdminPlus(c: Context<App>, accountIds: number[]): Promise<void> {
+	if (accountIds.length === 0) return
+	const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+	try {
+		await hub.notifyPlayersEphemeral(accountIds, NotificationType.CommerceSubscriptionUpdate, {})
+		await hub.notifyPlayersEphemeral(accountIds, NotificationType.RefreshLogin, {})
+	} catch (err) {
+		logger.error('failed to push admin Plus update', {
+			accounts: accountIds.length,
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
+}
+
+/** Account ids with live presence — the online set a bulk gift pushes to. */
+async function onlineAccountIds(c: Context<App>): Promise<number[]> {
+	const now = Math.floor(Date.now() / 1000)
+	const { results } = await c.env.DB.prepare(
+		'SELECT data FROM presence WHERE expires_at > ?1'
+	)
+		.bind(now)
+		.all<{ data: string }>()
+		.catch(() => ({ results: [] as { data: string }[] }))
+	const ids = new Set<number>()
+	for (const r of results ?? []) {
+		try {
+			const parsed = JSON.parse(r.data) as { accountId?: unknown }
+			if (typeof parsed.accountId === 'number') ids.add(parsed.accountId)
+		} catch {
+			/* skip unreadable presence row */
+		}
+	}
+	return [...ids]
+}
+
+/** Push fresh balances to every online player after a bulk token gift. */
+async function pushOnlineBalances(c: Context<App>): Promise<void> {
+	const ids = await onlineAccountIds(c)
+	if (ids.length === 0) return
+	const marks = ids.map((_, i) => `?${i + 2}`).join(',')
+	const { results } = await c.env.DB.prepare(
+		`SELECT account_id, amount FROM balance WHERE currency_type = ?1 AND account_id IN (${marks})`
+	)
+		.bind(CurrencyType.RecCenterTokens, ...ids)
+		.all<{ account_id: number; amount: number }>()
+		.catch(() => ({ results: [] as { account_id: number; amount: number }[] }))
+	await Promise.all((results ?? []).map((r) => pushAdminBalance(c, r.account_id, r.amount)))
+}
 
 // /players/online isolate cache (15s). RipoBot's status updater samples this
 // endpoint 12 times per 30s cycle (a Dec 20 D1-replica-flap workaround); the
@@ -953,30 +1079,50 @@ export const adminRoutes = new Hono<App>({ strict: false })
 		return c.json({ success: true as const, screen })
 	})
 	// ---- Flux Rec+ membership ---------------------------------------------
-	// hasPlus is what auth stamps into the token's `rn.plus` claim, and econ's
-	// UpdateAndGetSubscription reads that claim plus plusUntil for expiry — so the
-	// full native membership unlocks (CampusCard, subscriber discount, Plus
-	// storefronts). Takes effect on the player's NEXT login, like every claim.
+	// Plus is account.hasPlus + plusSince/plusUntil. Econ answers the
+	// subscription from that row (not only the login token's rn.plus claim),
+	// and a grant pushes CommerceSubscriptionUpdate + RefreshLogin, so an
+	// online player gets Plus in place — no relog, no Watch reopen. (Before:
+	// claim-only, so a grant to an online player silently did nothing until
+	// their next login — "sometimes doesn't give".)
 	.post(
 		'/api/admin/v1/membership/set',
 		describeRoute({
 			tags: ['Admin'],
 			summary: 'Grant or remove Flux Rec+ membership',
 			description: [
-				'Give a player Flux Rec+ for `duration_months` months (30 days each), `0` for a',
-				'never-expiring membership, or `-1` to remove it. Sets the account’s `hasPlus` flag',
-				'and the `plusSince`/`plusUntil` subscription timestamps — the same fields the native',
-				'token purchase writes — so the complete native membership unlocks in-game. Takes',
-				'effect on the player’s next login. Admin-key only.',
+				'Give a player Flux Rec+ by exact expiry (`expires_at` ISO datetime or',
+				'`expiry_date` YYYY-MM-DD, end of that day UTC), by `duration_days`, or by',
+				'`duration_months` (30 days each; 0 = never expires; -1 or `remove:true`',
+				'removes it). Durations EXTEND an active membership from its current expiry',
+				'and never shorten it; an exact expiry sets that date as given. Online',
+				'players are pushed the update instantly. Admin-key only.',
 			].join(' '),
 			requestBody: jsonBody(
 				UsernameBody.extend({
 					duration_months: z
 						.number()
 						.int()
+						.optional()
 						.describe('Months of membership (1, 2, 12, …), 0 = never expires, -1 = remove'),
+					duration_days: z
+						.number()
+						.int()
+						.positive()
+						.max(MAX_PLUS_DAYS)
+						.optional()
+						.describe('Days of membership instead of months'),
+					expires_at: z
+						.string()
+						.optional()
+						.describe('Exact expiry instant, ISO-8601 (must be in the future)'),
+					expiry_date: z
+						.string()
+						.optional()
+						.describe('Exact expiry date YYYY-MM-DD; Plus runs through the end of that day UTC'),
+					remove: z.boolean().optional().describe('Remove membership'),
 				}),
-				'Who gets Flux Rec+ and for how long'
+				'Who gets Flux Rec+ and until when'
 			),
 			responses: {
 				200: json(
@@ -985,12 +1131,13 @@ export const adminRoutes = new Hono<App>({ strict: false })
 						username: z.string(),
 						accountId: z.number(),
 						hasPlus: z.boolean(),
+						plusSince: z.string().nullable(),
 						plusUntil: z.string().nullable(),
 						note: z.string(),
 					}),
 					'The membership that is now in force'
 				),
-				400: json(AdminError, 'Bad username or duration'),
+				400: json(AdminError, 'Bad username, duration, or expiry date'),
 				401: json(AdminError, 'Missing or wrong admin key'),
 				404: json(AdminError, 'No account with that username'),
 			},
@@ -1000,20 +1147,59 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			if (denied) return denied
 			const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
 			const username = typeof body.username === 'string' ? body.username.trim() : ''
-			const durationMonths = body.duration_months
 			if (username === '') {
 				return c.json({ success: false as const, error: 'username is required' }, 400)
 			}
-			if (
-				typeof durationMonths !== 'number' ||
-				!Number.isInteger(durationMonths) ||
-				(durationMonths < 0 && durationMonths !== -1)
-			) {
+			const now = new Date()
+			const expiry = parsePlusExpiry(body, now)
+			if (expiry === 'invalid') {
 				return c.json(
 					{
 						success: false as const,
-						error: 'duration_months must be a non-negative integer, or -1 to remove',
+						error: 'expires_at/expiry_date must be a valid future date (within 10 years); use duration_months 0 for forever',
 					},
+					400
+				)
+			}
+			const durationMonths = body.duration_months
+			const durationDays = body.duration_days
+			const remove = body.remove === true || durationMonths === -1
+			const given = [
+				remove,
+				expiry !== null,
+				durationDays !== undefined,
+				durationMonths !== undefined && durationMonths !== -1,
+			].filter(Boolean).length
+			if (given !== 1) {
+				return c.json(
+					{
+						success: false as const,
+						error: 'give exactly one of expires_at/expiry_date, duration_days, duration_months (0 = forever), or remove',
+					},
+					400
+				)
+			}
+			if (
+				durationMonths !== undefined &&
+				(typeof durationMonths !== 'number' ||
+					!Number.isInteger(durationMonths) ||
+					durationMonths < -1 ||
+					durationMonths > MAX_PLUS_MONTHS)
+			) {
+				return c.json(
+					{ success: false as const, error: `duration_months must be an integer -1 to ${MAX_PLUS_MONTHS}` },
+					400
+				)
+			}
+			if (
+				durationDays !== undefined &&
+				(typeof durationDays !== 'number' ||
+					!Number.isInteger(durationDays) ||
+					durationDays <= 0 ||
+					durationDays > MAX_PLUS_DAYS)
+			) {
+				return c.json(
+					{ success: false as const, error: `duration_days must be an integer 1-${MAX_PLUS_DAYS}` },
 					400
 				)
 			}
@@ -1021,38 +1207,57 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			if (!account) {
 				return c.json({ success: false as const, error: 'no such player' }, 404)
 			}
-			let plusUntil: string | null = null
-			if (durationMonths === -1) {
+			if (remove) {
 				await c.env.DB.prepare(
 					`UPDATE account SET data = json_set(json_remove(data, '$.plusSince', '$.plusUntil'), '$.hasPlus', json('false')) WHERE account_id = ?1`
 				)
 					.bind(account.accountId)
 					.run()
 			} else {
-				const now = new Date()
-				const until =
-					durationMonths === 0
-						? new Date(NEVER_EXPIRES_ISO)
-						: new Date(now.getTime() + durationMonths * 30 * 24 * 60 * 60 * 1000)
-				plusUntil = until.toISOString()
+				const active = isPlusActive(account, now)
+				// Keep the original start while a membership is running.
+				const plusSince = active && account.plusSince ? account.plusSince : now.toISOString()
+				let plusUntil: string
+				if (expiry !== null) {
+					plusUntil = expiry
+				} else if (durationMonths === 0) {
+					plusUntil = NEVER_EXPIRES_ISO
+				} else {
+					const days =
+						durationDays !== undefined ? (durationDays as number) : (durationMonths as number) * 30
+					// Extend from the current expiry when still active (never
+					// shorten, forever stays forever); otherwise from now.
+					const currentUntil =
+						active && account.plusUntil ? Date.parse(account.plusUntil) : Number.NaN
+					const base = Number.isFinite(currentUntil) && currentUntil > now.getTime() ? currentUntil : now.getTime()
+					plusUntil =
+						base >= Date.parse(NEVER_EXPIRES_ISO)
+							? NEVER_EXPIRES_ISO
+							: new Date(base + days * 24 * 60 * 60 * 1000).toISOString()
+				}
 				await c.env.DB.prepare(
 					`UPDATE account SET data = json_set(data, '$.hasPlus', json('true'), '$.plusSince', ?2, '$.plusUntil', ?3) WHERE account_id = ?1`
 				)
-					.bind(account.accountId, now.toISOString(), plusUntil)
+					.bind(account.accountId, plusSince, plusUntil)
 					.run()
 			}
 			const fresh = await getAccountByUsername(c.env.DB, username)
+			await pushAdminPlus(c, [account.accountId])
 			logger.info('admin membership set', {
 				targetAccountId: account.accountId,
-				durationMonths,
+				remove,
+				plusUntil: fresh?.plusUntil ?? null,
 			})
 			return c.json({
 				success: true as const,
 				username: fresh?.username ?? account.username,
 				accountId: account.accountId,
-				hasPlus: fresh?.hasPlus === true,
+				hasPlus: isPlusActive(fresh),
+				plusSince: fresh?.plusSince ?? null,
 				plusUntil: fresh?.plusUntil ?? null,
-				note: 'Takes effect on the player’s next login (Plus rides the token’s rn.plus claim).',
+				note: remove
+					? 'Plus removed; pushed to the player instantly if they are online.'
+					: 'Plus is live now — pushed to the player instantly if they are online, no relog needed.',
 			})
 		}
 	)
@@ -1277,7 +1482,8 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			description: [
 				'Credit Flux Rec tokens (RecCenterTokens) to one player (`username`) or to every',
 				'account (`grant_to: "everyone"`). The grant lands in the same balance the storefront',
-				'and the client balance read use, so it reflects in-game immediately. Admin-key only.',
+				'and the client balance read use, and online players are pushed a',
+				'StorefrontBalanceUpdate frame so it shows in-game instantly. Admin-key only.',
 			].join(' '),
 			requestBody: jsonBody(
 				z
@@ -1355,6 +1561,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM account').first<{
 					n: number
 				}>()
+				await pushOnlineBalances(c)
 				logger.info('admin tokens granted to everyone', {
 					amount,
 					accounts: count?.n ?? 0,
@@ -1384,6 +1591,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				amount,
 				startingTokens
 			)
+			await pushAdminBalance(c, account.accountId, newBalance)
 			logger.info('admin tokens granted', {
 				targetAccountId: account.accountId,
 				amount,
@@ -1427,6 +1635,8 @@ export const adminRoutes = new Hono<App>({ strict: false })
 						amount: z.number().int().positive().max(MAX_TOKEN_GRANT).optional().describe('Tokens per account (kind=tokens)'),
 						duration_months: z.number().int().min(0).max(MAX_PLUS_MONTHS).optional().describe('Months of Plus per account, 0 = never expires (kind=plus)'),
 						duration_days: z.number().int().positive().max(MAX_PLUS_DAYS).optional().describe('Days of Plus per account instead of months (kind=plus)'),
+					expires_at: z.string().optional().describe('Exact Plus expiry instant, ISO-8601 (kind=plus; never shortens a longer active membership)'),
+					expiry_date: z.string().optional().describe('Exact Plus expiry date YYYY-MM-DD, end of that day UTC (kind=plus)'),
 						dry_run: z.boolean().optional().describe('Count only, write nothing'),
 						confirm: z.string().optional().describe('Must be "GIFT EVERYONE" for a real run'),
 						idempotency_key: z.string().optional().describe('Unique key per batch; required for a real run, replay-safe'),
@@ -1444,6 +1654,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 						accounts: z.number(),
 						amount: z.number().nullable(),
 						durationDays: z.number().nullable(),
+						expiresAt: z.string().nullable(),
 						totalTokens: z.number().nullable(),
 						alreadyPlus: z.number().nullable(),
 						idempotencyKey: z.string().nullable(),
@@ -1468,6 +1679,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			}
 			let amount: number | null = null
 			let durationDays: number | null = null
+			let expiresAt: string | null = null
 			if (kind === 'tokens') {
 				if (typeof body.amount !== 'number' || !Number.isInteger(body.amount) || body.amount <= 0 || body.amount > MAX_TOKEN_GRANT) {
 					return c.json({ success: false as const, error: `amount must be a positive integer up to ${MAX_TOKEN_GRANT}` }, 400)
@@ -1476,10 +1688,16 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			} else {
 				const hasMonths = body.duration_months !== undefined
 				const hasDays = body.duration_days !== undefined
-				if (hasMonths === hasDays) {
-					return c.json({ success: false as const, error: 'give exactly one of duration_months or duration_days' }, 400)
+				const expiry = parsePlusExpiry(body)
+				if (expiry === 'invalid') {
+					return c.json({ success: false as const, error: 'expires_at/expiry_date must be a valid future date (within 10 years); use duration_months 0 for forever' }, 400)
 				}
-				if (hasMonths) {
+				if ([hasMonths, hasDays, expiry !== null].filter(Boolean).length !== 1) {
+					return c.json({ success: false as const, error: 'give exactly one of duration_months, duration_days, or expires_at/expiry_date' }, 400)
+				}
+				if (expiry !== null) {
+					expiresAt = expiry
+				} else if (hasMonths) {
 					if (typeof body.duration_months !== 'number' || !Number.isInteger(body.duration_months) || body.duration_months < 0 || body.duration_months > MAX_PLUS_MONTHS) {
 						return c.json({ success: false as const, error: `duration_months must be an integer 0-${MAX_PLUS_MONTHS} (0 = never expires)` }, 400)
 					}
@@ -1521,6 +1739,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				accounts,
 				amount,
 				durationDays,
+				expiresAt,
 				totalTokens: kind === 'tokens' && amount !== null ? amount * accounts : null,
 				alreadyPlus,
 				idempotencyKey: dryRun ? null : idempotencyKey,
@@ -1528,8 +1747,8 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				createdAt: nowIso,
 				note:
 					kind === 'plus'
-						? 'Plus takes effect on each player’s next login; active members are extended, never shortened.'
-						: 'Tokens land in the same balance the storefront and client read.',
+						? 'Plus is live immediately and pushed to online players; active members are extended, never shortened.'
+						: 'Tokens land instantly and are pushed to online players in-game.',
 			}
 			if (dryRun) return c.json(result)
 
@@ -1558,6 +1777,19 @@ export const adminRoutes = new Hono<App>({ strict: false })
 					c.env.DB.prepare(
 						'UPDATE balance SET amount = amount + ?1 WHERE currency_type = ?2 AND account_id IN (SELECT account_id FROM account)'
 					).bind(amount, CurrencyType.RecCenterTokens)
+				)
+			} else if (expiresAt !== null) {
+				// Exact expiry for everyone, but never shorten a longer active
+				// membership (forever stays forever).
+				statements.push(
+					c.env.DB.prepare(
+						`UPDATE account SET data = json_set(data, '$.hasPlus', json('true'),
+							'$.plusSince', COALESCE(CASE WHEN json_extract(data, '$.hasPlus') = 1 AND json_extract(data, '$.plusUntil') > ?1 THEN json_extract(data, '$.plusSince') END, ?1),
+							'$.plusUntil', CASE
+								WHEN json_extract(data, '$.hasPlus') = 1 AND json_extract(data, '$.plusUntil') > ?2 THEN json_extract(data, '$.plusUntil')
+								ELSE ?2
+							END)`
+					).bind(nowIso, expiresAt)
 				)
 			} else if (durationDays !== null) {
 				if (durationDays === 0) {
@@ -1599,7 +1831,13 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				}
 				throw e
 			}
-			logger.info('admin gift everyone applied', { kind, amount, durationDays, accounts, actor, idempotencyKey })
+			// Instant delivery to whoever is in game right now.
+			if (kind === 'tokens') {
+				await pushOnlineBalances(c)
+			} else {
+				await pushAdminPlus(c, await onlineAccountIds(c))
+			}
+			logger.info('admin gift everyone applied', { kind, amount, durationDays, expiresAt, accounts, actor, idempotencyKey })
 			return c.json(result)
 		}
 	)
@@ -1885,7 +2123,12 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				source: linked ? 'website' : 'game',
 				isDeveloper: a.isDeveloper === true,
 				isModerator: a.isModerator === true,
-				hasPlus: a.hasPlus === true,
+				hasPlus: isPlusActive({
+					hasPlus: a.hasPlus === true,
+					plusUntil: str(a.plusUntil) ?? undefined,
+				}),
+				plusSince: str(a.plusSince),
+				plusUntil: str(a.plusUntil),
 				level,
 				xp,
 				currentRoom: currentRoom ? { roomId: currentRoom.RoomId, name: currentRoom.Name, imageName: currentRoom.ImageName ?? null } : null,
@@ -2284,6 +2527,8 @@ export const adminRoutes = new Hono<App>({ strict: false })
 								profileImage: z.string(),
 								profileImageUrl: z.string().nullable(),
 								hasPlus: z.boolean(),
+								plusSince: z.string().nullable(),
+								plusUntil: z.string().nullable(),
 								isModerator: z.boolean(),
 								isDeveloper: z.boolean(),
 								isVerified: z.boolean(),
@@ -2312,7 +2557,9 @@ export const adminRoutes = new Hono<App>({ strict: false })
 					displayName: a.displayName ?? '',
 					profileImage: a.profileImage ?? '',
 					profileImageUrl: cmoImageUrl(a.profileImage),
-					hasPlus: a.hasPlus === true,
+					hasPlus: isPlusActive(a),
+					plusSince: a.plusSince ?? null,
+					plusUntil: a.plusUntil ?? null,
 					isModerator: a.isModerator === true,
 					isDeveloper: a.isDeveloper === true,
 					isVerified: a.isVerified === true,

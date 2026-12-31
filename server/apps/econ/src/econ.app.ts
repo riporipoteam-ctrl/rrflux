@@ -964,26 +964,41 @@ async function paySupportedCreator(
  * applied the discount itself and then had the buy refused as a price mismatch is exactly
  * what one definition prevents.
  *
- * Nothing SELLS subscriptions here. Plus is `account.hasPlus`, claimed on the website by
- * proving a qualifying role in the community Discord (`www` `POST /api/benefits/claim`),
- * and it reaches this worker as the token's `rn.plus` claim — stamped by `auth` at login
- * from that flag. So this is a pure token read: no database, no binding, nothing to load.
+ * The ACCOUNT ROW is authoritative: `hasPlus` set and `plusUntil` absent (legacy
+ * never-expiring grant) or still in the future. That is what makes an admin grant to an
+ * ONLINE player apply instantly — the grant pushes CommerceSubscriptionUpdate, the client
+ * refetches, and this read sees the new row even though the login token's `rn.plus`
+ * claim still says otherwise. (Claim-only was the "admin gave Plus but it didn't give"
+ * bug: nothing applied until the next login.) Symmetrically, an expired or removed
+ * membership stops counting at once, whatever the token claims.
  *
- * The cost is FRESHNESS, deliberately accepted. The claim is only as current as the token,
- * which lasts a day and is never refreshed (see TOKEN_TTL_SECONDS), so a player who claims
- * on the website has to sign in again — and restart the game — before Plus applies. The
- * website's claim page says so.
+ * The claim is only a fallback for a caller with no account row at all (or a DB read
+ * failure), where it is the only evidence available.
  *
- * The `developer` role does NOT grant Plus. It used to, as a stand-in while nothing else
- * could confer it; now that the Discord claim exists, Plus is one thing with one source.
- * An operator who wants a developer to have it sets `hasPlus` on their account like
- * anyone else's.
- *
- * Never read from the body. No token, or an invalid one, is "not subscribed".
+ * The `developer` role does NOT grant Plus. Never read from the body.
  */
 async function isSubscriber(c: Context<App>): Promise<boolean> {
+	const id = await authedId(c).catch(() => null)
+	if (id !== null) {
+		const account = await getAccount(c.env.DB, id).catch(() => null)
+		if (account) return isPlusActive(account)
+	}
 	return validateAndGetPlus(c.req.raw, await cachedSecret(c.env.JWT_SECRET))
 }
+
+/** Active Plus on an account row: flag set, expiry absent or in the future. */
+function isPlusActive(
+	account: { hasPlus?: boolean; plusUntil?: string } | null | undefined,
+	now = new Date()
+): boolean {
+	if (account?.hasPlus !== true) return false
+	if (!account.plusUntil) return true
+	const until = Date.parse(account.plusUntil)
+	return Number.isFinite(until) && until > now.getTime()
+}
+
+/** Far-future expiry reported for never-expiring memberships. */
+const PLUS_NEVER_EXPIRES_ISO = '9999-12-31T23:59:59.000Z'
 
 /** `SubscriptionLevel.Gold`. 1 is Platinum. */
 const SUBSCRIPTION_LEVEL_GOLD = 0
@@ -1053,7 +1068,8 @@ function plusSubscription(accountId: number, createdAt: string, expiresAt: strin
 		Level: SUBSCRIPTION_LEVEL_GOLD,
 		Period: SUBSCRIPTION_PERIOD_MONTH,
 		ExpirationDate: expiresAt,
-		IsAutoRenewing: true,
+		// No auto-renewal charge: expiry simply lapses (re-buy or admin re-grant).
+		IsAutoRenewing: false,
 		CreatedAt: createdAt,
 		ModifiedAt: new Date().toISOString(),
 	}
@@ -8268,7 +8284,8 @@ app
 				)
 			}
 			// Monthly subscription: 30 days from now. Stored as ISO timestamps;
-			// UpdateAndGetSubscription checks expiry and attempts renewal.
+			// at expiry it lapses (no auto-renewal charge — see
+			// UpdateAndGetSubscription).
 			const now = new Date()
 			const expires = new Date(now)
 			expires.setUTCDate(expires.getUTCDate() + PLUS_DURATION_DAYS)
@@ -8279,6 +8296,18 @@ app
 			)
 				.bind(id, sinceIso, untilIso)
 				.run()
+			// Instant in place: subscription refetch + login refresh re-stamps
+			// rn.plus, so the buyer does not sign in again to see Plus.
+			try {
+				const hub = c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE)
+				await hub.notifyPlayerEphemeral(id, NotificationType.CommerceSubscriptionUpdate, {})
+				await hub.notifyPlayerEphemeral(id, NotificationType.RefreshLogin, {})
+			} catch (err) {
+				logger.error('failed to push Plus purchase update', {
+					accountId: id,
+					error: err instanceof Error ? err.message : String(err),
+				})
+			}
 			return c.json({
 				Subscription: plusSubscription(id, sinceIso, untilIso),
 				PlatformAccountSubscribedPlayerId: null,
@@ -8336,94 +8365,61 @@ app
 		}
 	)
 
-	// Subscription lookup (Flux Rec+, the client's `CampusCard`). There is no store to
-	// buy one from: Plus is bought with tokens via PurchaseWithTokens above, and reaches
-	// this worker as the token's `rn.plus` claim. A caller carrying it reports an active
-	// Gold year; everyone else reports none. Nothing about the subscription itself is
-	// stored, and nothing here reads the database — see `isSubscriber` and `plusSubscription`.
+	// Subscription lookup (Flux Rec+, the client's `CampusCard`). Plus lives on
+	// the account row (hasPlus/plusSince/plusUntil) — bought with tokens via
+	// PurchaseWithTokens, granted by admin, or claimed — and is answered from
+	// that row, so a grant to an online player applies on this very call (the
+	// grant pushes CommerceSubscriptionUpdate to trigger it), with no relog.
 	//
-	// Auth is OPTIONAL, and a missing or invalid token answers "no subscription" rather than
-	// 401: the client posts this while loading, so an error here can stall its load
-	// orchestration, and "you aren't subscribed" is the truthful answer for an anonymous
-	// caller anyway. Never read from the body.
+	// Expiry LAPSES, it never auto-charges: the old handler charged the token
+	// price to "renew" any expired — or legacy dateless — membership, which
+	// took tokens from admin/Discord-granted members and removed Plus from
+	// those who could not pay. A lapsed member re-buys or is re-granted.
+	//
+	// Auth is OPTIONAL, and a missing or invalid token answers "no subscription"
+	// rather than 401: the client posts this while loading, so an error here can
+	// stall its load orchestration, and "you aren't subscribed" is the truthful
+	// answer for an anonymous caller anyway. Never read from the body.
 	.post(
 		'/api/CampusCard/v1/UpdateAndGetSubscription',
 		describeRoute({
 			tags: ['Econ'],
 			summary: 'Subscription lookup',
 			description: [
-				'The caller’s Flux Rec+ subscription. Nothing sells subscriptions here: Plus is',
-				'claimed on the website by proving a qualifying role in the community Discord, and',
-				'arrives as the token’s `rn.plus` claim. A token carrying it reports an active Gold',
-				'(`Level` 0) yearly (`Period` 1) subscription on `PlatformType` -1 (All), expiring a',
-				'year from the call; every other caller gets `{}`. The `developer` role does NOT',
-				'confer it. Auth is optional — a missing or invalid token reads as “not subscribed”,',
-				'not 401. The subscription itself is not persisted, and because the claim is stamped',
-				'at login, a player who has just claimed must sign in again before it appears.',
+				'The caller’s Flux Rec+ subscription, answered from the account row',
+				'(`hasPlus`/`plusSince`/`plusUntil`), so an admin grant applies instantly',
+				'without signing in again. An active member reports a Gold (`Level` 0)',
+				'monthly (`Period` 0) subscription on `PlatformType` -1 (All) expiring at',
+				'`plusUntil` (never-expiring grants report a far-future date); expired or',
+				'removed memberships report `{}` and are never auto-charged a renewal.',
+				'The `developer` role does NOT confer it. Auth is optional — a missing or',
+				'invalid token reads as “not subscribed”, not 401.',
 			].join(' '),
 			responses: {
 				200: json(SubscriptionResponse, 'The subscription, or `{}` for no subscription'),
 			},
 		}),
 		async (c) => {
-			if (!(await isSubscriber(c))) return c.json({})
 			const id = await authedId(c)
 			if (id === null) return c.json({})
-			// Check subscription expiry. The account stores plusSince/plusUntil ISO
-			// timestamps (set by PurchaseWithTokens). If expired, attempt renewal:
-			// charge the current price; if the player can't afford it, remove Plus.
-			const account = await getAccount(c.env.DB, id)
 			const now = new Date()
-			let sinceIso = account?.plusSince
-			let untilIso = account?.plusUntil
-			const until = untilIso ? new Date(untilIso) : null
-			if (!until || until <= now) {
-				// Expired or legacy (no timestamps): try to renew.
-				const startingTokens = intVar(c.env.STARTING_TOKENS, DEFAULT_STARTING_TOKENS)
-				const price = plusPriceTokens(c.env)
-				if (price === null) {
-					// No price configured: renewal is impossible, so the subscription
-					// lapses rather than renewing at an invented price.
-					await c.env.DB.prepare(
-						"UPDATE account SET data = json_set(data, '$.hasPlus', json('false')) WHERE account_id = ?1"
-					)
-						.bind(id)
-						.run()
+			const account = await getAccount(c.env.DB, id).catch(() => null)
+			if (!account) {
+				// No row to read: the token claim is the only evidence (legacy).
+				if (!(await validateAndGetPlus(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))) {
 					return c.json({})
 				}
-				const renewed = await spendCurrency(
-					c.env.DB,
-					id,
-					CurrencyType.RecCenterTokens,
-					price,
-					startingTokens
-				)
-				if (!renewed) {
-					// Can't afford renewal: remove Plus.
-					await c.env.DB.prepare(
-						"UPDATE account SET data = json_set(data, '$.hasPlus', json('false')) WHERE account_id = ?1"
-					)
-						.bind(id)
-						.run()
-					return c.json({})
-				}
-				// Renewed: extend by 30 days from now (or from expiry if still valid).
-				const base = until && until > now ? until : now
-				const newUntil = new Date(base)
-				newUntil.setUTCDate(newUntil.getUTCDate() + PLUS_DURATION_DAYS)
-				sinceIso = sinceIso ?? now.toISOString()
-				untilIso = newUntil.toISOString()
-				await c.env.DB.prepare(
-					"UPDATE account SET data = json_set(data, '$.plusSince', ?2, '$.plusUntil', ?3) WHERE account_id = ?1"
-				)
-					.bind(id, sinceIso, untilIso)
-					.run()
+				return c.json({
+					Subscription: plusSubscription(id, now.toISOString(), PLUS_NEVER_EXPIRES_ISO),
+					PlatformAccountSubscribedPlayerId: null,
+				})
 			}
+			if (!isPlusActive(account, now)) return c.json({})
 			return c.json({
 				Subscription: plusSubscription(
 					id,
-					sinceIso ?? now.toISOString(),
-					untilIso ?? now.toISOString()
+					account.plusSince ?? now.toISOString(),
+					account.plusUntil ?? PLUS_NEVER_EXPIRES_ISO
 				),
 				PlatformAccountSubscribedPlayerId: null,
 			})
