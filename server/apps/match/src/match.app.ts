@@ -764,12 +764,18 @@ async function enterRoom(c: Context<App>, id: number, roomInstance: RoomInstance
 		loginSessions,
 	})
 
-	// Offline -> online transition (no live presence before this matchmake):
+	// Offline -> online transition (no live presence before this matchmake,
+	// or only the Orientation seed auth writes for a brand-new account):
 	// tell online friends with a FriendStatusOnline message, the entry the
 	// client's Friends notifications page lists. Ephemeral by design — an
 	// offline friend has no use for "was online" later, and storing one row
 	// per login in every friend's bounded inbox would trim real invites.
-	if (!prev) defer(c, notifyFriendsOnline(c, id))
+	if (
+		roomInstance.roomInstanceId !== ORIENTATION_INSTANCE_ID &&
+		(!prev || prev.roomInstance?.roomInstanceId === ORIENTATION_INSTANCE_ID)
+	) {
+		defer(c, notifyFriendsOnline(c, id))
+	}
 
 	const leftId = prev?.roomInstance?.roomInstanceId
 	// Everything below is best-effort follow-up, so it runs after the response
