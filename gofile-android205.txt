@@ -1,5 +1,2 @@
-FluxRec Android 1.1.92 auto-update build
-APK: https://gofile.io/d/Mh8RkbS7
-sha256: 433fa9ffd22fdb849aeefc1d42231574b2ce708417f91ca512b1666eed8ea4a5
-Patch: https://github.com/riporipoteam-ctrl/rrflux/releases/download/ripo-team-launcher-v1.1.92/FluxRec-Android-patch-1.1.92.so
-patchSha256: 6c444aa8b3c0b194874c5fca058c5165eeaf35170647ecc6d893b40ca17b8c86
+https://gofile.io/d/FrxPaQis
+bf0d813a5cf8e48e4bf32277b8f94314266d0b93d80968effab9a856a226172d
