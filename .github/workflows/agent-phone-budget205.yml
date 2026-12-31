@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           git fetch origin main
           git show origin/main:.github/scripts/android_updater_prepare.py > /tmp/android_updater_prepare.py
-          python3 /tmp/android_updater_prepare.py 1.1.96
+          python3 /tmp/android_updater_prepare.py 1.2.3
       - name: Execute transformed budget204 steps
         run: |
           set -euo pipefail
@@ -74,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           ls -la single
-          pip install -q pyyaml --break-system-packages || pip install -q pyyaml
+          pip install --break-system-packages -q pyyaml
           git fetch origin main
           git show origin/main:.github/scripts/budget205_exec.py > /tmp/exec.py
           python3 /tmp/exec.py
@@ -82,6 +82,8 @@ jobs:
     needs: redroid205
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      AUTH: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -91,33 +93,34 @@ jobs:
         with:
           name: unitygot205-single
           path: art
-      - name: Publish APK + patch and update manifest
-        env:
-          AUTH: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish APK preserving 1.2.3
         run: |
           set -euo pipefail
-          apk=$(find art -name '*.apk' | head -1); test -n "$apk"; ls -lh "$apk"
-          cur=$(python3 -c 'import json;print(json.load(open("android-version.json"))["versionCode"])');if [ "$cur" -ge 1001096 ];then echo "skip downgrade $cur";exit 0;fi
-          so=$(find art -name '*.so' | head -1); test -n "$so"; ls -lh "$so"
-          cp "$so" FluxRec-Android-patch-1.1.96.so
-          patch_sha=$(sha256sum FluxRec-Android-patch-1.1.96.so | cut -d' ' -f1)
-          GH_TOKEN=$AUTH gh release upload ripo-team-launcher-v1.1.96 FluxRec-Android-patch-1.1.96.so --clobber
-          patch_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/ripo-team-launcher-v1.1.96/FluxRec-Android-patch-1.1.96.so"
-          server=$(curl -fsSL https://api.gofile.io/servers | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["servers"][0]["name"])')
-          apk_url=$(curl -fsSL -F "file=@$apk" "https://${server}.gofile.io/contents/uploadfile" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["data"]["downloadPage"])')
-          test -n "$apk_url"
+          apk=$(find art -name '*.apk' | head -1); echo "apk=$apk"
+          cur=$(python3 -c 'import json;print(json.load(open("android-version.json"))["versionCode"])')
+          if [ "$cur" -gt 1002003 ]; then echo "skip downgrade $cur"; exit 0; fi
+          echo "preserve 1.2.3 (current $cur); uploading APK"
           apk_sha=$(sha256sum "$apk" | cut -d' ' -f1)
-          python3 - "$apk_url" "$apk_sha" "$patch_url" "$patch_sha" <<'MJ'
-          import json,sys,pathlib,datetime
-          m={"version":"1.1.96","versionCode":1001096,"minSupportedVersion":"1.1.90","patchCoversGap":True,
-             "patchUrl":sys.argv[3],"patchSha256":sys.argv[4],"apkUrl":sys.argv[1],"apkSha256":sys.argv[2],
-             "notes":"Flux Rec Android 1.1.96 auto-update build (silent hook patches, in-place APK update)",
-             "publishedAt":datetime.datetime.now(datetime.timezone.utc).isoformat()}
-          pathlib.Path('android-version.json').write_text(json.dumps(m,indent=2)+'\n')
-          pathlib.Path('gofile-android205.txt').write_text(f"FluxRec Android 1.1.96 auto-update build\nAPK: {sys.argv[1]}\nsha256: {sys.argv[2]}\nPatch: {sys.argv[3]}\npatchSha256: {sys.argv[4]}\n")
-          MJ
-          cat android-version.json gofile-android205.txt
-          git config user.name github-actions; git config user.email actions@github.com
+          server=$(curl -fsSL https://api.gofile.io/servers | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["servers"][0]["name"])')
+          apk_url=$(curl -fsSL -F "file=@$apk" "https://${server}.gofile.io/contents/uploadfile" | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["downloadPage"])')
+          test -n "$apk_url"
+          echo "apk_url=$apk_url sha=$apk_sha"
+          APK_URL="$apk_url" APK_SHA="$apk_sha" python3 - <<'PY'
+          import json,os,datetime
+          m=json.load(open('android-version.json'))
+          m['version']='1.2.3'
+          m['versionCode']=1002003
+          m['apkUrl']=os.environ['APK_URL']
+          m['apkSha256']=os.environ['APK_SHA']
+          m['publishedAt']=datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
+          json.dump(m,open('android-version.json','w'),indent=2)
+          open('android-version.json','a').write('\n')
+          print(m)
+          PY
+          printf '%s\n%s\n' "$apk_url" "$apk_sha" > gofile-android205.txt
+          cat android-version.json; cat gofile-android205.txt
+          git config user.name github-actions
+          git config user.email github-actions@github.com
           git add android-version.json gofile-android205.txt
-          git commit -m 'android: 1.1.96 auto-update build manifest' || echo nothing
+          git commit -m "android: publish APK preserving 1.2.3 [skip ci]" || exit 0
           git push origin HEAD:main
