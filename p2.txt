@@ -1,24 +1,8 @@
-# RERUN3 set2 p2 join witness. HOLD publish.
+# RERUN3 set3 p2 witness hold. HOLD publish.
 front
-drillmark:p2_rerun3_set2_join_start
-statecheck:p2_rerun3_set2_before
-recoverwatch:90
-recoverwatch:90
-waitwatch:15
-clickifwatch:381,1000
-wait:6
-shot:r3s2_p2_home
-waitshard:240,otherin
-recoverwatch:90
-waitwatch:15
-clickifwatch:381,1000
-wait:6
-click:1542,332
-wait:15
-shot:r3s2_p2_join_15s
-wait:15
-shot:r3s2_p2_join_30s
-waitshard:120,same
-shot:r3s2_p2_in_room
-statecheck:p2_rerun3_set2_end
-drillmark:p2_rerun3_set2_done
+drillmark:p2_rerun3_set3_witness
+shot:r3s3_p2_before
+wait:45
+shot:r3s3_p2_witness_45s
+statecheck:p2_rerun3_set3_end
+drillmark:p2_rerun3_set3_done
