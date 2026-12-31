@@ -728,6 +728,49 @@ describe('img endpoints', () => {
 		expect(jpegSize(new Uint8Array(await mid.arrayBuffer())).width).toBe(1024)
 	}, 30_000)
 
+	it('serves announcement and loading-screen PNGs as same-size JPEG, not multi-MB originals', async () => {
+		// Admin-published banner art: opaque PNG, 1600×900 like the live
+		// announcement/loading uploads. Bare fetches used to return the raw
+		// PNG for announcements/ keys (3.73 MB live) while loading-screens/
+		// already re-encoded; both must now serve JPEG at full dimensions.
+		const rgba = new Uint8Array(1600 * 900 * 4)
+		for (let i = 0; i < rgba.length; i += 4) {
+			rgba[i] = (i / 4) % 251
+			rgba[i + 1] = 90
+			rgba[i + 2] = 160
+			rgba[i + 3] = 255
+		}
+		const src = new PhotonImage(rgba, 1600, 900)
+		const png = src.get_bytes()
+		src.free()
+		for (const key of [
+			'announcements/2026-12-31/banner.png',
+			'loading-screens/2026-12-31/banner.png',
+		]) {
+			await putBlob(env, 'IMAGES', key, png.buffer as ArrayBuffer, {
+				contentType: 'image/png',
+			})
+			const bare = await unsignedFetch(`${ORIGIN}/${key}`)
+			expect(bare.status).toBe(200)
+			expect(bare.headers.get('content-type')).toBe('image/jpeg')
+			const bareBytes = new Uint8Array(await bare.arrayBuffer())
+			expect(jpegSize(bareBytes)).toEqual({ width: 1600, height: 900 })
+			expect(bareBytes.byteLength).toBeLessThan(png.byteLength)
+		}
+		// An explicit banner-slot width is honoured for announcements (and
+		// still JPEG, never the 643 KB PNG a ?width=512 used to return).
+		const slot = await unsignedFetch(
+			`${ORIGIN}/announcements/2026-12-31/banner.png?width=512`
+		)
+		expect(slot.headers.get('content-type')).toBe('image/jpeg')
+		expect(jpegSize(new Uint8Array(await slot.arrayBuffer())).width).toBe(512)
+		// Loading screens still ignore a thumbnail width (blurry lesson).
+		const loading = await unsignedFetch(
+			`${ORIGIN}/loading-screens/2026-12-31/banner.png?width=512`
+		)
+		expect(jpegSize(new Uint8Array(await loading.arrayBuffer())).width).toBe(1600)
+	}, 30_000)
+
 	it('serves the bundled RecHolidayMarket holiday thumbnail as a real JPEG', async () => {
 		// v88 Lane 2: RoomId 47's ImageName is RecHolidayMarket.jpg; it must
 		// resolve from the bundled room-image map, not the 1x1 fallback.
