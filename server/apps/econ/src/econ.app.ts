@@ -2095,10 +2095,11 @@ const PURCHASE_METHOD_TYPE_GUID = 1
  *    scheduled listing here, so `AvailableUntil` is null: on sale until the creator pulls it.
  *  - `NewUntil` is null rather than derived from `CreatedAt`: nothing has ever defined how long
  *    “new” lasts here, and guessing draws the pip on items that are not.
- *  - `StorefrontSaleData` carries the operator discount when one covers the item
- *    (scope all / category avatar — see `customItemSalePrice`), else a zero-percent
- *    sale rather than null: a present-but-empty sale is the shape the client reads.
- *    The price beside it is the discounted price bulkpurchase charges.
+ *  - `StorefrontSaleData` is a zero-percent sale rather than null: a
+ *    present-but-empty sale is the shape the client reads. It must NOT carry
+ *    the operator percent — the price beside it is already discounted, and
+ *    the client applies SalePercent itself, so stamping it double-discounted
+ *    and bulkpurchase rejected every discounted custom item (Dec 31, 2026).
  *  - `SubscribersOnly`/`CanApplySubscriberDiscount` are false: subscriber pricing is a
  *    storefront-catalog feature (`sf{N}.json`'s `SubscriberPrices`) and no UGC item has one.
  *  - `IsFeatured` is the row's own flag, the same one the featured feed reads.
@@ -2124,9 +2125,9 @@ function toItemPurchaseInfo(
 				CurrencyType: CurrencyType.RecCenterTokens,
 				Price: sale.price,
 				StorefrontSaleData: {
-					SalePercent: sale.salePercent,
-					SaleStartDate: sale.saleStartDate,
-					SaleEndDate: sale.saleEndDate,
+					SalePercent: 0,
+					SaleStartDate: null,
+					SaleEndDate: null,
 				},
 			},
 		],
@@ -2157,9 +2158,9 @@ function toStorefrontItemPurchaseInfo(
 			NumberId: item.PurchasableItemId,
 			Guid: null,
 		},
-		// Carry the catalog's sale stamp through: applyPricePolicy already
-		// discounted Price and stamped the percent, and dropping it here is
-		// why store rows showed full price while the boxes showed the sale.
+		// applyPricePolicy already discounted Price and nulled the sale stamp
+		// (the client applies SalePercent itself — stamping the reduced price
+		// double-discounted and broke purchases); carry that through as-is.
 		Prices: item.Prices.map((price) => ({
 			CurrencyType: price.CurrencyType,
 			Price: price.Price,

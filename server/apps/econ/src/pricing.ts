@@ -7,15 +7,20 @@
  * The static captures stay untouched — they are the historical record.
  *
  * Weekend sale: on Saturday/Sunday (UTC) a deterministic third of items
- * (PurchasableItemId % 3 === 0) get a further 25% off, stamped into
- * StorefrontSaleData so the client draws the sale pip. Deterministic per item
+ * (PurchasableItemId % 3 === 0) get a further 25% off. Deterministic per item
  * id, so every player sees the same sale and it needs no storage.
+ *
+ * SalePercent is deliberately NOT stamped on the reduced price: the client
+ * treats Price as PRE-sale and applies SalePercent itself (authentic capture:
+ * Price 750 + SalePercent 80), so stamping our already-reduced price made it
+ * double-discount, post a lower RequestedPrice, and every discounted buy
+ * 409'd "Price has changed" (Dec 31, 2026). Price here is final; sale data
+ * is nulled, including any stamp a capture carried in.
  *
  * Operator discount: the Flux social admin can set a percent off all items,
  * one category, or specific item ids (see store-discount.ts). It applies on
  * top of the 60% cut and does NOT stack with the weekend sale — an item gets
- * whichever of the two is larger, stamped as one StorefrontSaleData, so the
- * pip percent always matches the price actually charged. "All" means all:
+ * whichever of the two is larger. "All" means all:
  * the operator percent also comes off non-token prices (quest tickets and
  * the like keep their captured base — no 60% cut — but a 30%-off-everything
  * sale that left them full price read as broken), and off custom avatar
@@ -106,17 +111,12 @@ function mapPrices(prices: unknown, sale: SaleTerms | null): unknown {
 		let price = isToken ? cutPrice(p.Price) : p.Price
 		if (sale && sale.percent > 0 && price > 0 && (isToken || sale.allCurrencies)) {
 			price = salePrice(price, sale.percent)
-			return {
-				...p,
-				Price: price,
-				StorefrontSaleData: {
-					SalePercent: sale.percent,
-					SaleStartDate: sale.start,
-					SaleEndDate: sale.end,
-				},
-			}
 		}
-		return price === p.Price ? entry : { ...p, Price: price }
+		// Price is final (see header): never carry a nonzero SalePercent the
+		// client would apply a second time.
+		return price === p.Price && !p.StorefrontSaleData
+			? entry
+			: { ...p, Price: price, StorefrontSaleData: null }
 	})
 }
 
