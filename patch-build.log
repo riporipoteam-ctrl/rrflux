@@ -1,0 +1,60 @@
+2026-12-31T12:47:43.7017907Z [patch-Build] cloning https://github.com/riporipoteam-ctrl/patch-2026.git (unauthenticated, public source)
+Cloning into 'D:\patchbuild\patch-2026'...
+From https://github.com/riporipoteam-ctrl/patch-2026
+ * branch            c8c74f6e9c07f39667f12a8787da78280843246d -> FETCH_HEAD
+HEAD is now at c8c74f6 test(duo): combined camera 4K + speed Step5 capture-after-callback for duo proof (no publish)
+2026-12-31T12:47:44.4382904Z [patch-Build] source HEAD=c8c74f6e9c07f39667f12a8787da78280843246d expected=c8c74f6e9c07f39667f12a8787da78280843246d
+2026-12-31T12:47:44.4403931Z [patch-Build] building: .\build.cmd -Package (same entry point as patch-2026 CI)
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.14.46
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+hook.c
+buffer.c
+trampoline.c
+hde64.c
+Generating Code...
+main.cpp
+Patches.cpp
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\UltraGraphics.inc(305): warning C4459: declaration of 'current' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(60): note: see declaration of 'RR::Patches::Themes::current'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\UltraGraphics.inc(655): warning C4459: declaration of 'current' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(60): note: see declaration of 'RR::Patches::Themes::current'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\UltraGraphics.inc(882): warning C4459: declaration of 'current' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(60): note: see declaration of 'RR::Patches::Themes::current'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\UltraGraphics.inc(928): warning C4459: declaration of 'current' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(60): note: see declaration of 'RR::Patches::Themes::current'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\UltraGraphics.inc(1010): warning C4459: declaration of 'current' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(60): note: see declaration of 'RR::Patches::Themes::current'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\UltraGraphics.inc(1013): warning C4459: declaration of 'active' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(31): note: see declaration of 'RR::Patches::Themes::active'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\ForceUltra.inc(48): warning C4459: declaration of 'current' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(60): note: see declaration of 'RR::Patches::Themes::current'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Camera4K.inc(163): warning C4459: declaration of 'active' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(31): note: see declaration of 'RR::Patches::Themes::active'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Radio.inc(1025): warning C4459: declaration of 'game' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\PatchesBase.inc(34): note: see declaration of 'RR::Patches::game'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Radio.inc(1053): warning C4459: declaration of 'host' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Radio.inc(336): note: see declaration of 'RR::Patches::Themes::Radio::host'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Radio.inc(2944): warning C4459: declaration of 'started' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(30): note: see declaration of 'RR::Patches::Themes::started'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(2020): warning C4459: declaration of 'active' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(31): note: see declaration of 'RR::Patches::Themes::active'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(2181): warning C4459: declaration of 'current' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(60): note: see declaration of 'RR::Patches::Themes::current'
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(2222): warning C4459: declaration of 'current' hides global declaration
+D:\patchbuild\patch-2026\2026Patch\src\RR\Patching\Themes.inc(60): note: see declaration of 'RR::Patches::Themes::current'
+Generating Code...
+injector.cpp
+Built Injector.exe and 2026patch.dll in D:\patchbuild\patch-2026\x64\Release
+Drop-in package: D:\patchbuild\patch-2026\x64\Release\Patch26Dist.zip
+2026-12-31T12:48:11.4066293Z [patch-Build] built DLL sha256=da59a0aee9232ed42e1290edbb76fcc2382597c4407f4b0e114fb67ed3259abb bytes=582144
+2026-12-31T12:48:11.4208605Z [patch-Build] build done
+2026-12-31T12:50:35.5705025Z [patch-Swap] staged DLL sha256=da59a0aee9232ed42e1290edbb76fcc2382597c4407f4b0e114fb67ed3259abb json=da59a0aee9232ed42e1290edbb76fcc2382597c4407f4b0e114fb67ed3259abb source=c8c74f6e9c07f39667f12a8787da78280843246d
+2026-12-31T12:50:35.7487440Z [patch-Swap] pre-swap installed DLL sha256=fb81497a1b060c91aea9013cad00e080ce3341e3cda6c0baf7ffc76d0e9321b7 (baseline v96=517619ee41361a94652ba92c3314306f368f69bbd1bc4274bbf4c486e73036dd)
+2026-12-31T12:50:35.9504810Z [patch-Swap] killing RecRoom pid=1448
+2026-12-31T12:50:38.0235642Z [patch-Swap] post-swap installed DLL sha256=da59a0aee9232ed42e1290edbb76fcc2382597c4407f4b0e114fb67ed3259abb bytes=582144
+2026-12-31T12:50:38.0292801Z [patch-Swap] ini EnableTracing=true (backup in D:\patchbuild)
+2026-12-31T12:50:38.0889614Z [patch-Swap] Injector --check-install ok
+2026-12-31T12:50:38.1245717Z [patch-Swap] Injector ready; launching RecRoom.exe directly (no launcher, no auto-update revert)
+2026-12-31T12:50:53.1488591Z [patch-Swap] relaunched game pid=4344 window up relaunch_to_window_seconds=15.015

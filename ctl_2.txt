@@ -1,0 +1,104 @@
+>> front : 
+2026-12-31T13:12:34.0044271Z action front  game_alive=True
+>> drillmark : p1_rerun3_set2_join_items_start
+2026-12-31T13:12:34.8681196Z action drillmark p1_rerun3_set2_join_items_start game_alive=True
+2026-12-31T13:12:34.8705894Z drillmark p1_rerun3_set2_join_items_start game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=ripo-ripoteam.workers.dev]
+>> statecheck : p1_rerun3_set2_before
+2026-12-31T13:12:34.8720406Z action statecheck p1_rerun3_set2_before game_alive=True
+2026-12-31T13:12:36.6012201Z statecheck label=p1_rerun3_set2_before watch_open=False watch_home=False black=False summer_retry=False orange_retry=False account_card=False search_ready=False game_alive=True
+>> recoverwatch : 90
+2026-12-31T13:12:43.3479617Z action recoverwatch 90 game_alive=True
+2026-12-31T13:12:44.9971262Z recoverwatch attempt=1 watch_closed_back_then_tab_once game_alive=True
+2026-12-31T13:13:00.8535037Z recoverwatch attempt=2 watch_open_clicking_home game_alive=True
+2026-12-31T13:13:08.5008949Z recoverwatch recovered_home attempt=2 elapsed_s=24 game_alive=True
+>> waitwatch : 15
+2026-12-31T13:13:08.5033723Z action waitwatch 15 game_alive=True
+2026-12-31T13:13:09.6197042Z waitwatch found home=False elapsed_s=0 game_alive=True
+>> clickifwatch : 381,1000
+2026-12-31T13:13:09.6214322Z action clickifwatch 381,1000 game_alive=True
+2026-12-31T13:13:10.7803802Z clickifwatch fired x=381 y=1000 game_alive=True
+>> wait : 6
+2026-12-31T13:13:15.5926144Z action wait 6 game_alive=True
+>> shot : r3s2_home_before_tile
+2026-12-31T13:13:22.2621407Z action shot r3s2_home_before_tile game_alive=True
+>> click : 1542,332
+2026-12-31T13:13:25.6542194Z action click 1542,332 game_alive=True
+>> wait : 10
+2026-12-31T13:13:29.0717527Z action wait 10 game_alive=True
+>> shot : r3s2_join_10s
+2026-12-31T13:13:39.1234384Z action shot r3s2_join_10s game_alive=True
+>> wait : 20
+2026-12-31T13:13:41.1983658Z action wait 20 game_alive=True
+>> shot : r3s2_join_30s
+2026-12-31T13:14:01.2008712Z action shot r3s2_join_30s game_alive=True
+>> waitshard : 120,mein
+2026-12-31T13:14:10.4824595Z action waitshard 120,mein game_alive=True
+2026-12-31T13:14:13.7966821Z waitshard mode=mein me=i1000003 other=i1000003 elapsed_s=2 game_alive=True
+2026-12-31T13:14:13.7982921Z waitshard found mode=mein me=i1000003 other=i1000003 elapsed_s=2 game_alive=True
+>> shot : r3s2_in_room
+2026-12-31T13:14:13.7992484Z action shot r3s2_in_room game_alive=True
+>> tap : TAB
+2026-12-31T13:14:19.2136989Z action tap TAB game_alive=True
+>> wait : 8
+2026-12-31T13:14:22.6120804Z action wait 8 game_alive=True
+>> shot : r3s2_watch_in_room
+2026-12-31T13:14:32.1507546Z action shot r3s2_watch_in_room game_alive=True
+>> recoverwatch : 90
+2026-12-31T13:14:37.2299833Z action recoverwatch 90 game_alive=True
+2026-12-31T13:14:38.3873675Z recoverwatch attempt=1 watch_open_clicking_home game_alive=True
+2026-12-31T13:14:47.2677437Z recoverwatch recovered_home attempt=1 elapsed_s=9 game_alive=True
+>> waitwatch : 15
+2026-12-31T13:14:47.2744095Z action waitwatch 15 game_alive=True
+2026-12-31T13:14:49.0476430Z waitwatch found home=False elapsed_s=0 game_alive=True
+>> clickifwatch : 381,1000
+2026-12-31T13:14:49.0490017Z action clickifwatch 381,1000 game_alive=True
+2026-12-31T13:14:50.0920910Z clickifwatch fired x=381 y=1000 game_alive=True
+>> wait : 6
+2026-12-31T13:14:54.2832325Z action wait 6 game_alive=True
+>> shot : r3s2_home_before_backpack
+2026-12-31T13:15:00.7540080Z action shot r3s2_home_before_backpack game_alive=True
+>> click : 1255,255
+2026-12-31T13:15:06.9003910Z action click 1255,255 game_alive=True
+>> wait : 10
+2026-12-31T13:15:12.0040227Z action wait 10 game_alive=True
+>> shot : r3s2_backpack_recent_10s
+2026-12-31T13:15:22.0551587Z action shot r3s2_backpack_recent_10s game_alive=True
+>> wait : 10
+2026-12-31T13:15:27.3925906Z action wait 10 game_alive=True
+>> shot : r3s2_backpack_recent_20s
+2026-12-31T13:15:37.9893987Z action shot r3s2_backpack_recent_20s game_alive=True
+>> click : 1121,152
+2026-12-31T13:15:43.0643720Z action click 1121,152 game_alive=True
+>> wait : 8
+2026-12-31T13:15:47.7201272Z action wait 8 game_alive=True
+>> shot : r3s2_items_8s
+2026-12-31T13:15:55.7227830Z action shot r3s2_items_8s game_alive=True
+>> wait : 10
+2026-12-31T13:16:01.1085541Z action wait 10 game_alive=True
+>> shot : r3s2_items_18s
+2026-12-31T13:16:11.8984636Z action shot r3s2_items_18s game_alive=True
+>> scroll : 960,540,6
+2026-12-31T13:16:18.6663677Z action scroll 960,540,6 game_alive=True
+>> wait : 4
+2026-12-31T13:16:25.1450100Z action wait 4 game_alive=True
+>> shot : r3s2_items_scrolled1
+2026-12-31T13:16:29.7927426Z action shot r3s2_items_scrolled1 game_alive=True
+>> scroll : 960,540,6
+2026-12-31T13:16:31.6998307Z action scroll 960,540,6 game_alive=True
+>> wait : 4
+2026-12-31T13:16:38.3284867Z action wait 4 game_alive=True
+>> shot : r3s2_items_scrolled2
+2026-12-31T13:16:42.9355409Z action shot r3s2_items_scrolled2 game_alive=True
+>> scroll : 960,540,-12
+2026-12-31T13:16:46.1017105Z action scroll 960,540,-12 game_alive=True
+>> wait : 4
+2026-12-31T13:16:50.8016838Z action wait 4 game_alive=True
+>> shot : r3s2_items_top_again
+2026-12-31T13:16:55.9143146Z action shot r3s2_items_top_again game_alive=True
+>> statecheck : p1_rerun3_set2_end
+2026-12-31T13:16:59.5879935Z action statecheck p1_rerun3_set2_end game_alive=True
+2026-12-31T13:17:02.5897567Z statecheck label=p1_rerun3_set2_end watch_open=True watch_home=False black=False summer_retry=False orange_retry=False account_card=False search_ready=False game_alive=True
+>> drillmark : p1_rerun3_set2_done_read_tiles
+2026-12-31T13:17:05.6802320Z action drillmark p1_rerun3_set2_done_read_tiles game_alive=True
+2026-12-31T13:17:05.6817782Z drillmark p1_rerun3_set2_done_read_tiles game_alive=True ini=[ApiHost=ns.ripo-ripoteam.workers.dev ServerDomain=ripo-ripoteam.workers.dev CachedServerDomain=ripo-ripoteam.workers.dev]
+script done for pid 4344

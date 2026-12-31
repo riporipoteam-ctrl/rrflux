@@ -1,0 +1,14 @@
+[setup] start play=false launch=false updated=false silent=true dir=D:\FluxRec
+[setup] start play=false launch=true updated=false silent=false dir=D:\FluxRec
+[setup] install action=Fresh dir=D:\FluxRec
+[setup] branch fresh full 2026 client dir=D:\FluxRec
+[setup] client archive cache verified
+[setup] client archive downloaded and verified
+[setup] client ZIP valid; extracting game files
+[setup] game files extracted; applying common components
+[setup] staged install verified; committing
+[setup] fresh install committed and verified
+[setup] start play=false launch=false updated=true silent=false dir=D:\FluxRec
+[setup] install action=Update dir=D:\FluxRec
+[setup] branch existing complete 2026 client dir=D:\FluxRec
+[setup] existing install updated and verified

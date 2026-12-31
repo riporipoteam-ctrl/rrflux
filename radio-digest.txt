@@ -1,0 +1,520 @@
+[Radio] background pump timer installed on game window
+[Radio] enabled by default (vol=0.50); NATIVE Radio prop tracks 42-50, probe+extension in pump, audio resolves on first station
+[Radio] probe Radio class=Radio ns=RecRoom
+[Radio] probe Radio method get_Tool/0
+[Radio] probe Radio method LWBBZITIJKQ/0
+[Radio] probe Radio method KZVLURHSAZK/1
+[Radio] probe Radio method VMISOKQGIRH/0
+[Radio] probe Radio method get_Looping/0
+[Radio] probe Radio method set_Looping/1
+[Radio] probe Radio method get_Shuffle/0
+[Radio] probe Radio method set_Shuffle/1
+[Radio] probe Radio method RUBQSLGIYJA/0
+[Radio] probe Radio method Awake/0
+[Radio] probe Radio method GPZGBAQQLSP/1
+[Radio] probe Radio method OnDestroy/0
+[Radio] probe Radio method Start/0
+[Radio] probe Radio method PlayNextTrack/0
+[Radio] probe Radio method PlayPreviousTrack/0
+[Radio] probe Radio method GetNowPlayingString/0
+[Radio] probe Radio method OnCircuitInput/0
+[Radio] probe Radio method WXOVYOMCABH/4
+[Radio] probe Radio method STZEJNHSEKL/0
+[Radio] probe Radio method TogglePause/0
+[Radio] probe Radio method SetPause/1
+[Radio] probe Radio method TEKGLMDLXMF/0
+[Radio] probe Radio method HYIMNUJXZAJ/1
+[Radio] probe Radio method JOPYZEXCFCI/1
+[Radio] probe Radio method OnPhotonPlayerConnected/1
+[Radio] probe Radio method RpcRadioSyncState/5
+[Radio] probe Radio method GREFBMNCNCT/0
+[Radio] probe Radio method WWMLOBYVBDC/1
+[Radio] probe Radio method EOQLQLZUMTB/0
+[Radio] probe Radio method get_BlockObjectPersistance/0
+[Radio] probe Radio method get_RunDeserializationFor/0
+[Radio] probe Radio method DeserializeFrom/1
+[Radio] probe Radio method SerializeTo/3
+[Radio] probe Radio method .ctor/0
+[Radio] probe Radio methods total=34
+[Radio] probe RadioScreen class=RadioScreen ns=RecRoom
+[Radio] probe RadioScreen method Initialize/1
+[Radio] probe RadioScreen method OnDestroy/0
+[Radio] probe RadioScreen method StackedUIOpened/0
+[Radio] probe RadioScreen method Button_NextTrack/0
+[Radio] probe RadioScreen method Button_PrevTrack/0
+[Radio] probe RadioScreen method Button_PlayPause/0
+[Radio] probe RadioScreen method SetShuffle/1
+[Radio] probe RadioScreen method SetLooping/1
+[Radio] probe RadioScreen method PMULXZACNIO/0
+[Radio] probe RadioScreen method .ctor/0
+[Radio] probe RadioScreen methods total=10
+[Radio] probe SFXTrack class=null
+[Radio] probe fields tracks=80 audioSource=72 trackText=104 sfxClass=0 friendly=-1 clip=-1 guid=-1 nowPlaying=1 find=1 clone=1 arrayNew=1
+[Radio] native helpers resolved; scanning Radio props (sfx class deferred to instance)
+[Radio] native scan instances=0
+[Radio] native scan instances=1
+[Radio] track class from instance: SFXTrack ns=RecRoom friendly=24 clip=48 guid=40
+[Radio] probe instance 0 tracks=8 first='Sport Funk' last='Electar' guidOff=40
+[Radio] native EXTENDED tracks 8->17 firstStation='FLUX FM' lastStation='NORTH POLE FM' inst=000001B58322DC80
+[Radio] native scan instances=0
+[Radio] native scan instances=1
+[Radio] probe instance 0 tracks=8 first='Sport Funk' last='Electar' guidOff=40
+[Radio] native EXTENDED tracks 8->17 firstStation='FLUX FM' lastStation='NORTH POLE FM' inst=000001B583AE9460
+[Radio] native scan instances=0
+[Radio] native scan instances=1
+[Radio] probe instance 0 tracks=8 first='Sport Funk' last='Electar' guidOff=40
+[Radio] native EXTENDED tracks 8->17 firstStation='FLUX FM' lastStation='NORTH POLE FM' inst=000001B58322D640
+[Radio] native scan instances=0
+[Radio] native scan instances=1
+[Radio] probe instance 0 tracks=5 first='Sport Funk' last='Electar' guidOff=40
+[Radio] native EXTENDED tracks 5->14 firstStation='FLUX FM' lastStation='NORTH POLE FM' inst=000001B58322D500
+[Radio] native scan instances=2
+[Radio] probe instance 0 tracks=8 first='Outdoor Birds' last='Crickets' guidOff=40
+[Radio] native EXTENDED tracks 8->17 firstStation='FLUX FM' lastStation='NORTH POLE FM' inst=000001B4AC7218C0
+[Radio] probe instance 1 tracks=41 first='Sport Funk' last='Homestead Varmint' guidOff=40
+[Radio] native EXTENDED tracks 41->50 firstStation='FLUX FM' lastStation='NORTH POLE FM' inst=000001B582D68640
+[Radio] native track candidate 42 '42/50: FLUX FM'; waiting settle
+[Radio] optional members: setHeader=1 dispose=1 downloaded=1 error=1 stop=1 playOneShot=1 isPlaying=1 clipLength=1 getVolume=1 getClip=1 setLoop=1 getLoop=1 timeout=1
+[Radio] audio APIs resolved (timeout setter present, range header present, dspTime absent, tick fallback, playOneShot present -> chunked 60s ranges)
+[Radio] extras resolved (set_enabled yes, runInBackground yes, listenerPause yes)
+[Radio] v1.1.93 downloading full mix 42 in background
+[Radio] v88 speculative part 1 for FLUX FM (bytes=0-180243)
+[Radio] native station settled track=42 pick=1 '42/50: FLUX FM' inst=000001B582D68640 src=000001B58315DD00
+[Radio] StartStation pick=1
+[Radio] background audio enabled (runInBackground=yes listenerPause=yes)
+[Radio] pick 42 FLUX FM parts=133 first=speculative url=https://github.com/riporipoteam-ctrl/rrflux/releases/download/radio-update50/42-flux-fm.mp3
+[Radio] v1.1.93 full mix 42 cached locally; switching to local parts
+[Radio] part 1 buffered 180244 bytes; starting at 0.0
+[Radio] playing 42 FLUX FM at 0.0 part=1/133 len=15.2 vol=0.562 local=0 switch_ms=3438
+[Radio] v88 pre-extracting local part 1+2 for all stations (background)
+[Radio] playing local file 42/9 part=2 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-001-180244-180245.mp3
+[Radio] prefetched part 2/133 len=15.2
+[Radio] prefetched part 2/133 len=15.2
+[Radio] prefetched part 2/133 len=15.2
+[Radio] prefetched part 2/133 len=15.2
+[Radio] prefetched part 2/133 len=15.2
+[Radio] prefetched part 2/133 len=15.2
+[Radio] prefetched part 2/133 len=15.2
+[Radio] prefetched part 2/133 len=15.2
+[Radio] prefetched part 2/133 len=15.2
+[Radio] part boundary gap 0.97s; resynced to now
+[Radio] part 2/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=3 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-002-360489-180245.mp3
+[Radio] prefetched part 3/133 len=15.2
+[Radio] prefetched part 3/133 len=15.2
+[Radio] prefetched part 3/133 len=15.2
+[Radio] prefetched part 3/133 len=15.2
+[Radio] prefetched part 3/133 len=15.2
+[Radio] prefetched part 3/133 len=15.2
+[Radio] prefetched part 3/133 len=15.2
+[Radio] prefetched part 3/133 len=15.2
+[Radio] part boundary gap 1.13s; resynced to now
+[Radio] part 3/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=4 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-003-540734-180245.mp3
+[Radio] prefetched part 4/133 len=15.2
+[Radio] prefetched part 4/133 len=15.2
+[Radio] prefetched part 4/133 len=15.2
+[Radio] prefetched part 4/133 len=15.2
+[Radio] prefetched part 4/133 len=15.2
+[Radio] prefetched part 4/133 len=15.2
+[Radio] prefetched part 4/133 len=15.2
+[Radio] prefetched part 4/133 len=15.2
+[Radio] prefetched part 4/133 len=15.2
+[Radio] part boundary gap 1.18s; resynced to now
+[Radio] part 4/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=5 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-004-720979-180245.mp3
+[Radio] prefetched part 5/133 len=15.2
+[Radio] prefetched part 5/133 len=15.2
+[Radio] prefetched part 5/133 len=15.2
+[Radio] prefetched part 5/133 len=15.2
+[Radio] prefetched part 5/133 len=15.2
+[Radio] prefetched part 5/133 len=15.2
+[Radio] prefetched part 5/133 len=15.2
+[Radio] prefetched part 5/133 len=15.2
+[Radio] prefetched part 5/133 len=15.2
+[Radio] part boundary gap 0.97s; resynced to now
+[Radio] part 5/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=6 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-005-901224-180245.mp3
+[Radio] prefetched part 6/133 len=15.2
+[Radio] prefetched part 6/133 len=15.2
+[Radio] prefetched part 6/133 len=15.2
+[Radio] prefetched part 6/133 len=15.2
+[Radio] prefetched part 6/133 len=15.2
+[Radio] prefetched part 6/133 len=15.2
+[Radio] prefetched part 6/133 len=15.2
+[Radio] prefetched part 6/133 len=15.2
+[Radio] prefetched part 6/133 len=15.2
+[Radio] part boundary gap 1.01s; resynced to now
+[Radio] part 6/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=7 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-006-1081469-180245.mp3
+[Radio] prefetched part 7/133 len=15.2
+[Radio] prefetched part 7/133 len=15.2
+[Radio] prefetched part 7/133 len=15.2
+[Radio] prefetched part 7/133 len=15.2
+[Radio] prefetched part 7/133 len=15.2
+[Radio] prefetched part 7/133 len=15.2
+[Radio] prefetched part 7/133 len=15.2
+[Radio] prefetched part 7/133 len=15.2
+[Radio] prefetched part 7/133 len=15.2
+[Radio] part boundary gap 1.11s; resynced to now
+[Radio] part 7/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=8 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-007-1261714-180245.mp3
+[Radio] prefetched part 8/133 len=15.2
+[Radio] prefetched part 8/133 len=15.2
+[Radio] prefetched part 8/133 len=15.2
+[Radio] prefetched part 8/133 len=15.2
+[Radio] prefetched part 8/133 len=15.2
+[Radio] prefetched part 8/133 len=15.2
+[Radio] prefetched part 8/133 len=15.2
+[Radio] prefetched part 8/133 len=15.2
+[Radio] prefetched part 8/133 len=15.2
+[Radio] part boundary gap 1.02s; resynced to now
+[Radio] part 8/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=9 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-008-1441959-180245.mp3
+[Radio] prefetched part 9/133 len=15.2
+[Radio] prefetched part 9/133 len=15.2
+[Radio] prefetched part 9/133 len=15.2
+[Radio] prefetched part 9/133 len=15.2
+[Radio] prefetched part 9/133 len=15.2
+[Radio] prefetched part 9/133 len=15.2
+[Radio] prefetched part 9/133 len=15.2
+[Radio] prefetched part 9/133 len=15.2
+[Radio] prefetched part 9/133 len=15.2
+[Radio] part boundary gap 1.19s; resynced to now
+[Radio] part 9/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=10 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-009-1622204-180245.mp3
+[Radio] prefetched part 10/133 len=15.2
+[Radio] prefetched part 10/133 len=15.2
+[Radio] prefetched part 10/133 len=15.2
+[Radio] prefetched part 10/133 len=15.2
+[Radio] prefetched part 10/133 len=15.2
+[Radio] prefetched part 10/133 len=15.2
+[Radio] prefetched part 10/133 len=15.2
+[Radio] prefetched part 10/133 len=15.2
+[Radio] prefetched part 10/133 len=15.2
+[Radio] prefetched part 10/133 len=15.2
+[Radio] part boundary gap 1.44s; resynced to now
+[Radio] part 10/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=11 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-010-1802449-180244.mp3
+[Radio] prefetched part 11/133 len=15.2
+[Radio] prefetched part 11/133 len=15.2
+[Radio] prefetched part 11/133 len=15.2
+[Radio] prefetched part 11/133 len=15.2
+[Radio] prefetched part 11/133 len=15.2
+[Radio] prefetched part 11/133 len=15.2
+[Radio] prefetched part 11/133 len=15.2
+[Radio] prefetched part 11/133 len=15.2
+[Radio] prefetched part 11/133 len=15.2
+[Radio] part boundary gap 1.44s; resynced to now
+[Radio] part 11/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=12 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-011-1982693-180245.mp3
+[Radio] prefetched part 12/133 len=15.2
+[Radio] prefetched part 12/133 len=15.2
+[Radio] prefetched part 12/133 len=15.2
+[Radio] prefetched part 12/133 len=15.2
+[Radio] prefetched part 12/133 len=15.2
+[Radio] prefetched part 12/133 len=15.2
+[Radio] prefetched part 12/133 len=15.2
+[Radio] prefetched part 12/133 len=15.2
+[Radio] prefetched part 12/133 len=15.2
+[Radio] part boundary gap 1.11s; resynced to now
+[Radio] part 12/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=13 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-012-2162938-180245.mp3
+[Radio] prefetched part 13/133 len=60.0
+[Radio] prefetched part 13/133 len=60.0
+[Radio] prefetched part 13/133 len=60.0
+[Radio] prefetched part 13/133 len=60.0
+[Radio] prefetched part 13/133 len=60.0
+[Radio] prefetched part 13/133 len=60.0
+[Radio] prefetched part 13/133 len=60.0
+[Radio] prefetched part 13/133 len=60.0
+[Radio] prefetched part 13/133 len=60.0
+[Radio] part boundary gap 1.13s; resynced to now
+[Radio] part 13/133 FLUX FM started (len=60.0)
+[Radio] native pause detected (58.0s left in part)
+[Radio] playing local file 42/9 part=14 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-013-2343183-180245.mp3
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (56.3s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (54.4s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (52.6s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (50.9s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (49.0s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (47.2s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (45.4s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (43.6s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (41.8s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (39.9s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (38.1s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (36.3s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (34.5s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (32.7s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (30.6s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (28.9s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (27.1s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (25.2s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (23.5s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (21.6s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (19.9s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (18.2s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (16.3s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (14.5s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (12.6s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (10.8s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (9.0s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (7.1s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] prefetched part 14/133 len=15.2
+[Radio] native pause detected (5.3s left in part)
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] prefetched part 14/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] part 14/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=15 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-014-2523428-180245.mp3
+[Radio] prefetched part 15/133 len=15.2
+[Radio] prefetched part 15/133 len=15.2
+[Radio] prefetched part 15/133 len=15.2
+[Radio] prefetched part 15/133 len=15.2
+[Radio] prefetched part 15/133 len=15.2
+[Radio] prefetched part 15/133 len=15.2
+[Radio] prefetched part 15/133 len=15.2
+[Radio] prefetched part 15/133 len=15.2
+[Radio] prefetched part 15/133 len=15.2
+[Radio] native pause detected (3.9s left in part)
+[Radio] prefetched part 15/133 len=15.2
+[Radio] prefetched part 15/133 len=15.2
+[Radio] prefetched part 15/133 len=15.2
+[Radio] pause watchdog resumed playback
+[Radio] part boundary gap 1.69s; resynced to now
+[Radio] part 15/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=16 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-015-2703673-180245.mp3
+[Radio] prefetched part 16/133 len=15.2
+[Radio] prefetched part 16/133 len=15.2
+[Radio] prefetched part 16/133 len=15.2
+[Radio] prefetched part 16/133 len=15.2
+[Radio] prefetched part 16/133 len=15.2
+[Radio] prefetched part 16/133 len=15.2
+[Radio] prefetched part 16/133 len=15.2
+[Radio] prefetched part 16/133 len=15.2
+[Radio] part boundary gap 0.93s; resynced to now
+[Radio] part 16/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=17 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-016-2883918-180245.mp3
+[Radio] prefetched part 17/133 len=15.2
+[Radio] prefetched part 17/133 len=15.2
+[Radio] prefetched part 17/133 len=15.2
+[Radio] prefetched part 17/133 len=15.2
+[Radio] prefetched part 17/133 len=15.2
+[Radio] prefetched part 17/133 len=15.2
+[Radio] prefetched part 17/133 len=15.2
+[Radio] prefetched part 17/133 len=15.2
+[Radio] prefetched part 17/133 len=15.2
+[Radio] part boundary gap 1.15s; resynced to now
+[Radio] part 17/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=18 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-017-3064163-180245.mp3
+[Radio] prefetched part 18/133 len=15.2
+[Radio] prefetched part 18/133 len=15.2
+[Radio] prefetched part 18/133 len=15.2
+[Radio] prefetched part 18/133 len=15.2
+[Radio] prefetched part 18/133 len=15.2
+[Radio] prefetched part 18/133 len=15.2
+[Radio] prefetched part 18/133 len=15.2
+[Radio] prefetched part 18/133 len=15.2
+[Radio] part boundary gap 1.69s; resynced to now
+[Radio] part 18/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=19 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-018-3244408-180245.mp3
+[Radio] prefetched part 19/133 len=15.2
+[Radio] prefetched part 19/133 len=15.2
+[Radio] prefetched part 19/133 len=15.2
+[Radio] prefetched part 19/133 len=15.2
+[Radio] prefetched part 19/133 len=15.2
+[Radio] prefetched part 19/133 len=15.2
+[Radio] prefetched part 19/133 len=15.2
+[Radio] prefetched part 19/133 len=15.2
+[Radio] part boundary gap 1.47s; resynced to now
+[Radio] part 19/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=20 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-019-3424653-180245.mp3
+[Radio] prefetched part 20/133 len=15.2
+[Radio] prefetched part 20/133 len=15.2
+[Radio] prefetched part 20/133 len=15.2
+[Radio] prefetched part 20/133 len=15.2
+[Radio] prefetched part 20/133 len=15.2
+[Radio] prefetched part 20/133 len=15.2
+[Radio] prefetched part 20/133 len=15.2
+[Radio] prefetched part 20/133 len=15.2
+[Radio] prefetched part 20/133 len=15.2
+[Radio] part boundary gap 1.21s; resynced to now
+[Radio] part 20/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=21 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-020-3604898-180244.mp3
+[Radio] prefetched part 21/133 len=15.2
+[Radio] prefetched part 21/133 len=15.2
+[Radio] prefetched part 21/133 len=15.2
+[Radio] prefetched part 21/133 len=15.2
+[Radio] prefetched part 21/133 len=15.2
+[Radio] prefetched part 21/133 len=15.2
+[Radio] prefetched part 21/133 len=15.2
+[Radio] prefetched part 21/133 len=15.2
+[Radio] prefetched part 21/133 len=15.2
+[Radio] part boundary gap 1.24s; resynced to now
+[Radio] part 21/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=22 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-021-3785142-180245.mp3
+[Radio] prefetched part 22/133 len=15.2
+[Radio] prefetched part 22/133 len=15.2
+[Radio] prefetched part 22/133 len=15.2
+[Radio] prefetched part 22/133 len=15.2
+[Radio] prefetched part 22/133 len=15.2
+[Radio] prefetched part 22/133 len=15.2
+[Radio] prefetched part 22/133 len=15.2
+[Radio] prefetched part 22/133 len=15.2
+[Radio] part boundary gap 0.85s; resynced to now
+[Radio] part 22/133 FLUX FM started (len=15.2)
+[Radio] playing local file 42/9 part=23 url=file:///C:/Users/runneradmin/AppData/Local/FluxRec/radio-cache/v88-42-022-3965387-180245.mp3
+[Radio] prefetched part 23/133 len=15.2
+[Radio] prefetched part 23/133 len=15.2
+[Radio] prefetched part 23/133 len=15.2
+[Radio] prefetched part 23/133 len=15.2

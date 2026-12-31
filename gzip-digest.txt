@@ -1,0 +1,19 @@
+collected_utc=2026-12-31T13:54:42.6052547Z run=52967311657 player=1
+gzip_proof_line_count=13
+budget_replay_stale_count=0
+budget_replay_age_count=0
+budget_replayed_total=0
+poll_line_count=0
+[Budget] gzip offsets data=0x48 source=backing datalength=0x50 source=backing
+[Budget] gzip get_Data method=1
+[Budget] gzip GetFirstHeaderValue method=1
+[Budget] gzip GetHeaderValues method=1
+[Budget] gzip label=api status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Budget] gzip label=econ status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Budget] gzip label=accounts status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Budget] gzip label=match status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Budget] gzip label=playersettings status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Budget] gzip label=rooms status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Budget] gzip label=clubs status=200 encoding=none body_bytes=-1 decoded=nodata get_Data=null
+[Budget] gzip label=lists status=200 encoding=none body_bytes=-1 decoded=nodata get_Data=null
+[Budget] gzip label=match status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null

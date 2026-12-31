@@ -1,0 +1,614 @@
+== D:\out\logs\FluxRec_2026patch.log
+[Build] UI activation-v2 DLL worker entered
+[Build] patch DLL SHA256=DA59A0AEE9232ED42E1290EDBB76FCC2382597C4407F4B0E114FB67ED3259ABB
+[Build] Native 20260323.14 patch
+[Hook] Roomie.RealtimeOrigin rva=AC4EAC0 status=0
+[Hook] RoomieTool.NoCreditCompanionActivities rva=2778370 status=0
+[Hook] Roomie.EquipmentWheelNoCreditAccess rva=127D460 status=0
+[Build] hooks enabled status=0
+[Camera4K] ready hooked=11/15 observe=0 maxTextureSize=16384 target=3840x2160 quality=95
+[Budget] SetHeader method=1
+[Budget] gzip offsets data=0x48 source=backing datalength=0x50 source=backing
+[Budget] capture nodata count=1
+[Endpoint] 200 ns.ripo-ripoteam.workers.dev/
+[Budget] capture-after-callback nodata count=1
+[Timing] api status=200 ms=344
+[Budget] gzip get_Data method=1
+[Budget] gzip GetFirstHeaderValue method=1
+[Budget] gzip GetHeaderValues method=1
+[Budget] gzip label=api status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/gameconfigs/v#/all
+[Endpoint] 200 cdn.ripo-ripoteam.workers.dev/config/#b###e#e-###d-#f##-####-a###f##c##da
+[Timing] api status=200 ms=141
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/versioncheck/v#
+[Timing] api status=200 ms=156
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/versioncheck/islandedversions
+[Timing] econ status=200 ms=375
+[Budget] gzip label=econ status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/avatar/v#/defaultunlocked
+[Endpoint] 200 auth.ripo-ripoteam.workers.dev/cachedlogin/forplatformid/#/#################
+[Timing] accounts status=200 ms=188
+[Budget] gzip label=accounts status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Endpoint] 200 accounts.ripo-ripoteam.workers.dev/account/bulk
+[Endpoint] 200 auth.ripo-ripoteam.workers.dev/connect/token
+[Timing] accounts status=200 ms=406
+[Endpoint] 200 accounts.ripo-ripoteam.workers.dev/account/me
+[Timing] api status=200 ms=94
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/customAvatarItems/v#/isCreationAllowedForAccount
+[Endpoint] 200 notify.ripo-ripoteam.workers.dev/hub/v#/negotiate
+[Timing] api status=200 ms=234
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/playerReputation/v#/bulk
+[Timing] api status=200 ms=406
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/players/v#/progression/bulk
+[Timing] match status=200 ms=406
+[Budget] gzip label=match status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/player/qos
+[Timing] api status=200 ms=406
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/PlayerReporting/v#/moderationBlockDetails
+[Timing] playersettings status=200 ms=1500
+[Budget] gzip label=playersettings status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Endpoint] 200 playersettings.ripo-ripoteam.workers.dev/playersettings
+[Timing] api status=200 ms=1094
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/outfits/me
+[Timing] econ status=200 ms=1094
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/avatar/v#/items
+[Endpoint] 200 platformnotifications.ripo-ripoteam.workers.dev/crm/me/config/v#
+[Timing] rooms status=200 ms=375
+[Budget] gzip label=rooms status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/publishState/configs
+[Timing] api status=200 ms=375
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/keepsakes/categories
+[Timing] econ status=200 ms=391
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/storefronts/v#/balance/###
+[Timing] api status=200 ms=391
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/progressionEvents/event/##
+[Timing] match status=200 ms=1812
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/player/login
+[Endpoint] 200 chat.ripo-ripoteam.workers.dev/thread
+[Timing] api status=200 ms=1812
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/relationships/v#/get
+[Timing] match status=200 ms=1828
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/player
+[Timing] rooms status=200 ms=578
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/bulk
+[Timing] econ status=200 ms=593
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/avatar/v#/defaultbaseavataritems
+[Timing] accounts status=200 ms=593
+[Endpoint] 200 datacollection.ripo-ripoteam.workers.dev/data/events
+[Timing] match status=200 ms=641
+[Timing] api status=200 ms=172
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/statsigUserProperties
+[Endpoint] 200 cdn.ripo-ripoteam.workers.dev/config/RRPlusConfig_v#.json
+[Endpoint] 200 commerce.ripo-ripoteam.workers.dev/purchaseRestriction/isplayerrestricted
+[Timing] api status=200 ms=515
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/progressionEvents/active
+[Timing] accounts status=200 ms=515
+[Timing] api status=200 ms=203
+[Timing] api status=200 ms=203
+[Timing] econ status=200 ms=438
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/customAvatarItems/v#/owned
+[Timing] api status=200 ms=438
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/customAvatarItems/v#/bulk
+[Endpoint] 200 cdn.ripo-ripoteam.workers.dev/config/SkuConfig_v#.json
+[Endpoint] 200 commerce.ripo-ripoteam.workers.dev/api/catalog/v#/all
+[Timing] api status=200 ms=235
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/progressionEvents/event/#
+[Timing] api status=200 ms=235
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/progressionEvents/record/#
+[Timing] clubs status=200 ms=469
+[Budget] gzip label=clubs status=200 encoding=none body_bytes=-1 decoded=nodata get_Data=null
+[Endpoint] 200 clubs.ripo-ripoteam.workers.dev/announcements/v#/mine/unread
+[Timing] clubs status=200 ms=469
+[Endpoint] 200 clubs.ripo-ripoteam.workers.dev/club/mine/member
+[Endpoint] 200 chat.ripo-ripoteam.workers.dev/thread/party
+[Timing] api status=200 ms=219
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/Yeti_Negative#_v#.png
+[Timing] api status=200 ms=937
+[Timing] match status=200 ms=188
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/player/exclusivelogin
+[Endpoint] 200 cdn.ripo-ripoteam.workers.dev/config/Prod/AvatarEffectConfig_v#.json
+[Timing] econ status=200 ms=203
+[Timing] api status=200 ms=203
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/quickPlay/v#/getandclear
+[Endpoint] 200 cdn.ripo-ripoteam.workers.dev/config/LoadingScreenTipData
+[Timing] api status=200 ms=157
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/config/v#
+[Timing] api status=200 ms=157
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/config/v#/backtrace
+[Timing] api status=200 ms=157
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/messages/v#/get
+[Endpoint] 200 datacollection.ripo-ripoteam.workers.dev/sampling
+[Timing] econ status=200 ms=562
+[Timing] clubs status=200 ms=500
+[Endpoint] 200 clubs.ripo-ripoteam.workers.dev/announcements/v#/subscription/mine/unread
+[Timing] clubs status=200 ms=375
+[Timing] api status=200 ms=172
+[Timing] api status=200 ms=172
+[Timing] api status=200 ms=1375
+[Timing] clubs status=404 ms=672
+[Endpoint] 404 clubs.ripo-ripoteam.workers.dev/club/home/me
+[Timing] rooms status=200 ms=281
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/dormroom/me
+[Timing] rooms status=200 ms=312
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/tip.jpg
+[Timing] match status=200 ms=2203
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/matchmake/dorm
+[Timing] rooms status=200 ms=734
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/##
+[Timing] match status=200 ms=734
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/player/connection-info
+[Timing] rooms status=200 ms=766
+[Timing] econ status=200 ms=766
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/CampusCard/v#/SignUpBonus
+[Endpoint] 200 cards.ripo-ripoteam.workers.dev/iam/me/channels/Announcements
+[Timing] match status=200 ms=766
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/player/gameserverregionpings
+[Timing] api status=200 ms=109
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/PlayerReporting/v#/voteToKickReasons
+[Timing] match status=200 ms=282
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/player/statusvisibility
+[Timing] api status=200 ms=282
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/outfits/me/saved
+[Timing] econ status=200 ms=282
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/equipment/v#/getUnlocked
+[Timing] econ status=200 ms=203
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/consumables/v#/all
+[Timing] api status=200 ms=16
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/images/v#/named
+[Timing] econ status=200 ms=438
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/objectives/v#/myprogress
+[Timing] econ status=200 ms=438
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/avatar/v#/gifts
+[Timing] econ status=200 ms=422
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/gamerewards/v#/pending
+[Timing] api status=200 ms=125
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/communityboard/v#/current
+[Timing] econ status=200 ms=125
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/roomkeys/v#/mine
+[Timing] econ status=200 ms=672
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/storefronts/v#/giftdropstore/#
+[Timing] api status=200 ms=219
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/playerevents/v#/all
+[Timing] econ status=200 ms=235
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/CampusCard/v#/UpdateAndGetSubscription
+[Timing] econ status=200 ms=328
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/storefronts/v#/balance/#
+[Timing] econ status=200 ms=93
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/subscriptionseasons/v#/seasons/current
+[Timing] api status=200 ms=93
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/customAvatarItems/v#/isCreationEnabled
+[Timing] api status=200 ms=2047
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/customAvatarItems/v#/isRenderingEnabled
+[Endpoint] 200 discovery.ripo-ripoteam.workers.dev/sections/pagesource/WatchHome
+[Endpoint] 200 discovery.ripo-ripoteam.workers.dev/sections/pagesource/PlayHighlight
+[Endpoint] 200 discovery.ripo-ripoteam.workers.dev/sections/pagesource/StoreFeatured
+[Endpoint] 200 discovery.ripo-ripoteam.workers.dev/sections/pagesource/StoreClothing
+[Endpoint] 200 discovery.ripo-ripoteam.workers.dev/sections/pagesource/StoreConsumables
+[Endpoint] 200 discovery.ripo-ripoteam.workers.dev/sections/pagesource/PlayMenuTabs
+[Endpoint] 200 cards.ripo-ripoteam.workers.dev/iam/me/channels/JustInTimeTutorials
+[Timing] econ status=200 ms=62
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/ugcPurchasables/v#/items/room/##
+[Timing] econ status=200 ms=140
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/roomcurrencies/v#/currencies
+[Timing] econ status=200 ms=219
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/roomconsumables/v#/roomConsumable/room/##
+[Timing] econ status=200 ms=219
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/consumables/v#/getUnlocked
+[Timing] accounts status=200 ms=250
+[Endpoint] 200 accounts.ripo-ripoteam.workers.dev/parentalcontrol/me
+[Timing] econ status=200 ms=78
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/roomconsumables/v#/roomConsumable/room/##/me
+[Endpoint] 200 ai.ripo-ripoteam.workers.dev/roomieai/user/access
+[Endpoint] 200 ai.ripo-ripoteam.workers.dev/makerai/user/balances
+[Endpoint] 200 ai.ripo-ripoteam.workers.dev/gameai/user/access
+[Timing] api status=200 ms=62
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/PlayerReporting/v#/hile
+[Timing] clubs status=200 ms=282
+[Endpoint] 200 clubs.ripo-ripoteam.workers.dev/subscription/mine/member
+[Endpoint] 200 commerce.ripo-ripoteam.workers.dev/purchasecampaign/allcurrent/v#
+[Timing] econ status=200 ms=141
+[Timing] lists status=200 ms=359
+[Budget] gzip label=lists status=200 encoding=none body_bytes=-1 decoded=nodata get_Data=null
+[Endpoint] 200 lists.ripo-ripoteam.workers.dev/contextualfeatures
+[Timing] api status=200 ms=1063
+[Timing] api status=200 ms=1531
+[Timing] api status=200 ms=1938
+[Timing] api status=200 ms=531
+[Timing] econ status=200 ms=78
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/roomcurrencies/v#/getAllBalances
+[Timing] api status=200 ms=250
+[Timing] rooms status=200 ms=172
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/##/experience/player
+[Timing] econ status=200 ms=93
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomGiftDropShops/room/##
+[Timing] econ status=200 ms=93
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomInventory/room/##
+[Timing] econ status=200 ms=62
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomInventory/room/##/player
+[Timing] econ status=200 ms=62
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomInventoryItemTags/room/##
+[Timing] econ status=200 ms=63
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomEconConfig/##
+[Timing] econ status=200 ms=141
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomOffer/room/##
+[Timing] econ status=200 ms=78
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomOffer/room/##/purchaseCounts
+[Timing] api status=200 ms=2953
+[Timing] api status=200 ms=1672
+[Timing] rooms status=200 ms=63
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/##/playerdata/me
+[Timing] econ status=200 ms=94
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/roomkeys/v#/room
+[Timing] api status=204 ms=94
+[Endpoint] 204 api.ripo-ripoteam.workers.dev/api/keepsakes/rooms/##
+[Timing] api status=200 ms=140
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/keepsakes/globalconfig
+[Timing] api status=200 ms=407
+[Timing] econ status=200 ms=78
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/avatar/v#/lockeditems/bulk
+[Timing] api status=200 ms=500
+[Timing] rooms status=200 ms=203
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/photon_access_token
+[Timing] econ status=200 ms=78
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/paintball-battle-pass/config
+[Timing] econ status=200 ms=31
+[Timing] econ status=404 ms=453
+[Endpoint] 404 econ.ripo-ripoteam.workers.dev/api/storefronts/v#/giftdropstore/###
+[Timing] rooms status=200 ms=985
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/ownedby/me
+[Timing] econ status=200 ms=985
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/objectives/v#/cleargroup
+[Timing] rooms status=200 ms=985
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/##/boosts/##/count
+[Timing] econ status=200 ms=985
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/influencerpartnerprogram/influencers
+[Timing] api status=200 ms=2203
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/messages/v#/friendOnlineStatus
+[Timing] rooms status=200 ms=2203
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/visitedby/me
+[Timing] econ status=200 ms=2172
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/timedCurrencyGrants/update
+[Timing] api status=200 ms=2172
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/rooms/v#/filters
+[Timing] lists status=200 ms=2047
+[Endpoint] 200 lists.ripo-ripoteam.workers.dev/algorithmiclists/HotList
+[Timing] match status=200 ms=1297
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/roominstance/#######/reportjoinresult
+[Timing] match status=200 ms=1281
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/player/heartbeat
+[Endpoint] 200 discovery.ripo-ripoteam.workers.dev/sections/pagesource/CommunityBoard
+[Timing] rooms status=200 ms=3687
+[Timing] lists status=200 ms=1657
+[Endpoint] 200 lists.ripo-ripoteam.workers.dev/algorithmiclists/foryou
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/sharecamera%#F####-##-##%#F######de-#e#d-####-b###-f###e#b#cd##.jpg
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/sharecamera%#F####-##-##%#Fe#d#e###-#e##-####-####-e#c##fac##b#.jpg
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#F##ed###e-###c-###f-be##-f#######b##c
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/RecCenter.jpg
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#Fc###ad##-caff-#db#-a###-a######e#e#e
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#F##a#b###-##fd-#d#c-#dab-b##fbceb###b
+[Timing] rooms status=200 ms=1641
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/featuredrooms/current
+[Timing] lists status=200 ms=782
+[Endpoint] 200 lists.ripo-ripoteam.workers.dev/algorithmiclists/new
+[Timing] match status=200 ms=2359
+[Timing] rooms status=200 ms=1578
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/CrimsonCauldron.jpg
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/Park.jpg
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#F####bbf#-df##-####-####-#####aa#cc#b
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#Fb#######-a##b-#af#-#aea-b###be#####b
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#Feecb##c#-##c#-####-#c##-###e#a#cf###
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#F##b#####-b##a-#d##-af#f-ed#######ffe
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#Fca##e#ef-###f-#a##-bd##-babf##aa#a##
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#F#f#b#ea#-a###-#a##-#e##-#d##fb##c##c
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#F##db#fc#-####-####-###b-f######d###b
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#F##ef#cc#-ac##-##de-###c-#fd###b#c#bf
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/####-##-##%#F#fe##a##-d#ae-##e#-ab##-#aa#d###cc#a
+[Timing] match status=200 ms=1657
+[Budget] capture nodata count=100
+[Timing] match status=200 ms=1625
+[Endpoint] 200 chat.ripo-ripoteam.workers.dev/thread/chatPrivacySetting
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/profile%#F####-##-##%#F###b####-####-####-##db-#a#f#bb#bd#e.jpg
+[Timing] api status=200 ms=2000
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/players/v#/playerPhotoTaggingSetting
+[Endpoint] 200 ai.ripo-ripoteam.workers.dev/gameai/room/##/spendsummary
+[Timing] match status=200 ms=1985
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/rooms/requiring/developer
+[Timing] match status=200 ms=1609
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/rooms/requiring/rrplus
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/announcements%#F####-##-##%#Fc###d#a#-d###-####-a###-ac##cc####df.png
+[Timing] lists status=200 ms=1656
+[Endpoint] 200 lists.ripo-ripoteam.workers.dev/curatedlists
+[Timing] econ status=200 ms=1235
+[Timing] match status=200 ms=1422
+[Timing] api status=200 ms=1390
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/purchasableXpBoosts/activations
+[Timing] rooms status=200 ms=1297
+[Timing] rooms status=200 ms=1969
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/hot
+[Timing] match status=200 ms=437
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/Crescendo.jpg
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/GoldenTrophy.jpg
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/Orientation.jpg
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/Bowling.jpg
+[Timing] match status=200 ms=1344
+[Timing] match status=200 ms=1250
+[Timing] match status=200 ms=1219
+[Timing] match status=200 ms=1407
+[Timing] match status=200 ms=1296
+[Endpoint] 404 cards.ripo-ripoteam.workers.dev/iam/me/messages/################/read
+[Timing] match status=200 ms=1235
+[Timing] econ status=200 ms=407
+[Timing] econ status=200 ms=32
+[Timing] econ status=200 ms=500
+[Timing] econ status=200 ms=32
+[Timing] match status=200 ms=156
+[Timing] match status=200 ms=250
+[Timing] match status=200 ms=313
+[Timing] match status=200 ms=172
+[Timing] match status=200 ms=282
+[Timing] match status=200 ms=250
+[Timing] match status=200 ms=266
+[Timing] match status=200 ms=328
+[Timing] match status=200 ms=281
+[Timing] match status=200 ms=250
+[Timing] rooms status=200 ms=172
+[Timing] rooms status=200 ms=797
+[Timing] match status=200 ms=797
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/matchmake/none
+[Timing] econ status=200 ms=438
+[Timing] econ status=200 ms=453
+[Timing] econ status=200 ms=750
+[Timing] econ status=200 ms=750
+[Timing] econ status=200 ms=750
+[Timing] econ status=200 ms=313
+[Timing] econ status=200 ms=109
+[Timing] econ status=200 ms=125
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/loading-screens%#F####-##-##%#F#f#c##d#-####-#f#c-####-a#bd#d###e##.png
+[Timing] rooms status=200 ms=328
+[Timing] rooms status=200 ms=703
+[Timing] econ status=200 ms=500
+[Timing] lists status=200 ms=500
+[Timing] api status=200 ms=359
+[Timing] lists status=200 ms=2297
+[Timing] lists status=200 ms=1516
+[Timing] match status=200 ms=1516
+[Timing] rooms status=200 ms=1547
+[Timing] match status=200 ms=1531
+[Timing] econ status=200 ms=1547
+[Timing] rooms status=200 ms=5438
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/loading-screens%#F####-##-##%#Ff###e#d#-#dca-#dac-#d##-d#f###b##dc#.png
+[Budget] capture nodata count=200
+[Budget] capture-after-callback nodata count=100
+[Timing] econ status=200 ms=219
+[Timing] econ status=200 ms=187
+[Timing] econ status=200 ms=94
+[Timing] api status=200 ms=453
+[Timing] rooms status=200 ms=281
+[Timing] match status=200 ms=1218
+[Timing] econ status=200 ms=1594
+[Timing] match status=200 ms=1578
+[Timing] match status=200 ms=1546
+[Timing] match status=200 ms=1703
+[Timing] match status=200 ms=1594
+[Timing] match status=200 ms=1640
+[Timing] match status=200 ms=1641
+[Timing] match status=200 ms=1531
+[Timing] match status=200 ms=1640
+[Timing] match status=200 ms=1547
+[Timing] match status=200 ms=1781
+[Timing] match status=200 ms=1657
+[Timing] match status=200 ms=1531
+[Timing] api status=200 ms=2844
+[Timing] econ status=200 ms=2844
+[Timing] api status=200 ms=2843
+[Timing] econ status=200 ms=1047
+[Timing] api status=200 ms=1110
+[Timing] rooms status=200 ms=1812
+[Timing] match status=200 ms=375
+[Timing] match status=200 ms=2390
+[Endpoint] 200 match.ripo-ripoteam.workers.dev/matchmake/v#/room/#
+[Timing] rooms status=200 ms=2421
+[Timing] rooms status=200 ms=2062
+[Timing] rooms status=200 ms=1235
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/#
+[Timing] match status=200 ms=1235
+[Timing] rooms status=200 ms=1219
+[Timing] econ status=200 ms=2813
+[Timing] econ status=200 ms=2813
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/roomconsumables/v#/roomConsumable/room/#
+[Endpoint] 200 cdn.ripo-ripoteam.workers.dev/room/####-##-##%#F#a####c#-###d-#fbd-####-da#fad###dbe
+[Timing] rooms status=200 ms=2813
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/#/subrooms/#/saves/##
+[Timing] accounts status=200 ms=1422
+[Timing] econ status=200 ms=891
+[Timing] econ status=200 ms=891
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/roomconsumables/v#/roomConsumable/room/#/me
+[Timing] econ status=200 ms=62
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/ugcPurchasables/v#/items/room/#
+[Timing] lists status=200 ms=266
+[Timing] econ status=200 ms=344
+[Timing] econ status=200 ms=344
+[Timing] econ status=200 ms=422
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/storefronts/v#/giftdropstore/###
+[Timing] rooms status=200 ms=78
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/#/experience/player
+[Timing] econ status=200 ms=656
+[Timing] econ status=200 ms=93
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomGiftDropShops/room/#
+[Timing] econ status=200 ms=93
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomInventory/room/#
+[Timing] econ status=200 ms=93
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomInventory/room/#/player
+[Timing] econ status=200 ms=94
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomInventoryItemTags/room/#
+[Timing] econ status=200 ms=63
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomEconConfig/#
+[Timing] econ status=200 ms=63
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomOffer/room/#
+[Timing] econ status=200 ms=63
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/econ/roomOffer/room/#/purchaseCounts
+[Timing] rooms status=200 ms=156
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/#/playerdata/me
+[Timing] api status=200 ms=500
+[Timing] econ status=200 ms=157
+[Endpoint] 200 cdn.ripo-ripoteam.workers.dev/avatar/##h#uw#f#zo#iiquiviwoiolb.assetbundle
+[Timing] econ status=200 ms=78
+[Endpoint] 200 cdn.ripo-ripoteam.workers.dev/avatar/##nbykt#f#m###ki##ey#dn#q.assetbundle
+[Timing] api status=204 ms=63
+[Endpoint] 204 api.ripo-ripoteam.workers.dev/api/keepsakes/rooms/#
+[Endpoint] 200 cdn.ripo-ripoteam.workers.dev/avatar/#uyi##c#oqdtk##bmvor#y#so.assetbundle
+[Endpoint] 200 cdn.ripo-ripoteam.workers.dev/avatar/#ev#nnm#rom#xglnibodv#eqn.assetbundle
+[Budget] capture nodata count=300
+[Timing] api status=200 ms=125
+[Timing] rooms status=200 ms=297
+[Timing] api status=200 ms=297
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/activities/charades/v#/words/Icebreakers
+[Timing] rooms status=200 ms=297
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/#/boosts/##/count
+[Timing] accounts status=200 ms=453
+[Endpoint] 200 accounts.ripo-ripoteam.workers.dev/account/#/bio
+[Endpoint] 200 img.ripo-ripoteam.workers.dev/profile%#F####-##-##%#F###f####-#c#a-##ef-#b##-###ec#e#eed#.jpg
+[Timing] match status=200 ms=1969
+[Timing] match status=200 ms=1813
+[Timing] rooms status=200 ms=2032
+[Timing] api status=200 ms=2032
+[Endpoint] 200 ai.ripo-ripoteam.workers.dev/gameai/room/#/spendsummary
+[Timing] match status=200 ms=3812
+[Timing] accounts status=200 ms=1672
+[Timing] api status=200 ms=1688
+[Timing] api status=200 ms=1688
+[Timing] rooms status=200 ms=1593
+[Timing] econ status=200 ms=1609
+[Timing] match status=200 ms=1766
+[Timing] lists status=200 ms=1641
+[Timing] rooms status=200 ms=1781
+[Timing] match status=200 ms=1657
+[Timing] lists status=200 ms=1610
+[Timing] accounts status=200 ms=1812
+[Endpoint] 200 accounts.ripo-ripoteam.workers.dev/account/##/bio
+[Timing] rooms status=200 ms=1812
+[Endpoint] 200 rooms.ripo-ripoteam.workers.dev/rooms/ownedby/##
+[Timing] api status=200 ms=1828
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/inventions/v#/mine
+[Timing] api status=200 ms=1828
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/customAvatarItems/v#/fromCreator/##
+[Timing] api status=200 ms=1859
+[Endpoint] 200 api.ripo-ripoteam.workers.dev/api/images/v#/player/##
+[Endpoint] 200 platformnotifications.ripo-ripoteam.workers.dev/config/categories
+[Endpoint] 200 platformnotifications.ripo-ripoteam.workers.dev/preferences
+[Timing] econ status=200 ms=1875
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/influencerpartnerprogram/influencer
+[Timing] econ status=200 ms=1578
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/influencerpartnerprogram/myinfluencer
+[Timing] match status=200 ms=1579
+[Timing] match status=200 ms=1750
+[Timing] match status=200 ms=1593
+[Timing] match status=200 ms=1704
+[Timing] match status=200 ms=1594
+[Timing] match status=200 ms=1547
+[Timing] match status=200 ms=1703
+[Timing] match status=200 ms=1656
+[Timing] match status=200 ms=1594
+[Timing] match status=200 ms=1563
+[Timing] api status=200 ms=1625
+[Timing] match status=200 ms=1593
+[Timing] match status=200 ms=1656
+[Timing] match status=200 ms=1688
+[Timing] match status=200 ms=1609
+[Timing] match status=200 ms=1625
+[Timing] match status=200 ms=1609
+[Timing] match status=200 ms=1734
+[Timing] match status=200 ms=1750
+[Timing] match status=200 ms=1734
+[Timing] match status=200 ms=1610
+[Timing] match status=200 ms=1703
+[Timing] match status=200 ms=1594
+[Timing] match status=200 ms=1656
+[Budget] capture nodata count=400
+[Budget] capture-after-callback nodata count=200
+[Timing] match status=200 ms=1750
+[Timing] match status=200 ms=1625
+[Timing] match status=200 ms=1797
+[Timing] match status=200 ms=1594
+[Timing] match status=200 ms=1671
+[Timing] match status=200 ms=1703
+[Timing] match status=200 ms=1719
+[Timing] match status=200 ms=1750
+[Timing] match status=200 ms=1657
+[Timing] match status=200 ms=1562
+[Timing] match status=200 ms=1813
+[Timing] match status=200 ms=1750
+[Timing] match status=200 ms=1843
+[Timing] match status=200 ms=1797
+[Timing] match status=200 ms=1766
+[Timing] match status=200 ms=1735
+[Timing] match status=200 ms=1859
+[Timing] match status=200 ms=1828
+[Timing] match status=200 ms=1704
+[Budget] gzip label=match status=200 encoding=gzip body_bytes=-1 decoded=nodata get_Data=null
+[Timing] match status=200 ms=1843
+[Timing] match status=200 ms=1828
+[Timing] match status=200 ms=1734
+[Timing] match status=200 ms=1703
+[Timing] match status=200 ms=1735
+[Timing] api status=200 ms=1953
+[Timing] accounts status=200 ms=1953
+[Timing] api status=200 ms=1953
+[Timing] econ status=200 ms=1594
+[Timing] match status=200 ms=1719
+[Timing] lists status=200 ms=1688
+[Endpoint] 200 lists.ripo-ripoteam.workers.dev/algorithmiclists/customizeitems
+[Timing] econ status=200 ms=1688
+[Timing] econ status=200 ms=1875
+[Endpoint] 200 econ.ripo-ripoteam.workers.dev/api/storefronts/v#/purchasableitems
+[Timing] match status=200 ms=1657
+[Timing] match status=200 ms=1890
+[Timing] match status=200 ms=1735
+[Timing] match status=200 ms=1766
+[Timing] match status=200 ms=2000
+[Timing] match status=200 ms=1703
+[Timing] match status=200 ms=1906
+[Timing] match status=200 ms=1906
+[Timing] match status=200 ms=1782
+[Timing] match status=200 ms=1750
+[Timing] match status=200 ms=1734
+[Timing] match status=200 ms=1937
+[Timing] match status=200 ms=1766
+[Timing] match status=200 ms=1969
+[Timing] accounts status=200 ms=1875
+[Timing] econ status=200 ms=1750
+[Timing] match status=200 ms=1734
+[Endpoint] 200 auth.ripo-ripoteam.workers.dev/privileges/me/restrictions
+[Timing] match status=200 ms=1985
+[Timing] match status=200 ms=1734
+[Timing] match status=200 ms=1875
+== D:\out\logs\FluxRec_Diagnostics_Player.log
+[04:52:43] [485] [116.4086] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(empty, False)
+[04:52:44] [486] [117.0045] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(empty, False)
+[04:52:46] [496] [119.2907] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(dormroom2)
+[04:52:48] [496] [121.0847] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(dormroom2)
+[04:53:01] [624] [133.9224] [Log] [Default] Player joined @FluxTester42's Dorm in scene "Dorm Room" with playerCount 1
+[04:53:08] [631] [141.5065] [Log] [Unity] [RoomLoad.RoomManager] -- Initial Room Load '@FluxTester42's Dorm' (53.65) [instance 1000001] --
+[05:04:18] [7664] [811.7282] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(empty, False)
+[05:04:19] [7664] [812.1543] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(empty, False)
+[05:04:19] [7665] [812.4883] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(dormroom2)
+[05:04:20] [7665] [813.7728] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(dormroom2)
+[05:04:23] [7683] [815.9490] [Log] [Default] Player joined DormRoom in scene "Dorm Room" with playerCount 1
+[05:04:29] [7697] [821.9296] [Log] [Unity] [RoomLoad.RoomManager] -- Initial Room Load 'DormRoom' (53.65) [instance -1] --
+[05:05:05] [7719] [858.1099] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(empty, False)
+[05:05:05] [7719] [858.4683] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(empty, False)
+[05:05:07] [7728] [859.9379] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(dormroom2)
+[05:05:08] [7728] [861.0796] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(dormroom2)
+[05:05:20] [7847] [872.9414] [Log] [Default] Player joined @FluxTester42's Dorm in scene "Dorm Room" with playerCount 1
+[05:05:26] [7854] [879.1374] [Log] [Unity] [RoomLoad.RoomManager] -- Initial Room Load '@FluxTester42's Dorm' (53.65) [instance 1000001] --
+[05:13:38] [8166] [1371.6365] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(empty, False)
+[05:13:39] [8166] [1372.2627] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(empty, False)
+[05:13:40] [8177] [1373.7540] [Log] [Unity] [RoomLoad.RoomManager] START: LoadScene.SafeLoadSceneAsync(reccenter)
+[05:13:42] [8177] [1375.6135] [Log] [Unity] [RoomLoad.RoomManager] END: LoadScene.SafeLoadSceneAsync(reccenter)
+[05:13:57] [8322] [1390.2029] [Log] [Default] Player joined ^RecCenter in scene "Rec Center" with playerCount 1
+[05:14:06] [8330] [1399.7661] [Log] [Unity] [RoomLoad.RoomManager] -- Initial Room Load '^RecCenter' (2.2) [instance 1000003] --
+budget_replay_stale_count=0
+budget_replay_age_count=0
+budget_replayed_total=0
+poll_line_count=0
+gzip_proof_line_count=13

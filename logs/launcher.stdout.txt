@@ -1,0 +1,100 @@
+[install] missing or incompatible client detected — downloading the complete March 2026 client into staging.
+[client] cached archive is verified, reusing it.
+[client] extracting...
+[client] 3300 entries in archive
+[client] extracted 500/3300
+[client] extracted 1000/3300
+[client] extracted 1500/3300
+[client] extracted 2000/3300
+[client] extracted 2500/3300
+[client] extracted 3000/3300
+[client] extracted 3300/3300
+[client] extracted 3300 entries.
+[steam] Flux Rec steam emulator installed (fallback, no VC++ runtime needed).
+[install] Steam bypass in place: Stub.
+[logo] Applied 2026 Flux Rec sign-in/loading artwork.
+[logo] Applied 2026 Flux Rec tiling background.
+[logo] backed up stock bundle.
+[asset] verified Unity bundle applied.
+[logo] Applied 2026 Flux Rec winter (snow UI) logo.
+[logo] backed up stock bundle.
+[asset] verified Unity bundle applied.
+[watch] Removed the unsupported Export settings tab.
+[patches] Applying Flux Rec client patches...
+[patches] Client patches complete.
+[install] configuration written.
+[verify] all critical files present: game is ready.
+[referee] installing Referee anti-cheat service…
+[referee] service installed.
+[SC] ChangeServiceConfig SUCCESS
+[SC] StartService FAILED 2:
+
+The system cannot find the file specified.
+
+[hosts] added 104.21.17.32 ns.rec.net to hosts file.
+[shortcut] C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Ripo Team Launcher.lnk
+[shortcut] C:\Users\runneradmin\Desktop\Ripo Team Launcher.lnk
+[shortcut] C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Flux Rec.lnk
+[shortcut] C:\Users\runneradmin\Desktop\Flux Rec.lnk
+[verify] all critical files present: game is ready.
+[install] fresh install committed and verified.
+[updated] existing 2026 install is writable; applying update without elevation.
+Flux Rec setup — installing to D:\FluxRec
+[patches] Applying Flux Rec client patches...
+[patches] Client patches complete.
+[referee] installing Referee anti-cheat service…
+[referee] service installed.
+[SC] ChangeServiceConfig SUCCESS
+[SC] StartService FAILED 2:
+
+The system cannot find the file specified.
+
+[hosts] ns.rec.net entry already present; nothing to do.
+[shortcut] installed launcher: D:\FluxRec\RipoTeamLauncher.exe
+[shortcut] C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Ripo Team Launcher.lnk
+[shortcut] C:\Users\runneradmin\Desktop\Ripo Team Launcher.lnk
+[shortcut] C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Flux Rec.lnk
+[shortcut] C:\Users\runneradmin\Desktop\Flux Rec.lnk
+[verify] all critical files present: game is ready.
+[install] existing install updated and verified.
+[2026Patch] game route: ApiHost=ns.ripo-ripoteam.workers.dev via Cloudflare FailoverHost=vm-server.madebycmo.com
+[launcher] no Unity cache dirs found to clear
+Rec Room 2026 patch injector
+----------------------------
+[*] Patch DLL: D:\FluxRec\2026patch.dll
+[*] Waiting for RecRoom.exe. If launching manually, start the game now...
+DONE — launch Flux Rec from the Start Menu or desktop shortcut.
+[+] Found unpatched game, PID 1448
+[*] Preparing the client for patch loading...
+[*] Injecting...
+[UnityMemory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=4194304"
+    "memorysetup-bucket-allocator-block-count=1"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=4194304"
+    "memorysetup-profiler-bucket-allocator-block-count=1"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=4194304"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-temp-allocator-size-preload-manager=262144"
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+    "memorysetup-temp-allocator-size-gfx=262144"
+[+] Done. The patch is loaded.
