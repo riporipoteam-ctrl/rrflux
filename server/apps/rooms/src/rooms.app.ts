@@ -4006,8 +4006,15 @@ const app: Hono<App> = new Hono<App>()
 				Description?: string
 				PersistenceVersion?: number
 				InventionUsage?: string
-				AutoPublish?: boolean
+				// The captured 2026 body carries a real boolean, but a save that
+				// meant "publish now" must not silently stage because another
+				// build encoded it as "true"/1 or camelCase — staging is exactly
+				// what leaves other players loading the old version with the new
+				// assets missing.
+				AutoPublish?: boolean | string | number
+				autoPublish?: boolean | string | number
 			}
+			const autoPublishRaw = body.AutoPublish ?? body.autoPublish
 
 			const result = await saveSubRoomData(c.env.DB, roomId, subRoomId, accountId, {
 				subRoomDataFilename: body.SubRoomData?.Filename,
@@ -4015,7 +4022,8 @@ const app: Hono<App> = new Hono<App>()
 					typeof body.SubRoomData?.Hash === 'string' ? body.SubRoomData.Hash : undefined,
 				roomDataFilename: body.RoomData?.Filename,
 				unityAssetId: typeof body.UnityAssetId === 'string' ? body.UnityAssetId : undefined,
-				autoPublish: body.AutoPublish === true,
+				autoPublish:
+					autoPublishRaw === true || autoPublishRaw === 1 || autoPublishRaw === 'true',
 				description: typeof body.Description === 'string' ? body.Description : undefined,
 				persistenceVersion:
 					typeof body.PersistenceVersion === 'number' ? body.PersistenceVersion : undefined,
@@ -4027,14 +4035,14 @@ const app: Hono<App> = new Hono<App>()
 
 			// `value` carries BOTH the updated room and the save just created — and `error`
 			// is null here, not the empty string the other room envelopes use.
-			// A save that went LIVE (dorms auto-publish, or AutoPublish) is pushed to
-			// everyone standing in the room so clients can hot-reload; a staged save only
-			// notifies the creator, whose client tracks the unpublished revision.
-			if (result.published) {
-				await pushRoomUpdateToRoom(c, roomId, result.room, [accountId])
-			} else {
-				await pushRoomUpdate(c, accountId, result.room)
-			}
+			// Every save is pushed to everyone standing in the room, staged or
+			// live. A live save lets clients hot-reload the new content. A staged
+			// save carries the new StagedSubRoomDataSaveId, which is how an
+			// occupant's client learns a newer revision exists and resolves it
+			// from the saves list (the private-instance latest-vs-published
+			// choice) — notifying only the creator left other players in the
+			// room on the old revision, new assets invisible, until rejoin.
+			await pushRoomUpdateToRoom(c, roomId, result.room, [accountId])
 			return c.json({
 				success: true,
 				error: null,
@@ -4143,7 +4151,7 @@ const app: Hono<App> = new Hono<App>()
 			tags: ['Subrooms'],
 			summary: 'Publish one of a subroom’s saves',
 			description: [
-				'Makes the save named by the `subRoomDataSaveId` form field the one players load —',
+				'Makes the save named by `subRoomDataSaveId` (form field or JSON, numeric or string) the one players load —',
 				'it becomes the subroom’s `CurrentSave`. A room save only STAGES (dorms excepted),',
 				'so nothing a creator saves reaches players until this is called.',
 				'',
@@ -4177,11 +4185,25 @@ const app: Hono<App> = new Hono<App>()
 				return roomEnvelope(c, null, 'You are not the owner of this room!')
 			}
 
-			const body = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
+			// The 2026 client posts JSON with a numeric id (the same dual
+			// encoding room-create and matchmaking already accept); older
+			// clients post a form. A form-only read saw an empty body on the
+			// JSON call and refused every publish, so saved work stayed staged
+			// and other players kept loading the old version.
+			const ctype = c.req.header('content-type') ?? ''
+			const body = (
+				ctype.includes('json')
+					? await c.req.json().catch(() => ({}))
+					: await c.req.parseBody().catch(() => ({}))
+			) as Record<string, unknown>
+			const rawSaveId =
+				body.subRoomDataSaveId ?? body.SubRoomDataSaveId ?? body.saveId ?? body.SaveId
 			const saveId =
-				typeof body.subRoomDataSaveId === 'string'
-					? Number.parseInt(body.subRoomDataSaveId, 10)
-					: Number.NaN
+				typeof rawSaveId === 'number'
+					? rawSaveId
+					: typeof rawSaveId === 'string'
+						? Number.parseInt(rawSaveId, 10)
+						: Number.NaN
 			if (Number.isNaN(saveId)) {
 				return roomEnvelope(c, null, 'You must provide a valid save!')
 			}

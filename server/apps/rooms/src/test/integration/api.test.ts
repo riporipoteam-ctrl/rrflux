@@ -3977,6 +3977,66 @@ describe('rooms endpoints', () => {
 		)
 	})
 
+	it('publish_save accepts the 2026 JSON body, and a staged save pushes to occupants', async () => {
+		type Sub = {
+			CurrentSave: { SubRoomDataSaveId: number; DataBlob: string } | null
+			StagedSubRoomDataSaveId: number | null
+		}
+		const subOf = async () => (await subRoomOf(5, 5)) as unknown as Sub
+		const save = async (body: unknown) =>
+			SELF.fetch(`${ORIGIN}/rooms/5/subrooms/5/data`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', ...(await bearer('1')) },
+				body: JSON.stringify(body),
+			})
+		const hub = () => env.RECFLARE_NOTIFICATIONS_HUB.getByName('global')
+
+		// Another player standing in the room when the creator saves: the staged
+		// save must reach them (RoomUpdate carrying the new staged id), not only
+		// the creator, or their client never learns the new revision exists.
+		await putInRoom(890, 5)
+		await hub().fetch('http://do/all', { method: 'DELETE' })
+		expect((await save({ SubRoomData: { Filename: 'json-publish.room' } })).status).toBe(200)
+		const stagedId = (await subOf()).StagedSubRoomDataSaveId!
+		expect(stagedId).toBeGreaterThan(0)
+		const pushed = (await (await hub().fetch('http://do/all')).json()) as Array<{
+			playerId: number
+			notificationType: string | number
+			data: { RoomId: number }
+		}>
+		expect(pushed.map((n) => n.playerId)).toContain(890)
+		expect(
+			pushed.every((n) => n.notificationType === NotificationType.SubscriptionUpdateRoom)
+		).toBe(true)
+		await clearPresence(890)
+
+		// The 2026 client publishes with a JSON body and a numeric id; a
+		// form-only read refused this and the save stayed staged forever.
+		const published = await SELF.fetch(`${ORIGIN}/rooms/5/subrooms/5/publish_save`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', ...(await bearer('1')) },
+			body: JSON.stringify({ subRoomDataSaveId: stagedId }),
+		})
+		expect(published.status).toBe(200)
+		expect(((await published.json()) as { success: boolean }).success).toBe(true)
+		expect((await subOf()).CurrentSave).toMatchObject({
+			SubRoomDataSaveId: stagedId,
+			DataBlob: 'json-publish.room',
+		})
+
+		// AutoPublish encoded as a string still publishes instead of staging.
+		expect(
+			(
+				await save({
+					SubRoomData: { Filename: 'auto-publish-string.room' },
+					AutoPublish: 'true',
+				})
+			).status
+		).toBe(200)
+		expect((await subOf()).CurrentSave?.DataBlob).toBe('auto-publish-string.room')
+		expect((await subOf()).StagedSubRoomDataSaveId).toBeNull()
+	})
+
 	it('migrates a pre-CurrentSave subroom into a real save row (0008 backfill 2)', async () => {
 		// A subroom saved by the older code has its blob in the flat DataBlob field and no
 		// CurrentSave at all. seedRoomWithSubRooms mirrors the migration, so this covers
