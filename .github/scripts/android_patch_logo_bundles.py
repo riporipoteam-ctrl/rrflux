@@ -28,7 +28,12 @@ script therefore never touches a native codec:
   Texture2DConverter/astc_encoder/etcpak are never imported.
 RGBA32 also keeps the snow logo's alpha, which ASTC_RGB would drop.
 The bundle packer (lz4) still compresses the raw pixels on disk.
+CI still saw an intermittent SIGSEGV in this step after that fix
+(identical code passed run #23), so each per-bundle child is
+retried in a fresh process up to 5 times and only a complete
+UnityFS output is accepted.
 """
+import faulthandler
 import os
 import subprocess
 import sys
@@ -58,7 +63,9 @@ def patch_bundle(data, textures, snow_image):
     import UnityPy
 
     UnityPy.config.FALLBACK_UNITY_VERSION = "6000.0.27f1"
+    print("stage: UnityPy.load", flush=True)
     env = UnityPy.load(data)
+    print("stage: loaded, reading objects", flush=True)
     original = {o.path_id: o.get_raw_data() for o in env.objects}
     patched_ids = set()
     for name, bbox_frac in textures.items():
@@ -113,7 +120,9 @@ def patch_bundle(data, textures, snow_image):
             tex.m_StreamData.size = 0
         tex.save()
         patched_ids.add(obj.path_id)
+    print("stage: env.file.save lz4", flush=True)
     result = env.file.save(packer="lz4")
+    print("stage: saved, verifying", flush=True)
     check = UnityPy.load(result)
     if len(check.objects) != len(original):
         raise SystemExit("patched bundle object count changed")
@@ -133,6 +142,7 @@ def main():
     # crash in one bundle can never take the other (or the parent)
     # with it, and the failing bundle is named by the traceback.
     if len(sys.argv) > 3 and sys.argv[3] == "--one":
+        faulthandler.enable()
         entry = sys.argv[4]
         patched = patch_bundle(bundles[entry], TARGETS[entry], snow)
         with open(sys.argv[5], "wb") as f:
@@ -144,11 +154,35 @@ def main():
         for entry in TARGETS:
             dest = os.path.join(td, entry)
             os.makedirs(os.path.dirname(dest), exist_ok=True)
-            subprocess.run(
-                [sys.executable, os.path.abspath(__file__), apk, logo_path,
-                 "--one", entry, dest],
-                check=True,
-            )
+            # Intermittent native SIGSEGV in CI (run #23 passed this
+            # step with identical code, a later run died in it): the
+            # crash is in UnityPy's native deps (lz4/brotli/Pillow),
+            # not deterministic. Retry the isolated per-bundle child
+            # in a fresh process; accept only a complete UnityFS
+            # bundle on disk. A deterministic failure still fails
+            # loudly after the last attempt.
+            last_rc = None
+            for attempt in range(1, 6):
+                if os.path.exists(dest):
+                    os.remove(dest)
+                proc = subprocess.run(
+                    [sys.executable, os.path.abspath(__file__), apk, logo_path,
+                     "--one", entry, dest],
+                )
+                last_rc = proc.returncode
+                ok = (
+                    proc.returncode == 0
+                    and os.path.exists(dest)
+                    and os.path.getsize(dest) > 1024
+                    and open(dest, "rb").read(7) == b"UnityFS"
+                )
+                print(f"attempt {attempt} {entry} rc={proc.returncode} ok={ok}", flush=True)
+                if ok:
+                    break
+            else:
+                raise SystemExit(
+                    f"logo bundle patch failed after 5 attempts: {entry} rc={last_rc}"
+                )
             print(f"patched {entry} {len(bundles[entry])} -> {os.path.getsize(dest)}", flush=True)
         subprocess.run(
             ["zip", "-q", "-D", os.path.abspath(apk), "-r", "assets"],

@@ -49,8 +49,8 @@ patch=chr(10).join([
  "python3 /tmp/android_brand_apk.py merged-raw.apk /tmp/fluxrec-snow-logo.png | tee /tmp/branding.log",
  "grep -q BRANDING_OK /tmp/branding.log",
  "git show origin/main:.github/scripts/android_patch_logo_bundles.py > /tmp/android_patch_logo_bundles.py",
- "python3 -m pip install -q UnityPy || pip install -q UnityPy",  # no etcpak: logo patch is pure-Python RGBA32, native codecs segfault
- "python3 /tmp/android_patch_logo_bundles.py merged-raw.apk /tmp/fluxrec-snow-logo.png | tee /tmp/logo-bundles.log",
+ "python3 -m pip install -q 'UnityPy==1.26.2' 'pillow==13.0.0' || pip install -q 'UnityPy==1.26.2' 'pillow==13.0.0'",  # pinned to locally-proven versions; no etcpak
+ "set -o pipefail; OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 /tmp/android_patch_logo_bundles.py merged-raw.apk /tmp/fluxrec-snow-logo.png | tee /tmp/logo-bundles.log",
  "grep -q LOGO_BUNDLES_OK /tmp/logo-bundles.log",
  # APKEditor merge output is NOT zipaligned and build-tools zipalign
  # cannot open >2GiB APKs, so align with the streaming python aligner
