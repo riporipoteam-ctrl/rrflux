@@ -1,6 +1,8 @@
-# RERUN3 stop on Ripoyt order: testers leave now. HOLD publish.
+# RERUN3 set6 p2 witness. HOLD publish.
 front
-shot:final_state_p2
-statecheck:p2_final
-drillmark:duo_rerun3_stop_p2_20261231
-#stop
+drillmark:p2_rerun3_set6_witness
+shot:r3s6_p2_before
+wait:45
+shot:r3s6_p2_witness
+statecheck:p2_rerun3_set6_end
+drillmark:p2_rerun3_set6_done
