@@ -398,5 +398,44 @@ static bool fluxrec_rewrite_recnet_host(std::string &url) {
     }""")
     print("gotfix207 applied")
 
+
+# ---- gotfix208 (2026-12-31): keep TLS, force pack re-extract ----
+# Phone still summer on the 1.2.3 APK while redroid reached Login.
+# Two phone-only deltas vs redroid: (1) every workers.dev request was
+# downgraded https->http / wss->ws (gotfix97), so the phone depended on
+# cleartext port 80 to Cloudflare through carrier/ISP filtering, while
+# PC uses https to the same hosts; workers.dev has a valid cert, keep
+# TLS. Redroid gate must now prove the https path before publish.
+# (2) files/pack kept the ok2 done-marker across in-place upgrades, so
+# patched logo bundles in a new APK were never extracted on a phone
+# that had run an older build (stale/summer UI). Bump marker to ok3
+# and unlink the stale marker so PackShim waits for re-extraction.
+if "gotfix208" not in s:
+    rep('url = std::string(ws ? "ws://" : "http://") + label +',
+        'url = scheme + "://" + label +  // gotfix208 keep https/wss')
+    rep("""    if (use_configured_name_server(url)) {
+        if (url.compare(0, 8, "https://") == 0) url.replace(0, 8, "http://");
+        return true;
+    }""",
+        """    if (use_configured_name_server(url)) {
+        return true;  // gotfix208: ns stays https
+    }""")
+    rep("""    if (url.compare(0, 6, "wss://") == 0 && url.find("ripo-ripoteam.workers.dev") != std::string::npos) {
+        url.replace(0, 6, "ws://");
+        return true;
+    }
+""", "")
+    rep("""    if (url.compare(0, 8, "https://") == 0 && url.find("ripo-ripoteam.workers.dev") != std::string::npos) {
+        url.replace(0, 8, "http://");
+        if (url.find("/outfits/me") != std::string::npos && url.find('?') == std::string::npos) {""",
+        """    if (url.compare(0, 8, "https://") == 0 && url.find("ripo-ripoteam.workers.dev") != std::string::npos) {
+        if (url.find("/outfits/me") != std::string::npos && url.find('?') == std::string::npos) {""")
+    # pack marker ok2 -> ok3 (runtime text only; PackShim checks length)
+    assert '"ok2\\n"' in s
+    s = s.replace('"ok2\\n"', '"ok3\\n"')
+    rep('        if (mn > 0) LOGI("fluxrec: stale pack marker, re-extracting (gotfix204)");',
+        '        if (mn > 0) { LOGI("fluxrec: stale pack marker, re-extracting (gotfix208)"); unlink(kFluxPackDone); }')
+    print("gotfix208 applied")
+
 open(p, "w").write(s)
 print("gotfix206 applied")

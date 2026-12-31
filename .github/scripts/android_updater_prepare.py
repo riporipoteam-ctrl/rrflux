@@ -39,6 +39,11 @@ runtime = re.sub(
     "",
     runtime,
 )
+runtime = runtime.replace(
+    "\n if (fluxrec_try_staged_patch()) { fluxrec_start_updater(); return; }"
+    " fluxrec_start_updater();",
+    "",
+)
 begin = "// FLUXREC_AUTOUPDATE_HOOK_BEGIN"
 end = "// FLUXREC_AUTOUPDATE_HOOK_END"
 if begin in runtime and end in runtime:
@@ -78,7 +83,7 @@ static int fluxrec_patch_version_cmp(const std::string &a, const std::string &b)
     }
     return 0;
 }
-static std::string fluxrec_patch_newest() {
+static std::string fluxrec_patch_newest(std::string *out_ver) {
     const char *dir = "/data/data/com.AgainstGravity.RecRoom/files/fluxrec-patch";
     DIR *d = opendir(dir);
     if (!d) return std::string();
@@ -98,6 +103,7 @@ static std::string fluxrec_patch_newest() {
         }
     }
     closedir(d);
+    if (out_ver) *out_ver = best_ver;
     return best;
 }
 static int fluxrec_patch_attempts(const std::string &path) {
@@ -127,8 +133,20 @@ static bool fluxrec_try_staged_patch() {
         if (p) fluxrec_loaded_patch_path = p;
         return false;
     }
-    std::string path = fluxrec_patch_newest();
+    std::string staged_ver;
+    std::string path = fluxrec_patch_newest(&staged_ver);
     if (path.empty()) return false;
+#ifndef FLUXREC_ANDROID_VERSION
+#define FLUXREC_ANDROID_VERSION "0.0.0"
+#endif
+    __android_log_print(ANDROID_LOG_INFO, "FLUXREC",
+                        "fluxrec: embedded hook %s, staged patch %s",
+                        FLUXREC_ANDROID_VERSION, staged_ver.c_str());
+    if (fluxrec_patch_version_cmp(staged_ver, FLUXREC_ANDROID_VERSION) <= 0) {
+        __android_log_print(ANDROID_LOG_INFO, "FLUXREC",
+                            "fluxrec: staged patch not newer than embedded, ignoring it");
+        return false;
+    }
     bool ok = fluxrec_patch_file_exists(path + ".ok");
     if (!ok) {
         int attempts = fluxrec_patch_attempts(path);
@@ -198,7 +216,8 @@ static void *fluxrec_vm_thread(void *) {
     return nullptr;
 }
 static void fluxrec_start_updater() {
-    if (getenv("FLUXREC_PATCH_LOADED")) return;
+    if (getenv("FLUXREC_UPDATER_STARTED")) return;
+    setenv("FLUXREC_UPDATER_STARTED", "1", 1);
     pthread_t t;
     if (pthread_create(&t, nullptr, fluxrec_vm_thread, nullptr) == 0) pthread_detach(t);
 }
@@ -215,7 +234,8 @@ if not constructor:
     raise SystemExit("fluxrec_mobile_start constructor missing")
 runtime = (
     runtime[: constructor.end()]
-    + "\n if (fluxrec_try_staged_patch()) return; fluxrec_start_updater();"
+    + "\n if (fluxrec_try_staged_patch()) { fluxrec_start_updater(); return; }"
+    " fluxrec_start_updater();"
     + runtime[constructor.end() :]
 )
 runtime_path.write_text(runtime)
