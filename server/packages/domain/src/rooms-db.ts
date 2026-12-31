@@ -3023,6 +3023,15 @@ async function searchRoomsUncached(
 		.bind(...binds)
 		.all<RoomRow>()
 	let rooms = (await parseAllWithTags(db, results)).filter((r) => r.IsDorm !== true && r.Accessibility === 1)
+	// `ExcludeFromLists` rooms stay findable by name (that is what PUBLIC_WHERE
+	// is for), but `ExcludeFromSearch` is the opt-out from THIS surface and was
+	// ignored: a hidden, unloadable room still surfaced in search (and in
+	// `#rro`). The recovered Originals are the one exception, mirroring
+	// isListable — they are in the Originals row, so searching their name or
+	// `#rro` must still find them.
+	rooms = rooms.filter(
+		(r) => r.ExcludeFromSearch !== true || RECOVERED_RRO_ROOM_IDS.has(roomIdOf(r))
+	)
 	if (rroOnly) rooms = rooms.filter(isRRO)
 
 	// The same test the hot feed's `community` chip applies: every room a player made, which
@@ -3099,6 +3108,8 @@ async function autocompleteRoomSearchUncached(
 			.prepare(
 				`SELECT name FROM room
 				 WHERE ${PUBLIC_WHERE} AND json_type(data, '$.Accessibility') = 'integer'
+				   AND (json_type(data, '$.ExcludeFromSearch') IS NOT 'true'
+				        OR room_id IN (52815862, 52815871))
 				   AND name IS NOT NULL`
 			)
 			.all<{ name: string }>(),
@@ -3107,7 +3118,9 @@ async function autocompleteRoomSearchUncached(
 				`SELECT DISTINCT t.tag AS tag FROM room_tag t
 				 JOIN room r ON r.room_id = t.room_id
 				 WHERE r.is_dorm IS NOT 1 AND r.accessibility = 1
-				   AND json_type(r.data, '$.Accessibility') = 'integer'`
+				   AND json_type(r.data, '$.Accessibility') = 'integer'
+				   AND (json_type(r.data, '$.ExcludeFromSearch') IS NOT 'true'
+				        OR r.room_id IN (52815862, 52815871))`
 			)
 			.all<{ tag: string }>(),
 	])

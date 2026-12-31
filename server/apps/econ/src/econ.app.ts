@@ -6727,6 +6727,7 @@ const app: Hono<App> = new Hono<App>({ strict: false })
 			],
 			responses: {
 				200: json(JsonObject, 'The storefront catalog'),
+				304: { description: '`If-None-Match` matched the catalog ETag (no body)' },
 				404: { description: 'No such storefront catalog' },
 			},
 		}),
@@ -6735,6 +6736,10 @@ const app: Hono<App> = new Hono<App>({ strict: false })
 			const id = c.req.param('id')
 			// The 2026 Rec Center gets the generated rotation through the same loader used by
 			// purchases. Older builds retain their captured storefront response below.
+			// Every branch serves through serveStorefrontBody: these catalogs are
+			// caller-independent and public-cached, so a revalidation after the
+			// freshness window should answer 304, not re-send the catalog (the
+			// v3/:id route already did; giftdropstore and v4/room did not).
 			if (id === '2') {
 				const catalog = await loadStorefront(c, 2)
 				if (!catalog) return c.notFound()
@@ -6744,7 +6749,7 @@ const app: Hono<App> = new Hono<App>({ strict: false })
 					c.req.query('take') === undefined &&
 					c.req.query('limit') === undefined
 				) {
-					return c.json(catalog)
+					return serveStorefrontBody(c, JSON.stringify(catalog))
 				}
 				const allItems = catalog.StoreItems
 				const skip = Math.max(
@@ -6754,7 +6759,10 @@ const app: Hono<App> = new Hono<App>({ strict: false })
 				const takeRaw = c.req.query('take') ?? c.req.query('limit') ?? ''
 				const take =
 					takeRaw === '' ? allItems.length : Math.max(0, Number.parseInt(takeRaw, 10) || 0)
-				return c.json({ ...catalog, StoreItems: allItems.slice(skip, skip + take) })
+				return serveStorefrontBody(
+					c,
+					JSON.stringify({ ...catalog, StoreItems: allItems.slice(skip, skip + take) })
+				)
 			}
 			const path = storefrontAssetPath(id)
 			const response = await loadCachedStorefrontResponse(c, path)
@@ -6766,13 +6774,9 @@ const app: Hono<App> = new Hono<App>({ strict: false })
 				c.req.query('limit') === undefined
 			) {
 				// Internal catalog response carries storable Cache API
-				// headers; never forward them to the wire.
-				return new Response(response.body, {
-					headers: {
-						'Cache-Control': STOREFRONT_CACHE,
-						'Content-Type': 'application/json',
-					},
-				})
+				// headers; never forward them to the wire. Serve the exact
+				// bytes through the ETag path instead of streaming them raw.
+				return serveStorefrontBody(c, await response.text())
 			}
 			const catalog = (await response.json()) as { StoreItems?: StoreItem[] }
 			if (Array.isArray(catalog.StoreItems)) {
@@ -6784,12 +6788,15 @@ const app: Hono<App> = new Hono<App>({ strict: false })
 				const takeRaw = c.req.query('take') ?? c.req.query('limit') ?? ''
 				const take =
 					takeRaw === '' ? allItems.length : Math.max(0, Number.parseInt(takeRaw, 10) || 0)
-				return c.json({
-					...catalog,
-					StoreItems: allItems.slice(skip, skip + take),
-				})
+				return serveStorefrontBody(
+					c,
+					JSON.stringify({
+						...catalog,
+						StoreItems: allItems.slice(skip, skip + take),
+					})
+				)
 			}
-			return c.json(catalog)
+			return serveStorefrontBody(c, JSON.stringify(catalog))
 		}
 	)
 
@@ -7077,6 +7084,7 @@ app
 			],
 			responses: {
 				200: json(JsonObject, 'The room storefront catalog'),
+				304: { description: '`If-None-Match` matched the catalog ETag (no body)' },
 				404: { description: 'No storefront for this room' },
 			},
 		}),
@@ -7090,7 +7098,10 @@ app
 				if (!storefront) return c.notFound()
 				// Keep the room's public storefront id on the response even though its
 				// catalog (and purchase lookup) is aliased to the general store.
-				return c.json({ ...storefront, StorefrontType: 2 })
+				return serveStorefrontBody(
+					c,
+					JSON.stringify({ ...storefront, StorefrontType: 2 })
+				)
 			}
 			// Map original room IDs to their storefront catalog IDs. Room IDs and
 			// storefront IDs are different namespaces (e.g., Bowling is room 39
@@ -7129,13 +7140,9 @@ app
 				c.req.query('limit') === undefined
 			) {
 				// Internal catalog response carries storable Cache API
-				// headers; never forward them to the wire.
-				return new Response(response.body, {
-					headers: {
-						'Cache-Control': STOREFRONT_CACHE,
-						'Content-Type': 'application/json',
-					},
-				})
+				// headers; never forward them to the wire. Serve the exact
+				// bytes through the ETag path instead of streaming them raw.
+				return serveStorefrontBody(c, await response.text())
 			}
 			const catalog = (await response.json()) as { StoreItems?: StoreItem[] }
 			if (Array.isArray(catalog.StoreItems)) {
@@ -7147,12 +7154,15 @@ app
 				const takeRaw = c.req.query('take') ?? c.req.query('limit') ?? ''
 				const take =
 					takeRaw === '' ? allItems.length : Math.max(0, Number.parseInt(takeRaw, 10) || 0)
-				return c.json({
-					...catalog,
-					StoreItems: allItems.slice(skip, skip + take),
-				})
+				return serveStorefrontBody(
+					c,
+					JSON.stringify({
+						...catalog,
+						StoreItems: allItems.slice(skip, skip + take),
+					})
+				)
 			}
-			return c.json(catalog)
+			return serveStorefrontBody(c, JSON.stringify(catalog))
 		}
 	)
 

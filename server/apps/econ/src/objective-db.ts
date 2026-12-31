@@ -68,19 +68,34 @@ export async function recordObjectiveProgress(
 	hasClaimedReward: boolean
 ): Promise<void> {
 	const now = new Date().toISOString()
-	// Anticheat: forward-only, bounded delta; completion needs prior progress.
+	// Anticheat: forward-only, bounded delta. Completion may land on the FIRST
+	// report when that report carries real progress: an objective finished in
+	// one go ("play 1 quest", Progress=1, IsCompleted=true) is reported once,
+	// and forcing is_completed=0 on insert left it incomplete forever — the
+	// group never completed and its reward was unreachable. A completion claim
+	// with zero progress still does not complete anything.
 	const clamped = Math.max(0, Math.min(progress, 100000))
 	await db
 		.prepare(
 			`INSERT INTO objective_status (account_id, objective_group, objective_index, progress, is_completed, has_claimed_reward, updated_at)
-			 VALUES (?, ?, ?, MIN(?, 10), 0, ?, ?)
+			 VALUES (?, ?, ?, MIN(?, 10), CASE WHEN ? = 1 AND ? > 0 THEN 1 ELSE 0 END, ?, ?)
 			 ON CONFLICT (account_id, objective_group, objective_index)
 			 DO UPDATE SET progress = MAX(objective_status.progress, MIN(excluded.progress, objective_status.progress + 10)),
-			   is_completed = MAX(objective_status.is_completed, CASE WHEN ? = 1 AND objective_status.progress > 0 THEN 1 ELSE 0 END),
+			   is_completed = MAX(objective_status.is_completed, CASE WHEN ? = 1 AND (objective_status.progress > 0 OR excluded.progress > 0) THEN 1 ELSE 0 END),
 			   has_claimed_reward = MAX(objective_status.has_claimed_reward, excluded.has_claimed_reward),
 			   updated_at = excluded.updated_at`
 		)
-		.bind(accountId, group, index, clamped, hasClaimedReward ? 1 : 0, now, isCompleted ? 1 : 0)
+		.bind(
+			accountId,
+			group,
+			index,
+			clamped,
+			isCompleted ? 1 : 0,
+			clamped,
+			hasClaimedReward ? 1 : 0,
+			now,
+			isCompleted ? 1 : 0
+		)
 		.run()
 }
 

@@ -989,6 +989,9 @@ describe('rooms endpoints', () => {
 				CreatorAccountId: 1,
 				Accessibility: 1,
 				ExcludeFromLists: Name === 'MyLittleMonsters',
+				// Both recovered Originals carry ExcludeFromSearch in production;
+				// search must still find them (they are in the Originals row).
+				ExcludeFromSearch: true,
 				IsDorm: false,
 				IsRRO: true,
 				SubRooms: [],
@@ -1399,7 +1402,24 @@ describe('rooms endpoints', () => {
 		// and still be findable by name, so this must not have narrowed with the feeds.
 		expect(await namesIn('/rooms/search?query=optedout')).toContain('OptedOut')
 
-		await env.DB.prepare('DELETE FROM room WHERE room_id IN (30801, 30802)').run()
+		// But ExcludeFromSearch is the opt-out from search itself: such a room
+		// must not surface in search results or autocomplete suggestions.
+		await seed({
+			RoomId: 30803,
+			Name: 'SearchHidden',
+			CreatorAccountId: 830,
+			Accessibility: 1,
+			IsDorm: false,
+			ExcludeFromSearch: true,
+			SubRooms: [],
+		})
+		expect(await namesIn('/rooms/search?query=searchhidden')).not.toContain('SearchHidden')
+		const suggestions = (await (
+			await SELF.fetch(`${ORIGIN}/rooms/autocomplete_search?query=searchhidden`)
+		).json()) as string[]
+		expect(suggestions).not.toContain('SearchHidden')
+
+		await env.DB.prepare('DELETE FROM room WHERE room_id IN (30801, 30802, 30803)').run()
 	})
 
 	// Served only to the client builds that render it — the 2023 client's other room

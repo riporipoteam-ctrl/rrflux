@@ -119,6 +119,30 @@ describe('storefront cache headers', () => {
 		await stale.arrayBuffer()
 	})
 
+	test('giftdropstore and v4 room catalogs carry ETags and answer 304', async () => {
+		// Same caller-independent public catalogs as v3/:id — a revalidation
+		// must not re-download them either.
+		for (const path of [
+			'/api/storefronts/v3/giftdropstore/100',
+			'/api/storefronts/v3/giftdropstore/100?take=1',
+			'/api/storefronts/v4/room/39',
+			'/api/storefronts/v4/room/2',
+		]) {
+			const first = await exports.default.fetch(`${ORIGIN}${path}`)
+			expect(first.status, path).toBe(200)
+			const etag = first.headers.get('ETag')
+			expect(etag, path).toMatch(/^"[0-9a-f]{64}"$/)
+			await first.arrayBuffer()
+
+			const conditional = await exports.default.fetch(`${ORIGIN}${path}`, {
+				headers: { 'If-None-Match': etag as string },
+			})
+			expect(conditional.status, path).toBe(304)
+			expect(conditional.headers.get('ETag'), path).toBe(etag)
+			expect(await conditional.text(), path).toBe('')
+		}
+	})
+
 	test('balance stays private no-store', async () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/storefronts/v4/balance/2`, {
 			headers: await bearer('42'),
