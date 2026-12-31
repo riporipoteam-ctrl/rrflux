@@ -252,6 +252,36 @@ interface GiftBatchRow {
 	result_json: string
 }
 
+// ---- Admin level sets (audit) --------------------------------------------
+// One row per real level change from POST /progression/set. The audit INSERT
+// and the progression upsert run in ONE D1 batch, so a set is never applied
+// without its audit row (or audited without applying).
+let levelSetsEnsured: Promise<void> | null = null
+function ensureLevelSets(db: D1Database): Promise<void> {
+	if (!levelSetsEnsured) {
+		levelSetsEnsured = db
+			.prepare(
+				`CREATE TABLE IF NOT EXISTS admin_level_sets (
+					id INTEGER PRIMARY KEY AUTOINCREMENT,
+					account_id INTEGER NOT NULL,
+					username TEXT NOT NULL,
+					previous_level INTEGER NOT NULL,
+					previous_xp INTEGER NOT NULL,
+					level INTEGER NOT NULL,
+					actor TEXT NOT NULL,
+					created_at TEXT NOT NULL
+				)`
+			)
+			.run()
+			.then(() => undefined)
+			.catch((e) => {
+				levelSetsEnsured = null
+				throw e
+			})
+	}
+	return levelSetsEnsured
+}
+
 const GIFT_CONFIRM_PHRASE = 'GIFT EVERYONE'
 const MAX_PLUS_MONTHS = 120
 const MAX_PLUS_DAYS = 3650
@@ -492,7 +522,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 			tags: ['Admin'],
 			summary: 'Set a player’s Flux Rec level',
 			description:
-				'Sets an existing player to a level from 1 through the configured progression cap, resets XP within that level to zero, and pushes the updated progression to the player. Does not mint or open a level reward box. Admin-key only.',
+				'Sets an existing player to a level from 1 through 50 (the progression cap), resets XP within that level to zero, records the change in the admin_level_sets audit table, and pushes the updated progression to the player so their in-game level bar moves immediately. Level is stored with XP-in-level (not lifetime XP), so level L / 0 XP is exactly the threshold for L. Does not write xp_history, so XP-earned-today and progression-event records are untouched, and does not mint or open a level reward box. Admin/owner only.',
 			requestBody: jsonBody(
 				UsernameBody.extend({
 					level: z.number().int().min(1).max(MAX_LEVEL),
@@ -506,7 +536,9 @@ export const adminRoutes = new Hono<App>({ strict: false })
 						username: z.string(),
 						accountId: z.number(),
 						previousLevel: z.number(),
+						previousXp: z.number(),
 						level: z.number(),
+						xp: z.number(),
 					}),
 					'The level now stored for the player'
 				),
@@ -529,7 +561,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				const target = await getAccountByUsername(c.env.DB, username)
 				if (!target) return c.json({ success: false as const, error: 'no such player' }, 404)
 				const cur = await getProgression(c.env.DB, target.accountId)
-				const curLevel = Number((cur as unknown as { level?: number } | null)?.level ?? 1)
+				const curLevel = cur.Level
 				level = Math.max(1, Math.min(MAX_LEVEL, curLevel + body.add_levels))
 			}
 			if (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > MAX_LEVEL) {
@@ -540,13 +572,33 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				return c.json({ success: false as const, error: 'no such player' }, 404)
 			}
 			const before = await getProgression(c.env.DB, account.accountId)
-			await c.env.DB
-				.prepare(
-					`INSERT INTO progression (account_id, level, xp) VALUES (?1, ?2, 0)
-					 ON CONFLICT (account_id) DO UPDATE SET level = excluded.level, xp = 0`
-				)
-				.bind(account.accountId, level)
-				.run()
+			const caller = await callerAccount(c).catch(() => null)
+			const actor = caller?.username ?? 'admin-key'
+			await ensureLevelSets(c.env.DB)
+			// Progression upsert + audit row in ONE batch: never applied unaudited.
+			// Deliberately NO xp_history row — an admin set is not earned XP, so
+			// xpEarnedToday and the progression-event record stay coherent.
+			await c.env.DB.batch([
+				c.env.DB
+					.prepare(
+						`INSERT INTO progression (account_id, level, xp) VALUES (?1, ?2, 0)
+						 ON CONFLICT (account_id) DO UPDATE SET level = excluded.level, xp = 0`
+					)
+					.bind(account.accountId, level),
+				c.env.DB
+					.prepare(
+						'INSERT INTO admin_level_sets (account_id, username, previous_level, previous_xp, level, actor, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)'
+					)
+					.bind(
+							account.accountId,
+							account.username,
+							before.Level,
+							before.XP,
+							level,
+							actor,
+							new Date().toISOString()
+						),
+			])
 			try {
 				await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(
 					account.accountId,
@@ -563,13 +615,116 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				targetAccountId: account.accountId,
 				previousLevel: before.Level,
 				level,
+				actor,
 			})
 			return c.json({
 				success: true as const,
 				username: account.username,
 				accountId: account.accountId,
 				previousLevel: before.Level,
+				previousXp: before.XP,
 				level,
+				xp: 0,
+			})
+		}
+	)
+
+	.get(
+		'/api/admin/v1/progression',
+		describeRoute({
+			tags: ['Admin'],
+			summary: 'A player’s current level (admin)',
+			description:
+				'The level and XP-in-level currently stored for a player, for the admin Levels control. Admin/owner only.',
+			responses: {
+				200: json(
+					z.object({
+						success: z.literal(true),
+						username: z.string(),
+						accountId: z.number(),
+						level: z.number(),
+						xp: z.number(),
+						maxLevel: z.number(),
+					}),
+					'The player’s current progression'
+				),
+				400: json(AdminError, 'Bad username'),
+				401: json(AdminError, 'Missing or wrong admin key'),
+				404: json(AdminError, 'No account with that username'),
+			},
+		}),
+		async (c) => {
+			const denied = await requireAdminKey(c)
+			if (denied) return denied
+			const username = (c.req.query('username') ?? '').trim()
+			if (username === '') {
+				return c.json({ success: false as const, error: 'username is required' }, 400)
+			}
+			const account = await getAccountByUsername(c.env.DB, username)
+			if (!account) {
+				return c.json({ success: false as const, error: 'no such player' }, 404)
+			}
+			const progression = await getProgression(c.env.DB, account.accountId)
+			return c.json({
+				success: true as const,
+				username: account.username,
+				accountId: account.accountId,
+				level: progression.Level,
+				xp: progression.XP,
+				maxLevel: MAX_LEVEL,
+			})
+		}
+	)
+	.get(
+		'/api/admin/v1/progression/history',
+		describeRoute({
+			tags: ['Admin'],
+			summary: 'Recent admin level sets',
+			description: 'The last 20 level changes from the admin_level_sets audit table. Admin/owner only.',
+			responses: {
+				200: json(
+					z.object({
+						success: z.literal(true),
+						sets: z.array(
+							z.object({
+								username: z.string(),
+								accountId: z.number(),
+								previousLevel: z.number(),
+								level: z.number(),
+								actor: z.string(),
+								createdAt: z.string(),
+							})
+						),
+					}),
+					'Recent level sets, newest first'
+				),
+				401: json(AdminError, 'Missing or wrong admin key'),
+			},
+		}),
+		async (c) => {
+			const denied = await requireAdminKey(c)
+			if (denied) return denied
+			await ensureLevelSets(c.env.DB)
+			const { results } = await c.env.DB.prepare(
+				'SELECT account_id, username, previous_level, level, actor, created_at FROM admin_level_sets ORDER BY id DESC LIMIT 20'
+			).all<{
+				account_id: number
+				username: string
+				previous_level: number
+				level: number
+				actor: string
+				created_at: string
+			}>()
+			return c.json({
+				success: true as const,
+				sets: results.map((r) => ({
+					username: r.username,
+					accountId: r.account_id,
+					previousLevel: r.previous_level,
+					level: r.level,
+					actor: r.actor,
+					createdAt: r.created_at,
+				})),
 			})
 		}
 	)
