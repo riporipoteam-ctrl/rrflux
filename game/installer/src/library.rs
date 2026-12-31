@@ -33,6 +33,11 @@ pub enum LibCmd {
     SetInstallDir(PathBuf),
     /// User changed the theme. The GUI applies it live; we persist it.
     SetTheme(gui_library::Theme),
+    SetLaunchMode(gui_library::LaunchMode),
+    SetSfx(bool),
+    SetMusic(bool),
+    /// Popup confirmed: close the running game, launcher stays open.
+    CloseGame,
     /// Verify and repair the files this launcher can authoritatively restore.
     VerifyFiles,
     /// The player completed the first-run launcher welcome.
@@ -68,6 +73,10 @@ pub enum LibMsg {
     InstallDirChangeFailed(String),
     /// Live player count; `None` means the request failed, not zero players.
     PlayerCount(Option<u32>),
+    /// Game process launched; launcher stays open showing Playing Now.
+    GameStarted,
+    GameExited,
+    LaunchFailed(String),
     /// Result of an explicit core-file verification and repair pass.
     VerificationFinished {
         generation: u64,
@@ -297,6 +306,30 @@ pub fn save_theme(t: gui_library::Theme) {
     let _ = std::fs::write(&p, s);
 }
 
+pub fn load_launch_mode() -> gui_library::LaunchMode {
+    launch_mode_from_setting(&std::fs::read_to_string(state_dir().join("launch-mode.txt")).unwrap_or_default())
+}
+fn launch_mode_from_setting(setting: &str) -> gui_library::LaunchMode {
+    match setting.trim() {
+        "console" => gui_library::LaunchMode::Console,
+        _ => gui_library::LaunchMode::Pc,
+    }
+}
+pub fn save_launch_mode(m: gui_library::LaunchMode) {
+    let p = state_dir().join("launch-mode.txt");
+    if let Some(parent) = p.parent() { let _ = std::fs::create_dir_all(parent); }
+    let _ = std::fs::write(&p, match m { gui_library::LaunchMode::Console => "console", gui_library::LaunchMode::Pc => "pc" });
+}
+fn load_bool_setting(file: &str) -> bool {
+    bool_from_setting(&std::fs::read_to_string(state_dir().join(file)).unwrap_or_default())
+}
+fn bool_from_setting(setting: &str) -> bool { setting.trim() != "off" }
+fn save_bool_setting(file: &str, on: bool) {
+    let p = state_dir().join(file);
+    if let Some(parent) = p.parent() { let _ = std::fs::create_dir_all(parent); }
+    let _ = std::fs::write(&p, if on { "on" } else { "off" });
+}
+
 fn path_identity(path: &Path) -> String {
     let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     resolved
@@ -450,6 +483,9 @@ pub fn run_library(
         show_onboarding: !onboarding_complete(),
         cmd_tx: cmd_tx.clone(),
         account_user: crate::devchannel::load_account(),
+        launch_mode: load_launch_mode(),
+        sfx_on: load_bool_setting("sfx.txt"),
+        music_on: load_bool_setting("music.txt"),
     };
     let gui_thread = std::thread::spawn(move || {
         gui_library::run_library_gui(gui_config, msg_rx);
@@ -471,15 +507,62 @@ pub fn run_library(
     loop {
         match cmd_rx.recv() {
             Ok(LibCmd::Play) => {
-                do_play(&install_dir, ns_host, photon_rt, photon_voice, photon_chat, &msg_tx, false);
-                // do_play never returns (launches or exits)
+                let dev = false;
+                // Launcher stays open in both modes: launch on a worker
+                // thread, then report Playing Now / exited to the GUI.
+                let (dir, ns, rt, voice, chat, tx) = (
+                    install_dir.clone(), ns_host.to_string(), photon_rt.to_string(),
+                    photon_voice.to_string(), photon_chat.to_string(), msg_tx.clone(),
+                );
+                std::thread::spawn(move || {
+                    let launched = do_play(&dir, &ns, &rt, &voice, &chat, &tx, dev);
+                    if launched {
+                        let _ = tx.send(LibMsg::GameStarted);
+                        // Poll until the game closes (or popup kills it).
+                        for _ in 0..40 {
+                            if crate::playtime::game_running() { break; }
+                            std::thread::sleep(Duration::from_millis(500));
+                        }
+                        while crate::playtime::game_running() {
+                            std::thread::sleep(Duration::from_secs(3));
+                        }
+                        let _ = tx.send(LibMsg::GameExited);
+                    }
+                });
             }
             Ok(LibCmd::PlayDev) => {
-                // Cosmetic re-check; auth-dev refuses every other account server-side.
                 if crate::devchannel::signed_in_owner() {
-                    do_play(&install_dir, ns_host, photon_rt, photon_voice, photon_chat, &msg_tx, true);
+                    let (dir, ns, rt, voice, chat, tx) = (
+                        install_dir.clone(), ns_host.to_string(), photon_rt.to_string(),
+                        photon_voice.to_string(), photon_chat.to_string(), msg_tx.clone(),
+                    );
+                    std::thread::spawn(move || {
+                        if do_play(&dir, &ns, &rt, &voice, &chat, &tx, true) {
+                            let _ = tx.send(LibMsg::GameStarted);
+                            for _ in 0..40 {
+                                if crate::playtime::game_running() { break; }
+                                std::thread::sleep(Duration::from_millis(500));
+                            }
+                            while crate::playtime::game_running() {
+                                std::thread::sleep(Duration::from_secs(3));
+                            }
+                            let _ = tx.send(LibMsg::GameExited);
+                        }
+                    });
                 }
             }
+            Ok(LibCmd::CloseGame) => {
+                #[cfg(windows)]
+                for exe in ["RecRoom.exe", "Recroom_Release.exe"] {
+                    let _ = crate::stealth::hidden_command("taskkill.exe")
+                        .args(["/IM", exe, "/F"])
+                        .output();
+                }
+                let _ = msg_tx.send(LibMsg::GameExited);
+            }
+            Ok(LibCmd::SetLaunchMode(m)) => save_launch_mode(m),
+            Ok(LibCmd::SetSfx(on)) => save_bool_setting("sfx.txt", on),
+            Ok(LibCmd::SetMusic(on)) => save_bool_setting("music.txt", on),
             Ok(LibCmd::Uninstall) => {
                 do_uninstall(&install_dir, &msg_tx);
             }
@@ -908,7 +991,7 @@ fn do_play(
     photon_chat: &str,
     msg_tx: &Sender<LibMsg>,
     dev: bool,
-) -> ! {
+) -> bool {
     // Keep the library window as the single surface: progress, update install
     // and launch all stay inside the launcher instead of opening splash or
     // updater windows.
@@ -945,9 +1028,8 @@ fn do_play(
         match smart_repair(dir, ns_host, photon_rt, photon_voice, photon_chat, msg_tx) {
             Ok(healthy) => !healthy,
             Err(e) => {
-                send(100, &e);
-                std::thread::sleep(Duration::from_secs(6));
-                std::process::exit(1);
+                let _ = gui_tx.send(LibMsg::LaunchFailed(e));
+                return false;
             }
         };
 
@@ -985,9 +1067,8 @@ fn do_play(
             Err(_) => false,
         };
         if !installed {
-            send(100, "Install failed — please run RipoTeamLauncher setup.");
-            std::thread::sleep(Duration::from_secs(6));
-            std::process::exit(1);
+            let _ = gui_tx.send(LibMsg::LaunchFailed("Install failed — please run RipoTeamLauncher setup.".to_string()));
+            return false;
         }
     }
 
@@ -1196,21 +1277,29 @@ fn do_play(
         match overlay {
             Ok(dll) => {
                 send(95, "Launching Flux Rec Dev…");
-                crate::launcher::launch_game_with_overlay(dir, Some(dll.as_path()), &splash_progress);
+                let launched = crate::launcher::launch_game_with_overlay(dir, Some(dll.as_path()), &splash_progress);
+                if launched { crate::playtime::record_launch_and_watch(); }
+                return launched;
             }
             Err(message) => {
                 eprintln!("[dev] {message}");
-                send(100, &message);
-                std::thread::sleep(Duration::from_secs(6));
+                let _ = gui_tx.send(LibMsg::LaunchFailed(message));
+                return false;
             }
         }
     } else {
         send(95, "Launching Flux Rec…");
-        crate::launcher::launch_game(dir, &splash_progress);
+        let launched = crate::launcher::launch_game(dir, &splash_progress);
+        if launched {
+            // Only a launch that actually started the game counts; the
+            // watcher accumulates real session time from here.
+            crate::playtime::record_launch_and_watch();
+        } else {
+            let _ = gui_tx.send(LibMsg::LaunchFailed("Flux Rec could not be launched.".to_string()));
+        }
+        // Launcher stays open (both modes) showing Playing Now.
+        launched
     }
-    std::thread::sleep(Duration::from_millis(800));
-    let _ = gui_tx.send(LibMsg::CloseGui);
-    std::process::exit(0);
 }
 
 /// Uninstall: remove the game directory and shortcuts.

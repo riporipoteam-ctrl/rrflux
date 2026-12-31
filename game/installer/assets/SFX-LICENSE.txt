@@ -1,0 +1,23 @@
+UI sound effects (sfx-hover/select/back/toggle-on/toggle-off/hub.wav)
+
+Built from real recordings only. No AI-generated sounds, no
+synthesized tones, no mechanical switch/click samples, and no
+PlayStation/Sony sounds (PS UI was used as a style reference only:
+quiet bright move tick, rising select, descending back).
+
+1. Glass notes: Versilian Community Sample Library (VCSL),
+   Versilian Studios LLC, professionally recorded glockenspiel
+   (glock_medium_G5/C6/G6/C7_01.wav).
+   Source: https://github.com/sgossner/VCSL
+   License: CC0 1.0 Universal (public domain dedication),
+   https://creativecommons.org/publicdomain/zero/1.0/
+   Credit not required; kept anyway. Edits: trimmed, damped with
+   a fade, lowpass-softened, layered at musical intervals, gain.
+
+2. Hub whoosh layer only: Google Material Design sound resources,
+   navigation_transition-right, (c) Google.
+   Source: https://m2.material.io/design/sound/sound-resources.html
+   License: Creative Commons Attribution 4.0 International
+   (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+   Changes: mixed to mono, trimmed, faded, gain-adjusted, layered
+   under the glass notes above, converted to 16-bit 44.1 kHz WAV.

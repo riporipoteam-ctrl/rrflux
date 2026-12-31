@@ -20,6 +20,11 @@ pub static LOGO_BMP_BYTES: &[u8] = include_bytes!("../assets/logo.bmp");
 /// required there, an embedded byte slice is not enough.
 pub static ICON_ICO_BYTES: &[u8] = include_bytes!("../assets/fluxrec.ico");
 
+/// The exact Flux Rec winter snow logo (1024x1024, transparent PNG).
+/// This is the owner-supplied master artwork, embedded byte-for-byte;
+/// never substitute a redrawn or upscaled lookalike.
+pub static FLUXREC_SNOW_LOGO_PNG: &[u8] = include_bytes!("../assets/fluxrec-snow-logo.png");
+
 /// The Ripo Team mark used for the multi-game launcher shell and shortcut.
 pub static RIPO_TEAM_LOGO_PNG: &[u8] = include_bytes!("../assets/ripo-team-logo.png");
 pub static RIPO_TEAM_ICON_ICO_BYTES: &[u8] = include_bytes!("../assets/ripo-team.ico");

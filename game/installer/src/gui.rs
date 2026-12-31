@@ -101,21 +101,21 @@ mod imp {
 
     // Palette (COLORREF = 0x00BBGGRR) — v1.0.99 dark redesign, shared with
     // the Ripo Team Launcher shell: neutral night base + Ripo sky blue.
-    const BG: COLORREF = COLORREF(0x00140B05); // #050B14 Flux v15
-    const BG_TITLE: COLORREF = COLORREF(0x00100904); // #040910
-    const BG_SIDE: COLORREF = COLORREF(0x00331E0E); // #0E1E33 inset boxes
-    const BG_CARD: COLORREF = COLORREF(0x0026160A); // #0A1626
+    const BG: COLORREF = COLORREF(0x00FCF8F4); // #F4F8FC frost (premium redesign)
+    const BG_TITLE: COLORREF = COLORREF(0x00FCF8F4);
+    const BG_SIDE: COLORREF = COLORREF(0x00F6EFE7); // #E7EFF6 inset
+    const BG_CARD: COLORREF = COLORREF(0x00FFFFFF);
     const BLUE: COLORREF = COLORREF(0x00F09B1D); // Flux blue #1D9BF0
-    const BLUE_LIGHT: COLORREF = COLORREF(0x00F9C063);
-    const BLUE_DIM: COLORREF = COLORREF(0x00452B0C); // #0C2B45
-    const GAME_ORANGE: COLORREF = COLORREF(0x00F09B1D); // chips use the brand accent
-    const WHITE: COLORREF = COLORREF(0x00F9F5F2); // primary text
-    const GRAY: COLORREF = COLORREF(0x00B8A38F); // #8FA3B8 secondary text
-    const DIM: COLORREF = COLORREF(0x00A8917C); // #7C91A8 muted text
-    const TRACK: COLORREF = COLORREF(0x003F2813); // #13283F
-    const BORDER: COLORREF = COLORREF(0x00472F1B); // #1B2F47
-    const GREEN: COLORREF = COLORREF(0x0099D334);
-    const PURE_WHITE: COLORREF = COLORREF(0x00FFFFFF); // actual white (on colored bg)
+    const BLUE_LIGHT: COLORREF = COLORREF(0x00C46A08); // #086AC4 readable on frost
+    const BLUE_DIM: COLORREF = COLORREF(0x00FCEBD6); // #D6EBFC
+    const GAME_ORANGE: COLORREF = COLORREF(0x00F09B1D);
+    const WHITE: COLORREF = COLORREF(0x0028160A); // ink (primary text on frost)
+    const GRAY: COLORREF = COLORREF(0x00907A64); // #647A90
+    const DIM: COLORREF = COLORREF(0x00B09A84); // #849AB0
+    const TRACK: COLORREF = COLORREF(0x00F2E6DA);
+    const BORDER: COLORREF = COLORREF(0x00EBDFD3);
+    const GREEN: COLORREF = COLORREF(0x00539B16);
+    const PURE_WHITE: COLORREF = COLORREF(0x00FFFFFF);
 
     // Setup sidebar steps: (title, subtitle).
     const STEPS: &[(&str, &str)] = &[
@@ -321,18 +321,23 @@ mod imp {
             s.hwnd = hwnd;
             let dc = GetDC(hwnd);
             if !dc.is_invalid() {
-                let (bmp, w, h) = create_logo_dib(dc);
+                // Exact 1024px snow logo master, Lanczos-downscaled to
+                // 512 for AlphaBlend (the old 256px BMP upscaled to 150px
+                // on screen and read as pixelated).
+                let (bmp, w, h) =
+                    create_png_dib_capped(dc, crate::assets::FLUXREC_SNOW_LOGO_PNG, 512);
                 s.logo_bmp = bmp;
                 s.logo_w = w;
                 s.logo_h = h;
                 let (team_bmp, team_w, team_h) =
-                    create_png_dib(dc, crate::assets::RIPO_TEAM_LOGO_PNG);
+                    create_png_dib_capped(dc, crate::assets::RIPO_TEAM_LOGO_PNG, 256);
                 s.team_logo_bmp = team_bmp;
                 s.team_logo_w = team_w;
                 s.team_logo_h = team_h;
-                let (art_bmp, art_w, art_h) = create_png_dib(
+                let (art_bmp, art_w, art_h) = create_png_dib_capped(
                     dc,
                     include_bytes!("../assets/screenshots/rec-center-1.jpg"),
+                    1600,
                 );
                 s.game_art_bmp = art_bmp;
                 s.game_art_w = art_w;
@@ -473,11 +478,20 @@ mod imp {
     }
 
     /// Build a premultiplied 32-bit DIB from the studio PNG mark.
-    unsafe fn create_png_dib(hdc: HDC, bytes: &[u8]) -> (HBITMAP, i32, i32) {
+    /// Decode an embedded image to a premultiplied DIB, Lanczos-downscaling
+    /// so the longest side is at most `max_dim`. AlphaBlend's own shrink is
+    /// poor quality; pre-scaling with a real filter keeps logos/art crisp.
+    unsafe fn create_png_dib_capped(hdc: HDC, bytes: &[u8], max_dim: u32) -> (HBITMAP, i32, i32) {
         let Ok(image) = image::load_from_memory(bytes) else {
             return (HBITMAP::default(), 0, 0);
         };
-        let rgba = image.to_rgba8();
+        let rgba = if image.width().max(image.height()) > max_dim {
+            image
+                .resize(max_dim, max_dim, image::imageops::FilterType::Lanczos3)
+                .to_rgba8()
+        } else {
+            image.to_rgba8()
+        };
         let (width, height) = rgba.dimensions();
         if width == 0 || height == 0 || width > i32::MAX as u32 || height > i32::MAX as u32 {
             return (HBITMAP::default(), 0, 0);
@@ -1431,7 +1445,7 @@ mod imp {
         text_at(hdc, s.f_tiny, BLUE, "GAME SETUP", inner_x, top + 34);
         let install_badge_w = 112;
         let install_badge_x = panel_x + panel_w - pad - install_badge_w;
-        let badge_bg = if s.finished { COLORREF(0x00284A1A) } else { BLUE_DIM };
+        let badge_bg = if s.finished { COLORREF(0x00E4F2DC) } else { BLUE_DIM };
         let badge_fg = if s.finished { GREEN } else { BLUE };
         rr_fill(hdc, install_badge_x, top + 26, install_badge_w, 28, 14, badge_bg);
         text_center(
