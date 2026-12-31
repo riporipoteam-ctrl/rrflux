@@ -300,5 +300,103 @@ s = re.sub(
     s,
 )
 
+# ---- gotfix207 (2026-12-31): RecNet connect resilience + diagnostics ----
+# Phone report: "Failed connect RecNet" + summer/stock UI. Server side is
+# healthy (ns/api/auth/rooms workers.dev 200, versioncheck v=20260323.14
+# p=6 VersionStatus 0), so the failure is client-side routing: if the
+# discovery fetch fails or is skipped, the stock client falls back to
+# *.rec.net hosts, which only ns.rec.net was rewritten for -- every other
+# rec.net call then went to the dead original RecNet. Map every known
+# *.rec.net label onto the matching Flux workers.dev host. Also widen the
+# versioncheck rewrite (any v=20260323.xx -> .14; .01 returns
+# VersionStatus 1), log failed request status+url so the next phone logcat
+# names the exact failing endpoint, and require 5 consecutive CF failures
+# (was 3) before latching the whole session onto the slow CMO host -- on a
+# flaky phone network 3 timeouts latched permanently with no unlatch.
+if "fluxrec_rewrite_recnet_host" not in s:
+    helper = r"""
+static bool fluxrec_rewrite_recnet_host(std::string &url) {
+    const size_t scheme_end = url.find("://");
+    if (scheme_end == std::string::npos) return false;
+    const std::string scheme = flux_lower_copy(url.substr(0, scheme_end));
+    if (scheme != "http" && scheme != "https" && scheme != "ws" && scheme != "wss")
+        return false;
+    const size_t auth_start = scheme_end + 3;
+    const size_t auth_end = url.find_first_of("/?#", auth_start);
+    std::string authority = url.substr(
+        auth_start, auth_end == std::string::npos ? std::string::npos : auth_end - auth_start);
+    const size_t at = authority.rfind('@');
+    if (at != std::string::npos) authority = authority.substr(at + 1);
+    const size_t colon = authority.find(':');
+    const std::string host = flux_lower_copy(
+        colon == std::string::npos ? authority : authority.substr(0, colon));
+    static const std::string suffix = ".rec.net";
+    if (host.size() <= suffix.size() ||
+        host.compare(host.size() - suffix.size(), suffix.size(), suffix) != 0)
+        return false;
+    std::string label = host.substr(0, host.size() - suffix.size());
+    const size_t dot = label.rfind('.');
+    if (dot != std::string::npos) label = label.substr(dot + 1);
+    if (label == "images") label = "img";
+    if (label == "matchmaking") label = "match";
+    static const char *known[] = {
+        "ns", "api", "auth", "accounts", "econ", "match", "rooms", "chat",
+        "cdn", "img", "clubs", "commerce", "discovery", "leaderboard",
+        "lists", "moderation", "notify", "playersettings", "roomcomments",
+        "storage", "ai", "cards", "link", "datacollection",
+        "platformnotifications", "bugreporting", "cms", "data", "gamelogs",
+        "geo", "strings", "studio", "thorn", "videos",
+    };
+    bool ok = false;
+    for (const char *k : known) if (label == k) { ok = true; break; }
+    if (!ok) return false;
+    const std::string rest =
+        auth_end == std::string::npos ? "/" : url.substr(auth_end);
+    const bool ws = (scheme == "ws" || scheme == "wss");
+    url = std::string(ws ? "ws://" : "http://") + label +
+          ".ripo-ripoteam.workers.dev" + rest;
+    LOGI("fluxrec: [RECNET] mapped %s -> %s", host.c_str(), url.c_str());
+    return true;
+}
+
+"""
+    rep("static bool fluxrec_http_rewrite(std::string &url) {",
+        helper + "static bool fluxrec_http_rewrite(std::string &url) {")
+    rep("""    size_t vp = url.find("v=20260323.01");
+    if (vp != std::string::npos) {
+        url.replace(vp, 13, "v=20260323.14");
+        changed = true;
+    }""",
+        """    size_t vp = url.find("v=20260323.");
+    if (vp != std::string::npos && vp + 13 <= url.size() &&
+        url.compare(vp, 13, "v=20260323.14") != 0) {
+        url.replace(vp, 13, "v=20260323.14");
+        changed = true;
+    }""")
+    rep("""    if (use_configured_name_server(url)) {""",
+        """    if (fluxrec_rewrite_recnet_host(url)) {
+        return true;
+    }
+    if (use_configured_name_server(url)) {""")
+    rep("            if (++flux_fo_streak >= 3) {",
+        "            if (++flux_fo_streak >= 5) {")
+    rep("""        auto found = flux_fo_pending.find(request);
+        if (found == flux_fo_pending.end()) return;
+        flux_fo_pending.erase(found);""",
+        """        auto found = flux_fo_pending.find(request);
+        if (found == flux_fo_pending.end()) return;
+        flux_fo_last_url = found->second;
+        flux_fo_pending.erase(found);""")
+    rep("static std::map<void *, std::string> flux_fo_pending;",
+        "static std::map<void *, std::string> flux_fo_pending;\n"
+        "static std::string flux_fo_last_url;")
+    rep("""    const int status = response ? flux_response_status(response) : 0;""",
+        """    const int status = response ? flux_response_status(response) : 0;
+    if (status <= 0 || status >= 400) {
+        LOGE("fluxrec: [RECNET] request failed status=%d url=[%s]",
+             status, flux_fo_last_url.c_str());
+    }""")
+    print("gotfix207 applied")
+
 open(p, "w").write(s)
 print("gotfix206 applied")

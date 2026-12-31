@@ -39,6 +39,15 @@ patch=chr(10).join([
  "open('AndroidManifest.xml','wb').write(d);print('manifest patched',len(d))",
  "MP",
  "zip -q merged-raw.apk AndroidManifest.xml;rm -f AndroidManifest.xml",
+ # gotfix207 branding: stock orange Rec Room icon/splash shipped because
+ # this pipeline never replaced res/mipmap* (PC gets snow logo from the
+ # launcher). Replace with the exact snow logo from main before align/sign.
+ "git fetch origin main || true",
+ "git show origin/main:.github/scripts/android_brand_apk.py > /tmp/android_brand_apk.py",
+ "git show origin/main:game/installer/assets/fluxrec-winter-logo.png.b64 | base64 -d > /tmp/fluxrec-snow-logo.png",
+ "python3 -m pip install -q pillow || pip install -q pillow",
+ "python3 /tmp/android_brand_apk.py merged-raw.apk /tmp/fluxrec-snow-logo.png | tee /tmp/branding.log",
+ "grep -q BRANDING_OK /tmp/branding.log",
  # APKEditor merge output is NOT zipaligned and build-tools zipalign
  # cannot open >2GiB APKs, so align with the streaming python aligner
  # (16K page for stored .so) BEFORE signing; apksigner preserves it.
