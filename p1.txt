@@ -1,77 +1,33 @@
-# RERUN2 Dec31 2026 front-loaded proof (run 52934853154 fix). HOLD publish.
-# SET1 p1 JOIN EARLY: direct RecCenter tile 1542,332, hold This Room
-# open while p2 arrives. Trimmed stage1 (no warm20/people repeats -
-# speed set later). Must differ from ci/duo-ctl baseline or ctl loop
-# skips it (run 52934853154 stage1 bug).
+# RERUN3 Dec31 Items-first. HOLD publish. Backpack opens Recent empty; Items tab 1121,152 confirmed live shot.
 front
-drillmark:p1_rerun_set1_join_start
-statecheck:p1_rerun_set1_before
+drillmark:p1_rerun3_set1_items_start
+statecheck:p1_rerun3_set1_before
 recoverwatch:90
-statecheck:p1_rerun_set1_recovered
 waitwatch:15
 clickifwatch:381,1000
 wait:6
-shot:p1_rerun_join_home_before_tile
-drillmark:p1_rerun_direct_join_tile_click_next
-click:1542,332
-wait:3
-shot:p1_rerun_join_direct_5s
-wait:10
-shot:p1_rerun_join_direct_15s
-wait:15
-shot:p1_rerun_join_direct_30s
-waitshard:120,mein
-shot:p1_rerun_in_room_before_tab
-tap:TAB
-wait:5
-shot:p1_rerun_in_room_watch_5s
-wait:10
-shot:p1_rerun_in_room_watch_15s
-clickifwatch:1245,1008
-shot:thisroom_rerun_cold_2s
-wait:3
-shot:thisroom_rerun_cold_5s
-wait:5
-shot:thisroom_rerun_cold_10s
-drillmark:p1_rerun_thisroom_hold_open_wait_p2_arrival
-waitshard:240,same
-shot:p1_rerun_thisroom_after_p2_arrival
-wait:20
-shot:p1_rerun_thisroom_open_plus20s
-statecheck:p1_rerun_set1_end
-drillmark:p1_rerun_set1_done_stay_in_room_same_shard_proof
-# RERUN2 Dec31 2026 front-loaded proof (run 52934853154 fix). HOLD publish.
-# SET2 p1 BACKPACK ITEMS EXPLORE (Ripoyt Dec31: Roomie + ShareCamera
-# are in Backpack Items page, NOT Tools). Shots only, no equip click.
-# Entry: watch Home -> backpack tile 1255,255 (stage2 pattern; page
-# was BLANK at 5s in run 52934853154, so 30s load ladder here).
-# Driver reads off shots: ITEMS_TAB_X,Y (if Items is a tab inside
-# Backpack), ROOMIE_X,Y + CAMERA_X,Y item tiles (scroll ladder).
-# If Backpack opens straight on Items, driver notes that instead.
-front
-drillmark:p1_rerun_set2_items_explore_start
-statecheck:p1_rerun_set2_before
-recoverwatch:90
-statecheck:p1_rerun_set2_recovered
-waitwatch:15
-clickifwatch:381,1000
-wait:6
-shot:items_home_before_backpack
+shot:r3_home_before_backpack
 click:1255,255
-wait:5
-shot:backpack_items_5s
 wait:10
-shot:backpack_items_15s
-wait:15
-shot:backpack_items_30s
+shot:r3_backpack_recent_10s
+wait:10
+shot:r3_backpack_recent_20s
+click:1121,152
+wait:8
+shot:r3_items_8s
+wait:10
+shot:r3_items_18s
 scroll:960,540,6
 wait:4
-shot:backpack_items_scrolled1
+shot:r3_items_scrolled1
 scroll:960,540,6
 wait:4
-shot:backpack_items_scrolled2
-scroll:960,540,-12
+shot:r3_items_scrolled2
+scroll:960,540,6
 wait:4
-shot:backpack_items_top_again
-statecheck:p1_rerun_set2_end
-drillmark:p1_rerun_set2_done_driver_read_items_roomie_camera_coords
+shot:r3_items_scrolled3
+scroll:960,540,-18
+wait:4
+shot:r3_items_top_again
+statecheck:p1_rerun3_set1_end
+drillmark:p1_rerun3_set1_done_read_roomie_camera_tiles
