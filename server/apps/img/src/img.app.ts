@@ -132,8 +132,11 @@ const CACHE_CONTROL = `public, max-age=${86400 * 30}, immutable, stale-while-rev
  * v7: 4K share-camera photos — 3840 joins the allowed dimensions and large
  * photo variants re-encode at quality 92 instead of 82, so cached q82
  * full-view variants must die.
+ * v8: announcement banners join loading screens under the 2048px JPEG cap
+ * (they were served as multi-MB original PNGs), so cached PNG banner
+ * entries must die.
  */
-const CACHE_VERSION = 7
+const CACHE_VERSION = 8
 
 /**
  * Allowed output dimensions. Restricting resizes to a small fixed set caps the
@@ -261,6 +264,47 @@ const ROOM_THUMBNAIL_KEY =
 	/^\d{4}-\d{2}-\d{2}\/[0-9a-f-]{36}$|^(sharecamera|room|none)\/.+\.(jpe?g|png)$/i
 const ROOM_THUMBNAIL_WIDTH = 512
 
+/**
+ * Full-screen/banner art uploaded through admin: loading screens
+ * (`loading-screens/<date>/<uuid>.png`) and announcement banners
+ * (`announcements/<date>/<uuid>.png`). Both are opaque promo art published
+ * as multi-MB PNGs (measured live 2026-12-31: loading 3.26 MB / 1.62 MB,
+ * announcements 3.73 MB at 1600×1600 and 1.62 MB at 1672×941). Loading
+ * screens got the 2048px JPEG treatment overnight; announcements had NO
+ * default transform at all, so every home-screen open streamed the raw
+ * PNG originals and decoded them on the client — that is the slow
+ * announcement/loading UI. Serve both as same-dimension (capped at
+ * 2048px, never downscaled below it) JPEG at the large-variant quality:
+ * identical pixels at display size, roughly a tenth of the bytes.
+ *
+ * Loading screens ignore an explicit `?width=` (a thumbnail width made
+ * them blurry). Announcements honour an explicit size — the banner slot
+ * is smaller than full-screen — but cap it at 2048 so no spelling can
+ * pull the raw original back.
+ */
+const BANNER_KEY = /^(loading-screens|announcements)\//
+const BANNER_WIDTH = 2048
+
+function bannerTransform(key: string, asked: Transform | null): Transform | null {
+	if (key.startsWith('loading-screens/')) {
+		return { width: BANNER_WIDTH, height: undefined, cropSquare: false }
+	}
+	if (key.startsWith('announcements/')) {
+		if (!asked) return { width: BANNER_WIDTH, height: undefined, cropSquare: false }
+		return {
+			width:
+				asked.width !== undefined
+					? Math.min(asked.width, BANNER_WIDTH)
+					: asked.height !== undefined
+						? undefined
+						: BANNER_WIDTH,
+			height: asked.height !== undefined ? Math.min(asked.height, BANNER_WIDTH) : undefined,
+			cropSquare: asked.cropSquare,
+		}
+	}
+	return null
+}
+
 /** Room ImageNames whose bytes never landed — serve a real image, not the 1x1. */
 const DEAD_ROOM_IMAGE_REMAP: Readonly<Record<string, string>> = {
 	...recoveredStoreThumbnails,
@@ -326,8 +370,15 @@ function resizeImage(input: Uint8Array, transform: Transform, forceJpeg = false)
 			} else if (height !== undefined && width === undefined) {
 				width = Math.max(1, Math.round((srcW / srcH) * height))
 			}
-			img = resize(img, width!, height!, SamplingFilter.Lanczos3)
-			owned.push(img)
+			// Skip the Lanczos pass when the target is the source size: a
+			// same-dimension force-JPEG conversion (loading screens and
+			// announcement banners at/under 2048px) only needs the encode,
+			// and a full-frame Lanczos3 over a 1600×1600 banner was pure
+			// added latency on every edge-cache miss.
+			if (width !== srcW || height !== srcH) {
+				img = resize(img, width!, height!, SamplingFilter.Lanczos3)
+				owned.push(img)
+			}
 		}
 
 		return png
@@ -806,16 +857,11 @@ app.get(
 		// still wins. Every path below uses the effective transform, so a
 		// thumbnail is small whether it comes from static assets, the canonical
 		// host, or the blob store.
-		// Loading screens are full-screen: never downscale below 2048px,
-		// even if the client asks for a thumbnail width (that made them
-		// blurry). But the published PNGs are 1.6-3.3 MB (measured live
-		// 2026-12-31) and ride every room join, so re-encode them as
-		// same-dimension JPEG (forceJpeg below): identical pixels at
-		// display size, a fraction of the bytes. Explicit ?width= is
-		// still ignored for these keys, exactly as before.
-		const effectiveTransform = key.startsWith('loading-screens/')
-			? { width: 2048, height: undefined, cropSquare: false }
-			: (transform ??
+		// Loading screens and announcement banners: see bannerTransform.
+		// Same-dimension (2048px cap) JPEG instead of the multi-MB PNG
+		// originals; loading screens still ignore an explicit ?width=.
+		const effectiveTransform = bannerTransform(key, transform) ??
+			(transform ??
 			(STORE_THUMBNAIL_KEY.test(key) || PROFILE_THUMBNAIL_KEY.test(key)
 				? { width: STORE_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
 				: ROOM_THUMBNAIL_KEY.test(key) ||
@@ -825,7 +871,7 @@ app.get(
 					: null))
 		const forceJpeg =
 			effectiveTransform !== null &&
-			(key.startsWith('loading-screens/') || PHOTO_KEY.test(key) ||
+			(BANNER_KEY.test(key) || PHOTO_KEY.test(key) ||
 				key in BUNDLED_ROOM_IMAGES || /\.jpe?g$/i.test(key)) &&
 			!STORE_THUMBNAIL_KEY.test(key)
 
@@ -1055,7 +1101,13 @@ app.get(
  */
 async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Promise<Response> {
 	const req = c.req.raw
-	if (req.method !== 'GET' || req.headers.has('range')) return produce()
+	if (req.method !== 'GET') return produce()
+	// A Range request used to bypass the edge cache entirely, so any
+	// client that ranges (or probes with one) paid the full Firestore
+	// read + Photon re-encode on EVERY request. Serve ranges by slicing
+	// the cached full response; only a cache miss falls through to
+	// produce(), whose partial 206 must never be stored as the full body.
+	const rangeHeader = req.headers.get('range')
 	const cache = (caches as unknown as { default?: Cache }).default
 	if (!cache) return produce()
 	// Normalize the cache key: parameter order, `sig`, and bare-vs-explicit
@@ -1072,9 +1124,8 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 		reqUrl.searchParams.get('height') ?? undefined,
 		reqUrl.searchParams.get('cropSquare') ?? undefined
 	)
-	const eff = keyPath.startsWith('loading-screens/')
-		? { width: 2048, height: undefined, cropSquare: false }
-		: (asked ??
+	const eff = bannerTransform(keyPath, asked) ??
+		(asked ??
 			(STORE_THUMBNAIL_KEY.test(keyPath) || PROFILE_THUMBNAIL_KEY.test(keyPath)
 				? { width: STORE_THUMBNAIL_WIDTH, height: undefined, cropSquare: false }
 				: ROOM_THUMBNAIL_KEY.test(keyPath) ||
@@ -1121,11 +1172,35 @@ async function edgeCached(c: Context<any>, produce: () => Promise<Response>): Pr
 				headers.set('cache-control', 'public, max-age=300')
 				return fixSignature(new Response(hit.body, { status: hit.status, headers }))
 			}
+			if (rangeHeader) {
+				const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim())
+				if (m && (m[1] !== '' || m[2] !== '')) {
+					const body = new Uint8Array(await hit.arrayBuffer())
+					const start = m[1] === '' ? Math.max(0, body.byteLength - Number(m[2])) : Number(m[1])
+					const end =
+						m[1] === '' || m[2] === ''
+							? body.byteLength - 1
+							: Math.min(Number(m[2]), body.byteLength - 1)
+					if (start <= end && start < body.byteLength) {
+						const headers = new Headers(hit.headers)
+						headers.set('accept-ranges', 'bytes')
+						headers.set('content-length', String(end - start + 1))
+						headers.set('content-range', `bytes ${start}-${end}/${body.byteLength}`)
+						return fixSignature(
+							new Response(body.subarray(start, end + 1), { status: 206, headers })
+						)
+					}
+				}
+			}
 			return fixSignature(hit)
 		}
 	} catch {
 		// cache unavailable: serve normally
 	}
+	// Cache miss with a Range: produce() answers the partial/transformed
+	// response exactly as before, but it is not stored — a 206 slice
+	// cached under the full-body key would poison later plain GETs.
+	if (rangeHeader) return fixSignature(await produce())
 	const res = await produce()
 	const cc = res.headers.get('cache-control') ?? ''
 	const negativeTtl = res.headers.get('x-negative-cache')
