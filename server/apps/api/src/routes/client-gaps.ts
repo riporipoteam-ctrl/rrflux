@@ -66,7 +66,10 @@ export const clientGapRoutes = new Hono<App>({ strict: false })
 	.get(
 		'/api/config/v1/freegiftbutton',
 		describeRoute({ tags: ['Config'], summary: 'Free-gift button enabled (bool)' }),
-		(c) => c.json(false)
+		// True: free gifts (Friendotron / gift machine) work end to end —
+		// POST /api/freegifts/v1/sendmultiple grants a real box and pushes it.
+		// Answering false hid the button, so the machine read as broken.
+		(c) => c.json(true)
 	)
 	.get(
 		'/api/config/v1/cohortnux/:id',

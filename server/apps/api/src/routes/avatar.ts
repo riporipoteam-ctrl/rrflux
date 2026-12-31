@@ -9,6 +9,7 @@ import {
 	applyLevelUps,
 	consumeGift,
 	createGift,
+	getAccount,
 	getGift,
 	getOutfit,
 	getOutfits,
@@ -127,6 +128,7 @@ import {
 	UpdatePriceRequest,
 } from '../openapi'
 import { createReport } from '../reports-db'
+import { censorSwears } from '../sanitize'
 import { exceedsApiUploadLimit, maxApiUploadBytes } from '../upload-limit'
 
 import type { Context } from 'hono'
@@ -878,11 +880,17 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 	})
 
 	// Friendotron free gifts: `POST /api/freegifts/v1/sendmultiple`. [Authorize].
-	// The 2025 client's Friendotron sends free gifts to multiple recipients at once.
-	// The client sends `ToPlayerIds` (array) and an optional `Message`. Each recipient
-	// gets a gift box row via createGift (free-gift semantics — no charge). The real
-	// client rate-limits with "Come back tomorrow to send more gifts with Friendotron!"
-	// — we enforce a simple daily cap per sender.
+	// The 2025 client's Friendotron (the Rec Center gift machine) sends free
+	// gifts to multiple recipients at once. The client sends `ToPlayerIds`
+	// (array) and an optional `Message`. Each recipient gets a REAL gift box:
+	// 100 tokens, granted when the box is opened (`GrantOnOpen`, the same
+	// exactly-once open path purchases use), plus a
+	// GiftPackageReceivedImmediate push so it pops for them now instead of at
+	// next login. Before Dec 31, 2026 this minted an EMPTY box (no item, no
+	// currency, no XP, no GrantOnOpen) and pushed nothing, and
+	// /api/config/v1/freegiftbutton answered false — the machine was dead at
+	// every step. The real client rate-limits with "Come back tomorrow to
+	// send more gifts with Friendotron!" — we enforce a simple daily cap.
 	.post('/api/freegifts/v1/sendmultiple', async (c) => {
 		const id = await authedId(c)
 		if (id === null) return unauthorized(c)
@@ -890,40 +898,91 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 		let body: Record<string, unknown> = {}
 		try {
 			body = await c.req.json()
-			} catch {
-				body = await c.req.parseBody().catch(() => ({}))
-			}
+		} catch {
+			body = await c.req.parseBody().catch(() => ({}))
+		}
 
-			// JSON carries numeric ids; form-urlencoded clients carry the same ids as strings.
-			const recipientValues = Array.isArray(body.ToPlayerIds) ? body.ToPlayerIds : [body.ToPlayerIds]
-			const toPlayerIds = recipientValues.flatMap((value) => {
-				if (typeof value === 'number') return Number.isSafeInteger(value) ? [value] : []
-				if (typeof value !== 'string' || !/^\d+$/.test(value.trim())) return []
-				const parsed = Number(value.trim())
-				return Number.isSafeInteger(parsed) ? [parsed] : []
-			})
-			const message = typeof body.Message === 'string' ? body.Message : ''
+		// JSON carries numeric ids; form-urlencoded clients carry the same ids
+		// as strings. Form posts may also comma-join several ids in one field.
+		const recipientValues = (
+			Array.isArray(body.ToPlayerIds) ? body.ToPlayerIds : [body.ToPlayerIds]
+		).flatMap((value) => (typeof value === 'string' ? value.split(',') : [value]))
+		const toPlayerIds = [
+			...new Set(
+				recipientValues.flatMap((value) => {
+					if (typeof value === 'number')
+						return Number.isSafeInteger(value) && value > 0 ? [value] : []
+					if (typeof value !== 'string' || !/^\d+$/.test(value.trim())) return []
+					const parsed = Number(value.trim())
+					return Number.isSafeInteger(parsed) && parsed > 0 ? [parsed] : []
+				})
+			),
+		].filter((toPlayerId) => toPlayerId !== id) // can't gift yourself via Friendotron
+		// Player-typed text in front of another player: capped and masked like
+		// every other gift note, never refused.
+		const rawMessage = typeof body.Message === 'string' ? body.Message : ''
+		const message = censorSwears(rawMessage.slice(0, 150)) || 'A gift for you <3'
 
 		if (toPlayerIds.length === 0) {
 			return c.json({ error: 'No recipients', success: false, value: null }, 400)
 		}
+		// A box for an id that names nobody would strand on an account that
+		// will never read it (and burn the sender's daily cap) — refuse first.
+		for (const toPlayerId of toPlayerIds) {
+			if ((await getAccount(c.env.DB, toPlayerId)) === null) {
+				return c.json(
+					{ error: 'No such player to gift to', success: false, value: null },
+					404
+				)
+			}
+		}
 
-		// Daily cap: max 5 Friendotron gifts per sender per day (matches the client's
-		// "come back tomorrow" messaging).
+		// Daily cap: max 5 Friendotron gifts per sender per day (matches the
+		// client's "come back tomorrow" messaging). Counted from a durable sent
+		// log, NOT received_gift: opening a box deletes its row, so counting
+		// boxes let the cap reset the moment a recipient opened one. Boxes sent
+		// before the log existed still count via the NOT IN arm.
+		await c.env.DB.prepare(
+			`CREATE TABLE IF NOT EXISTS friendotron_sent (
+				sender_id INTEGER NOT NULL,
+				recipient_id INTEGER NOT NULL,
+				gift_id INTEGER NOT NULL,
+				created_at TEXT NOT NULL
+			)`
+		).run()
 		const today = new Date().toISOString().split('T')[0]
 		const sentToday = await c.env.DB.prepare(
-			`SELECT COUNT(*) as cnt FROM received_gift WHERE json_extract(data, '$.FromPlayerId') = ?1
-			 AND json_extract(data, '$.GiftContext') = 9999 AND date(created_at) = ?2`
-		).bind(id, today).first<{ cnt: number }>()
+			`SELECT
+				(SELECT COUNT(*) FROM friendotron_sent
+				 WHERE sender_id = ?1 AND date(created_at) = ?2)
+				+
+				(SELECT COUNT(*) FROM received_gift
+				 WHERE json_extract(data, '$.FromPlayerId') = ?1
+				 AND json_extract(data, '$.GiftContext') = 9999
+				 AND date(created_at) = ?2
+				 AND id NOT IN (SELECT gift_id FROM friendotron_sent)) as cnt`
+		)
+			.bind(id, today)
+			.first<{ cnt: number }>()
 		if ((sentToday?.cnt ?? 0) + toPlayerIds.length > 5) {
-			return c.json({ error: 'Come back tomorrow to send more gifts with Friendotron!', success: false, value: null }, 429)
+			return c.json(
+				{
+					error: 'Come back tomorrow to send more gifts with Friendotron!',
+					success: false,
+					value: null,
+				},
+				429
+			)
 		}
 
 		const sent: number[] = []
 		for (const toPlayerId of toPlayerIds.slice(0, 5)) {
-			if (toPlayerId === id) continue // can't gift yourself via Friendotron
-			const { id: giftId } = await createGift(c.env.DB, toPlayerId, {
+			const content = {
 				FromPlayerId: id,
+				GiftContext: 9999, // marks Friendotron origin for the daily cap
+				GrantOnOpen: true,
+				GrantedAvatarItem: null,
+				GrantedEquipment: null,
 				ConsumableItemDesc: '',
 				ConsumableCount: 0,
 				AvatarItemDesc: '',
@@ -932,17 +991,58 @@ export const avatarRoutes = new Hono<App>({ strict: false })
 				EquipmentPrefabName: '',
 				EquipmentModificationGuid: '',
 				CurrencyType: 2,
-				Currency: 0,
+				Currency: 100,
 				Xp: 0,
 				PackageType: 0,
 				Message: message,
 				GiftRarity: 20,
 				Platform: -1,
 				PlatformsToSpawnOn: -1,
-				BalanceType: 0,
-				GiftContext: 9999, // marks Friendotron origin for the daily cap
-			})
+				BalanceType: -2,
+			}
+			const { id: giftId } = await createGift(c.env.DB, toPlayerId, content)
+			await c.env.DB.prepare(
+				'INSERT INTO friendotron_sent (sender_id, recipient_id, gift_id, created_at) VALUES (?1, ?2, ?3, ?4)'
+			)
+				.bind(id, toPlayerId, giftId, new Date().toISOString())
+				.run()
 			sent.push(giftId)
+			// Instant arrival, same frame a gifted purchase pushes. Best-effort:
+			// the box is stored either way and shows in GET /api/avatar/v2/gifts.
+			try {
+				await c.env.RECFLARE_NOTIFICATIONS_HUB.getByName(HUB_INSTANCE).notifyPlayer(
+					toPlayerId,
+					NotificationType.GiftPackageReceivedImmediate,
+					{
+						Id: giftId,
+						FromGiftDropId: 0,
+						FromPlayerId: id,
+						ConsumableItemDesc: '',
+						AvatarItemDesc: '',
+						AvatarItemType: 0,
+						EquipmentPrefabName: '',
+						EquipmentModificationGuid: '',
+						CurrencyType: 2,
+						Currency: 100,
+						Xp: 0,
+						Level: 0,
+						Platform: -1,
+						PlatformsToSpawnOn: -1,
+						BalanceType: -2,
+						PackageType: 0,
+						CustomAvatarItemId: null,
+						GiftContext: 9999,
+						GiftRarity: 20,
+						Message: message,
+					}
+				)
+			} catch (err) {
+				logger.error('failed to push free-gift arrival notification', {
+					accountId: toPlayerId,
+					giftId,
+					error: err instanceof Error ? err.message : String(err),
+				})
+			}
 		}
 
 		return c.json({ error: '', success: true, value: { sentGiftIds: sent } })

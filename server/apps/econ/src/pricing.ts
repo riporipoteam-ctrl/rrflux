@@ -41,6 +41,7 @@ interface PriceEntry {
 
 interface PricedItem {
 	PurchasableItemId: number
+	CanBeGifted?: unknown
 	Prices: unknown
 	SubscriberPrices?: unknown
 	GiftDrop?: {
@@ -162,6 +163,14 @@ export function customItemSalePrice(
  * are never mutated (the rotation pools and cached catalogs are shared).
  * `discount` is the stored operator config (or null); window/scope checks
  * happen here so every caller agrees on what is live.
+ *
+ * Every item is also stamped `CanBeGifted: true` here (Dec 31, 2026): all
+ * clothing/items are giftable in Flux Rec, but the captures only carry the
+ * flag on the main store (sf3) — every room/quest/Rec Center catalog omits
+ * it, and the client reads a missing flag as "cannot be gifted", hiding the
+ * gift button for those items. This is the one choke point every catalog
+ * (browse, purchasableitems, purchaseInfos, buy) passes through, so the
+ * flag the client browses is the flag the purchase paths honour.
  */
 export function applyPricePolicy<T extends PricedItem>(
 	items: T[],
@@ -188,9 +197,15 @@ export function applyPricePolicy<T extends PricedItem>(
 		const prices = mapPrices(item.Prices, sale)
 		const subscriberPrices =
 			item.SubscriberPrices === undefined ? undefined : mapPrices(item.SubscriberPrices, sale)
-		if (prices === item.Prices && subscriberPrices === item.SubscriberPrices) return item
+		if (
+			prices === item.Prices &&
+			subscriberPrices === item.SubscriberPrices &&
+			item.CanBeGifted === true
+		)
+			return item
 		return {
 			...item,
+			CanBeGifted: true,
 			Prices: prices,
 			...(subscriberPrices === undefined ? {} : { SubscriberPrices: subscriberPrices }),
 		}
