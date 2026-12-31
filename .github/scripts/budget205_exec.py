@@ -160,7 +160,7 @@ def subst(s):
  s=re.sub(r'\$\{\{\s*secrets\.([A-Z0-9_]+)\s*\}\}',lambda m:os.environ.get(m.group(1),''),str(s))
  return s.replace('/home/runner/work/rrflux/rrflux',os.getcwd())
 mode=os.environ.get('MODE','main')
-for jobname,job in data['jobs'].values():
+for jobname,job in data['jobs'].items():
  print('=== JOB',jobname,mode,flush=True)
  for step in job.get('steps',[]):
   name=str(step.get('name',step.get('uses','step')))
