@@ -1,6 +1,6 @@
 [package]
 name = "fluxrec-installer"
-version = "1.2.1"
+version = "1.2.2"
 edition = "2021"
 description = "Installer for Flux Rec with automatic updates, file verification, and game launch."
 
@@ -88,3 +88,4 @@ codegen-units = 1
 # v1.1.98: patch-2026 531d386 speed Step 4 combined + Discord Rich Presence (owner-ordered publish, untested)
 # v1.2.0: console mode + frost redesign + PS SFX ticks + synthwave loop; patch-2026 77a08eb camera 4K capture + speed Step 5 (owner-ordered publish)
 # v1.2.1: launcher glitch/slow fix (speckle alpha, double-DPI layout, animation-gated repaint)
+# v1.2.2: text layout fix (true font sizes, measured wrap/ellipsis, shrink-to-fit, responsive console tiles) + console perf (GDI+ AntiAlias not 8x8 HQ, cached brushes/pens, pre-scaled gallery thumbs, hub cards skipped when closed, faster settle)

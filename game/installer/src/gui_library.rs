@@ -1260,6 +1260,54 @@ mod imp {
         Ok(())
     }
 
+    /// Measured text extent in LOGICAL pixels at the design size.
+    /// The paint DC carries the DPI world transform; measuring under it
+    /// can return device-scaled extents, which callers then treated as
+    /// logical widths (groups shifted / boxes overshot at 125%+).
+    /// Measure at identity so the result is always logical, matching
+    /// the layout coordinates every caller uses.
+    unsafe fn measure_text(hdc: HDC, text: &str, size: i32, bold: bool) -> (i32, i32) {
+        let font = cached_font(size, bold);
+        if font.is_invalid() {
+            return (0, 0);
+        }
+        set_paint_transform(hdc, false);
+        let old = SelectObject(hdc, font);
+        let wide: Vec<u16> = text.encode_utf16().collect();
+        let mut sz = SIZE::default();
+        let _ = GetTextExtentPoint32W(hdc, &wide, &mut sz);
+        SelectObject(hdc, old);
+        set_paint_transform(hdc, true);
+        (sz.cx, sz.cy)
+    }
+
+    /// Largest size <= `size` (floor `min_size`) at which `text`
+    /// measurably fits `max_w`. Buttons/pills/nav shrink a point or
+    /// two instead of ellipsising to "Consol.." / "Downloa..".
+    unsafe fn fit_font_size(hdc: HDC, text: &str, size: i32, bold: bool, max_w: i32, min_size: i32) -> i32 {
+        let mut sz = size;
+        while sz > min_size && measure_text(hdc, text, sz, bold).0 > max_w {
+            sz -= 1;
+        }
+        sz
+    }
+
+    /// Wrapped height of `text` in a `w`-wide box at `size`.
+    unsafe fn wrapped_height(hdc: HDC, text: &str, w: i32, size: i32, bold: bool) -> i32 {
+        let font = cached_font(size, bold);
+        if font.is_invalid() || w <= 0 {
+            return 0;
+        }
+        set_paint_transform(hdc, false);
+        let old = SelectObject(hdc, font);
+        let mut wide: Vec<u16> = text.encode_utf16().collect();
+        let mut r = RECT { left: 0, top: 0, right: w, bottom: 0 };
+        let h = DrawTextW(hdc, &mut wide, &mut r, DT_WORDBREAK | DT_CALCRECT | DT_NOPREFIX);
+        SelectObject(hdc, old);
+        set_paint_transform(hdc, true);
+        h
+    }
+
     unsafe fn draw_text(
         hdc: HDC,
         text: &str,
@@ -1272,11 +1320,44 @@ mod imp {
         bold: bool,
         center: bool,
     ) -> Silent {
-        let mut wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
-        let font = cached_font(size.max(12), bold);
+        if w <= 0 || h <= 0 || text.is_empty() {
+            return Ok(());
+        }
+        // Design size is the real size. This used to clamp every size
+        // up to 12 (`size.max(12)`), so the 46 call sites asking for
+        // 8-11px eyebrow/caption text got glyphs 10-50% wider and
+        // taller than their boxes: ellipsised, clipped descenders and
+        // text spilling over neighbours on every page, at any DPI.
+        let font = cached_font(size, bold);
         if font.is_invalid() {
             return Err(());
         }
+        // Measured wrap decision (was: `h >= 34` => wordbreak, which
+        // wrapped single-line headings and never ellipsised). Wrap
+        // only for explicit newlines or when the measured line is too
+        // wide AND the box has room for at least two lines.
+        let (text_w, line_h) = measure_text(hdc, text, size, bold);
+        let wrap = text.contains('\n') || (text_w > w && line_h > 0 && h >= line_h * 2);
+        // Wrapped text that still exceeds the box is truncated with an
+        // ellipsis (binary search on measured wrapped height) instead
+        // of being clipped mid-line at the box bottom.
+        let mut owned: Option<String> = None;
+        if wrap && wrapped_height(hdc, text, w, size, bold) > h {
+            let chars: Vec<char> = text.chars().collect();
+            let (mut lo, mut hi) = (0usize, chars.len());
+            while lo < hi {
+                let mid = (lo + hi + 1) / 2;
+                let cand: String = chars[..mid].iter().collect::<String>() + "\u{2026}";
+                if wrapped_height(hdc, &cand, w, size, bold) <= h {
+                    lo = mid;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            owned = Some(chars[..lo].iter().collect::<String>() + "\u{2026}");
+        }
+        let shown: &str = owned.as_deref().unwrap_or(text);
+        let mut wide: Vec<u16> = shown.encode_utf16().chain(std::iter::once(0)).collect();
         let old = SelectObject(hdc, font);
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, color);
@@ -1286,7 +1367,12 @@ mod imp {
             right: x + w,
             bottom: y + h,
         };
-        let fmt = if h >= 34 { DT_WORDBREAK } else { DT_SINGLELINE | DT_END_ELLIPSIS } | DT_NOPREFIX | if center { DT_CENTER } else { DT_LEFT };
+        let fmt = if wrap {
+            DT_WORDBREAK
+        } else {
+            DT_SINGLELINE | DT_END_ELLIPSIS
+        } | DT_NOPREFIX
+            | if center { DT_CENTER } else { DT_LEFT };
         DrawTextW(hdc, &mut wide, &mut r, fmt);
         SelectObject(hdc, old);
         Ok(())
@@ -1302,6 +1388,9 @@ mod imp {
         color: COLORREF,
         size: i32,
     ) -> Silent {
+        if w <= 0 || h <= 0 || text.is_empty() {
+            return Ok(());
+        }
         let mut wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
         let font = cached_font(size, false);
         if font.is_invalid() {
@@ -1445,13 +1534,21 @@ mod imp {
         if sw <= 0 || sh <= 0 {
             return HBITMAP(std::ptr::null_mut());
         }
-        // Scale to target.
-        let scaled = image::imageops::resize(
-            img,
-            target_w as u32,
-            target_h as u32,
-            image::imageops::FilterType::Lanczos3,
-        );
+        // Scale to target. Skip the Lanczos pass when the source is
+        // already the target size (owner photos decode at native
+        // size): a same-size Lanczos resize is a full multi-megapixel
+        // convolution that changes nothing and blocked the UI thread
+        // for each of the 10 owner images on entering console mode.
+        let scaled = if sw == target_w && sh == target_h {
+            img.clone()
+        } else {
+            image::imageops::resize(
+                img,
+                target_w as u32,
+                target_h as u32,
+                image::imageops::FilterType::Lanczos3,
+            )
+        };
         let (w, h) = (scaled.width() as i32, scaled.height() as i32);
 
         // Create a 32-bit top-down DIB.
@@ -1563,9 +1660,9 @@ mod imp {
         // Console pill (at 1248 logical px the fixed 118px items
         // ended at 913, right where the status dot landed).
         // 170 = longest status label ("Checking for updates") + dot.
-        let status_reserve = if win_w >= 1180 { 170 } else { 0 };
+        let status_reserve = if win_w >= 1180 { 196 } else { 0 };
         let nav_region_right = win_w - 284 - status_reserve;
-        let nav_item_w = ((nav_region_right - 300) / 5).clamp(84, 118);
+        let nav_item_w = ((nav_region_right - 300) / 5).clamp(76, 118);
         let nav_total = nav_item_w * 5;
         let nav_left = ((win_w - nav_total) / 2)
             .min(nav_region_right - nav_total)
@@ -1871,6 +1968,7 @@ mod imp {
 
     fn hit_test(rects: &Rects, view: View, x: i32, y: i32, carousel_count: usize) -> Hot { hit_test_ps(rects, view, x, y, carousel_count, false, 0, 1500, 920, false, &[0.0; 8], 0.0) }
     fn hit_test_ps(rects: &Rects, view: View, x: i32, y: i32, carousel_count: usize, ps_mode: bool, ps_focus: usize, win_w: i32, win_h: i32, ps_hub: bool, ps_anim: &[f32; 8], ps_row_x: f32) -> Hot {
+        ps_set_tile_scale(win_w);
         if pt_in(&rects.close, x, y) {
             return Hot::Close;
         }
@@ -2298,8 +2396,9 @@ mod imp {
             let _ = crate::gui_aa::round_fill(hdc, r, 20, p.bg_hover, 160);
         }
         // Narrow windows shrink the nav items (see compute_rects);
-        // drop a point so "Downloads" never ellipsises in its pill.
-        let size = if r.right - r.left < 100 { 13 } else { 14 };
+        // draw_text_centered_line measurably shrinks the label to fit
+        // its pill instead of ellipsising "Downloads".
+        let size = 14;
         draw_text_centered_line(
             hdc,
             label,
@@ -2469,31 +2568,26 @@ mod imp {
 
     /// Single centered line inside `r` (vertically centered too).
     unsafe fn draw_text_centered_line(hdc: HDC, text: &str, r: &RECT, color: COLORREF, size: i32, bold: bool) -> Silent {
+        // Shrink to fit (floor 10) before ever ellipsising, and keep
+        // 6px side padding so glyphs never touch the pill/button edge.
+        let avail = (r.right - r.left - 12).max(8);
+        let size = fit_font_size(hdc, text, size, bold, avail, 10.min(size));
         let mut wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
-        let font = cached_font(size.max(12), bold);
+        let font = cached_font(size, bold);
         if font.is_invalid() {
             return Err(());
         }
         let old = SelectObject(hdc, font);
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, color);
-        let mut rc = *r;
+        let mut rc = RECT { left: r.left + 6, right: r.right - 6, ..*r };
         DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
         SelectObject(hdc, old);
         Ok(())
     }
 
     unsafe fn text_px_width(hdc: HDC, text: &str, size: i32, bold: bool) -> i32 {
-        let font = cached_font(size.max(12), bold);
-        if font.is_invalid() {
-            return 0;
-        }
-        let old = SelectObject(hdc, font);
-        let wide: Vec<u16> = text.encode_utf16().collect();
-        let mut sz = SIZE::default();
-        let _ = GetTextExtentPoint32W(hdc, &wide, &mut sz);
-        SelectObject(hdc, old);
-        sz.cx
+        measure_text(hdc, text, size, bold).0
     }
 
     /// Translucent dark pill with a colored status dot, for use on artwork.
@@ -2554,10 +2648,13 @@ mod imp {
         // Dark edge so the near-white button stays visible on bright
         // artwork (it read as missing/invisible on light screenshots).
         let _ = crate::gui_aa::round_outline(hdc, r, radius, COLORREF(0x00140E08), 70);
-        let size = 16;
+        // Measured fit: long labels ("Install Flux Rec", "Playing
+        // Now") shrink instead of running past the button edge; the
+        // group is clamped inside the button either way.
+        let size = fit_font_size(hdc, label, 16, true, (r.right - r.left - 24 - 20).max(40), 12);
         let text_w = text_px_width(hdc, label, size, true);
         let total = 14 + 10 + text_w;
-        let start = (r.left + r.right) / 2 - total / 2;
+        let start = ((r.left + r.right) / 2 - total / 2).clamp(r.left + 10, (r.right - total - 10).max(r.left + 10));
         let cy = (r.top + r.bottom) / 2;
         let icon_ok = if label.to_lowercase().contains("install") {
             let stem = RECT { left: start + 5, top: cy - 8, right: start + 9, bottom: cy + 2 };
@@ -2578,7 +2675,7 @@ mod imp {
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, COLORREF(0x0028160A));
         let mut rc = text_r;
-        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
+        DrawTextW(hdc, &mut wide, &mut rc, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_END_ELLIPSIS | DT_NOPREFIX);
         SelectObject(hdc, old);
         Ok(())
     }
@@ -2655,6 +2752,21 @@ mod imp {
         }
     }
 
+    thread_local! {
+        /// Pre-scaled thumbnails for small gallery frames, keyed by
+        /// (gallery index, bucket w, bucket h). Console tiles/cards
+        /// used to HALFTONE-downscale 1600x900 / 1920px sources into
+        /// 84-350px frames on EVERY animation frame (7+ such stretches
+        /// per frame); HALFTONE averages the whole source, so that
+        /// alone could cost hundreds of ms/frame on software GDI.
+        /// Now the HALFTONE scale happens once per bucket and frames
+        /// blit the thumbnail near 1:1. Bounded; bitmaps live for the
+        /// process. Bucket = frame size rounded up to 16px so the
+        /// tile expand animation reuses a few buckets, not one per px.
+        static GALLERY_THUMBS: RefCell<Vec<((usize, i32, i32), HBITMAP)>> =
+            RefCell::new(Vec::new());
+    }
+
     /// Cover a media frame with one gallery image (real screenshot/photo).
     unsafe fn draw_gallery_image(hdc: HDC, st: &State, index: usize, frame: &RECT, p: &Palette) -> Silent {
         let width = frame.right - frame.left;
@@ -2665,11 +2777,6 @@ mod imp {
         let Some((bitmap, src_w, src_h)) = gallery_bitmap(st, index) else {
             return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
         };
-        let mem = scratch_dc(hdc);
-        if mem.is_invalid() {
-            return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
-        }
-        let old = SelectObject(mem, bitmap);
         let source_ratio = src_w as f32 / src_h as f32;
         let target_ratio = width as f32 / height as f32;
         let (sx, sy, sw, sh) = if target_ratio > source_ratio {
@@ -2679,6 +2786,71 @@ mod imp {
             let crop_w = (src_h as f32 * target_ratio) as i32;
             ((src_w - crop_w) / 2, 0, crop_w, src_h)
         };
+        // Small frames (console tiles/cards/strip) blit a cached
+        // pre-scaled thumbnail; see GALLERY_THUMBS. The thumbnail is
+        // rendered once with HALFTONE at bucket size (cover crop for
+        // the bucket aspect, which matches the frame aspect to <16px),
+        // then stretched near 1:1 with COLORONCOLOR per frame.
+        if width <= 420 && height <= 300 {
+            let bw = ((width + 15) / 16 * 16).max(16);
+            let bh = ((height + 15) / 16 * 16).max(16);
+            let key = (index, bw, bh);
+            let cached = GALLERY_THUMBS.with(|c| {
+                c.borrow().iter().find(|e| e.0 == key).map(|e| e.1)
+            });
+            let thumb = match cached {
+                Some(t) => t,
+                None => {
+                    let bmp = create_opaque_surface(hdc, bw, bh);
+                    if bmp.is_invalid() {
+                        return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
+                    }
+                    let dst = CreateCompatibleDC(hdc);
+                    let src = CreateCompatibleDC(hdc);
+                    if dst.is_invalid() || src.is_invalid() {
+                        if !dst.is_invalid() { let _ = DeleteDC(dst); }
+                        if !src.is_invalid() { let _ = DeleteDC(src); }
+                        let _ = DeleteObject(bmp);
+                        return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
+                    }
+                    let old_dst = SelectObject(dst, bmp);
+                    let old_src = SelectObject(src, bitmap);
+                    let _ = SetStretchBltMode(dst, HALFTONE);
+                    let _ = SetBrushOrgEx(dst, 0, 0, None);
+                    let _ = StretchBlt(dst, 0, 0, bw, bh, src, sx, sy, sw.max(1), sh.max(1), SRCCOPY);
+                    let _ = SelectObject(dst, old_dst);
+                    let _ = SelectObject(src, old_src);
+                    let _ = DeleteDC(dst);
+                    let _ = DeleteDC(src);
+                    GALLERY_THUMBS.with(|c| {
+                        let mut v = c.borrow_mut();
+                        if v.len() >= 96 {
+                            let (_, evicted) = v.remove(0);
+                            let _ = DeleteObject(evicted);
+                        }
+                        v.push((key, bmp));
+                    });
+                    bmp
+                }
+            };
+            let mem = scratch_dc(hdc);
+            if mem.is_invalid() {
+                return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
+            }
+            let old = SelectObject(mem, thumb);
+            let old_mode = SetStretchBltMode(hdc, COLORONCOLOR);
+            let _ = StretchBlt(hdc, frame.left, frame.top, width, height, mem, 0, 0, bw, bh, SRCCOPY);
+            if old_mode != 0 {
+                let _ = SetStretchBltMode(hdc, STRETCH_BLT_MODE(old_mode));
+            }
+            let _ = SelectObject(mem, old);
+            return Ok(());
+        }
+        let mem = scratch_dc(hdc);
+        if mem.is_invalid() {
+            return fill_gradient(hdc, frame, p.banner_top, p.banner_bot);
+        }
+        let old = SelectObject(mem, bitmap);
         // HALFTONE is the only StretchBlt mode that averages source pixels
         // on downscale; the default dropped pixels and made artwork look
         // pixelated. Brush origin must be reset for halftone alignment.
@@ -4573,7 +4745,34 @@ mod imp {
     fn ps_ease(t: f32) -> f32 { let t = t.clamp(0.0, 1.0); 1.0 - (1.0 - t).powi(3) }
     fn ps_lerp(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
 
-    fn ps_name_w(i: usize) -> f32 { 34.0 + PS_TILES[i].0.len() as f32 * 13.5 }
+    thread_local! {
+        /// Measured focused-name widths (25px bold), filled on first
+        /// console paint. The old reserve was a fake measure
+        /// (`34 + len * 13.5`): whenever Segoe semibold ran wider,
+        /// the name slid under the next tile.
+        static PS_NAME_W: std::cell::Cell<[f32; 8]> = const { std::cell::Cell::new([0.0; 8]) };
+        /// Responsive tile scale from window width, set by both the
+        /// paint and hit-test paths so they always agree.
+        static PS_TILE_SCALE: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
+    }
+
+    fn ps_set_tile_scale(win_w: i32) {
+        // 132px focused tile at the 1500 design width, shrinking with
+        // the window (floor ~96px at the 1024 minimum) so the row +
+        // focused name fit instead of running off / over the hero.
+        let scale = ((win_w as f32 - 128.0) / 1372.0).clamp(0.72, 1.0);
+        PS_TILE_SCALE.with(|s| s.set(scale));
+    }
+
+    fn ps_name_w(i: usize) -> f32 {
+        let measured = PS_NAME_W.with(|w| w.get()[i]);
+        if measured > 0.0 {
+            measured
+        } else {
+            // Pre-first-paint fallback (hit test only): conservative.
+            44.0 + PS_TILES[i].0.len() as f32 * 15.0
+        }
+    }
 
     // Tile row geometry. 132/84 (was 150/92): the old row plus the
     // focused name ran ~1125px wide and the tiles read oversized
@@ -4581,6 +4780,8 @@ mod imp {
     // where the hero title starts at win_h - 380.
     const PS_TILE_FOCUSED: f32 = 132.0;
     const PS_TILE_SMALL: f32 = 84.0;
+    fn ps_tile_focused() -> f32 { PS_TILE_FOCUSED * PS_TILE_SCALE.with(|s| s.get()) }
+    fn ps_tile_small() -> f32 { PS_TILE_SMALL * PS_TILE_SCALE.with(|s| s.get()) }
     const PS_TILE_GAP: f32 = 12.0;
     const PS_TILE_TOP: f32 = 92.0;
 
@@ -4591,11 +4792,11 @@ mod imp {
     fn ps_tile_rect_anim_f(i: usize, focus: usize, anim: &[f32; 8], row_x: f32) -> (f32, f32, f32) {
         let mut x = 64.0 + row_x;
         for j in 0..i {
-            x += ps_lerp(PS_TILE_SMALL, PS_TILE_FOCUSED, ps_ease(anim[j])) + PS_TILE_GAP;
+            x += ps_lerp(ps_tile_small(), ps_tile_focused(), ps_ease(anim[j])) + PS_TILE_GAP;
             if j == focus { x += ps_name_w(j) * ps_ease(anim[j]); }
         }
-        let size = ps_lerp(PS_TILE_SMALL, PS_TILE_FOCUSED, ps_ease(anim[i]));
-        let top = PS_TILE_TOP + (PS_TILE_FOCUSED - size) / 2.0;
+        let size = ps_lerp(ps_tile_small(), ps_tile_focused(), ps_ease(anim[i]));
+        let top = PS_TILE_TOP + (ps_tile_focused() - size) / 2.0;
         (x, top, size)
     }
 
@@ -4618,7 +4819,10 @@ mod imp {
     }
 
     fn ps_hub_top_f(win_h: i32, hub_t: f32) -> f32 {
-        ps_lerp((win_h - 118) as f32, 252.0, ps_ease(hub_t))
+        // Open position rises on short windows so cards/strip/details
+        // fit above the bottom edge instead of running off it.
+        let open = if win_h < 760 { 150.0 } else if win_h < 860 { 200.0 } else { 252.0 };
+        ps_lerp((win_h - 118) as f32, open, ps_ease(hub_t))
     }
 
     /// Hub card geometry (x, y, w, h) at fractional position while the hub
@@ -4922,6 +5126,14 @@ mod imp {
         let hint = if open { "↑  Back to home" } else { "↓  Activity, screenshots and details" };
         let hw = text_px_width(hdc, hint, 13, false);
         draw_text(hdc, hint, st.win_w - 88 - hw, top + 20, hw + 4, 22, COLORREF(0x00CFC4B8), 13, false, false)?;
+        // Hub fully closed: only the Activity bar above is on screen.
+        // The cards sit below it, yet they were still painted every
+        // frame (4 image stretches + 8 corner masks + 4 gradients +
+        // icons/text for a ~34px peek strip). Skip them until the hub
+        // actually starts opening.
+        if st.ps_hub_t <= 0.001 {
+            return Ok(());
+        }
         // Activity cards (float geometry while the hub slides; the image
         // frame is rounded once, mask/scrim/outline stay fractional).
         for (i, (title, sub, action, shot)) in PS_CARDS.iter().enumerate() {
@@ -4935,7 +5147,6 @@ mod imp {
                 bottom: (cy + ch).round() as i32,
             };
             draw_gallery_image(hdc, st, *shot, &card, p)?;
-            let _ = crate::gui_aa::round_corners_mask_f(hdc, cx, cy, cw, ch, 44.0, COLORREF(0x00140E08));
             let _ = crate::gui_aa::gradient_v_f(hdc, cx, cy + ch - 78.0, cw, 78.0, COLORREF(0x00080604), 0, COLORREF(0x00080604), 225);
             let _ = crate::gui_aa::round_corners_mask_f(hdc, cx, cy, cw, ch, 44.0, COLORREF(0x00140E08));
             draw_ps_icon(hdc, [1, 7, 0, 9][i], &RECT { left: card.left + 10, top: card.top + 8, right: card.left + 46, bottom: card.top + 44 }, COLORREF(0x00FFFFFF));
@@ -4949,8 +5160,11 @@ mod imp {
             }
         }
         if st.ps_hub_t < 0.35 { return Ok(()); }
-        // Screenshots strip (own images, distinct from cards/backgrounds)
+        // Screenshots strip (own images, distinct from cards/backgrounds).
+        // Skip it entirely when it cannot fit above the panel bottom
+        // (short windows) rather than painting over the edge.
         let sy = top + 224;
+        if sy + 190 > st.win_h - 28 { return Ok(()); }
         draw_text(hdc, "Screenshots", 88, sy, 300, 26, COLORREF(0x00FFFFFF), 18, true, false)?;
         let gap = 18;
         let w = (st.win_w - 128 - gap * 3) / 4;
@@ -5132,6 +5346,15 @@ mod imp {
         draw_text_centered_line(hdc, &initial, &avatar, COLORREF(0x00FFFFFF), 15, true)?;
         let _ = crate::gui_aa::ellipse_outline(hdc, avatar.left, avatar.top, avatar.right, avatar.bottom, 2.0, COLORREF(0x00FFFFFF), 190);
 
+        ps_set_tile_scale(st.win_w);
+        if PS_NAME_W.with(|w| w.get()[0]) <= 0.0 {
+            let mut widths = [0.0f32; 8];
+            for (i, tile) in PS_TILES.iter().enumerate() {
+                // 20 gap + measured label + 16 clear of the next tile.
+                widths[i] = 36.0 + text_px_width(hdc, tile.0, 25, true) as f32;
+            }
+            PS_NAME_W.with(|w| w.set(widths));
+        }
         // Icon row: animated expand, name beside focused tile, row slides.
         // Painted at fractional positions so curves glide instead of
         // stair-stepping through integer rects.
@@ -5144,7 +5367,10 @@ mod imp {
                 let _ = crate::gui_aa::round_outline_f(hdc, tx - 7.0, ty - 7.0, size + 14.0, size + 14.0, (size / 5.0 + 12.0) * 2.0, 1.5, COLORREF(0x00FFFFFF), 70);
                 let _ = crate::gui_aa::round_outline_f(hdc, tx - 3.0, ty - 3.0, size + 6.0, size + 6.0, (size / 5.0 + 6.0) * 2.0, 2.0, COLORREF(0x00FFFFFF), 255);
                 let name_y = (ty + size / 2.0 - 16.0).round() as i32;
-                draw_text(hdc, PS_TILES[i].0, (tx + size).round() as i32 + 20, name_y, 340, 34, COLORREF(0x00FFFFFF), 25, true, false)?;
+                // Box is exactly the measured reserve (was a fixed
+                // 340px box that ran under the following tiles).
+                let name_box = (ps_name_w(i) as i32 - 36).max(40);
+                draw_text(hdc, PS_TILES[i].0, (tx + size).round() as i32 + 20, name_y, name_box, 32, COLORREF(0x00FFFFFF), 25, true, false)?;
             }
         }
 
@@ -5152,10 +5378,15 @@ mod imp {
             // Hero block bottom-left, slides in on focus change.
             let (name, sub, _bg, _face, _kind) = PS_TILES[st.ps_focus];
             let slide = ((1.0 - ps_ease(st.ps_title_t)) * 26.0) as i32;
+            // Hero block scales with window height/width: fixed 60px
+            // title in an 820px box overflowed short/narrow windows
+            // into the subtitle and play pill.
+            let title_size = if st.win_h < 700 { 40 } else if st.win_h < 820 { 50 } else { 60 };
+            let hero_w = (st.win_w - 132).clamp(420, 820);
             let ty = st.win_h - 380 - rise; // room for the playtime meta line above the pill
-            draw_text(hdc, if st.ps_focus == 1 { "WINTER  ·  FREE TO PLAY" } else { "FLUX REC" }, 66 + slide, ty, 520, 18, COLORREF(0x00F9C063), 11, true, false)?;
-            draw_text(hdc, name, 62 + slide, ty + 22, 820, 78, COLORREF(0x00FFFFFF), 60, true, false)?;
-            draw_text(hdc, sub, 66 + slide, ty + 106, 720, 26, COLORREF(0x00F4EDE6), 17, false, false)?;
+            draw_text(hdc, if st.ps_focus == 1 { "WINTER  ·  FREE TO PLAY" } else { "FLUX REC" }, 66 + slide, ty, hero_w, 18, COLORREF(0x00F9C063), 11, true, false)?;
+            draw_text(hdc, name, 62 + slide, ty + 22, hero_w, title_size + 18, COLORREF(0x00FFFFFF), title_size, true, false)?;
+            draw_text(hdc, sub, 66 + slide, ty + 106, hero_w, 26, COLORREF(0x00F4EDE6), 17, false, false)?;
             let status = if st.checking {
                 "Checking for updates".to_string()
             } else if st.install_required {
@@ -5167,7 +5398,7 @@ mod imp {
             } else {
                 match st.players { Some(c) => format!("Ready to play  ·  {c} online"), None => "Ready to play".to_string() }
             };
-            draw_text(hdc, &status, 66, ty + 138, 640, 22, COLORREF(0x00D9D2CC), 13, true, false)?;
+            draw_text(hdc, &status, 66, ty + 138, hero_w, 22, COLORREF(0x00D9D2CC), 13, true, false)?;
             // Tracked playtime meta (honest: fresh installs have no stats).
             let stats = &st.play_stats;
             let meta = if stats.launches == 0 {
@@ -5180,7 +5411,7 @@ mod imp {
                     if stats.launches == 1 { "1 time".to_string() } else { format!("{} times", stats.launches) },
                 )
             };
-            draw_text(hdc, &meta, 66, ty + 162, 640, 20, COLORREF(0x00B8AEA2), 12, false, false)?;
+            draw_text(hdc, &meta, 66, ty + 162, hero_w, 20, COLORREF(0x00B8AEA2), 12, false, false)?;
             // Play pill + dots (hub) pill, fractional while rising.
             let play = RECT { top: rects.ps_play.top - rise, bottom: rects.ps_play.bottom - rise, ..rects.ps_play };
             let play_y = rects.ps_play.top as f32 - rise_f;
@@ -5270,10 +5501,10 @@ mod imp {
                             || st.anim_t % 6 == 0);
                     if st.ps_mode {
                         st.ps_age = st.ps_age.saturating_add(1);
-                        if st.ps_fade < 1.0 { st.ps_fade = (st.ps_fade + 0.075).min(1.0); }
-                        if st.ps_title_t < 1.0 { st.ps_title_t = (st.ps_title_t + 0.09).min(1.0); }
+                        if st.ps_fade < 1.0 { st.ps_fade = (st.ps_fade + 0.14).min(1.0); } // ~8 ticks: backdrop is uncached during fade
+                        if st.ps_title_t < 1.0 { st.ps_title_t = (st.ps_title_t + 0.16).min(1.0); }
                         let hub_target = if st.ps_hub { 1.0 } else { 0.0 };
-                        st.ps_hub_t += (hub_target - st.ps_hub_t) * 0.16;
+                        st.ps_hub_t += (hub_target - st.ps_hub_t) * 0.24;
                         if (hub_target - st.ps_hub_t).abs() < 0.002 { st.ps_hub_t = hub_target; }
                         // Snap the exponential easings once they are within
                         // a sub-pixel step of the target; without this they
@@ -5281,7 +5512,7 @@ mod imp {
                         let mut tiles_moving = false;
                         for i in 0..8 {
                             let target = if i == st.ps_focus { 1.0 } else { 0.0 };
-                            st.ps_tile_anim[i] += (target - st.ps_tile_anim[i]) * 0.22;
+                            st.ps_tile_anim[i] += (target - st.ps_tile_anim[i]) * 0.32;
                             if (target - st.ps_tile_anim[i]).abs() < 0.002 {
                                 st.ps_tile_anim[i] = target;
                             } else {
@@ -5289,7 +5520,7 @@ mod imp {
                             }
                         }
                         let row_target = ps_row_target(st.ps_focus, &st.ps_tile_anim, st.win_w);
-                        st.ps_row_x += (row_target - st.ps_row_x) * 0.18;
+                        st.ps_row_x += (row_target - st.ps_row_x) * 0.30;
                         if (row_target - st.ps_row_x).abs() < 0.05 {
                             st.ps_row_x = row_target;
                         }

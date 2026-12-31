@@ -809,7 +809,7 @@ mod imp {
             hdc,
             &mut buf,
             &mut rc,
-            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
         );
     }
 
@@ -818,7 +818,7 @@ mod imp {
         let _ = SetTextColor(hdc, color);
         let mut rc = rc;
         let mut buf: Vec<u16> = text.encode_utf16().collect();
-        let _ = DrawTextW(hdc, &mut buf, &mut rc, DT_WORDBREAK);
+        let _ = DrawTextW(hdc, &mut buf, &mut rc, DT_WORDBREAK | DT_END_ELLIPSIS | DT_NOPREFIX);
     }
 
     unsafe fn text_ellipsis(hdc: HDC, font: HFONT, color: COLORREF, text: &str, rc: RECT) {

@@ -106,7 +106,13 @@ mod imp {
                 // (source-over in premultiplied space never needs the
                 // destination alpha for the colour result), so the
                 // undefined byte cannot tint the output.
-                let _ = GdipSetSmoothingMode(g, SmoothingModeHighQuality);
+                // AntiAlias, NOT HighQuality: HighQuality is 8x8
+                // supersampling on every shape. A console frame paints
+                // 100+ shapes (tiles, icons, hub cards, pills) on a
+                // software memory DC, so 8x8 made each animation frame
+                // cost hundreds of ms (~1fps) even with the backdrop
+                // cached. Plain AntiAlias is still smooth-edged.
+                let _ = GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
                 let _ = GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
                 let _ = GdipSetCompositingQuality(g, CompositingQualityAssumeLinear);
                 let _ = GdipSetInterpolationMode(g, InterpolationModeHighQualityBicubic);
@@ -183,20 +189,47 @@ mod imp {
         }
     }
 
-    unsafe fn fill_path_argb(g: *mut GpGraphics, path: &Path, color: u32) -> bool {
+    thread_local! {
+        // Solid brushes / pens by (argb[, width]). The palette is a
+        // small finite set; creating+deleting a GDI+ brush or pen for
+        // every shape of every frame was dozens of allocations per
+        // repaint. Cached objects live for the process (bounded).
+        static BRUSHES: RefCell<Vec<(u32, *mut GpSolidFill)>> = RefCell::new(Vec::new());
+        static PENS: RefCell<Vec<((u32, u32), *mut GpPen)>> = RefCell::new(Vec::new());
+    }
+
+    unsafe fn cached_brush(color: u32) -> *mut GpSolidFill {
+        if let Some(b) = BRUSHES.with(|c| c.borrow().iter().find(|e| e.0 == color).map(|e| e.1)) {
+            return b;
+        }
         let mut brush: *mut GpSolidFill = std::ptr::null_mut();
         if GdipCreateSolidFill(color, &mut brush) != Ok || brush.is_null() {
+            return std::ptr::null_mut();
+        }
+        BRUSHES.with(|c| {
+            let mut v = c.borrow_mut();
+            if v.len() < 128 { v.push((color, brush)); }
+        });
+        brush
+    }
+
+    unsafe fn fill_path_argb(g: *mut GpGraphics, path: &Path, color: u32) -> bool {
+        let brush = cached_brush(color);
+        if brush.is_null() {
             return false;
         }
-        let ok = GdipFillPath(g, brush as *mut GpBrush, path.0) == Ok;
-        let _ = GdipDeleteBrush(brush as *mut GpBrush);
-        ok
+        GdipFillPath(g, brush as *mut GpBrush, path.0) == Ok
     }
 
     /// Pen with centre alignment and round joins/caps, so outlines sit
     /// exactly on the path edge and line ends/corners never show the
     /// square, aliased caps the default pen produces.
+    /// Cached pen (do NOT delete). Width keyed by bit pattern.
     unsafe fn create_pen(color: u32, width: f32) -> *mut GpPen {
+        let key = (color, width.max(0.1).to_bits());
+        if let Some(p) = PENS.with(|c| c.borrow().iter().find(|e| e.0 == key).map(|e| e.1)) {
+            return p;
+        }
         let mut pen: *mut GpPen = std::ptr::null_mut();
         if GdipCreatePen1(color, width.max(0.1), UnitPixel, &mut pen) != Ok || pen.is_null() {
             return std::ptr::null_mut();
@@ -205,6 +238,10 @@ mod imp {
         let _ = GdipSetPenLineJoin(pen, LineJoinRound);
         let _ = GdipSetPenStartCap(pen, LineCapRound);
         let _ = GdipSetPenEndCap(pen, LineCapRound);
+        PENS.with(|c| {
+            let mut v = c.borrow_mut();
+            if v.len() < 96 { v.push((key, pen)); }
+        });
         pen
     }
 
@@ -296,7 +333,6 @@ mod imp {
                     return false;
                 }
                 let ok = GdipDrawPath(g, pen, edge.0) == Ok;
-                let _ = GdipDeletePen(pen);
                 if !ok {
                     return false;
                 }
@@ -315,13 +351,11 @@ mod imp {
         }
         let points: Vec<PointF> = pts.iter().map(|&(x, y)| PointF { X: x, Y: y }).collect();
         match with_gfx(hdc, |g| {
-            let mut brush: *mut GpSolidFill = std::ptr::null_mut();
-            if GdipCreateSolidFill(argb(color, alpha), &mut brush) != Ok || brush.is_null() {
+            let brush = cached_brush(argb(color, alpha));
+            if brush.is_null() {
                 return false;
             }
-            let ok = GdipFillPolygon(g, brush as *mut GpBrush, points.as_ptr(), points.len() as i32, FillModeAlternate) == Ok;
-            let _ = GdipDeleteBrush(brush as *mut GpBrush);
-            ok
+            GdipFillPolygon(g, brush as *mut GpBrush, points.as_ptr(), points.len() as i32, FillModeAlternate) == Ok
         }) {
             Some(ok) => ok,
             None => false,
@@ -373,7 +407,6 @@ mod imp {
                 return false;
             }
             let ok = GdipDrawPath(g, pen, path.0) == Ok;
-            let _ = GdipDeletePen(pen);
             ok
         }) {
             Some(ok) => ok,
@@ -400,13 +433,11 @@ mod imp {
             return true;
         }
         match with_gfx(hdc, |g| {
-            let mut brush: *mut GpSolidFill = std::ptr::null_mut();
-            if GdipCreateSolidFill(argb(color, alpha), &mut brush) != Ok || brush.is_null() {
+            let brush = cached_brush(argb(color, alpha));
+            if brush.is_null() {
                 return false;
             }
-            let ok = GdipFillEllipse(g, brush as *mut GpBrush, x, y, w, h) == Ok;
-            let _ = GdipDeleteBrush(brush as *mut GpBrush);
-            ok
+            GdipFillEllipse(g, brush as *mut GpBrush, x, y, w, h) == Ok
         }) {
             Some(ok) => ok,
             None => false,
@@ -438,7 +469,6 @@ mod imp {
                 return false;
             }
             let ok = GdipDrawEllipse(g, pen, x, y, w, h) == Ok;
-            let _ = GdipDeletePen(pen);
             ok
         }) {
             Some(ok) => ok,
@@ -464,7 +494,6 @@ mod imp {
                 return false;
             }
             let ok = GdipDrawLine(g, pen, x1, y1, x2, y2) == Ok;
-            let _ = GdipDeletePen(pen);
             ok
         }) {
             Some(ok) => ok,
