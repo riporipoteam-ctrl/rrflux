@@ -1,8 +1,141 @@
 import subprocess,os,re,yaml,sys,pathlib
+# Android 1.2.0 install fix (2026-12-31): the old manifest patch replaced
+# 1.1.91/1001091, which do not exist in the merged APK (real manifest is
+# versionName 2026032301 / versionCode 23925262), so it was a silent no-op.
+# APK versionCode must stay ABOVE 23925262 or phones with the old build get
+# INSTALL_FAILED_VERSION_DOWNGRADE ("package appears to be invalid").
+# android-version.json versionCode (1002000) is the updater scheme only.
+OLD_CODE=23925262
+NEW_CODE=23925462
 wf=subprocess.check_output(['git','show','origin/main:.github/workflows/agent-phone-budget204.yml'],text=True)
-wf=wf.replace('budget204','budget205').replace('diag/budget205','diag/budget204').replace('1.1.91','1.1.96').replace('1001091','1001096')
+wf=wf.replace('budget204','budget205').replace('diag/budget205','diag/budget204')
+# Sign for every Android >= minSdk: no --max-sdk-version cap, explicit schemes.
+wf=wf.replace('--min-sdk-version 26 --max-sdk-version 35',
+              '--min-sdk-version 26 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false')
+# Stronger verify: certs + alignment + badging gates on the signed APK.
+wf=wf.replace('verify --verbose single/','verify --verbose --print-certs single/')
+gate=chr(10).join([
+ '          python3 /tmp/check_align.py single/FluxRec-Android-2026032302-budget205.apk | tee $d/zipalign-check.log',
+ '          echo ZIPALIGN_OK',
+ '          aapt2=$(find bt -name aapt2 | head -1); chmod +x "$aapt2"',
+ '          "$aapt2" dump badging single/FluxRec-Android-2026032302-budget205.apk > $d/badging.txt 2>&1 || true',
+ '          head -5 $d/badging.txt',
+ f"          grep -q \"versionCode='{NEW_CODE}'\" $d/badging.txt",
+ "          grep -q \"minSdkVersion:'26'\" $d/badging.txt",
+ "          grep -q \"native-code: 'arm64-v8a'\" $d/badging.txt",
+ '          echo BADGING_GATE_OK',
+])
+wf=wf.replace('          rm -f fluxrec-key.jks merged-raw.apk',
+              gate+chr(10)+'          rm -f fluxrec-key.jks merged-raw.apk')
 data=yaml.safe_load(wf)
-patch=chr(10).join(["python3 - <<'MP'","import zipfile,struct","z=zipfile.ZipFile('merged-raw.apk');d=z.read('AndroidManifest.xml');z.close()","d=d.replace('1.1.91'.encode('utf-16le'),'1.1.96'.encode('utf-16le')).replace(b'1.1.91',b'1.1.96').replace(struct.pack('<i',1001091),struct.pack('<i',1001096))","open('AndroidManifest.xml','wb').write(d);print('manifest patched',len(d))","MP","zip -q merged-raw.apk AndroidManifest.xml;rm -f AndroidManifest.xml","rm -rf orig mergein work;df -h .;ls -lh merged-raw.apk","unzip -t merged-raw.apk | tail -2"])+chr(10)
+patch=chr(10).join([
+ "python3 - <<'MP'",
+ "import zipfile,struct",
+ "z=zipfile.ZipFile('merged-raw.apk');d=z.read('AndroidManifest.xml');z.close()",
+ f"old,new=struct.pack('<i',{OLD_CODE}),struct.pack('<i',{NEW_CODE})",
+ "n=d.count(old);print('manifest versionCode occurrences',n)",
+ "assert n>=1, 'versionCode 23925262 not found in merged manifest'",
+ "d=d.replace(old,new)",
+ "open('AndroidManifest.xml','wb').write(d);print('manifest patched',len(d))",
+ "MP",
+ "zip -q merged-raw.apk AndroidManifest.xml;rm -f AndroidManifest.xml",
+ # APKEditor merge output is NOT zipaligned and build-tools zipalign
+ # cannot open >2GiB APKs, so align with the streaming python aligner
+ # (16K page for stored .so) BEFORE signing; apksigner preserves it.
+ "cat > /tmp/align_apk.py <<'PYEOF'",
+ '#!/usr/bin/env python3',
+ '"""zipalign replacement for >2GiB APKs (build-tools zipalign cannot open',
+ "them: 'Unable to open as zip archive'). Streams entries raw (no",
+ 'recompression), pads local-header extra field (0xd935) so stored entry',
+ 'data starts 4-byte aligned (16K for stored .so), rebuilds central dir."""',
+ 'import struct, sys, shutil',
+ 'src, dst = sys.argv[1], sys.argv[2]',
+ "fin = open(src, 'rb'); fout = open(dst, 'wb')",
+ '# find EOCD',
+ 'fin.seek(0, 2); size = fin.tell()',
+ 'tail = min(size, 65557)',
+ 'fin.seek(size - tail); data = fin.read()',
+ "i = data.rfind(b'PK\\x05\\x06'); assert i >= 0",
+ "n, cdsize, cdoff = struct.unpack('<HII', data[i+10:i+20])[0], *struct.unpack('<II', data[i+12:i+20])",
+ '# read CD',
+ 'fin.seek(cdoff); cd = fin.read(cdsize)',
+ 'entries = []; p = 0',
+ 'while p < len(cd):',
+ "    assert cd[p:p+4] == b'PK\\x01\\x02'",
+ "    f = struct.unpack('<IHHHHHHIIIHHHHHII', cd[p:p+46])",
+ '    nlen, elen, clen = f[10], f[11], f[12]',
+ '    name = cd[p+46:p+46+nlen]',
+ '    entries.append([f, name, cd[p+46+nlen:p+46+nlen+elen], cd[p+46+nlen+elen:p+46+nlen+elen+clen]])',
+ '    p += 46 + nlen + elen + clen',
+ 'assert len(entries) == n, (len(entries), n)',
+ 'entries.sort(key=lambda e: e[0][16])  # by local header offset',
+ 'new_cd = []',
+ 'for f, name, cextra, comment in entries:',
+ '    method, csize, lho = f[4], f[8], f[16]',
+ '    fin.seek(lho); lh = fin.read(30)',
+ "    assert lh[:4] == b'PK\\x03\\x04', name",
+ "    lnlen, lelen = struct.unpack('<HH', lh[26:30])",
+ '    lname = fin.read(lnlen); lextra = fin.read(lelen)',
+ '    assert lname == name',
+ '    new_lho = fout.tell()',
+ "    align = 16384 if (method == 0 and name.endswith(b'.so')) else 4",
+ "    pad = b''",
+ '    if method == 0:',
+ '        data_off = new_lho + 30 + lnlen + lelen',
+ '        rem = data_off % align',
+ '        if rem:',
+ '            need = align - rem',
+ '            if need < 4:',
+ '                need += align',
+ "            pad = struct.pack('<HH', 0xd935, need - 4) + b'\\0' * (need - 4)",
+ "    fout.write(lh[:26] + struct.pack('<HH', lnlen, lelen + len(pad)))",
+ '    fout.write(lname); fout.write(lextra); fout.write(pad)',
+ '    remaining = csize',
+ '    while remaining:',
+ '        chunk = fin.read(min(1048576, remaining))',
+ '        assert chunk, name',
+ '        fout.write(chunk); remaining -= len(chunk)',
+ '    nf = list(f); nf[16] = new_lho',
+ "    new_cd.append(struct.pack('<IHHHHHHIIIHHHHHII', *nf) + name + cextra + comment)",
+ 'new_cdoff = fout.tell()',
+ 'for rec in new_cd:',
+ '    fout.write(rec)',
+ 'new_cdsize = fout.tell() - new_cdoff',
+ "fout.write(struct.pack('<IHHHHIIH', 0x06054b50, 0, 0, n, n, new_cdsize, new_cdoff, 0))",
+ 'fout.close(); fin.close()',
+ "print(f'ALIGNED entries={n} cdsize={new_cdsize} cdoff={new_cdoff}')",
+ 'PYEOF',
+ "cat > /tmp/check_align.py <<'PYEOF'",
+ '#!/usr/bin/env python3',
+ 'import struct, sys',
+ 'fn = sys.argv[1]',
+ "f = open(fn, 'rb'); f.seek(0, 2); size = f.tell()",
+ 'tail = min(size, 65557); f.seek(size - tail); data = f.read()',
+ "i = data.rfind(b'PK\\x05\\x06'); cdsize, cdoff = struct.unpack('<II', data[i+12:i+20])",
+ 'f.seek(cdoff); cd = f.read(cdsize); p = 0; bad = 0; stored = 0',
+ 'while p < len(cd):',
+ "    fl = struct.unpack('<IHHHHHHIIIHHHHHII', cd[p:p+46])",
+ '    nlen, elen, clen = fl[10], fl[11], fl[12]',
+ '    name = cd[p+46:p+46+nlen].decode()',
+ '    if fl[4] == 0:',
+ '        stored += 1',
+ '        f.seek(fl[16]); lh = f.read(30)',
+ "        lnlen, lelen = struct.unpack('<HH', lh[26:30])",
+ '        off = fl[16] + 30 + lnlen + lelen',
+ "        align = 16384 if name.endswith('.so') else 4",
+ '        if off % align:',
+ '            bad += 1',
+ "            if bad <= 5: print('UNALIGNED', name, off % align)",
+ '    p += 46 + nlen + elen + clen',
+ "print(f'stored={stored} unaligned={bad}')",
+ 'sys.exit(1 if bad else 0)',
+ 'PYEOF',
+ "python3 /tmp/align_apk.py merged-raw.apk merged-aligned.apk",
+ "mv merged-aligned.apk merged-raw.apk",
+ "python3 /tmp/check_align.py merged-raw.apk && echo PRE_SIGN_ZIPALIGN_OK",
+ "rm -rf orig mergein work;df -h .;ls -lh merged-raw.apk",
+ "unzip -t merged-raw.apk | tail -2",
+])+chr(10)
 for job in data['jobs'].values():
  for step in job.get('steps',[]):
   if 'run' in step:
@@ -14,7 +147,7 @@ def subst(s):
  s=re.sub(r'\$\{\{\s*secrets\.([A-Z0-9_]+)\s*\}\}',lambda m:os.environ.get(m.group(1),''),str(s))
  return s.replace('/home/runner/work/rrflux/rrflux',os.getcwd())
 mode=os.environ.get('MODE','main')
-for jobname,job in data['jobs'].items():
+for jobname,job in data['jobs'].values():
  print('=== JOB',jobname,mode,flush=True)
  for step in job.get('steps',[]):
   name=str(step.get('name',step.get('uses','step')))
