@@ -89,3 +89,4 @@ codegen-units = 1
 # v1.2.0: console mode + frost redesign + PS SFX ticks + synthwave loop; patch-2026 77a08eb camera 4K capture + speed Step 5 (owner-ordered publish)
 # v1.2.1: launcher glitch/slow fix (speckle alpha, double-DPI layout, animation-gated repaint)
 # v1.2.2: text layout fix (true font sizes, measured wrap/ellipsis, shrink-to-fit, responsive console tiles) + console perf (GDI+ AntiAlias not 8x8 HQ, cached brushes/pens, pre-scaled gallery thumbs, hub cards skipped when closed, faster settle)
+# v1.2.2 republish: patch-2026 c61cd9a Step 6 laptop join data-timeout (join-critical BestHTTP timeouts raised + [Join] instrumentation)
