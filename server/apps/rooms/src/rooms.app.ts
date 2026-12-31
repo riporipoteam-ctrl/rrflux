@@ -893,8 +893,9 @@ interface GlobalLoadScreen {
  * Every active screen is served in `LoadScreens`, but the client only ever
  * renders slot 0 (see the loadscreen route below) — it does NOT rotate
  * between array entries. Rotation therefore happens here, server-side:
- * {@link applyGlobalLoadingScreens} rotates the array per room per response
- * so each active screen lands in slot 0 equally often. Falls back to the
+ * {@link applyGlobalLoadingScreens} re-rolls slot 0 per room per response,
+ * weighted toward the NEWEST published screen (see rotateLoadScreens) —
+ * screens are returned newest-first for that weighting. Falls back to the
  * legacy singleton row.
  *
  * ONE query for both tables (they used to be read sequentially — screens,
@@ -961,7 +962,9 @@ async function readGlobalLoadingScreens(db: D1Database): Promise<GlobalLoadScree
 				Title: typeof screen.title === 'string' ? screen.title : '',
 				Subtitle: typeof screen.description === 'string' ? screen.description : '',
 			}))
-		if (screens.length > 0) return screens
+		// Query reads oldest-first; rotation weights by recency, so hand
+		// callers newest-first (index 0 = most recently published).
+		if (screens.length > 0) return screens.reverse()
 		const legacy = (rows.results ?? []).find((r) => r.legacy === 1)
 		if (!legacy) return null
 		const screen = JSON.parse(legacy.data) as Record<string, unknown>
@@ -997,25 +1000,41 @@ async function readGlobalLoadingScreens(db: D1Database): Promise<GlobalLoadScree
 }
 
 /**
- * Rotate the screens so a uniformly random one lands in slot 0 — the only
- * slot the client renders. Cyclic rotation (not a shuffle) keeps the
- * relative order stable while giving every active screen an equal share
- * of slot 0. Without this, the oldest published screen sat in slot 0
- * forever and every newer screen was unreachable.
+ * Pick which screen lands in slot 0 — the only slot the client renders.
+ * `screens` is newest-first. Equal rotation (the previous behaviour) left
+ * the oldest, default-feeling screen in slot 0 a full third of joins when
+ * three screens were published, so a just-published admin screen felt
+ * rare. Weight by recency instead: each older screen gets half the weight
+ * of the one before it (4:2:1 for three screens ≈ 57% / 29% / 14% of
+ * joins; 2:1 for two). The newest admin screen is what players mostly
+ * see, older screens still appear, and publishing a new screen promotes
+ * it immediately (bounded only by the 15s screens memo). The rest of the
+ * array keeps newest-first order behind the pick.
  */
 function rotateLoadScreens(screens: GlobalLoadScreen[]): GlobalLoadScreen[] {
 	if (screens.length <= 1) return screens
-	const offset = Math.floor(Math.random() * screens.length)
-	return offset === 0 ? screens : [...screens.slice(offset), ...screens.slice(0, offset)]
+	const weights = screens.map((_, i) => 2 ** -i)
+	const total = weights.reduce((sum, w) => sum + w, 0)
+	let roll = Math.random() * total
+	let pick = screens.length - 1
+	for (let i = 0; i < weights.length; i++) {
+		roll -= weights[i]!
+		if (roll < 0) {
+			pick = i
+			break
+		}
+	}
+	if (pick === 0) return screens
+	return [screens[pick]!, ...screens.filter((_, i) => i !== pick)]
 }
 
 /**
  * Stamp published loading screens onto room(s) without changing room saves.
- * Each room gets its OWN rotation: in a bulk response the rooms then differ
- * in slot 0, so joining different rooms shows different screens even when
- * the bulk answer itself is served from the shared edge/bulk cache (the
- * cached order re-rolls on revalidation). Authed room-detail reads bypass
- * the shared cache, so the join path re-rolls per request.
+ * Each room gets its OWN roll: in a bulk response the rooms then differ in
+ * slot 0, so joining different rooms shows different screens. Authed
+ * room-detail reads bypass the shared cache, so the join path re-rolls per
+ * request; the bulk POST re-stamps on every serve (see its transform), so
+ * its shared cache entry cannot freeze one screen in slot 0 either.
  */
 function applyGlobalLoadingScreens<T extends object>(
 	rooms: T[],
@@ -1757,7 +1776,28 @@ const app: Hono<App> = new Hono<App>()
 			return serveCachedBulkJson(
 				c,
 				`rooms-bulk:${excludePrivate ? 'pub' : 'all'}:${ids.join(',')}`,
-				{ freshSeconds: 30 },
+				{
+					freshSeconds: 30,
+					// The cached body freezes whatever slot-0 order it was
+					// produced with for the whole fresh+SWR window, and the
+					// client may join straight from this DTO — one screen
+					// then shows for every join until revalidation.
+					// Re-stamp (re-roll) the screens on every serve; the
+					// screens list itself is memoised, so this costs no
+					// extra D1 read, and a newly published screen appears
+					// within the memo's 15s instead of the cache window.
+					transform: async (parsed) => {
+						if (!Array.isArray(parsed)) return parsed
+						const screens = await globalLoadingScreens(
+							c.env.DB,
+							listOpts(c).bypassCache
+						)
+						return applyGlobalLoadingScreens(
+							parsed as Array<Record<string, unknown>>,
+							screens
+						)
+					},
+				},
 				async () => {
 					const [rooms, screens] = await Promise.all([
 						getRoomsByIds(c.env.DB, ids),

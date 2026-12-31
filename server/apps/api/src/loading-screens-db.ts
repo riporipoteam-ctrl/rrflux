@@ -1,9 +1,11 @@
 /**
  * Published loading screens (operator promos shown while switching rooms).
  * Multiple entries rotate: the rooms worker serves every active screen in
- * the room's `LoadScreens` array, rotated per room/response — the client
- * only renders slot 0, so the server rotation is what makes every active
- * screen appear (a fixed order left newer screens unreachable).
+ * the room's `LoadScreens` array and re-rolls slot 0 per room/response,
+ * weighted toward the newest published screen — the client only renders
+ * slot 0, so the server roll is what makes a just-published screen the
+ * one players mostly see (equal rotation left the oldest screen in slot
+ * 0 a full share of joins; a fixed order left newer screens unreachable).
  * Lazy DDL — prod schema drift has bitten before; never rely on a migration
  * having run.
  */

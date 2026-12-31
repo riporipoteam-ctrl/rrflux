@@ -728,11 +728,13 @@ describe('img endpoints', () => {
 		expect(jpegSize(new Uint8Array(await mid.arrayBuffer())).width).toBe(1024)
 	}, 30_000)
 
-	it('serves announcement and loading-screen PNGs as same-size JPEG, not multi-MB originals', async () => {
+	it('serves announcement PNGs same-size JPEG and loading screens at 1024px JPEG', async () => {
 		// Admin-published banner art: opaque PNG, 1600×900 like the live
 		// announcement/loading uploads. Bare fetches used to return the raw
-		// PNG for announcements/ keys (3.73 MB live) while loading-screens/
-		// already re-encoded; both must now serve JPEG at full dimensions.
+		// PNG for announcements/ keys (3.73 MB live). Announcements serve
+		// JPEG at full dimensions; loading screens cap at 1024px wide (at
+		// 2048px the live New Year screen was 912 KB and missed short room
+		// loads, so players saw the client default instead).
 		const rgba = new Uint8Array(1600 * 900 * 4)
 		for (let i = 0; i < rgba.length; i += 4) {
 			rgba[i] = (i / 4) % 251
@@ -743,10 +745,10 @@ describe('img endpoints', () => {
 		const src = new PhotonImage(rgba, 1600, 900)
 		const png = src.get_bytes()
 		src.free()
-		for (const key of [
-			'announcements/2026-12-31/banner.png',
-			'loading-screens/2026-12-31/banner.png',
-		]) {
+		for (const [key, size] of [
+			['announcements/2026-12-31/banner.png', { width: 1600, height: 900 }],
+			['loading-screens/2026-12-31/banner.png', { width: 1024, height: 576 }],
+		] as const) {
 			await putBlob(env, 'IMAGES', key, png.buffer as ArrayBuffer, {
 				contentType: 'image/png',
 			})
@@ -754,7 +756,7 @@ describe('img endpoints', () => {
 			expect(bare.status).toBe(200)
 			expect(bare.headers.get('content-type')).toBe('image/jpeg')
 			const bareBytes = new Uint8Array(await bare.arrayBuffer())
-			expect(jpegSize(bareBytes)).toEqual({ width: 1600, height: 900 })
+			expect(jpegSize(bareBytes)).toEqual(size)
 			expect(bareBytes.byteLength).toBeLessThan(png.byteLength)
 		}
 		// An explicit banner-slot width is honoured for announcements (and
@@ -764,11 +766,12 @@ describe('img endpoints', () => {
 		)
 		expect(slot.headers.get('content-type')).toBe('image/jpeg')
 		expect(jpegSize(new Uint8Array(await slot.arrayBuffer())).width).toBe(512)
-		// Loading screens still ignore a thumbnail width (blurry lesson).
+		// Loading screens still ignore a thumbnail width (blurry lesson) —
+		// the 1024px cap applies whatever width was asked for.
 		const loading = await unsignedFetch(
 			`${ORIGIN}/loading-screens/2026-12-31/banner.png?width=512`
 		)
-		expect(jpegSize(new Uint8Array(await loading.arrayBuffer())).width).toBe(1600)
+		expect(jpegSize(new Uint8Array(await loading.arrayBuffer())).width).toBe(1024)
 	}, 30_000)
 
 	it('serves the bundled RecHolidayMarket holiday thumbnail as a real JPEG', async () => {

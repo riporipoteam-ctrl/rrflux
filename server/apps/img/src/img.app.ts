@@ -135,8 +135,11 @@ const CACHE_CONTROL = `public, max-age=${86400 * 30}, immutable, stale-while-rev
  * v8: announcement banners join loading screens under the 2048px JPEG cap
  * (they were served as multi-MB original PNGs), so cached PNG banner
  * entries must die.
+ * v9: loading screens cap at 1024px wide (2048px served up to 912 KB,
+ * slow enough to miss short room loads), so cached 2048px loading
+ * entries must die.
  */
-const CACHE_VERSION = 8
+const CACHE_VERSION = 9
 
 /**
  * Allowed output dimensions. Restricting resizes to a small fixed set caps the
@@ -278,16 +281,21 @@ const ROOM_THUMBNAIL_WIDTH = 512
  * identical pixels at display size, roughly a tenth of the bytes.
  *
  * Loading screens ignore an explicit `?width=` (a thumbnail width made
- * them blurry). Announcements honour an explicit size — the banner slot
- * is smaller than full-screen — but cap it at 2048 so no spelling can
- * pull the raw original back.
+ * them blurry) and are capped at 1024px wide: at the 2048px cap the
+ * newest live screen served 912 KB of JPEG, slow enough to miss short
+ * room loads entirely (the client then shows its default screen, which
+ * reads as "the admin screen never appears"). 1024px q92 is roughly a
+ * quarter of the bytes and still fills the loading slot. Announcements
+ * honour an explicit size — the banner slot is smaller than full-screen —
+ * but cap it at 2048 so no spelling can pull the raw original back.
  */
 const BANNER_KEY = /^(loading-screens|announcements)\//
 const BANNER_WIDTH = 2048
+const LOADING_SCREEN_WIDTH = 1024
 
 function bannerTransform(key: string, asked: Transform | null): Transform | null {
 	if (key.startsWith('loading-screens/')) {
-		return { width: BANNER_WIDTH, height: undefined, cropSquare: false }
+		return { width: LOADING_SCREEN_WIDTH, height: undefined, cropSquare: false }
 	}
 	if (key.startsWith('announcements/')) {
 		if (!asked) return { width: BANNER_WIDTH, height: undefined, cropSquare: false }
@@ -858,8 +866,9 @@ app.get(
 		// thumbnail is small whether it comes from static assets, the canonical
 		// host, or the blob store.
 		// Loading screens and announcement banners: see bannerTransform.
-		// Same-dimension (2048px cap) JPEG instead of the multi-MB PNG
-		// originals; loading screens still ignore an explicit ?width=.
+		// JPEG instead of the multi-MB PNG originals (announcements
+		// same-dimension capped at 2048px, loading screens capped at
+		// 1024px); loading screens still ignore an explicit ?width=.
 		const effectiveTransform = bannerTransform(key, transform) ??
 			(transform ??
 			(STORE_THUMBNAIL_KEY.test(key) || PROFILE_THUMBNAIL_KEY.test(key)
