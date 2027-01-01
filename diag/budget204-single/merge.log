@@ -3,22 +3,22 @@
       -o = merged-raw.apk
       -f = true          
  _______________________ 
-00.022 I: [MERGE] Searching apk files ...
-00.032 I: [MERGE] Found apk files: 3
-00.553 I: [MERGE] Found modules: 3
-00.736 I: [MERGE] Merging: base
-00.740 I: [MERGE] Added [base] classes.dex -> classes.dex
-00.740 I: [MERGE] Added [base] classes2.dex -> classes2.dex
-00.740 I: [MERGE] Added [base] classes3.dex -> classes3.dex
-00.740 I: [MERGE] Added [base] classes4.dex -> classes4.dex
-00.991 I: [MERGE] Merging: split_UnityDataAssetPack
-01.014 I: [MERGE] Added as fused module <UnityDataAssetPack>
-01.015 I: [MERGE] Merging: split_UnityStreamingAssetsPack
-01.023 I: [MERGE] Added as fused module <UnityStreamingAssetsPack>
-01.143 I: [MERGE] Sanitizing manifest ...
-01.167 I: [MERGE] Applying: extractNativeLibs=true
-01.167 I: [MERGE] Writing apk ...
-01.191 I: [MERGE] Buffering compress changed files ...
-26.117 I: [MERGE] Writing files: 15570
-28.527 I: [MERGE] Writing signature block ...
-39.229 I: [MERGE] Saved to: merged-raw.apk
+00.117 I: [MERGE] Searching apk files ...
+00.131 I: [MERGE] Found apk files: 3
+01.652 I: [MERGE] Found modules: 3
+01.769 I: [MERGE] Merging: base
+01.773 I: [MERGE] Added [base] classes.dex -> classes.dex
+01.773 I: [MERGE] Added [base] classes2.dex -> classes2.dex
+01.773 I: [MERGE] Added [base] classes3.dex -> classes3.dex
+01.773 I: [MERGE] Added [base] classes4.dex -> classes4.dex
+02.083 I: [MERGE] Merging: split_UnityDataAssetPack
+02.109 I: [MERGE] Added as fused module <UnityDataAssetPack>
+02.109 I: [MERGE] Merging: split_UnityStreamingAssetsPack
+02.117 I: [MERGE] Added as fused module <UnityStreamingAssetsPack>
+02.253 I: [MERGE] Sanitizing manifest ...
+02.289 I: [MERGE] Applying: extractNativeLibs=true
+02.289 I: [MERGE] Writing apk ...
+02.317 I: [MERGE] Buffering compress changed files ...
+26.377 I: [MERGE] Writing files: 15570
+28.136 I: [MERGE] Writing signature block ...
+32.517 I: [MERGE] Saved to: merged-raw.apk
