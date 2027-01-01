@@ -512,7 +512,7 @@ if "gotfix211" not in s:
     assert '"ok3\\n"' in s, "gotfix211 pack ok3 anchor missing"
     s = s.replace('flux_write_small(kFluxPackDone, "ok3\\n", 4);', '{ int _fd = open(kFluxPackDone, O_WRONLY | O_CREAT | O_TRUNC, 0644); if (_fd >= 0) { ssize_t _w = write(_fd, "ok4\\n", 4); (void)_w; fsync(_fd); close(_fd); } unlink((std::string(kFluxPackDir) + "/.fluxrec_pack_started").c_str()); int _dfd = open(kFluxPackDir, O_RDONLY); if (_dfd >= 0) { fsync(_dfd); close(_dfd); } } // gotfix211 pack ok4 sync unlink', 1)
     s = s.replace('"ok3\\n"', '"ok4\\n"')
-    _cap = "static void flux_fo_capture(void *request, void *response) {"
+    _cap = "static void flux_fo_capture(void *request) {"
     assert _cap in s, "gotfix211 capture anchor missing"
     _helpers = '''
 // gotfix211 transport ladder
@@ -539,7 +539,7 @@ static bool flux_fo_is_ladder_url(const std::string &url) {
     return url.find("workers.dev") != std::string::npos || url.find("madebycmo") != std::string::npos;
 }
 '''
-    s = s.replace(_cap, _helpers + "static bool flux_fo_capture(void *request, void *response) {", 1)
+    s = s.replace(_cap, _helpers + "static bool flux_fo_capture(void *request) {", 1)
     s = s.replace("if (found == flux_fo_pending.end()) return;", "if (found == flux_fo_pending.end()) return false;", 1)
     _status = "const int status = response ? flux_response_status(response) : 0;"
     assert _status in s, "gotfix211 status anchor missing"
@@ -566,9 +566,9 @@ static bool flux_fo_is_ladder_url(const std::string &url) {
     _s2, _n = re.subn(r"\n\}\n(?=static std::string flux_fo_rewrite_url)", "\n    return false;\n}\n", s, count=1)
     assert _n == 1, "gotfix211 capture close anchor missing"
     s = _s2
-    _cb_old = "    if (original_call_callback) original_call_callback(request, response, method);\n    flux_fo_capture(request, response);"
+    _cb_old = "    if (original_call_callback) original_call_callback(request);\n    flux_fo_capture(request, response);"
     assert _cb_old in s, "gotfix211 callback anchor missing"
-    s = s.replace(_cb_old, "    if (flux_fo_capture(request, response)) return; // gotfix211 swallow before game callback\n    if (original_call_callback) original_call_callback(request, response, method);", 1)
+    s = s.replace(_cb_old, "    if (flux_fo_capture(request, response)) return; // gotfix211 swallow before game callback\n    if (original_call_callback) original_call_callback(request);", 1)
     _dg = 'url.replace(0, 5, "http");'
     if _dg in s:
         s = s.replace(_dg, 'url = flux_fo_ladder_url(url, flux_fo_rung.load()); // gotfix211 ladder', 1)
@@ -598,4 +598,4 @@ static bool flux_fo_is_ladder_url(const std::string &url) {
 '''
     s = s.replace(_send_anchor, _send_anchor + _forced, 1)
     open(p, "w").write(s)
-    print("gotfix211 applied")
+    s = open(p).read()     s = s.replace('url.replace(0, 8, "http://");', 'url = flux_fo_ladder_url(url, flux_fo_rung.load());')     s = s.replace('.ripo-ripoteam.workers.dev" + rest;', '.ripo-ripoteam.workers.dev" + std::string(flux_fo_rung.load() == 0 ? ":8080" : flux_fo_rung.load() == 2 ? ":8880" : flux_fo_rung.load() == 3 ? ":2095" : "") + rest;')     open(p, "w").write(s)     print("gotfix211 applied")
