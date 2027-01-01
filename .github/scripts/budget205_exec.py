@@ -6,7 +6,7 @@ import subprocess,os,re,yaml,sys,pathlib
 # INSTALL_FAILED_VERSION_DOWNGRADE ("package appears to be invalid").
 # android-version.json versionCode (1002000) is the updater scheme only.
 OLD_CODE=23925262
-NEW_CODE=23925462
+NEW_CODE=23925463  # gotfix211
 wf=subprocess.check_output(['git','show','origin/main:.github/workflows/agent-phone-budget204.yml'],text=True)
 wf=wf.replace('budget204','budget205').replace('diag/budget205','diag/budget204')
 # Sign for every Android >= minSdk: no --max-sdk-version cap, explicit schemes.
