@@ -563,7 +563,7 @@ static bool flux_fo_is_ladder_url(const std::string &url) {
     }
 '''
     s = s.replace(_status, _status + _retry, 1)
-    _s2, _n = re.subn(r"\n\}\n(?=static std::string flux_fo_rewrite_url)", "\n    return false;\n}\n", s, count=1)
+    _s2, _n = re.subn(r"\n\}\n(?=static bool flux_fo_rewrite)", "\n    return false;\n}\n", s, count=1)
     assert _n == 1, "gotfix211 capture close anchor missing"
     s = _s2
     _cb_old = "    if (original_call_callback) original_call_callback(request);\n    flux_fo_capture(request);"
