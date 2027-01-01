@@ -277,6 +277,6 @@ for jobname,job in data['jobs'].items():
   r=subprocess.run(['bash','-x','-e','-o','pipefail','-c',subst(step['run'])],env=env,cwd=step.get('working-directory') or None)
   if r.returncode!=0:
    print('STEP FAILED',name,r.returncode,flush=True)
-   subprocess.run('docker logs control 2>&1 | tail -50; ls -la single diag/budget204-single 2>/dev/null',shell=True)
+   subprocess.run('tail -n 200 diag/budget204/build.log 2>/dev/null; docker logs control 2>&1 | tail -50; ls -la single diag/budget204-single 2>/dev/null',shell=True)
    sys.exit(r.returncode)
 print('EXEC_OK',mode,flush=True)
