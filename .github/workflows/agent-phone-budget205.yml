@@ -93,13 +93,13 @@ jobs:
         with:
           name: unitygot205-single
           path: art
-      - name: Publish APK preserving 1.2.3
+      - name: Publish APK preserving 1.2.4
         run: |
           set -euo pipefail
           apk=$(find art -name '*.apk' | head -1); echo "apk=$apk"
           cur=$(python3 -c 'import json;print(json.load(open("android-version.json"))["versionCode"])')
           if [ "$cur" -gt 1002003 ]; then echo "skip downgrade $cur"; exit 0; fi
-          echo "preserve 1.2.3 (current $cur); uploading APK"
+          echo "preserve 1.2.4 (current $cur); uploading APK"
           apk_sha=$(sha256sum "$apk" | cut -d' ' -f1)
           server=$(curl -fsSL https://api.gofile.io/servers | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["servers"][0]["name"])')
           apk_url=$(curl -fsSL -F "file=@$apk" "https://${server}.gofile.io/contents/uploadfile" | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["downloadPage"])')
@@ -108,7 +108,7 @@ jobs:
           APK_URL="$apk_url" APK_SHA="$apk_sha" python3 - <<'PY'
           import json,os,datetime
           m=json.load(open('android-version.json'))
-          m['version']='1.2.3'
+          m['version']='1.2.4'
           m['versionCode']=1002003
           m['apkUrl']=os.environ['APK_URL']
           m['apkSha256']=os.environ['APK_SHA']
@@ -122,5 +122,5 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add android-version.json gofile-android205.txt
-          git commit -m "android: publish APK preserving 1.2.3 [skip ci]" || exit 0
+          git commit -m "android: publish APK preserving 1.2.4 [skip ci]" || exit 0
           git push origin HEAD:main
