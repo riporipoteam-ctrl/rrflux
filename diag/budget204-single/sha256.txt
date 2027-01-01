@@ -1,1 +1,1 @@
-42d1aacfff86a8e0abcd6f496bbb7eaee6542b38895f502fee54d5401e70758b  single/FluxRec-Android-2026032302-budget205.apk
+24dcd93e8214204be7c40d727291e93d10890e19c01380da1a62810fcf5a46d8  single/FluxRec-Android-2026032302-budget205.apk
