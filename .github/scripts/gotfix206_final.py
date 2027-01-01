@@ -489,3 +489,17 @@ if _b in s and "latching http fallback" not in s:
     print("gotfix209b latch counting applied")
 open(p, "w").write(s)
 print("gotfix209b written")
+
+
+# gotfix210 (2027-01-01): run35 redroid log shows ONE https ns request
+# failing status=0, then RecNet user_canceled and the app process gone
+# before the 3-failure latch could ever trigger. The latch is unreachable
+# in-session, so start latched: http/ws downgrade from launch, exactly
+# the pre-208 path proven by runs 28/29. Logo, pack ok3 and version-gate
+# fixes stay. Revisit https only with an in-session retry before RecNet
+# gives up.
+if "gotfix210" not in s:
+    assert "flux_http_latched{false}" in s, "gotfix210 latch anchor missing"
+    s = s.replace("flux_http_latched{false}", "flux_http_latched{true}  // gotfix210 latched from start, run35", 1)
+    open(p, "w").write(s)
+    print("gotfix210 applied")
