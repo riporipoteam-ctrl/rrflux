@@ -24,5 +24,31 @@
 		"IsBaseAvatarItem": true,
 		"CreatedAt": "2023-04-07T17:07:07.04Z",
 		"ThumbnailImage": "m4UIuZjNzEWsCP1gpZBgjg.png"
+	},
+	{
+		"AvatarItemDesc": "7baec8d2-2edc-4257-bf36-b4c73ff75548,ead47c94-95b2-4eb1-9b5a-75cf106e61f0",
+		"AvatarItemId": 4321,
+		"AvatarItemType": 0,
+		"CreatedAt": "2023-08-28T22:55:58.93Z",
+		"FriendlyName": "Black Basic Pants [Full Body]",
+		"IsBaseAvatarItem": true,
+		"PlatformMask": -1,
+		"Rarity": 0,
+		"TagList": null,
+		"ThumbnailImage": "pYPr8PuqGUqc1wbOQ-gv3g.png",
+		"Tooltip": "Black Basic [Full Body] pants that pair with anything. A Flux Rec essential."
+	},
+	{
+		"AvatarItemDesc": "ac491e03-5bbd-4070-8ded-ca392d5b8bd9,ps8WE0ePF0OUR46ehAEUQg",
+		"AvatarItemId": 4352,
+		"AvatarItemType": 0,
+		"CreatedAt": "2023-08-28T23:02:47.147Z",
+		"FriendlyName": "White Sneakers [Full Body]",
+		"IsBaseAvatarItem": true,
+		"PlatformMask": -1,
+		"Rarity": 0,
+		"TagList": null,
+		"ThumbnailImage": "ms4-ruv4dE2mOIVeB3LCMQ.png",
+		"Tooltip": "White [Full Body] footwear that carries you through every Flux Rec adventure."
 	}
 ]

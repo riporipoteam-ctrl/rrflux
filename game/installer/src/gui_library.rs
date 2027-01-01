@@ -79,51 +79,17 @@ enum View {
     Working, // PLAY was clicked; showing progress
 }
 
-// Owner-provided real images ONLY. The AI-generated blue-art album scenes
-// (scene-1..8) were removed 2026-12-30 on the owner's order, and the six
-// embedded screenshots (assets/screenshots/rec-center-1..4, dorm-room,
-// paintball) were removed 2026-12-31 on his order too: no screenshot
-// images anywhere in the launcher UI any more. Every file below is a
-// real in-game capture he provided / that predates the AI art:
-// frame-01/02/05/06 trailer captures, his own sent captures (boombox
-// dorm, knight challenge, dorm robot), and the repo's original
-// slide3/4/5 game shots. No generated or lookalike art anywhere.
-// Gallery index space is exactly this array (0..10), ordered by decode
-// priority: hero/fullscreen backgrounds first, small hub-card art last.
+// No photo/screenshot art anywhere in the launcher (owner order
+// 2027-01-01: remove the same screenshots he gave us). The ten slots
+// stay so every surface index/layout is unchanged, but they carry no
+// image bytes: gallery_bitmap() returns None and every caller paints
+// its flat Flux-blue gradient fallback instead. Exact snow logo only.
 #[cfg(windows)]
-const OWNER: &[&[u8]] = &[
-    include_bytes!("../assets/owner/boombox-dorm.jpg"), // 0: 1920x1077 native
-    include_bytes!("../assets/owner/knight.jpg"),       // 1: 1818x1054 native
-    include_bytes!("../assets/owner/dorm-robot.jpg"),   // 2: 1913x1091 native
-    include_bytes!("../assets/owner/stage.jpg"),        // 3: 1280x720 native
-    include_bytes!("../assets/owner/buggy.jpg"),        // 4: 1280x720 native
-    include_bytes!("../assets/owner/welcome.jpg"),      // 5: 1280x720 native
-    include_bytes!("../assets/owner/recroom-sign.jpg"), // 6: 1280x720 native
-    include_bytes!("../assets/owner/paintball-field.jpg"), // 7: 800x450 native
-    include_bytes!("../assets/owner/quest-trophy.jpg"), // 8: 800x450 native
-    include_bytes!("../assets/owner/avatar.jpg"),       // 9: 800x450 native
-];
-/// Decoded bitmap size of each OWNER image. The eight fullscreen/hero
-/// images (0..8) decode Lanczos-scaled to 1920 wide: the console
-/// backdrop is 1500 logical px, i.e. 1875-2250 physical px at
-/// 125-150% DPI, so the old native 1280x720 / 800x450 bitmaps were
-/// GDI-stretched 1.5-2.8x fullscreen and read as pixelated. A Lanczos
-/// upscale done once at decode (on the background decode thread) is
-/// smooth where GDI HALFTONE/AlphaBlend upscaling is blocky; it cannot
-/// invent detail the 800px source never had, it just stops the blocks.
-/// The two hub-card-only images (8, 9) stay native: their frames are
-/// ~300 logical px, so 800px is already a downscale.
+const OWNER: &[&[u8]] = &[&[], &[], &[], &[], &[], &[], &[], &[], &[], &[]];
 #[cfg(windows)]
-const OWNER_DIMS: [(i32, i32); 10] = [
-    (1920, 1077), (1920, 1113), (1920, 1095), (1920, 1080), (1920, 1080),
-    (1920, 1080), (1920, 1080), (1920, 1080), (800, 450), (800, 450),
-];
-/// Gallery captions for the Detail view, parallel to OWNER.
+const OWNER_DIMS: [(i32, i32); 10] = [(1920, 1080); 10];
 #[cfg(windows)]
-const OWNER_NAMES: &[&str] = &[
-    "Dorm Room", "Knight Challenge", "Dorm Robot", "Rec Center Stage",
-    "Buggy", "Welcome", "Rec Center", "Paintball", "Daily Quest", "Avatar",
-];
+const OWNER_NAMES: &[&str] = &["Flux Rec"; 10];
 
 // The exact owner-supplied Flux Rec winter snow logo (1024x1024 master,
 // embedded byte-for-byte; never a redrawn/upscaled lookalike). Decoded
@@ -1085,9 +1051,9 @@ mod imp {
                 theme,
                 t: 0,
                 logo_bitmap: png_to_bitmap(FLUXREC_LOGO_PNG, LOGO_SRC_PX, LOGO_SRC_PX),
-                // Owner album art (boombox dorm, 1920px native) Lanczos-
-                // downscaled to 2x splash size; screenshots are gone.
-                art_bitmap: jpeg_to_bitmap(OWNER[0], SPLASH_W * 2, SPLASH_H * 2),
+                // No photo art (owner order 2027-01-01): invalid bitmap,
+                // splash paints gradient + exact snow logo.
+                art_bitmap: HBITMAP(std::ptr::null_mut()),
                 back_mem: HDC(std::ptr::null_mut()),
                 back_bmp: HBITMAP(std::ptr::null_mut()),
             });

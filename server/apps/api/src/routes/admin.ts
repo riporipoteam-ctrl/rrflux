@@ -83,6 +83,32 @@ import type { Context } from 'hono'
 import type { App } from '../context'
 import { authedId } from '../http'
 
+// Device/platform labels for admin. signup* stamped at creation (auth
+// create_account); last* refreshed every login (setLoginContext). Older
+// accounts fall back to verified platform / last-seen deviceId.
+const PLATFORM_LABELS: Record<number,string>={0:'Steam',1:'Oculus/Quest',2:'PlayStation',3:'Xbox',4:'RecNet',5:'iOS',6:'Android',7:'PC (Standalone)',8:'Pico',101:'Discord'}
+const DEVICE_CLASS_LABELS: Record<number,string>={0:'Unknown',1:'VR headset',2:'PC',3:'Mobile',4:'Console'}
+function platformLabel(v:unknown):string|null{ if(typeof v==='string'&&v) return v; if(typeof v==='number'&&PLATFORM_LABELS[v]) return PLATFORM_LABELS[v]; return null }
+function deviceFields(a:Record<string,unknown>){
+ const str=(v:unknown)=>typeof v==='string'&&v?v:null
+ const num=(v:unknown)=>typeof v==='number'?v:null
+ const source=str(a.signupSource)
+ const signupPlatform=platformLabel(a.signupPlatform)??platformLabel(a.platform)??(source==='www'||source==='fluxsocial'?'Website':source==='launcher'?'PC (Ripo Team Launcher)':null)
+ const lastPlatform=platformLabel(a.lastPlatform)??platformLabel(a.platform)
+ return {
+  signupDevice:str(a.signupDevice), signupDeviceClass:num(a.signupDeviceClass),
+  signupDeviceLabel:signupPlatform??(num(a.signupDeviceClass)!==null?DEVICE_CLASS_LABELS[num(a.signupDeviceClass)!]??null:null),
+  signupPlatform, signupSource:source, signupUserAgent:str(a.signupUserAgent),
+  lastDevice:str(a.lastDevice)??str(a.deviceId), lastDeviceClass:num(a.deviceClass),
+  lastDeviceLabel:lastPlatform??(num(a.deviceClass)!==null?DEVICE_CLASS_LABELS[num(a.deviceClass)!]??null:null),
+  lastPlatform,
+  // Currently-playing device = last login device while presence is live;
+  // callers null it when offline (online endpoint is live by definition).
+  currentDevice:str(a.lastDevice)??str(a.deviceId), currentPlatform:lastPlatform,
+ }
+}
+
+
 /**
  * Operator admin API for the RipoBot Discord bot (Owner / Co-Owner commands).
  *
@@ -2099,6 +2125,7 @@ export const adminRoutes = new Hono<App>({ strict: false })
 					accountId: p.accountId,
 					room: roomId !== null ? (roomNames.get(roomId) ?? `room:${roomId}`) : null,
 					roomId,
+					...deviceFields((account ?? {}) as unknown as Record<string, unknown>),
 				}
 			})
 			const body = JSON.stringify({ success: true as const, count: players.length, players })
@@ -2169,13 +2196,15 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				xp: progressionById.get(r.account_id)?.XP ?? 0,
 				// flux_social_links is the website SESSION table (rewritten on
 				// every website sign-in), so a row means "has signed in on the
-				// website", NOT "signed up on the website" — no signup-origin
-				// field is stored. `source` is kept for older clients only.
+				// website", NOT "signed up on the website" — signup origin is in signupSource/signupDevice. `source` is kept for older clients only.
 				websiteLinked: linkedIds.has(r.account_id),
 				source: linkedIds.has(r.account_id) ? 'website' : 'game',
 				isDeveloper: a.isDeveloper === true,
 				isModerator: a.isModerator === true,
 				isVerified: a.isVerified === true,
+				...deviceFields(a),
+				currentDevice: onlineIds.has(r.account_id) ? deviceFields(a).currentDevice : null,
+				currentPlatform: onlineIds.has(r.account_id) ? deviceFields(a).currentPlatform : null,
 			}
 		})
 		return c.json({ success: true as const, total: countRow?.n ?? accounts.length, limit, offset, accounts })
@@ -2287,6 +2316,9 @@ export const adminRoutes = new Hono<App>({ strict: false })
 				level,
 				xp,
 				currentRoom: currentRoom ? { roomId: currentRoom.RoomId, name: currentRoom.Name, imageName: currentRoom.ImageName ?? null } : null,
+				...deviceFields(a),
+				currentDevice: presence !== null ? deviceFields(a).currentDevice : null,
+				currentPlatform: presence !== null ? deviceFields(a).currentPlatform : null,
 			},
 			rooms, roomCount: roomCount?.n ?? rooms.length,
 			photos, photoCount: photoCount?.n ?? photos.length,

@@ -51,5 +51,10 @@ export async function setAvatar(
 		.prepare('UPDATE account SET avatar = ?2 WHERE account_id = ?1')
 		.bind(accountId, JSON.stringify(avatar))
 		.run()
-	return meta.changes > 0
+	if (meta.changes === 0) return false
+	// Account creation: choosing either body (bean or full body) posts here;
+	// mark avatar setup complete so needsSetup clears and Continue proceeds
+	// even if profile-image upload is skipped/fails for full-body renders.
+	await db.prepare("UPDATE account SET data=json_set(data,'$.setup.avatar',json('true')) WHERE account_id=?1").bind(accountId).run().catch(()=>null)
+	return true
 }

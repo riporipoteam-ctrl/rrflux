@@ -274,8 +274,8 @@ describe('support a verified creator', () => {
 					StorefrontSaleData: { SalePercent: number } | null
 				}>
 			}>
-			expect(info.Prices[0].Price).toBe(700)
-			expect(info.Prices[0].StorefrontSaleData?.SalePercent).toBe(0)
+			expect(info.Prices[0].Price).toBe(1000)
+			expect(info.Prices[0].StorefrontSaleData?.SalePercent).toBe(30)
 
 			const sellerBefore = await balanceOf(SELLER)
 			const creatorBefore = await balanceOf(CREATOR)

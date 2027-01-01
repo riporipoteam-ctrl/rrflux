@@ -232,7 +232,7 @@ import {
 	updateRoomCurrency,
 } from './room-currency-db'
 import { buildRecCenterStorefront, repriceDeadCurrencyItems } from './storefront-rotation'
-import { applyPricePolicy, customItemSalePrice, isWeekendUtc } from './pricing'
+import { applyPricePolicy, customItemSalePrice, isWeekendUtc, saleFinalPriceCandidates, } from './pricing'
 import { getStoreDiscountCached, storeDiscountFingerprint } from './store-discount'
 import {
 	addToWishlist,
@@ -1725,11 +1725,15 @@ function priceCheck(
 	if (regular === undefined) return 'no-currency'
 	if (!Number.isInteger(requestedPrice)) return 'mismatch'
 	const requested = requestedPrice as number
-	if (requested === regular.Price) return { charge: requested }
+	const salePercent = regular.StorefrontSaleData?.SalePercent ?? 0
+	const finals = salePercent > 0 ? saleFinalPriceCandidates(regular.Price, salePercent) : [regular.Price]
+	if (finals.includes(requested)) return { charge: requested }
 	if (!subscriber) return 'mismatch'
+	const finalRegular = Math.min(...finals)
 	const listed = item.SubscriberPrices?.find((p) => p.CurrencyType === currencyType)
-	const floor = Math.min(subscriberFloor(regular.Price), listed?.Price ?? regular.Price)
-	return requested >= floor && requested < regular.Price ? { charge: requested } : 'mismatch'
+	const listedFinal = listed ? Math.min(...saleFinalPriceCandidates(listed.Price, listed.StorefrontSaleData?.SalePercent ?? 0)) : finalRegular
+	const floor = Math.min(subscriberFloor(finalRegular), listedFinal)
+	return requested >= floor && requested < finalRegular ? { charge: requested } : 'mismatch'
 }
 
 interface Storefront {
@@ -2139,11 +2143,11 @@ function toItemPurchaseInfo(
 		Prices: [
 			{
 				CurrencyType: CurrencyType.RecCenterTokens,
-				Price: sale.price,
+				Price: item.Price,
 				StorefrontSaleData: {
-					SalePercent: 0,
-					SaleStartDate: null,
-					SaleEndDate: null,
+					SalePercent: sale.salePercent,
+					SaleStartDate: sale.saleStartDate,
+					SaleEndDate: sale.saleEndDate,
 				},
 			},
 		],
@@ -3478,7 +3482,8 @@ function resolveCustomLine(
 			error: 'This item can only be bought once per line',
 		}
 	}
-	const effectivePrice = customItemSalePrice(item.Price, custom.discount).price
+	const sale = customItemSalePrice(item.Price, custom.discount)
+	const effectivePrice = Number.isInteger(line.RequestedPrice) && saleFinalPriceCandidates(item.Price, sale.salePercent).includes(line.RequestedPrice as number) ? (line.RequestedPrice as number) : sale.price
 	if (line.RequestedPrice !== effectivePrice) {
 		return {
 			method,

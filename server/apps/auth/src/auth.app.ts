@@ -21,7 +21,7 @@ import {
 	setLastLoginTime,
 	setLoginContext,
 	setPasswordHash,
-	setPresence,
+	seedNewPlayerInDorm,
 	subRoomDataBlob,
 	updateAccount,
 	verifyPassword,
@@ -140,68 +140,9 @@ const FAKE_OCULUS_CACHED_LOGIN = {
 const DEFAULT_MAX_ACCOUNTS_PER_PLATFORM_ID = 3
 const DEFAULT_MAX_ACCOUNTS_PER_IP = 3
 
-/** New players start in the Orientation room (RoomId 13) — the new-user flow. */
-const ORIENTATION_ROOM_ID = 13
-/**
- * The client loads Orientation locally (no matchmake) and tags its instance with
- * the sentinel id -2. The heartbeat must echo that exact `roomInstanceId` or the
- * client treats presence as out-of-sync and bounces the player to the dorm.
- */
-const ORIENTATION_INSTANCE_ID = -2
-
-/**
- * Seed a freshly created account's match presence to the Orientation room. The
- * client is placed into Orientation by its new-user flow without a matchmake
- * call, so the match heartbeat would otherwise report no/stale (dorm) presence
- * and bounce the player out. We write the Orientation instance (built from the
- * shared rooms D1, matching the match worker's `roomInstanceFromRoom` shape) into
- * the shared `presence` table (see @repo/domain) so the heartbeat keeps them there.
- */
-async function placeNewPlayerInOrientation(
-	env: App['Bindings'],
-	accountId: number,
-	deviceClass: number
-): Promise<void> {
-	// getRoomById hydrates the room's SubRooms from the subroom table (they no longer
-	// live in the room blob), so the Orientation scene resolves the same way match does.
-	const room = await getRoomById(env.DB, ORIENTATION_ROOM_ID)
-	if (!room) return
-
-	const subRooms = room.SubRooms
-	const sub = (Array.isArray(subRooms) ? subRooms[0] : undefined) as
-		Record<string, unknown> | undefined
-	const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback)
-	const num = (v: unknown, fallback: number) => (typeof v === 'number' ? v : fallback)
-
-	const roomInstance = {
-		roomInstanceId: ORIENTATION_INSTANCE_ID,
-		roomId: ORIENTATION_ROOM_ID,
-		subRoomId: num(sub?.SubRoomId, 1),
-		roomInstanceType: RoomInstanceType.Public,
-		location: str(sub?.UnitySceneId),
-		dataBlob: subRoomDataBlob(sub),
-		eventId: 0,
-		clubId: 0,
-		roomCode: '',
-		photonRegion: 'us',
-		photonRegionId: 'us',
-		photonRoomId: `rec.${ORIENTATION_ROOM_ID}`,
-		name: `^${str(room.Name, 'Orientation')}`,
-		maxCapacity: num(sub?.MaxPlayers, 4),
-		isFull: false,
-		isPrivate: false,
-		isInProgress: false,
-		EncryptVoiceChat: false,
-	}
-	await setPresence(env.DB, {
-		accountId,
-		roomInstance,
-		statusVisibility: 0,
-		deviceClass,
-		vrMovementMode: 1,
-		platform: 0,
-		appVersion: GAME_VERSION,
-	})
+/** New players start in their dorm; Orientation is bypassed for every new account. */
+async function placeNewPlayerInOrientation(env: App['Bindings'], accountId: number, deviceClass: number): Promise<void> {
+	await seedNewPlayerInDorm(env.DB, accountId, { deviceClass })
 }
 
 /** The Bearer token's account id (`sub`), or null when there's no valid token. */

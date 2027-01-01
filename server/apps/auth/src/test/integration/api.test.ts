@@ -1132,7 +1132,7 @@ describe('auth worker routes', () => {
 		expect(res.status).toBe(200)
 	})
 
-	test('POST /connect/token create_account seeds the new player into Orientation', async () => {
+	test('POST /connect/token create_account seeds the new player into their dorm, not Orientation', async () => {
 		const payload = await tokenFor('grant_type=create_account&platform_id=steam-456')
 		const sub = payload.sub as string
 		// Presence is written to the shared `presence` D1 table (account_id keyed).
@@ -1143,12 +1143,9 @@ describe('auth worker routes', () => {
 		const presence = JSON.parse(row!.data) as {
 			roomInstance: { roomInstanceId: number; roomId: number; location: string; name: string }
 		}
-		expect(presence.roomInstance).toMatchObject({
-			roomInstanceId: -2,
-			roomId: 13,
-			location: ORIENTATION_SCENE,
-			name: '^Orientation',
-		})
+		expect(presence.roomInstance.roomInstanceId).toBe(-2)
+		expect(presence.roomInstance.roomId).not.toBe(13)
+		expect(presence.roomInstance.name).toContain('Dorm')
 	})
 
 	test('POST /connect/token carries the platform int on the token', async () => {

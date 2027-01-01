@@ -32,7 +32,7 @@ const CONCURRENT_REQUESTS: usize = 4;
 /// The RecAgain archive host served eight concurrent 32 MiB ranges at ~48 MB/s
 /// aggregate in a live probe (HTTP 206 for all eight), vs ~45 MB/s with four.
 /// 429/503 responses are handled per segment with Retry-After backoff.
-const ARCHIVE_CONCURRENT_REQUESTS: usize = 8;
+const ARCHIVE_CONCURRENT_REQUESTS: usize = 4;
 /// Files smaller than this just use a single stream (segments add nothing).
 pub const SEGMENT_MIN_SIZE: u64 = 8 * 1024 * 1024;
 /// Per-segment attempts before the whole download fails.
@@ -41,7 +41,7 @@ const SEGMENT_ATTEMPTS: u32 = 30;
 /// 30s: fail fast on dead connections so a retry can resume quickly.
 const STALL_SECS: u64 = 30;
 /// Time to wait for response headers before aborting the attempt.
-const FIRST_BYTE_TIMEOUT_SECS: u64 = 180;
+const FIRST_BYTE_TIMEOUT_SECS: u64 = 45;
 
 /// Compute inclusive byte ranges for `n` segments covering `total` bytes.
 /// Pure and unit-tested.
@@ -170,6 +170,7 @@ async fn fetch_segment(
             // already downloaded and honor Retry-After instead of deleting the
             // partial segment and immediately hammering the mirror again.
             if status == reqwest::StatusCode::TOO_MANY_REQUESTS
+                || status == reqwest::StatusCode::FORBIDDEN
                 || status == reqwest::StatusCode::SERVICE_UNAVAILABLE
             {
                 if attempt >= SEGMENT_ATTEMPTS {
@@ -369,7 +370,10 @@ async fn fetch_single(
         .map_err(|e| e.to_string())?;
     let mut stream = resp.bytes_stream();
     let mut written = 0u64;
-    while let Some(chunk) = stream.next().await {
+    loop {
+        let chunk = tokio::time::timeout(Duration::from_secs(STALL_SECS), stream.next()).await
+            .map_err(|_| format!("[{label}] download stalled {STALL_SECS}s without data — check connection and retry; progress is kept"))?;
+        let Some(chunk) = chunk else { break };
         let bytes = chunk.map_err(|e| e.to_string())?;
         file.write_all(&bytes).await.map_err(|e| e.to_string())?;
         written += bytes.len() as u64;
@@ -536,11 +540,20 @@ pub async fn download_segmented(
                     };
                     // Keep the size, current measured rate and ETA together on
                     // the detail line while the segmented workers stream.
-                    p.set_detail(format!(
-                        "{} / {} · {mbps:.1} MiB/s{eta}",
-                        crate::progress::format_bytes(d),
-                        crate::progress::format_bytes(total)
-                    ));
+                    let dl_pct = d as f64 * 100.0 / total as f64;
+                    if mbps < 0.01 && d < total {
+                        p.set_detail(format!(
+                            "Downloading {dl_pct:.1}% · {} / {} · connection slow, retrying automatically — keep launcher open",
+                            crate::progress::format_bytes(d),
+                            crate::progress::format_bytes(total)
+                        ));
+                    } else {
+                        p.set_detail(format!(
+                            "Downloading {dl_pct:.1}% · {} / {} · {mbps:.1} MiB/s{eta}",
+                            crate::progress::format_bytes(d),
+                            crate::progress::format_bytes(total)
+                        ));
+                    }
                 }
             }
         }

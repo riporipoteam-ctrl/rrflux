@@ -18,6 +18,7 @@ import {
 	RoomInstanceType,
 	setPasswordHash,
 	searchAccounts,
+	seedNewPlayerInDorm,
 	setPresence,
 	subRoomDataBlob,
 	updateAccount,
@@ -472,48 +473,8 @@ async function formFields(c: Context<App>, name: string): Promise<string[]> {
 }
 
 /** The 2026 client enters Orientation immediately after its unauthenticated account-create call. */
-async function seedNewAccountInOrientation(
-	db: D1Database,
-	accountId: number,
-	platform: number,
-	deviceClass: number,
-	appVersion: string
-): Promise<void> {
-	const room = await getRoomById(db, 13)
-	if (!room || !Array.isArray(room.SubRooms) || room.SubRooms.length === 0) return
-	const subRoom = room.SubRooms[0] as Record<string, unknown>
-	const text = (value: unknown, fallback = '') => (typeof value === 'string' ? value : fallback)
-	const numeric = (value: unknown, fallback: number) =>
-		typeof value === 'number' ? value : fallback
-
-	await setPresence(db, {
-		accountId,
-		roomInstance: {
-			roomInstanceId: -2,
-			roomId: 13,
-			subRoomId: numeric(subRoom.SubRoomId, 1),
-			roomInstanceType: RoomInstanceType.Public,
-			location: text(subRoom.UnitySceneId),
-			dataBlob: subRoomDataBlob(subRoom),
-			eventId: 0,
-			clubId: 0,
-			roomCode: '',
-			photonRegion: 'us',
-			photonRegionId: 'us',
-			photonRoomId: 'rec.13',
-			name: `^${text(room.Name, 'Orientation')}`,
-			maxCapacity: numeric(subRoom.MaxPlayers, 4),
-			isFull: false,
-			isPrivate: false,
-			isInProgress: false,
-			EncryptVoiceChat: false,
-		},
-		statusVisibility: 0,
-		deviceClass,
-		vrMovementMode: 1,
-		platform,
-		appVersion: appVersion || GAME_VERSION,
-	})
+async function seedNewAccountInOrientation(db: D1Database, accountId: number, platform: number, deviceClass: number, appVersion: string): Promise<void> {
+	await seedNewPlayerInDorm(db, accountId, { platform, deviceClass, appVersion })
 }
 
 /**

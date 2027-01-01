@@ -10,12 +10,12 @@
  * (PurchasableItemId % 3 === 0) get a further 25% off. Deterministic per item
  * id, so every player sees the same sale and it needs no storage.
  *
- * SalePercent is deliberately NOT stamped on the reduced price: the client
- * treats Price as PRE-sale and applies SalePercent itself (authentic capture:
- * Price 750 + SalePercent 80), so stamping our already-reduced price made it
- * double-discount, post a lower RequestedPrice, and every discounted buy
- * 409'd "Price has changed" (Dec 31, 2026). Price here is final; sale data
- * is nulled, including any stamp a capture carried in.
+ * Sale encoding is authentic: Price is PRE-sale (after the 60% cut, before
+ * operator/weekend percent) and StorefrontSaleData carries the percent, so
+ * the client draws the sale pip/banner and computes the final price itself.
+ * Dec 31 nulled the stamp on an already-reduced Price to stop double
+ * discounting; that hid every discount. priceCheck/custom resolution accept
+ * the client's computed final (see saleFinalPriceCandidates), never pre-sale.
  *
  * Operator discount: the Flux social admin can set a percent off all items,
  * one category, or specific item ids (see store-discount.ts). It applies on
@@ -102,22 +102,24 @@ export function salePrice(price: number, percent: number): number {
 	return Math.max(10, Math.round((price * (100 - percent)) / 100 / 10) * 10)
 }
 
+export function saleFinalPriceCandidates(preSale: number, percent: number): number[] {
+	if (!Number.isFinite(preSale) || preSale <= 0 || percent <= 0) return [preSale]
+	const raw = (preSale * (100 - percent)) / 100
+	return [...new Set([salePrice(preSale, percent), Math.floor(raw), Math.round(raw), Math.ceil(raw)])]
+		.filter((n) => n > 0 && n < preSale)
+}
+
 function mapPrices(prices: unknown, sale: SaleTerms | null): unknown {
 	if (!Array.isArray(prices)) return prices
 	return prices.map((entry) => {
 		const p = entry as PriceEntry | null
 		if (!p || typeof p.Price !== 'number' || typeof p.CurrencyType !== 'number') return entry
 		const isToken = p.CurrencyType === TOKEN_CURRENCY
-		// The 60% cut is token-only; non-token prices keep their captured base.
-		let price = isToken ? cutPrice(p.Price) : p.Price
-		if (sale && sale.percent > 0 && price > 0 && (isToken || sale.allCurrencies)) {
-			price = salePrice(price, sale.percent)
+		const preSale = isToken ? cutPrice(p.Price) : p.Price
+		if (sale && sale.percent > 0 && preSale > 0 && (isToken || sale.allCurrencies)) {
+			return { ...p, Price: preSale, StorefrontSaleData: { SalePercent: sale.percent, SaleStartDate: sale.start, SaleEndDate: sale.end } }
 		}
-		// Price is final (see header): never carry a nonzero SalePercent the
-		// client would apply a second time.
-		return price === p.Price && !p.StorefrontSaleData
-			? entry
-			: { ...p, Price: price, StorefrontSaleData: null }
+		return preSale === p.Price && !p.StorefrontSaleData ? entry : { ...p, Price: preSale, StorefrontSaleData: null }
 	})
 }
 

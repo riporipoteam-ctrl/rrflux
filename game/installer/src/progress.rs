@@ -133,7 +133,8 @@ impl Throughput {
             String::new()
         };
         format!(
-            "{label}: {} / {} · {:.1} MiB/s{eta}",
+            "{label} {:.1}%: {} / {} · {:.1} MiB/s{eta}",
+            done as f64 * 100.0 / total as f64,
             format_bytes(done),
             format_bytes(total),
             mbps

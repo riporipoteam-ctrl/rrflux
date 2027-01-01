@@ -115,13 +115,13 @@ describe('active window', () => {
 })
 
 describe('applyPricePolicy with operator discount', () => {
-	it('discounts token prices on top of the 60% cut, no sale stamp (client would re-apply it)', () => {
+	it('serves pre-sale price with sale stamp so discount is visible', () => {
 		// Captured 1000 → cut to 400 → 50% admin discount → 200.
 		const [out] = applyPricePolicy([item(11, 1000)], WED, discount({ percent: 50 }))
-		expect(tokenPrice(out).Price).toBe(200)
-		expect(tokenPrice(out).StorefrontSaleData).toBeNull()
+		expect(tokenPrice(out).Price).toBe(400)
+		expect(tokenPrice(out).StorefrontSaleData).toMatchObject({ SalePercent: 50 })
 		const sub = (out.SubscriberPrices as Array<{ Price: number }>)[0]
-		expect(sub.Price).toBe(200)
+		expect(sub.Price).toBe(400)
 	})
 
 	it('only discounts covered items; others keep the plain cut price', () => {
@@ -130,7 +130,7 @@ describe('applyPricePolicy with operator discount', () => {
 			WED,
 			discount({ scope: 'items', itemIds: [11] })
 		)
-		expect(tokenPrice(out[0]).Price).toBe(200)
+		expect(tokenPrice(out[0]).Price).toBe(400)
 		expect(tokenPrice(out[1]).Price).toBe(400)
 		expect(tokenPrice(out[1]).StorefrontSaleData).toBeNull()
 	})
@@ -138,15 +138,16 @@ describe('applyPricePolicy with operator discount', () => {
 	it('does not stack with the weekend sale — the larger percent wins', () => {
 		// Item 12 is a weekend-sale id (12 % 3 === 0): weekend alone = 25% off 400 = 300.
 		const [weekendOnly] = applyPricePolicy([item(12, 1000)], SAT, null)
-		expect(tokenPrice(weekendOnly).Price).toBe(300)
+		expect(tokenPrice(weekendOnly).Price).toBe(400)
+		expect(tokenPrice(weekendOnly).StorefrontSaleData).toMatchObject({ SalePercent: 25 })
 		// Admin 50% replaces it (200), never 400 * 0.75 * 0.5 = 150.
 		const [admin] = applyPricePolicy([item(12, 1000)], SAT, discount({ percent: 50 }))
-		expect(tokenPrice(admin).Price).toBe(200)
-		expect(tokenPrice(admin).StorefrontSaleData).toBeNull()
+		expect(tokenPrice(admin).Price).toBe(400)
+		expect(tokenPrice(admin).StorefrontSaleData).toMatchObject({ SalePercent: 50 })
 		// Admin 10% loses to the weekend 25% on a sale item.
 		const [smaller] = applyPricePolicy([item(12, 1000)], SAT, discount({ percent: 10 }))
-		expect(tokenPrice(smaller).Price).toBe(300)
-		expect(tokenPrice(smaller).StorefrontSaleData).toBeNull()
+		expect(tokenPrice(smaller).Price).toBe(400)
+		expect(tokenPrice(smaller).StorefrontSaleData).toMatchObject({ SalePercent: 25 })
 	})
 
 	it('leaves free prices alone, and expired discounts do nothing', () => {
@@ -161,12 +162,12 @@ describe('applyPricePolicy with operator discount', () => {
 		expect(tokenPrice(expired).Price).toBe(400)
 	})
 
-	it('scope all discounts non-token prices too (no 60% cut, no sale stamp)', () => {
+	it('scope all discounts non-token prices too (pre-sale + stamp)', () => {
 		// "30% off everything" left quest-ticket prices full — read as broken.
 		const other = { ...item(11, 1000), Prices: [{ CurrencyType: 400, Price: 200 }] }
 		const [out] = applyPricePolicy([other], WED, discount({ percent: 30 }))
-		expect(tokenPrice(out).Price).toBe(140)
-		expect(tokenPrice(out).StorefrontSaleData).toBeNull()
+		expect(tokenPrice(out).Price).toBe(200)
+		expect(tokenPrice(out).StorefrontSaleData).toMatchObject({ SalePercent: 30 })
 		// The weekend sale stays token-only, as it always was.
 		const weekendItem = { ...item(12, 1000), Prices: [{ CurrencyType: 400, Price: 200 }] }
 		const [weekendOut] = applyPricePolicy([weekendItem], SAT, null)

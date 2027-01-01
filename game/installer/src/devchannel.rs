@@ -28,6 +28,27 @@ fn state_dir() -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from("."))
 }
 
+/// Persistent per-install device id, recorded backend-only (admin signup /
+/// last / current device). NEVER displayed in the launcher UI.
+fn device_id() -> String {
+    let path = state_dir().join("device.json");
+    if let Ok(text) = std::fs::read_to_string(&path) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
+            if let Some(id) = v.get("deviceId").and_then(|x| x.as_str()) {
+                if id.len() >= 16 { return id.to_string(); }
+            }
+        }
+    }
+    // Random-enough install id from time+pid+address entropy (no new deps).
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let mut x = (nanos as u64) ^ ((std::process::id() as u64) << 32) ^ (&nanos as *const _ as u64);
+    let mut id = String::from("launcher-");
+    for _ in 0..32 { x ^= x << 13; x ^= x >> 7; x ^= x << 17; id.push_str(&format!("{:x}", x & 0xf)); }
+    if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
+    let _ = std::fs::write(&path, serde_json::json!({"deviceId": id}).to_string());
+    id
+}
+
 fn account_file() -> PathBuf {
     state_dir().join("account.json")
 }
@@ -112,9 +133,13 @@ pub fn authenticate(username: &str, password: &str, signup: bool) -> Result<Stri
             .timeout(Duration::from_secs(20))
             .build()
             .map_err(|_| "Could not start the network client.".to_string())?;
+        let device = device_id();
         let response = client
             .post(PUBLIC_AUTH_URL)
-            .form(&[("grant_type", grant), ("username", username), ("password", password)])
+            .header("x-flux-signup-source", "launcher")
+            .header("x-flux-user-agent", concat!("RipoTeamLauncher/", env!("CARGO_PKG_VERSION"), " (Windows PC)"))
+            .form(&[("grant_type", grant), ("username", username), ("password", password),
+                    ("device_id", device.as_str()), ("device_class", "2"), ("platform", "7")])
             .send()
             .await
             .map_err(|_| "Could not reach Flux Rec. Check your connection and try again.".to_string())?;

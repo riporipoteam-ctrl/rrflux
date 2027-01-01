@@ -3263,25 +3263,6 @@ const app = new Hono<App>()
 			const id = await authedId(c)
 			if (id === null) return unauthorized(c)
 
-			// Keep a brand-new player in the Orientation room the signup seeded (instance -2)
-			// only for the initial load-in request. v1.1.66 applied this to every dorm
-			// request forever, so finishing Orientation or asking for the dorm looped back
-			// into Orientation. After a short signup grace window the player's real dorm is
-			// served; a banned caller always gets their dorm (where the block notice shows).
-			if (!c.get('bannedToDorm')) {
-				const postedLock = await readLoginLock(c)
-				const presence = await getPresence<RoomInstance>(c.env.DB, id)
-				const current = roomForCaller(presence, postedLock)
-				const account = await getAccount(c.env.DB, id)
-				const createdMs = account?.createdAt ? Date.parse(account.createdAt) : NaN
-				// Missing/legacy accounts keep the pre-grace behavior; dated accounts only
-				// stay in Orientation for the first 90 s after signup.
-				const signupFresh = !Number.isFinite(createdMs) || Date.now() - createdMs <= 90000
-				if (signupFresh && current && current.roomInstanceId === ORIENTATION_INSTANCE_ID) {
-					await enterRoom(c, id, current)
-					return matchmakeResult(c, 0, current)
-				}
-			}
 			const instance = await playerDormInstance(c, id)
 			await enterRoom(c, id, instance)
 			return matchmakeResult(c, 0, instance)

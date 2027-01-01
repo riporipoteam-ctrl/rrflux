@@ -2241,7 +2241,7 @@ pub(crate) async fn run_install(
         }
     }
     let client = reqwest::Client::builder()
-        .user_agent("FluxRec-Setup/0.2.0")
+        .user_agent(concat!("FluxRec-Setup/", env!("CARGO_PKG_VERSION"), " (Windows)"))
         .connect_timeout(Duration::from_secs(30))
         .build()
         .map_err(|e| e.to_string())?;

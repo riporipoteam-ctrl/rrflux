@@ -10,7 +10,7 @@
 //! fails the build: the installer must compile even if the icon cannot be
 //! embedded.
 
-/// Launcher media assets (menu loop, SFX ticks, snow logo, owner photos)
+/// Launcher media assets (menu loop, SFX ticks, snow logo)
 /// are committed as base64 text (`assets/**/*.b64`) because the push route
 /// available for this repo is text-only. Decode them back to the exact
 /// binary files `include_bytes!` expects, on every platform, before the
@@ -20,16 +20,6 @@ fn decode_b64_assets() {
     const ASSETS: &[&str] = &[
         "assets/flux-menu-loop.wav",
         "assets/fluxrec-snow-logo.png",
-        "assets/owner/avatar.jpg",
-        "assets/owner/boombox-dorm.jpg",
-        "assets/owner/buggy.jpg",
-        "assets/owner/dorm-robot.jpg",
-        "assets/owner/knight.jpg",
-        "assets/owner/paintball-field.jpg",
-        "assets/owner/quest-trophy.jpg",
-        "assets/owner/recroom-sign.jpg",
-        "assets/owner/stage.jpg",
-        "assets/owner/welcome.jpg",
         "assets/sfx-back.wav",
         "assets/sfx-hover.wav",
         "assets/sfx-hub.wav",

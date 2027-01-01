@@ -334,18 +334,9 @@ mod imp {
                 s.team_logo_bmp = team_bmp;
                 s.team_logo_w = team_w;
                 s.team_logo_h = team_h;
-                // Owner album art (boombox dorm, 1920px native), not a
-                // screenshot: screenshots were removed from the launcher
-                // UI on the owner's order (2026-12-31). Capped at 1920
-                // so the fullscreen splash art is never upscaled.
-                let (art_bmp, art_w, art_h) = create_png_dib_capped(
-                    dc,
-                    include_bytes!("../assets/owner/boombox-dorm.jpg"),
-                    1920,
-                );
-                s.game_art_bmp = art_bmp;
-                s.game_art_w = art_w;
-                s.game_art_h = art_h;
+                // No photo/screenshot art anywhere (owner order
+                // 2027-01-01). game_art stays invalid; every surface
+                // paints flat Flux-blue gradient + exact snow logo.
                 let _ = ReleaseDC(hwnd, dc);
             }
         }

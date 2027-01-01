@@ -135,3 +135,12 @@ export async function movePlayerToDorm(
 
 	return roomInstance
 }
+
+/** Seed a brand-new account directly into its own dorm (Orientation bypass). */
+export async function seedNewPlayerInDorm(db:D1Database,accountId:number,opts:{deviceClass?:number,platform?:number,appVersion?:string}={}):Promise<PresenceRoomInstance>{
+ const room=await getOrCreateDormRoom(db,accountId); const roomId=typeof room.RoomId==='number'?room.RoomId:0
+ const sub=(Array.isArray(room.SubRooms)?room.SubRooms:[])[0] as SubRoom|undefined
+ const roomInstance:PresenceRoomInstance={roomInstanceId:OFFLINE_DORM_INSTANCE_ID,roomId,subRoomId:typeof sub?.SubRoomId==='number'?sub.SubRoomId:1,roomInstanceType:RoomInstanceType.Dormroom,location:typeof sub?.UnitySceneId==='string'?sub.UnitySceneId:'',dataBlob:subRoomDataBlob(sub),eventId:0,clubId:0,roomCode:'',photonRegion:'us',photonRegionId:'us',photonRoomId:`rec.${roomId}`,name:typeof room.Name==='string'?room.Name:'',maxCapacity:typeof sub?.MaxPlayers==='number'?sub.MaxPlayers:4,isFull:false,isPrivate:true,isInProgress:false,EncryptVoiceChat:false}
+ await setPresence(db,{accountId,roomInstance,statusVisibility:0,deviceClass:opts.deviceClass??0,vrMovementMode:1,platform:opts.platform??0,appVersion:opts.appVersion??GAME_VERSION})
+ return roomInstance
+}

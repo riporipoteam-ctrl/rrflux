@@ -449,7 +449,7 @@ describe('econ endpoints', () => {
 		const res = await exports.default.fetch(`${ORIGIN}/api/avatar/v1/defaultbaseavataritems`)
 		expect(res.status).toBe(200)
 		const body = (await res.json()) as Array<Record<string, unknown>>
-		expect(body.map((i) => i.AvatarItemId)).toEqual([2184, 2918])
+		expect(body.map((i) => i.AvatarItemId)).toEqual([2184, 2918, 4321, 4352])
 		// The client keys these off IsBaseAvatarItem, and the trailing comma in the desc
 		// is part of the item descriptor — both are served verbatim.
 		expect(body.every((i) => i.IsBaseAvatarItem === true)).toBe(true)
