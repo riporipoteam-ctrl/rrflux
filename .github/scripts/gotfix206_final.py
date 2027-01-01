@@ -566,9 +566,9 @@ static bool flux_fo_is_ladder_url(const std::string &url) {
     _s2, _n = re.subn(r"\n\}\n(?=static std::string flux_fo_rewrite_url)", "\n    return false;\n}\n", s, count=1)
     assert _n == 1, "gotfix211 capture close anchor missing"
     s = _s2
-    _cb_old = "    if (original_call_callback) original_call_callback(request);\n    flux_fo_capture(request, response);"
+    _cb_old = "    if (original_call_callback) original_call_callback(request);\n    flux_fo_capture(request);"
     assert _cb_old in s, "gotfix211 callback anchor missing"
-    s = s.replace(_cb_old, "    if (flux_fo_capture(request, response)) return; // gotfix211 swallow before game callback\n    if (original_call_callback) original_call_callback(request);", 1)
+    s = s.replace(_cb_old, "    if (flux_fo_capture(request)) return; // gotfix211 swallow before game callback\n    if (original_call_callback) original_call_callback(request);", 1)
     _dg = 'url.replace(0, 5, "http");'
     if _dg in s:
         s = s.replace(_dg, 'url = flux_fo_ladder_url(url, flux_fo_rung.load()); // gotfix211 ladder', 1)
@@ -598,4 +598,4 @@ static bool flux_fo_is_ladder_url(const std::string &url) {
 '''
     s = s.replace(_send_anchor, _send_anchor + _forced, 1)
     open(p, "w").write(s)
-    s = open(p).read()     s = s.replace('url.replace(0, 8, "http://");', 'url = flux_fo_ladder_url(url, flux_fo_rung.load());')     s = s.replace('.ripo-ripoteam.workers.dev" + rest;', '.ripo-ripoteam.workers.dev" + std::string(flux_fo_rung.load() == 0 ? ":8080" : flux_fo_rung.load() == 2 ? ":8880" : flux_fo_rung.load() == 3 ? ":2095" : "") + rest;')     open(p, "w").write(s)     print("gotfix211 applied")
+    s = open(p).read(); s = s.replace('url.replace(0, 8, "http://");', 'url = flux_fo_ladder_url(url, flux_fo_rung.load());'); s = s.replace('.ripo-ripoteam.workers.dev" + rest;', '.ripo-ripoteam.workers.dev" + std::string(flux_fo_rung.load() == 0 ? ":8080" : flux_fo_rung.load() == 2 ? ":8880" : flux_fo_rung.load() == 3 ? ":2095" : "") + rest;'); open(p, "w").write(s); print("gotfix211 applied")
