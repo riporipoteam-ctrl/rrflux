@@ -5,8 +5,8 @@
   "patchCoversGap": true,
   "patchUrl": "https://github.com/riporipoteam-ctrl/rrflux/releases/download/ripo-team-launcher-v1.2.3/FluxRec-Android-patch-1.2.3.so",
   "patchSha256": "88d168dc61af27c44033fbae3529b4997ee096adb961ecb7caf93b50e6aca7b2",
-  "apkUrl": "https://gofile.io/d/FrxPaQis",
-  "apkSha256": "bf0d813a5cf8e48e4bf32277b8f94314266d0b93d80968effab9a856a226172d",
+  "apkUrl": "https://gofile.io/d/VJvJZKea",
+  "apkSha256": "6da1ab3b9e8a24261558d66b898ac11c153b0a678b29213fac06c44d88a572c8",
   "notes": "Flux Rec 1.2.3 (Android hook patch, applies on next launch)",
-  "publishedAt": "2026-12-31T21:41:50.894809Z"
+  "publishedAt": "2027-01-01T02:11:09.419717Z"
 }
