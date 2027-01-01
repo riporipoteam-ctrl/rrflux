@@ -390,7 +390,7 @@ static bool fluxrec_rewrite_recnet_host(std::string &url) {
     rep("static std::map<void *, std::string> flux_fo_pending;",
         "static std::map<void *, std::string> flux_fo_pending;\n"
         "static std::string flux_fo_last_url;")
-    rep("""    const int status = response ? flux_response_status(response) : 0;""",
+    rep("""const int status = response ? flux_response_status(response) : 0;""",
         """    const int status = response ? flux_response_status(response) : 0;
     if (status <= 0 || status >= 400) {
         LOGE("fluxrec: [RECNET] request failed status=%d url=[%s]",
@@ -465,11 +465,11 @@ if "gotfix209" not in s:
     if (url.compare(0, 8, "https://") == 0 && url.find("ripo-ripoteam.workers.dev") != std::string::npos) {
         if (flux_http_latched.load()) url.replace(0, 8, "http://");  // gotfix209 http latch
         if (url.find("/outfits/me") != std::string::npos && url.find('?') == std::string::npos) {""")
-    rep("""    const int status = response ? flux_response_status(response) : 0;
+    rep("""const int status = response ? flux_response_status(response) : 0;
 if (status <= 0 || status >= 400) {""",
         """    const int status = response ? flux_response_status(response) : 0;
     if (status > 0 && status < 400) flux_https_fail_streak.store(0);  // gotfix209
-if (status <= 0 || status >= 400) {""")
+""")
     rep('LOGE("fluxrec: [RECNET] request failed status=%d url=[%s]",',
         'if (status <= 0 && !flux_http_latched.load() && flux_fo_last_url.compare(0, 8, "https://") == 0 && flux_fo_last_url.find("ripo-ripoteam.workers.dev") != std::string::npos && ++flux_https_fail_streak >= 3) { flux_http_latched.store(true); LOGE("fluxrec: [RECNET] gotfix209 https transport failed 3x, latching http fallback"); }\n'
         'LOGE("fluxrec: [RECNET] request failed status=%d url=[%s]",')
