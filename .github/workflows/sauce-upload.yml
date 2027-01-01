@@ -28,11 +28,18 @@ jobs:
       SAUCE_USERNAME: ${{ secrets.SAUCE_USERNAME }}
       SAUCE_ACCESS_KEY: ${{ secrets.SAUCE_ACCESS_KEY }}
     steps:
-      - name: Check Sauce secrets are present
+      - name: Check Sauce secrets and auth (us-west-1)
         run: |
-          test -n "$SAUCE_USERNAME" || { echo '::error::Missing repository secret SAUCE_USERNAME'; exit 1; }
-          test -n "$SAUCE_ACCESS_KEY" || { echo '::error::Missing repository secret SAUCE_ACCESS_KEY'; exit 1; }
-          echo 'Sauce secrets are present (values not shown).'
+          set -euo pipefail
+          U=$(printf %s "$SAUCE_USERNAME" | tr -d '[:space:]')
+          K=$(printf %s "$SAUCE_ACCESS_KEY" | tr -d '[:space:]')
+          test -n "$U" || { echo '::error::Missing repository secret SAUCE_USERNAME'; exit 1; }
+          test -n "$K" || { echo '::error::Missing repository secret SAUCE_ACCESS_KEY'; exit 1; }
+          echo "Sauce username length: ${#U}, access key length: ${#K} (values not shown)"
+          echo "SAUCE_USERNAME=$U" >> "$GITHUB_ENV"
+          echo "SAUCE_ACCESS_KEY=$K" >> "$GITHUB_ENV"
+          curl --fail-with-body -sS -u "$U:$K" 'https://api.us-west-1.saucelabs.com/v1/storage/files?per_page=1' -o /tmp/sauce-files.json
+          echo 'Sauce auth OK'
       - name: Download named artifact from source run
         id: named
         continue-on-error: true
