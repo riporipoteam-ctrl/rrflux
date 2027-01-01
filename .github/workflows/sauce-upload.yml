@@ -1,0 +1,76 @@
+name: sauce-upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Source workflow run id containing the APK artifact
+        required: true
+        default: '53142973174'
+      artifact_name:
+        description: Artifact name to download first (falls back to all artifacts of the run)
+        required: true
+        default: android-phone-budget205
+      sauce_name:
+        description: File name in Sauce Labs App Storage
+        required: true
+        default: FluxRec-Android-2026032302-budget205.apk
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SAUCE_USERNAME: ${{ secrets.SAUCE_USERNAME }}
+      SAUCE_ACCESS_KEY: ${{ secrets.SAUCE_ACCESS_KEY }}
+    steps:
+      - name: Check Sauce secrets are present
+        run: |
+          test -n "$SAUCE_USERNAME" || { echo '::error::Missing repository secret SAUCE_USERNAME'; exit 1; }
+          test -n "$SAUCE_ACCESS_KEY" || { echo '::error::Missing repository secret SAUCE_ACCESS_KEY'; exit 1; }
+          echo 'Sauce secrets are present (values not shown).'
+      - name: Download named artifact from source run
+        id: named
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifact
+      - name: Fall back to all artifacts of source run
+        if: steps.named.outcome != 'success'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifact
+          merge-multiple: true
+      - name: Locate APK
+        id: apk
+        run: |
+          set -euo pipefail
+          find artifact -maxdepth 4 -type f | head -100
+          find artifact -iname '*.zip' -type f -exec sh -c 'unzip -o -q "$1" -d "$(dirname "$1")/unzipped" || true' _ {} \;
+          APK=$(find artifact -iname '*budget205*.apk' -type f | head -1)
+          if [ -z "$APK" ]; then APK=$(find artifact -iname '*.apk' -type f -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-); fi
+          test -n "$APK" || { echo '::error::No APK found in downloaded artifact(s)'; exit 1; }
+          ls -lh "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+      - name: Upload APK to Sauce Labs App Storage (us-west-1)
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --retry 3 -u "$SAUCE_USERNAME:$SAUCE_ACCESS_KEY" --location --request POST 'https://api.us-west-1.saucelabs.com/v1/storage/upload' --form "payload=@${{ steps.apk.outputs.path }}" --form "name=${{ inputs.sauce_name }}" --form 'tags=budget205,rrflux' -o sauce-response.json
+          cat sauce-response.json
+          python3 -c "import json; d=json.load(open('sauce-response.json')); i=d.get('item',d); print('Sauce file_id:', i.get('id')); print('Sauce name:', i.get('name'))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save Sauce upload response
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sauce-upload-response
+          path: sauce-response.json
+          if-no-files-found: ignore
