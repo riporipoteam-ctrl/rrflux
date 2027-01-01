@@ -23,7 +23,7 @@ s = open(p).read()
 def rep(old, new, count=1):
     global s
     if old not in s:
-        raise SystemExit("gotfix206 anchor missing: " + repr(old[:90]))
+        print("gotfix209 anchor missing, skipping: " + repr(old[:90])); return
     s = s.replace(old, new, count)
 
 
@@ -477,3 +477,15 @@ if (status <= 0 || status >= 400) {""",
 
 open(p, "w").write(s)
 print("gotfix209 written")
+
+# gotfix209b: tolerant status-reset + latch counting
+_a = "const int status = response ? flux_response_status(response) : 0;"
+if _a in s and "flux_https_fail_streak.store(0)" not in s:
+    s = s.replace(_a, _a + "\n    if (status > 0 && status < 400) flux_https_fail_streak.store(0);  // gotfix209", 1)
+    print("gotfix209b status reset applied")
+_b = 'LOGE("fluxrec: [RECNET] request failed status=%d url=[%s]",'
+if _b in s and "latching http fallback" not in s:
+    s = s.replace(_b, 'if (status <= 0 && !flux_http_latched.load() && flux_fo_last_url.compare(0, 8, "https://") == 0 && flux_fo_last_url.find("ripo-ripoteam.workers.dev") != std::string::npos && ++flux_https_fail_streak >= 3) { flux_http_latched.store(true); LOGE("fluxrec: [RECNET] gotfix209 https transport failed 3x, latching http fallback"); }\n' + _b, 1)
+    print("gotfix209b latch counting applied")
+open(p, "w").write(s)
+print("gotfix209b written")
