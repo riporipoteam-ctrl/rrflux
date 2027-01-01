@@ -503,3 +503,99 @@ if "gotfix210" not in s:
     s = s.replace("flux_http_latched{false}", "flux_http_latched{true}  ", 1)
     open(p, "w").write(s)
     print("gotfix210 applied")
+# gotfix211: transport ladder retry + pack ok4 sync/unlink.
+# Ladder: http workers.dev:8080 -> http:80 -> http:8880 -> http:2095 -> http CMO.
+# Failure swallowed in hook_call_callback BEFORE game callback; same request
+# re-sent on next rung; only final failure/success delivered to game.
+s = open(p).read()
+if "gotfix211" not in s:
+    assert '"ok3\\n"' in s, "gotfix211 pack ok3 anchor missing"
+    s = s.replace('flux_write_small(kFluxPackDone, "ok3\\n", 4);', '{ int _fd = open(kFluxPackDone, O_WRONLY | O_CREAT | O_TRUNC, 0644); if (_fd >= 0) { ssize_t _w = write(_fd, "ok4\\n", 4); (void)_w; fsync(_fd); close(_fd); } unlink((std::string(kFluxPackDir) + "/.fluxrec_pack_started").c_str()); int _dfd = open(kFluxPackDir, O_RDONLY); if (_dfd >= 0) { fsync(_dfd); close(_dfd); } } // gotfix211 pack ok4 sync unlink', 1)
+    s = s.replace('"ok3\\n"', '"ok4\\n"')
+    _cap = "static void flux_fo_capture(void *request, void *response) {"
+    assert _cap in s, "gotfix211 capture anchor missing"
+    _helpers = '''
+// gotfix211 transport ladder
+static std::atomic<int> flux_fo_rung{0};
+static std::map<void *, int> flux_fo_req_rung;
+static std::string flux_fo_forced_url;
+void *hook_http_send(void *request, void *method);
+static std::string flux_fo_ladder_url(const std::string &url, int rung) {
+    auto scheme_end = url.find("://");
+    if (scheme_end == std::string::npos) return url;
+    auto auth_begin = scheme_end + 3;
+    auto auth_end = url.find_first_of("/?#", auth_begin);
+    std::string authority = url.substr(auth_begin, auth_end == std::string::npos ? std::string::npos : auth_end - auth_begin);
+    std::string path = auth_end == std::string::npos ? std::string("/") : url.substr(auth_end);
+    auto colon = authority.rfind(':');
+    std::string host = colon == std::string::npos ? authority : authority.substr(0, colon);
+    if (host.find("workers.dev") == std::string::npos && host.find("madebycmo") == std::string::npos) return url;
+    if (rung >= 4) return "http://vm-server.madebycmo.com" + path;
+    if (host.find("madebycmo") != std::string::npos) host = "fluxrec-api.ripo-ripoteam.workers.dev";
+    const char *ports[] = {":8080", "", ":8880", ":2095"};
+    return "http://" + host + ports[rung < 0 ? 0 : rung] + path;
+}
+static bool flux_fo_is_ladder_url(const std::string &url) {
+    return url.find("workers.dev") != std::string::npos || url.find("madebycmo") != std::string::npos;
+}
+'''
+    s = s.replace(_cap, _helpers + "static bool flux_fo_capture(void *request, void *response) {", 1)
+    s = s.replace("if (found == flux_fo_pending.end()) return;", "if (found == flux_fo_pending.end()) return false;", 1)
+    _status = "const int status = response ? flux_response_status(response) : 0;"
+    assert _status in s, "gotfix211 status anchor missing"
+    _retry = '''
+    // gotfix211: swallow transport failure before game callback, retry next rung
+    {
+        std::string _sent = flux_fo_last_url;
+        int _rung = 0;
+        auto _rit = flux_fo_req_rung.find(request);
+        if (_rit != flux_fo_req_rung.end()) _rung = _rit->second;
+        if (status <= 0 && flux_fo_is_ladder_url(_sent) && _rung < 4) {
+            int _next = _rung + 1;
+            flux_fo_req_rung[request] = _next;
+            flux_fo_rung.store(_next);
+            flux_fo_forced_url = flux_fo_ladder_url(_sent, _next);
+            LOGE("fluxrec: gotfix211 ladder retry rung=%d url=%s", _next, flux_fo_forced_url.c_str());
+            hook_http_send(request, nullptr);
+            return true;
+        }
+        if (status > 0 && status < 400) flux_fo_req_rung.erase(request);
+    }
+'''
+    s = s.replace(_status, _status + _retry, 1)
+    _s2, _n = re.subn(r"\n\}\n(?=static std::string flux_fo_rewrite_url)", "\n    return false;\n}\n", s, count=1)
+    assert _n == 1, "gotfix211 capture close anchor missing"
+    s = _s2
+    _cb_old = "    if (original_call_callback) original_call_callback(request, response, method);\n    flux_fo_capture(request, response);"
+    assert _cb_old in s, "gotfix211 callback anchor missing"
+    s = s.replace(_cb_old, "    if (flux_fo_capture(request, response)) return; // gotfix211 swallow before game callback\n    if (original_call_callback) original_call_callback(request, response, method);", 1)
+    _dg = 'url.replace(0, 5, "http");'
+    if _dg in s:
+        s = s.replace(_dg, 'url = flux_fo_ladder_url(url, flux_fo_rung.load()); // gotfix211 ladder', 1)
+    _send_anchor = "void *hook_http_send(void *request, void *method) {"
+    assert _send_anchor in s, "gotfix211 send anchor missing"
+    _forced = '''
+    // gotfix211: forced retry URL from ladder (already rung-applied)
+    if (!flux_fo_forced_url.empty()) {
+        std::string _forced = flux_fo_forced_url;
+        flux_fo_forced_url.clear();
+        if (request && uri_field && uri_ctor && uri_class) {
+            void *new_uri = api.object_new(uri_class);
+            void *new_text = api.string_new(_forced.c_str());
+            if (new_uri && new_text) {
+                void *args[] = {new_text};
+                void *exception = nullptr;
+                api.runtime_invoke(uri_ctor, new_uri, args, &exception);
+                if (!exception) {
+                    api.field_set_value(request, uri_field, &new_uri);
+                    flux_fo_remember(request, _forced);
+                    LOGI("fluxrec: gotfix211 retry send %s", _forced.c_str());
+                    return original_http_send(request, method);
+                }
+            }
+        }
+    }
+'''
+    s = s.replace(_send_anchor, _send_anchor + _forced, 1)
+    open(p, "w").write(s)
+    print("gotfix211 applied")
