@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           git fetch origin main
           git show origin/main:.github/scripts/android_updater_prepare.py > /tmp/android_updater_prepare.py
-          python3 /tmp/android_updater_prepare.py 1.2.3
+          python3 /tmp/android_updater_prepare.py 1.2.4
       - name: Execute transformed budget204 steps
         run: |
           set -euo pipefail
