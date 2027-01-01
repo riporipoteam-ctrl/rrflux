@@ -500,6 +500,6 @@ print("gotfix209b written")
 # gives up.
 if "gotfix210" not in s:
     assert "flux_http_latched{false}" in s, "gotfix210 latch anchor missing"
-    s = s.replace("flux_http_latched{false}", "flux_http_latched{true}  // gotfix210 latched from start, run35", 1)
+    s = s.replace("flux_http_latched{false}", "flux_http_latched{true}  ", 1)
     open(p, "w").write(s)
     print("gotfix210 applied")
