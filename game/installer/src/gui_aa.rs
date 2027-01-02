@@ -22,7 +22,7 @@ mod imp {
     use std::cell::RefCell;
     use std::sync::OnceLock;
     use windows::Win32::Foundation::{COLORREF, RECT};
-    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, HDC, HGDIOBJ, SelectClipRgn};
+    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, HDC, HGDIOBJ, HRGN, SelectClipRgn};
     use windows::Win32::Graphics::GdiPlus::*;
 
     static STARTED: OnceLock<bool> = OnceLock::new();
@@ -342,7 +342,7 @@ mod imp {
             return false;
         }
         // SelectClipRgn copies the region; ours can be deleted at once.
-        let ok = SelectClipRgn(hdc, Some(rgn)).0 != 0;
+        let ok = SelectClipRgn(hdc, rgn).0 != 0;
         let _ = DeleteObject(HGDIOBJ(rgn.0));
         ok
     }
@@ -362,7 +362,7 @@ mod imp {
 
     /// Remove any clip set by `clip_round_rect*`.
     pub(crate) unsafe fn clear_clip(hdc: HDC) {
-        let _ = SelectClipRgn(hdc, None);
+        let _ = SelectClipRgn(hdc, HRGN(std::ptr::null_mut()));
     }
 
     /// Smooth filled polygon (e.g. the play-button triangle).
