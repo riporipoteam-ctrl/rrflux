@@ -656,6 +656,14 @@ const app = new Hono<App>()
 			})(c, next)
 	)
 
+	.use('*', async (c, next) => {
+		// Public images: the website downloads/shares photos cross-origin
+		// (fetch/blob), which <img> alone never needed. Without ACAO the
+		// photo-page Download fell back to opening a tab.
+		await next()
+		c.header('Access-Control-Allow-Origin', '*')
+	})
+
 	.onError(withOnError())
 	.notFound(withNotFound())
 

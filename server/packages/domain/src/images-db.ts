@@ -467,6 +467,54 @@ export async function setImageAccessibility(
 }
 
 /**
+ * Mirror a photo audience change into the website's visibility table
+ * (flux_photo_visibility, owned by the accounts worker). The camera's
+ * Public toggle and the website toggle used to write different stores
+ * and never converge: a photo marked Public in game stayed private on
+ * the site. Accessibility 1 = public, anything else = private here
+ * (friends has no website equivalent; the row keeps it off the public
+ * site while the game still serves it to friends). Best-effort: a
+ * database without the table yet must not fail the game toggle.
+ */
+export async function mirrorFluxPhotoVisibility(
+	db: D1Database,
+	accountId: number,
+	imageId: number,
+	accessibility: number
+): Promise<void> {
+	try {
+		await db
+			.prepare(
+				`CREATE TABLE IF NOT EXISTS flux_photo_visibility (
+					image_id INTEGER PRIMARY KEY,
+					account_id INTEGER NOT NULL,
+					visibility TEXT NOT NULL,
+					updated_at INTEGER NOT NULL
+				)`
+			)
+			.run()
+		await db
+			.prepare(
+				`INSERT INTO flux_photo_visibility (image_id, account_id, visibility, updated_at)
+				 VALUES (?1, ?2, ?3, ?4)
+				 ON CONFLICT (image_id) DO UPDATE SET
+				   account_id = excluded.account_id,
+				   visibility = excluded.visibility,
+				   updated_at = excluded.updated_at`
+			)
+			.bind(
+				imageId,
+				accountId,
+				accessibility === 1 ? 'public' : 'private',
+				Math.floor(Date.now() / 1000)
+			)
+			.run()
+	} catch {
+		/* website mirror is best-effort; Accessibility stays the game truth */
+	}
+}
+
+/**
  * An image's metadata as `GET /api/images/v6` serves it — the by-name lookup's shape.
  *
  * A THIRD projection of the same row, and deliberately not either of the other two: it

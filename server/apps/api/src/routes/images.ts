@@ -17,6 +17,7 @@ import {
 	getRoomById,
 	getSlideshowImages,
 	getSocialFeedImages,
+	mirrorFluxPhotoVisibility,
 	getImageUsername,
 	publishPhoto,
 	SavedImageType,
@@ -313,9 +314,9 @@ export const imageRoutes = new Hono<App>({ strict: false })
 			}
 			// imgMeta shape: {playerIds, savedImageType, roomId, playerEventId, accessibility}.
 			const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined)
-			const savedImageType = num(meta.savedImageType) ?? SavedImageType.None
+			const savedImageType = num(meta.savedImageType) ?? num(meta.SavedImageType) ?? SavedImageType.None
 			// roomId / playerEventId use 0 or -1 as "none" — store null in that case.
-			const roomId = num(meta.roomId)
+			const roomId = num(meta.roomId) ?? num(meta.RoomId)
 			const playerEventId = num(meta.playerEventId)
 
 			const valid = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp']
@@ -372,12 +373,23 @@ export const imageRoutes = new Hono<App>({ strict: false })
 							? 0
 							: undefined),
 				roomId: roomId !== undefined && roomId > 0 ? roomId : null,
-				description: typeof meta.description === 'string' ? meta.description : null,
+				description:
+					typeof meta.description === 'string'
+						? meta.description
+						: typeof meta.Description === 'string'
+							? meta.Description
+							: null,
 				taggedPlayerIds: Array.isArray(meta.playerIds)
 					? meta.playerIds.filter((v): v is number => typeof v === 'number')
 					: undefined,
 				playerEventId: playerEventId !== undefined && playerEventId > 0 ? playerEventId : null,
 			})
+
+			// Public at upload (camera toggle on before Save): mirror to
+			// the website table so profile/feed/room see it immediately.
+			if (created.Accessibility === 1) {
+				await mirrorFluxPhotoVisibility(c.env.DB, id, created.Id, 1)
+			}
 
 			// Full record incl. Id — client needs SavedImageId for the public/private
 			// toggle (modifyaccessibility) and share link; ImageName-only gave id 0.
@@ -779,6 +791,7 @@ export const imageRoutes = new Hono<App>({ strict: false })
 			if (image.PlayerId !== id) return c.json({ error: 'Not your photo' }, 403)
 
 			await setImageAccessibility(c.env.DB, image.Id, Accessibility)
+			await mirrorFluxPhotoVisibility(c.env.DB, id, image.Id, Accessibility)
 			const updated = (await getImageById(c.env.DB, image.Id)) ?? image
 			return c.json(updated)
 		}
@@ -1030,6 +1043,7 @@ imageRoutes
 			if (image.PlayerId !== id) return c.json({ error: 'Not your photo' }, 403)
 
 			await setImageAccessibility(c.env.DB, imageId, accessibility)
+			await mirrorFluxPhotoVisibility(c.env.DB, id, imageId, accessibility)
 			const updated = (await getImageById(c.env.DB, imageId)) ?? image
 
 			const domain = c.env.DOMAIN ?? 'ripo-ripoteam.workers.dev'
@@ -1088,6 +1102,7 @@ imageRoutes
 
 			const accessibility = visibility === 'public' ? 1 : visibility === 'friends' ? 2 : 0
 			await publishPhoto(c.env.DB, image.Id, { accessibility, roomId, description })
+			await mirrorFluxPhotoVisibility(c.env.DB, id, image.Id, accessibility)
 			const updated = (await getImageById(c.env.DB, image.Id)) ?? image
 
 			const domain = c.env.DOMAIN ?? 'ripo-ripoteam.workers.dev'

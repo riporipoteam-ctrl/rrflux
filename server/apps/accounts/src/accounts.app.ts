@@ -162,6 +162,82 @@ async function photoRows(db: D1Database, accountId: number): Promise<Array<{ dat
 }
 
 /**
+ * ONE visibility truth for in-game photos, shared by game and website.
+ *
+ * The camera's Public toggle writes `Accessibility` on the image blob
+ * (1 = public) via the api worker; the website's toggle writes
+ * flux_photo_visibility. These used to be read independently, so a
+ * photo marked Public in game stayed "private" on the site (empty
+ * profile Photos, 404 photo page) and vice versa. Rule: an explicit
+ * website row wins (a website "make private" must hide even an
+ * Accessibility=1 photo); with no row, the in-game toggle decides.
+ * The PATCH below also writes Accessibility, and the api worker's
+ * publish/modifyaccessibility write the website row, so both stores
+ * converge on every toggle from either side.
+ */
+function effectivePhotoVisibility(
+	d: { Id?: unknown; Accessibility?: unknown },
+	visibilities: Map<number, 'public' | 'private'>
+): 'public' | 'private' {
+	const explicit = visibilities.get(Number(d.Id))
+	if (explicit) return explicit
+	return d.Accessibility === 1 ? 'public' : 'private'
+}
+
+const IMG_BASE = 'https://img.ripo-ripoteam.workers.dev'
+
+/**
+ * Website photo card. `imageUrl` alone is a 512px tile (the img
+ * worker's bare-URL default for sharecamera keys) — fullUrl asks for
+ * the stored original, thumbUrl for the grid tile. Caption is the
+ * camera Description; it used to be dropped here, so public photos
+ * lost their caption on the site.
+ */
+function photoCard(
+	d: Record<string, unknown>,
+	visibility: 'public' | 'private',
+	roomName: string | null
+) {
+	const imageName = typeof d.ImageName === 'string' ? d.ImageName : null
+	return {
+		imageId: d.Id,
+		id: d.Id,
+		imageName,
+		imageUrl: imageName ? `${IMG_BASE}/${imageName}` : null,
+		fullUrl: imageName ? `${IMG_BASE}/${imageName}?width=3840` : null,
+		thumbUrl: imageName ? `${IMG_BASE}/${imageName}?width=512` : null,
+		roomId: d.RoomId ?? null,
+		roomName,
+		caption: typeof d.Description === 'string' ? d.Description : '',
+		description: typeof d.Description === 'string' ? d.Description : '',
+		takenAt: d.CreatedAt ?? null,
+		visibility,
+		accessibility: typeof d.Accessibility === 'number' ? d.Accessibility : 0,
+		cheers: typeof d.CheerCount === 'number' ? d.CheerCount : 0,
+	}
+}
+
+/** Room names for a set of room ids (photo cards); missing = null. */
+async function roomNames(
+	db: D1Database,
+	ids: Array<number | null | undefined>
+): Promise<Map<number, string>> {
+	const wanted = [...new Set(ids.filter((id): id is number => typeof id === 'number' && id > 0))]
+	const names = new Map<number, string>()
+	for (let i = 0; i < wanted.length; i += 90) {
+		const chunk = wanted.slice(i, i + 90)
+		const placeholders = chunk.map((_, j) => `?${j + 1}`).join(',')
+		const rows = await db
+			.prepare(`SELECT room_id, name FROM room WHERE room_id IN (${placeholders})`)
+			.bind(...chunk)
+			.all<{ room_id: number; name: string }>()
+			.catch(() => ({ results: [] as Array<{ room_id: number; name: string }> }))
+		for (const row of rows.results ?? []) names.set(row.room_id, row.name)
+	}
+	return names
+}
+
+/**
  * Narrow room cards for a profile (the `/fluxsocial/rooms` projection).
  *
  * The counters do NOT live in the room blob: `serializeRoom` zeroes
@@ -258,25 +334,20 @@ async function publicPhotoCards(db: D1Database, accountId: number) {
 		),
 		photoRows(db, accountId),
 	])
-	return rows
+	const parsed = rows
 		.map((r) => {
 			try {
-				const d = JSON.parse(r.data)
-				if (visibilities.get(d.Id) !== 'public') return null
-				return {
-					imageId: d.Id,
-					id: d.Id,
-					imageName: d.ImageName,
-					imageUrl: d.ImageName ? `https://img.ripo-ripoteam.workers.dev/${d.ImageName}` : null,
-					roomId: d.RoomId,
-					takenAt: d.CreatedAt ?? null,
-					visibility: 'public' as const,
-				}
+				return JSON.parse(r.data) as Record<string, unknown>
 			} catch {
 				return null
 			}
 		})
-		.filter((photo) => photo !== null)
+		.filter((d): d is Record<string, unknown> => d !== null)
+		.filter((d) => effectivePhotoVisibility(d, visibilities) === 'public')
+	const names = await roomNames(db, parsed.map((d) => d.RoomId as number))
+	return parsed.map((d) =>
+		photoCard(d, 'public', names.get(Number(d.RoomId)) ?? null)
+	)
 }
 
 /**
@@ -1794,23 +1865,23 @@ const app: Hono<App> = new Hono<App>()
 				),
 				photoRows(c.env.DB, id),
 			])
-			const photos = rows.map((r) => {
-				try {
-					const d = JSON.parse(r.data)
-					return {
-						imageId: d.Id,
-						id: d.Id,
-						imageName: d.ImageName,
-						imageUrl: d.ImageName ? `https://img.ripo-ripoteam.workers.dev/${d.ImageName}` : null,
-						roomId: d.RoomId,
-						takenAt: d.CreatedAt ?? null,
-						visibility: visibilities.get(d.Id) ?? 'private',
+			const parsed = rows
+				.map((r) => {
+					try {
+						return JSON.parse(r.data) as Record<string, unknown>
+					} catch {
+						return null
 					}
-				} catch {
-					return null
-				}
-			})
-				.filter((p) => p !== null)
+				})
+				.filter((d): d is Record<string, unknown> => d !== null)
+			const names = await roomNames(c.env.DB, parsed.map((d) => d.RoomId as number))
+			const photos = parsed.map((d) =>
+				photoCard(
+					d,
+					effectivePhotoVisibility(d, visibilities),
+					names.get(Number(d.RoomId)) ?? null
+				)
+			)
 			return c.json({ photos })
 		}
 	)
@@ -1902,6 +1973,81 @@ const app: Hono<App> = new Hono<App>()
 	)
 
 	.get(
+		'/fluxsocial/photos/room/:roomId{[0-9]+}',
+		describeRoute({
+			tags: ['FluxSocial'],
+			summary: "A room's public in-game photos",
+			description:
+				'Public photos taken in one room, newest first, with caption and ' +
+				'photographer. Effective visibility (in-game Public toggle or ' +
+				'website row) decides; private photos never appear. Respects ' +
+				"each photographer's show_photos privacy toggle.",
+			responses: {
+				200: json(JsonObject, "The room's public photos"),
+			},
+		}),
+		async (c) => {
+			const roomId = Number(c.req.param('roomId'))
+			const rows = await c.env.DB.prepare(
+				'SELECT data FROM image WHERE room_id = ?1 ORDER BY rowid DESC LIMIT 200'
+			)
+				.bind(roomId)
+				.all<{ data: string }>()
+				.catch(() =>
+					c.env.DB.prepare(
+						"SELECT data FROM image WHERE json_extract(data, '$.RoomId') = ?1 ORDER BY rowid DESC LIMIT 200"
+					)
+						.bind(roomId)
+						.all<{ data: string }>()
+				)
+			const parsed = (rows.results ?? [])
+				.map((r) => {
+					try {
+						return JSON.parse(r.data) as Record<string, unknown>
+					} catch {
+						return null
+					}
+				})
+				.filter((d): d is Record<string, unknown> => d !== null && Number(d.Type ?? 1) === 1)
+			// Explicit website rows can hide an Accessibility=1 photo;
+			// check them per photographer (few distinct owners per room).
+			const owners = [...new Set(parsed.map((d) => Number(d.PlayerId)).filter((n) => n > 0))]
+			const visByOwner = new Map<number, Map<number, 'public' | 'private'>>()
+			const hidden = new Set<number>()
+			await Promise.all(
+				owners.map(async (ownerId) => {
+					const [vis, privacy] = await Promise.all([
+						getPhotoVisibilities(c.env.DB, ownerId).catch(
+							() => new Map<number, 'public' | 'private'>()
+						),
+						getPrivacy(c.env.DB, ownerId).catch(() => null),
+					])
+					visByOwner.set(ownerId, vis)
+					if (privacy && !privacy.showPhotos) hidden.add(ownerId)
+				})
+			)
+			const names = await roomNames(c.env.DB, [roomId])
+			const photos = parsed
+				.filter((d) => {
+					const ownerId = Number(d.PlayerId)
+					if (hidden.has(ownerId)) return false
+					return (
+						effectivePhotoVisibility(
+							d,
+							visByOwner.get(ownerId) ?? new Map()
+						) === 'public'
+					)
+				})
+				.slice(0, 60)
+				.map((d) => ({
+					...photoCard(d, 'public', names.get(roomId) ?? null),
+					photographerId: Number(d.PlayerId) || null,
+				}))
+			return c.json({ photos })
+		}
+	)
+
+	.get(
 		'/fluxsocial/photos/public/:accountId{[0-9]+}',
 		describeRoute({
 			tags: ['FluxSocial'],
@@ -1989,7 +2135,7 @@ const app: Hono<App> = new Hono<App>()
 			const visibilities = await getPhotoVisibilities(c.env.DB, ownerId).catch(
 				() => new Map<number, 'public' | 'private'>()
 			)
-			const visibility = visibilities.get(d.Id) ?? 'private'
+			const visibility = effectivePhotoVisibility(d, visibilities)
 			if (visibility !== 'public') {
 				const sessionId = await websiteSessionId(c)
 				if (sessionId !== ownerId) {
@@ -1997,17 +2143,10 @@ const app: Hono<App> = new Hono<App>()
 				}
 			}
 			const account = ownerId ? await getAccount(c.env.DB, ownerId) : null
+			const names = await roomNames(c.env.DB, [d.RoomId as number])
 			return c.json({
 				photo: {
-					imageId: d.Id,
-					id: d.Id,
-					imageName: d.ImageName,
-					imageUrl: d.ImageName
-						? `https://img.ripo-ripoteam.workers.dev/${d.ImageName}`
-						: null,
-					roomId: d.RoomId,
-					takenAt: d.CreatedAt ?? null,
-					visibility,
+					...photoCard(d, visibility, names.get(Number(d.RoomId)) ?? null),
 					owner: account
 						? {
 								accountId: account.accountId,
@@ -2054,15 +2193,36 @@ const app: Hono<App> = new Hono<App>()
 			if (visibility !== 'public' && visibility !== 'private') {
 				return c.json({ success: false, error: 'visibility must be public or private' }, 400)
 			}
-			const owned = await c.env.DB.prepare(
-				'SELECT id FROM image WHERE id = ?1 AND player_id = ?2'
-			)
-				.bind(imageId, id)
-				.first<{ id: number }>()
+			// Ownership via the generated columns, with the json_extract
+			// fallback photoRows uses (prod's image table may lack them —
+			// without it this PATCH 404'd every website toggle).
+			const owned =
+				(await c.env.DB.prepare(
+					'SELECT id FROM image WHERE id = ?1 AND player_id = ?2'
+				)
+					.bind(imageId, id)
+					.first<{ id: number }>()
+					.catch(() => null)) ??
+				(await c.env.DB.prepare(
+					"SELECT json_extract(data, '$.Id') AS id FROM image " +
+						"WHERE json_extract(data, '$.Id') = ?1 AND json_extract(data, '$.PlayerId') = ?2"
+				)
+					.bind(imageId, id)
+					.first<{ id: number }>()
+					.catch(() => null))
 			if (owned === null || owned === undefined) {
 				return c.json({ success: false, error: 'photo not found' }, 404)
 			}
 			await setPhotoVisibility(c.env.DB, id, imageId, visibility)
+			// Converge the game-side toggle: the in-game photo list and
+			// room/feed queries read Accessibility, not the website row.
+			await c.env.DB.prepare(
+				"UPDATE image SET data = json_set(data, '$.Accessibility', CAST(?2 AS INTEGER)) " +
+					"WHERE json_extract(data, '$.Id') = ?1"
+			)
+				.bind(imageId, visibility === 'public' ? 1 : 0)
+				.run()
+				.catch(() => undefined)
 			return c.json({ imageId, visibility })
 		}
 	)
