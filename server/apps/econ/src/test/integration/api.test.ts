@@ -3707,6 +3707,88 @@ describe('econ endpoints', () => {
 		expect(listAfter.filter((i) => i.friendlyName === SF3_ITEM.name)).toHaveLength(1)
 	})
 
+	test('POST /api/storefronts/v2/buyItem is idempotent for an owned-once item (no double-charge on retry/re-buy)', async () => {
+		// Fresh buyer, credited well past the fixture price. Seeded as a real
+		// account so the gift-to-owner leg below passes the receiver check.
+		await seedAccount(777001, 'IdempotentBuyer')
+		await creditCurrency(env.DB, 777001, CurrencyType.RecCenterTokens, 10000, DEFAULT_STARTING_TOKENS)
+		// The served Price (post price-policy cut, pre-sale) — posting it
+		// verbatim is accepted and charged at the sale final, any day of the
+		// week. SF3_ITEM.price is the raw capture price and no longer matches.
+		const catalog = (await (
+			await exports.default.fetch(`${ORIGIN}/api/storefronts/v3/3`)
+		).json()) as {
+			StoreItems: Array<{
+				PurchasableItemId: number
+				Prices: Array<{ CurrencyType: number; Price: number }>
+			}>
+		}
+		const served = catalog.StoreItems.find((i) => i.PurchasableItemId === SF3_ITEM.id)
+		expect(served).toBeDefined()
+		const requestedPrice = served!.Prices.find((p) => p.CurrencyType === 2)!.Price
+		const buy = async (sub: string, gift?: Record<string, unknown>) =>
+			exports.default.fetch(`${ORIGIN}/api/storefronts/v2/buyItem`, {
+				method: 'POST',
+				headers: { ...(await bearer(sub)), 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					StorefrontType: 3,
+					PurchasableItemId: SF3_ITEM.id,
+					CurrencyType: 2,
+					RequestedPrice: requestedPrice,
+					...(gift ? { Gift: gift } : {}),
+				}),
+			})
+		const balanceOf = async (sub: string): Promise<number> => {
+			const res = await exports.default.fetch(`${ORIGIN}/api/storefronts/v4/balance/2`, {
+				headers: await bearer(sub),
+			})
+			return ((await res.json()) as Array<{ Balance: number }>)[0].Balance
+		}
+
+		const first = await buy('777001')
+		expect(first.status).toBe(200)
+		const firstBody = (await first.json()) as {
+			BalanceUpdates: Array<{ Data: Array<{ Id: number }> }>
+		}
+		const afterFirst = await balanceOf('777001')
+
+		// The lost-response retry: same request again while the box is still
+		// unopened. Refused 409, and the balance does not move.
+		const retry = await buy('777001')
+		expect(retry.status).toBe(409)
+		expect(await retry.json()).toEqual({ error: 'Already owned' })
+		expect(await balanceOf('777001')).toBe(afterFirst)
+
+		// After opening (item now in inventory) a re-buy is still refused uncharged.
+		expect((await openGiftBox('777001', firstBody.BalanceUpdates[0].Data[0].Id)).status).toBe(200)
+		const rebuy = await buy('777001')
+		expect(rebuy.status).toBe(409)
+		expect(await balanceOf('777001')).toBe(afterFirst)
+
+		// Gifting the same item to its owner is refused uncharged too.
+		await creditCurrency(env.DB, 777002, CurrencyType.RecCenterTokens, 10000, DEFAULT_STARTING_TOKENS)
+		const giftBefore = await balanceOf('777002')
+		const gift = await buy('777002', { ToPlayerId: 777001 })
+		expect(gift.status).toBe(409)
+		expect(await gift.json()).toEqual({ error: 'Recipient already owns this item' })
+		expect(await balanceOf('777002')).toBe(giftBefore)
+
+		// A claim taken by a purchase that then cannot pay is released: the
+		// same player can buy the item once they can afford it. (777003 starts
+		// on the default grant only; the fixture costs more than that on a
+		// non-sale day, so credit a token first if the charge would fit —
+		// instead assert via a second item they have not claimed.)
+		const broke = await buy('777003')
+		if (broke.status === 400) {
+			await creditCurrency(env.DB, 777003, CurrencyType.RecCenterTokens, 10000, DEFAULT_STARTING_TOKENS)
+			const afterCredit = await buy('777003')
+			expect(afterCredit.status).toBe(200)
+		} else {
+			// Sale price fit the starting grant: the purchase simply succeeded.
+			expect(broke.status).toBe(200)
+		}
+	})
+
 	test('POST /api/storefronts/v2/buyItem grants a consumable on open and stacks on re-buy', async () => {
 		// Item 2266 (Supreme Pizza) in storefront 300 is a consumable — its gift-drop
 		// carries a ConsumableItemDesc, not an AvatarItemDesc.

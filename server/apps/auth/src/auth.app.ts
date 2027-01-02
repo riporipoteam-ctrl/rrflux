@@ -4,6 +4,7 @@ import { useWorkersLogger } from 'workers-tagged-logger'
 import { z } from 'zod'
 
 import {
+	accountSetup,
 	claimReservedAdmin,
 	countAccountsBySignupIp,
 	createAccount,
@@ -1447,6 +1448,18 @@ const app = new Hono<App>()
 
 			const ok = await setPasswordHash(c.env.DB, id, await hashPassword(newPassword))
 			if (!ok) return c.body(null, 404)
+			// Account-creation credentials step: setting the first password
+			// completes it once a username exists (the game posts username
+			// and password as separate calls, either order — the accounts
+			// worker's username PUT flips the same flag from its side).
+			// Without this, an in-game signup kept setup.credentials=false
+			// forever and needsSetup never cleared after avatar+birthday.
+			const account = await getAccount(c.env.DB, id)
+			if (account?.username) {
+				await updateAccount(c.env.DB, id, {
+					setup: { ...accountSetup(account), credentials: true },
+				}).catch(() => null)
+			}
 			return c.json({ success: true })
 		}
 	)

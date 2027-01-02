@@ -346,6 +346,103 @@ describe('auth-gated endpoints', () => {
 		expect(res.status).toBe(401)
 	})
 
+	test('game-order signup: username PUT after password set completes credentials, birthday clears needsSetup', async () => {
+		// The in-game order (lane-a audit 2027-01-02): create_account with no
+		// username/password leaves setup.credentials=false; avatar Done flips
+		// setup.avatar (api worker); then username and password arrive as
+		// separate calls. This seeds the row exactly as create_account +
+		// avatar-set + changepassword leave it (auto username, password hash
+		// present, credentials still false) and drives the accounts-worker
+		// steps: username PUT must flip credentials, birthday must then clear
+		// needsSetup. The changepassword half is pinned in the auth suite.
+		await env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
+			.bind(
+				JSON.stringify({
+					accountId: 920301,
+					username: 'JollyPanda920301',
+					displayName: 'JollyPanda920301',
+					passwordHash: 'seeded-hash',
+					availableUsernameChanges: 3,
+					setup: { credentials: false, birthday: false, avatar: true, orientationSeeded: true },
+				})
+			)
+			.run()
+		const headers = {
+			...(await bearer('920301')),
+			'Content-Type': 'application/x-www-form-urlencoded',
+		}
+		const before = (await (
+			await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('920301') })
+		).json()) as { credentialsSetupComplete: boolean; needsSetup: boolean }
+		expect(before.credentialsSetupComplete).toBe(false)
+		expect(before.needsSetup).toBe(true)
+
+		const renamed = await exports.default.fetch(`${ORIGIN}/account/me/username`, {
+			...form({ username: 'GameOrder920301' }),
+			headers,
+		})
+		expect(renamed.status).toBe(200)
+		expect(((await renamed.json()) as { success: boolean }).success).toBe(true)
+
+		const afterName = (await (
+			await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('920301') })
+		).json()) as {
+			credentialsSetupComplete: boolean
+			avatarSetupComplete: boolean
+			birthdaySetupComplete: boolean
+			needsSetup: boolean
+		}
+		expect(afterName.credentialsSetupComplete).toBe(true)
+		expect(afterName.avatarSetupComplete).toBe(true)
+		expect(afterName.birthdaySetupComplete).toBe(false)
+		expect(afterName.needsSetup).toBe(true)
+
+		const birthday = await exports.default.fetch(`${ORIGIN}/account/me/birthday`, {
+			method: 'POST',
+			headers,
+			body: new URLSearchParams({ birthday: '2000-01-01' }).toString(),
+		})
+		expect(birthday.status).toBe(200)
+		expect(((await birthday.json()) as { success: boolean }).success).toBe(true)
+
+		const done = (await (
+			await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('920301') })
+		).json()) as { credentialsSetupComplete: boolean; needsSetup: boolean }
+		expect(done.credentialsSetupComplete).toBe(true)
+		expect(done.needsSetup).toBe(false)
+	})
+
+	test('game-order signup: username PUT before any password does not complete credentials', async () => {
+		// The other order: username first, password later. The PUT alone must
+		// NOT flip credentials (no password exists yet) — changepassword flips
+		// it from the auth side when the password lands.
+		await env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
+			.bind(
+				JSON.stringify({
+					accountId: 920302,
+					username: 'JollyPanda920302',
+					displayName: 'JollyPanda920302',
+					availableUsernameChanges: 3,
+					setup: { credentials: false, birthday: false, avatar: true, orientationSeeded: true },
+				})
+			)
+			.run()
+		const renamed = await exports.default.fetch(`${ORIGIN}/account/me/username`, {
+			...form({ username: 'GameOrder920302' }),
+			headers: {
+				...(await bearer('920302')),
+				'Content-Type': 'application/x-www-form-urlencoded',
+			},
+		})
+		expect(renamed.status).toBe(200)
+		expect(((await renamed.json()) as { success: boolean }).success).toBe(true)
+		const me = (await (
+			await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('920302') })
+		).json()) as { credentialsSetupComplete: boolean; needsSetup: boolean }
+		expect(me.credentialsSetupComplete).toBe(false)
+		expect(me.needsSetup).toBe(true)
+	})
+
 	test('PUT /account/me/username returns a Success:false envelope for a taken name', async () => {
 		// "Coach" is the seeded account 1.
 		const res = await exports.default.fetch(`${ORIGIN}/account/me/username`, {

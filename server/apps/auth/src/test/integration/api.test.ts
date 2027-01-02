@@ -1468,6 +1468,39 @@ describe('auth worker routes', () => {
 		expect(await rotate.json()).toEqual({ success: true })
 	})
 
+	test('game-order signup: changepassword after username completes setup.credentials', async () => {
+		// The in-game order (lane-a audit 2027-01-02): create_account with no
+		// username/password, avatar Done, username PUT (accounts worker), then
+		// changepassword here, then birthday. Neither step used to flip
+		// setup.credentials, so needsSetup never cleared. This pins the auth
+		// half: the username PUT is simulated by writing the chosen name the
+		// way that route leaves it; the accounts half is pinned in its suite.
+		const created = await postToken('grant_type=create_account&platform_id=steam-gameorder1')
+		expect(created.status).toBe(200)
+		const token = created.json.access_token as string
+		const sub = Number.parseInt(decodePayload(token).sub as string, 10)
+		const readSetup = async (): Promise<{ credentials: boolean }> => {
+			const row = await env.DB.prepare('SELECT data FROM account WHERE account_id = ?1')
+				.bind(sub)
+				.first<{ data: string }>()
+			return (JSON.parse(row!.data) as { setup: { credentials: boolean } }).setup
+		}
+		expect((await readSetup()).credentials).toBe(false)
+
+		// Username chosen in-game (accounts worker's PUT), password not yet set.
+		await env.DB.prepare(
+			"UPDATE account SET data = json_set(data, '$.username', 'GameOrderAuth1', '$.displayName', 'GameOrderAuth1') WHERE account_id = ?1"
+		)
+			.bind(sub)
+			.run()
+		expect((await readSetup()).credentials).toBe(false)
+
+		const set = await changePassword('oldPassword=&newPassword=game-order-password', token)
+		expect(set.status).toBe(200)
+		expect(await set.json()).toEqual({ success: true })
+		expect((await readSetup()).credentials).toBe(true)
+	})
+
 	test('GET /privileges/me/restrictions is an empty array for an unrestricted caller', async () => {
 		const token = await accessTokenFor('grant_type=create_account&platform_id=steam-restrict1')
 		const res = await exports.default.fetch(`${ORIGIN}/privileges/me/restrictions`, {

@@ -2590,6 +2590,127 @@ async function ownsGiftDrop(
 	return true
 }
 
+/**
+ * buyItem idempotency for owned-once drops (avatar items / equipment skins).
+ *
+ * A purchase whose response is lost (connection reset after the debit landed —
+ * observed live 2027-01-02) invites a client retry, and buyItem used to charge
+ * again for the same item: the grant upserts, so the player paid twice for one
+ * row. The guard is two layers, both checked BEFORE any debit:
+ *
+ *  1. Ownership: the receiver already owns the item, has it sitting in an
+ *     unopened gift box, or it is a default item everyone owns — refuse 409
+ *     "Already owned", charge nothing. This covers every sequential retry and
+ *     every re-buy of an item bought before this guard existed.
+ *  2. An atomic claim row (`buy_item_claim`, one per receiver+item) inserted
+ *     with INSERT OR IGNORE before charging, so two CONCURRENT duplicates
+ *     cannot both pass layer 1: exactly one insert wins, the loser is refused
+ *     uncharged. The claim is released if the debit then fails (insufficient
+ *     balance), so earning tokens and retrying still works; it is kept once
+ *     paid, which is correct while the item is owned-once and no path removes
+ *     it from an inventory or expires its box.
+ *
+ * Consumables stack and query boxes roll a random prize, so neither is
+ * claimed — re-buying those is legitimate and unchanged. A drop carrying a
+ * consumable alongside an avatar/equipment field is likewise left alone:
+ * refusing it would break a stacking purchase to protect a field the grant
+ * may not even be about.
+ */
+function buyItemClaimKey(receiverId: number, giftDrop: StoreGiftDrop): string | null {
+	if (giftDrop.IsQuery === true) return null
+	if (typeof giftDrop.ConsumableItemDesc === 'string' && giftDrop.ConsumableItemDesc !== '') {
+		return null
+	}
+	if (typeof giftDrop.AvatarItemDesc === 'string' && giftDrop.AvatarItemDesc !== '') {
+		return `${receiverId}:avatar:${giftDrop.AvatarItemDesc}`
+	}
+	if (
+		typeof giftDrop.EquipmentModificationGuid === 'string' &&
+		giftDrop.EquipmentModificationGuid !== ''
+	) {
+		return `${receiverId}:equipment:${giftDrop.EquipmentModificationGuid}`
+	}
+	return null
+}
+
+// Once per isolate; failure clears the memo so the next call retries (the
+// creator-support / store-discount lazy-DDL pattern on the shared D1).
+let buyItemClaimTableReady: Promise<void> | null = null
+
+function ensureBuyItemClaimTable(db: D1Database): Promise<void> {
+	if (buyItemClaimTableReady === null) {
+		buyItemClaimTableReady = db
+			.prepare(
+				`CREATE TABLE IF NOT EXISTS buy_item_claim (
+					claim_key TEXT PRIMARY KEY,
+					buyer_id INTEGER NOT NULL,
+					receiver_id INTEGER NOT NULL,
+					created_at TEXT NOT NULL
+				)`
+			)
+			.run()
+			.then(() => undefined)
+			.catch((err: unknown) => {
+				buyItemClaimTableReady = null
+				throw err
+			})
+	}
+	return buyItemClaimTableReady
+}
+
+/**
+ * Claim an owned-once buyItem drop for its receiver, or report it already
+ * had. Returns the claim key when this call won the claim (release it if the
+ * debit fails), `null` when the drop is not owned-once (no guard applies),
+ * and `'already-owned'` when the receiver already owns / is already getting
+ * the item and the purchase must be refused uncharged.
+ */
+async function claimBuyItemDrop(
+	db: D1Database,
+	buyerId: number,
+	receiverId: number,
+	giftDrop: StoreGiftDrop
+): Promise<string | null | 'already-owned'> {
+	const claimKey = buyItemClaimKey(receiverId, giftDrop)
+	if (claimKey === null) return null
+	// Default items are owned by everyone (see DEFAULT_OWNED_DESCS below);
+	// selling one back to its owner is the same double-charge.
+	if (
+		typeof giftDrop.AvatarItemDesc === 'string' &&
+		DEFAULT_OWNED_DESCS.has(giftDrop.AvatarItemDesc)
+	) {
+		return 'already-owned'
+	}
+	if (await ownsGiftDrop(db, receiverId, giftDrop)) return 'already-owned'
+	// Bought but not yet opened: the item is the receiver's already, it just
+	// has not landed in the inventory table — the exact state a lost-response
+	// retry arrives in.
+	const pending = await getPendingGifts(db, receiverId)
+	const inPendingBox = pending.some(
+		(box) =>
+			(typeof giftDrop.AvatarItemDesc === 'string' &&
+				giftDrop.AvatarItemDesc !== '' &&
+				box.AvatarItemDesc === giftDrop.AvatarItemDesc) ||
+			(typeof giftDrop.EquipmentModificationGuid === 'string' &&
+				giftDrop.EquipmentModificationGuid !== '' &&
+				box.EquipmentModificationGuid === giftDrop.EquipmentModificationGuid)
+	)
+	if (inPendingBox) return 'already-owned'
+	await ensureBuyItemClaimTable(db)
+	const inserted = await db
+		.prepare(
+			'INSERT OR IGNORE INTO buy_item_claim (claim_key, buyer_id, receiver_id, created_at) VALUES (?1, ?2, ?3, ?4)'
+		)
+		.bind(claimKey, buyerId, receiverId, new Date().toISOString())
+		.run()
+	return (inserted.meta?.changes ?? 0) > 0 ? claimKey : 'already-owned'
+}
+
+/** Release a claim whose debit failed, so a later retry can buy the item. */
+async function releaseBuyItemClaim(db: D1Database, claimKey: string): Promise<void> {
+	await db.prepare('DELETE FROM buy_item_claim WHERE claim_key = ?1').bind(claimKey).run()
+}
+
 /** How a query drop is rolled — what it may land on, and whose catalog copy to use. */
 interface RollOptions {
 	/**
@@ -3088,8 +3209,10 @@ const BULK_PURCHASE_CAP = 200
  * The members this server can produce are the ones a catalog purchase can fail on;
  * `TooManyRequests`, `PlayerNotEligible`, `RequestCannotBeRefunded` and `PlayerNotApproved`
  * belong to rate limiting, entitlements and refunds, none of which exist here. `AlreadyOwned`
- * is deliberately unused too: buyItem lets a player re-buy an item they own (the grant
- * upserts), and one purchase path refusing what the other allows would be worse than either.
+ * is used by custom (guid) lines whose recipient already owns the item; buyItem now refuses
+ * the same case for catalog avatar/equipment drops with a 409 (see claimBuyItemDrop), so a
+ * lost-response retry cannot double-charge. Catalog bulk lines still allow re-buying an
+ * owned item — aligning them is a separate change, not silently folded into this one.
  */
 const UpdateResponse = {
 	OK: 0,
@@ -7295,7 +7418,10 @@ app
 				400: json(ErrorResponse, 'Invalid body, unavailable currency, or insufficient balance'),
 				401: UNAUTHORIZED_RESPONSE,
 				404: json(ErrorResponse, 'No such item, or a `Gift` naming a player that does not exist'),
-				409: json(ErrorResponse, 'The price has changed since the client rendered it'),
+				409: json(
+					ErrorResponse,
+					'The price has changed since the client rendered it, or the receiver already owns this owned-once item (idempotent re-buy refused uncharged)'
+				),
 			},
 		}),
 		async (c) => {
@@ -7366,11 +7492,28 @@ app
 				return c.json({ error: 'No such player to gift to' }, 404)
 			}
 
+			// Idempotency: an owned-once item (avatar/equipment) the receiver
+			// already owns — or is already getting via an unopened box — is
+			// refused uncharged, so a retry after a lost response (or a plain
+			// re-buy) can never debit twice for one grant. The claim also
+			// serialises concurrent duplicates; see claimBuyItemDrop.
+			const claim = await claimBuyItemDrop(c.env.DB, id, receiverId, item.GiftDrop)
+			if (claim === 'already-owned') {
+				return c.json(
+					{ error: receiverId !== id ? 'Recipient already owns this item' : 'Already owned' },
+					409
+				)
+			}
+
 			const startingTokens = intVar(c.env.STARTING_TOKENS, DEFAULT_STARTING_TOKENS)
 			// Debit the buyer atomically; a false return means they couldn't afford it and
-			// nothing changed, so no item is granted.
+			// nothing changed, so no item is granted — and the claim is released, or the
+			// player could never buy the item after earning the tokens.
 			const paid = await spendCurrency(c.env.DB, id, currencyType as number, price, startingTokens)
-			if (!paid) return c.json({ error: 'Insufficient balance' }, 400)
+			if (!paid) {
+				if (claim !== null) await releaseBuyItemClaim(c.env.DB, claim).catch(() => null)
+				return c.json({ error: 'Insufficient balance' }, 400)
+			}
 
 			// Grant the item to the recipient, with the gift box that renders it. A box (an
 			// `IsQuery` drop, e.g. sf2's "4-Star Unique Box") rolls its prize in here, and

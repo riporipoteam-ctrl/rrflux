@@ -1077,10 +1077,20 @@ const app: Hono<App> = new Hono<App>()
 				return usernameResult(c, 'You have no username changes remaining.')
 			}
 
+			// Account-creation credentials step: choosing a username completes
+			// it once a password also exists (the game posts username and
+			// password as separate calls, either order — changepassword flips
+			// the same flag from its side). Without this, an in-game signup
+			// (create_account with no username/password) kept
+			// setup.credentials=false forever and needsSetup never cleared.
+			const hasPassword = (await getPasswordHash(c.env.DB, id)) !== null
 			const updated = await updateAccount(c.env.DB, id, {
 				username,
 				displayName: username,
 				availableUsernameChanges: remaining - 1,
+				...(hasPassword
+					? { setup: { ...accountSetup(account), credentials: true } }
+					: {}),
 			})
 			await pushAccountUpdate(c, updated)
 			return usernameResult(c, '', toAccountDto(updated))
