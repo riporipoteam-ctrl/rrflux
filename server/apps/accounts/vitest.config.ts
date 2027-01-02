@@ -37,6 +37,13 @@ export default defineConfig({
 									this.sent.push({ playerId, notificationType, data })
 									return { delivered: 0, queued: true }
 								}
+								// Batched fan-out (fluxsocial-messages ChatMessageReceived): recorded
+								// with the whole member list so a test can assert every member —
+								// sender included — was pushed.
+								async notifyPlayers(playerIds, notificationType, data) {
+									this.sent.push({ playerIds, notificationType, data })
+									return { delivered: 0, queued: true }
+								}
 								async broadcast() { return { delivered: 0 } }
 								async fetch(request) {
 									if (request.method === 'DELETE') {

@@ -97,6 +97,7 @@ import {
 	setPrivacy,
 } from './fluxsocial-db'
 import { verifyFirebaseIdToken, verifyFluxGrantToken } from './firebase-grant'
+import { registerFluxSocialMessages } from './fluxsocial-messages'
 import { resolveWhitelistedEmoji, WHITELISTED_EMOJIS } from './whitelisted-emojis'
 
 import type { Context } from 'hono'
@@ -2461,6 +2462,10 @@ const app: Hono<App> = new Hono<App>()
 			return c.json(next)
 		}
 	)
+
+// Website Messages = the in-game inbox (same D1 thread/message tables the chat
+// worker serves), behind the Flux Social session. See fluxsocial-messages.ts.
+registerFluxSocialMessages(app)
 
 // The generated spec. Documentation only — no request is validated against it (see
 // openapi.ts). `hide: true` keeps this route out of its own output.
