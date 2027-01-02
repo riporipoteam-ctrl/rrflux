@@ -22,7 +22,7 @@ mod imp {
     use std::cell::RefCell;
     use std::sync::OnceLock;
     use windows::Win32::Foundation::{COLORREF, RECT};
-    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, HDC, SelectClipRgn};
+    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, HDC, HGDIOBJ, SelectClipRgn};
     use windows::Win32::Graphics::GdiPlus::*;
 
     static STARTED: OnceLock<bool> = OnceLock::new();
@@ -342,8 +342,8 @@ mod imp {
             return false;
         }
         // SelectClipRgn copies the region; ours can be deleted at once.
-        let ok = SelectClipRgn(hdc, Some(rgn)) != 0;
-        let _ = DeleteObject(rgn);
+        let ok = SelectClipRgn(hdc, Some(rgn)).0 != 0;
+        let _ = DeleteObject(HGDIOBJ(rgn.0));
         ok
     }
 
