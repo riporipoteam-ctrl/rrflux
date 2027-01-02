@@ -456,6 +456,82 @@ describe('Flux Social photo visibility', () => {
 		})
 	})
 
+	test('in-game Public toggle (Accessibility=1) is public on the website, with caption', async () => {
+		// Photo 103: marked Public + caption in the camera, no website row.
+		await env.DB.prepare('INSERT OR IGNORE INTO image (data) VALUES (?1)')
+			.bind(
+				JSON.stringify({
+					Id: 103,
+					Type: 1,
+					Accessibility: 1,
+					ImageName: 'sharecamera/2026-12-11/photo103.jpg',
+					Description: 'snow day',
+					PlayerId: 42,
+					RoomId: 13,
+					CheerCount: 2,
+					CreatedAt: '2026-12-11T11:00:00.000Z',
+				})
+			)
+			.run()
+
+		const pub = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/public/42`)
+		expect(pub.status).toBe(200)
+		const { photos } = (await pub.json()) as {
+			photos: Array<Record<string, unknown>>
+		}
+		const card = photos.find((p) => p.imageId === 103)
+		expect(card?.visibility).toBe('public')
+		expect(card?.caption).toBe('snow day')
+		expect(card?.fullUrl).toContain('?width=3840')
+		expect(card?.thumbUrl).toContain('?width=512')
+		// Private photo 101 never leaks into the public list.
+		expect(photos.find((p) => p.imageId === 101)).toBeUndefined()
+
+		const one = await exports.default.fetch(`${ORIGIN}/fluxsocial/photo/103`)
+		expect(one.status).toBe(200)
+		const { photo } = (await one.json()) as { photo: Record<string, unknown> }
+		expect(photo.caption).toBe('snow day')
+		expect(photo.roomId).toBe(13)
+
+		const room = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/room/13`)
+		expect(room.status).toBe(200)
+		const roomPhotos = ((await room.json()) as { photos: Array<Record<string, unknown>> })
+			.photos
+		expect(roomPhotos.find((p) => p.imageId === 103)?.caption).toBe('snow day')
+		expect(roomPhotos.find((p) => p.imageId === 101)).toBeUndefined()
+		expect(roomPhotos.find((p) => p.imageId === 102)).toBeUndefined()
+	})
+
+	test('website make-private hides an in-game public photo and clears Accessibility', async () => {
+		const { token } = await linkAccount()
+		const headers = { Authorization: `Bearer ${token}` }
+		const patch = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/103`, {
+			...postJson({ visibility: 'private' }, headers),
+			method: 'PATCH',
+		})
+		expect(patch.status).toBe(200)
+
+		const pub = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/public/42`)
+		const { photos } = (await pub.json()) as { photos: Array<{ imageId: number }> }
+		expect(photos.find((p) => p.imageId === 103)).toBeUndefined()
+		expect((await exports.default.fetch(`${ORIGIN}/fluxsocial/photo/103`)).status).toBe(404)
+
+		const row = await env.DB.prepare(
+			"SELECT json_extract(data, '$.Accessibility') AS a FROM image WHERE id = 103"
+		).first<{ a: number }>()
+		expect(row?.a).toBe(0)
+
+		// Restore public for any later readers.
+		await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/103`, {
+			...postJson({ visibility: 'public' }, headers),
+			method: 'PATCH',
+		})
+		const row2 = await env.DB.prepare(
+			"SELECT json_extract(data, '$.Accessibility') AS a FROM image WHERE id = 103"
+		).first<{ a: number }>()
+		expect(row2?.a).toBe(1)
+	})
+
 	test('photos endpoints 401 without any credential', async () => {
 		expect((await exports.default.fetch(`${ORIGIN}/fluxsocial/photos`)).status).toBe(401)
 		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/photos/101`, {
