@@ -35,6 +35,11 @@ struct Inner {
     last_detail: Mutex<String>,
     /// Rolling throughput tracker for the detail line.
     throughput: Mutex<Throughput>,
+    /// Current stage name: re-entering the same stage (download retries)
+    /// must not reset the bar/detail/throughput and flicker to stage base.
+    stage: Mutex<String>,
+    /// Last transfer-detail send, for throttling per-chunk callers.
+    last_transfer_detail: Mutex<Option<Instant>>,
 }
 
 /// Cloneable progress handle. All methods are infallible and non-blocking.
@@ -54,6 +59,8 @@ pub fn channel() -> (Progress, mpsc::Receiver<crate::gui::GuiMsg>) {
             last: Mutex::new((0, String::new())),
             last_detail: Mutex::new(String::new()),
             throughput: Mutex::new(Throughput::new()),
+            stage: Mutex::new(String::new()),
+            last_transfer_detail: Mutex::new(None),
         }),
     };
     (p, rx)
@@ -81,6 +88,9 @@ struct Throughput {
     last_tick: Instant,
     last_bytes: u64,
     window_bytes: u64,
+    /// First absolute count seen (resumed bytes): excluded from rate math
+    /// so a resumed 4 GiB download does not report a fake huge speed.
+    baseline: Option<u64>,
 }
 
 impl Throughput {
@@ -91,6 +101,7 @@ impl Throughput {
             last_tick: now,
             last_bytes: 0,
             window_bytes: 0,
+            baseline: None,
         }
     }
 
@@ -102,6 +113,7 @@ impl Throughput {
     /// `label` prefixes the line (e.g. "Downloading game files").
     fn update(&mut self, label: &str, done: u64, total: u64) -> String {
         let now = Instant::now();
+        let baseline = *self.baseline.get_or_insert(done);
         if done < self.last_bytes {
             // Counter went backwards (new phase) — restart the window.
             self.last_bytes = done;
@@ -120,7 +132,7 @@ impl Throughput {
         } else {
             // Not enough time for a fresh sample — extrapolate from average.
             let elapsed = now.duration_since(self.started).as_secs_f64().max(0.001);
-            done as f64 / elapsed / 1_048_576.0
+            done.saturating_sub(baseline) as f64 / elapsed / 1_048_576.0
         };
 
         if total == 0 {
@@ -134,7 +146,7 @@ impl Throughput {
         };
         format!(
             "{label} {:.1}%: {} / {} · {:.1} MiB/s{eta}",
-            done as f64 * 100.0 / total as f64,
+            (done as f64 * 100.0 / total as f64).min(100.0),
             format_bytes(done),
             format_bytes(total),
             mbps
@@ -201,6 +213,17 @@ impl Progress {
     /// the range start. Unknown names keep the previous range and just
     /// update the text. Clears the detail line and resets throughput.
     pub fn set_stage(&self, stage: &'static str) {
+        {
+            let mut current = self
+                .inner
+                .stage
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            if *current == stage {
+                return; // retry of same stage: keep bar/detail/rate
+            }
+            *current = stage.to_string();
+        }
         if let Ok(mut t) = self.inner.throughput.lock() {
             t.reset();
         }
@@ -242,6 +265,9 @@ impl Progress {
     /// Absolute percent with a status line, outside the stage table.
     /// Used by the launcher (update check / launching game).
     pub fn set_status(&self, stage: &str, percent: u8) {
+        if let Ok(mut current) = self.inner.stage.lock() {
+            *current = stage.to_string();
+        }
         let detail = self.current_detail();
         self.send(percent, stage, &detail);
     }
@@ -270,6 +296,21 @@ impl Progress {
 
     /// Report bytes without changing progress, for callers using absolute percentages.
     pub fn set_transfer_detail(&self, label: &str, done: u64, total: u64) {
+        {
+            let mut last = self
+                .inner
+                .last_transfer_detail
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            if let Some(at) = *last {
+                if at.elapsed() < std::time::Duration::from_millis(250)
+                    && done < total
+                {
+                    return; // per-chunk callers must not flood the GUI queue
+                }
+            }
+            *last = Some(Instant::now());
+        }
         let detail = self
             .inner
             .throughput

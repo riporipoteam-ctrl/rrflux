@@ -11,8 +11,9 @@
 //!   (it never silently falls through to the baked host the operator was
 //!   trying to replace), and `off`/`none`/`disabled` disables the primary
 //!   outright — the no-update rollback switch.
-//! - Player count uses the CMO primary first (above). Game discovery is
-//!   the opposite way round (v1.1.87, `choose_game_ns_host`): Cloudflare
+//! - Player count reads Cloudflare `www/server-status` first (the
+//!   authority Discord/the game use); CMO stats is fallback only.
+//!   Game discovery is the opposite way round (v1.1.87, `choose_game_ns_host`): Cloudflare
 //!   is primary and fail-closed — `ApiHost` in 2026patch.ini only moves
 //!   to CMO when the Cloudflare probe fails AND CMO `/health` is ok AND
 //!   the CMO discovery document validates (every label the exact CMO
@@ -135,6 +136,24 @@ async fn get_text(client: &reqwest::Client, url: &str, timeout: Duration) -> Opt
     Some((status, text))
 }
 
+/// GET with `Cache-Control: no-cache` (live read, no edge copy).
+async fn get_text_no_cache(
+    client: &reqwest::Client,
+    url: &str,
+    timeout: Duration,
+) -> Option<(u16, String)> {
+    let response = client
+        .get(url)
+        .header(reqwest::header::CACHE_CONTROL, "no-cache")
+        .timeout(timeout)
+        .send()
+        .await
+        .ok()?;
+    let status = response.status().as_u16();
+    let text = response.text().await.ok()?;
+    Some((status, text))
+}
+
 /// Status-only GET with `Cache-Control: no-cache`, which both the bulk
 /// cache and the public edge cache honour as a live-read bypass.
 async fn get_status_no_cache(
@@ -152,33 +171,40 @@ async fn get_status_no_cache(
     Some(response.status().as_u16())
 }
 
-/// Player count with silent failover: healthy CMO primary first, Cloudflare
-/// otherwise. `primary: None` is exactly the old Cloudflare-only behaviour.
+/// Player count: Cloudflare `www/server-status` FIRST — it is the
+/// authority the game and the Discord status bot read, so the launcher
+/// number matches them. CMO stats is only a fallback when Cloudflare
+/// is unreachable (its presence table lags/diverges: live 2027-01-02
+/// CF said 1 online while CMO said 0, and CMO-first showed the wrong
+/// count). `Cache-Control: no-cache` so no edge copy goes stale.
 pub(crate) async fn fetch_player_count(
     client: &reqwest::Client,
     primary: Option<&str>,
     cf_url: &str,
 ) -> Option<u32> {
+    if let Some((status, body)) = get_text_no_cache(client, cf_url, REQUEST_TIMEOUT).await {
+        if (200..300).contains(&status) {
+            if let Some(count) = parse_cf_count(&body) {
+                return Some(count);
+            }
+        }
+    }
     if let Some(base) = primary {
         let healthy = get_text(client, &format!("{base}/health"), HEALTH_TIMEOUT)
             .await
             .is_some_and(|(status, body)| health_ok(status, &body));
         if healthy {
             if let Some((200, body)) =
-                get_text(client, &format!("{base}/fluxsocial/stats"), REQUEST_TIMEOUT).await
+                get_text_no_cache(client, &format!("{base}/fluxsocial/stats"), REQUEST_TIMEOUT)
+                    .await
             {
                 if let Some(count) = parse_stats_count(&body) {
                     return Some(count);
                 }
             }
         }
-        // Any primary failure falls through silently — no UI, no retry storm.
     }
-    let (status, body) = get_text(client, cf_url, REQUEST_TIMEOUT).await?;
-    if !(200..300).contains(&status) {
-        return None;
-    }
-    parse_cf_count(&body)
+    None
 }
 
 /// Every label in the nameserver discovery document
@@ -610,7 +636,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn healthy_primary_wins_and_unhealthy_falls_back() {
+    async fn cloudflare_count_wins_and_cmo_is_fallback_only() {
         let client = reqwest::Client::new();
         let cf = serve(vec![("/server-status", 200, r#"{"status":"online","players":12}"#)]);
         let cf_url = format!("{cf}/server-status");
@@ -618,17 +644,23 @@ mod tests {
         // No primary: Cloudflare only (old behaviour).
         assert_eq!(fetch_player_count(&client, None, &cf_url).await, Some(12));
 
-        // Healthy primary: its count wins.
+        // Healthy CMO with a DIFFERENT count: Cloudflare still wins
+        // (CMO presence diverges from the authority Discord reads).
         let cmo = serve(vec![
             ("/health", 200, r#"{"ok":true}"#),
             ("/fluxsocial/stats", 200, r#"{"playersOnline":7}"#),
         ]);
         assert_eq!(
             fetch_player_count(&client, Some(&cmo), &cf_url).await,
+            Some(12)
+        );
+        // Cloudflare down: healthy CMO is the fallback.
+        assert_eq!(
+            fetch_player_count(&client, Some(&cmo), "http://127.0.0.1:1/server-status").await,
             Some(7)
         );
 
-        // Unhealthy primary (DB not writable): silent Cloudflare fallback.
+        // Unhealthy CMO: Cloudflare count, as always.
         let sick = serve(vec![
             ("/health", 200, r#"{"ok":false,"dbWritable":false}"#),
             ("/fluxsocial/stats", 200, r#"{"playersOnline":99}"#),
@@ -638,7 +670,7 @@ mod tests {
             Some(12)
         );
 
-        // Primary down entirely: silent Cloudflare fallback.
+        // CMO down entirely: Cloudflare count, as always.
         assert_eq!(
             fetch_player_count(&client, Some("http://127.0.0.1:1"), &cf_url).await,
             Some(12)

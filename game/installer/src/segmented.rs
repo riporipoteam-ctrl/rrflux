@@ -100,7 +100,11 @@ async fn probe_range(client: &reqwest::Client, url: &str) -> Result<bool, String
     .await
     .map_err(|_| "range probe timed out waiting for response".to_string())?
     .map_err(|e| format!("range probe failed: {e}"))?;
-    if matches!(r.status(), reqwest::StatusCode::TOO_MANY_REQUESTS | reqwest::StatusCode::SERVICE_UNAVAILABLE) {
+    if matches!(r.status(), reqwest::StatusCode::TOO_MANY_REQUESTS | reqwest::StatusCode::FORBIDDEN | reqwest::StatusCode::SERVICE_UNAVAILABLE) {
+        // 403 from the archive host is rate-limit/backpressure (plain fetch
+        // returned 403 live 2027-01-01), not "Range unsupported". Returning
+        // Ok(false) here sent the install into fetch_single, which failed
+        // instantly on the same 403 with no backoff.
         return Err(format!("range probe rate limited: HTTP {}", r.status()));
     }
     Ok(r.status() == reqwest::StatusCode::PARTIAL_CONTENT)
@@ -118,11 +122,24 @@ async fn fetch_segment(
     dest: &Path,
     done: &AtomicU64,
     label: &str,
+    limiter: &Arc<tokio::sync::Semaphore>,
 ) -> Result<(), String> {
     let want = end - start + 1;
     let mut attempt = 0u32;
     loop {
         attempt += 1;
+        // Permit is per attempt, not per segment: holding it across retry
+        // backoff sleeps starved the other 28 segments behind 4 sleeping
+        // 403 retries. It is released before every sleep below by dropping
+        // `permit` (sleeps happen after the response handling that owns it
+        // only via explicit drops inserted before each sleep in this loop).
+        let mut permit = Some(
+            limiter
+                .clone()
+                .acquire_owned()
+                .await
+                .map_err(|e| e.to_string())?,
+        );
         let existing = std::fs::metadata(dest)
             .map(|m| m.len())
             .unwrap_or(0);
@@ -130,7 +147,7 @@ async fn fetch_segment(
         // partition size. Never concatenate bytes past this segment's range.
         let have = if existing > want {
             let _ = std::fs::remove_file(dest);
-            done.fetch_sub(existing, Ordering::Relaxed);
+            done.fetch_sub(want, Ordering::Relaxed);
             0
         } else {
             existing
@@ -159,7 +176,8 @@ async fn fetch_segment(
                 }
                 let wait = retry_delay_seconds(attempt, None, start);
                 println!("[{label}] segment {start}-{end}: {error}; retrying in {wait}s.");
-                tokio::time::sleep(Duration::from_secs(wait)).await;
+                drop(permit.take());
+            tokio::time::sleep(Duration::from_secs(wait)).await;
                 continue;
             }
         };
@@ -183,7 +201,8 @@ async fn fetch_segment(
                     .and_then(|value| value.parse::<u64>().ok());
                 let wait = retry_delay_seconds(attempt, retry_after, start);
                 println!("[{label}] {msg}; preserving {have} bytes and retrying in {wait}s.");
-                tokio::time::sleep(Duration::from_secs(wait)).await;
+                drop(permit.take());
+            tokio::time::sleep(Duration::from_secs(wait)).await;
                 continue;
             }
             if resuming && status.is_success() {
@@ -195,6 +214,7 @@ async fn fetch_segment(
                 return Err(format!("[{label}] {msg}"));
             }
             let wait = retry_delay_seconds(attempt, None, start);
+            drop(permit.take());
             tokio::time::sleep(Duration::from_secs(wait)).await;
             continue;
         }
@@ -213,6 +233,7 @@ async fn fetch_segment(
             }
             let wait = retry_delay_seconds(attempt, None, start);
             println!("[{label}] {msg}; retrying in {wait}s.");
+            drop(permit.take());
             tokio::time::sleep(Duration::from_secs(wait)).await;
             continue;
         }
@@ -227,7 +248,8 @@ async fn fetch_segment(
                 }
                 let wait = retry_delay_seconds(attempt, None, start);
                 println!("[{label}] {msg}; retrying in {wait}s.");
-                tokio::time::sleep(Duration::from_secs(wait)).await;
+                drop(permit.take());
+            tokio::time::sleep(Duration::from_secs(wait)).await;
                 continue;
             }
         }
@@ -289,7 +311,10 @@ async fn fetch_segment(
         if attempt >= SEGMENT_ATTEMPTS {
             return Err(format!("[{label}] {msg}"));
         }
-        println!("[{label}] segment {start}-{end} attempt {attempt}: {msg} — resuming.");
+        let wait = retry_delay_seconds(attempt, None, start);
+        println!("[{label}] segment {start}-{end} attempt {attempt}: {msg} — resuming in {wait}s.");
+        drop(permit.take());
+        tokio::time::sleep(Duration::from_secs(wait)).await;
     }
 }
 
@@ -337,6 +362,12 @@ pub fn clear_partial_cache(
 }
 
 /// Single-stream fallback with progress + verification.
+/// Retries transient failures (send/timeout/stall and HTTP 403/429/503
+/// backpressure) with backoff and resumes from the kept `.part` file via
+/// Range when the host honors it. Previously this failed instantly on the
+/// first 403/timeout, truncated the `.part` on every call (so the stall
+/// message's "progress is kept" was false), and renamed short bodies to
+/// `dest` before verification deleted them.
 async fn fetch_single(
     client: &reqwest::Client,
     url: &str,
@@ -349,46 +380,162 @@ async fn fetch_single(
     if let Some((p, stage)) = progress {
         p.set_stage(stage);
     }
-    // Ensure parent dir exists — "system cannot find the path specified" if not.
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("create dest dir: {e}"))?;
     }
     let part = dest.with_extension("part");
-    let resp = tokio::time::timeout(
-        Duration::from_secs(FIRST_BYTE_TIMEOUT_SECS),
-        client.get(url).send(),
-    )
-    .await
-    .map_err(|_| "timed out waiting for server response (slow host)".to_string())?
-    .map_err(|e| e.to_string())?;
-    if !resp.status().is_success() {
-        return Err(format!("[{label}] HTTP {}", resp.status()));
-    }
-    let total = expected_size.unwrap_or_else(|| resp.content_length().unwrap_or(0));
-    let mut file = tokio::fs::File::create(&part)
-        .await
-        .map_err(|e| e.to_string())?;
-    let mut stream = resp.bytes_stream();
-    let mut written = 0u64;
+    const ATTEMPTS: u32 = 5;
+    let mut attempt = 0u32;
     loop {
-        let chunk = tokio::time::timeout(Duration::from_secs(STALL_SECS), stream.next()).await
-            .map_err(|_| format!("[{label}] download stalled {STALL_SECS}s without data — check connection and retry; progress is kept"))?;
-        let Some(chunk) = chunk else { break };
-        let bytes = chunk.map_err(|e| e.to_string())?;
-        file.write_all(&bytes).await.map_err(|e| e.to_string())?;
-        written += bytes.len() as u64;
-        if let Some((p, _)) = progress {
-            p.set_throughput(label, written, total);
+        attempt += 1;
+        let resume_from = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+        if let Some(size) = expected_size {
+            if resume_from > size {
+                let _ = std::fs::remove_file(&part);
+                continue;
+            }
         }
+        let mut req = client.get(url);
+        if resume_from > 0 {
+            req = req.header("Range", format!("bytes={resume_from}-"));
+        }
+        let resp = match tokio::time::timeout(
+            Duration::from_secs(FIRST_BYTE_TIMEOUT_SECS),
+            req.send(),
+        )
+        .await
+        {
+            Ok(Ok(resp)) => resp,
+            result => {
+                let error = match result {
+                    Ok(Err(e)) => e.to_string(),
+                    Err(_) => "timed out waiting for server response (slow host)".to_string(),
+                    Ok(Ok(_)) => unreachable!(),
+                };
+                if attempt >= ATTEMPTS {
+                    return Err(format!("[{label}] {error}"));
+                }
+                let wait = retry_delay_seconds(attempt, None, 0);
+                if let Some((p, _)) = progress {
+                    p.set_detail(format!(
+                        "Download interrupted ({error}) — retrying in {wait}s (attempt {attempt}/{ATTEMPTS}), progress kept"
+                    ));
+                }
+                tokio::time::sleep(Duration::from_secs(wait)).await;
+                continue;
+            }
+        };
+        let status = resp.status();
+        if status == reqwest::StatusCode::RANGE_NOT_SATISFIABLE && resume_from > 0 {
+            // Kept .part is at/past the end: verify it, else restart clean
+            // instead of retrying the same 416 forever.
+            if file_ok(&part, expected_md5, expected_size) {
+                std::fs::rename(&part, dest).map_err(|e| e.to_string())?;
+                return Ok(());
+            }
+            let _ = std::fs::remove_file(&part);
+            continue;
+        }
+        if !status.is_success() {
+            if attempt >= ATTEMPTS {
+                return Err(format!("[{label}] HTTP {status}"));
+            }
+            let retry_after = resp
+                .headers()
+                .get(reqwest::header::RETRY_AFTER)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.parse::<u64>().ok());
+            let wait = retry_delay_seconds(attempt, retry_after, 0);
+            if let Some((p, _)) = progress {
+                p.set_detail(format!(
+                    "Server busy (HTTP {status}) — retrying in {wait}s (attempt {attempt}/{ATTEMPTS}), progress kept"
+                ));
+            }
+            tokio::time::sleep(Duration::from_secs(wait)).await;
+            continue;
+        }
+        // 206 = resume honored; 200 = host ignored Range and is sending the
+        // whole file, so truncate instead of appending a second copy.
+        let appending = resume_from > 0 && status == reqwest::StatusCode::PARTIAL_CONTENT;
+        if appending {
+            let content_range = resp
+                .headers()
+                .get(reqwest::header::CONTENT_RANGE)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or("");
+            if !content_range.starts_with(&format!("bytes {resume_from}-")) {
+                let _ = std::fs::remove_file(&part);
+                if attempt >= ATTEMPTS {
+                    return Err(format!("[{label}] bad Content-Range `{content_range}`"));
+                }
+                continue;
+            }
+        }
+        let base = if appending { resume_from } else { 0 };
+        let total = expected_size.unwrap_or_else(|| base + resp.content_length().unwrap_or(0));
+        let mut file = tokio::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .append(appending)
+            .truncate(!appending)
+            .open(&part)
+            .await
+            .map_err(|e| e.to_string())?;
+        let mut stream = resp.bytes_stream();
+        let mut written = base;
+        let mut failed: Option<String> = None;
+        loop {
+            match tokio::time::timeout(Duration::from_secs(STALL_SECS), stream.next()).await {
+                Err(_) => {
+                    failed = Some(format!("download stalled {STALL_SECS}s without data"));
+                    break;
+                }
+                Ok(None) => break,
+                Ok(Some(Err(e))) => {
+                    failed = Some(e.to_string());
+                    break;
+                }
+                Ok(Some(Ok(bytes))) => {
+                    if let Err(e) = file.write_all(&bytes).await {
+                        return Err(e.to_string());
+                    }
+                    written += bytes.len() as u64;
+                    if let Some((p, _)) = progress {
+                        p.set_throughput(label, written, total);
+                    }
+                }
+            }
+        }
+        let _ = file.flush().await;
+        drop(file);
+        if let Some(error) = failed {
+            if attempt >= ATTEMPTS {
+                return Err(format!("[{label}] {error} — check connection and retry; progress is kept"));
+            }
+            let wait = retry_delay_seconds(attempt, None, 0);
+            if let Some((p, _)) = progress {
+                p.set_detail(format!(
+                    "Download interrupted ({error}) — retrying in {wait}s (attempt {attempt}/{ATTEMPTS}), progress kept"
+                ));
+            }
+            tokio::time::sleep(Duration::from_secs(wait)).await;
+            continue;
+        }
+        if !file_ok(&part, expected_md5, expected_size) {
+            // Short/corrupt body: keep bytes only if they can still resume
+            // toward the expected size; otherwise restart clean.
+            let keep = expected_size.map(|size| written < size).unwrap_or(false);
+            if !keep {
+                let _ = std::fs::remove_file(&part);
+            }
+            if attempt >= ATTEMPTS {
+                return Err(format!("[{label}] verification failed after download"));
+            }
+            continue;
+        }
+        std::fs::rename(&part, dest).map_err(|e| e.to_string())?;
+        return Ok(());
     }
-    file.flush().await.map_err(|e| e.to_string())?;
-    drop(file);
-    std::fs::rename(&part, dest).map_err(|e| e.to_string())?;
-    if !file_ok(dest, expected_md5, expected_size) {
-        let _ = std::fs::remove_file(dest);
-        return Err(format!("[{label}] verification failed after download"));
-    }
-    Ok(())
 }
 
 /// Retry a large download as one stream when its range-assembled archive fails
@@ -500,9 +647,17 @@ pub async fn download_segmented(
         }
     }
     // Bytes already on disk from an earlier interrupted run count from the start.
+    // Cap each resumed segment at its range length: an oversize stale
+    // segment otherwise pushes progress past 100% before it is discarded.
+    let ranges_for_initial = segment_ranges(total, SEGMENTS);
     let initial: u64 = seg_paths
         .iter()
-        .map(|p| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0))
+        .zip(ranges_for_initial.iter())
+        .map(|(p, (start, end))| {
+            std::fs::metadata(p)
+                .map(|m| m.len().min(end - start + 1))
+                .unwrap_or(0)
+        })
         .sum();
     let done = Arc::new(AtomicU64::new(initial));
 
@@ -540,7 +695,7 @@ pub async fn download_segmented(
                     };
                     // Keep the size, current measured rate and ETA together on
                     // the detail line while the segmented workers stream.
-                    let dl_pct = d as f64 * 100.0 / total as f64;
+                    let dl_pct = (d as f64 * 100.0 / total as f64).min(100.0);
                     if mbps < 0.01 && d < total {
                         p.set_detail(format!(
                             "Downloading {dl_pct:.1}% · {} / {} · connection slow, retrying automatically — keep launcher open",
@@ -570,8 +725,7 @@ pub async fn download_segmented(
         let label_s = label.to_string();
         let limiter_c = limiter.clone();
         tasks.push(tokio::spawn(async move {
-            let _permit = limiter_c.acquire_owned().await.map_err(|e| e.to_string())?;
-            fetch_segment(&c, &u, start, end, &d, &done_c, &label_s).await
+            fetch_segment(&c, &u, start, end, &d, &done_c, &label_s, &limiter_c).await
         }));
     }
     let mut failed: Option<String> = None;
@@ -756,6 +910,7 @@ mod tests {
                 &segment,
                 &done,
                 "test",
+                &Arc::new(tokio::sync::Semaphore::new(4)),
             ))
             .unwrap();
 

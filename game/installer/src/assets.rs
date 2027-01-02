@@ -29,13 +29,9 @@ pub static FLUXREC_SNOW_LOGO_PNG: &[u8] = include_bytes!("../assets/fluxrec-snow
 pub static RIPO_TEAM_LOGO_PNG: &[u8] = include_bytes!("../assets/ripo-team-logo.png");
 pub static RIPO_TEAM_ICON_ICO_BYTES: &[u8] = include_bytes!("../assets/ripo-team.ico");
 
-/// Carousel slide images (800x450 24-bit BMP) for the installer slideshow.
-/// Slide 1 is the welcome slide (drawn programmatically with the logo);
-/// slides 2-5 are real Rec Room game screenshots with tutorial text.
-pub static SLIDE2_BMP_BYTES: &[u8] = include_bytes!("../assets/slide2.bmp");
-pub static SLIDE3_BMP_BYTES: &[u8] = include_bytes!("../assets/slide3.bmp");
-pub static SLIDE4_BMP_BYTES: &[u8] = include_bytes!("../assets/slide4.bmp");
-pub static SLIDE5_BMP_BYTES: &[u8] = include_bytes!("../assets/slide5.bmp");
+// No screenshot/slide art is embedded anywhere (owner order 2027-01-01).
+// The former slide2-5.bmp screenshots were removed with their statics;
+// surfaces paint the flat Flux-blue gradient + exact snow logo instead.
 
 /// Write [`ICON_ICO_BYTES`] to `dest` (e.g. `<game dir>\fluxrec.ico`).
 ///

@@ -501,23 +501,64 @@ pub(crate) async fn download(
     let mut attempt: u32 = 0;
     loop {
         attempt += 1;
-        if let Some((p, stage)) = progress {
-            p.set_stage(stage);
+        if attempt == 1 {
+            if let Some((p, stage)) = progress {
+                p.set_stage(stage);
+            }
         }
         let resume_from = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+        if let Some(size) = expected_size {
+            if resume_from > size {
+                let _ = std::fs::remove_file(&part);
+                continue;
+            }
+        }
         let mut req = client.get(url);
         if range_ok && resume_from > 0 {
             req = req.header("Range", format!("bytes={resume_from}-"));
             println!("[{label}] resuming at byte {resume_from}.");
         }
-        let resp = tokio::time::timeout(
+        let resp = match tokio::time::timeout(
             Duration::from_secs(FIRST_BYTE_TIMEOUT_SECS),
             req.send(),
         )
         .await
-        .map_err(|_| "timed out waiting for server response (slow host)".to_string())?
-        .map_err(|e| e.to_string())?;
+        {
+            Ok(Ok(resp)) => resp,
+            result => {
+                // Transient connect/DNS/timeout must use the retry loop;
+                // `?` here failed the whole install on the first blip.
+                let error = match result {
+                    Ok(Err(e)) => e.to_string(),
+                    Err(_) => "timed out waiting for server response (slow host)".to_string(),
+                    Ok(Ok(_)) => unreachable!(),
+                };
+                if attempt >= MAX_ATTEMPTS {
+                    return Err(format!("{label}: {error} (attempt {attempt})"));
+                }
+                let wait = 5_u64
+                    .saturating_mul(1_u64 << attempt.saturating_sub(1).min(4))
+                    .clamp(1, 120);
+                println!("[{label}] attempt {attempt}: {error}, retrying in {wait}s.");
+                if let Some((p, _)) = progress {
+                    p.set_detail(format!(
+                        "Download interrupted ({error}) — retrying in {wait}s (attempt {attempt}/{MAX_ATTEMPTS}), progress kept"
+                    ));
+                }
+                tokio::time::sleep(Duration::from_secs(wait)).await;
+                continue;
+            }
+        };
         let status = resp.status();
+        if status == reqwest::StatusCode::RANGE_NOT_SATISFIABLE && resume_from > 0 {
+            // Kept .part at/past EOF: verify or restart, never retry 416.
+            if file_ok(&part, expected_md5, expected_size) {
+                std::fs::rename(&part, dest).map_err(|e| e.to_string())?;
+                return Ok(());
+            }
+            let _ = std::fs::remove_file(&part);
+            continue;
+        }
         if !(status.is_success() || status == reqwest::StatusCode::PARTIAL_CONTENT) {
             let msg = format!("HTTP {status}");
             if attempt >= MAX_ATTEMPTS {
@@ -532,23 +573,47 @@ pub(crate) async fn download(
                 .unwrap_or(5_u64.saturating_mul(1_u64 << attempt.saturating_sub(1).min(4)))
                 .clamp(1, 120);
             println!("[{label}] attempt {attempt}: {msg}, retrying in {wait}s.");
+            if let Some((p, _)) = progress {
+                p.set_detail(format!(
+                    "Server busy ({msg}) — retrying in {wait}s (attempt {attempt}/{MAX_ATTEMPTS}), progress kept"
+                ));
+            }
             tokio::time::sleep(Duration::from_secs(wait)).await;
             continue;
         }
+        // 206 = resume honored. 200 with resume_from > 0 = host ignored
+        // Range and is resending the whole file: truncate, do not append
+        // a second copy (that guaranteed size/hash mismatch + full restart).
+        let appending = resume_from > 0 && status == reqwest::StatusCode::PARTIAL_CONTENT;
+        if appending {
+            let content_range = resp
+                .headers()
+                .get(reqwest::header::CONTENT_RANGE)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or("");
+            if !content_range.starts_with(&format!("bytes {resume_from}-")) {
+                let _ = std::fs::remove_file(&part);
+                if attempt >= MAX_ATTEMPTS {
+                    return Err(format!("{label}: bad Content-Range `{content_range}`"));
+                }
+                continue;
+            }
+        }
+        let base = if appending { resume_from } else { 0 };
         let total = expected_size.unwrap_or_else(|| {
-            resume_from + resp.content_length().unwrap_or(0)
+            base + resp.content_length().unwrap_or(0)
         });
 
         let mut file = tokio::fs::OpenOptions::new()
             .create(true)
-            .append(resume_from > 0)
+            .append(appending)
             .write(true)
-            .truncate(resume_from == 0)
+            .truncate(!appending)
             .open(&part)
             .await
             .map_err(|e| e.to_string())?;
         let mut stream = resp.bytes_stream();
-        let mut done = resume_from;
+        let mut done = base;
         let mut last_print = Instant::now();
         let started = Instant::now();
         let mut failed: Option<String> = None;
@@ -568,9 +633,9 @@ pub(crate) async fn download(
                     file.write_all(&chunk).await.map_err(|e| e.to_string())?;
                     done += chunk.len() as u64;
                     if let Some((p, _)) = progress {
-                        if total > 0 {
-                            p.set_fraction(done as f64 / total as f64);
-                        }
+                        // %/bytes/speed/ETA detail (throttled inside
+                        // Progress), not a bare bar with no numbers.
+                        p.set_throughput(label, done, total);
                     }
                     if last_print.elapsed() >= Duration::from_secs(2) {
                         last_print = Instant::now();
@@ -592,7 +657,16 @@ pub(crate) async fn download(
             if attempt >= MAX_ATTEMPTS {
                 return Err(format!("{label}: {f} (attempt {attempt})"));
             }
-            println!("[{label}] attempt {attempt}: {f}, retrying.");
+            let wait = 5_u64
+                .saturating_mul(1_u64 << attempt.saturating_sub(1).min(4))
+                .clamp(1, 120);
+            println!("[{label}] attempt {attempt}: {f}, retrying in {wait}s.");
+            if let Some((p, _)) = progress {
+                p.set_detail(format!(
+                    "Download interrupted ({f}) — retrying in {wait}s (attempt {attempt}/{MAX_ATTEMPTS}), progress kept"
+                ));
+            }
+            tokio::time::sleep(Duration::from_secs(wait)).await;
             continue;
         }
         // Verify before promoting the .part file.
@@ -1627,6 +1701,95 @@ fn copy_launcher_with_retry(source: &Path, target: &Path) -> Result<(), std::io:
     }))
 }
 
+/// Version in a `RipoTeamLauncher-<x.y.z>.exe` fallback-copy name, if any.
+/// The stable `RipoTeamLauncher.exe` is never a cleanup candidate.
+fn versioned_launcher_version(name: &str) -> Option<Vec<u64>> {
+    let stem = name.strip_prefix("RipoTeamLauncher-")?.strip_suffix(".exe")?;
+    let parts: Vec<u64> = stem
+        .split('.')
+        .map(|part| part.parse::<u64>().ok())
+        .collect::<Option<Vec<u64>>>()?;
+    if parts.len() >= 2 { Some(parts) } else { None }
+}
+
+/// Delete piled-up versioned launcher copies in the install dir, keeping
+/// only `keep` (the current launcher + the running exe) and, when
+/// `delete_up_to` is set, any copy NEWER than that version (a newer
+/// fallback the shortcut may point at must survive an older stable exe
+/// starting up). Locked copies (still running) are scheduled for
+/// delete-on-reboot on Windows instead of piling up forever.
+/// Returns (files removed now, bytes freed now).
+fn cleanup_old_launchers(
+    dir: &Path,
+    keep: &[PathBuf],
+    delete_up_to: Option<&str>,
+) -> (usize, u64) {
+    let keep_names: Vec<String> = keep
+        .iter()
+        .filter_map(|path| path.file_name().map(|n| n.to_string_lossy().to_lowercase()))
+        .collect();
+    let ceiling: Option<Vec<u64>> = delete_up_to.map(|v| {
+        v.split('.')
+            .map(|part| part.parse::<u64>().unwrap_or(0))
+            .collect()
+    });
+    let (mut removed, mut freed) = (0usize, 0u64);
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return (0, 0);
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+            continue;
+        };
+        let Some(version) = versioned_launcher_version(&name) else {
+            continue;
+        };
+        if keep_names.contains(&name.to_lowercase()) {
+            continue;
+        }
+        if let Some(ceiling) = &ceiling {
+            if version > *ceiling {
+                continue;
+            }
+        }
+        let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+        match std::fs::remove_file(&path) {
+            Ok(()) => {
+                removed += 1;
+                freed += size;
+                println!("[cleanup] removed old launcher {}", path.display());
+            }
+            Err(e) => {
+                // Still running/locked: delete on next reboot rather
+                // than leaving another ~20MB exe in the folder forever.
+                #[cfg(windows)]
+                schedule_delete_on_reboot(&path);
+                println!("[cleanup] old launcher {} locked ({e}); scheduled for removal", path.display());
+            }
+        }
+    }
+    (removed, freed)
+}
+
+#[cfg(windows)]
+fn schedule_delete_on_reboot(path: &Path) {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn MoveFileExW(existing: *const u16, new_name: *const u16, flags: u32) -> i32;
+    }
+    const MOVEFILE_DELAY_UNTIL_REBOOT: u32 = 0x4;
+    let wide: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    unsafe {
+        let _ = MoveFileExW(wide.as_ptr(), std::ptr::null(), MOVEFILE_DELAY_UNTIL_REBOOT);
+    }
+}
+
 fn create_shortcuts(dir: &Path) -> Result<(), String> {
     let exe = match find_game_exe(dir) {
         Some(p) => p,
@@ -1706,6 +1869,25 @@ fn create_shortcuts(dir: &Path) -> Result<(), String> {
     // The Ripo Team shortcut opens the game library, while the Flux Rec
     // shortcut is a direct game entry that runs repair and the live update
     // check before starting the client.
+    // Keep only the current launcher: delete every older versioned
+    // fallback copy (RipoTeamLauncher-<ver>.exe) the update history
+    // piled into the install dir.
+    {
+        let mut keep: Vec<PathBuf> = Vec::new();
+        if let Some(path) = &launcher_target {
+            keep.push(path.clone());
+        }
+        if let Ok(me) = std::env::current_exe() {
+            keep.push(me);
+        }
+        let (removed, freed) = cleanup_old_launchers(dir, &keep, None);
+        if removed > 0 {
+            println!(
+                "[cleanup] removed {removed} old launcher copie(s), freed {} MB",
+                freed / (1024 * 1024)
+            );
+        }
+    }
     let (launcher_target, launcher_args, game_target, game_args): (PathBuf, &str, PathBuf, &str) =
         match launcher_target {
             Some(path) => (path.clone(), "--play", path, "--launch-game"),
@@ -3212,6 +3394,21 @@ fn main() {
         defender::unblock_file(&me);
     }
 
+    // Clean the existing pile on launch too (not only on update):
+    // versioned copies at or below this version go, the running exe
+    // and any newer fallback stay.
+    if play_mode || launch_game_mode {
+        let keep: Vec<PathBuf> = std::env::current_exe().into_iter().collect();
+        let (removed, freed) =
+            cleanup_old_launchers(&dir, &keep, Some(env!("CARGO_PKG_VERSION")));
+        if removed > 0 {
+            setup_log(&format!(
+                "cleanup: removed {removed} old launcher copie(s), freed {} MB",
+                freed / (1024 * 1024)
+            ));
+        }
+    }
+
     // The game shortcut checks and installs updates, then starts Flux Rec.
     // The Ripo Team shortcut opens the game store/library UI.
     if launch_game_mode {
@@ -3476,6 +3673,38 @@ mod tests {
         let missing_source = dir.join("missing-setup.exe");
         assert!(copy_launcher_with_retry(&missing_source, &target).is_err());
         assert_eq!(std::fs::read(&target).unwrap(), b"new launcher bytes");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn cleanup_keeps_only_current_launcher() {
+        let dir = tmp_dir("launcher-cleanup");
+        for (name, bytes) in [
+            ("RipoTeamLauncher.exe", &b"current"[..]),
+            ("RipoTeamLauncher-1.1.71.exe", &b"old-old-old"[..]),
+            ("RipoTeamLauncher-1.2.4.exe", &b"old"[..]),
+            ("RipoTeamLauncher-1.2.5.exe", &b"newer-fallback"[..]),
+            ("RecRoom.exe", &b"game"[..]),
+            ("RipoTeamLauncher-notes.exe", &b"not-a-version"[..]),
+        ] {
+            std::fs::write(dir.join(name), bytes).unwrap();
+        }
+        // Startup mode from v1.2.4: older/equal versioned go, newer stays.
+        let (removed, freed) =
+            cleanup_old_launchers(&dir, &[], Some("1.2.4"));
+        assert_eq!(removed, 2);
+        assert_eq!(freed, 14);
+        assert!(!dir.join("RipoTeamLauncher-1.1.71.exe").exists());
+        assert!(!dir.join("RipoTeamLauncher-1.2.4.exe").exists());
+        assert!(dir.join("RipoTeamLauncher-1.2.5.exe").exists());
+        // Update mode keeping the stable exe: every versioned copy goes,
+        // game and non-version files untouched.
+        let keep = vec![dir.join("RipoTeamLauncher.exe")];
+        let (removed, _) = cleanup_old_launchers(&dir, &keep, None);
+        assert_eq!(removed, 1);
+        assert!(dir.join("RipoTeamLauncher.exe").exists());
+        assert!(dir.join("RecRoom.exe").exists());
+        assert!(dir.join("RipoTeamLauncher-notes.exe").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

@@ -79,17 +79,28 @@ enum View {
     Working, // PLAY was clicked; showing progress
 }
 
-// No photo/screenshot art anywhere in the launcher (owner order
-// 2027-01-01: remove the same screenshots he gave us). The ten slots
-// stay so every surface index/layout is unchanged, but they carry no
-// image bytes: gallery_bitmap() returns None and every caller paints
-// its flat Flux-blue gradient fallback instead. Exact snow logo only.
+// Launcher artwork: the game's own HQ room art (the same room images
+// the img worker serves), embedded via assets/art/*.jpg.b64 decoded by
+// build.rs. NOT owner screenshots (removed 2027-01-01) and never a
+// blank/gradient surface: every hero/tile/banner/console slot below
+// paints real art. Exact snow logo stays the logo everywhere.
 #[cfg(windows)]
-const OWNER: &[&[u8]] = &[&[], &[], &[], &[], &[], &[], &[], &[], &[], &[]];
+const OWNER: &[&[u8]] = &[
+    include_bytes!("../assets/art/homestead.jpg"),
+    include_bytes!("../assets/art/paintball.jpg"),
+    include_bytes!("../assets/art/dorm-room.jpg"),
+    include_bytes!("../assets/art/drive-in.jpg"),
+    include_bytes!("../assets/art/cyber-junk-city.jpg"),
+    include_bytes!("../assets/art/clearcut.jpg"),
+    include_bytes!("../assets/art/quarry.jpg"),
+    include_bytes!("../assets/art/laser-tag.jpg"),
+    include_bytes!("../assets/art/spillway.jpg"),
+    include_bytes!("../assets/art/rec-rally.jpg"),
+];
 #[cfg(windows)]
-const OWNER_DIMS: [(i32, i32); 10] = [(1920, 1080); 10];
+const OWNER_DIMS: [(i32, i32); 10] = [(1920, 1080), (1024, 512), (1024, 512), (1920, 1080), (1920, 1080), (1920, 1080), (2560, 1440), (1024, 512), (1920, 1080), (1200, 675)];
 #[cfg(windows)]
-const OWNER_NAMES: &[&str] = &["Flux Rec"; 10];
+const OWNER_NAMES: &[&str] = &["Homestead", "Paintball", "Dorm Room", "Drive-In", "Cyber Junk City", "Clearcut", "Quarry", "Laser Tag", "Spillway", "Rec Rally"];
 
 // The exact owner-supplied Flux Rec winter snow logo (1024x1024 master,
 // embedded byte-for-byte; never a redrawn/upscaled lookalike). Decoded
@@ -772,7 +783,7 @@ mod imp {
                 chrome_theme: 255,
                 ps_mode: config.launch_mode == LaunchMode::Console && !config.show_onboarding,
                 ps_focus: 1,
-                ps_bg: 4, // buggy: Flux Rec tile background (initial focus)
+                ps_bg: 4, // cyber junk city: Flux Rec tile background (initial focus)
                 ps_bg_prev: 4,
                 ps_fade: 1.0,
                 ps_age: 0,
@@ -2089,19 +2100,8 @@ mod imp {
                 if pt_in(&rects.back, x, y) {
                     return Hot::Back;
                 }
-                for (index, thumbnail) in
-                    carousel_thumbnail_rects(&rects.carousel, carousel_count).iter().enumerate()
-                {
-                    if pt_in(thumbnail, x, y) {
-                        return Hot::CarouselSelect(index);
-                    }
-                }
-                if pt_in(&rects.carousel_prev, x, y) {
-                    return Hot::CarouselPrev;
-                }
-                if pt_in(&rects.carousel_next, x, y) {
-                    return Hot::CarouselNext;
-                }
+                // Detail hero shows the room art above; no thumbnail gallery row.
+                let _ = carousel_count;
                 if pt_in(&rects.detail_play, x, y) {
                     return Hot::DetailPlay;
                 }
@@ -2892,7 +2892,7 @@ mod imp {
         let panel = RECT { left: panel_left, top, right, bottom };
         let art = RECT { left, top, right: left + art_w, bottom };
 
-        draw_gallery_image(hdc, st, 5, &art, p)?; // owner: welcome
+        draw_gallery_image(hdc, st, 5, &art, p)?; // art: clearcut
         let overlay = RECT { left: art.left, top: art.bottom - 230, right: art.right, bottom: art.bottom };
         draw_art_scrim(hdc, &overlay, 215)?;
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
@@ -2939,7 +2939,7 @@ mod imp {
         let art = RECT { left, top, right: left + art_w, bottom };
         let panel = RECT { left: panel_left, top, right, bottom };
 
-        draw_gallery_image(hdc, st, 0, &art, p)?; // owner: boombox dorm
+        draw_gallery_image(hdc, st, 0, &art, p)?; // art: homestead
         let overlay = RECT { left: art.left, top: art.bottom - 225, right: art.right, bottom: art.bottom };
         draw_art_scrim(hdc, &overlay, 215)?;
         let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
@@ -3063,7 +3063,7 @@ mod imp {
         let content_w = hero.right - hero.left;
 
         // One big piece of artwork. No chips, no cards on top of it.
-        draw_gallery_image(hdc, st, 0, hero, p)?; // owner: boombox dorm (1920px)
+        draw_gallery_image(hdc, st, 0, hero, p)?; // art: homestead (1920px)
         let scrim_w = ((content_w * 58) / 100).max(440);
         let left_scrim = RECT { left: hero.left, top: hero.top, right: hero.left + scrim_w, bottom: hero.bottom };
         let _ = crate::gui_aa::gradient_h(hdc, &left_scrim, COLORREF(0x000E0A07), 205, COLORREF(0x000E0A07), 0);
@@ -3113,9 +3113,9 @@ mod imp {
         let tile_top = hero.bottom + 28;
         let tile_h = (st.win_h - tile_top - 62).clamp(90, 190);
         let scenes = [
-            (5usize, "Meet up", "Find a room and say hello"),   // owner: welcome
-            (2usize, "Make", "Build a space of your own"),      // owner: dorm robot
-            (1usize, "Play", "Jump into a game together"),      // owner: knight
+            (5usize, "Meet up", "Find a room and say hello"),   // art: clearcut
+            (2usize, "Make", "Build a space of your own"),      // art: dorm room
+            (1usize, "Play", "Jump into a game together"),      // art: paintball
         ];
         for (i, (shot, title, sub)) in scenes.iter().enumerate() {
             let tx = content_x + i as i32 * (tile_w + gap);
@@ -3898,49 +3898,8 @@ mod imp {
         draw_text_ellipsis(hdc, OWNER_NAMES.get(idx).copied().unwrap_or("Flux Rec"), car.left + 304, car.bottom - 38, car.right - car.left - 330, 22, COLORREF(0x00FFFFFF), 11)?;
         round_rect_outline(hdc, car, 14, p.border)?;
 
-        for (r, label, hot) in [
-            (&rects.carousel_prev, "‹", Hot::CarouselPrev),
-            (&rects.carousel_next, "›", Hot::CarouselNext),
-        ] {
-            round_rect_path(hdc, r, 20, if st.hover == hot { p.accent } else { p.bg_card })?;
-            round_rect_outline(hdc, r, 20, if st.hover == hot { p.accent } else { p.border })?;
-            draw_text(hdc, label, r.left, r.top + 1, r.right - r.left, r.bottom - r.top, if st.hover == hot { COLORREF(0x00FFFFFF) } else { p.text }, 22, true, true)?;
-        }
-        let count = OWNER.len();
-        let thumbnails = carousel_thumbnail_rects(car, count);
-        let thumb_h = thumbnails
-            .first()
-            .map(|thumb| thumb.bottom - thumb.top)
-            .unwrap_or(0);
-        let thumb_bottom = thumbnails
-            .last()
-            .map(|thumb| thumb.bottom)
-            .unwrap_or(car.bottom + 19);
-        for (i, thumb) in thumbnails.iter().enumerate() {
-            draw_gallery_image(hdc, st, i, thumb, p)?;
-            let outline = if i == idx {
-                p.game_accent
-            } else if st.hover == Hot::CarouselSelect(i) {
-                p.accent
-            } else {
-                p.border
-            };
-            round_rect_outline(hdc, thumb, 7, outline)?;
-        }
-        let album_name = OWNER_NAMES.get(idx).copied().unwrap_or("Flux Rec");
-        let gallery_y = thumb_bottom + 11;
-        let gallery_label = format!("{}  ·  {} / {}", album_name.to_uppercase(), idx + 1, count);
-        draw_text(hdc, "GALLERY", car.left, gallery_y, 118, 18, p.game_accent, 9, true, false)?;
-        draw_text_ellipsis(
-            hdc,
-            &gallery_label,
-            car.left + 126,
-            gallery_y,
-            (car.right - car.left - 126).max(1),
-            18,
-            p.text_dim,
-            9,
-        )?;
+        // No prev/next, thumbnails or GALLERY row: the hero art
+        // above is the surface, not a fake album.
 
         let players = match (st.players, st.player_count_pending) {
             (Some(count), _) => format!("{count} players online"),
@@ -4297,7 +4256,7 @@ mod imp {
         round_rect_path(hdc, card, 16, p.bg_card)?;
         round_rect_outline(hdc, card, 16, p.border)?;
         let art = RECT { left: card.left + 1, top: card.top + 1, right: card.left + 368, bottom: card.top + 208 };
-        draw_gallery_image(hdc, st, 4, &art, p)?; // owner: buggy
+        draw_gallery_image(hdc, st, 4, &art, p)?; // art: cyber junk city
         let art_scrim = RECT { left: art.left, top: art.bottom - 58, right: art.right, bottom: art.bottom };
         fill_rect(hdc, &art_scrim, COLORREF(0x00221914))?;
         if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, art.left + 14, art.bottom - 49, 38).is_err() {
@@ -5842,14 +5801,7 @@ mod imp {
                     // other pages repaint on hover/click/state change, so a slow
                     // laptop is not drawing the whole window ten times a second
                     // while the user is just moving between pages.
-                    if st.view == View::Library && !st.ps_mode {
-                        st.carousel_tick += 1;
-                        if st.carousel_tick >= 160 { // 16ms tick: same ~2.6s
-                            st.carousel_tick = 0;
-                            st.carousel_idx = (st.carousel_idx + 1) % OWNER.len();
-                            repaint = true;
-                        }
-                    }
+                    // No carousel auto-advance: hero art stays put.
                     if repaint {
                         let _ = InvalidateRect(hwnd, None, false);
                     }

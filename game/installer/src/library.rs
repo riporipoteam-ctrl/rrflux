@@ -658,10 +658,25 @@ fn worker_checks(dir: &Path, _ns_host: &str, generation: u64, msg_tx: &Sender<Li
 
     // Player count is independent and can take several seconds offline; do
     // not hold the install/update readiness state behind that request.
-    let player_tx = msg_tx.clone();
-    std::thread::spawn(move || {
-        let _ = player_tx.send(LibMsg::PlayerCount(fetch_player_count()));
-    });
+    // Poll every 30s (same cadence as the Discord status bot) for the
+    // life of the launcher — v1.2.4 fetched once at startup, so the
+    // number went stale/wrong within a minute. A failed poll sends
+    // None (UI shows Checking) instead of sticking on the old count.
+    // One poller ever, however often worker_checks re-runs.
+    static PLAYER_POLLER: std::sync::atomic::AtomicBool =
+        std::sync::atomic::AtomicBool::new(false);
+    if !PLAYER_POLLER.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        let player_tx = msg_tx.clone();
+        std::thread::spawn(move || loop {
+            if player_tx
+                .send(LibMsg::PlayerCount(fetch_player_count()))
+                .is_err()
+            {
+                break;
+            }
+            std::thread::sleep(Duration::from_secs(30));
+        });
+    }
 
     // If the game was never installed, the library shows "Install" state.
     // The PLAY button will run the full install.
