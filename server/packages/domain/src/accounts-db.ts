@@ -457,11 +457,14 @@ export async function setLastLoginTime(db: D1Database, id: number, time: string)
 export async function setLoginContext(
 	db: D1Database,
 	id: number,
-	ctx: { deviceId?: string; deviceClass?: number; ip?: string; platform?: number }
+	ctx: { deviceId?: string; deviceClass?: number; ip?: string; platform?: number; recordDeviceId?: boolean }
 ): Promise<void> {
 	const sets: string[] = []
 	const binds: Array<string | number> = []
-	if (ctx.deviceId) {
+	// recordDeviceId=false (refresh_token): update lastDevice for admin
+	// only — deviceId is the remembered-device credential cached_login
+	// trusts, and a refresh must not let a spoofed device_id replace it.
+	if (ctx.deviceId && ctx.recordDeviceId !== false) {
 		sets.push(`'$.deviceId', ?${binds.length + 2}`)
 		binds.push(ctx.deviceId)
 		if (ctx.deviceClass !== undefined) {

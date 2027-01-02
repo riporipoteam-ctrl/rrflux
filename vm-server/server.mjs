@@ -759,6 +759,13 @@ function socialAccount(accountId) {
       avatar: b.setup?.avatar === true,
       orientationSeeded: b.setup?.orientationSeeded === true,
     },
+    // Same setup projection the CF accounts DTO serves; the game client
+    // gates the avatar-customisation step on these, so CMO must not omit them.
+    avatarSetupComplete: b.setup?.avatar === true,
+    needsSetup: !((typeof b.setup?.credentials === 'boolean'
+        ? b.setup.credentials : Boolean(str(b.username) ?? row?.username)) &&
+      (typeof b.setup?.birthday === 'boolean' ? b.setup.birthday : Boolean(b.birthday)) &&
+      b.setup?.avatar === true),
   };
 }
 const creatorDTO = a => ({ accountId: a.accountId, username: a.username,
@@ -2210,6 +2217,19 @@ const server = http.createServer(async (req, res) => {
           p === '/api/storefronts/v3/buyInvention' || p === '/api/CampusCard/v1/PurchaseWithTokens') && m === 'POST') ||
         (p === '/api/storefronts/v2/buyInvention' && m === 'GET')) {
       if (authedId(req, u) === null) return json(res, 401, { error: 'auth required' });
+      return econProxy(req, res, p, m === 'GET' ? '' : await readBody(req));
+    }
+    // Avatar setup/customise reads+writes: econ authority stays on CF (the
+    // setup flag avatar/v2/set clears lives on the CF account row), so proxy
+    // like balance/purchase instead of 404ing under failover — a 404 here is
+    // the new-account full-body Done button doing nothing.
+    if (((p === '/api/avatar/v2' || p === '/api/avatar/v1/defaultbaseavataritems' ||
+          p === '/api/avatar/v1/defaultunlocked' || p === '/api/avatar/v4/items') && m === 'GET') ||
+        ((p === '/api/avatar/v2/set' || p === '/api/playeritems/v1/isavataritemowned/bulk' ||
+          p === '/api/playeritems/v1/isequipmentitemowned/bulk') && m === 'POST') ||
+        (/^\/api\/playeritems\/v1\/is(?:avatar|equipment)itemowned\//.test(p) && m === 'GET')) {
+      if (authedId(req, u) === null && !p.includes('default'))
+        return json(res, 401, { error: 'auth required' });
       return econProxy(req, res, p, m === 'GET' ? '' : await readBody(req));
     }
 

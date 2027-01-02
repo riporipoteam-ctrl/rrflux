@@ -9,6 +9,16 @@ export default defineConfig({
 				bindings: {
 					ENVIRONMENT: 'VITEST',
 				},
+				// auth binds ECON/ROOMS/DISCOVERY service workers for the
+				// ns-host proxies; they are not part of this isolated test,
+				// so stub them or the Workers runtime refuses to start.
+				workers: ['econ', 'rooms', 'discovery'].map((name) => ({
+					name,
+					modules: true,
+					compatibilityDate: '2026-06-16',
+					compatibilityFlags: ['nodejs_compat'],
+					script: `export default { fetch() { return new Response('ok') } }`,
+				})),
 			},
 		}),
 	],

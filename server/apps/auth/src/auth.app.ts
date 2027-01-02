@@ -841,7 +841,13 @@ const app = new Hono<App>()
 			}
 
 			if (gatedOnPlatform && proof.status !== 'verified') {
-				if (proof.status === 'unsupported') {
+				// create_account asserting a platform we cannot verify
+				// (PC Standalone 7 from the launcher, PS/Xbox/iOS/Android):
+				// proceed unbound like the rejected case below, still
+				// stamping signupPlatform/device/source. Refusing here
+				// broke every v1.2.4 launcher signup (platform=7).
+				// cached_login stays refused: it has no other credential.
+				if (proof.status === 'unsupported' && grantType !== 'create_account') {
 					return c.json(
 						{
 							error: 'invalid_grant',
@@ -1143,6 +1149,18 @@ const app = new Hono<App>()
 				// the account below, so a refreshed token always reflects the identity the
 				// account is bound to now.
 				accountId = String(refreshed)
+				// A refresh posting a device id is a relaunch on that
+				// device: refresh last/current device like password and
+				// cached_login do, or admin keeps showing the old device.
+				if (deviceId) {
+					await setLoginContext(c.env.DB, refreshed, {
+						deviceId,
+						deviceClass,
+						ip: clientIp,
+						platform: platformAsserted ? platformInt : undefined,
+						recordDeviceId: false,
+					})
+				}
 			} else if (grantType === 'cached_login') {
 				// Platform-authenticated login into an already-linked account. The client posts
 				// the `account_id` it got from /cachedlogin/forplatformid together with the

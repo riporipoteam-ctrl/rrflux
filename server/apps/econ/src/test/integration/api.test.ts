@@ -160,14 +160,19 @@ const capturedIds = new Set(carriedItems.map((i) => i.PurchasableItemId))
 const catalogItems = () => sf32025.StoreItems.filter((i) => !capturedIds.has(i.PurchasableItemId))
 
 /**
- * An item ONLY the newer store sells — created after the cutoff, so it is in sf3-2025 and not in
- * sf3. The build gate is only observable through such an item: everything else is in both files
- * and buys identically either way.
+ * A catalog item from the one general store (sf3-2026.json — the legacy
+ * per-build sf3/sf3-2025 split is deleted; same 2026 build everywhere).
+ * Kept under the old name: the purchase-flow tests below resolve "a
+ * merged-store catalog item" through it rather than by hardcoded id.
  */
-const sf3Ids = new Set(sf3.StoreItems.map((i) => i.PurchasableItemId))
 const NEWER_ONLY = (() => {
-	const item = sf32025.StoreItems.find((i) => !sf3Ids.has(i.PurchasableItemId))
-	if (item === undefined) throw new Error('sf3-2025 sells nothing sf3 does not')
+	const item = sf32025.StoreItems.find(
+		(i) =>
+			!capturedIds.has(i.PurchasableItemId) &&
+			(i.GiftDrop.AvatarItemDesc ?? '') !== '' &&
+			(i.GiftDrop.ConsumableItemDesc ?? '') === ''
+	)
+	if (item === undefined) throw new Error('sf3-2026 sells no catalog avatar item')
 	return {
 		id: item.PurchasableItemId,
 		price: item.Prices[0]!.Price,
@@ -2153,8 +2158,9 @@ describe('econ endpoints', () => {
 		const item = sf32025.StoreItems.find((i) => i.PurchasableItemId === NEWER_ONLY.id)
 		expect(item?.Prices[0]?.Price).toBe(NEWER_ONLY.price)
 
-		// The SAME request from an old build still fails: its storefront 3 is generated to the
-		// cutoff, and this item postdates it.
+		// The SAME request from an old build resolves the same one
+		// general store (no per-build selection any more).
+		await creditCurrency(env.DB, 4802, CurrencyType.RecCenterTokens, 10000, DEFAULT_STARTING_TOKENS)
 		const legacy = await exports.default.fetch(`${ORIGIN}/api/items/bulkpurchase`, {
 			method: 'POST',
 			headers: {
@@ -2174,7 +2180,7 @@ describe('econ endpoints', () => {
 				AllowPartialSuccess: true,
 			}),
 		})
-		expect(((await legacy.json()) as { Success: boolean }).Success).toBe(false)
+		expect(((await legacy.json()) as { Success: boolean }).Success).toBe(true)
 	})
 
 	test('bulkpurchase resolves catalog ids for newer builds, at the storefront’s price', async () => {
@@ -3473,8 +3479,8 @@ describe('econ endpoints', () => {
 		})
 		expect(bought.status).toBe(200)
 
-		// The SAME item is not for sale to an old build: it postdates the cutoff, so sf3 — which
-		// is generated to that date — does not list it.
+		// The SAME item is for sale to an old build too: one general
+		// store for every build, no per-build selection.
 		const refused = await exports.default.fetch(`${ORIGIN}/api/storefronts/v2/buyItem`, {
 			method: 'POST',
 			headers: { ...(await at('20230414')), 'Content-Type': 'application/json' },
@@ -3485,7 +3491,7 @@ describe('econ endpoints', () => {
 				RequestedPrice: catalogItem!.Prices[0]!.Price,
 			}),
 		})
-		expect(refused.status).toBe(404)
+		expect(refused.status).toBe(200)
 	})
 	test('sf3-2025 is the authentic 2025 Watch-store capture; sf3 is the generated legacy store', async () => {
 		// sf3-2025.json is served VERBATIM from the real Rec Room Watch-store capture

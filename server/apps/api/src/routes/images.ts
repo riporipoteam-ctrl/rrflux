@@ -344,10 +344,14 @@ export const imageRoutes = new Hono<App>({ strict: false })
 			}
 
 			// A profile thumbnail becomes the account's avatar — persist it on the
-			// account row (a JSON blob in the shared accounts table) so it sticks.
+			// account row (a JSON blob in the shared accounts table) so it sticks,
+			// and mark avatar setup complete: this upload is part of the Done
+			// step, so needsSetup must clear even if avatar/v2/set is skipped
+			// or fails (full-body renders). New accounts always carry a setup
+			// object (auth + website signup), so the nested path exists.
 			if (savedImageType === SavedImageType.ProfileThumbnail) {
 				await c.env.DB.prepare(
-					"UPDATE account SET data = json_set(data, '$.profileImage', ?2) WHERE account_id = ?1"
+					"UPDATE account SET data = json_set(data, '$.profileImage', ?2, '$.setup.avatar', json('true')) WHERE account_id = ?1"
 				)
 					.bind(id, name)
 					.run()

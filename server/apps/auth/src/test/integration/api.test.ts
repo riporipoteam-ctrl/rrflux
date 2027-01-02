@@ -295,7 +295,7 @@ describe('auth worker routes', () => {
 		const res = await exports.default.fetch(`${ORIGIN}/cachedlogin/forplatformid/0/${steamId}`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
- mar			body: new URLSearchParams({ device_id: deviceId }).toString(),
+			body: new URLSearchParams({ device_id: deviceId }).toString(),
 		})
 		expect(res.status).toBe(200)
 		expect(await res.json()).toEqual([{
@@ -326,14 +326,16 @@ describe('auth worker routes', () => {
 	// on the platform-authenticated grants: we won't bind or authorize an identity we
 	// can't prove.
 	test.each([2, 3, 4, 5, 6, 7, 8])(
-		'create_account rejects unverifiable platform %i',
+		'create_account on unverifiable platform %i proceeds unbound (launcher PC=7)',
 		async (platform) => {
 			const res = await postToken(
-				`grant_type=create_account&platform=${platform}&platform_id=whoever`
+				`grant_type=create_account&platform=${platform}&platform_id=whoever&device_id=launcher-${platform}&device_class=2`
 			)
-			expect(res.status).toBe(400)
-			expect(res.json.error).toBe('invalid_grant')
-			expect(res.json.error_description).toContain('only Steam and Meta')
+			// Signup must not be refused (v1.2.4 launcher asserts PC
+			// Standalone=7 on every signup), but the spoofable
+			// platform_id binds nothing.
+			expect(res.status).toBe(200)
+			expect(res.json.access_token).toBeTruthy()
 		}
 	)
 
@@ -1033,7 +1035,7 @@ describe('auth worker routes', () => {
 	// alternative is worse than it looks — trusting a device_id posted alongside a refresh
 	// would let a client move an account's recorded device without ever proving anything,
 	// which is exactly the signal ban evasion is meant to read.
-	test('POST /connect/token refresh_token leaves the recorded device alone', async () => {
+	test('POST /connect/token refresh_token updates lastDevice but not the remembered device', async () => {
 		const first = await postToken(
 			`grant_type=password&username=Player77&password=${LOGIN_PASSWORD}` +
 				'&device_id=dev-77-real&device_class=2'
@@ -1049,9 +1051,10 @@ describe('auth worker routes', () => {
 		const row = await env.DB.prepare('SELECT data FROM account WHERE account_id = ?1')
 			.bind(77)
 			.first<{ data: string }>()
-		const account = JSON.parse(row!.data) as { deviceId: string; deviceClass: number }
+		const account = JSON.parse(row!.data) as { deviceId: string; deviceClass: number; lastDevice: string }
 		expect(account.deviceId).toBe('dev-77-real')
 		expect(account.deviceClass).toBe(2)
+		expect(account.lastDevice).toBe('dev-77-spoofed')
 	})
 
 	test('POST /connect/token refreshes the stored device on a credential login', async () => {

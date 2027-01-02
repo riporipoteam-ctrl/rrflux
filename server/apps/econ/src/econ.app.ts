@@ -232,7 +232,7 @@ import {
 	updateRoomCurrency,
 } from './room-currency-db'
 import { buildRecCenterStorefront, repriceDeadCurrencyItems } from './storefront-rotation'
-import { applyPricePolicy, customItemSalePrice, isWeekendUtc, saleFinalPriceCandidates, } from './pricing'
+import { applyPricePolicy, customItemSalePrice, isWeekendUtc, saleFinalPriceCandidates, salePrice, } from './pricing'
 import { getStoreDiscountCached, storeDiscountFingerprint } from './store-discount'
 import {
 	addToWishlist,
@@ -1728,9 +1728,20 @@ function priceCheck(
 	const salePercent = regular.StorefrontSaleData?.SalePercent ?? 0
 	const finals = salePercent > 0 ? saleFinalPriceCandidates(regular.Price, salePercent) : [regular.Price]
 	if (finals.includes(requested)) return { charge: requested }
+	// Client may post the Price entry verbatim (pre-sale; sale pip is
+	// display, server applies the sale). Accept it as confirmation but
+	// charge the server final — never the pre-sale price. Also covers
+	// small prices where the floored final equals pre-sale (10 @30%).
+	if (salePercent > 0 && requested === regular.Price) {
+		return { charge: salePrice(regular.Price, salePercent) }
+	}
 	if (!subscriber) return 'mismatch'
 	const finalRegular = Math.min(...finals)
 	const listed = item.SubscriberPrices?.find((p) => p.CurrencyType === currencyType)
+	const listedSalePercent = listed?.StorefrontSaleData?.SalePercent ?? 0
+	if (listed && listedSalePercent > 0 && requested === listed.Price) {
+		return { charge: salePrice(listed.Price, listedSalePercent) }
+	}
 	const listedFinal = listed ? Math.min(...saleFinalPriceCandidates(listed.Price, listed.StorefrontSaleData?.SalePercent ?? 0)) : finalRegular
 	const floor = Math.min(subscriberFloor(finalRegular), listedFinal)
 	return requested >= floor && requested < finalRegular ? { charge: requested } : 'mismatch'
@@ -3483,8 +3494,13 @@ function resolveCustomLine(
 		}
 	}
 	const sale = customItemSalePrice(item.Price, custom.discount)
-	const effectivePrice = Number.isInteger(line.RequestedPrice) && saleFinalPriceCandidates(item.Price, sale.salePercent).includes(line.RequestedPrice as number) ? (line.RequestedPrice as number) : sale.price
-	if (line.RequestedPrice !== effectivePrice) {
+	// Accept list Price verbatim (pre-sale) and charge the sale final,
+	// same convention as priceCheck; final candidates still accepted.
+	const postedListPrice = line.RequestedPrice === item.Price && sale.salePercent > 0
+	const effectivePrice = postedListPrice
+		? sale.price
+		: Number.isInteger(line.RequestedPrice) && saleFinalPriceCandidates(item.Price, sale.salePercent).includes(line.RequestedPrice as number) ? (line.RequestedPrice as number) : sale.price
+	if (!postedListPrice && line.RequestedPrice !== effectivePrice) {
 		return {
 			method,
 			code: UpdateResponse.RequestedPriceDoesNotMatch,
@@ -4102,7 +4118,12 @@ function avatarDescFromValue(value: string): string {
 }
 async function callerOwnsAvatarItem(c: Context<App>, accountId: number, values: string[]): Promise<boolean> {
     const descs = values.map(avatarDescFromValue).filter((value) => value !== '')
-    if (descs.some((desc) => DEFAULT_OWNED_DESCS.has(desc))) return true
+    // Default items are owned by everyone, and the client also asks by the
+    // bare guid (the form OutfitSelections stores) — e.g. full-body pants
+    // desc "7baec8d2-…,ead47c94-…" asked as "7baec8d2-…". Match any desc
+    // segment for DEFAULT items only; inventory matching stays exact.
+    if (descs.some((desc) => DEFAULT_OWNED_DESCS.has(desc) ||
+        [...DEFAULT_OWNED_DESCS].some((owned) => owned.split(',').includes(desc)))) return true
     try {
         const owned = await getInventory(c.env.DB, accountId)
         const have = new Set(owned.map((item) => item.AvatarItemDesc))
@@ -4126,6 +4147,14 @@ async function ownershipBulk(c: Context<App>, kind: 'avatar' | 'equipment'): Pro
         collectItemStrings(parsed, strings)
         const body = (Array.isArray(parsed) || parsed === null ? {} : parsed) as Record<string, unknown>
         const rawIds = (body.accountIds ?? body.AccountIds ?? body.playerIds ?? body.PlayerIds ?? []) as unknown
+        // collectItemStrings drops pure-numeric strings (so account ids are
+        // not mistaken for items), but an explicit desc field may carry a
+        // numeric AvatarItemId ("4321") — bulk must answer like single does.
+        for (const key of ['avatarItemDesc', 'AvatarItemDesc', 'equipmentModificationGuid', 'EquipmentModificationGuid', 'itemDesc', 'desc']) {
+            const v = body[key]
+            if (typeof v === 'string' && v !== '') strings.push(v)
+            else if (typeof v === 'number') strings.push(String(v))
+        }
         if (Array.isArray(rawIds)) ids = rawIds.map((entry) => Number(entry)).filter((entry) => Number.isInteger(entry))
     } catch {
         const form = new URLSearchParams(raw)
