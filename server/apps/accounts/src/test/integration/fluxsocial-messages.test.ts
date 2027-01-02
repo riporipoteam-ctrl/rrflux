@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, test } from 'vitest'
 
 import '../../accounts.app'
 
-import { SCHEMA_DDL } from '@repo/domain'
+import { RELATIONSHIP_SCHEMA_DDL, SCHEMA_DDL } from '@repo/domain'
 
 import { SCHEMA_DDL as MESSAGE_SCHEMA_DDL } from '../../../../chat/src/message-db'
 import { createThread, postMessage, THREAD_SCHEMA_DDL } from '../../../../chat/src/thread-db'
@@ -61,6 +61,7 @@ beforeAll(async () => {
 	for (const stmt of FLUXSOCIAL_SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	for (const stmt of THREAD_SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	for (const stmt of MESSAGE_SCHEMA_DDL) await env.DB.prepare(stmt).run()
+	for (const stmt of RELATIONSHIP_SCHEMA_DDL) await env.DB.prepare(stmt).run()
 	const insert = env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
 	await env.DB.batch([
 		insert.bind(
@@ -69,6 +70,15 @@ beforeAll(async () => {
 		insert.bind(
 			JSON.stringify({ accountId: GAME_ONLY, username: 'GameOnlyPlayer', displayName: 'Game Only' })
 		),
+	])
+	// Friends-only: GAME_ONLY is an actual friend (type 3); STRANGER is not.
+	await env.DB.batch([
+		env.DB.prepare(
+			'INSERT OR IGNORE INTO account (data) VALUES (?1)'
+		).bind(JSON.stringify({ accountId: 7703, username: 'StrangerPlayer' })),
+		env.DB.prepare(
+			'INSERT INTO relationship (requester_id, target_id, relationship_type) VALUES (?1, ?2, 3)'
+		).bind(ME, GAME_ONLY),
 	])
 	session = await issueWebsiteSession(env.DB, ME)
 	// An in-game thread: the game-only player started it and sent a message
@@ -220,6 +230,11 @@ describe('Flux Social messages (website session over the game inbox)', () => {
 		await env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
 			.bind(JSON.stringify({ accountId: NEW_TARGET, username: 'NewGamePlayer' }))
 			.run()
+		await env.DB.prepare(
+			'INSERT INTO relationship (requester_id, target_id, relationship_type) VALUES (?1, ?2, 3)'
+		)
+			.bind(NEW_TARGET, ME)
+			.run()
 		await hubClear()
 		const res = await exports.default.fetch(
 			`${ORIGIN}/fluxsocial/messages/threads`,
@@ -254,5 +269,62 @@ describe('Flux Social messages (website session over the game inbox)', () => {
 			postJson({ text: '   ' }, auth())
 		)
 		expect(res.status).toBe(400)
+	})
+
+	test('friends endpoint lists actual friends only', async () => {
+		const res = await exports.default.fetch(`${ORIGIN}/fluxsocial/messages/friends`, {
+			headers: auth(),
+		})
+		expect(res.status).toBe(200)
+		const body = (await res.json()) as {
+			friendIds: number[]
+			friends: Array<{ accountId: number; username: string }>
+		}
+		expect(body.friendIds).toContain(GAME_ONLY)
+		expect(body.friendIds).not.toContain(7703)
+		expect(body.friends.find((f) => f.accountId === GAME_ONLY)?.username).toBe('GameOnlyPlayer')
+	})
+
+	test('friends-only: creating a DM with a non-friend 403s, no thread made', async () => {
+		const res = await exports.default.fetch(
+			`${ORIGIN}/fluxsocial/messages/threads`,
+			postJson({ playerIds: [7703], text: 'hi stranger' }, auth())
+		)
+		expect(res.status).toBe(403)
+		const list = (await (
+			await exports.default.fetch(`${ORIGIN}/fluxsocial/messages/threads`, { headers: auth() })
+		).json()) as { threads: Array<{ playerIds: number[] }> }
+		expect(list.threads.some((t) => t.playerIds.includes(7703))).toBe(false)
+	})
+
+	test('friends-only: existing non-friend DM is read-only (canMessage false, send 403)', async () => {
+		// The game itself created this thread before the rule / via a party.
+		const strangerThreadId = await createThread(env.DB, [ME, 7703], null, 7703)
+		await postMessage(env.DB, {
+			chatThreadId: strangerThreadId,
+			senderPlayerId: 7703,
+			contents: JSON.stringify({ Type: 0, Version: 1, Data: 'old message' }),
+		})
+		const list = (await (
+			await exports.default.fetch(`${ORIGIN}/fluxsocial/messages/threads`, { headers: auth() })
+		).json()) as { threads: Array<{ chatThreadId: number; canMessage: boolean }> }
+		expect(list.threads.find((t) => t.chatThreadId === strangerThreadId)?.canMessage).toBe(false)
+		expect(list.threads.find((t) => t.chatThreadId === seededThreadId)?.canMessage).toBe(true)
+
+		const send = await exports.default.fetch(
+			`${ORIGIN}/fluxsocial/messages/threads/${strangerThreadId}`,
+			postJson({ text: 'reply' }, auth())
+		)
+		expect(send.status).toBe(403)
+
+		// Re-opening it (no text) returns the read-only thread, not an error.
+		const open = await exports.default.fetch(
+			`${ORIGIN}/fluxsocial/messages/threads`,
+			postJson({ playerIds: [7703] }, auth())
+		)
+		expect(open.status).toBe(200)
+		const openBody = (await open.json()) as { thread: { chatThreadId: number; canMessage: boolean } }
+		expect(openBody.thread.chatThreadId).toBe(strangerThreadId)
+		expect(openBody.thread.canMessage).toBe(false)
 	})
 })

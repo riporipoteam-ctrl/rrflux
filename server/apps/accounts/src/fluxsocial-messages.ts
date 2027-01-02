@@ -12,7 +12,16 @@
  * tables the game reads), and the notifications hub binding. No schema
  * change, no migration.
  *
+ * Friends-only (Ripoyt 2027-01-02): you can only message actual game
+ * friends (relationship_type = Friend). Creating a DM/group with a
+ * non-friend 403s, sending in an existing non-friend DM 403s, and every
+ * thread carries `canMessage` so the website renders those threads
+ * read-only (history stays visible, like the game inbox). Group/club/
+ * party threads (3+ members or type != 0) stay writable — the game
+ * puts non-friends in those itself.
+ *
  * Routes (Bearer website session OR game JWT):
+ *   GET  /fluxsocial/messages/friends
  *   GET  /fluxsocial/messages/threads?limit=50
  *   GET  /fluxsocial/messages/threads/:id?limit=50&before=<messageId>
  *   POST /fluxsocial/messages/threads        { playerIds, text?, name? }
@@ -25,7 +34,7 @@
  * last_read_message_id, so read/unread matches on both surfaces.
  */
 
-import { getAccountsByIds } from '@repo/domain'
+import { areFriends, getAccountsByIds, getFriendIds } from '@repo/domain'
 import { logger } from '@repo/hono-helpers'
 import { cachedSecret, validateAndGetAccountId } from '@repo/jwt'
 
@@ -65,6 +74,18 @@ async function callerId(c: Context<App>): Promise<number | null> {
 
 function unauthorized(c: Context<App>) {
 	return c.json({ error: 'Sign in with your Flux Rec account.' }, 401)
+}
+
+const FRIENDS_ONLY_ERROR =
+	'You can only message friends. Add them as a friend in Flux Rec first.'
+
+function friendsOnly(c: Context<App>) {
+	return c.json({ error: FRIENDS_ONLY_ERROR }, 403)
+}
+
+/** A 1:1 player DM — the only thread kind friendship gates. */
+function isDm(thread: ChatThread): boolean {
+	return thread.chatThreadType === 0 && thread.playerIds.length === 2
 }
 
 async function jsonBody(c: Context<App>): Promise<Record<string, unknown>> {
@@ -133,7 +154,9 @@ async function enrich(
 	c: Context<App>,
 	me: number,
 	threads: ChatThread[]
-): Promise<Array<ChatThread & { unreadCount: number; otherReadMessageId: number }>> {
+): Promise<
+	Array<ChatThread & { unreadCount: number; otherReadMessageId: number; canMessage: boolean }>
+> {
 	if (threads.length === 0) return []
 	const ids = threads.map((t) => t.chatThreadId)
 	const placeholders = ids.map((_, i) => `?${i + 2}`).join(', ')
@@ -155,15 +178,62 @@ async function enrich(
 		.bind(me, ...ids)
 		.all<{ tid: number; other_read: number | null; unread: number }>()
 	const byId = new Map(results.map((r) => [r.tid, r]))
+	const friendIds = new Set(await getFriendIds(c.env.DB, me).catch(() => [] as number[]))
 	return threads.map((t) => ({
 		...t,
 		unreadCount: byId.get(t.chatThreadId)?.unread ?? 0,
 		otherReadMessageId: byId.get(t.chatThreadId)?.other_read ?? 0,
+		canMessage:
+			!isDm(t) || t.playerIds.some((id) => id !== me && friendIds.has(id)),
 	}))
+}
+
+/** The existing thread with exactly this member set, or null. */
+async function findExactThread(
+	c: Context<App>,
+	me: number,
+	targets: number[]
+): Promise<ChatThread | null> {
+	const members = [me, ...targets]
+	const placeholders = members.map((_, i) => `?${i + 1}`).join(', ')
+	const row = await c.env.DB.prepare(
+		`SELECT chat_thread_id AS tid FROM thread_member
+		  GROUP BY chat_thread_id
+		 HAVING COUNT(*) = ${members.length}
+		    AND SUM(CASE WHEN player_id IN (${placeholders}) THEN 1 ELSE 0 END) = ${members.length}
+		  LIMIT 1`
+	)
+		.bind(...members)
+		.first<{ tid: number }>()
+		.catch(() => null)
+	return row ? getThreadForPlayer(c.env.DB, row.tid, me) : null
 }
 
 export function registerFluxSocialMessages(app: Hono<App>): void {
 	app
+		.get('/fluxsocial/messages/friends', async (c) => {
+			const me = await callerId(c)
+			if (me === null) return unauthorized(c)
+			const friendIds = await getFriendIds(c.env.DB, me).catch(() => [] as number[])
+			const accounts = await getAccountsByIds(c.env.DB, friendIds)
+			const byId = new Map(accounts.map((a) => [a.accountId, a]))
+			c.header('Cache-Control', 'private, no-store, max-age=0')
+			return c.json({
+				me,
+				friendIds,
+				friends: friendIds
+					.map((id) => byId.get(id))
+					.filter((a) => a !== undefined)
+					.map((a) => ({
+						accountId: a.accountId,
+						username: a.username,
+						displayName: a.displayName,
+						profileImage: a.profileImage ?? null,
+						isJunior: a.isJunior === true,
+					})),
+			})
+		})
+
 		.get('/fluxsocial/messages/threads', async (c) => {
 			const me = await callerId(c)
 			if (me === null) return unauthorized(c)
@@ -216,6 +286,17 @@ export function registerFluxSocialMessages(app: Hono<App>): void {
 			if (targets.some((id) => !found.has(id))) {
 				return c.json({ error: 'That player could not be found.' }, 404)
 			}
+			// Friends-only: every target must be an actual game friend.
+			// Opening an EXISTING thread without text still returns it
+			// (read-only via canMessage) so history stays reachable.
+			const friendIds = new Set(await getFriendIds(c.env.DB, me).catch(() => [] as number[]))
+			const nonFriends = targets.filter((id) => !friendIds.has(id))
+			if (nonFriends.length > 0) {
+				const existing = await findExactThread(c, me, targets)
+				if (existing === null || cleanText(body.text)) return friendsOnly(c)
+				const [enrichedExisting] = await enrich(c, me, [existing])
+				return c.json({ me, thread: enrichedExisting, message: null, created: false })
+			}
 			const { chatThreadId, created } = await getOrCreateThreadWithMembers(
 				c.env.DB,
 				[me, ...targets],
@@ -252,6 +333,13 @@ export function registerFluxSocialMessages(app: Hono<App>): void {
 			const threadId = Number.parseInt(c.req.param('id'), 10)
 			if (!(await isThreadMember(c.env.DB, threadId, me))) {
 				return c.json({ error: 'Conversation not found.' }, 404)
+			}
+			const existingThread = await getThreadForPlayer(c.env.DB, threadId, me)
+			if (existingThread && isDm(existingThread)) {
+				const other = existingThread.playerIds.find((id) => id !== me)
+				if (other === undefined || !(await areFriends(c.env.DB, me, other).catch(() => false))) {
+					return friendsOnly(c)
+				}
 			}
 			const text = cleanText((await jsonBody(c)).text)
 			if (!text) return c.json({ error: 'Write a message first.' }, 400)
