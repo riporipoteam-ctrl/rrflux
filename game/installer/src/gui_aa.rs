@@ -22,7 +22,7 @@ mod imp {
     use std::cell::RefCell;
     use std::sync::OnceLock;
     use windows::Win32::Foundation::{COLORREF, RECT};
-    use windows::Win32::Graphics::Gdi::HDC;
+    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, HDC, SelectClipRgn};
     use windows::Win32::Graphics::GdiPlus::*;
 
     static STARTED: OnceLock<bool> = OnceLock::new();
@@ -300,66 +300,69 @@ mod imp {
         }
     }
 
-    /// Paint `bg` over the four corners outside a rounded rectangle so a
-    /// square image drawn into `r` ends up with smooth rounded corners.
-    pub(crate) unsafe fn round_corners_mask(hdc: HDC, r: &RECT, diameter: i32, bg: COLORREF) -> bool {
-        round_corners_mask_f(
-            hdc,
-            r.left as f32,
-            r.top as f32,
-            (r.right - r.left) as f32,
-            (r.bottom - r.top) as f32,
-            diameter as f32,
-            bg,
-        )
-    }
-
-    /// Float-coordinate corner mask with an alpha-feathered edge. The old
-    /// opaque sliver fill ended in one hard step against the photo, which
-    /// read as a jagged pixel staircase on every rounded image corner.
-    /// After the opaque sliver, two centred strokes along the rounded edge
-    /// (decreasing alpha, increasing width) blend the last ~1.5px into the
-    /// picture instead of cutting it.
-    pub(crate) unsafe fn round_corners_mask_f(
+    /// Clip subsequent GDI painting (image blits, scrims) to a rounded
+    /// rectangle, so a square image ends up with rounded corners WITHOUT
+    /// painting anything over the corners. This replaces the old corner
+    /// mask, which filled the corner slivers with an opaque colour
+    /// (near-black in console mode, palette bg in PC mode): over
+    /// fullscreen artwork that read as black squares peeking out from
+    /// behind every tile/card/button image, and over the PC gradient
+    /// chrome the flat bg colour never matched either. Clipping leaves
+    /// whatever is really behind the shape showing through.
+    ///
+    /// Region coordinates are device pixels, while callers paint in
+    /// logical pixels under a DPI world transform, so `scale` is the
+    /// caller's logical->physical factor (1.0 when there is no
+    /// transform). The region edge itself is not anti-aliased; callers
+    /// stroke the AA rounded outline over it, which covers the stair.
+    /// Always pair with `clear_clip`.
+    pub(crate) unsafe fn clip_round_rect_f(
         hdc: HDC,
         x: f32,
         y: f32,
         w: f32,
         h: f32,
         diameter: f32,
-        bg: COLORREF,
+        scale: f32,
     ) -> bool {
-        if w <= 0.0 || h <= 0.0 || diameter <= 0.0 {
+        if w <= 0.0 || h <= 0.0 {
             return true;
         }
-        let Some(edge) = Path::round_rect(x, y, w, h, diameter) else {
-            return true;
-        };
-        let Some(sliver) = Path::round_rect(x, y, w, h, diameter) else {
-            return true;
-        };
-        // Outer rectangle + inner rounded rectangle with the alternate fill
-        // rule leaves exactly the four corner slivers filled.
-        let _ = GdipAddPathRectangle(sliver.0, x - 1.0, y - 1.0, w + 2.0, h + 2.0);
-        match with_gfx(hdc, |g| {
-            if !fill_path_argb(g, &sliver, argb(bg, 255)) {
-                return false;
-            }
-            for (alpha, width) in [(110u8, 1.6f32), (55, 3.2)] {
-                let pen = create_pen(argb(bg, alpha), width);
-                if pen.is_null() {
-                    return false;
-                }
-                let ok = GdipDrawPath(g, pen, edge.0) == Ok;
-                if !ok {
-                    return false;
-                }
-            }
-            true
-        }) {
-            Some(ok) => ok,
-            None => false,
+        let sc = if scale > 0.0 { scale } else { 1.0 };
+        let d = diameter.min(w).min(h).max(0.0);
+        let rgn = CreateRoundRectRgn(
+            (x * sc).round() as i32,
+            (y * sc).round() as i32,
+            ((x + w) * sc).round() as i32,
+            ((y + h) * sc).round() as i32,
+            (d * sc).round() as i32,
+            (d * sc).round() as i32,
+        );
+        if rgn.is_invalid() {
+            return false;
         }
+        // SelectClipRgn copies the region; ours can be deleted at once.
+        let ok = SelectClipRgn(hdc, Some(rgn)) != 0;
+        let _ = DeleteObject(rgn);
+        ok
+    }
+
+    /// Integer-rect `clip_round_rect_f`.
+    pub(crate) unsafe fn clip_round_rect(hdc: HDC, r: &RECT, diameter: i32, scale: f32) -> bool {
+        clip_round_rect_f(
+            hdc,
+            r.left as f32,
+            r.top as f32,
+            (r.right - r.left) as f32,
+            (r.bottom - r.top) as f32,
+            diameter as f32,
+            scale,
+        )
+    }
+
+    /// Remove any clip set by `clip_round_rect*`.
+    pub(crate) unsafe fn clear_clip(hdc: HDC) {
+        let _ = SelectClipRgn(hdc, None);
     }
 
     /// Smooth filled polygon (e.g. the play-button triangle).
@@ -580,6 +583,117 @@ mod imp {
             right_alpha,
             true,
         )
+    }
+
+    /// Vertical gradient clipped to a rounded rectangle (console
+    /// icon/logo tiles). The plain gradient fills the square box, which
+    /// is what forced the old opaque corner mask; filling the rounded
+    /// path leaves the corners truly transparent over the backdrop art.
+    pub(crate) unsafe fn gradient_v_rounded_f(
+        hdc: HDC,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        diameter: f32,
+        top: COLORREF,
+        top_alpha: u8,
+        bottom: COLORREF,
+        bottom_alpha: u8,
+    ) -> bool {
+        gradient_rounded(hdc, x, y, w, h, diameter, top, top_alpha, bottom, bottom_alpha, false)
+    }
+
+    /// Integer-rect vertical rounded gradient (art scrims in rounded
+    /// frames). GDI+ does not reliably honour a GDI clip region set
+    /// after its Graphics was cached, so scrims inside a clipped frame
+    /// fill the rounded path themselves instead of relying on the clip.
+    pub(crate) unsafe fn gradient_v_rounded(
+        hdc: HDC,
+        r: &RECT,
+        diameter: i32,
+        top: COLORREF,
+        top_alpha: u8,
+        bottom: COLORREF,
+        bottom_alpha: u8,
+    ) -> bool {
+        gradient_v_rounded_f(
+            hdc,
+            r.left as f32,
+            r.top as f32,
+            (r.right - r.left) as f32,
+            (r.bottom - r.top) as f32,
+            diameter as f32,
+            top,
+            top_alpha,
+            bottom,
+            bottom_alpha,
+        )
+    }
+
+    /// Integer-rect horizontal rounded gradient (left scrims).
+    pub(crate) unsafe fn gradient_h_rounded(
+        hdc: HDC,
+        r: &RECT,
+        diameter: i32,
+        left: COLORREF,
+        left_alpha: u8,
+        right: COLORREF,
+        right_alpha: u8,
+    ) -> bool {
+        gradient_rounded(
+            hdc,
+            r.left as f32,
+            r.top as f32,
+            (r.right - r.left) as f32,
+            (r.bottom - r.top) as f32,
+            diameter as f32,
+            left,
+            left_alpha,
+            right,
+            right_alpha,
+            true,
+        )
+    }
+
+    unsafe fn gradient_rounded(
+        hdc: HDC,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        diameter: f32,
+        a: COLORREF,
+        a_alpha: u8,
+        b: COLORREF,
+        b_alpha: u8,
+        horizontal: bool,
+    ) -> bool {
+        if w <= 0.0 || h <= 0.0 {
+            return true;
+        }
+        let Some(path) = Path::round_rect(x, y, w, h, diameter) else {
+            return true;
+        };
+        let (p1, p2) = if horizontal {
+            (PointF { X: x - 1.0, Y: y }, PointF { X: x + w + 1.0, Y: y })
+        } else {
+            (PointF { X: x, Y: y - 1.0 }, PointF { X: x, Y: y + h + 1.0 })
+        };
+        match with_gfx(hdc, |g| {
+            let mut brush: *mut GpLineGradient = std::ptr::null_mut();
+            if GdipCreateLineBrush(&p1, &p2, argb(a, a_alpha), argb(b, b_alpha), WrapModeTileFlipXY, &mut brush) != Ok
+                || brush.is_null()
+            {
+                return false;
+            }
+            let ok = GdipFillPath(g, brush as *mut GpBrush, path.0) == Ok;
+            let _ = GdipDeleteBrush(brush as *mut GpBrush);
+            ok
+        }) {
+            Some(ok) => ok,
+            None => false,
+        }
     }
 
     unsafe fn gradient(

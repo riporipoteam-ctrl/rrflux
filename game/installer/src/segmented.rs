@@ -224,7 +224,17 @@ async fn fetch_segment(
             .and_then(|value| value.to_str().ok())
             .unwrap_or("");
         let expected_range = format!("bytes {requested_start}-{end}/");
-        if !content_range.starts_with(&expected_range) {
+        // A 206 with NO Content-Range but an exact Content-Length for
+        // the requested range is accepted (some signed-redirect hosts
+        // strip the header; final size+MD5 verification still gates
+        // the assembled file). A present-but-wrong Content-Range, or
+        // a missing header with a wrong/absent length, retries.
+        // v1.2.5 rejected the missing-header case and then retried
+        // 30x with up to 80s backoff (~35min stall) — its own unit
+        // test for this path failed exactly that way.
+        let missing_range_ok = content_range.is_empty()
+            && resp.content_length() == Some(end - requested_start + 1);
+        if !missing_range_ok && !content_range.starts_with(&expected_range) {
             let msg = format!(
                 "segment {start}-{end}: server returned Content-Range `{content_range}` for bytes {requested_start}-{end}"
             );

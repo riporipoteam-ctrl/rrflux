@@ -334,9 +334,14 @@ mod imp {
                 s.team_logo_bmp = team_bmp;
                 s.team_logo_w = team_w;
                 s.team_logo_h = team_h;
-                // No photo/screenshot art anywhere (owner order
-                // 2027-01-01). game_art stays invalid; every surface
-                // paints flat Flux-blue gradient + exact snow logo.
+                // HQ room art (not owner screenshots): setup panel +
+                // launch splash paint this. v1.2.5 left game_art
+                // invalid, so both surfaces were blank gradient.
+                let (art_bmp, art_w, art_h) =
+                    create_png_dib_capped(dc, crate::assets::GAME_ART_JPG, 1600);
+                s.game_art_bmp = art_bmp;
+                s.game_art_w = art_w;
+                s.game_art_h = art_h;
                 let _ = ReleaseDC(hwnd, dc);
             }
         }
@@ -688,7 +693,9 @@ mod imp {
                     let mut ps = PAINTSTRUCT::default();
                     let hdc = BeginPaint(hwnd, &mut ps);
                     if !hdc.is_invalid() {
+                        crate::gui_aa::clear_clip(hdc);
                         draw_all(hdc, s);
+                        crate::gui_aa::clear_clip(hdc);
                         crate::gui_aa::flush_surface(hdc);
                         let _ = EndPaint(hwnd, &ps);
                     }
@@ -1394,10 +1401,14 @@ mod imp {
         let panel_w = s.win_w - margin - panel_x;
 
         // Full-height Flux Rec artwork with both product and studio marks.
+        // Clipped to the rounded frame (no transform in this window, so
+        // scale 1.0): the old opaque corner mask painted flat BG over
+        // the corners, which peeked out against the panel behind it.
+        let _ = crate::gui_aa::clip_round_rect(hdc, &RECT { left: margin, top, right: margin + art_w, bottom: top + panel_h }, 18, 1.0);
         draw_game_art(hdc, s, margin, top, art_w, panel_h);
         rr_fill(hdc, margin + 24, top + 22, 112, 30, 15, GAME_ORANGE);
         text_center(hdc, s.f_tiny, PURE_WHITE, "FLUX REC", margin + 80, top + 27, 100, 20);
-        if !crate::gui_aa::gradient_v(hdc, &RECT { left: margin, top: bottom - 240, right: margin + art_w, bottom }, COLORREF(0x000E0A07), 0, COLORREF(0x000E0A07), 225) {
+        if !crate::gui_aa::gradient_v_rounded(hdc, &RECT { left: margin, top: bottom - 240, right: margin + art_w, bottom }, 18, COLORREF(0x000E0A07), 0, COLORREF(0x000E0A07), 225) {
             rr_fill(hdc, margin, bottom - 176, art_w, 176, 0, COLORREF(0x00241A13));
         }
         draw_logo(hdc, s, margin + 28, bottom - 130, 66);
@@ -1427,7 +1438,7 @@ mod imp {
                 bottom: bottom - 12,
             },
         );
-        let _ = crate::gui_aa::round_corners_mask(hdc, &RECT { left: margin, top, right: margin + art_w, bottom: top + panel_h }, 18, BG);
+        crate::gui_aa::clear_clip(hdc);
         rr_outline(hdc, margin, top, art_w, panel_h, 18, BORDER);
 
         // Installation panel: current phase first, then measurable progress,

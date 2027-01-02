@@ -29,6 +29,12 @@ pub static FLUXREC_SNOW_LOGO_PNG: &[u8] = include_bytes!("../assets/fluxrec-snow
 pub static RIPO_TEAM_LOGO_PNG: &[u8] = include_bytes!("../assets/ripo-team-logo.png");
 pub static RIPO_TEAM_ICON_ICO_BYTES: &[u8] = include_bytes!("../assets/ripo-team.ico");
 
+/// HQ Homestead room art (1920x1080 JPEG) for the setup window and
+/// launch splash. Same embedded bytes the library hero uses
+/// (`assets/art/homestead.jpg`, decoded from .b64 by build.rs);
+/// room art, never an owner screenshot.
+pub static GAME_ART_JPG: &[u8] = include_bytes!("../assets/art/homestead.jpg");
+
 // No screenshot/slide art is embedded anywhere (owner order 2027-01-01).
 // The former slide2-5.bmp screenshots were removed with their statics;
 // surfaces paint the flat Flux-blue gradient + exact snow logo instead.

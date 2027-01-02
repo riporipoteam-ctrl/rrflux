@@ -102,6 +102,27 @@ const OWNER_DIMS: [(i32, i32); 10] = [(1920, 1080), (1024, 512), (1024, 512), (1
 #[cfg(windows)]
 const OWNER_NAMES: &[&str] = &["Homestead", "Paintball", "Dorm Room", "Drive-In", "Cyber Junk City", "Clearcut", "Quarry", "Laser Tag", "Spillway", "Rec Rally"];
 
+// Named OWNER indices. Every art slot below uses these names, never a
+// bare number: v1.2.5 replaced the OWNER album (owner photos -> HQ room
+// art) but the console tile table kept the OLD album's indices, so the
+// Dorm Room tile painted the Homestead barn as its background, the
+// Paintball face was Laser Tag, Rec Center was Quarry/Clearcut, and so
+// on. Names make that class of mismatch visible at the call site.
+#[cfg(windows)]
+#[allow(dead_code)] // full album named, even slots not currently painted
+mod art {
+    pub(crate) const HOMESTEAD: usize = 0;
+    pub(crate) const PAINTBALL: usize = 1;
+    pub(crate) const DORM_ROOM: usize = 2;
+    pub(crate) const DRIVE_IN: usize = 3;
+    pub(crate) const CYBER_JUNK_CITY: usize = 4;
+    pub(crate) const CLEARCUT: usize = 5;
+    pub(crate) const QUARRY: usize = 6;
+    pub(crate) const LASER_TAG: usize = 7;
+    pub(crate) const SPILLWAY: usize = 8;
+    pub(crate) const REC_RALLY: usize = 9;
+}
+
 // The exact owner-supplied Flux Rec winter snow logo (1024x1024 master,
 // embedded byte-for-byte; never a redrawn/upscaled lookalike). Decoded
 // down to LOGO_SRC_PX with Lanczos so every on-screen size is a clean
@@ -166,7 +187,7 @@ pub fn run_splash_gui(theme: Theme, rx: Receiver<()>) {
 mod imp {
     use super::{
         display_update_version, premultiply_channel, LaunchMode, LibraryConfig, Theme, View,
-        OWNER, OWNER_DIMS, OWNER_NAMES, FLUXREC_LOGO_PNG, LOGO_SRC_PX,
+        art, OWNER, OWNER_DIMS, OWNER_NAMES, FLUXREC_LOGO_PNG, LOGO_SRC_PX,
         TEAM_SRC_PX, RIPO_TEAM_LOGO_PNG,
     };
     use crate::CLIENT_BUILD;
@@ -783,8 +804,8 @@ mod imp {
                 chrome_theme: 255,
                 ps_mode: config.launch_mode == LaunchMode::Console && !config.show_onboarding,
                 ps_focus: 1,
-                ps_bg: 4, // cyber junk city: Flux Rec tile background (initial focus)
-                ps_bg_prev: 4,
+                ps_bg: art::CYBER_JUNK_CITY, // Flux Rec tile background (initial focus)
+                ps_bg_prev: art::CYBER_JUNK_CITY,
                 ps_fade: 1.0,
                 ps_age: 0,
                 ps_music_on: config.music_on,
@@ -1062,9 +1083,10 @@ mod imp {
                 theme,
                 t: 0,
                 logo_bitmap: png_to_bitmap(FLUXREC_LOGO_PNG, LOGO_SRC_PX, LOGO_SRC_PX),
-                // No photo art (owner order 2027-01-01): invalid bitmap,
-                // splash paints gradient + exact snow logo.
-                art_bitmap: HBITMAP(std::ptr::null_mut()),
+                // HQ Homestead room art at 2x splash size (the paint
+                // StretchBlts from SPLASH_W*2 x SPLASH_H*2). v1.2.5
+                // left this invalid: blank gradient splash.
+                art_bitmap: jpeg_to_bitmap(OWNER[art::HOMESTEAD], SPLASH_W * 2, SPLASH_H * 2),
                 back_mem: HDC(std::ptr::null_mut()),
                 back_bmp: HBITMAP(std::ptr::null_mut()),
             });
@@ -1528,7 +1550,10 @@ mod imp {
     fn spawn_owner_decode() -> Receiver<(usize, Option<image::RgbaImage>)> {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            for (i, jpeg) in OWNER.iter().enumerate() {
+            // First-paint surfaces first (hero/splash Homestead,
+            // welcome Clearcut, store tiles Dorm/Paintball), not 0..9.
+            for i in [0usize, 5, 2, 1, 4, 3, 6, 7, 8, 9] {
+                let jpeg = OWNER[i];
                 let (w, h) = OWNER_DIMS[i];
                 if tx.send((i, decode_jpeg_scaled(jpeg, w, h))).is_err() {
                     return;
@@ -2269,6 +2294,9 @@ mod imp {
             st.back_h = paint_h;
         }
         let mem = st.back_mem;
+        // A clipped block that returns early on `?` must not leave its
+        // clip on the reused backbuffer for the next frame.
+        crate::gui_aa::clear_clip(mem);
 
         // v1.1.71: the static backdrop is cached per (size, theme) and blitted
         // every repaint; only the dynamic content below is redrawn.
@@ -2388,6 +2416,7 @@ mod imp {
         } }
         draw_close_game_popup(mem, st, p)?;
 
+        crate::gui_aa::clear_clip(mem);
         set_paint_transform(mem, false);
         crate::gui_aa::flush_surface(mem);
         BitBlt(hdc, 0, 0, paint_w, paint_h, mem, 0, 0, SRCCOPY);
@@ -2659,8 +2688,8 @@ mod imp {
     /// The hero call to action: a large accent button with a play glyph.
     unsafe fn draw_play_button(hdc: HDC, r: &RECT, label: &str, hover: bool, p: &Palette) -> Silent {
         let radius = 16;
-        let sh = RECT { left: r.left, top: r.top + 4, right: r.right, bottom: r.bottom + 6 };
-        let _ = crate::gui_aa::round_fill(hdc, &sh, radius, COLORREF(0x000E0A07), 90);
+        let sh = RECT { left: r.left + 4, top: r.top + 5, right: r.right - 4, bottom: r.bottom + 4 };
+        let _ = crate::gui_aa::round_fill(hdc, &sh, radius, COLORREF(0x000E0A07), 45);
         round_rect_path(hdc, r, radius, if hover { COLORREF(0x00FFFFFF) } else { COLORREF(0x00FCF8F4) })?;
         // Dark edge so the near-white button stays visible on bright
         // artwork (it read as missing/invisible on light art).
@@ -2705,8 +2734,11 @@ mod imp {
     }
 
     /// Readability scrim over artwork: transparent at the top, dark at the bottom.
-    unsafe fn draw_art_scrim(hdc: HDC, r: &RECT, strength: u8) -> Silent {
-        if crate::gui_aa::gradient_v(hdc, r, COLORREF(0x000E0A07), 0, COLORREF(0x000E0A07), strength) {
+    /// Bottom scrim inside a rounded frame of corner `diameter`: fills
+    /// the rounded path so its bottom corners never paint square over
+    /// the backdrop (GDI+ may ignore the GDI clip region).
+    unsafe fn draw_art_scrim(hdc: HDC, r: &RECT, strength: u8, diameter: i32) -> Silent {
+        if crate::gui_aa::gradient_v_rounded(hdc, r, diameter, COLORREF(0x000E0A07), 0, COLORREF(0x000E0A07), strength) {
             return Ok(());
         }
         fill_gradient(hdc, r, COLORREF(0x00382B20), COLORREF(0x00180F09))
@@ -2880,6 +2912,22 @@ mod imp {
         Ok(())
     }
 
+    /// Clip painting to a rounded frame (logical coords; the clip
+    /// helper converts to device pixels with the current UI scale).
+    /// Replaces the old opaque corner mask everywhere: corners now show
+    /// the real backdrop instead of a painted near-black/flat-bg sliver.
+    unsafe fn clip_rounded(hdc: HDC, r: &RECT, diameter: i32) {
+        let _ = crate::gui_aa::clip_round_rect(hdc, r, diameter, ui_scale());
+    }
+
+    unsafe fn clip_rounded_f(hdc: HDC, x: f32, y: f32, w: f32, h: f32, diameter: f32) {
+        let _ = crate::gui_aa::clip_round_rect_f(hdc, x, y, w, h, diameter, ui_scale());
+    }
+
+    unsafe fn unclip(hdc: HDC) {
+        crate::gui_aa::clear_clip(hdc);
+    }
+
     unsafe fn draw_welcome_view(hdc: HDC, st: &mut State, rects: &Rects, p: &Palette) -> Silent {
         let left = content_left(st.win_w) + 8;
         let right = st.win_w - 32;
@@ -2892,10 +2940,11 @@ mod imp {
         let panel = RECT { left: panel_left, top, right, bottom };
         let art = RECT { left, top, right: left + art_w, bottom };
 
-        draw_gallery_image(hdc, st, 5, &art, p)?; // art: clearcut
+        clip_rounded(hdc, &art, 24);
+        draw_gallery_image(hdc, st, art::CLEARCUT, &art, p)?;
         let overlay = RECT { left: art.left, top: art.bottom - 230, right: art.right, bottom: art.bottom };
-        draw_art_scrim(hdc, &overlay, 215)?;
-        let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
+        draw_art_scrim(hdc, &overlay, 215, 24)?;
+        unclip(hdc);
         let feature = RECT { left: art.left + 24, top: art.top + 24, right: art.left + 190, bottom: art.top + 54 };
         draw_pill(hdc, &feature, "WELCOME", p.game_accent, COLORREF(0x00FFFFFF))?;
         if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, art.left + 28, art.bottom - 151, 68).is_err() {
@@ -2939,10 +2988,11 @@ mod imp {
         let art = RECT { left, top, right: left + art_w, bottom };
         let panel = RECT { left: panel_left, top, right, bottom };
 
-        draw_gallery_image(hdc, st, 0, &art, p)?; // art: homestead
+        clip_rounded(hdc, &art, 24);
+        draw_gallery_image(hdc, st, art::HOMESTEAD, &art, p)?;
         let overlay = RECT { left: art.left, top: art.bottom - 225, right: art.right, bottom: art.bottom };
-        draw_art_scrim(hdc, &overlay, 215)?;
-        let _ = crate::gui_aa::round_corners_mask(hdc, &art, 24, p.bg);
+        draw_art_scrim(hdc, &overlay, 215, 24)?;
+        unclip(hdc);
         let step = RECT { left: art.left + 24, top: art.top + 24, right: art.left + 152, bottom: art.top + 54 };
         draw_pill(hdc, &step, "", p.game_accent, COLORREF(0x00FFFFFF))?;
         if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, art.left + 28, art.bottom - 149, 66).is_err() {
@@ -3063,13 +3113,15 @@ mod imp {
         let content_w = hero.right - hero.left;
 
         // One big piece of artwork. No chips, no cards on top of it.
-        draw_gallery_image(hdc, st, 0, hero, p)?; // art: homestead (1920px)
+        clip_rounded(hdc, hero, 28);
+        draw_gallery_image(hdc, st, art::HOMESTEAD, hero, p)?;
         let scrim_w = ((content_w * 58) / 100).max(440);
         let left_scrim = RECT { left: hero.left, top: hero.top, right: hero.left + scrim_w, bottom: hero.bottom };
-        let _ = crate::gui_aa::gradient_h(hdc, &left_scrim, COLORREF(0x000E0A07), 205, COLORREF(0x000E0A07), 0);
+        let _ = crate::gui_aa::gradient_h_rounded(hdc, &left_scrim, 28, COLORREF(0x000E0A07), 205, COLORREF(0x000E0A07), 0);
         let bottom_scrim = RECT { left: hero.left, top: hero.bottom - 260, right: hero.right, bottom: hero.bottom };
-        draw_art_scrim(hdc, &bottom_scrim, 185)?;
-        let _ = crate::gui_aa::round_corners_mask(hdc, hero, 28, p.bg);
+        draw_art_scrim(hdc, &bottom_scrim, 185, 28)?;
+        unclip(hdc);
+        round_rect_outline(hdc, hero, 28, p.border)?;
 
         let x = hero.left + 48;
         let play = &rects.play;
@@ -3105,23 +3157,28 @@ mod imp {
         // Version, bottom-right, whisper-quiet.
         let ver = format!("v{}  ·  auto-updates on", st.version.trim_start_matches('v'));
         let ver_w = text_px_width(hdc, &ver, 11, false);
-        draw_text(hdc, &ver, hero.right - 40 - ver_w, hero.bottom - 34, ver_w + 4, 18, COLORREF(0x00CFC4B8), 11, false, false)?;
+        draw_text(hdc, &ver, hero.right - 40 - ver_w, hero.bottom - 34, ver_w + 24, 18, COLORREF(0x00CFC4B8), 11, false, false)?;
 
         // Below: three clean images, captions underneath on the canvas.
         let gap = 20;
         let tile_w = (content_w - gap * 2) / 3;
         let tile_top = hero.bottom + 28;
         let tile_h = (st.win_h - tile_top - 62).clamp(90, 190);
+        // Each caption sits under art of the thing it names: the
+        // Drive-In is the social hangout, the Dorm Room is your own
+        // space to build, Paintball is the game.
         let scenes = [
-            (5usize, "Meet up", "Find a room and say hello"),   // art: clearcut
-            (2usize, "Make", "Build a space of your own"),      // art: dorm room
-            (1usize, "Play", "Jump into a game together"),      // art: paintball
+            (art::DRIVE_IN, "Meet up", "Find a room and say hello"),
+            (art::DORM_ROOM, "Make", "Build a space of your own"),
+            (art::PAINTBALL, "Play", "Jump into a game together"),
         ];
         for (i, (shot, title, sub)) in scenes.iter().enumerate() {
             let tx = content_x + i as i32 * (tile_w + gap);
             let tile = RECT { left: tx, top: tile_top, right: tx + tile_w, bottom: tile_top + tile_h };
+            clip_rounded(hdc, &tile, 20);
             draw_gallery_image(hdc, st, *shot, &tile, p)?;
-            let _ = crate::gui_aa::round_corners_mask(hdc, &tile, 20, p.bg);
+            unclip(hdc);
+            round_rect_outline(hdc, &tile, 20, p.border)?;
             draw_text(hdc, title, tx + 2, tile.bottom + 12, tile_w - 4, 22, p.text, 15, true, false)?;
             draw_text_ellipsis(hdc, sub, tx + 2, tile.bottom + 34, tile_w - 4, 18, p.text_dim, 12)?;
         }
@@ -3187,9 +3244,9 @@ mod imp {
             right: card.right - 2,
             bottom: card.top + 242,
         };
-        // Owner album art (buggy), cover-cropped by the gallery path.
         let banner_w = banner.right - banner.left;
-        draw_gallery_image(hdc, st, 4, &banner, p)?;
+        clip_rounded(hdc, &banner, 20);
+        draw_gallery_image(hdc, st, art::CYBER_JUNK_CITY, &banner, p)?;
         // Solid brand bars keep the title readable over varied art.
         fill_rect(
             hdc,
@@ -3211,6 +3268,7 @@ mod imp {
             },
             COLORREF(0x00A43C12),
         )?;
+        unclip(hdc);
         draw_logo(hdc, banner.left + 22, banner.top + 22, 70, p.accent)?;
         draw_text(
             hdc,
@@ -3524,13 +3582,14 @@ mod imp {
 
         // The single game leads the page as one large artwork card,
         // rotating through the owner album.
+        clip_rounded(hdc, card, 26);
         draw_gallery_image(hdc, st, st.carousel_idx % OWNER.len(), card, p)?;
         let scrim_w = (((card.right - card.left) * 62) / 100).max(440);
         let left_scrim = RECT { left: card.left, top: card.top, right: card.left + scrim_w, bottom: card.bottom };
-        let _ = crate::gui_aa::gradient_h(hdc, &left_scrim, COLORREF(0x000E0A07), 220, COLORREF(0x000E0A07), 0);
+        let _ = crate::gui_aa::gradient_h_rounded(hdc, &left_scrim, 26, COLORREF(0x000E0A07), 220, COLORREF(0x000E0A07), 0);
         let lower_scrim = RECT { left: card.left, top: card.bottom - 240, right: card.right, bottom: card.bottom };
-        draw_art_scrim(hdc, &lower_scrim, 210)?;
-        let _ = crate::gui_aa::round_corners_mask(hdc, card, 26, p.bg);
+        draw_art_scrim(hdc, &lower_scrim, 210, 26)?;
+        unclip(hdc);
         round_rect_outline(hdc, card, 26, p.border)?;
 
         let x = card.left + 36;
@@ -3639,14 +3698,15 @@ mod imp {
         )?;
         round_rect_path(hdc, card, 20, p.bg_card)?;
 
-        // Banner: owner album background (stage).
         let banner = RECT {
             left: card.left + 2,
             top: card.top + 2,
             right: card.right - 2,
             bottom: card.top + 190,
         };
-        draw_gallery_image(hdc, st, 3, &banner, p)?;
+        clip_rounded(hdc, &banner, 20);
+        draw_gallery_image(hdc, st, art::DRIVE_IN, &banner, p)?;
+        unclip(hdc);
         // Note: text drawn below uses shadow for readability on the art.
         // Big logo on banner; fall back to a drawn mark if decoding failed.
         if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, banner.left + 36, banner.top + 44, 96).is_err() {
@@ -3890,9 +3950,11 @@ mod imp {
         };
         round_rect_path(hdc, &media_shadow, 14, p.shadow)?;
         let idx = st.carousel_idx % OWNER.len();
+        clip_rounded(hdc, car, 14);
         draw_gallery_image(hdc, st, idx, car, p)?;
         let media_footer = RECT { left: car.left, top: car.bottom - 48, right: car.right, bottom: car.bottom };
-        draw_art_scrim(hdc, &media_footer, 215)?;
+        draw_art_scrim(hdc, &media_footer, 215, 14)?;
+        unclip(hdc);
         let screen_title = RECT { left: car.left + 18, top: car.bottom - 37, right: car.left + 280, bottom: car.bottom - 10 };
         draw_pill(hdc, &screen_title, "Flux Rec", p.game_accent, COLORREF(0x00FFFFFF))?;
         draw_text_ellipsis(hdc, OWNER_NAMES.get(idx).copied().unwrap_or("Flux Rec"), car.left + 304, car.bottom - 38, car.right - car.left - 330, 22, COLORREF(0x00FFFFFF), 11)?;
@@ -4223,7 +4285,9 @@ mod imp {
             let fill_w = ((progress.right - progress.left) * st.percent as i32 / 100).clamp(0, progress.right - progress.left);
             if fill_w > 0 {
                 let fill = RECT { left: progress.left, top: progress.top, right: progress.left + fill_w, bottom: progress.bottom };
+                clip_rounded(hdc, &progress, 8);
                 fill_gradient(hdc, &fill, p.game_accent, p.accent)?;
+                unclip(hdc);
             }
             let detail = if !st.detail.is_empty() { st.detail.as_str() } else if !st.stage.is_empty() { st.stage.as_str() } else { "Checking required files…" };
             draw_text(hdc, detail, status.left + 14, status.top + 45, status.right - status.left - 28, status.bottom - status.top - 52, p.text_dim, 10, false, false)?;
@@ -4256,9 +4320,11 @@ mod imp {
         round_rect_path(hdc, card, 16, p.bg_card)?;
         round_rect_outline(hdc, card, 16, p.border)?;
         let art = RECT { left: card.left + 1, top: card.top + 1, right: card.left + 368, bottom: card.top + 208 };
-        draw_gallery_image(hdc, st, 4, &art, p)?; // art: cyber junk city
+        clip_rounded(hdc, &art, 16);
+        draw_gallery_image(hdc, st, art::CYBER_JUNK_CITY, &art, p)?;
         let art_scrim = RECT { left: art.left, top: art.bottom - 58, right: art.right, bottom: art.bottom };
         fill_rect(hdc, &art_scrim, COLORREF(0x00221914))?;
+        unclip(hdc);
         if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, art.left + 14, art.bottom - 49, 38).is_err() {
             draw_logo(hdc, art.left + 14, art.bottom - 49, 38, p.accent)?;
         }
@@ -4288,7 +4354,9 @@ mod imp {
             let bar = RECT { left: info_x, top: card.top + 136, right: info_x + info_w, bottom: card.top + 151 };
             round_rect_path(hdc, &bar, 12, p.track)?;
             let fill = RECT { left: bar.left, top: bar.top, right: bar.left + ((bar.right - bar.left) * st.percent as i32 / 100).max(12), bottom: bar.bottom };
+            clip_rounded(hdc, &bar, 12);
             fill_gradient(hdc, &fill, p.accent, p.accent_dark)?;
+            unclip(hdc);
             draw_text(hdc, &format!("{}%", st.percent), info_x, card.top + 160, 90, 20, p.text_dim, 10, false, false)?;
             if !st.detail.is_empty() {
                 draw_text_ellipsis(hdc, &st.detail, info_x, card.top + 190, info_w, 34, p.text_dim, 10)?;
@@ -4424,10 +4492,11 @@ mod imp {
         let art_w = (width * 42 / 100).clamp(340, 520);
         let art = RECT { left, top, right: left + art_w, bottom };
         let panel = RECT { left: art.right + 20, top, right, bottom };
+        clip_rounded(hdc, &art, 26);
         draw_gallery_image(hdc, st, st.carousel_idx % OWNER.len(), &art, p)?;
         let art_overlay = RECT { left: art.left, top: art.bottom - 220, right: art.right, bottom: art.bottom };
-        draw_art_scrim(hdc, &art_overlay, 215)?;
-        let _ = crate::gui_aa::round_corners_mask(hdc, &art, 26, p.bg);
+        draw_art_scrim(hdc, &art_overlay, 215, 26)?;
+        unclip(hdc);
         round_rect_outline(hdc, &art, 26, p.border)?;
         draw_pill(hdc, &RECT { left: art.left + 28, top: art.top + 28, right: art.left + 140, bottom: art.top + 56 }, "FLUX REC", p.accent, COLORREF(0x00FFFFFF))?;
         if draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, art.left + 28, art.bottom - 112, 56).is_err() {
@@ -4474,7 +4543,9 @@ mod imp {
             let shine_w = (fill.right - fill.left).min(90);
             if shine_w > 4 {
                 let shine = RECT { left: fill.right - shine_w, top: fill.top, right: fill.right, bottom: fill.bottom };
-                let _ = crate::gui_aa::gradient_h(hdc, &shine, p.game_accent, 0, COLORREF(0x00FFFFFF), 70);
+                clip_rounded(hdc, &fill, 12);
+                let _ = crate::gui_aa::gradient_h_rounded(hdc, &shine, 12, p.game_accent, 0, COLORREF(0x00FFFFFF), 70);
+                unclip(hdc);
             }
         }
         draw_text(hdc, "Please keep the launcher open while it works.", bx, by + 236, bw, 20, p.text_dim, 12, false, false)?;
@@ -4617,33 +4688,33 @@ mod imp {
     // Window procedures
     // ------------------------------------------------------------------
     // ---------- Console mode v2 (PS5 home + game hub, Steam Big Picture) ----------
-    // Tiles: (name, subtitle, bg gallery index, face gallery index, kind)
+    // Tiles: (name, subtitle, bg art, face art, kind)
     // kind: 0 explore icon, 1 logo, 2 scene image, 3 library icon,
     // 4 downloads icon, 5 settings icon.
-    // Gallery indices are OWNER indices (0 boombox, 1 knight,
-    // 2 dorm-robot, 3 stage, 4 buggy, 5 welcome, 6 recroom-sign,
-    // 7 paintball-field, 8 quest-trophy, 9 avatar). Screenshots are
-    // removed, so the 8 fullscreen tile backgrounds are the 8
-    // highest-resolution owner images (all decode at 1920 wide; the
-    // 800px quest/avatar stay on small hub cards). Tile faces (kind 2)
-    // always differ from that tile's background. With 10 images for
-    // 8 backgrounds + 3 faces + 4 cards, hub cards necessarily reuse
-    // background art — the hub panel covers the backdrop while open.
+    // Art slots use the named `art::` indices and MUST match the tile
+    // name: v1.2.5 swapped the OWNER album for HQ room art but left
+    // this table on the old album's bare indices, so Dorm Room showed
+    // the Homestead barn behind it, Paintball's face was Laser Tag and
+    // Rec Center was Quarry over Clearcut. There is no Rec Center art
+    // in the album, so that tile is Homestead (the barn it was already
+    // showing) instead of a name its picture cannot match. Scene tiles
+    // use the same room for face and background, so the tile you focus
+    // is the room that fills the screen behind it.
     const PS_TILES: [(&str, &str, usize, usize, u8); 8] = [
-        ("Explore", "News, events and what is new in Flux Rec.", 3, 3, 0),
-        ("Flux Rec", "Meet friends. Explore rooms. Build your own.", 4, 4, 1),
-        ("Rec Center", "The heart of Flux Rec. Hang out, play, meet people.", 6, 5, 2),
-        ("Dorm Room", "Your own space. Decorate it your way.", 0, 2, 2),
-        ("Paintball", "Team up and take the field.", 1, 7, 2),
-        ("Library", "Your installed games and updates.", 5, 5, 3),
-        ("Downloads", "Installs, updates and files.", 2, 2, 4),
-        ("Settings", "Theme, install location and tools.", 7, 7, 5),
+        ("Explore", "News, events and what is new in Flux Rec.", art::DRIVE_IN, art::DRIVE_IN, 0),
+        ("Flux Rec", "Meet friends. Explore rooms. Build your own.", art::CYBER_JUNK_CITY, art::CYBER_JUNK_CITY, 1),
+        ("Homestead", "The barn, the windmill and room to hang out.", art::HOMESTEAD, art::HOMESTEAD, 2),
+        ("Dorm Room", "Your own space. Decorate it your way.", art::DORM_ROOM, art::DORM_ROOM, 2),
+        ("Paintball", "Team up and take the field.", art::PAINTBALL, art::PAINTBALL, 2),
+        ("Library", "Your installed games and updates.", art::CLEARCUT, art::CLEARCUT, 3),
+        ("Downloads", "Installs, updates and files.", art::SPILLWAY, art::SPILLWAY, 4),
+        ("Settings", "Theme, install location and tools.", art::LASER_TAG, art::LASER_TAG, 5),
     ];
     const PS_CARDS: [(&str, &str, &str, usize); 4] = [
-        ("Continue", "Jump back into the Rec Center", "Resume", 6),
-        ("Daily Quest", "Golden Trophy and today's objectives", "Play quest", 8),
-        ("Winter Event", "Snow UI, winter logo and holiday rooms", "Jump in", 0),
-        ("What's New", "Faster loading and Discord Rich Presence", "See details", 9),
+        ("Continue", "Jump back into the Homestead", "Resume", art::HOMESTEAD),
+        ("Daily Quest", "Golden Trophy and today's objectives", "Play quest", art::REC_RALLY),
+        ("Winter Event", "Snow UI, winter logo and holiday rooms", "Jump in", art::DORM_ROOM),
+        ("What's New", "Faster loading and Discord Rich Presence", "See details", art::CYBER_JUNK_CITY),
     ];
     const PS_MUSIC_WAV: &[u8] = include_bytes!("../assets/flux-menu-loop.wav");
 
@@ -4997,7 +5068,7 @@ mod imp {
         let (_name, _sub, _bg, face, kind) = PS_TILES[i];
         let diameter = size * 0.4; // corner diameter (radius = size/5)
         // Soft shadow, offset in float so it glides with the tile.
-        let _ = crate::gui_aa::round_fill_f(hdc, x + 2.0, y + 6.0, size, size + 2.0, diameter, COLORREF(0x00000000), 90);
+        let _ = crate::gui_aa::round_fill_f(hdc, x + 3.0, y + 5.0, size - 6.0, size - 2.0, diameter, COLORREF(0x00000000), 55);
         // Image blits are integer-addressed; round the frame once and let
         // the feathered mask + outline carry the fractional edge.
         let frame = RECT {
@@ -5006,16 +5077,19 @@ mod imp {
             right: (x + size).round() as i32,
             bottom: (y + size).round() as i32,
         };
+        // Corners are clipped, never painted over: the old mask filled
+        // them with opaque near-black, which peeked out as black
+        // squares against the fullscreen artwork behind the row.
         match kind {
             1 => { // Flux Rec: exact snow logo on deep blue
-                let _ = crate::gui_aa::gradient_v_f(hdc, x, y, size, size, COLORREF(0x00C46A08), 255, COLORREF(0x005A2E04), 255);
+                let _ = crate::gui_aa::gradient_v_rounded_f(hdc, x, y, size, size, diameter, COLORREF(0x00C46A08), 255, COLORREF(0x005A2E04), 255);
                 let inset = size / 8.0;
                 let _ = draw_logo_bitmap(hdc, st.logo_bitmap, LOGO_SRC_PX, (x + inset).round() as i32, (y + inset).round() as i32, (size - inset * 2.0).round() as i32);
-                let _ = crate::gui_aa::round_corners_mask_f(hdc, x, y, size, size, diameter, COLORREF(0x00140E08));
             }
-            2 => { // Scene image tile (face differs from this tile's bg)
+            2 => { // Scene image tile: the room named on the tile
+                clip_rounded_f(hdc, x, y, size, size, diameter);
                 draw_gallery_image(hdc, st, face, &frame, p)?;
-                let _ = crate::gui_aa::round_corners_mask_f(hdc, x, y, size, size, diameter, COLORREF(0x00140E08));
+                unclip(hdc);
             }
             _ => { // Icon tile on coloured glass
                 let (top_c, bot_c) = match kind {
@@ -5024,12 +5098,13 @@ mod imp {
                     4 => (COLORREF(0x007A5A2E), COLORREF(0x004A3418)), // downloads amber-brown
                     _ => (COLORREF(0x005A5A5A), COLORREF(0x00303030)), // settings grey
                 };
-                let _ = crate::gui_aa::gradient_v_f(hdc, x, y, size, size, top_c, 255, bot_c, 255);
+                let _ = crate::gui_aa::gradient_v_rounded_f(hdc, x, y, size, size, diameter, top_c, 255, bot_c, 255);
                 draw_ps_icon(hdc, kind, &frame, COLORREF(0x00FFFFFF));
-                let _ = crate::gui_aa::round_corners_mask_f(hdc, x, y, size, size, diameter, COLORREF(0x00140E08));
             }
         }
-        let _ = crate::gui_aa::round_outline_f(hdc, x, y, size, size, diameter, 1.0, COLORREF(0x00FFFFFF), 46);
+        // 1.5px AA outline over the clipped edge covers the region's
+        // non-anti-aliased stair without any painted corner.
+        let _ = crate::gui_aa::round_outline_f(hdc, x, y, size, size, diameter, 1.5, COLORREF(0x00FFFFFF), 64);
         Ok(())
     }
 
@@ -5044,7 +5119,7 @@ mod imp {
         draw_text(hdc, "Activity", 88, top + 18, 300, 26, COLORREF(0x00FFFFFF), 18, true, false)?;
         let hint = if open { "↑  Back to home" } else { "↓  Activity and details" };
         let hw = text_px_width(hdc, hint, 13, false);
-        draw_text(hdc, hint, st.win_w - 88 - hw, top + 20, hw + 4, 22, COLORREF(0x00CFC4B8), 13, false, false)?;
+        draw_text(hdc, hint, st.win_w - 88 - hw, top + 20, hw + 24, 22, COLORREF(0x00CFC4B8), 13, false, false)?;
         // Hub fully closed: only the Activity bar above is on screen.
         // The cards sit below it, yet they were still painted every
         // frame (4 image stretches + 8 corner masks + 4 gradients +
@@ -5065,9 +5140,10 @@ mod imp {
                 right: (cx + cw).round() as i32,
                 bottom: (cy + ch).round() as i32,
             };
+            clip_rounded_f(hdc, cx, cy, cw, ch, 44.0);
             draw_gallery_image(hdc, st, *shot, &card, p)?;
-            let _ = crate::gui_aa::gradient_v_f(hdc, cx, cy + ch - 78.0, cw, 78.0, COLORREF(0x00080604), 0, COLORREF(0x00080604), 225);
-            let _ = crate::gui_aa::round_corners_mask_f(hdc, cx, cy, cw, ch, 44.0, COLORREF(0x00140E08));
+            let _ = crate::gui_aa::gradient_v_rounded_f(hdc, cx, cy + ch - 78.0, cw, 78.0, 44.0, COLORREF(0x00080604), 0, COLORREF(0x00080604), 225);
+            unclip(hdc);
             draw_ps_icon(hdc, [1, 7, 0, 9][i], &RECT { left: card.left + 10, top: card.top + 8, right: card.left + 46, bottom: card.top + 44 }, COLORREF(0x00FFFFFF));
             draw_text(hdc, title, card.left + 16, card.bottom - 72, card.right - card.left - 32, 24, COLORREF(0x00FFFFFF), 16, true, false)?;
             draw_text(hdc, sub, card.left + 16, card.bottom - 46, card.right - card.left - 32, 20, COLORREF(0x00E6DED4), 12, false, false)?;
@@ -5279,7 +5355,13 @@ mod imp {
         GetLocalTime(&mut now);
         let clock = format!("{:02}:{:02}", now.hour, now.min);
         let cw = text_px_width(hdc, &clock, 16, true);
-        draw_text(hdc, &clock, st.win_w - 420 - cw, 30, cw + 4, 22, COLORREF(0x00FFFFFF), 16, true, false)?;
+        // Box padded well past the measured width (was cw + 4): an
+        // exact-fit box ellipsises/clips the last digit whenever the
+        // scaled glyph run rounds 1px wider than the identity-scale
+        // measurement. The gear circle starts at win_w - 404, so the
+        // box may extend to win_w - 412 without touching it; the text
+        // itself stays right-anchored where it was.
+        draw_text(hdc, &clock, st.win_w - 420 - cw, 30, cw + 8, 22, COLORREF(0x00FFFFFF), 16, true, false)?;
         // Gear + avatar circles
         let gear = RECT { left: st.win_w - 404, top: 20, right: st.win_w - 364, bottom: 60 };
         let _ = crate::gui_aa::ellipse_fill(hdc, gear.left, gear.top, gear.right, gear.bottom, COLORREF(0x00140E08), 130);
@@ -5291,7 +5373,10 @@ mod imp {
         let _ = crate::gui_aa::ellipse_outline(hdc, avatar.left, avatar.top, avatar.right, avatar.bottom, 2.0, COLORREF(0x00FFFFFF), 190);
 
         ps_set_tile_scale(st.win_w);
-        if PS_NAME_W.with(|w| w.get()[0]) <= 0.0 {
+        // Re-measure every paint (8 extent calls): the old measure-once
+        // cache went stale across DPI/font changes and, combined with
+        // an exact-fit draw box, ellipsised "Dorm Room" to "Dorm Roo".
+        {
             let mut widths = [0.0f32; 8];
             for (i, tile) in PS_TILES.iter().enumerate() {
                 // 20 gap + measured label + 16 clear of the next tile.
@@ -5311,10 +5396,15 @@ mod imp {
                 let _ = crate::gui_aa::round_outline_f(hdc, tx - 7.0, ty - 7.0, size + 14.0, size + 14.0, (size / 5.0 + 12.0) * 2.0, 1.5, COLORREF(0x00FFFFFF), 70);
                 let _ = crate::gui_aa::round_outline_f(hdc, tx - 3.0, ty - 3.0, size + 6.0, size + 6.0, (size / 5.0 + 6.0) * 2.0, 2.0, COLORREF(0x00FFFFFF), 255);
                 let name_y = (ty + size / 2.0 - 16.0).round() as i32;
-                // Box is exactly the measured reserve (was a fixed
-                // 340px box that ran under the following tiles).
-                let name_box = (ps_name_w(i) as i32 - 36).max(40);
-                draw_text(hdc, PS_TILES[i].0, (tx + size).round() as i32 + 20, name_y, name_box, 32, COLORREF(0x00FFFFFF), 25, true, false)?;
+                // Box = measured label + the 16px clearance already
+                // reserved before the next tile. The old exact-fit box
+                // (measured width, no slack) made DrawText ellipsise
+                // "Dorm Room" to "Dorm Roo" whenever the scaled glyph
+                // run rounded wider than the measurement. Shrink a
+                // point or two as a belt-and-braces fit, never clip.
+                let name_box = (ps_name_w(i) as i32 - 20).max(40);
+                let name_size = fit_font_size(hdc, PS_TILES[i].0, 25, true, name_box - 4, 18);
+                draw_text(hdc, PS_TILES[i].0, (tx + size).round() as i32 + 20, name_y, name_box, 32, COLORREF(0x00FFFFFF), name_size, true, false)?;
             }
         }
 
@@ -5393,7 +5483,7 @@ mod imp {
             if st.ps_hub { "D-pad  Cards     A  Select     B  Home     X  Music" } else { "D-pad / Stick  Move     A  Select     Y  Activity     X  Music     B  PC mode" }
         } else if st.ps_hub { "← →  Cards     Enter  Select     ↑  Home     M  Music" } else { "← →  Move     ↓  Activity & details     Enter  Select     M  Music     Esc  Exit" };
         let hw = text_px_width(hdc, hints, 12, false);
-        draw_text(hdc, hints, st.win_w - 64 - hw, if st.ps_hub { st.win_h - 24 } else { st.win_h - 148 }, hw + 4, 16, COLORREF(0x008A7F74), 12, false, false)?;
+        draw_text(hdc, hints, st.win_w - 64 - hw, if st.ps_hub { st.win_h - 24 } else { st.win_h - 148 }, hw + 32, 16, COLORREF(0x008A7F74), 12, false, false)?;
         Ok(())
     }
 

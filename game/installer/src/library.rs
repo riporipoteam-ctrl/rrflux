@@ -668,13 +668,17 @@ fn worker_checks(dir: &Path, _ns_host: &str, generation: u64, msg_tx: &Sender<Li
     if !PLAYER_POLLER.swap(true, std::sync::atomic::Ordering::SeqCst) {
         let player_tx = msg_tx.clone();
         std::thread::spawn(move || loop {
+            let started = std::time::Instant::now();
             if player_tx
                 .send(LibMsg::PlayerCount(fetch_player_count()))
                 .is_err()
             {
                 break;
             }
-            std::thread::sleep(Duration::from_secs(30));
+            // True 30s period: a slow fetch (CF 8s + CMO fallback)
+            // must not stretch the cadence to ~48s.
+            let wait = Duration::from_secs(30).saturating_sub(started.elapsed());
+            std::thread::sleep(wait);
         });
     }
 

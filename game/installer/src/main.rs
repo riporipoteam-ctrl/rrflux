@@ -467,7 +467,12 @@ pub(crate) async fn download(
                         if attempt < 3 { "retrying (resumes from kept segments)." } else { "download remains resumable." }
                     );
                     if attempt < 3 {
-                        // Brief pause before retry
+                        if let Some((p, _)) = progress {
+                            p.set_detail(format!(
+                                "Download interrupted ({e}) — retrying in {}s (attempt {attempt}/3), progress kept",
+                                10 * attempt
+                            ));
+                        }
                         tokio::time::sleep(Duration::from_secs(10 * attempt as u64)).await;
                         continue;
                     }
@@ -1704,7 +1709,12 @@ fn copy_launcher_with_retry(source: &Path, target: &Path) -> Result<(), std::io:
 /// Version in a `RipoTeamLauncher-<x.y.z>.exe` fallback-copy name, if any.
 /// The stable `RipoTeamLauncher.exe` is never a cleanup candidate.
 fn versioned_launcher_version(name: &str) -> Option<Vec<u64>> {
-    let stem = name.strip_prefix("RipoTeamLauncher-")?.strip_suffix(".exe")?;
+    // Case-insensitive: Windows filenames are, and a copy renamed by
+    // Explorer/AV to .EXE must not pile up forever. A `.pending-delete`
+    // suffix is our own locked-file rename from a previous run.
+    let lower = name.to_lowercase();
+    let lower = lower.strip_suffix(".pending-delete").unwrap_or(&lower);
+    let stem = lower.strip_prefix("ripoteamlauncher-")?.strip_suffix(".exe")?;
     let parts: Vec<u64> = stem
         .split('.')
         .map(|part| part.parse::<u64>().ok())
@@ -1761,11 +1771,23 @@ fn cleanup_old_launchers(
                 println!("[cleanup] removed old launcher {}", path.display());
             }
             Err(e) => {
-                // Still running/locked: delete on next reboot rather
-                // than leaving another ~20MB exe in the folder forever.
+                // Still running/locked. MoveFileEx DELAY_UNTIL_REBOOT
+                // needs admin and v1.2.5 ignored its result, so locked
+                // copies silently stayed. A running exe CAN be renamed
+                // on Windows: rename to `.pending-delete`, which the
+                // next launch's cleanup matches and deletes once the
+                // old process is gone. Reboot-delete is best-effort on
+                // top, with its result checked.
+                let pending = path.with_extension("exe.pending-delete");
+                let renamed = std::fs::rename(&path, &pending).is_ok();
                 #[cfg(windows)]
-                schedule_delete_on_reboot(&path);
-                println!("[cleanup] old launcher {} locked ({e}); scheduled for removal", path.display());
+                let reboot = schedule_delete_on_reboot(if renamed { &pending } else { &path });
+                #[cfg(not(windows))]
+                let reboot = false;
+                println!(
+                    "[cleanup] old launcher {} locked ({e}); renamed_pending={renamed} reboot_delete={reboot}",
+                    path.display()
+                );
             }
         }
     }
@@ -1773,7 +1795,7 @@ fn cleanup_old_launchers(
 }
 
 #[cfg(windows)]
-fn schedule_delete_on_reboot(path: &Path) {
+fn schedule_delete_on_reboot(path: &Path) -> bool {
     use std::os::windows::ffi::OsStrExt;
     #[link(name = "kernel32")]
     unsafe extern "system" {
@@ -1785,9 +1807,9 @@ fn schedule_delete_on_reboot(path: &Path) {
         .encode_wide()
         .chain(std::iter::once(0))
         .collect();
-    unsafe {
-        let _ = MoveFileExW(wide.as_ptr(), std::ptr::null(), MOVEFILE_DELAY_UNTIL_REBOOT);
-    }
+    // Non-zero = scheduled. Requires admin; callers must not claim
+    // success on 0 (v1.2.5 did, and locked copies piled up).
+    unsafe { MoveFileExW(wide.as_ptr(), std::ptr::null(), MOVEFILE_DELAY_UNTIL_REBOOT) != 0 }
 }
 
 fn create_shortcuts(dir: &Path) -> Result<(), String> {
@@ -3394,18 +3416,36 @@ fn main() {
         defender::unblock_file(&me);
     }
 
-    // Clean the existing pile on launch too (not only on update):
-    // versioned copies at or below this version go, the running exe
+    // Clean the existing pile in EVERY mode (not only --play/
+    // --launch-game): double-clicking FluxRec-Setup.exe or a
+    // versioned RipoTeamLauncher-<ver>.exe runs install mode, and
+    // v1.2.5 never cleaned there, so the pile in C:\\Games\\FluxRec
+    // stayed. Clean the resolved install dir AND this exe's own
+    // folder (they differ when the writable-check fell back to
+    // LOCALAPPDATA or the exe was run from the game folder).
+    // Versioned copies at or below this version go; the running exe
     // and any newer fallback stay.
-    if play_mode || launch_game_mode {
+    if !uninstall_mode {
         let keep: Vec<PathBuf> = std::env::current_exe().into_iter().collect();
-        let (removed, freed) =
-            cleanup_old_launchers(&dir, &keep, Some(env!("CARGO_PKG_VERSION")));
-        if removed > 0 {
-            setup_log(&format!(
-                "cleanup: removed {removed} old launcher copie(s), freed {} MB",
-                freed / (1024 * 1024)
-            ));
+        let mut dirs = vec![dir.clone()];
+        if let Some(exe_dir) = keep.first().and_then(|me| me.parent()) {
+            if !dirs.iter().any(|d| d == exe_dir) {
+                dirs.push(exe_dir.to_path_buf());
+            }
+        }
+        for cleanup_dir in &dirs {
+            let (removed, freed) = cleanup_old_launchers(
+                cleanup_dir,
+                &keep,
+                Some(env!("CARGO_PKG_VERSION")),
+            );
+            if removed > 0 {
+                setup_log(&format!(
+                    "cleanup: removed {removed} old launcher copie(s) from {}, freed {} MB",
+                    cleanup_dir.display(),
+                    freed / (1024 * 1024)
+                ));
+            }
         }
     }
 
@@ -3705,6 +3745,13 @@ mod tests {
         assert!(dir.join("RipoTeamLauncher.exe").exists());
         assert!(dir.join("RecRoom.exe").exists());
         assert!(dir.join("RipoTeamLauncher-notes.exe").exists());
+        // Locked-copy rename from a previous run + uppercase .EXE
+        // must also be cleaned (both piled up under v1.2.5).
+        std::fs::write(dir.join("RipoTeamLauncher-1.2.3.exe.pending-delete"), b"locked").unwrap();
+        std::fs::write(dir.join("RipoTeamLauncher-1.2.2.EXE"), b"upper").unwrap();
+        let (removed, _) = cleanup_old_launchers(&dir, &keep, Some("1.2.5"));
+        assert_eq!(removed, 2);
+        assert!(dir.join("RipoTeamLauncher.exe").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 
