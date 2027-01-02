@@ -8273,6 +8273,27 @@ describe('messages', () => {
 		expect(res.status).toBe(401)
 	})
 
+	test('GET /api/messages/v3/get serves the same inbox, paged by skip/take', async () => {
+		// The notifications screen reads v3 (`?skip=0&take=100`); serving only v2
+		// 404ed the list while hub frames still badged — every tab empty.
+		await send({ ToPlayerId: '9620', Data: 'first' }, await bearer('42'))
+		await send({ ToPlayerId: '9620', Data: 'second' }, await bearer('43'))
+		const all = await exports.default.fetch(`${ORIGIN}/api/messages/v3/get?skip=0&take=100`, {
+			headers: await bearer('9620'),
+		})
+		expect(all.status).toBe(200)
+		expect(((await all.json()) as Array<{ Data: string }>).map((m) => m.Data)).toEqual([
+			'second',
+			'first',
+		])
+		const page = await exports.default.fetch(`${ORIGIN}/api/messages/v3/get?skip=1&take=1`, {
+			headers: await bearer('9620'),
+		})
+		expect(((await page.json()) as Array<{ Data: string }>).map((m) => m.Data)).toEqual(['first'])
+		const anon = await exports.default.fetch(`${ORIGIN}/api/messages/v3/get?skip=0&take=100`)
+		expect(anon.status).toBe(401)
+	})
+
 	test('POST /api/messages/v3/delete removes only the caller’s messages', async () => {
 		await send({ ToPlayerId: '9610', Data: 'keep' }, await bearer('42'))
 		await send({ ToPlayerId: '9610', Data: 'drop' }, await bearer('42'))

@@ -4069,7 +4069,7 @@ describe('rooms endpoints', () => {
 		)
 	})
 
-	it('publish_save accepts the 2026 JSON body, and a staged save pushes to occupants', async () => {
+	it('publish_save accepts the 2026 JSON body, and a save pushes only to the saver, not occupants', async () => {
 		type Sub = {
 			CurrentSave: { SubRoomDataSaveId: number; DataBlob: string } | null
 			StagedSubRoomDataSaveId: number | null
@@ -4083,24 +4083,26 @@ describe('rooms endpoints', () => {
 			})
 		const hub = () => env.RECFLARE_NOTIFICATIONS_HUB.getByName('global')
 
-		// Another player standing in the room when the creator saves: the staged
-		// save must reach them (RoomUpdate carrying the new staged id), not only
-		// the creator, or their client never learns the new revision exists.
+		// Another player standing in the room when the creator saves must NOT
+		// get the RoomUpdate: their client hot-reloads the subroom on it and
+		// loses the built MakerPen geometry (walls/cubes vanish, runtime
+		// props float — 2027-01-02). Only the saver is pushed; occupants
+		// load the new revision on rejoin.
 		await putInRoom(890, 5)
+		const pushedTo = async () =>
+			(
+				(await (await hub().fetch('http://do/all')).json()) as Array<{
+					playerId: number
+					notificationType: string | number
+					data: { RoomId: number }
+				}>
+			).map((n) => n.playerId)
 		await hub().fetch('http://do/all', { method: 'DELETE' })
 		expect((await save({ SubRoomData: { Filename: 'json-publish.room' } })).status).toBe(200)
 		const stagedId = (await subOf()).StagedSubRoomDataSaveId!
 		expect(stagedId).toBeGreaterThan(0)
-		const pushed = (await (await hub().fetch('http://do/all')).json()) as Array<{
-			playerId: number
-			notificationType: string | number
-			data: { RoomId: number }
-		}>
-		expect(pushed.map((n) => n.playerId)).toContain(890)
-		expect(
-			pushed.every((n) => n.notificationType === NotificationType.SubscriptionUpdateRoom)
-		).toBe(true)
-		await clearPresence(890)
+		expect(await pushedTo()).not.toContain(890)
+		expect(await pushedTo()).toContain(1)
 
 		// The 2026 client publishes with a JSON body and a numeric id; a
 		// form-only read refused this and the save stayed staged forever.
@@ -4115,8 +4117,11 @@ describe('rooms endpoints', () => {
 			SubRoomDataSaveId: stagedId,
 			DataBlob: 'json-publish.room',
 		})
+		// Publishing must not push to the occupant either (same hot-reload).
+		expect(await pushedTo()).not.toContain(890)
 
-		// AutoPublish encoded as a string still publishes instead of staging.
+		// AutoPublish encoded as a string still publishes instead of staging,
+		// and a live (dorm-style) save likewise pushes only to the saver.
 		expect(
 			(
 				await save({
@@ -4127,6 +4132,8 @@ describe('rooms endpoints', () => {
 		).toBe(200)
 		expect((await subOf()).CurrentSave?.DataBlob).toBe('auto-publish-string.room')
 		expect((await subOf()).StagedSubRoomDataSaveId).toBeNull()
+		expect(await pushedTo()).not.toContain(890)
+		await clearPresence(890)
 	})
 
 	it('migrates a pre-CurrentSave subroom into a real save row (0008 backfill 2)', async () => {

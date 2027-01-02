@@ -21,7 +21,7 @@ export const accountRoutes = new Hono<App>({ strict: false }).get(
 	}),
 	async (c) => {
 		c.header('Cache-Control', 'private, no-store')
-		if (c.req.param('type') !== 'Announcements') return c.json([])
+		if (c.req.param('type').toLowerCase() !== 'announcements') return c.json([])
 		const id = await authedId(c).catch(() => null)
 		return c.json(await officialMessages(c.env.DB, id))
 	}

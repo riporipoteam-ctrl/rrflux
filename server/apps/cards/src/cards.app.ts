@@ -24,7 +24,7 @@ const app = new Hono<App>()
 	// IAM supplies the watch Official tab, independently of home-screen banners.
 	.get('/iam/me/channels/:channel', async (c) => {
 		c.header('Cache-Control', 'private, no-store')
-		if (c.req.param('channel') !== 'Announcements') return c.json([])
+		if (c.req.param('channel').toLowerCase() !== 'announcements') return c.json([])
 		const id = await (async () =>
 			validateAndGetAccountId(c.req.raw, await cachedSecret(c.env.JWT_SECRET)))().catch(() => null)
 		return c.json(await officialMessages(c.env.DB, id))

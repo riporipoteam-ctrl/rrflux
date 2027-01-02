@@ -4075,14 +4075,18 @@ const app: Hono<App> = new Hono<App>()
 
 			// `value` carries BOTH the updated room and the save just created — and `error`
 			// is null here, not the empty string the other room envelopes use.
-			// Every save is pushed to everyone standing in the room, staged or
-			// live. A live save lets clients hot-reload the new content. A staged
-			// save carries the new StagedSubRoomDataSaveId, which is how an
-			// occupant's client learns a newer revision exists and resolves it
-			// from the saves list (the private-instance latest-vs-published
-			// choice) — notifying only the creator left other players in the
-			// room on the old revision, new assets invisible, until rejoin.
-			await pushRoomUpdateToRoom(c, roomId, result.room, [accountId])
+			// Only the saver is pushed the RoomUpdate — NOT the other occupants.
+			// An occupant client hot-reloads the subroom on RoomUpdate, and that
+			// reload tears down the built scene (MakerPen walls/cubes) without
+			// restoring it: the other players are left standing among floating
+			// runtime props with the geometry gone (reported 2027-01-02, dorm and
+			// other rooms, staged and dorm-published saves alike). The save
+			// itself is sound — the blob carries the geometry and CurrentSave
+			// points at it — so occupants keep the scene they have and pick the
+			// new revision up on rejoin, when matchmaking serves the new
+			// CurrentSave.DataBlob. Do not re-add the occupant fan-out until a
+			// duo test proves the client reload restores MakerPen geometry.
+			await pushRoomUpdate(c, accountId, result.room)
 			return c.json({
 				success: true,
 				error: null,
@@ -4259,10 +4263,12 @@ const app: Hono<App> = new Hono<App>()
 				)
 			}
 
-			// Publishing makes the save the one players load — push the update to everyone
-			// standing in the room (not just the publisher) so clients can hot-reload the
-			// new content instead of serving their cached instance.
-			await pushRoomUpdateToRoom(c, roomId, result.room, [accountId])
+			// Publishing makes the save the one players load. Only the publisher
+			// is pushed the RoomUpdate: an occupant hot-reload on RoomUpdate
+			// drops the built MakerPen geometry on their client (see the save
+			// route), so occupants keep their current scene and load the
+			// published revision on rejoin instead.
+			await pushRoomUpdate(c, accountId, result.room)
 			return roomEnvelope(c, result.room)
 		}
 	)

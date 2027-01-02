@@ -810,6 +810,39 @@ export const socialRoutes = new Hono<App>({ strict: false })
 			return c.json(await getNotificationsForPlayer(c.env.DB, id))
 		}
 	)
+	// The v3 spelling of the inbox read — the one the 2026 client's notifications
+	// screen actually calls (`GET /api/messages/v3/get?skip=0&take=100`, the
+	// reference's "Get Notifications"; `forWebsite` is accepted and ignored, the
+	// inbox is the same either way). Only v2 was served, so this 404ed: the hub
+	// frame still landed (badge + tab dots) but the list fetch failed and every
+	// tab rendered empty ("Nada! No new notifications today") even though the
+	// rows were stored. Same inbox, same shape, paged by skip/take.
+	.on(
+		['GET', 'POST'],
+		'/api/messages/v3/get',
+		describeRoute({
+			tags: ['Social'],
+			summary: 'Notifications (v3)',
+			description:
+				'The caller’s inbox, newest first — the v3 form of `GET /api/messages/v2/get` ' +
+				'that the notifications screen reads, paged with `skip`/`take` query params ' +
+				'(defaults: skip 0, take all stored). `forWebsite` is accepted and ignored.',
+			security: AUTHED,
+			responses: {
+				200: json(MessageDto.array(), 'The caller’s messages, newest first'),
+				401: UNAUTHORIZED_RESPONSE,
+			},
+		}),
+		async (c) => {
+			const id = await authedId(c)
+			if (id === null) return unauthorized(c)
+			const inbox = await getNotificationsForPlayer(c.env.DB, id)
+			const skip = Math.max(0, Number.parseInt(c.req.query('skip') ?? '', 10) || 0)
+			const takeRaw = Number.parseInt(c.req.query('take') ?? '', 10)
+			const take = Number.isNaN(takeRaw) || takeRaw < 0 ? inbox.length : takeRaw
+			return c.json(inbox.slice(skip, skip + take))
+		}
+	)
 	// The inbox's delete button. A POST rather than a DELETE because the ids arrive as
 	// a JSON array body — the client batches a multi-select into one call, and its HTTP
 	// layer only ever sends a body on POST/PUT.
