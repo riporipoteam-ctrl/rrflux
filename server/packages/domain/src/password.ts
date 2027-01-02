@@ -52,6 +52,11 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
 	const [saltB64, hashB64] = stored.split(':')
 	if (!saltB64 || !hashB64) return false
-	const actual = b64(await deriveBits(password, fromB64(saltB64)))
-	return actual === hashB64
+	try {
+		const actual = b64(await deriveBits(password, fromB64(saltB64)))
+		return actual === hashB64
+	} catch {
+		// Corrupt/foreign-format stored hash: a failed verify, not a 500.
+		return false
+	}
 }

@@ -292,6 +292,63 @@ function unauthorized(c: Context<App>) {
 	return c.body(null, 401)
 }
 
+const HAS_CHOSEN_USERNAME = 'Recroom.AccountCreation.HasChosenUsername'
+const HAS_CREATED_PASSWORD = 'Recroom.AccountCreation.HasCreatedPassword'
+
+/**
+ * Self-heal the account-creation gate flags from the account row.
+ *
+ * The defaults seed HasChosenUsername/HasCreatedPassword=false for every
+ * player with empty KV — including website-signup accounts, which already
+ * have a username and a password hash (accounts /fluxsocial/signup writes
+ * neither flag; it has no KV binding). The client then prompts Choose
+ * username/password, and changepassword rejected the first-set shape
+ * (oldPassword empty) because a hash already exists: generic client error,
+ * every retry, no way through (Timopiece, 2027-01-02).
+ *
+ * Derive instead: a non-empty username means chosen, a stored passwordHash
+ * means created. OR-merge only — never downgrade a stored 'true' — persist
+ * through writeSettings (KV + hub mirror + cache, so the hub-first read
+ * cannot re-serve the stale false flags) plus the CMO replication outbox,
+ * and fail open (return `stored`) when DB is unbound or the read fails, so
+ * this can never break settings reads.
+ */
+async function healAccountCreationFlags(
+	c: Context<App>,
+	id: number,
+	stored: Record<string, string>
+): Promise<Record<string, string>> {
+	if (stored[HAS_CHOSEN_USERNAME] === 'true' && stored[HAS_CREATED_PASSWORD] === 'true') {
+		return stored
+	}
+	try {
+		const row = await c.env.DB?.prepare(
+			"SELECT json_extract(data, '$.username') AS username, " +
+				"json_extract(data, '$.passwordHash') AS passwordHash " +
+				'FROM account WHERE account_id = ?1'
+		)
+			.bind(id)
+			.first<{ username: string | null; passwordHash: string | null }>()
+		if (!row) return stored
+		const healed = { ...stored }
+		if (row.username) healed[HAS_CHOSEN_USERNAME] = 'true'
+		if (row.passwordHash) healed[HAS_CREATED_PASSWORD] = 'true'
+		const changed = [HAS_CHOSEN_USERNAME, HAS_CREATED_PASSWORD].filter(
+			(key) => healed[key] !== stored[key]
+		)
+		if (changed.length === 0) return stored
+		await writeSettings(c, id, healed).catch(() => {})
+		await enqueueSettingsReplication(
+			c,
+			id,
+			changed.map((key) => ({ key, value: healed[key] }))
+		).catch(() => {})
+		return healed
+	} catch {
+		return stored
+	}
+}
+
 /**
  * Pull `{ key, value }` pairs out of a PUT body: a form-urlencoded `key`/`value`,
  * or a JSON body (single object or array). Entries with an empty key are dropped.
@@ -423,6 +480,8 @@ const app = new Hono<App>()
 				// Seeding is best-effort; defaults remain readable without the hub.
 				await writeSettings(c, id, stored).catch(() => {})
 			}
+			// Website/admin-created credentials must not re-prompt in game.
+			stored = await healAccountCreationFlags(c, id, stored)
 
 			return c.json(
 				Object.entries(stored).map(([Key, Value]) => ({ PlayerId: id, Key, Value })),
