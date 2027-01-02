@@ -210,7 +210,10 @@ pub fn hidden_tokio_command(program: &str) -> tokio::process::Command {
 ///     stealth::launch_hidden(&exe, &["+forcemode:screen"]);
 /// }
 /// ```
-pub fn launch_hidden(exe: &Path, args: &[&str]) {
+pub fn launch_hidden(
+    exe: &Path,
+    args: &[&str],
+) -> std::io::Result<std::process::Child> {
     let mut cmd = std::process::Command::new(exe);
     cmd.args(args);
     // v0.3.2: run the child with the exe's own folder as its working
@@ -236,8 +239,10 @@ pub fn launch_hidden(exe: &Path, args: &[&str]) {
         // byte like a manual launch.)
         cmd.creation_flags(win::CREATE_NO_WINDOW);
     }
-    // Deliberately ignored: hiding/launching must never fail the install.
-    let _ = cmd.spawn();
+    // The spawn result is the caller's launch verdict: swallowing it made
+    // Play report "Playing Now" for a game that never started (AV block,
+    // missing DLL, locked exe), intermittently and with no error shown.
+    cmd.spawn()
 }
 
 /// Force the BepInEx console window off — including repairing stale configs.
@@ -374,11 +379,12 @@ mod tests {
 
     #[test]
     fn launch_hidden_missing_exe_does_not_panic() {
-        // Spawning a nonexistent exe must be swallowed, not panic.
-        launch_hidden(
+        // Spawning a nonexistent exe must surface Err, not panic or fake Ok.
+        assert!(launch_hidden(
             Path::new("/nonexistent/RecRoom.exe"),
             &["+forcemode:screen"],
-        );
+        )
+        .is_err());
     }
 
     #[test]

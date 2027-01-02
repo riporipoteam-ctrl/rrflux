@@ -653,6 +653,9 @@ mod imp {
         last_tick_ms: u64,
         // Game session: launcher stays open while Flux Rec runs.
         playing: bool,
+        // Play clicked, launch not yet resolved. Console mode stays on
+        // the Play surface, so without this a second click re-fired Play.
+        launching: bool,
         playing_since_epoch: u64,
         close_game_popup: bool,
     }
@@ -837,6 +840,7 @@ mod imp {
                 pad_seen: false,
                 last_tick_ms: 0,
                 playing: false,
+                launching: false,
                 playing_since_epoch: 0,
                 close_game_popup: false,
             });
@@ -993,6 +997,7 @@ mod imp {
                                     st.detail = detail;
                                 }
                                 LibMsg::GameStarted => {
+                                    st.launching = false;
                                     st.playing = true;
                                     st.playing_since_epoch = crate::playtime::now_epoch();
                                     st.close_game_popup = false;
@@ -1012,6 +1017,7 @@ mod imp {
                                     ps_music_stop();
                                 }
                                 LibMsg::GameExited => {
+                                    st.launching = false;
                                     st.playing = false;
                                     st.close_game_popup = false;
                                     st.play_stats = crate::playtime::load();
@@ -1022,6 +1028,7 @@ mod imp {
                                     ps_music_sync(st);
                                 }
                                 LibMsg::LaunchFailed(message) => {
+                                    st.launching = false;
                                     st.playing = false;
                                     st.stage = message;
                                     if !st.ps_mode { st.set_view(View::Store); }
@@ -6148,6 +6155,9 @@ mod imp {
     }
 
     unsafe fn start_play(hwnd: HWND, st: &mut State) {
+        if st.launching {
+            return;
+        }
         if st.playing {
             st.close_game_popup = true;
             st.pad_popup_yes = false;
@@ -6155,6 +6165,7 @@ mod imp {
             let _ = InvalidateRect(hwnd, None, false);
             return;
         }
+        st.launching = true;
         sfx(st, crate::gui_audio::Sfx::Select);
         if !st.ps_mode { st.set_view(View::Working); }
         st.percent = 0;

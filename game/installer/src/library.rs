@@ -503,11 +503,27 @@ pub fn run_library(
         worker_checks(&dir_w, &ns_w, 0, &msg_tx_w);
     });
 
+    // One launch at a time: Play had no in-flight guard, so a second
+    // click (console mode never leaves the Play surface, pad/keyboard
+    // repeat, impatient double-click on a slow laptop) spawned a second
+    // do_play racing the first over patch files, the injector and the
+    // game spawn — an intermittent no-launch.
+    let play_in_flight = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+
     // Main thread: route GUI commands.
     loop {
         match cmd_rx.recv() {
             Ok(LibCmd::Play) => {
+                if play_in_flight.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                    crate::setup_log("launch: Play ignored, launch already in flight");
+                    continue;
+                }
+                crate::setup_log(&format!(
+                    "launch: Play clicked dir={}",
+                    install_dir.display()
+                ));
                 let dev = false;
+                let in_flight = play_in_flight.clone();
                 // Launcher stays open in both modes: launch on a worker
                 // thread, then report Playing Now / exited to the GUI.
                 let (dir, ns, rt, voice, chat, tx) = (
@@ -515,13 +531,32 @@ pub fn run_library(
                     photon_voice.to_string(), photon_chat.to_string(), msg_tx.clone(),
                 );
                 std::thread::spawn(move || {
+                    let started = std::time::Instant::now();
                     let launched = do_play(&dir, &ns, &rt, &voice, &chat, &tx, dev);
+                    in_flight.store(false, std::sync::atomic::Ordering::SeqCst);
+                    crate::setup_log(&format!(
+                        "launch: do_play returned launched={launched} in {} ms",
+                        started.elapsed().as_millis()
+                    ));
                     if launched {
                         let _ = tx.send(LibMsg::GameStarted);
                         // Poll until the game closes (or popup kills it).
+                        let mut seen = false;
                         for _ in 0..40 {
-                            if crate::playtime::game_running() { break; }
+                            if crate::playtime::game_running() { seen = true; break; }
                             std::thread::sleep(Duration::from_millis(500));
+                        }
+                        if !seen {
+                            // Spawn said Ok but no game process ever
+                            // appeared: say so instead of silently
+                            // dropping out of "Playing Now" ~20 s later.
+                            crate::setup_log(
+                                "launch: game process never appeared within 20 s",
+                            );
+                            let _ = tx.send(LibMsg::LaunchFailed(
+                                "Flux Rec did not start. Press Play again; if it keeps happening, send Diagnostics\\Player.log.".to_string(),
+                            ));
+                            return;
                         }
                         while crate::playtime::game_running() {
                             std::thread::sleep(Duration::from_secs(3));
@@ -531,13 +566,18 @@ pub fn run_library(
                 });
             }
             Ok(LibCmd::PlayDev) => {
-                if crate::devchannel::signed_in_owner() {
+                if crate::devchannel::signed_in_owner()
+                    && !play_in_flight.swap(true, std::sync::atomic::Ordering::SeqCst)
+                {
                     let (dir, ns, rt, voice, chat, tx) = (
                         install_dir.clone(), ns_host.to_string(), photon_rt.to_string(),
                         photon_voice.to_string(), photon_chat.to_string(), msg_tx.clone(),
                     );
+                    let in_flight = play_in_flight.clone();
                     std::thread::spawn(move || {
-                        if do_play(&dir, &ns, &rt, &voice, &chat, &tx, true) {
+                        let launched = do_play(&dir, &ns, &rt, &voice, &chat, &tx, true);
+                        in_flight.store(false, std::sync::atomic::Ordering::SeqCst);
+                        if launched {
                             let _ = tx.send(LibMsg::GameStarted);
                             for _ in 0..40 {
                                 if crate::playtime::game_running() { break; }
@@ -1000,6 +1040,18 @@ fn verify_and_repair_core_files(
     (message, repaired)
 }
 
+/// One stage-timing line in setup.log per pre-launch stage, so a slow
+/// or stuck Play names its stage (smart repair / verify / branding /
+/// update / server route / launch) instead of looking like nothing
+/// happened. `stage_ms` is this stage, `total_ms` since Play.
+fn log_launch_stage(stage: &str, stage_started: std::time::Instant, play_started: std::time::Instant) {
+    crate::setup_log(&format!(
+        "launch: stage={stage} stage_ms={} total_ms={}",
+        stage_started.elapsed().as_millis(),
+        play_started.elapsed().as_millis()
+    ));
+}
+
 /// PLAY was clicked: run the full pre-launch sequence (verify, repair,
 /// update, launch) behind the progress splash.
 fn do_play(
@@ -1039,6 +1091,12 @@ fn do_play(
     };
 
     send(5, "Preparing Flux Rec…");
+    let play_started = std::time::Instant::now();
+    let mut stage_started = play_started;
+    crate::setup_log(&format!(
+        "launch: do_play start dev={dev} dir={}",
+        dir.display()
+    ));
 
     // v1.0.8: Smart repair FIRST — scan the folder and fix only what's broken.
     // If the dir has substance (>100 files), do targeted repairs instead of
@@ -1047,10 +1105,13 @@ fn do_play(
         match smart_repair(dir, ns_host, photon_rt, photon_voice, photon_chat, msg_tx) {
             Ok(healthy) => !healthy,
             Err(e) => {
+                log_launch_stage("smart-repair-failed", stage_started, play_started);
                 let _ = gui_tx.send(LibMsg::LaunchFailed(e));
                 return false;
             }
         };
+    log_launch_stage("smart-repair", stage_started, play_started);
+    stage_started = std::time::Instant::now();
 
     // If the game was never installed (or smart repair says it's empty),
     // run the full install.
@@ -1086,9 +1147,12 @@ fn do_play(
             Err(_) => false,
         };
         if !installed {
+            log_launch_stage("full-install-failed", stage_started, play_started);
             let _ = gui_tx.send(LibMsg::LaunchFailed("Install failed — please run RipoTeamLauncher setup.".to_string()));
             return false;
         }
+        log_launch_stage("full-install", stage_started, play_started);
+        stage_started = std::time::Instant::now();
     }
 
     // Fast self-heal: verify critical files (local, fast).
@@ -1118,6 +1182,9 @@ fn do_play(
         let _ = reason;
     }
 
+    log_launch_stage("verify-repair", stage_started, play_started);
+    stage_started = std::time::Instant::now();
+
     // Apply Flux Rec logo bundles (overwrites wrong logos in place).
     // Fail-soft: the game launches even if this fails. Cache the success so
     // repeat launches skip this network pass (faster starts).
@@ -1142,6 +1209,9 @@ fn do_play(
         }
     }
     }
+
+    log_launch_stage("branding", stage_started, play_started);
+    stage_started = std::time::Instant::now();
 
     // Update check on PLAY: reuse a successful "up to date" result for up to
     // five minutes (updater::check_for_updates_cached, same as --launch-game),
@@ -1241,6 +1311,9 @@ fn do_play(
         }
     }
 
+    log_launch_stage("update-check", stage_started, play_started);
+    stage_started = std::time::Instant::now();
+
     // v1.0.6 EMERGENCY: icon patch DISABLED — it was corrupting Recroom_Release.exe
     // on some systems, preventing the game from launching. The taskbar icon
     // fix is postponed until the patch is proven safe.
@@ -1266,6 +1339,8 @@ fn do_play(
     if let Some(server) = server {
         send(92, "Waiting for local room server…");
         let _ = server.join();
+        log_launch_stage("tachyon-join", stage_started, play_started);
+        stage_started = std::time::Instant::now();
     }
     // Choose the game route (Cloudflare primary, CMO on proven CF/accounts
     // failure) and rewrite 2026patch.ini, exactly like --launch-game.
@@ -1284,6 +1359,8 @@ fn do_play(
             ));
         }
     }
+    log_launch_stage("server-route", stage_started, play_started);
+    stage_started = std::time::Instant::now();
     if dev {
         // Flux Rec Dev: same installed files, dev patch + dev ns host from the
         // overlay folder. The public install folder is not written.
@@ -1300,9 +1377,11 @@ fn do_play(
                 // (the choke point shared with --launch-game/--updated);
                 // recording here too would double-count library launches.
                 let launched = crate::launcher::launch_game_with_overlay(dir, Some(dll.as_path()), &splash_progress);
+                log_launch_stage("launch-dev", stage_started, play_started);
                 return launched;
             }
             Err(message) => {
+                log_launch_stage("dev-overlay-failed", stage_started, play_started);
                 eprintln!("[dev] {message}");
                 let _ = gui_tx.send(LibMsg::LaunchFailed(message));
                 return false;
@@ -1311,6 +1390,7 @@ fn do_play(
     } else {
         send(95, "Launching Flux Rec…");
         let launched = crate::launcher::launch_game(dir, &splash_progress);
+        log_launch_stage("launch", stage_started, play_started);
         if !launched {
             let _ = gui_tx.send(LibMsg::LaunchFailed("Flux Rec could not be launched.".to_string()));
         }

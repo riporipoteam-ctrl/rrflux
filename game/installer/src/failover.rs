@@ -222,6 +222,24 @@ pub(crate) const DISCOVERY_LABELS: &[&str] = &[
 /// WWW is the photo share-link base on both routes (see endpoints.ts).
 pub(crate) const DISCOVERY_WWW: &str = "https://flux.sitey.my";
 const DISCOVERY_TIMEOUT: Duration = Duration::from_millis(2500);
+/// Total wall-clock budget for the whole launch-time discovery/failover
+/// probe sequence (CF doc + CF accounts + CMO health + CMO doc). Each
+/// probe used to get its own 2.5 s, so four slow answers burned ~10 s
+/// before Play spawned anything and looked like a no-launch on a laptop.
+/// Now the sequence shares 4 s; when the budget runs out the route
+/// defaults to Cloudflare (armed for mid-session failover) instead of
+/// flipping to CMO on a rushed/ambiguous probe.
+const PROBE_TOTAL_BUDGET: Duration = Duration::from_secs(4);
+/// A probe with less than this left cannot prove anything; treat the
+/// budget as exhausted and default to Cloudflare.
+const PROBE_MIN_REMAINING: Duration = Duration::from_millis(100);
+
+/// Per-probe timeout under the shared budget: the probe's own cap,
+/// clipped to whatever budget remains. `None` = budget exhausted.
+fn probe_timeout(deadline: std::time::Instant, cap: Duration) -> Option<Duration> {
+    let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+    (remaining >= PROBE_MIN_REMAINING).then(|| remaining.min(cap))
+}
 
 /// The hosts written into 2026patch.ini for one launch. Explicit
 /// (not re-derived from `api_host`) because the CMO host is a single
@@ -447,22 +465,26 @@ fn cf_accounts_origin(body: &str) -> Option<String> {
 /// The worker is up unless it 5xxes or is unreachable — a 4xx still
 /// proves it answered. This is what makes a D1-cap outage visible to
 /// failover; discovery alone cannot see it.
-async fn cf_accounts_ok(client: &reqwest::Client, discovery_body: &str) -> bool {
+async fn cf_accounts_ok(
+    client: &reqwest::Client,
+    discovery_body: &str,
+    timeout: Duration,
+) -> bool {
     let Some(accounts) = cf_accounts_origin(discovery_body) else {
         return false;
     };
-    get_status_no_cache(
-        client,
-        &format!("{accounts}/account/bulk?id=1"),
-        DISCOVERY_TIMEOUT,
-    )
+    get_status_no_cache(client, &format!("{accounts}/account/bulk?id=1"), timeout)
     .await
     .is_some_and(|status| status < 500)
 }
 
 /// Choose the game nameserver route for this launch (v1.1.87).
-/// Cloudflare-primary, fail-closed: probe CF discovery (`GET /`,
-/// 2.5s); a valid document keeps the Cloudflare route untouched.
+/// Cloudflare-primary, fail-closed: probe CF discovery (`GET /`);
+/// a valid document keeps the Cloudflare route untouched. The whole
+/// probe sequence shares `PROBE_TOTAL_BUDGET` (4 s): each probe is
+/// capped at 2.5 s and at the remaining budget, and exhausting the
+/// budget defaults to the Cloudflare route rather than blocking Play
+/// for ~10 s or flipping to CMO on an ambiguous slow answer.
 /// Only if that fails AND CMO `/health` is ok AND the CMO discovery
 /// document validates does the route move to CMO. No CMO configured,
 /// an invalid override, or CMO == CF host returns Cloudflare without
@@ -488,22 +510,49 @@ pub(crate) async fn choose_game_ns_host(
     if probe_origin(cf_ns_host) == cmo {
         return cf;
     }
-    let cf_doc = get_text(client, &format!("{}/", probe_origin(cf_ns_host)), DISCOVERY_TIMEOUT)
+    let probe_started = std::time::Instant::now();
+    let deadline = probe_started + PROBE_TOTAL_BUDGET;
+    // Budget exhausted: default Cloudflare (still armed for mid-session
+    // failover) and say so in setup.log — a slow network must not read
+    // as Play doing nothing.
+    let budget_exhausted = |stage: &str| {
+        crate::setup_log(&format!(
+            "launch: discovery probe budget exhausted at {stage} after {} ms; defaulting to Cloudflare",
+            probe_started.elapsed().as_millis()
+        ));
+    };
+    let Some(timeout) = probe_timeout(deadline, DISCOVERY_TIMEOUT) else {
+        budget_exhausted("cf-discovery");
+        return cf;
+    };
+    let cf_doc = get_text(client, &format!("{}/", probe_origin(cf_ns_host)), timeout)
         .await
         .filter(|(status, body)| *status == 200 && cf_discovery_ok(body))
         .map(|(_, body)| body);
     if let Some(body) = &cf_doc {
-        if cf_accounts_ok(client, body).await {
+        let Some(timeout) = probe_timeout(deadline, DISCOVERY_TIMEOUT) else {
+            budget_exhausted("cf-accounts");
+            return cf;
+        };
+        if cf_accounts_ok(client, body, timeout).await {
             return cf;
         }
     }
-    let healthy = get_text(client, &format!("{cmo}/health"), HEALTH_TIMEOUT)
+    let Some(timeout) = probe_timeout(deadline, HEALTH_TIMEOUT) else {
+        budget_exhausted("cmo-health");
+        return cf;
+    };
+    let healthy = get_text(client, &format!("{cmo}/health"), timeout)
         .await
         .is_some_and(|(status, body)| health_ok(status, &body));
     if !healthy {
         return cf;
     }
-    let doc = get_text(client, &format!("{cmo}/"), DISCOVERY_TIMEOUT).await;
+    let Some(timeout) = probe_timeout(deadline, DISCOVERY_TIMEOUT) else {
+        budget_exhausted("cmo-discovery");
+        return cf;
+    };
+    let doc = get_text(client, &format!("{cmo}/"), timeout).await;
     match &doc {
         Some((200, body)) if cmo_discovery_ok(body, &cmo) => {}
         Some((200, _)) => {
@@ -781,6 +830,26 @@ mod tests {
             DEFAULT_CMO_API_BASE
         ));
         assert!(!cmo_discovery_ok("{}", DEFAULT_CMO_API_BASE));
+    }
+
+    #[test]
+    fn probe_budget_is_total_4s_and_clips_each_probe() {
+        assert_eq!(PROBE_TOTAL_BUDGET, Duration::from_secs(4));
+        let now = std::time::Instant::now();
+        // Plenty left: the probe's own 2.5 s cap wins.
+        assert_eq!(
+            probe_timeout(now + PROBE_TOTAL_BUDGET, DISCOVERY_TIMEOUT),
+            Some(DISCOVERY_TIMEOUT)
+        );
+        // 1 s left: clipped to the remaining budget, not a fresh 2.5 s.
+        let clipped = probe_timeout(now + Duration::from_secs(1), DISCOVERY_TIMEOUT).unwrap();
+        assert!(clipped <= Duration::from_secs(1) && clipped > Duration::from_millis(900));
+        // Exhausted / nearly exhausted: no probe, caller defaults to CF.
+        assert_eq!(probe_timeout(now, DISCOVERY_TIMEOUT), None);
+        assert_eq!(
+            probe_timeout(now + Duration::from_millis(50), DISCOVERY_TIMEOUT),
+            None
+        );
     }
 
     #[tokio::test]

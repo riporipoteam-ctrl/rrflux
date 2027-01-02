@@ -579,29 +579,66 @@ fn injector_ready_event_signaled(_name: &str) -> bool {
     true
 }
 
+/// How long Play waits for the injector's ready event while the child
+/// is still alive. Slow HDD/AV fingerprinting on a laptop can take well
+/// past the old 45 s; killing a live, still-validating injector there
+/// was an intermittent no-launch. A child that exits (real validation
+/// failure) still fails fast — only a live child gets the full wait.
+const INJECTOR_READY_TIMEOUT: Duration = Duration::from_secs(120);
+/// Cadence for "still waiting" status lines (GUI + setup.log) during
+/// that wait, so a long validation never reads as Play doing nothing.
+const INJECTOR_STATUS_EVERY: Duration = Duration::from_secs(10);
+
 /// Wait for the spawned injector to finish validation and start watching for
-/// RecRoom.exe. Fails fast when the injector exits (validation failure) instead
-/// of sitting through a 30-second timeout.
+/// RecRoom.exe. Fails fast when the injector exits (validation failure)
+/// instead of sitting through the timeout; while the child is alive it
+/// waits up to `timeout`, logging status every `INJECTOR_STATUS_EVERY`.
 fn wait_injector_ready(
     dir: &Path,
     child: &mut std::process::Child,
     timeout: Duration,
+    progress: &Progress,
 ) -> Result<(), String> {
     let name = injector_ready_event_name(dir);
-    let deadline = std::time::Instant::now() + timeout;
+    let started = std::time::Instant::now();
+    let deadline = started + timeout;
+    let mut next_status = started + INJECTOR_STATUS_EVERY;
     loop {
         if injector_ready_event_signaled(&name) {
             return Ok(());
         }
-        if let Ok(Some(status)) = child.try_wait() {
-            return Err(if status.success() {
-                "2026 patch injector exited before it was ready.".to_string()
-            } else {
-                "2026 patch validation failed. Re-run setup.".to_string()
-            });
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                return Err(if status.success() {
+                    "2026 patch injector exited before it was ready.".to_string()
+                } else {
+                    "2026 patch validation failed. Re-run setup.".to_string()
+                });
+            }
+            Ok(None) => {}
+            Err(e) => {
+                return Err(format!("2026 patch injector status check failed: {e}"));
+            }
         }
-        if std::time::Instant::now() >= deadline {
-            return Err("2026 patch injector did not become ready.".to_string());
+        let now = std::time::Instant::now();
+        if now >= deadline {
+            return Err(format!(
+                "2026 patch injector did not become ready within {} seconds.",
+                timeout.as_secs()
+            ));
+        }
+        if now >= next_status {
+            let waited = started.elapsed().as_secs();
+            crate::setup_log(&format!(
+                "launch: injector still validating after {waited} s (pid={} alive, waiting up to {} s)",
+                child.id(),
+                timeout.as_secs()
+            ));
+            progress.set_status(
+                &format!("Starting Flux Rec\u{2026} ({waited}s)"),
+                100,
+            );
+            next_status = now + INJECTOR_STATUS_EVERY;
         }
         std::thread::sleep(Duration::from_millis(15));
     }
@@ -750,23 +787,49 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
                 if let Some(dll) = overlay_dll {
                     injector_command.arg(dir).arg(dll);
                 }
+                let injector_started = std::time::Instant::now();
                 let mut injector_child = match injector_command.spawn() {
-                    Ok(child) => child,
-                    Err(_) => {
-                        progress.set_status("Could not start the 2026 patch injector.", 100);
+                    Ok(child) => {
+                        crate::setup_log(&format!(
+                            "launch: injector spawned pid={} dir={}",
+                            child.id(),
+                            dir.display()
+                        ));
+                        child
+                    }
+                    Err(e) => {
+                        crate::setup_log(&format!("launch: injector spawn FAILED: {e}"));
+                        progress.set_status(
+                            &format!("Could not start the 2026 patch injector: {e}"),
+                            100,
+                        );
                         return false;
                     }
                 };
-                // v1.1.71: low-end/HDD laptops can take longer than 20 s to
+                // Low-end/HDD laptops can take far longer than 45 s to
                 // write the ready event while the first fingerprint pass
-                // hashes the game modules; aborting there meant the game
-                // never launched. Wait longer (it still returns instantly on
-                // real validation failures via child exit).
-                match wait_injector_ready(dir, &mut injector_child, Duration::from_secs(45)) {
-                    Ok(()) => {}
+                // hashes the game modules under AV scanning; aborting
+                // there meant the game never launched. Wait up to 120 s
+                // while the injector child is alive (it still returns
+                // instantly on real validation failures via child exit),
+                // with status lines so the wait is visible.
+                match wait_injector_ready(
+                    dir,
+                    &mut injector_child,
+                    INJECTOR_READY_TIMEOUT,
+                    progress,
+                ) {
+                    Ok(()) => crate::setup_log(&format!(
+                        "launch: injector ready in {} ms",
+                        injector_started.elapsed().as_millis()
+                    )),
                     Err(message) => {
                         let _ = injector_child.kill();
                         let _ = injector_child.wait();
+                        crate::setup_log(&format!(
+                            "launch: injector NOT ready after {} ms: {message}",
+                            injector_started.elapsed().as_millis()
+                        ));
                         eprintln!("[launcher] launch failed: {message}");
                         progress.set_status(&message, 100);
                         return false;
@@ -823,7 +886,51 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
                     args.extend(["-screen-width", "1280", "-screen-height", "720", "-screen-fullscreen", "0"]);
                     println!("[launcher] compact laptop render profile: 1280x720 windowed");
                 }
-                crate::stealth::launch_hidden(&game_exe, &args);
+                // Spawn failure / instant exit must be a visible launch
+                // failure, never "Playing Now": launch_hidden used to
+                // swallow the spawn result and this returned true
+                // unconditionally, so an AV-blocked or DLL-missing start
+                // looked like Play randomly doing nothing.
+                let mut game_child = match crate::stealth::launch_hidden(&game_exe, &args) {
+                    Ok(child) => child,
+                    Err(e) => {
+                        crate::setup_log(&format!(
+                            "launch: game spawn FAILED exe={} err={e}",
+                            game_exe.display()
+                        ));
+                        progress.set_status(
+                            &format!("Flux Rec could not start: {e}"),
+                            100,
+                        );
+                        return false;
+                    }
+                };
+                crate::setup_log(&format!(
+                    "launch: game spawned pid={} exe={} args={args:?}",
+                    game_child.id(),
+                    game_exe.display()
+                ));
+                // Instant-exit check only (missing DLL / AV kill): a live
+                // Unity client is still running after this window; dropping
+                // the Child handle afterwards does not kill it.
+                for _ in 0..12 {
+                    match game_child.try_wait() {
+                        Ok(Some(status)) => {
+                            crate::setup_log(&format!(
+                                "launch: game exited immediately status={status}"
+                            ));
+                            progress.set_status(
+                                &format!(
+                                    "Flux Rec exited immediately ({status}). See Diagnostics\\Player.log."
+                                ),
+                                100,
+                            );
+                            return false;
+                        }
+                        Ok(None) => std::thread::sleep(Duration::from_millis(100)),
+                        Err(_) => break,
+                    }
+                }
                 // Record the launch + start the playtime watcher HERE, at
                 // the one choke point every launch route funnels through:
                 // library Play / PlayDev, the desktop shortcut
@@ -836,9 +943,17 @@ pub fn launch_game_with_overlay(dir: &Path, overlay_dll: Option<&Path>, progress
                 return true;
             }
             println!("[launcher] starting game: {}", exe.display());
-            crate::stealth::launch_hidden(&exe, &["+forcemode:screen"]);
-            std::thread::sleep(Duration::from_secs(3));
-            true
+            match crate::stealth::launch_hidden(&exe, &["+forcemode:screen"]) {
+                Ok(_) => {
+                    std::thread::sleep(Duration::from_secs(3));
+                    true
+                }
+                Err(e) => {
+                    crate::setup_log(&format!("launch: game spawn FAILED: {e}"));
+                    progress.set_status(&format!("Flux Rec could not start: {e}"), 100);
+                    false
+                }
+            }
         }
         None => {
             progress.set_status("Game files not found \u{2014} please reinstall.", 100);
