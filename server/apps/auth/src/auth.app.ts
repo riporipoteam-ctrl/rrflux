@@ -1422,32 +1422,91 @@ const app = new Hono<App>()
 			responses: {
 				200: json(ChangePasswordResponse, 'Password changed'),
 				400: json(ChangePasswordResponse, '`newPassword` was empty, or `oldPassword` was wrong'),
-				401: { description: 'Missing or invalid bearer token (empty body)' },
-				404: { description: 'The account no longer exists (empty body)' },
+				401: json(ChangePasswordResponse, 'Missing or invalid bearer token'),
+				404: json(ChangePasswordResponse, 'The account no longer exists'),
 			},
 		}),
 		async (c) => {
 			const id = await authedId(c)
-			if (id === null) return c.body(null, 401)
-
-			let body = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
-			if (typeof body.newPassword !== 'string') {
-				// The 2023 client posts JSON, which parseBody() does not handle.
-				body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+			if (id === null) {
+				return c.json(
+					{ success: false, error: 'Your session has expired. Sign in again.' },
+					401
+				)
 			}
-			const oldPassword = typeof body.oldPassword === 'string' ? body.oldPassword : ''
-			const newPassword = typeof body.newPassword === 'string' ? body.newPassword : ''
+
+			// Pick the parser by content-type (the 2023 client posts JSON, newer
+			// builds form) instead of parseBody-then-json double-read, and accept
+			// PascalCase field names as well as camelCase.
+			const contentType = c.req.header('content-type') ?? ''
+			let body = (contentType.includes('json')
+				? await c.req.json().catch(() => ({}))
+				: await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>
+			if (typeof body.newPassword !== 'string' && typeof body.NewPassword !== 'string') {
+				// A client that posts JSON without a JSON content-type (or form
+				// with one) still gets read — the pre-fix handler fell back the
+				// same way, and breaking that shape would re-trap players.
+				const retry = (contentType.includes('json')
+					? await c.req.parseBody().catch(() => ({}))
+					: await c.req.json().catch(() => ({}))) as Record<string, unknown>
+				if (typeof retry.newPassword === 'string' || typeof retry.NewPassword === 'string') {
+					body = retry
+				}
+			}
+			const field = (...keys: string[]) => {
+				for (const key of keys) if (typeof body[key] === 'string') return body[key] as string
+				return ''
+			}
+			const oldPassword = field('oldPassword', 'OldPassword')
+			const newPassword = field('newPassword', 'NewPassword')
 			if (newPassword === '') {
 				return c.json({ success: false, error: 'You must enter a new password.' }, 400)
 			}
 
 			const currentHash = await getPasswordHash(c.env.DB, id)
-			if (currentHash && !(await verifyPassword(oldPassword, currentHash))) {
-				return c.json({ success: false, error: 'Your old password is incorrect.' }, 400)
+			if (currentHash) {
+				if (oldPassword !== '') {
+					if (!(await verifyPassword(oldPassword, currentHash))) {
+						return c.json({ success: false, error: 'Your old password is incorrect.' }, 400)
+					}
+				} else if (await verifyPassword(newPassword, currentHash)) {
+					// Already-set self-heal: a website-created account whose
+					// playersettings still say HasCreatedPassword=false gets the
+					// Choose-password prompt and re-types its existing (website)
+					// password with oldPassword empty. It verifies, so this is a
+					// no-op success — flip setup.credentials and let them through
+					// instead of a generic client error on every retry. Checked
+					// BEFORE the 8-64 rule so a legacy 6-7 char website password
+					// still heals. No password change occurs.
+					const account = await getAccount(c.env.DB, id)
+					if (account?.username && !accountSetup(account).credentials) {
+						await updateAccount(c.env.DB, id, {
+							setup: { ...accountSetup(account), credentials: true },
+						}).catch(() => null)
+					}
+					return c.json({ success: true })
+				} else {
+					return c.json(
+						{
+							success: false,
+							error:
+								'This account already has a password. Enter that password to continue, or sign in with it.',
+						},
+						400
+					)
+				}
+			}
+
+			// Match the game client's 8-64 rule on any real set/change.
+			if (newPassword.length < 8 || newPassword.length > 64) {
+				return c.json(
+					{ success: false, error: 'Password must be 8-64 characters.' },
+					400
+				)
 			}
 
 			const ok = await setPasswordHash(c.env.DB, id, await hashPassword(newPassword))
-			if (!ok) return c.body(null, 404)
+			if (!ok) return c.json({ success: false, error: 'Account not found.' }, 404)
 			// Account-creation credentials step: setting the first password
 			// completes it once a username exists (the game posts username
 			// and password as separate calls, either order — the accounts

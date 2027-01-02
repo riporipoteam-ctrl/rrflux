@@ -93,6 +93,48 @@ describe('playersettings endpoints', () => {
 		expect(stored?.['Recroom.OOBE']).toBe('77')
 	})
 
+	it('GET /playersettings heals HasCreatedPassword/HasChosenUsername for a website account', async () => {
+		// Website signup writes username + passwordHash and setup.credentials,
+		// but no playersettings flags; the seeded defaults said false/false and
+		// the game prompted Choose username/password into a changepassword 400
+		// loop (Timopiece, 2027-01-02). GET must derive the flags from the
+		// account row.
+		await env.DB!.prepare(
+			'CREATE TABLE IF NOT EXISTS account (account_id INTEGER PRIMARY KEY, data TEXT, username_lower TEXT)'
+		).run()
+		await env.DB!.prepare(
+			'INSERT OR REPLACE INTO account (account_id, data, username_lower) VALUES (?1, ?2, ?3)'
+		)
+			.bind(
+				7001,
+				JSON.stringify({ username: 'Timopiece', passwordHash: 'c2FsdA==:aGFzaA==' }),
+				'timopiece'
+			)
+			.run()
+
+		const res = await SELF.fetch(`${ORIGIN}/playersettings`, { headers: await bearer('7001') })
+		expect(res.status).toBe(200)
+		const entries = (await res.json()) as Array<{ Key: string; Value: string }>
+		const byKey = Object.fromEntries(entries.map((e) => [e.Key, e.Value]))
+		expect(byKey['Recroom.AccountCreation.HasChosenUsername']).toBe('true')
+		expect(byKey['Recroom.AccountCreation.HasCreatedPassword']).toBe('true')
+		// Defaults still seeded alongside the healed flags.
+		expect(byKey['Recroom.OOBE']).toBe('77')
+		// Healed flags persisted, not just rendered.
+		const stored = await env.RECFLARE_PLAYER_SETTINGS.get<Record<string, string>>(
+			'player:7001',
+			'json'
+		)
+		expect(stored?.['Recroom.AccountCreation.HasCreatedPassword']).toBe('true')
+	})
+
+	it('GET /playersettings keeps false flags for an account with no credentials', async () => {
+		const res = await SELF.fetch(`${ORIGIN}/playersettings`, { headers: await bearer('7002') })
+		const entries = (await res.json()) as Array<{ Key: string; Value: string }>
+		const byKey = Object.fromEntries(entries.map((e) => [e.Key, e.Value]))
+		expect(byKey['Recroom.AccountCreation.HasCreatedPassword']).toBe('false')
+	})
+
 	it('GET /playersettings reflects a value written by PUT', async () => {
 		await SELF.fetch(
 			`${ORIGIN}/playersettings`,

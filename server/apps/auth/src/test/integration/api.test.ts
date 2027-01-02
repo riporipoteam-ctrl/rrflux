@@ -1501,6 +1501,54 @@ describe('auth worker routes', () => {
 		expect((await readSetup()).credentials).toBe(true)
 	})
 
+	test('changepassword self-heals a website account re-typing its password (empty old)', async () => {
+		// Website signup shape: username + password already on the account, but
+		// playersettings still prompt Choose password, so the client sends the
+		// first-set shape oldPassword= + newPassword=<existing website password>.
+		// This used to 400 'Your old password is incorrect' on every retry
+		// (Timopiece, 2027-01-02).
+		const token = await accessTokenFor(
+			'grant_type=create_account&username=HealMePw&password=website-pass'
+		)
+		const heal = await changePassword('oldPassword=&newPassword=website-pass', token)
+		expect(heal.status).toBe(200)
+		expect(await heal.json()).toEqual({ success: true })
+
+		// Empty old + a DIFFERENT new password is still refused (no takeover),
+		// with an error that names the real state.
+		const refused = await changePassword('oldPassword=&newPassword=other-pass-1', token)
+		expect(refused.status).toBe(400)
+		expect(((await refused.json()) as { error: string }).error).toMatch(/already has a password/i)
+
+		// Password is unchanged by the heal: website password still logs in.
+		const login = await postToken('grant_type=password&username=HealMePw&password=website-pass')
+		expect(login.status).toBe(200)
+	})
+
+	test('changepassword accepts JSON PascalCase and enforces 8-64 on a real change', async () => {
+		const token = await accessTokenFor('grant_type=create_account&platform_id=steam-pw-json')
+		const set = await exports.default.fetch(`${ORIGIN}/account/me/changepassword`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+			body: JSON.stringify({ OldPassword: '', NewPassword: 'json-pass-1' }),
+		})
+		expect(set.status).toBe(200)
+
+		const tooShort = await changePassword('oldPassword=json-pass-1&newPassword=short12', token)
+		expect(tooShort.status).toBe(400)
+		const tooLong = await changePassword(
+			`oldPassword=json-pass-1&newPassword=${'x'.repeat(65)}`,
+			token
+		)
+		expect(tooLong.status).toBe(400)
+	})
+
+	test('changepassword 401 carries the error envelope, not an empty body', async () => {
+		const res = await changePassword('oldPassword=&newPassword=secret123')
+		expect(res.status).toBe(401)
+		expect(((await res.json()) as { success: boolean }).success).toBe(false)
+	})
+
 	test('GET /privileges/me/restrictions is an empty array for an unrestricted caller', async () => {
 		const token = await accessTokenFor('grant_type=create_account&platform_id=steam-restrict1')
 		const res = await exports.default.fetch(`${ORIGIN}/privileges/me/restrictions`, {

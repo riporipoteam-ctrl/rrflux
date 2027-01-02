@@ -412,6 +412,39 @@ describe('auth-gated endpoints', () => {
 		expect(done.needsSetup).toBe(false)
 	})
 
+	test('PUT /account/me/username with the existing name is a no-op, no change spent', async () => {
+		// Website-signup shape re-prompted in game: re-choosing the name already
+		// on the account must not burn one of the rationed changes, and must
+		// complete setup.credentials when a password hash exists.
+		await env.DB.prepare('INSERT OR IGNORE INTO account (data) VALUES (?1)')
+			.bind(
+				JSON.stringify({
+					accountId: 920303,
+					username: 'SameName920303',
+					displayName: 'SameName920303',
+					passwordHash: 'seeded-hash',
+					availableUsernameChanges: 3,
+					setup: { credentials: false, birthday: true, avatar: true, orientationSeeded: true },
+				})
+			)
+			.run()
+		const headers = {
+			...(await bearer('920303')),
+			'Content-Type': 'application/x-www-form-urlencoded',
+		}
+		const res = await exports.default.fetch(`${ORIGIN}/account/me/username`, {
+			...form({ username: 'SameName920303' }),
+			headers,
+		})
+		expect(res.status).toBe(200)
+		expect(((await res.json()) as { success: boolean }).success).toBe(true)
+		const me = (await (
+			await exports.default.fetch(`${ORIGIN}/account/me`, { headers: await bearer('920303') })
+		).json()) as { availableUsernameChanges: number; credentialsSetupComplete: boolean }
+		expect(me.availableUsernameChanges).toBe(3)
+		expect(me.credentialsSetupComplete).toBe(true)
+	})
+
 	test('game-order signup: username PUT before any password does not complete credentials', async () => {
 		// The other order: username first, password later. The PUT alone must
 		// NOT flip credentials (no password exists yet) — changepassword flips

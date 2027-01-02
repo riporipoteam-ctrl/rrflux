@@ -1142,8 +1142,24 @@ const app: Hono<App> = new Hono<App>()
 				return usernameResult(c, 'That username is already taken.')
 			}
 
-			// Then require a remaining change.
 			const account = (await getAccount(c.env.DB, id)) ?? defaultAccount(id)
+			// Re-choosing the name already on the account (website signup, then
+			// the game prompts Choose username because playersettings were never
+			// synced) is a no-op success: never burn a rationed change for it.
+			if (account.username && username.toLowerCase() === account.username.toLowerCase()) {
+				if (
+					!accountSetup(account).credentials &&
+					(await getPasswordHash(c.env.DB, id))
+				) {
+					const healed = await updateAccount(c.env.DB, id, {
+						setup: { ...accountSetup(account), credentials: true },
+					})
+					return usernameResult(c, '', toAccountDto(healed))
+				}
+				return usernameResult(c, '', toAccountDto(account))
+			}
+
+			// Then require a remaining change.
 			const remaining = account.availableUsernameChanges ?? DEFAULT_USERNAME_CHANGES
 			if (remaining <= 0) {
 				return usernameResult(c, 'You have no username changes remaining.')

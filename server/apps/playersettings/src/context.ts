@@ -11,8 +11,10 @@ export type Env = SharedHonoEnv & {
 	RECFLARE_PLAYER_SETTINGS: KVNamespace
 	/** SignalR hub (notify worker) — push PlayerSettings.Refresh on writes. */
 	RECFLARE_NOTIFICATIONS_HUB: DurableObjectNamespace<NotificationsHub>
-	/** Shared recflare D1, only for replication outbox enqueue of
-	 *  settings writes (Lane D: live KV settings must reach CMO).
+	/** Shared recflare D1: replication outbox enqueue of settings writes
+	 *  (Lane D: live KV settings must reach CMO), plus read-only account-row
+	 *  lookup so GET /playersettings can derive HasChosenUsername/
+	 *  HasCreatedPassword for website-created accounts.
 	 *  Optional so tests/fresh envs without the binding still serve. */
 	DB?: D1Database
 }
